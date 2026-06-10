@@ -436,70 +436,54 @@
   }
 }
 
-/* === Navigation: gated to enabled screens ============================
-   Targets allowed: Bridge Overview + Crew Management + Safety & Compliance
-   (s-ism, s-drills, s-ptw, s-risk, s-incidents, s-psc).
-   Block every element with `data-action="nav"` whose target is NOT one
-   of these. This covers the sidebar rows AND the in-page Quick Action
-   tiles (Submit Noon Report, Record Drill, Report Incident, etc.).
-   Visuals stay the same (no fade) — clicks are silently absorbed. */
-.mp-shell [data-action="nav"][data-target]:not(:is([data-target="s-dashboard"], [data-target="s-crewonboard"], [data-target="s-watchschedule"], [data-target="s-resthours"], [data-target="s-crewchange"], [data-target="s-familiarization"], [data-target="s-appraisal"], [data-target="s-ism"], [data-target="s-drills"], [data-target="s-ptw"], [data-target="s-risk"], [data-target="s-incidents"], [data-target="s-psc"])) {
-  cursor: default;
-  pointer-events: none;
-}
-.mp-shell .sb .ni:hover {
-  background: transparent;
-  border-left-color: transparent;
-}
-.mp-shell .sb .ni[data-target="s-dashboard"],
-.mp-shell .sb .ni[data-target="s-crewonboard"],
-.mp-shell .sb .ni[data-target="s-watchschedule"],
-.mp-shell .sb .ni[data-target="s-resthours"],
-.mp-shell .sb .ni[data-target="s-crewchange"],
-.mp-shell .sb .ni[data-target="s-familiarization"],
-.mp-shell .sb .ni[data-target="s-appraisal"],
-.mp-shell .sb .ni[data-target="s-ism"],
-.mp-shell .sb .ni[data-target="s-drills"],
-.mp-shell .sb .ni[data-target="s-ptw"],
-.mp-shell .sb .ni[data-target="s-risk"],
-.mp-shell .sb .ni[data-target="s-incidents"],
-.mp-shell .sb .ni[data-target="s-psc"] {
+/* === Sidebar nav: enabled vs view-only ================================
+   Enabled groups (clickable + hover affordance):
+     Bridge Overview, Crew Management, Safety & Compliance,
+     plus Voyage Planning + Port Operations.
+   View-only items (look identical but absorb clicks silently — no fade,
+   no greyout, just no navigation): everything from Noon Reports onwards. */
+.mp-shell .sb .ni {
   cursor: pointer;
   pointer-events: auto;
 }
-.mp-shell .sb .ni[data-target="s-dashboard"]:hover,
-.mp-shell .sb .ni[data-target="s-crewonboard"]:hover,
-.mp-shell .sb .ni[data-target="s-watchschedule"]:hover,
-.mp-shell .sb .ni[data-target="s-resthours"]:hover,
-.mp-shell .sb .ni[data-target="s-crewchange"]:hover,
-.mp-shell .sb .ni[data-target="s-familiarization"]:hover,
-.mp-shell .sb .ni[data-target="s-appraisal"]:hover,
-.mp-shell .sb .ni[data-target="s-ism"]:hover,
-.mp-shell .sb .ni[data-target="s-drills"]:hover,
-.mp-shell .sb .ni[data-target="s-ptw"]:hover,
-.mp-shell .sb .ni[data-target="s-risk"]:hover,
-.mp-shell .sb .ni[data-target="s-incidents"]:hover,
-.mp-shell .sb .ni[data-target="s-psc"]:hover {
+.mp-shell .sb .ni:hover {
   background: rgba(96, 165, 250, 0.18);
   border-left-color: #60A5FA;
   color: #fff;
   font-weight: 600;
 }
-.mp-shell .sb .ni[data-target="s-dashboard"]:hover i,
-.mp-shell .sb .ni[data-target="s-crewonboard"]:hover i,
-.mp-shell .sb .ni[data-target="s-watchschedule"]:hover i,
-.mp-shell .sb .ni[data-target="s-resthours"]:hover i,
-.mp-shell .sb .ni[data-target="s-crewchange"]:hover i,
-.mp-shell .sb .ni[data-target="s-familiarization"]:hover i,
-.mp-shell .sb .ni[data-target="s-appraisal"]:hover i,
-.mp-shell .sb .ni[data-target="s-ism"]:hover i,
-.mp-shell .sb .ni[data-target="s-drills"]:hover i,
-.mp-shell .sb .ni[data-target="s-ptw"]:hover i,
-.mp-shell .sb .ni[data-target="s-risk"]:hover i,
-.mp-shell .sb .ni[data-target="s-incidents"]:hover i,
-.mp-shell .sb .ni[data-target="s-psc"]:hover i {
+.mp-shell .sb .ni:hover i {
   color: #93C5FD;
   opacity: 1;
+}
+
+/* View-only items: keep the exact same visual look but disable clicks +
+   hover effect so the user understands they are informational only. */
+.mp-shell .sb .ni[data-target="s-noon"],
+.mp-shell .sb .ni[data-target="s-shipcerts"],
+.mp-shell .sb .ni[data-target="s-crewdocs"],
+.mp-shell .sb .ni[data-target="s-officiallog"],
+.mp-shell .sb .ni[data-target="s-orders"],
+.mp-shell .sb .ni[data-target="s-marpol"],
+.mp-shell .sb .ni[data-target="s-medical"],
+.mp-shell .sb .ni[data-target="s-welfare"],
+.mp-shell .sb .ni[data-target="s-grievance"],
+.mp-shell .sb .ni[data-target="s-shorecomm"],
+.mp-shell .sb .ni[data-target="s-suptlink"],
+.mp-shell .sb .ni[data-target="s-dpalink"],
+.mp-shell .sb .ni[data-target="s-crewinglink"],
+.mp-shell .sb .ni[data-target="s-circulars"],
+.mp-shell .sb .ni[data-target="s-pms"],
+.mp-shell .sb .ni[data-target="s-stores"],
+.mp-shell .sb .ni[data-target="s-budget"],
+.mp-shell .sb .ni[data-target="s-monthlyreport"],
+.mp-shell .sb .ni[data-target="s-voyagereport"],
+.mp-shell .sb .ni[data-target="s-aialerts"],
+.mp-shell .sb .ni[data-target="s-aiassist"],
+.mp-shell .sb .ni[data-target="s-settings"],
+.mp-shell .sb .ni[data-target="s-auditlog"] {
+  cursor: default;
+  pointer-events: none;
 }
 
 /* === Clearer hover states for buttons / tabs / topbar actions ============ */
@@ -577,4 +561,181 @@
   color: var(--brand) !important;
   transform: scale(1.08);
   transition: transform 0.15s, color 0.15s;
+}
+
+/* Hourly Rest/Work tracker (My Rest Hours tab) */
+.mp-shell .rh-tracker {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #FAFBFC;
+  padding: 14px;
+  margin-top: 12px;
+}
+.mp-shell .rh-tracker-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.mp-shell .rh-tracker-head h4 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--brand-dark);
+}
+.mp-shell .rh-tracker-head p {
+  margin: 2px 0 0;
+  font-size: 11px;
+  color: var(--text2);
+}
+.mp-shell .rh-summary {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.mp-shell .rh-pill {
+  padding: 6px 12px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border: 1px solid transparent;
+  line-height: 1;
+}
+.mp-shell .rh-pill.rest {
+  background: #E8F5E9;
+  border-color: #C8E6C9;
+  color: #1B5E20;
+}
+.mp-shell .rh-pill.work {
+  background: #FFEBEE;
+  border-color: #FFCDD2;
+  color: #B71C1C;
+}
+.mp-shell .rh-pill.status-ok {
+  background: #E8F5E9;
+  border-color: #C8E6C9;
+  color: #1B5E20;
+}
+.mp-shell .rh-pill.status-warn {
+  background: #FFF3E0;
+  border-color: #FFE0B2;
+  color: #E65100;
+}
+.mp-shell .rh-pill.status-bad {
+  background: #FFEBEE;
+  border-color: #FFCDD2;
+  color: #B71C1C;
+}
+.mp-shell .rh-row {
+  display: grid;
+  grid-template-columns: repeat(24, minmax(0, 1fr));
+  gap: 3px;
+  align-items: stretch;
+}
+.mp-shell .rh-hr {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 5px 1px;
+  cursor: pointer;
+  font-family: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+  user-select: none;
+  min-height: 38px;
+}
+.mp-shell .rh-hr .rh-hr-num {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  opacity: 0.7;
+  line-height: 1;
+}
+.mp-shell .rh-hr .rh-hr-val {
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.mp-shell .rh-hr.rh-rest {
+  background: #E8F5E9;
+  border-color: #A5D6A7;
+  color: #1B5E20;
+}
+.mp-shell .rh-hr.rh-work {
+  background: #FFEBEE;
+  border-color: #EF9A9A;
+  color: #B71C1C;
+}
+.mp-shell .rh-hr:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(15, 44, 90, 0.12);
+  filter: brightness(1.04);
+}
+.mp-shell .rh-hr:focus-visible {
+  outline: 2px solid var(--brand-light);
+  outline-offset: 1px;
+}
+.mp-shell .rh-hr:active {
+  transform: translateY(0);
+  box-shadow: 0 1px 3px rgba(15, 44, 90, 0.1);
+}
+.mp-shell .rh-bar {
+  margin-top: 12px;
+  height: 10px;
+  border-radius: 6px;
+  background: #FFEBEE;
+  overflow: hidden;
+  display: flex;
+  border: 1px solid #FFCDD2;
+}
+.mp-shell .rh-bar-rest {
+  background: linear-gradient(90deg, #66BB6A, #4CAF50);
+  transition: width 0.25s ease;
+}
+.mp-shell .rh-legend {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 11px;
+  color: var(--text2);
+}
+.mp-shell .rh-legend .sw {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  vertical-align: middle;
+  margin-right: 4px;
+}
+.mp-shell .rh-legend .sw.rest {
+  background: #C8E6C9;
+  border: 1px solid #66BB6A;
+}
+.mp-shell .rh-legend .sw.work {
+  background: #FFCDD2;
+  border: 1px solid #EF5350;
+}
+@media (max-width: 900px) {
+  .mp-shell .rh-row {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .mp-shell .rh-hr {
+    min-height: 40px;
+  }
 }

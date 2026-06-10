@@ -35,11 +35,14 @@ const MASTER_PORTAL_HTML = `<!-- SIDEBAR -->
 <div class="sbl">Crew Management</div>
 <div class="ni" data-action="nav" data-target="s-watchschedule"><i class="fa-solid fa-clock-rotate-left"></i> Watch Schedule</div>
 <div class="ni" data-action="nav" data-target="s-resthours"><i class="fa-solid fa-bed"></i> Rest Hours (MLC)</div>
+<div class="ni" data-action="nav" data-target="s-musterlist"><i class="fa-solid fa-list-ol"></i> Muster List</div>
+<div class="ni" data-action="nav" data-target="s-cabins"><i class="fa-solid fa-door-open"></i> Cabin Assignment</div>
 <div class="ni" data-action="nav" data-target="s-crewchange"><i class="fa-solid fa-people-arrows"></i> Crew Change Planning</div>
 <div class="ni" data-action="nav" data-target="s-familiarization"><i class="fa-solid fa-chalkboard-user"></i> Familiarization</div>
 <div class="ni" data-action="nav" data-target="s-appraisal"><i class="fa-solid fa-star-half-stroke"></i> Crew Appraisal</div>
 
 <div class="sbl">Safety & Compliance</div>
+<div class="ni" data-action="nav" data-target="s-emergency"><i class="fa-solid fa-bell"></i> Emergency Plan</div>
 <div class="ni" data-action="nav" data-target="s-ism"><i class="fa-solid fa-shield-halved"></i> ISM / SMS</div>
 <div class="ni" data-action="nav" data-target="s-drills"><i class="fa-solid fa-fire-extinguisher"></i> Drills & Exercises</div>
 <div class="ni" data-action="nav" data-target="s-ptw"><i class="fa-solid fa-helmet-safety"></i> Permit to Work</div>
@@ -57,6 +60,7 @@ const MASTER_PORTAL_HTML = `<!-- SIDEBAR -->
 <div class="sbl">Documents</div>
 <div class="ni" data-action="nav" data-target="s-shipcerts"><i class="fa-solid fa-certificate"></i> Ship Certificates</div>
 <div class="ni" data-action="nav" data-target="s-crewdocs"><i class="fa-solid fa-folder-open"></i> Crew Documents</div>
+<div class="ni" data-action="nav" data-target="s-officiallog"><i class="fa-solid fa-book"></i> Official Log Book</div>
 <div class="ni" data-action="nav" data-target="s-orders"><i class="fa-solid fa-scroll"></i> Standing Orders</div>
 <div class="ni" data-action="nav" data-target="s-marpol"><i class="fa-solid fa-leaf"></i> MARPOL / Env Logs</div>
 
@@ -555,13 +559,95 @@ const MASTER_PORTAL_HTML = `<!-- SIDEBAR -->
 <div class="card">
 <div class="ch"><h3><i class="fa-solid fa-bed" style="color:var(--vt)"></i> Rest Hours Monitoring — MLC 2006 / STCW</h3><div class="ca"><button class="tbtn tbtn-s tbtn-sm"><i class="fa-solid fa-file-export"></i> Export</button></div></div>
 <div class="tabs">
-<button class="tb active" data-action="stab" data-tabgroup="rh">Daily Overview</button>
+<button class="tb active" data-action="stab" data-tabgroup="rh">My Rest Hours</button>
+<button class="tb" data-action="stab" data-tabgroup="rh">Daily Overview</button>
 <button class="tb" data-action="stab" data-tabgroup="rh">Individual Records</button>
+<button class="tb" data-action="stab" data-tabgroup="rh">Review & Approve</button>
 <button class="tb" data-action="stab" data-tabgroup="rh">Violations</button>
 <button class="tb" data-action="stab" data-tabgroup="rh">Monthly Summary</button>
 </div>
 <div class="tp active" id="rh-0">
-<div class="info-bar" style="background:#E3F2FD;border-color:#0F2C5A"><i class="fa-solid fa-gavel" style="color:#06122B"></i> <strong>MLC 2006 / STCW Requirements:</strong> Min 10 hrs rest in any 24-hr period (split into max 2 periods, one ≥6 hrs). Min 77 hrs rest in any 7-day period. Max work: 14 hrs in any 24-hr period, 72 hrs in any 7-day period.</div>
+<h4 style="margin-bottom:10px"><i class="fa-solid fa-user-clock" style="color:var(--vt)"></i> My Rest Hours — Capt. V. Mehta</h4>
+<div class="info-bar" style="background:#E8F5E9;border-color:#2E7D32"><i class="fa-solid fa-info-circle" style="color:#1B5E20"></i> Fill in your own daily rest/work hours below. As Master, your record is submitted directly to shore office. MLC 2006 requires minimum 10 hours rest in any 24-hour period and 77 hours in any 7-day period.</div>
+
+<div class="form-row" style="margin-top:14px">
+<div class="fi"><label>Date <span class="req">*</span></label><input type="date" value="2026-06-06"></div>
+<div class="fi"><label>Work Schedule</label><select><option>Day Work (varied hours)</option><option>Bridge Watch — as required</option><option>Port Ops — extended duty</option><option>Custom</option></select></div>
+<div class="fi"><label>Current Status</label><div style="padding:8px 12px;background:#E8F5E9;border-radius:6px;font-size:12px"><i class="fa-solid fa-check-circle" style="color:#2E7D32"></i> Rest today: <strong>12.0h</strong> · Work: <strong>12.0h</strong> · <span style="color:#2E7D32;font-weight:600">Compliant</span></div></div>
+</div>
+
+<div class="rh-tracker">
+<div class="rh-tracker-head">
+<div>
+<h4><i class="fa-solid fa-clock" style="color:var(--vt)"></i> Mark Each Hour — Rest (R) or Work (W)</h4>
+<p>Click any hour to toggle between Rest and Work. Updates the 24-hour MLC 2006 / STCW totals in real-time.</p>
+</div>
+<div class="rh-summary">
+<span class="rh-pill rest"><i class="fa-solid fa-bed"></i> Rest: <strong data-rh-sum="rest">14h</strong></span>
+<span class="rh-pill work"><i class="fa-solid fa-briefcase"></i> Work: <strong data-rh-sum="work">10h</strong></span>
+<span class="rh-pill status-ok" data-rh-status><i class="fa-solid fa-check-circle"></i> <span data-rh-status-text>Compliant</span></span>
+</div>
+</div>
+
+<div class="rh-row">
+<button type="button" class="rh-hr rh-rest" data-action="toggleRH" data-hour="0" aria-label="Hour 00"><span class="rh-hr-num">00</span><span class="rh-hr-val">R</span></button>
+<button type="button" class="rh-hr rh-rest" data-action="toggleRH" data-hour="1" aria-label="Hour 01"><span class="rh-hr-num">01</span><span class="rh-hr-val">R</span></button>
+<button type="button" class="rh-hr rh-rest" data-action="toggleRH" data-hour="2" aria-label="Hour 02"><span class="rh-hr-num">02</span><span class="rh-hr-val">R</span></button>
+<button type="button" class="rh-hr rh-rest" data-action="toggleRH" data-hour="3" aria-label="Hour 03"><span class="rh-hr-num">03</span><span class="rh-hr-val">R</span></button>
+<button type="button" class="rh-hr rh-rest" data-action="toggleRH" data-hour="4" aria-label="Hour 04"><span class="rh-hr-num">04</span><span class="rh-hr-val">R</span></button>
+<button type="button" class="rh-hr rh-rest" data-action="toggleRH" data-hour="5" aria-label="Hour 05"><span class="rh-hr-num">05</span><span class="rh-hr-val">R</span></button>
+<button type="button" class="rh-hr rh-rest" data-action="toggleRH" data-hour="6" aria-label="Hour 06"><span class="rh-hr-num">06</span><span class="rh-hr-val">R</span></button>
+<button type="button" class="rh-hr rh-work" data-action="toggleRH" data-hour="7" aria-label="Hour 07"><span class="rh-hr-num">07</span><span class="rh-hr-val">W</span></button>
+<button type="button" class="rh-hr rh-work" data-action="toggleRH" data-hour="8" aria-label="Hour 08"><span class="rh-hr-num">08</span><span class="rh-hr-val">W</span></button>
+<button type="button" class="rh-hr rh-work" data-action="toggleRH" data-hour="9" aria-label="Hour 09"><span class="rh-hr-num">09</span><span class="rh-hr-val">W</span></button>
+<button type="button" class="rh-hr rh-work" data-action="toggleRH" data-hour="10" aria-label="Hour 10"><span class="rh-hr-num">10</span><span class="rh-hr-val">W</span></button>
+<button type="button" class="rh-hr rh-work" data-action="toggleRH" data-hour="11" aria-label="Hour 11"><span class="rh-hr-num">11</span><span class="rh-hr-val">W</span></button>
+<button type="button" class="rh-hr rh-rest" data-action="toggleRH" data-hour="12" aria-label="Hour 12"><span class="rh-hr-num">12</span><span class="rh-hr-val">R</span></button>
+<button type="button" class="rh-hr rh-rest" data-action="toggleRH" data-hour="13" aria-label="Hour 13"><span class="rh-hr-num">13</span><span class="rh-hr-val">R</span></button>
+<button type="button" class="rh-hr rh-work" data-action="toggleRH" data-hour="14" aria-label="Hour 14"><span class="rh-hr-num">14</span><span class="rh-hr-val">W</span></button>
+<button type="button" class="rh-hr rh-work" data-action="toggleRH" data-hour="15" aria-label="Hour 15"><span class="rh-hr-num">15</span><span class="rh-hr-val">W</span></button>
+<button type="button" class="rh-hr rh-work" data-action="toggleRH" data-hour="16" aria-label="Hour 16"><span class="rh-hr-num">16</span><span class="rh-hr-val">W</span></button>
+<button type="button" class="rh-hr rh-rest" data-action="toggleRH" data-hour="17" aria-label="Hour 17"><span class="rh-hr-num">17</span><span class="rh-hr-val">R</span></button>
+<button type="button" class="rh-hr rh-rest" data-action="toggleRH" data-hour="18" aria-label="Hour 18"><span class="rh-hr-num">18</span><span class="rh-hr-val">R</span></button>
+<button type="button" class="rh-hr rh-work" data-action="toggleRH" data-hour="19" aria-label="Hour 19"><span class="rh-hr-num">19</span><span class="rh-hr-val">W</span></button>
+<button type="button" class="rh-hr rh-work" data-action="toggleRH" data-hour="20" aria-label="Hour 20"><span class="rh-hr-num">20</span><span class="rh-hr-val">W</span></button>
+<button type="button" class="rh-hr rh-rest" data-action="toggleRH" data-hour="21" aria-label="Hour 21"><span class="rh-hr-num">21</span><span class="rh-hr-val">R</span></button>
+<button type="button" class="rh-hr rh-rest" data-action="toggleRH" data-hour="22" aria-label="Hour 22"><span class="rh-hr-num">22</span><span class="rh-hr-val">R</span></button>
+<button type="button" class="rh-hr rh-rest" data-action="toggleRH" data-hour="23" aria-label="Hour 23"><span class="rh-hr-num">23</span><span class="rh-hr-val">R</span></button>
+</div>
+
+<div class="rh-bar" aria-hidden="true"><div class="rh-bar-rest" data-rh-bar style="width:58.33%"></div></div>
+
+<div class="rh-legend">
+<span><span class="sw rest"></span> Rest (R)</span>
+<span><span class="sw work"></span> Work (W)</span>
+<span style="opacity:.7">| Adjust for bridge watches, port ops, drills, emergencies as needed.</span>
+</div>
+</div>
+
+<div class="form-row" style="margin-top:12px">
+<div class="fi" style="grid-column:1/-1"><label>Comments / Remarks</label><textarea placeholder="e.g. Bridge watch 0700-0800 for pilot boarding. Port operations extended duty. Emergency drill at 1930..."></textarea></div>
+</div>
+<div class="form-row">
+<div class="fi" style="grid-column:1/-1"><label>Reason for Non-Conformity (if rest &lt; 10h)</label><textarea placeholder="Required if rest hours fall below MLC minimum. Describe reason: manoeuvring, emergency, safety of vessel..."></textarea></div>
+</div>
+<div style="display:flex;gap:8px;margin-top:12px">
+<button class="tbtn tbtn-p"><i class="fa-solid fa-paper-plane"></i> Submit Today's Record</button>
+<button class="tbtn tbtn-s"><i class="fa-solid fa-save"></i> Save as Draft</button>
+</div>
+
+<h4 style="margin-top:16px">My Recent Records</h4>
+<table class="tbl">
+<tr><th>Date</th><th>Rest (24h)</th><th>Work (24h)</th><th>Comments</th><th>Status</th></tr>
+<tr><td>05 Jun</td><td>12.0</td><td>12.0</td><td>Normal day work + bridge for departure</td><td><span class="b gn">Submitted</span></td></tr>
+<tr><td>04 Jun</td><td>11.5</td><td>12.5</td><td>Arrival Singapore — pilotage 0600-0800</td><td><span class="b gn">Submitted</span></td></tr>
+<tr><td>03 Jun</td><td>12.0</td><td>12.0</td><td>Sea passage — normal routine</td><td><span class="b gn">Submitted</span></td></tr>
+<tr><td>02 Jun</td><td>12.0</td><td>12.0</td><td>Sea passage — safety drill 1000-1100</td><td><span class="b gn">Submitted</span></td></tr>
+<tr><td>01 Jun</td><td>12.5</td><td>11.5</td><td>Sea passage — normal routine</td><td><span class="b gn">Submitted</span></td></tr>
+</table>
+</div>
+<div class="tp" id="rh-1">
+<div class="info-bar" style="background:#E3F2FD;border-color:#1565C0"><i class="fa-solid fa-gavel" style="color:#0D47A1"></i> <strong>MLC 2006 / STCW Requirements:</strong> Min 10 hrs rest in any 24-hr period (split into max 2 periods, one ≥6 hrs). Min 77 hrs rest in any 7-day period. Max work: 14 hrs in any 24-hr period, 72 hrs in any 7-day period.</div>
 
 <h4 style="margin-bottom:10px">Today — Jun 3, 2026</h4>
 <table class="tbl">
@@ -576,14 +662,8 @@ const MASTER_PORTAL_HTML = `<!-- SIDEBAR -->
 <tr><td>B. Osei</td><td>Bosun</td><td>12.0</td><td>82</td><td>12.0</td><td>86</td><td><span class="b gn">Compliant</span></td><td><button class="tbtn tbtn-s tbtn-sm">Details</button></td></tr>
 </table>
 <div style="margin-top:8px;font-size:11px;color:var(--text2)">Showing officers and key ratings. All 24 crew records maintained.</div>
-
-<h4 style="margin-top:16px">Quick Rest Hour Update</h4>
-<div class="form-row"><div class="fi"><label>Crew Member</label><select><option>C/O Raghavan</option><option>2/O Tanaka</option><option>3/O Fernandez</option><option>2/E Hassan</option><option>3/E Petrov</option><option>Bosun Osei</option></select></div>
-<div class="fi"><label>Date</label><input type="date" value="2026-06-03"></div>
-<div class="fi"><label>Status Override</label><select><option>Compliant</option><option>Marginal — Monitor</option><option>Deviation — Record</option></select></div></div>
-<button class="tbtn tbtn-p"><i class="fa-solid fa-check"></i> Update Status</button>
 </div>
-<div class="tp" id="rh-1">
+<div class="tp" id="rh-2">
 <h4 style="margin-bottom:12px">Individual Rest Hour Record</h4>
 <div class="form-row">
 <div class="fi"><label>Select Crew</label><select><option>C/O S. Raghavan</option><option>2/O K. Tanaka</option><option>3/O R. Fernandez</option><option>C/E P. Rajendra</option><option>2/E M. Hassan</option><option>3/E A. Petrov</option><option>Bosun B. Osei</option></select></div>
@@ -599,18 +679,43 @@ const MASTER_PORTAL_HTML = `<!-- SIDEBAR -->
 <tr><td>Jun 3</td><td style="background:#C8E6C9">R</td><td style="background:#C8E6C9">R</td><td style="background:#FFCDD2">W</td><td style="background:#FFCDD2">W</td><td style="background:#FFCDD2">W</td><td style="background:#FFCDD2">W</td><td>10</td><td>14</td><td><span class="b yl">Marginal</span></td></tr>
 </table>
 <div style="margin-top:8px;font-size:11px"><span style="display:inline-block;width:14px;height:14px;background:#C8E6C9;border-radius:2px;vertical-align:middle"></span> Rest &nbsp; <span style="display:inline-block;width:14px;height:14px;background:#FFCDD2;border-radius:2px;vertical-align:middle"></span> Work</div>
+<div style="margin-top:12px;padding:10px 14px;background:#E3F2FD;border-left:4px solid #1565C0;border-radius:4px;font-size:12px;color:#0D47A1"><i class="fa-solid fa-info-circle"></i> Each crew member fills their own Hours of Rest record from their personal portal. Use the "Review & Approve" tab to verify and approve submitted records.</div>
+</div>
+<div class="tp" id="rh-3">
+<h4 style="margin-bottom:12px">Review & Approve — All Crew Rest Records</h4>
+<div style="padding:10px 14px;background:#E8F5E9;border-left:4px solid #2E7D32;border-radius:4px;margin-bottom:14px;font-size:12px;color:#1B5E20"><i class="fa-solid fa-info-circle"></i> Each crew member submits their own rest hours daily from their personal portal. As Master, you review and give final approval before records are submitted to shore office.</div>
 
-<h4 style="margin-top:16px">Record/Edit Rest Hours</h4>
 <div class="form-row">
-<div class="fi"><label>Date</label><input type="date" value="2026-06-03"></div>
-<div class="fi"><label>Work Period 1 (From–To)</label><input type="text" placeholder="e.g., 0800-1200"></div>
-<div class="fi"><label>Work Period 2 (From–To)</label><input type="text" placeholder="e.g., 2000-0000"></div>
-<div class="fi"><label>Work Period 3 (From–To)</label><input type="text" placeholder="Optional"></div>
+<div class="fi"><label>Filter by Department</label><select><option>All Departments</option><option>Deck Department</option><option>Engine Department</option><option>Catering</option></select></div>
+<div class="fi"><label>Status</label><select><option>Pending Review</option><option>Approved</option><option>Rejected</option><option>All</option></select></div>
+<div class="fi"><label>Date Range</label><input type="date" value="2026-06-01"></div>
+<div class="fi"><label>To</label><input type="date" value="2026-06-06"></div>
 </div>
-<div class="form-row"><div class="fi" style="grid-column:1/-1"><label>Comments</label><textarea placeholder="e.g., Drill conducted, cargo operations, etc."></textarea></div></div>
-<div style="display:flex;gap:8px"><button class="tbtn tbtn-p"><i class="fa-solid fa-save"></i> Save Record</button><button class="tbtn tbtn-s">Submit Month to Shore</button></div>
+
+<h4 style="margin-top:14px">Pending Approval (6)</h4>
+<table class="tbl">
+<tr><th>Crew</th><th>Rank</th><th>Dept</th><th>Date</th><th>Rest (24h)</th><th>Rest (7d)</th><th>Submitted</th><th>Status</th><th>Actions</th></tr>
+<tr style="background:#FFF8E1"><td>M. Hassan</td><td>2/E</td><td>Engine</td><td>06 Jun</td><td style="color:var(--warn)">10.0h</td><td>77h</td><td>06 Jun 20:15</td><td><span class="b yl">Pending</span></td><td><button class="tbtn tbtn-p tbtn-sm">Review</button> <button class="tbtn tbtn-s tbtn-sm">Approve</button></td></tr>
+<tr><td>A. Petrov</td><td>3/E</td><td>Engine</td><td>06 Jun</td><td>11.0h</td><td>80h</td><td>06 Jun 20:30</td><td><span class="b yl">Pending</span></td><td><button class="tbtn tbtn-p tbtn-sm">Review</button> <button class="tbtn tbtn-s tbtn-sm">Approve</button></td></tr>
+<tr><td>S. Raghavan</td><td>C/O</td><td>Deck</td><td>06 Jun</td><td>10.5h</td><td>78h</td><td>06 Jun 19:45</td><td><span class="b yl">Pending</span></td><td><button class="tbtn tbtn-p tbtn-sm">Review</button> <button class="tbtn tbtn-s tbtn-sm">Approve</button></td></tr>
+<tr><td>K. Tanaka</td><td>2/O</td><td>Deck</td><td>06 Jun</td><td>11.0h</td><td>80h</td><td>06 Jun 20:00</td><td><span class="b yl">Pending</span></td><td><button class="tbtn tbtn-p tbtn-sm">Review</button> <button class="tbtn tbtn-s tbtn-sm">Approve</button></td></tr>
+<tr><td>R. Fernandez</td><td>3/O</td><td>Deck</td><td>06 Jun</td><td>11.0h</td><td>79h</td><td>06 Jun 20:10</td><td><span class="b yl">Pending</span></td><td><button class="tbtn tbtn-p tbtn-sm">Review</button> <button class="tbtn tbtn-s tbtn-sm">Approve</button></td></tr>
+<tr><td>B. Osei</td><td>Bosun</td><td>Deck</td><td>06 Jun</td><td>12.0h</td><td>82h</td><td>06 Jun 19:30</td><td><span class="b yl">Pending</span></td><td><button class="tbtn tbtn-p tbtn-sm">Review</button> <button class="tbtn tbtn-s tbtn-sm">Approve</button></td></tr>
+</table>
+<div style="display:flex;gap:8px;margin-top:12px">
+<button class="tbtn tbtn-p"><i class="fa-solid fa-check-double"></i> Approve All Pending</button>
+<button class="tbtn tbtn-s"><i class="fa-solid fa-paper-plane"></i> Submit Monthly Records to Shore</button>
+<button class="tbtn tbtn-s"><i class="fa-solid fa-file-pdf"></i> Export for PSC Inspection</button>
 </div>
-<div class="tp" id="rh-2">
+
+<h4 style="margin-top:16px">Rejection Note (if rejecting a record)</h4>
+<div class="form-row">
+<div class="fi"><label>Select Crew Member</label><select><option>Select...</option><option>2/E M. Hassan (06 Jun)</option><option>3/E A. Petrov (06 Jun)</option><option>C/O S. Raghavan (06 Jun)</option><option>2/O K. Tanaka (06 Jun)</option><option>3/O R. Fernandez (06 Jun)</option><option>Bosun B. Osei (06 Jun)</option></select></div>
+<div class="fi" style="grid-column:span 3"><label>Reason for Rejection <span class="req">*</span></label><textarea placeholder="e.g. Rest hours do not match watchkeeping schedule — please verify time blocks and resubmit..."></textarea></div>
+</div>
+<button class="tbtn tbtn-d"><i class="fa-solid fa-times-circle"></i> Reject & Return to Crew Member</button>
+</div>
+<div class="tp" id="rh-4">
 <h4 style="margin-bottom:10px">Rest Hour Non-Conformances</h4>
 <div class="info-bar" style="background:#E8F5E9;border-color:#4CAF50"><i class="fa-solid fa-check-circle" style="color:#2E7D32"></i> <strong>Current Month:</strong> 0 violations recorded. All crew compliant with MLC 2006 / STCW rest hour requirements.</div>
 
@@ -635,7 +740,7 @@ const MASTER_PORTAL_HTML = `<!-- SIDEBAR -->
 <div class="form-row"><div class="fi" style="grid-column:1/-1"><label>Master's Justification</label><textarea placeholder="Explain the circumstances requiring deviation from rest hour requirements..."></textarea></div></div>
 <div style="display:flex;gap:8px"><button class="tbtn tbtn-p"><i class="fa-solid fa-save"></i> Record Deviation</button><button class="tbtn tbtn-s">Notify DPA</button></div>
 </div>
-<div class="tp" id="rh-3">
+<div class="tp" id="rh-5">
 <h4 style="margin-bottom:12px">Monthly Rest Hours Summary — June 2026</h4>
 <table class="tbl">
 <tr><th>Crew</th><th>Rank</th><th>Avg Rest/Day</th><th>Min Rest/Day</th><th>7-Day Min</th><th>Violations</th><th>OT Hours</th><th>Status</th></tr>
@@ -651,11 +756,226 @@ const MASTER_PORTAL_HTML = `<!-- SIDEBAR -->
 <button class="tbtn tbtn-s"><i class="fa-solid fa-print"></i> Print Monthly Record</button>
 <button class="tbtn tbtn-s"><i class="fa-solid fa-file-pdf"></i> Export PDF for PSC</button>
 </div>
+</div>
+</div>
+</div>
 
-<h4 style="margin-top:16px">Prepare Monthly Submission</h4>
-<div class="form-row"><div class="fi"><label>Month</label><select><option selected>June 2026</option><option>May 2026</option><option>April 2026</option></select></div>
-<div class="fi"><label>Verified By Master?</label><select><option>Yes — All Records Checked</option><option>Partial — Review Needed</option></select></div>
-<div class="fi"><label>Format</label><select><option>Standard MLC Format</option><option>Company Format</option><option>Both</option></select></div></div>
+<div class="screen" id="s-musterlist">
+<div class="card">
+<div class="ch"><h3><i class="fa-solid fa-list-ol" style="color:var(--vt)"></i> Muster List</h3><div class="ca"><button class="tbtn tbtn-s tbtn-sm"><i class="fa-solid fa-print"></i> Print</button> <button class="tbtn tbtn-s tbtn-sm"><i class="fa-solid fa-check-circle"></i> Approve Revision</button></div></div>
+<div class="tabs">
+<button class="tb active" data-action="stab" data-tabgroup="ml">Muster Stations</button>
+<button class="tb" data-action="stab" data-tabgroup="ml">Fire & Emergency</button>
+<button class="tb" data-action="stab" data-tabgroup="ml">Abandon Ship</button>
+<button class="tb" data-action="stab" data-tabgroup="ml">MOB & Pollution</button>
+<button class="tb" data-action="stab" data-tabgroup="ml">Muster List History</button>
+</div>
+<div class="tp active" id="ml-0">
+<h4 style="margin-bottom:10px"><i class="fa-solid fa-list-ol" style="color:var(--vt)"></i> Muster Stations — Current Assignment</h4>
+<div class="info-bar" style="background:#E3F2FD;border-color:#1565C0"><i class="fa-solid fa-gavel" style="color:#0D47A1"></i> <strong>SOLAS Regulation III/37:</strong> Muster list shall be prepared before the ship proceeds to sea. Updated whenever crew changes occur. Posted in conspicuous places including navigation bridge, engine room, and crew accommodation.</div>
+
+<div class="form-row" style="margin-top:12px">
+<div class="fi"><label>Muster List Revision</label><input type="text" value="Rev. 14 — 03 Jun 2026" readonly style="background:#f5f5f5"></div>
+<div class="fi"><label>Last Updated By</label><input type="text" value="C/O S. Raghavan" readonly style="background:#f5f5f5"></div>
+<div class="fi"><label>Approved By</label><input type="text" value="Capt. V. Mehta" readonly style="background:#f5f5f5"></div>
+</div>
+
+<table class="tbl" style="margin-top:14px">
+<tr><th>No.</th><th>Name</th><th>Rank</th><th>Muster Station</th><th>Lifeboat / Raft</th><th>Fire Party</th><th>Signal / Alarm</th></tr>
+<tr><td>1</td><td>V. Mehta</td><td>Master</td><td>Navigation Bridge</td><td>Overall Command</td><td>Overall Command</td><td>General Alarm</td></tr>
+<tr><td>2</td><td>S. Raghavan</td><td>C/O</td><td>Muster Station A (Boat Deck P/S)</td><td>LB No.1 — In Charge</td><td>Fire Party Leader</td><td>Boundary Cooling</td></tr>
+<tr><td>3</td><td>K. Tanaka</td><td>2/O</td><td>Navigation Bridge</td><td>LB No.2 — In Charge</td><td>Backup Bridge</td><td>Communications</td></tr>
+<tr><td>4</td><td>R. Fernandez</td><td>3/O</td><td>Muster Station B (Main Deck)</td><td>Life Raft — In Charge</td><td>Hose Party #2</td><td>Muster Check</td></tr>
+<tr><td>5</td><td>P. Rajendra</td><td>C/E</td><td>Engine Control Room</td><td>LB No.1 — Engineer</td><td>Emergency Power/Pumps</td><td>E/R Shutdown</td></tr>
+<tr><td>6</td><td>M. Hassan</td><td>2/E</td><td>Engine Control Room</td><td>LB No.2 — Engineer</td><td>Fire Pump Ops</td><td>Fuel Shutoff</td></tr>
+<tr><td>7</td><td>A. Petrov</td><td>3/E</td><td>Engine Room</td><td>LB No.1</td><td>Hose Party #1</td><td>Ventilation</td></tr>
+<tr><td>8</td><td>B. Osei</td><td>Bosun</td><td>Muster Station A (Boat Deck P/S)</td><td>LB No.1 — Bowman</td><td>Hose Party #1</td><td>Forecastle Party</td></tr>
+<tr><td>9</td><td>AB Seaman 1</td><td>AB</td><td>Muster Station A</td><td>LB No.1</td><td>Hose Party #1</td><td>Boundary Cooling</td></tr>
+<tr><td>10</td><td>AB Seaman 2</td><td>AB</td><td>Muster Station A</td><td>LB No.2</td><td>Hose Party #2</td><td>Fire Door Closure</td></tr>
+<tr><td>11</td><td>OS Rating 1</td><td>OS</td><td>Muster Station B</td><td>Life Raft</td><td>Backup/Messenger</td><td>Muster Runner</td></tr>
+<tr><td>12</td><td>Chief Cook</td><td>Cook</td><td>Muster Station B</td><td>LB No.2</td><td>Medical/First Aid</td><td>Provisions/Water</td></tr>
+</table>
+<div style="font-size:11px;color:var(--text2);margin-top:8px">Showing 12 of 24 crew. Full muster list posted at Bridge, ECR, and Crew Mess.</div>
+<div style="display:flex;gap:8px;margin-top:12px">
+<button class="tbtn tbtn-s"><i class="fa-solid fa-print"></i> Print Muster List</button>
+<button class="tbtn tbtn-s"><i class="fa-solid fa-file-pdf"></i> Export PDF</button>
+</div>
+</div>
+<div class="tp" id="ml-1">
+<h4 style="margin-bottom:10px">Fire & Emergency Duties</h4>
+<table class="tbl">
+<tr><th>Duty</th><th>Primary</th><th>Backup</th><th>Equipment</th><th>Location</th></tr>
+<tr><td><strong>Overall Command</strong></td><td>Master</td><td>C/O</td><td>Radio, PA System</td><td>Navigation Bridge</td></tr>
+<tr><td><strong>Fire Party Leader</strong></td><td>C/O</td><td>Bosun</td><td>BA Set, Axe, Torch</td><td>Scene of Fire</td></tr>
+<tr><td><strong>Hose Team #1</strong></td><td>3/E + Bosun + AB1</td><td>—</td><td>Fire hose, nozzle, BA</td><td>As directed</td></tr>
+<tr><td><strong>Hose Team #2</strong></td><td>3/O + AB2</td><td>OS1</td><td>Fire hose, nozzle</td><td>Boundary cooling</td></tr>
+<tr><td><strong>Emergency Power</strong></td><td>C/E</td><td>2/E</td><td>Emergency generator</td><td>Engine Control Room</td></tr>
+<tr><td><strong>Fire Pumps</strong></td><td>2/E</td><td>3/E</td><td>Main & emergency pumps</td><td>Engine Room</td></tr>
+<tr><td><strong>Ventilation Control</strong></td><td>3/E</td><td>Oiler</td><td>Fire dampers, vents</td><td>Engine Room</td></tr>
+<tr><td><strong>Medical / First Aid</strong></td><td>Chief Cook</td><td>Steward</td><td>First aid kit, stretcher</td><td>Hospital / Mess</td></tr>
+<tr><td><strong>Communications</strong></td><td>2/O</td><td>3/O</td><td>VHF, GMDSS, EPIRB</td><td>Bridge</td></tr>
+<tr><td><strong>Muster & Head Count</strong></td><td>3/O</td><td>OS1</td><td>Crew list, torch</td><td>Muster Station B</td></tr>
+</table>
+</div>
+<div class="tp" id="ml-2">
+<h4 style="margin-bottom:10px">Abandon Ship Duties</h4>
+<table class="tbl">
+<tr><th>Assignment</th><th>Personnel</th><th>Responsibility</th></tr>
+<tr><td><strong>Overall Command</strong></td><td>Master</td><td>Decision to abandon, distress signals, EPIRB activation, GMDSS alert</td></tr>
+<tr><td><strong>Lifeboat No.1 (P/S)</strong></td><td>C/O (In Charge), C/E, 3/E, Bosun, AB1, AB2, Oiler1</td><td>Launch, embarkation, radio/SART operation</td></tr>
+<tr><td><strong>Lifeboat No.2 (P/S)</strong></td><td>2/O (In Charge), 2/E, 3/O, AB3, OS1, Cook, Oiler2</td><td>Launch, embarkation, provisions/water</td></tr>
+<tr><td><strong>Life Raft (if deployed)</strong></td><td>3/O (In Charge), OS1, Wiper</td><td>Hydrostatic release, manual deploy, boarding</td></tr>
+<tr><td><strong>Bridge — Comms</strong></td><td>2/O, Radio Officer (if any)</td><td>GMDSS Mayday, SART, EPIRB, VHF Ch16</td></tr>
+<tr><td><strong>Documents / Cash</strong></td><td>Master + C/O</td><td>Ship's papers, crew docs, cash box</td></tr>
+<tr><td><strong>Medical Supplies</strong></td><td>Chief Cook</td><td>First aid kit, medical chest, blankets</td></tr>
+<tr><td><strong>Engine Room Shutdown</strong></td><td>C/E + 2/E</td><td>Emergency shutdown, fuel shutoff, ventilation close</td></tr>
+</table>
+<div style="margin-top:12px;padding:10px;background:#FFF3E0;border-left:4px solid #EF6C00;border-radius:4px;font-size:12px"><i class="fa-solid fa-triangle-exclamation" style="color:#EF6C00"></i> <strong>Reminder:</strong> Abandon ship drill required monthly per SOLAS. Last drill: 28 May 2026. Next due: 28 Jun 2026.</div>
+</div>
+<div class="tp" id="ml-3">
+<h4 style="margin-bottom:10px">Man Overboard (MOB) Duties</h4>
+<table class="tbl">
+<tr><th>Duty</th><th>Primary</th><th>Action</th></tr>
+<tr><td><strong>Bridge — Immediate</strong></td><td>OOW (whoever on watch)</td><td>Hard rudder towards casualty side, release MOB marker, 3 prolonged blasts, Williamson turn</td></tr>
+<tr><td><strong>Overall Command</strong></td><td>Master</td><td>Take the conn, coordinate rescue, notify MRCC if needed</td></tr>
+<tr><td><strong>Rescue Boat Crew</strong></td><td>C/O + Bosun + AB1</td><td>Launch rescue boat, recover casualty</td></tr>
+<tr><td><strong>Lookout</strong></td><td>3/O + AB2</td><td>Maintain visual on MOB, point continuously</td></tr>
+<tr><td><strong>Engine Standby</strong></td><td>C/E / Duty Engineer</td><td>Engines on manual standby for manoeuvring</td></tr>
+<tr><td><strong>Medical</strong></td><td>Chief Cook</td><td>Prepare hospital, first aid, hypothermia kit</td></tr>
+</table>
+
+<h4 style="margin-top:16px">Pollution Response Duties (SOPEP)</h4>
+<table class="tbl">
+<tr><th>Duty</th><th>Primary</th><th>Action</th></tr>
+<tr><td><strong>Overall Command</strong></td><td>Master</td><td>Activate SOPEP, notify Port/Flag State, P&I Club</td></tr>
+<tr><td><strong>Source Control</strong></td><td>C/E + 2/E</td><td>Stop leak, close valves, contain spill at source</td></tr>
+<tr><td><strong>Deck Response</strong></td><td>C/O + Bosun</td><td>Deploy sorbent booms, containment, cleanup</td></tr>
+<tr><td><strong>Documentation</strong></td><td>3/O</td><td>Photographs, time log, ORB entries</td></tr>
+<tr><td><strong>Communications</strong></td><td>2/O</td><td>Notify shore, port authority, flag state, class</td></tr>
+</table>
+</div>
+<div class="tp" id="ml-4">
+<h4 style="margin-bottom:10px">Muster List Revision History</h4>
+<table class="tbl">
+<tr><th>Revision</th><th>Date</th><th>Reason</th><th>Updated By</th><th>Approved By</th><th>Action</th></tr>
+<tr><td>Rev. 14</td><td>03 Jun 2026</td><td>Crew change — 2/E M. Hassan joined</td><td>C/O</td><td>Master</td><td><span class="b gn">Current</span></td></tr>
+<tr><td>Rev. 13</td><td>15 May 2026</td><td>Crew change — 3/O R. Fernandez joined</td><td>C/O</td><td>Master</td><td><button class="tbtn tbtn-s tbtn-sm">View</button></td></tr>
+<tr><td>Rev. 12</td><td>01 Apr 2026</td><td>Annual review — updated fire party assignments</td><td>C/O</td><td>Master</td><td><button class="tbtn tbtn-s tbtn-sm">View</button></td></tr>
+<tr><td>Rev. 11</td><td>12 Feb 2026</td><td>Crew change — 4 ratings rotated</td><td>C/O</td><td>Master</td><td><button class="tbtn tbtn-s tbtn-sm">View</button></td></tr>
+</table>
+<div style="margin-top:12px;padding:10px;background:#E3F2FD;border-left:4px solid #1565C0;border-radius:4px;font-size:12px"><i class="fa-solid fa-info-circle" style="color:#0D47A1"></i> Muster list is updated by C/O and requires Master's approval before posting. Each revision must be posted in Bridge, ECR, Crew Mess, and all accommodation corridors.</div>
+</div>
+</div>
+</div>
+
+<div class="screen" id="s-cabins">
+<div class="card">
+<div class="ch"><h3><i class="fa-solid fa-door-open" style="color:var(--bl)"></i> Cabin Assignment</h3><div class="ca"><span style="font-size:11px;color:var(--text2);padding:6px 10px;background:#FFF3E0;border-radius:4px"><i class="fa-solid fa-eye"></i> View Only</span></div></div>
+<div class="tabs">
+<button class="tb active" data-action="stab" data-tabgroup="cab">Cabin Overview</button>
+<button class="tb" data-action="stab" data-tabgroup="cab">Deck Layout</button>
+<button class="tb" data-action="stab" data-tabgroup="cab">Cabin History</button>
+</div>
+<div class="tp active" id="cab-0">
+<h4 style="margin-bottom:10px"><i class="fa-solid fa-door-open" style="color:var(--bl)"></i> Cabin Assignment — Current</h4>
+<div class="info-bar" style="background:#FFF3E0;border-color:#EF6C00"><i class="fa-solid fa-eye" style="color:#E65100"></i> <strong>View Only:</strong> Cabin assignments are managed by the C/O or 2/O. This screen shows the current assignment overview for Master's reference.</div>
+
+<div class="form-row" style="margin-top:12px">
+<div class="fi"><label>Last Updated</label><input type="text" value="03 Jun 2026 by C/O S. Raghavan" readonly style="background:#f5f5f5"></div>
+<div class="fi"><label>Total Cabins</label><input type="text" value="28 (24 occupied · 4 vacant)" readonly style="background:#f5f5f5"></div>
+</div>
+
+<h4 style="margin-top:14px">Officers — Deck A & B</h4>
+<table class="tbl">
+<tr><th>Cabin No.</th><th>Deck</th><th>Type</th><th>Assigned To</th><th>Rank</th><th>Joined</th><th>Status</th></tr>
+<tr><td>A-01</td><td>A Deck</td><td>Master Suite</td><td>V. Mehta</td><td>Master</td><td>15 Jan 2026</td><td><span class="b gn">Occupied</span></td></tr>
+<tr><td>A-02</td><td>A Deck</td><td>Single Officer</td><td>S. Raghavan</td><td>C/O</td><td>10 Mar 2026</td><td><span class="b gn">Occupied</span></td></tr>
+<tr><td>A-03</td><td>A Deck</td><td>Single Officer</td><td>P. Rajendra</td><td>C/E</td><td>01 Feb 2026</td><td><span class="b gn">Occupied</span></td></tr>
+<tr><td>B-01</td><td>B Deck</td><td>Single Officer</td><td>K. Tanaka</td><td>2/O</td><td>20 Dec 2025</td><td><span class="b gn">Occupied</span></td></tr>
+<tr><td>B-02</td><td>B Deck</td><td>Single Officer</td><td>M. Hassan</td><td>2/E</td><td>01 Jun 2026</td><td><span class="b gn">Occupied</span></td></tr>
+<tr><td>B-03</td><td>B Deck</td><td>Single Officer</td><td>R. Fernandez</td><td>3/O</td><td>15 May 2026</td><td><span class="b gn">Occupied</span></td></tr>
+<tr><td>B-04</td><td>B Deck</td><td>Single Officer</td><td>A. Petrov</td><td>3/E</td><td>28 Nov 2025</td><td><span class="b gn">Occupied</span></td></tr>
+<tr><td>B-05</td><td>B Deck</td><td>Single Officer</td><td>—</td><td>ETO</td><td>—</td><td><span class="b yl">Vacant</span></td></tr>
+</table>
+
+<h4 style="margin-top:14px">Ratings — Deck C & D</h4>
+<table class="tbl">
+<tr><th>Cabin No.</th><th>Deck</th><th>Type</th><th>Assigned To</th><th>Rank</th><th>Joined</th><th>Status</th></tr>
+<tr><td>C-01</td><td>C Deck</td><td>Single Rating</td><td>B. Osei</td><td>Bosun</td><td>05 Oct 2025</td><td><span class="b gn">Occupied</span></td></tr>
+<tr><td>C-02</td><td>C Deck</td><td>Single Rating</td><td>Chief Cook</td><td>Cook</td><td>12 Jan 2026</td><td><span class="b gn">Occupied</span></td></tr>
+<tr><td>C-03</td><td>C Deck</td><td>Single Rating</td><td>Fitter</td><td>Fitter</td><td>20 Mar 2026</td><td><span class="b gn">Occupied</span></td></tr>
+<tr><td>D-01</td><td>D Deck</td><td>Shared (2)</td><td>AB1, AB2</td><td>AB</td><td>Various</td><td><span class="b gn">Occupied</span></td></tr>
+<tr><td>D-02</td><td>D Deck</td><td>Shared (2)</td><td>Oiler1, Oiler2</td><td>Oiler</td><td>Various</td><td><span class="b gn">Occupied</span></td></tr>
+<tr><td>D-03</td><td>D Deck</td><td>Shared (2)</td><td>OS1, Wiper</td><td>OS/Wiper</td><td>Various</td><td><span class="b gn">Occupied</span></td></tr>
+<tr><td>D-04</td><td>D Deck</td><td>Shared (2)</td><td>—</td><td>—</td><td>—</td><td><span class="b yl">Vacant</span></td></tr>
+</table>
+
+<h4 style="margin-top:14px">Special / Spare</h4>
+<table class="tbl">
+<tr><th>Cabin No.</th><th>Deck</th><th>Type</th><th>Purpose</th><th>Status</th></tr>
+<tr><td>A-04</td><td>A Deck</td><td>Pilot Cabin</td><td>Reserved for Pilot / Surveyor / Superintendent</td><td><span class="b yl">Available</span></td></tr>
+<tr><td>A-05</td><td>A Deck</td><td>Owner's Cabin</td><td>Reserved for Owner / Rider / OCIMF Inspector</td><td><span class="b yl">Available</span></td></tr>
+<tr><td>B-06</td><td>B Deck</td><td>Hospital</td><td>Medical facility — 1 bed, medical chest</td><td><span class="b gn">Ready</span></td></tr>
+</table>
+</div>
+<div class="tp" id="cab-1">
+<h4 style="margin-bottom:10px">Accommodation Deck Layout</h4>
+<div style="display:grid;grid-template-columns:1fr;gap:12px">
+
+<div style="border:2px solid var(--bl);border-radius:8px;padding:14px">
+<h4 style="margin:0 0 10px;color:var(--bl)"><i class="fa-solid fa-layer-group"></i> A Deck (Officers — Senior)</h4>
+<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px">
+<div style="padding:10px;background:#E8F5E9;border-radius:6px;text-align:center;font-size:11px;border:1px solid #C8E6C9"><strong>A-01</strong><br>Master<br><span style="color:var(--text2)">V. Mehta</span></div>
+<div style="padding:10px;background:#E8F5E9;border-radius:6px;text-align:center;font-size:11px;border:1px solid #C8E6C9"><strong>A-02</strong><br>C/O<br><span style="color:var(--text2)">S. Raghavan</span></div>
+<div style="padding:10px;background:#E8F5E9;border-radius:6px;text-align:center;font-size:11px;border:1px solid #C8E6C9"><strong>A-03</strong><br>C/E<br><span style="color:var(--text2)">P. Rajendra</span></div>
+<div style="padding:10px;background:#FFF8E1;border-radius:6px;text-align:center;font-size:11px;border:1px solid #FFF176"><strong>A-04</strong><br>Pilot Cabin<br><span style="color:var(--text2)">Available</span></div>
+<div style="padding:10px;background:#FFF8E1;border-radius:6px;text-align:center;font-size:11px;border:1px solid #FFF176"><strong>A-05</strong><br>Owner's<br><span style="color:var(--text2)">Available</span></div>
+</div>
+</div>
+
+<div style="border:2px solid var(--bl);border-radius:8px;padding:14px">
+<h4 style="margin:0 0 10px;color:var(--bl)"><i class="fa-solid fa-layer-group"></i> B Deck (Officers — Junior)</h4>
+<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:8px">
+<div style="padding:10px;background:#E8F5E9;border-radius:6px;text-align:center;font-size:11px;border:1px solid #C8E6C9"><strong>B-01</strong><br>2/O<br><span style="color:var(--text2)">K. Tanaka</span></div>
+<div style="padding:10px;background:#E8F5E9;border-radius:6px;text-align:center;font-size:11px;border:1px solid #C8E6C9"><strong>B-02</strong><br>2/E<br><span style="color:var(--text2)">M. Hassan</span></div>
+<div style="padding:10px;background:#E8F5E9;border-radius:6px;text-align:center;font-size:11px;border:1px solid #C8E6C9"><strong>B-03</strong><br>3/O<br><span style="color:var(--text2)">R. Fernandez</span></div>
+<div style="padding:10px;background:#E8F5E9;border-radius:6px;text-align:center;font-size:11px;border:1px solid #C8E6C9"><strong>B-04</strong><br>3/E<br><span style="color:var(--text2)">A. Petrov</span></div>
+<div style="padding:10px;background:#FFEBEE;border-radius:6px;text-align:center;font-size:11px;border:1px solid #EF9A9A"><strong>B-05</strong><br>ETO<br><span style="color:var(--text2)">Vacant</span></div>
+<div style="padding:10px;background:#E3F2FD;border-radius:6px;text-align:center;font-size:11px;border:1px solid #90CAF9"><strong>B-06</strong><br>Hospital<br><span style="color:var(--text2)">Medical</span></div>
+</div>
+</div>
+
+<div style="border:2px solid #78909C;border-radius:8px;padding:14px">
+<h4 style="margin:0 0 10px;color:#546E7A"><i class="fa-solid fa-layer-group"></i> C & D Deck (Ratings)</h4>
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">
+<div style="padding:10px;background:#E8F5E9;border-radius:6px;text-align:center;font-size:11px;border:1px solid #C8E6C9"><strong>C-01</strong><br>Bosun<br><span style="color:var(--text2)">B. Osei</span></div>
+<div style="padding:10px;background:#E8F5E9;border-radius:6px;text-align:center;font-size:11px;border:1px solid #C8E6C9"><strong>C-02</strong><br>Cook<br><span style="color:var(--text2)">Occupied</span></div>
+<div style="padding:10px;background:#E8F5E9;border-radius:6px;text-align:center;font-size:11px;border:1px solid #C8E6C9"><strong>C-03</strong><br>Fitter<br><span style="color:var(--text2)">Occupied</span></div>
+<div style="padding:10px;background:#E8F5E9;border-radius:6px;text-align:center;font-size:11px;border:1px solid #C8E6C9"><strong>D-01</strong><br>AB x2<br><span style="color:var(--text2)">Occupied</span></div>
+<div style="padding:10px;background:#E8F5E9;border-radius:6px;text-align:center;font-size:11px;border:1px solid #C8E6C9"><strong>D-02</strong><br>Oiler x2<br><span style="color:var(--text2)">Occupied</span></div>
+<div style="padding:10px;background:#E8F5E9;border-radius:6px;text-align:center;font-size:11px;border:1px solid #C8E6C9"><strong>D-03</strong><br>OS/Wiper<br><span style="color:var(--text2)">Occupied</span></div>
+<div style="padding:10px;background:#FFEBEE;border-radius:6px;text-align:center;font-size:11px;border:1px solid #EF9A9A"><strong>D-04</strong><br>Spare<br><span style="color:var(--text2)">Vacant</span></div>
+</div>
+</div>
+
+</div>
+<div style="margin-top:10px;font-size:11px;display:flex;gap:16px">
+<span><span style="display:inline-block;width:14px;height:14px;background:#E8F5E9;border:1px solid #C8E6C9;border-radius:2px;vertical-align:middle"></span> Occupied</span>
+<span><span style="display:inline-block;width:14px;height:14px;background:#FFEBEE;border:1px solid #EF9A9A;border-radius:2px;vertical-align:middle"></span> Vacant</span>
+<span><span style="display:inline-block;width:14px;height:14px;background:#FFF8E1;border:1px solid #FFF176;border-radius:2px;vertical-align:middle"></span> Reserved/Available</span>
+<span><span style="display:inline-block;width:14px;height:14px;background:#E3F2FD;border:1px solid #90CAF9;border-radius:2px;vertical-align:middle"></span> Special Purpose</span>
+</div>
+</div>
+<div class="tp" id="cab-2">
+<h4 style="margin-bottom:10px">Cabin Assignment Change Log</h4>
+<table class="tbl">
+<tr><th>Date</th><th>Cabin</th><th>Previous</th><th>New Occupant</th><th>Reason</th><th>Assigned By</th></tr>
+<tr><td>01 Jun 2026</td><td>B-02</td><td>J. Park (2/E)</td><td>M. Hassan (2/E)</td><td>Crew rotation — contract end</td><td>C/O</td></tr>
+<tr><td>15 May 2026</td><td>B-03</td><td>L. Santos (3/O)</td><td>R. Fernandez (3/O)</td><td>Crew rotation — contract end</td><td>C/O</td></tr>
+<tr><td>10 Mar 2026</td><td>A-02</td><td>D. Krishnan (C/O)</td><td>S. Raghavan (C/O)</td><td>Crew rotation — promotion ashore</td><td>2/O</td></tr>
+<tr><td>01 Feb 2026</td><td>A-03</td><td>T. Yamamoto (C/E)</td><td>P. Rajendra (C/E)</td><td>Crew rotation — contract end</td><td>C/O</td></tr>
+</table>
+<div style="margin-top:12px;padding:10px;background:#E3F2FD;border-left:4px solid #1565C0;border-radius:4px;font-size:12px"><i class="fa-solid fa-info-circle" style="color:#0D47A1"></i> Cabin assignments are managed by C/O or 2/O. Changes are logged automatically. MLC 2006 Standard A3.1 requires adequate crew accommodation — all cabins meet minimum standards for space, ventilation, and sanitary facilities.</div>
 </div>
 </div>
 </div>
@@ -900,6 +1220,301 @@ const MASTER_PORTAL_HTML = `<!-- SIDEBAR -->
 <tr><td>May 2026</td><td>B. Osei</td><td>Bosun</td><td>Mid-Contract</td><td><span class="b gn">Good</span></td><td>Yes</td><td><button class="tbtn tbtn-s tbtn-sm">View</button></td></tr>
 <tr><td>Apr 2026</td><td>P. Rajendra</td><td>C/E</td><td>Mid-Contract</td><td><span class="b gn">Excellent</span></td><td>Yes — Strongly</td><td><button class="tbtn tbtn-s tbtn-sm">View</button></td></tr>
 <tr><td>Apr 2026</td><td>M. Hassan</td><td>2/E</td><td>Familiarization</td><td><span class="b gn">Good</span></td><td>Yes</td><td><button class="tbtn tbtn-s tbtn-sm">View</button></td></tr>
+</table>
+</div>
+</div>
+</div>
+
+<div class="screen" id="s-emergency">
+<div class="card">
+<div class="ch"><h3><i class="fa-solid fa-bell" style="color:var(--rd)"></i> Emergency Plan</h3><div class="ca"><button class="tbtn tbtn-s tbtn-sm"><i class="fa-solid fa-print"></i> Print</button> <button class="tbtn tbtn-d tbtn-sm"><i class="fa-solid fa-bell"></i> Test Alarm</button></div></div>
+<div class="tabs">
+<button class="tb active" data-action="stab" data-tabgroup="ep"><i class="fa-solid fa-clipboard-list"></i> Overview</button>
+<button class="tb" data-action="stab" data-tabgroup="ep"><i class="fa-solid fa-life-ring"></i> Abandon Ship</button>
+<button class="tb" data-action="stab" data-tabgroup="ep"><i class="fa-solid fa-fire"></i> Fire Alarm</button>
+<button class="tb" data-action="stab" data-tabgroup="ep"><i class="fa-solid fa-person-drowning"></i> Man Overboard</button>
+<button class="tb" data-action="stab" data-tabgroup="ep"><i class="fa-solid fa-people-arrows"></i> Crew Substitutes</button>
+<button class="tb" data-action="stab" data-tabgroup="ep"><i class="fa-solid fa-pen-to-square"></i> Edit Plan</button>
+</div>
+<div class="tp active" id="ep-0">
+<div style="text-align:center;padding:12px;background:linear-gradient(135deg,#B71C1C,#D32F2F);color:white;border-radius:8px;margin-bottom:16px">
+<h2 style="margin:0;font-size:22px;letter-spacing:1px"><i class="fa-solid fa-bell"></i> EMERGENCY PLAN</h2>
+<p style="margin:4px 0 0;font-size:14px;font-weight:600">MV CrewDex Pioneer</p>
+<p style="margin:2px 0 0;font-size:12px;opacity:0.9">Call Sign: VRBT7 &nbsp;·&nbsp; IMO No.: 9876543</p>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px">
+<div style="padding:14px;background:#FFF3E0;border:2px solid #EF6C00;border-radius:8px">
+<h4 style="margin:0 0 6px;color:#E65100"><i class="fa-solid fa-bullhorn"></i> GENERAL ALARM</h4>
+<p style="margin:0;font-size:13px;font-weight:600">SEVEN SHORT BLASTS FOLLOWED BY ONE LONG BLAST</p>
+<p style="margin:4px 0 0;font-size:12px;color:#795548">Repeated on whistle and ship's horn</p>
+</div>
+<div style="padding:14px;background:#FFEBEE;border:2px solid #C62828;border-radius:8px">
+<h4 style="margin:0 0 6px;color:#B71C1C"><i class="fa-solid fa-fire"></i> FIRE ALARM</h4>
+<p style="margin:0;font-size:13px;font-weight:600">CONTINUOUS SOUNDING OF ALARM BELLS</p>
+<p style="margin:4px 0 0;font-size:12px;color:#795548">All fire detection zones activated</p>
+</div>
+</div>
+
+<div style="padding:10px 14px;background:#E3F2FD;border-left:4px solid #1565C0;border-radius:4px;margin-bottom:16px;font-size:12px;color:#0D47A1"><i class="fa-solid fa-ship"></i> <strong>THE VESSEL IS EQUIPPED WITH:</strong> Inflatable Life Rafts (Port & Starboard) and One (1) Fast Rescue Craft (FRC)</div>
+
+<div style="display:flex;align-items:center;gap:10px;margin:20px 0 12px">
+<div style="width:4px;height:22px;background:#C62828;border-radius:2px"></div>
+<i class="fa-solid fa-clipboard-list" style="color:#C62828;font-size:15px"></i>
+<h4 style="margin:0;font-size:14px;font-weight:700;color:#1a1a1a;letter-spacing:0.2px">Preparation Duties — General Emergency</h4>
+<span style="margin-left:auto;font-size:11px;color:#757575;padding:3px 10px;background:#FAFAFA;border:1px solid #E0E0E0;border-radius:12px"><i class="fa-solid fa-users"></i> 13 roles</span>
+</div>
+<table class="tbl">
+<tr><th style="width:150px">Rate</th><th>Preparation Duties</th></tr>
+<tr style="background:#FFF3E0"><td><strong>Master</strong></td><td>On Bridge. Overall command. Decision to abandon. Activate EPIRB/GMDSS distress.</td></tr>
+<tr><td><strong>Chief Officer (C/O)</strong></td><td>Team leader at muster station. Launch life rafts on Master's order. Head count of all crew.</td></tr>
+<tr><td><strong>2/O (on duty)</strong></td><td>Bring emergency GMDSS equipment and pyrotechnics to the muster station.</td></tr>
+<tr><td><strong>Chief Engineer</strong></td><td>Launch FRC. Engine room emergency shutdown if ordered. Report to bridge on E/R status.</td></tr>
+<tr><td><strong>2/E</strong></td><td>Emergency fire pump operation. Assist C/E with FRC launch.</td></tr>
+<tr><td><strong>3/E</strong></td><td>Ventilation and fuel shutoff. Assist with fire/flooding response.</td></tr>
+<tr><td><strong>Bosun</strong></td><td>FRC crew. Prepare life raft boarding arrangements.</td></tr>
+<tr><td><strong>AB 1</strong></td><td>Assist with launching FRC.</td></tr>
+<tr><td><strong>AB 2 / AB 3</strong></td><td>Prepare life raft ladder. Assist at muster station.</td></tr>
+<tr><td><strong>2/O (off duty)</strong></td><td>FRC crew — to man FRC if needed. Backup bridge communications.</td></tr>
+<tr><td><strong>3/O</strong></td><td>Muster check. Account for all persons on board.</td></tr>
+<tr><td><strong>ETO</strong></td><td>Muster and assist as required. Emergency power systems.</td></tr>
+<tr><td><strong>Cook</strong></td><td>First aid and assist passengers/crew. Prepare hospital if casualties.</td></tr>
+<tr><td><strong>Extra Crew</strong></td><td>Muster and assist as required.</td></tr>
+</table>
+</div>
+<div class="tp" id="ep-1">
+<div style="display:flex;align-items:center;gap:12px;margin:0 0 16px;padding:12px 14px;background:linear-gradient(90deg,#FFEBEE,#fff 70%);border-left:4px solid #C62828;border-radius:6px">
+<div style="width:38px;height:38px;border-radius:8px;background:#C62828;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0"><i class="fa-solid fa-life-ring"></i></div>
+<div><h4 style="margin:0;font-size:15px;font-weight:700;color:#B71C1C">General Alarm Instructions &mdash; Abandon Ship</h4><p style="margin:2px 0 0;font-size:11px;color:#795548">SOLAS Chapter III &middot; Muster &amp; survival craft procedures</p></div>
+</div>
+<div style="padding:14px;background:#FFEBEE;border:2px solid #C62828;border-radius:8px;margin-bottom:16px">
+<p style="margin:0;font-size:13px;line-height:1.8">
+<strong>1.</strong> When the alarm signal sounds, all crew muster at the muster station. All to bring their survival suits.<br>
+<strong>2.</strong> Chief Mate counts if all are present and informs the bridge.<br>
+<strong>3.</strong> Master commands abandon ship order through UHF or similar.<br>
+<strong>4.</strong> Rafts to be launched on order from bridge. Chief Mate decides which rafts to be launched.<br>
+<strong>5.</strong> Main engines to be stopped before launching.<br>
+<strong>6.</strong> Release line to be kept onboard until the last person has entered the raft.<br>
+<strong>7.</strong> Bring onboard all emergency equipment if possible. All crew perform according to responsibility.
+</p>
+</div>
+
+<div style="display:flex;align-items:center;gap:10px;margin:20px 0 12px">
+<div style="width:4px;height:22px;background:#EF6C00;border-radius:2px"></div>
+<i class="fa-solid fa-map-location-dot" style="color:#EF6C00;font-size:15px"></i>
+<h4 style="margin:0;font-size:14px;font-weight:700;color:#1a1a1a;letter-spacing:0.2px">Muster Station Layout</h4>
+</div>
+<div style="display:grid;grid-template-columns:1fr 2fr 1fr;gap:12px;align-items:center;margin-bottom:16px">
+<div style="padding:14px;background:#E3F2FD;border:2px solid #1565C0;border-radius:8px;text-align:center">
+<p style="font-size:11px;color:#0D47A1;margin:0"><strong>Instruction</strong></p>
+<p style="font-size:12px;margin:4px 0 0">Keep ship in best possible position</p>
+<div style="margin-top:8px;padding:6px;background:#BBDEFB;border-radius:4px;font-size:11px"><strong>BRIDGE</strong><br>Master</div>
+</div>
+<div style="padding:14px;background:#FFF3E0;border:2px solid #EF6C00;border-radius:8px;text-align:center">
+<div style="width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,#F44336,#FF9800,#4CAF50,#2196F3);margin:0 auto 8px;display:flex;align-items:center;justify-content:center">
+<div style="width:50px;height:50px;border-radius:50%;background:white;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:10px;color:#333">MASTER<br>STATION</div>
+</div>
+<p style="font-size:14px;font-weight:700;margin:0;color:#E65100">MUSTER STATION</p>
+<p style="font-size:12px;margin:4px 0 0">BRIDGE</p>
+</div>
+<div style="padding:14px;background:#E8F5E9;border:2px solid #2E7D32;border-radius:8px;text-align:center">
+<p style="font-size:11px;color:#1B5E20;margin:0"><strong>Instructions</strong></p>
+<p style="font-size:12px;margin:4px 0 0">Prepare emergency transmission</p>
+<div style="margin-top:8px;padding:6px;background:#C8E6C9;border-radius:4px;font-size:11px"><strong>RADIOSTATION</strong><br>2nd Mate on duty</div>
+</div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px">
+<div style="padding:14px;background:#F8F9FB;border:1px solid #E0E0E0;border-left:4px solid #1565C0;border-radius:6px">
+<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><i class="fa-solid fa-map-pin" style="color:#1565C0;font-size:14px"></i><strong style="font-size:13px;color:#0D47A1">Location of Equipment</strong></div>
+<p style="margin:0;font-size:12px;color:#444;line-height:1.6">Study the fire and safety plan. All life-saving appliances are stowed at marked stations and clearly visible on the General Arrangement.</p>
+</div>
+<div style="padding:14px;background:#F8F9FB;border:1px solid #E0E0E0;border-left:4px solid #2E7D32;border-radius:6px">
+<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><i class="fa-solid fa-screwdriver-wrench" style="color:#2E7D32;font-size:14px"></i><strong style="font-size:13px;color:#1B5E20">Maintenance of Equipment</strong></div>
+<p style="margin:0;font-size:12px;color:#444;line-height:1.6">Chief Mate is responsible for ensuring all LSA are maintained in good condition and ready for immediate use. Weekly inspections, monthly tests per <strong>SOLAS III/20</strong>.</p>
+</div>
+</div>
+</div>
+<div class="tp" id="ep-2">
+<div style="display:flex;align-items:center;gap:12px;margin:0 0 16px;padding:12px 14px;background:linear-gradient(90deg,#FFEBEE,#fff 70%);border-left:4px solid #C62828;border-radius:6px">
+<div style="width:38px;height:38px;border-radius:8px;background:#C62828;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0"><i class="fa-solid fa-fire"></i></div>
+<div><h4 style="margin:0;font-size:15px;font-weight:700;color:#B71C1C">Assignment on Fire Alarm</h4><p style="margin:2px 0 0;font-size:11px;color:#795548">SOLAS Chapter II-2 &middot; Fire team organisation &amp; party leaders</p></div>
+</div>
+<div style="padding:14px;background:#FFEBEE;border:2px solid #C62828;border-radius:8px;margin-bottom:16px">
+<h4 style="margin:0 0 6px;color:#B71C1C">Fire Alarm Instruction</h4>
+<p style="font-size:13px;margin:0;line-height:1.7">
+Anyone discovering a fire or other hazards shall push nearest alarm button. Notify bridge and inform about location. If possible try to put out the fire with equipment at hand.<br>
+When the alarm signal sounds all crew muster at the muster station. Firefighting team is to be dressed in firefighting equipment.<br>
+Chief Mate counts if all are present and informs bridge.
+</p>
+<p style="font-size:13px;margin:8px 0 0;line-height:1.7"><strong>Water mist alarm:</strong> Abandon immediately. Chief Engineer decides when to release full flooding. Decision is to be confirmed by Master.</p>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+<div style="border:2px solid #C62828;border-radius:8px;overflow:hidden">
+<div style="padding:10px;background:#C62828;color:white;text-align:center;font-weight:700"><i class="fa-solid fa-fire-extinguisher"></i> FIRE PARTY — Chief Mate</div>
+<div style="padding:12px;font-size:12px;line-height:1.7">
+<strong>Team:</strong> 2nd Mate off duty, 2nd Engineer, Bosun, AB 1, AB 2, AB 3<br>
+<strong>Duties:</strong> BA team donning and standby. Hose party deploy.<br>
+<strong style="color:#C62828">Special Duties:</strong><br>
+&bull; AB 1 to then act as BA Controller<br>
+&bull; Bosun to then assist Chief Mate<br>
+&bull; 2nd Mate off duty is leading BA team on main deck and above<br>
+&bull; 1st Engineer is leading BA team below main deck
+</div>
+</div>
+
+<div style="border:2px solid #EF6C00;border-radius:8px;overflow:hidden">
+<div style="padding:10px;background:#EF6C00;color:white;text-align:center;font-weight:700"><i class="fa-solid fa-kit-medical"></i> MEDIC PARTY — Cook</div>
+<div style="padding:12px;font-size:12px;line-height:1.7">
+<strong>Location:</strong> Muster at muster station on main deck.<br>
+<strong style="color:#EF6C00">Special Duties:</strong><br>
+&bull; Prepare hospital<br>
+&bull; Take care of injured persons<br>
+&bull; Assist as required
+</div>
+</div>
+
+<div style="border:2px solid #1565C0;border-radius:8px;overflow:hidden">
+<div style="padding:10px;background:#1565C0;color:white;text-align:center;font-weight:700"><i class="fa-solid fa-bolt"></i> TECHNICAL PARTY — ETO</div>
+<div style="padding:12px;font-size:12px;line-height:1.7">
+<strong>Team:</strong> Motorman — assist as required<br>
+<strong>Location:</strong> Muster at muster station on main deck.<br>
+<strong style="color:#1565C0">Special Duties:</strong><br>
+&bull; Isolate electric equipment/supply to fire zone<br>
+&bull; Close all air supply to spaces on fire<br>
+&bull; Fire dampers, hatches etc. on Master's orders
+</div>
+</div>
+
+<div style="border:2px solid #2E7D32;border-radius:8px;overflow:hidden">
+<div style="padding:10px;background:#2E7D32;color:white;text-align:center;font-weight:700"><i class="fa-solid fa-gear"></i> ENGINE CONTROL PARTY — Chief Engineer</div>
+<div style="padding:12px;font-size:12px;line-height:1.7">
+<strong>Team:</strong> 1st Engineer — assist as required<br>
+<strong>Location:</strong> Muster at muster station on main deck.<br>
+<strong style="color:#2E7D32">Special Duties:</strong><br>
+&bull; Close fuel supply etc. to spaces on fire<br>
+&bull; Run fire pumps<br>
+&bull; Prepare engine room water mist system<br>
+&bull; Prepare deck foam system<br>
+&bull; Prepare water spray system<br>
+&bull; Fire party leader if fire below main deck
+</div>
+</div>
+</div>
+</div>
+<div class="tp" id="ep-3">
+<div style="display:flex;align-items:center;gap:12px;margin:0 0 16px;padding:12px 14px;background:linear-gradient(90deg,#FFEBEE,#fff 70%);border-left:4px solid #C62828;border-radius:6px">
+<div style="width:38px;height:38px;border-radius:8px;background:#C62828;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0"><i class="fa-solid fa-person-drowning"></i></div>
+<div><h4 style="margin:0;font-size:15px;font-weight:700;color:#B71C1C">Man Overboard (MOB) Instructions</h4><p style="margin:2px 0 0;font-size:11px;color:#795548">SOLAS V/22 &middot; Williamson turn &middot; FRC launch &middot; Recovery procedures</p></div>
+</div>
+<div style="padding:14px;background:#FFEBEE;border:2px solid #C62828;border-radius:8px;margin-bottom:16px;line-height:1.8;font-size:13px">
+<strong>1.</strong> Throw lifebuoy overboard, inform bridge and activate alarm.<br>
+<strong>2.</strong> On duty ABs and Bosun on duty to dress up and man the FRC.<br>
+<strong>3.</strong> On duty Engineer to remove lashings and launch the FRC.<br>
+<strong>4.</strong> Mate on duty to keep permanent lookout on bridge.<br>
+<strong>5.</strong> Use portable VHF for communication.<br>
+<strong>6.</strong> Lower FRC on order from Master.<br>
+<strong>7.</strong> Chief Mate and Cook to prepare hospital.<br>
+<strong>8.</strong> Chief Engineer to relieve in ECR. Remaining crew muster and assist as ordered.<br>
+<strong>9.</strong> 3 long blasts on the whistle.
+</div>
+
+<div style="display:flex;align-items:center;gap:10px;margin:20px 0 12px">
+<div style="width:4px;height:22px;background:#1565C0;border-radius:2px"></div>
+<i class="fa-solid fa-list-check" style="color:#1565C0;font-size:15px"></i>
+<h4 style="margin:0;font-size:14px;font-weight:700;color:#1a1a1a;letter-spacing:0.2px">MOB Response Summary</h4>
+<span style="margin-left:auto;font-size:11px;color:#757575;padding:3px 10px;background:#FAFAFA;border:1px solid #E0E0E0;border-radius:12px"><i class="fa-solid fa-bolt"></i> Immediate actions by role</span>
+</div>
+<table class="tbl">
+<tr><th>Role</th><th>Immediate Action</th></tr>
+<tr><td><strong>Witness / Discoverer</strong></td><td>Shout "MAN OVERBOARD PORT/STARBOARD!" — throw lifebuoy — press MOB alarm — do NOT lose sight</td></tr>
+<tr><td><strong>OOW (Bridge)</strong></td><td>Hard rudder towards casualty side — release MOB marker — note GPS position — Williamson turn — 3 long blasts</td></tr>
+<tr><td><strong>Master</strong></td><td>Take the conn — coordinate rescue — notify MRCC if needed</td></tr>
+<tr><td><strong>C/O + Bosun + AB</strong></td><td>Dress up — man FRC — launch on Master's order</td></tr>
+<tr><td><strong>Duty Engineer</strong></td><td>Remove lashings — prepare davit — launch FRC</td></tr>
+<tr><td><strong>C/E</strong></td><td>ECR standby — engines on manual for manoeuvring</td></tr>
+<tr><td><strong>Cook</strong></td><td>Prepare hospital — first aid — hypothermia kit</td></tr>
+<tr><td><strong>Remaining Crew</strong></td><td>Muster — assist as directed — lookout duties</td></tr>
+</table>
+</div>
+<div class="tp" id="ep-4">
+<div style="display:flex;align-items:center;gap:12px;margin:0 0 16px;padding:12px 14px;background:linear-gradient(90deg,#E3F2FD,#fff 70%);border-left:4px solid #1565C0;border-radius:6px">
+<div style="width:38px;height:38px;border-radius:8px;background:#1565C0;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0"><i class="fa-solid fa-people-arrows"></i></div>
+<div><h4 style="margin:0;font-size:15px;font-weight:700;color:#0D47A1">Crew Substitute Chain</h4><p style="margin:2px 0 0;font-size:11px;color:#546E7A">Designated backup for every role if the primary is incapacitated</p></div>
+</div>
+<div style="padding:10px 14px;background:#E3F2FD;border-left:4px solid #1565C0;border-radius:4px;margin-bottom:14px;font-size:12px;color:#0D47A1"><i class="fa-solid fa-info-circle"></i> If any crew member is incapacitated or absent during an emergency, the designated substitute takes over their duties immediately.</div>
+
+<table class="tbl">
+<tr><th>Crew</th><th>Substitute</th><th>Crew</th><th>Substitute</th></tr>
+<tr><td><strong>Master</strong></td><td>Chief Mate (C/O)</td><td><strong>Chief Engineer</strong></td><td>2nd Engineer</td></tr>
+<tr><td><strong>Chief Mate</strong></td><td>2nd Mate</td><td><strong>2nd Engineer</strong></td><td>3rd Engineer</td></tr>
+<tr><td><strong>2nd Mate</strong></td><td>3rd Mate</td><td><strong>3rd Engineer</strong></td><td>ETO</td></tr>
+<tr><td><strong>3rd Mate</strong></td><td>Bosun</td><td><strong>ETO</strong></td><td>Motorman</td></tr>
+<tr><td><strong>Bosun</strong></td><td>AB 1</td><td><strong>Motorman</strong></td><td>Oiler</td></tr>
+<tr><td><strong>AB 1</strong></td><td>AB 2</td><td><strong>Oiler</strong></td><td>Wiper</td></tr>
+<tr><td><strong>AB 2</strong></td><td>AB 3</td><td><strong>Cook</strong></td><td>Steward</td></tr>
+<tr><td><strong>AB 3</strong></td><td>OS</td><td><strong>Steward</strong></td><td>Any available crew</td></tr>
+</table>
+
+<div style="display:flex;align-items:center;gap:10px;margin:24px 0 12px">
+<div style="width:4px;height:22px;background:#C62828;border-radius:2px"></div>
+<i class="fa-solid fa-phone-volume" style="color:#C62828;font-size:15px"></i>
+<h4 style="margin:0;font-size:14px;font-weight:700;color:#1a1a1a;letter-spacing:0.2px">Emergency Contact Numbers</h4>
+<span style="margin-left:auto;font-size:11px;color:#C62828;padding:3px 10px;background:#FFEBEE;border:1px solid #FFCDD2;border-radius:12px"><i class="fa-solid fa-circle-exclamation"></i> 24/7 — Verify before sailing</span>
+</div>
+<table class="tbl">
+<tr><th>Contact</th><th>Number / Channel</th><th>When to Contact</th></tr>
+<tr><td><strong>MRCC (nearest)</strong></td><td>VHF Ch 16 / DSC 2187.5 kHz</td><td>SAR, MOB, abandon ship, collision</td></tr>
+<tr><td><strong>Port Authority</strong></td><td>VHF Ch 12/14 (port dependent)</td><td>Fire in port, pollution, collision</td></tr>
+<tr><td><strong>DPA (Company)</strong></td><td>+65 6789 0123</td><td>All emergencies — ISM Code requirement</td></tr>
+<tr><td><strong>P&I Club</strong></td><td>+44 20 7234 5678</td><td>Pollution, collision, injury, death, stowaway</td></tr>
+<tr><td><strong>Flag State (Marshall Is.)</strong></td><td>+1 703 620 4880</td><td>Casualty report, death, pollution</td></tr>
+<tr><td><strong>Class Society (DNV)</strong></td><td>+47 67 57 99 00</td><td>Structural damage, machinery failure</td></tr>
+</table>
+</div>
+<div class="tp" id="ep-5">
+<div style="display:flex;align-items:center;gap:12px;margin:0 0 16px;padding:12px 14px;background:linear-gradient(90deg,#EDE7F6,#fff 70%);border-left:4px solid #5E35B1;border-radius:6px">
+<div style="width:38px;height:38px;border-radius:8px;background:#5E35B1;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0"><i class="fa-solid fa-pen-to-square"></i></div>
+<div><h4 style="margin:0;font-size:15px;font-weight:700;color:#311B92">Edit Emergency Plan</h4><p style="margin:2px 0 0;font-size:11px;color:#5E35B1">Revision control &middot; Master approval required &middot; SOLAS posted-plan</p></div>
+</div>
+<div style="padding:10px 14px;background:#FFF3E0;border-left:4px solid #EF6C00;border-radius:4px;margin-bottom:14px;font-size:12px;color:#E65100"><i class="fa-solid fa-triangle-exclamation"></i> Changes to the Emergency Plan must be approved by the Master. Updated plan must be posted at Bridge, ECR, Crew Mess, and all accommodation corridors per SOLAS.</div>
+
+<div class="form-row">
+<div class="fi"><label>Plan Revision</label><input type="text" value="Rev. 8 — 03 Jun 2026" readonly style="background:#f5f5f5"></div>
+<div class="fi"><label>Last Updated By</label><input type="text" value="C/O S. Raghavan" readonly style="background:#f5f5f5"></div>
+<div class="fi"><label>Approved By</label><input type="text" value="Capt. V. Mehta" readonly style="background:#f5f5f5"></div>
+</div>
+
+<div style="display:flex;align-items:center;gap:10px;margin:22px 0 12px">
+<div style="width:4px;height:22px;background:#5E35B1;border-radius:2px"></div>
+<i class="fa-solid fa-user-pen" style="color:#5E35B1;font-size:15px"></i>
+<h4 style="margin:0;font-size:14px;font-weight:700;color:#1a1a1a;letter-spacing:0.2px">Update Crew Assignment</h4>
+</div>
+<div class="form-row">
+<div class="fi"><label>Select Role</label><select><option>Select role to update...</option><option>Fire Party Leader</option><option>FRC Crew</option><option>Medic Party</option><option>Technical Party</option><option>Engine Control Party</option><option>Bridge Team</option><option>Muster Station Lead</option></select></div>
+<div class="fi"><label>Current Assignee</label><input type="text" placeholder="Auto-filled" readonly style="background:#f5f5f5"></div>
+<div class="fi"><label>New Assignee</label><select><option>Select crew member...</option><option>C/O S. Raghavan</option><option>2/O K. Tanaka</option><option>3/O R. Fernandez</option><option>C/E P. Rajendra</option><option>2/E M. Hassan</option><option>3/E A. Petrov</option><option>Bosun B. Osei</option></select></div>
+</div>
+<div class="form-row">
+<div class="fi" style="grid-column:1/-1"><label>Reason for Change</label><textarea placeholder="e.g. Crew rotation — 2/E signed off, new 2/E assigned to Engine Control Party..."></textarea></div>
+</div>
+<div style="display:flex;gap:8px;margin-top:12px">
+<button class="tbtn tbtn-p"><i class="fa-solid fa-save"></i> Save & Submit for Approval</button>
+<button class="tbtn tbtn-s"><i class="fa-solid fa-print"></i> Print Updated Plan</button>
+<button class="tbtn tbtn-s"><i class="fa-solid fa-file-pdf"></i> Export Emergency Plan PDF</button>
+</div>
+
+<div style="display:flex;align-items:center;gap:10px;margin:24px 0 12px">
+<div style="width:4px;height:22px;background:#5E35B1;border-radius:2px"></div>
+<i class="fa-solid fa-clock-rotate-left" style="color:#5E35B1;font-size:15px"></i>
+<h4 style="margin:0;font-size:14px;font-weight:700;color:#1a1a1a;letter-spacing:0.2px">Revision History</h4>
+</div>
+<table class="tbl">
+<tr><th>Rev.</th><th>Date</th><th>Change</th><th>Updated By</th><th>Approved</th></tr>
+<tr><td>Rev. 8</td><td>03 Jun 2026</td><td>2/E M. Hassan assigned — Engine Control Party updated</td><td>C/O</td><td><span class="b gn">Approved</span></td></tr>
+<tr><td>Rev. 7</td><td>15 May 2026</td><td>3/O R. Fernandez assigned — Muster check duties</td><td>C/O</td><td><span class="b gn">Approved</span></td></tr>
+<tr><td>Rev. 6</td><td>01 Apr 2026</td><td>Annual review — all assignments verified</td><td>C/O</td><td><span class="b gn">Approved</span></td></tr>
 </table>
 </div>
 </div>
@@ -2048,6 +2663,163 @@ Why 5: (Root cause)"></textarea></div></div>
 <div class="form-row"><div class="fi" style="grid-column:1/-1"><label>Scan / Photo Upload</label><input type="file" accept=".pdf,.jpg,.png" multiple></div></div>
 <div class="form-row"><div class="fi" style="grid-column:1/-1"><label>Notes</label><textarea placeholder="Any notes about the document..."></textarea></div></div>
 <button class="tbtn tbtn-p"><i class="fa-solid fa-paper-plane"></i> Send to Shore Office</button>
+</div>
+</div>
+</div>
+
+<div class="screen" id="s-officiallog">
+<div class="card">
+<div class="ch"><h3><i class="fa-solid fa-book" style="color:var(--bl)"></i> Official Log Book</h3><div class="ca"><button class="tbtn tbtn-p tbtn-sm"><i class="fa-solid fa-plus"></i> New Entry</button></div></div>
+<div class="tabs">
+<button class="tb active" data-action="stab" data-tabgroup="olb">Log Entries</button>
+<button class="tb" data-action="stab" data-tabgroup="olb">New Entry</button>
+<button class="tb" data-action="stab" data-tabgroup="olb">Births, Deaths & Discipline</button>
+<button class="tb" data-action="stab" data-tabgroup="olb">Stowaways & Castaways</button>
+<button class="tb" data-action="stab" data-tabgroup="olb">Monthly Summary</button>
+</div>
+<div class="tp active" id="olb-0">
+<h4 style="margin-bottom:10px"><i class="fa-solid fa-book" style="color:var(--bl)"></i> Official Log Book — Part I (Deck)</h4>
+<div class="info-bar" style="background:#E3F2FD;border-color:#1565C0"><i class="fa-solid fa-gavel" style="color:#0D47A1"></i> <strong>Merchant Shipping Act / Flag State Requirements:</strong> The Official Log Book is a legal document. All entries must be signed by the Master and witnessed. Entries cannot be altered — corrections must be made by new entries referencing the original.</div>
+
+<div class="form-row" style="margin-top:12px">
+<div class="fi"><label>Filter by Category</label><select><option>All Entries</option><option>Arrivals & Departures</option><option>Crew Changes</option><option>Births, Deaths & Illness</option><option>Discipline & Misconduct</option><option>Casualties & Incidents</option><option>Drills & Musters</option><option>Official Inspections</option><option>General Entries</option></select></div>
+<div class="fi"><label>Date Range</label><input type="date" value="2026-06-01"></div>
+<div class="fi"><label>To</label><input type="date" value="2026-06-06"></div>
+</div>
+
+<table class="tbl" style="margin-top:12px">
+<tr><th>Entry No.</th><th>Date/Time</th><th>Category</th><th>Entry</th><th>Signed By</th><th>Witnessed</th></tr>
+<tr><td style="font-weight:600">OLB/2026/247</td><td>06 Jun 09:00</td><td><span class="b bl">Arrival</span></td><td>Arrived Singapore anchorage. Anchor down pos 01°18.2'N 103°47.5'E. Pilot disembarked 0845. Draft F: 12.2m A: 12.8m. All fast.</td><td>Master</td><td>C/O</td></tr>
+<tr><td style="font-weight:600">OLB/2026/246</td><td>05 Jun 22:00</td><td><span class="b gn">Drill</span></td><td>Fire drill conducted as per SOLAS. All crew mustered. Fire party deployed to simulated fire in galley. Time to muster: 3 min 45 sec. Satisfactory.</td><td>Master</td><td>C/O, C/E</td></tr>
+<tr><td style="font-weight:600">OLB/2026/245</td><td>04 Jun 06:15</td><td><span class="b bl">Departure</span></td><td>Departed Port Klang berth WW4. Pilot onboard 0545, lines let go 0600, pilot disembarked 0615. Draft F: 11.8m A: 12.5m. Bound Singapore.</td><td>Master</td><td>C/O</td></tr>
+<tr><td style="font-weight:600">OLB/2026/244</td><td>03 Jun 14:00</td><td><span class="b yl">Crew</span></td><td>2/E M. Hassan signed on articles. CDC No. IND/CDC/2024/45678. Replacing 2/E J. Park (contract completed). Familiarization started.</td><td>Master</td><td>C/O</td></tr>
+<tr><td style="font-weight:600">OLB/2026/243</td><td>03 Jun 14:00</td><td><span class="b yl">Crew</span></td><td>2/E J. Park signed off articles. Contract completed. Repatriation arranged via KUL-ICN. Service: satisfactory.</td><td>Master</td><td>C/O</td></tr>
+<tr><td style="font-weight:600">OLB/2026/242</td><td>01 Jun 12:00</td><td><span class="b">General</span></td><td>Clocks advanced 1 hour to UTC+8. Ship's time now Singapore Time. Crew notified.</td><td>Master</td><td>C/O</td></tr>
+</table>
+<div style="display:flex;gap:8px;margin-top:12px">
+<button class="tbtn tbtn-s"><i class="fa-solid fa-print"></i> Print Log</button>
+<button class="tbtn tbtn-s"><i class="fa-solid fa-file-pdf"></i> Export for Flag State</button>
+</div>
+</div>
+<div class="tp" id="olb-1">
+<h4 style="margin-bottom:10px">Create New Official Log Entry</h4>
+<div class="form-row">
+<div class="fi"><label>Entry Number</label><input type="text" value="OLB/2026/248" readonly style="background:#f5f5f5"></div>
+<div class="fi"><label>Date <span class="req">*</span></label><input type="date" value="2026-06-06"></div>
+<div class="fi"><label>Time <span class="req">*</span></label><input type="time" value="12:00"></div>
+</div>
+<div class="form-row">
+<div class="fi"><label>Category <span class="req">*</span></label><select>
+<option>Select category...</option>
+<option>Arrival at Port / Anchorage</option>
+<option>Departure from Port / Anchorage</option>
+<option>Crew Sign On Articles</option>
+<option>Crew Sign Off Articles</option>
+<option>Birth on Board</option>
+<option>Death on Board</option>
+<option>Illness / Injury</option>
+<option>Discipline / Misconduct</option>
+<option>Casualty / Incident</option>
+<option>Drill / Muster Conducted</option>
+<option>Official Inspection (PSC/Flag/Class)</option>
+<option>Stowaway Found</option>
+<option>Castaway / Rescue at Sea</option>
+<option>Change of Master</option>
+<option>Time Zone Change</option>
+<option>Protest — Weather / Cargo</option>
+<option>General Entry</option>
+</select></div>
+<div class="fi"><label>Position (if applicable)</label><input type="text" placeholder="e.g., 01°18.2'N 103°47.5'E"></div>
+</div>
+<div class="form-row">
+<div class="fi" style="grid-column:1/-1"><label>Entry Text <span class="req">*</span></label><textarea rows="5" placeholder="Provide full details of the event. Include names, times, positions, draft readings, and all relevant particulars. This is a legal document — be precise and factual."></textarea></div>
+</div>
+<div class="form-row">
+<div class="fi"><label>Draft Forward (m)</label><input type="number" step="0.1" placeholder="e.g., 12.2"></div>
+<div class="fi"><label>Draft Aft (m)</label><input type="number" step="0.1" placeholder="e.g., 12.8"></div>
+<div class="fi"><label>Weather</label><select><option>Fair</option><option>Overcast</option><option>Rain</option><option>Rough Seas</option><option>Fog</option><option>Storm</option></select></div>
+</div>
+<div class="form-row">
+<div class="fi"><label>Witnessed By <span class="req">*</span></label><select><option>C/O S. Raghavan</option><option>2/O K. Tanaka</option><option>3/O R. Fernandez</option><option>C/E P. Rajendra</option></select></div>
+<div class="fi"><label>Attachments</label><input type="file" style="font-size:12px"></div>
+</div>
+<div style="display:flex;gap:8px;margin-top:12px">
+<button class="tbtn tbtn-p"><i class="fa-solid fa-save"></i> Sign & Record Entry</button>
+<button class="tbtn tbtn-s"><i class="fa-solid fa-save"></i> Save Draft</button>
+</div>
+</div>
+<div class="tp" id="olb-2">
+<h4 style="margin-bottom:10px">Special Entries — Births, Deaths & Disciplinary</h4>
+<div class="info-bar" style="background:#FFF3E0;border-color:#EF6C00"><i class="fa-solid fa-exclamation-triangle" style="color:#E65100"></i> <strong>Legal Requirement:</strong> These entries have specific statutory requirements. Deaths must be reported to Flag State immediately. Disciplinary entries must include the crew member's right to reply. All must be witnessed by an officer.</div>
+
+<h4 style="margin-top:14px">Deaths & Serious Illness</h4>
+<table class="tbl">
+<tr><th>Date</th><th>Type</th><th>Person</th><th>Details</th><th>Reported To</th><th>Entry Ref</th></tr>
+<tr><td colspan="6" style="text-align:center;color:var(--text2);padding:20px">No entries in current voyage period.</td></tr>
+</table>
+
+<h4 style="margin-top:16px">Disciplinary Entries</h4>
+<table class="tbl">
+<tr><th>Date</th><th>Crew Member</th><th>Offence</th><th>Master's Record</th><th>Crew Reply</th><th>Action</th><th>Entry Ref</th></tr>
+<tr><td colspan="7" style="text-align:center;color:var(--text2);padding:20px">No disciplinary entries in current voyage period.</td></tr>
+</table>
+
+<h4 style="margin-top:16px">Record Special Entry</h4>
+<div class="form-row">
+<div class="fi"><label>Type <span class="req">*</span></label><select><option>Select...</option><option>Birth on Board</option><option>Death on Board</option><option>Serious Illness</option><option>Misconduct — Absence without Leave</option><option>Misconduct — Insubordination</option><option>Misconduct — Intoxication</option><option>Misconduct — Damage to Property</option><option>Misconduct — Other</option></select></div>
+<div class="fi"><label>Crew Member <span class="req">*</span></label><select><option>Select crew member...</option><option>C/O S. Raghavan</option><option>2/O K. Tanaka</option><option>3/O R. Fernandez</option><option>C/E P. Rajendra</option><option>2/E M. Hassan</option><option>3/E A. Petrov</option><option>Bosun B. Osei</option></select></div>
+<div class="fi"><label>Date/Time</label><input type="datetime-local"></div>
+</div>
+<div class="form-row">
+<div class="fi" style="grid-column:1/-1"><label>Master's Statement <span class="req">*</span></label><textarea rows="3" placeholder="Detailed factual account of the event..."></textarea></div>
+</div>
+<div class="form-row">
+<div class="fi" style="grid-column:1/-1"><label>Crew Member's Reply (right to respond)</label><textarea rows="3" placeholder="Crew member's statement in response. They have the right to add their own account."></textarea></div>
+</div>
+<div class="form-row">
+<div class="fi"><label>Witnessed By</label><select><option>C/O S. Raghavan</option><option>2/O K. Tanaka</option></select></div>
+<div class="fi"><label>Action Taken</label><select><option>Verbal Warning</option><option>Written Warning</option><option>Logged in OLB</option><option>Referred to Company</option><option>Wages Deduction</option><option>Repatriation</option></select></div>
+</div>
+<button class="tbtn tbtn-p"><i class="fa-solid fa-save"></i> Record Special Entry</button>
+</div>
+<div class="tp" id="olb-3">
+<h4 style="margin-bottom:10px">Stowaways & Castaways / Rescued Persons</h4>
+<div class="info-bar" style="background:#E3F2FD;border-color:#1565C0"><i class="fa-solid fa-gavel" style="color:#0D47A1"></i> <strong>IMO FAL Convention / SOLAS:</strong> All stowaways found and persons rescued at sea must be recorded in the Official Log Book. Immediate notification required to Flag State, P&I Club, and next port authorities.</div>
+
+<h4 style="margin-top:14px">Stowaway Records</h4>
+<table class="tbl">
+<tr><th>Date Found</th><th>Name</th><th>Nationality</th><th>Location Found</th><th>Disembarked</th><th>Authorities Notified</th><th>Entry Ref</th></tr>
+<tr><td colspan="7" style="text-align:center;color:var(--text2);padding:20px">No stowaway incidents recorded.</td></tr>
+</table>
+
+<h4 style="margin-top:16px">Persons Rescued at Sea</h4>
+<table class="tbl">
+<tr><th>Date</th><th>Position</th><th>Persons</th><th>Circumstances</th><th>Condition</th><th>Handed Over To</th><th>Entry Ref</th></tr>
+<tr><td colspan="7" style="text-align:center;color:var(--text2);padding:20px">No rescue at sea incidents recorded.</td></tr>
+</table>
+</div>
+<div class="tp" id="olb-4">
+<h4 style="margin-bottom:10px">Monthly Entry Summary — June 2026</h4>
+<div class="form-row">
+<div class="fi"><label>Month</label><select><option selected>June 2026</option><option>May 2026</option><option>April 2026</option><option>March 2026</option></select></div>
+</div>
+<table class="tbl" style="margin-top:12px">
+<tr><th>Category</th><th>Count</th><th>Last Entry</th></tr>
+<tr><td>Arrivals / Departures</td><td>4</td><td>06 Jun — Arrival Singapore</td></tr>
+<tr><td>Crew Changes</td><td>2</td><td>03 Jun — 2/E sign on/off</td></tr>
+<tr><td>Drills & Musters</td><td>3</td><td>05 Jun — Fire drill</td></tr>
+<tr><td>Time Zone Changes</td><td>1</td><td>01 Jun — UTC+8</td></tr>
+<tr><td>General Entries</td><td>2</td><td>Various</td></tr>
+<tr><td>Disciplinary</td><td>0</td><td>—</td></tr>
+<tr><td>Deaths / Births</td><td>0</td><td>—</td></tr>
+<tr><td>Stowaways / Castaways</td><td>0</td><td>—</td></tr>
+<tr style="font-weight:600;background:#E3F2FD"><td>Total Entries</td><td>12</td><td></td></tr>
+</table>
+<div style="display:flex;gap:8px;margin-top:12px">
+<button class="tbtn tbtn-p"><i class="fa-solid fa-paper-plane"></i> Submit Monthly Log to Shore</button>
+<button class="tbtn tbtn-s"><i class="fa-solid fa-print"></i> Print Monthly Summary</button>
+<button class="tbtn tbtn-s"><i class="fa-solid fa-file-pdf"></i> Export Full Log (PDF)</button>
+</div>
 </div>
 </div>
 </div>
@@ -3703,9 +4475,12 @@ const SCREEN_TITLES = {
   's-crewprofile': 'Crew Profile',
   's-watchschedule': 'Watch Schedule',
   's-resthours': 'Rest Hours (MLC)',
+  's-musterlist': 'Muster List',
+  's-cabins': 'Cabin Assignment',
   's-crewchange': 'Crew Change Planning',
   's-familiarization': 'Familiarization',
   's-appraisal': 'Crew Appraisal',
+  's-emergency': 'Emergency Plan',
   's-ism': 'ISM / SMS',
   's-drills': 'Drills & Exercises',
   's-ptw': 'Permit to Work',
@@ -3719,6 +4494,7 @@ const SCREEN_TITLES = {
   's-noon': 'Noon Reports',
   's-shipcerts': 'Ship Certificates',
   's-crewdocs': 'Crew Documents',
+  's-officiallog': 'Official Log Book',
   's-orders': 'Standing Orders',
   's-marpol': 'MARPOL / Env Logs',
   's-medical': 'Medical Log',
@@ -3941,6 +4717,43 @@ const MasterPortal = ({ onSignOut }) => {
       } else if (action === 'closeModal') {
         const id = el.getAttribute('data-modal');
         if (id) setModal(id, false);
+      } else if (action === 'toggleRH') {
+        const isRest = el.classList.contains('rh-rest');
+        el.classList.toggle('rh-rest', !isRest);
+        el.classList.toggle('rh-work', isRest);
+        const valEl = el.querySelector('.rh-hr-val');
+        if (valEl) valEl.textContent = isRest ? 'W' : 'R';
+        // Update totals + compliance pill on the parent tracker
+        const tracker = el.closest('.rh-tracker');
+        if (tracker) {
+          const restCount = tracker.querySelectorAll('.rh-hr.rh-rest').length;
+          const workCount = tracker.querySelectorAll('.rh-hr.rh-work').length;
+          const restEl = tracker.querySelector('[data-rh-sum="rest"]');
+          const workEl = tracker.querySelector('[data-rh-sum="work"]');
+          if (restEl) restEl.textContent = restCount + 'h';
+          if (workEl) workEl.textContent = workCount + 'h';
+          const bar = tracker.querySelector('[data-rh-bar]');
+          if (bar) bar.style.width = ((restCount / 24) * 100).toFixed(2) + '%';
+          const statusPill = tracker.querySelector('[data-rh-status]');
+          const statusText = tracker.querySelector('[data-rh-status-text]');
+          if (statusPill && statusText) {
+            statusPill.classList.remove('status-ok', 'status-warn', 'status-bad');
+            const iconEl = statusPill.querySelector('i');
+            if (restCount >= 10) {
+              statusPill.classList.add('status-ok');
+              statusText.textContent = 'Compliant';
+              if (iconEl) iconEl.className = 'fa-solid fa-check-circle';
+            } else if (restCount >= 8) {
+              statusPill.classList.add('status-warn');
+              statusText.textContent = 'Marginal — ' + restCount + 'h rest';
+              if (iconEl) iconEl.className = 'fa-solid fa-triangle-exclamation';
+            } else {
+              statusPill.classList.add('status-bad');
+              statusText.textContent = 'Non-compliant — ' + restCount + 'h rest';
+              if (iconEl) iconEl.className = 'fa-solid fa-circle-xmark';
+            }
+          }
+        }
       } else if (action === 'signOut') {
         if (typeof onSignOut === 'function') onSignOut();
       }

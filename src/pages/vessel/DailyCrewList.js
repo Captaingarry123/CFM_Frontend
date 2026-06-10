@@ -959,229 +959,57 @@ const DailyCrewList = () => {
             </div>
           )}
 
-          {loading && crewList.length === 0 ? (
+          {loading && crewList.length === 0 && (
             <div className="text-center py-12">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto"></div>
               <p className="mt-4 text-slate-300">Loading crew list...</p>
             </div>
-          ) : (
-            /* ============================================
-               Maritime Hero Scene — SVG ocean illustration
-               with ship silhouette, moon, stars, and animated
-               waves. Pure CSS/SVG, no external images.
-               ============================================ */
-            <div className="relative overflow-hidden rounded-3xl border border-white/10 mt-2 vessel-hero">
-              <svg
-                className="absolute inset-0 w-full h-full"
-                viewBox="0 0 1200 360"
-                preserveAspectRatio="xMidYMid slice"
-                xmlns="http://www.w3.org/2000/svg"
-                aria-hidden="true"
-              >
-                <defs>
-                  <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#0b1326" />
-                    <stop offset="55%" stopColor="#0f2547" />
-                    <stop offset="100%" stopColor="#0a1a36" />
-                  </linearGradient>
-                  <radialGradient id="moonGlow" cx="50%" cy="50%" r="50%">
-                    <stop offset="0%" stopColor="rgba(186,230,253,0.45)" />
-                    <stop offset="60%" stopColor="rgba(186,230,253,0.08)" />
-                    <stop offset="100%" stopColor="rgba(186,230,253,0)" />
-                  </radialGradient>
-                  <linearGradient id="oceanGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#0c2c54" />
-                    <stop offset="100%" stopColor="#061a36" />
-                  </linearGradient>
-                  <linearGradient id="moonShine" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="rgba(186,230,253,0.55)" />
-                    <stop offset="100%" stopColor="rgba(186,230,253,0)" />
-                  </linearGradient>
-                </defs>
+          )}
 
-                {/* Sky */}
-                <rect width="1200" height="240" fill="url(#skyGrad)" />
-
-                {/* Stars (subtle twinkles) */}
-                <g className="vessel-hero-stars" fill="#e2e8f0">
-                  <circle cx="80" cy="40" r="1.2" opacity="0.7" />
-                  <circle cx="180" cy="80" r="0.9" opacity="0.55" />
-                  <circle cx="260" cy="30" r="1" opacity="0.8" />
-                  <circle cx="360" cy="70" r="0.7" opacity="0.5" />
-                  <circle cx="500" cy="55" r="1.1" opacity="0.75" />
-                  <circle cx="620" cy="35" r="0.8" opacity="0.55" />
-                  <circle cx="760" cy="90" r="1" opacity="0.7" />
-                  <circle cx="880" cy="50" r="0.9" opacity="0.6" />
-                  <circle cx="980" cy="100" r="1.2" opacity="0.8" />
-                  <circle cx="1080" cy="40" r="0.8" opacity="0.55" />
-                  <circle cx="1150" cy="75" r="1" opacity="0.7" />
-                  <circle cx="420" cy="110" r="0.7" opacity="0.45" />
-                  <circle cx="700" cy="120" r="0.7" opacity="0.45" />
-                </g>
-
-                {/* Moon glow */}
-                <circle cx="950" cy="90" r="80" fill="url(#moonGlow)" />
-                <circle cx="950" cy="90" r="26" fill="#e0f2fe" opacity="0.95" />
-                <circle cx="942" cy="84" r="22" fill="#0f2547" opacity="0.55" />
-
-                {/* Distant clouds */}
-                <g fill="#1e3a64" opacity="0.45">
-                  <ellipse cx="150" cy="160" rx="120" ry="10" />
-                  <ellipse cx="450" cy="180" rx="160" ry="8" />
-                  <ellipse cx="820" cy="170" rx="140" ry="9" />
-                </g>
-
-                {/* Distant ship silhouette */}
-                <g transform="translate(170,180)" opacity="0.55">
-                  <rect x="-30" y="-4" width="60" height="6" fill="#1e3a64" />
-                  <polygon points="-30,2 30,2 22,8 -22,8" fill="#1e3a64" />
-                  <rect x="-3" y="-22" width="2" height="20" fill="#1e3a64" />
-                  <rect x="6" y="-16" width="2" height="14" fill="#1e3a64" />
-                </g>
-
-                {/* Ocean */}
-                <rect y="220" width="1200" height="140" fill="url(#oceanGrad)" />
-
-                {/* Moon reflection on water */}
-                <path
-                  d="M935 230 Q950 260 965 230 Z"
-                  fill="url(#moonShine)"
-                  opacity="0.7"
-                />
-                <ellipse cx="950" cy="252" rx="30" ry="3" fill="#bae6fd" opacity="0.18" />
-                <ellipse cx="950" cy="262" rx="20" ry="2" fill="#bae6fd" opacity="0.12" />
-
-                {/* Animated wave lines */}
-                <g className="vessel-hero-wave-1" fill="none" stroke="#38bdf8" strokeOpacity="0.22" strokeWidth="1.5">
-                  <path d="M-100 270 Q 50 260 200 270 T 500 270 T 800 270 T 1100 270 T 1400 270" />
-                </g>
-                <g className="vessel-hero-wave-2" fill="none" stroke="#0ea5e9" strokeOpacity="0.18" strokeWidth="1.2">
-                  <path d="M-100 295 Q 100 285 280 295 T 600 295 T 900 295 T 1200 295 T 1500 295" />
-                </g>
-                <g className="vessel-hero-wave-3" fill="none" stroke="#7dd3fc" strokeOpacity="0.14" strokeWidth="1">
-                  <path d="M-100 320 Q 80 312 240 320 T 540 320 T 840 320 T 1140 320 T 1440 320" />
-                </g>
-
-                {/* Hero ship — bigger, foreground */}
-                <g className="vessel-hero-ship" transform="translate(560,240)">
-                  {/* Hull */}
-                  <path
-                    d="M-110 0 L110 0 L92 26 L-92 26 Z"
-                    fill="#0f172a"
-                    stroke="#38bdf8"
-                    strokeOpacity="0.55"
-                    strokeWidth="1.2"
-                  />
-                  {/* Hull windows */}
-                  <circle cx="-70" cy="13" r="2.2" fill="#fde68a" opacity="0.85" />
-                  <circle cx="-50" cy="13" r="2.2" fill="#fde68a" opacity="0.85" />
-                  <circle cx="-30" cy="13" r="2.2" fill="#fde68a" opacity="0.85" />
-                  <circle cx="-10" cy="13" r="2.2" fill="#fde68a" opacity="0.85" />
-                  <circle cx="10" cy="13" r="2.2" fill="#fde68a" opacity="0.85" />
-                  <circle cx="30" cy="13" r="2.2" fill="#fde68a" opacity="0.85" />
-                  <circle cx="50" cy="13" r="2.2" fill="#fde68a" opacity="0.85" />
-                  <circle cx="70" cy="13" r="2.2" fill="#fde68a" opacity="0.85" />
-                  {/* Superstructure */}
-                  <rect x="-50" y="-32" width="80" height="32" fill="#1e293b" stroke="#38bdf8" strokeOpacity="0.45" />
-                  <rect x="-44" y="-26" width="14" height="10" fill="#fde68a" opacity="0.9" />
-                  <rect x="-22" y="-26" width="14" height="10" fill="#fde68a" opacity="0.9" />
-                  <rect x="0" y="-26" width="14" height="10" fill="#fde68a" opacity="0.9" />
-                  <rect x="18" y="-26" width="14" height="10" fill="#fde68a" opacity="0.9" />
-                  {/* Bridge */}
-                  <rect x="-22" y="-50" width="34" height="18" fill="#334155" stroke="#38bdf8" strokeOpacity="0.45" />
-                  <rect x="-18" y="-46" width="26" height="6" fill="#fde68a" opacity="0.95" />
-                  {/* Funnel */}
-                  <rect x="32" y="-44" width="14" height="14" fill="#0ea5e9" />
-                  <rect x="32" y="-44" width="14" height="3" fill="#f8fafc" />
-                  {/* Mast */}
-                  <line x1="-5" y1="-50" x2="-5" y2="-82" stroke="#94a3b8" strokeWidth="1.2" />
-                  <line x1="-15" y1="-72" x2="5" y2="-72" stroke="#94a3b8" strokeWidth="1" />
-                  <circle cx="-5" cy="-82" r="2" fill="#fde68a" opacity="0.9" />
-                </g>
-
-                {/* Ship reflection */}
-                <g transform="translate(560,266)" opacity="0.25">
-                  <path d="M-100 0 L100 0 L80 14 L-80 14 Z" fill="#38bdf8" />
-                  <rect x="-44" y="-16" width="74" height="16" fill="#38bdf8" />
-                </g>
-              </svg>
-
-              {/* Content overlay */}
-              <div className="relative z-10 px-6 sm:px-10 py-7 sm:py-9 flex flex-col sm:flex-row items-start sm:items-end justify-between gap-5 min-h-[300px] sm:min-h-[340px]">
-                <div className="max-w-xl">
-                  <div className="inline-flex items-center gap-2 px-3 py-1 bg-sky-500/15 border border-sky-400/30 rounded-full mb-3">
-                    <Anchor className="h-3 w-3 text-sky-300" />
-                    <span className="text-[10px] font-black text-sky-200 uppercase tracking-[0.2em]">
-                      Vessel Portal · {formType}
-                    </span>
-                  </div>
-                  <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight leading-tight drop-shadow">
-                    {vesselInfo.name || user?.vessel?.name || 'MV Crewdex Voyager'}
-                  </h2>
-                  <p className="text-sm text-slate-300 font-medium mt-1.5 max-w-md drop-shadow">
-                    Sailing through {new Date(selectedDate).toLocaleDateString('en-GB', {
-                      weekday: 'long',
-                      day: '2-digit',
-                      month: 'long',
-                      year: 'numeric'
-                    })}
-                    {vesselInfo.portOfArrivalDeparture ? ` · ${vesselInfo.portOfArrivalDeparture}` : ''}
+          {/* Vessel General Arrangement (GA) drawing — shown only after a
+              vessel user has logged in. The four image slices below stack
+              seamlessly to form one complete UT 731 CD blueprint. */}
+          {user && (
+            <div className="mt-8 mb-6">
+              <div className="flex items-center justify-between mb-3 px-1 flex-wrap gap-2">
+                <div>
+                  <h3 className="text-sm font-black text-white uppercase tracking-wider">
+                    Vessel General Arrangement
+                  </h3>
+                  <p className="text-xs text-slate-400 font-medium">
+                    UT 731 CD · Anchor Handling Tug Supply Vessel — Rolls-Royce UT-Design&trade;
                   </p>
                 </div>
-
-                {/* Right-side compass / status badge */}
-                <div className="hidden sm:flex flex-col items-end gap-2.5">
-                  <div className="relative">
-                    <div className="absolute inset-0 bg-sky-400/20 blur-2xl rounded-full" />
-                    <svg
-                      className="relative vessel-hero-compass"
-                      width="92"
-                      height="92"
-                      viewBox="0 0 100 100"
-                      xmlns="http://www.w3.org/2000/svg"
-                      aria-hidden="true"
-                    >
-                      <circle cx="50" cy="50" r="46" fill="#0f172a" stroke="#38bdf8" strokeOpacity="0.5" strokeWidth="1.5" />
-                      <circle cx="50" cy="50" r="36" fill="none" stroke="#38bdf8" strokeOpacity="0.2" strokeWidth="0.8" />
-                      <g stroke="#94a3b8" strokeWidth="0.8">
-                        <line x1="50" y1="8" x2="50" y2="16" />
-                        <line x1="50" y1="84" x2="50" y2="92" />
-                        <line x1="8" y1="50" x2="16" y2="50" />
-                        <line x1="84" y1="50" x2="92" y2="50" />
-                      </g>
-                      <text x="50" y="22" textAnchor="middle" fill="#e2e8f0" fontSize="9" fontWeight="900">N</text>
-                      <text x="50" y="84" textAnchor="middle" fill="#94a3b8" fontSize="8" fontWeight="700">S</text>
-                      <text x="14" y="53" textAnchor="middle" fill="#94a3b8" fontSize="8" fontWeight="700">W</text>
-                      <text x="86" y="53" textAnchor="middle" fill="#94a3b8" fontSize="8" fontWeight="700">E</text>
-                      <g className="vessel-hero-needle">
-                        <polygon points="50,18 46,52 50,48 54,52" fill="#ef4444" />
-                        <polygon points="50,82 46,48 50,52 54,48" fill="#e2e8f0" />
-                        <circle cx="50" cy="50" r="3" fill="#0f172a" stroke="#38bdf8" strokeWidth="1" />
-                      </g>
-                    </svg>
-                  </div>
-                  <div className="flex items-center gap-2 px-3 py-1 bg-white/5 border border-white/10 rounded-full backdrop-blur">
-                    {isLocked ? (
-                      <>
-                        <Lock className="h-3 w-3 text-rose-300" />
-                        <span className="text-[10px] font-black text-rose-200 uppercase tracking-wider">Locked</span>
-                      </>
-                    ) : masterSignOff?.signed ? (
-                      <>
-                        <CheckCircle className="h-3 w-3 text-emerald-300" />
-                        <span className="text-[10px] font-black text-emerald-200 uppercase tracking-wider">Signed</span>
-                      </>
-                    ) : (
-                      <>
-                        <span className="relative inline-flex h-2 w-2">
-                          <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400/60 animate-ping"></span>
-                          <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400"></span>
-                        </span>
-                        <span className="text-[10px] font-black text-emerald-200 uppercase tracking-wider">Underway</span>
-                      </>
-                    )}
-                  </div>
-                </div>
+                <span className="flex items-center gap-2 text-xs font-bold text-sky-400">
+                  <FileText className="h-3.5 w-3.5" />
+                  BLUEPRINT
+                </span>
+              </div>
+              <div className="bg-white rounded-2xl shadow-2xl border border-white/10 overflow-hidden">
+                <img
+                  src="/images/vessel-ga-ut731-1.png"
+                  alt="UT 731 CD AHTS — title & profile (port side)"
+                  className="block w-full h-auto select-none"
+                  draggable={false}
+                />
+                <img
+                  src="/images/vessel-ga-ut731-2.png"
+                  alt="UT 731 CD AHTS — wheelhouse, bridge deck & winch sections"
+                  className="block w-full h-auto select-none"
+                  draggable={false}
+                />
+                <img
+                  src="/images/vessel-ga-ut731-3.png"
+                  alt="UT 731 CD AHTS — accommodation, main deck & midship sections"
+                  className="block w-full h-auto select-none"
+                  draggable={false}
+                />
+                <img
+                  src="/images/vessel-ga-ut731-4.png"
+                  alt="UT 731 CD AHTS — tank top, 2nd deck & main particulars"
+                  className="block w-full h-auto select-none"
+                  draggable={false}
+                />
               </div>
             </div>
           )}
