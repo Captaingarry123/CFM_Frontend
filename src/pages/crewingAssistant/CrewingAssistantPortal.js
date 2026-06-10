@@ -210,11 +210,15 @@ const CardHeader = ({ title, icon, iconColor, actions }) => (
 
 const InfoBar = ({ children, tone, icon }) => {
   const styleMap = {
-    yl: { background: '#FFF3E0', borderColor: '#FF9800' },
-    bl: { background: '#E3F2FD', borderColor: '#1976D2' },
+    yl: { background: 'var(--ca-info-yl-bg)', borderColor: 'var(--ca-info-yl-border)' },
+    bl: { background: 'var(--ca-info-bl-bg)', borderColor: 'var(--ca-info-bl-border)' },
     rd: { background: 'var(--ca-rd-bg)', borderColor: 'var(--ca-rd)' },
   };
-  const iconColorMap = { yl: '#E65100', bl: '#1976D2', rd: 'var(--ca-rd)' };
+  const iconColorMap = {
+    yl: 'var(--ca-info-yl-icon)',
+    bl: 'var(--ca-info-bl-icon)',
+    rd: 'var(--ca-rd)',
+  };
   return (
     <div className="ca-info-bar" style={tone ? styleMap[tone] : undefined}>
       {icon && (

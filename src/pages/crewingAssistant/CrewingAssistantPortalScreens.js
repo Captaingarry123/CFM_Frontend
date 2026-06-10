@@ -770,7 +770,7 @@ function ExpiryCalendarMonth() {
         </div>
         <div style={{ display: 'inline-flex', borderRadius: 6, overflow: 'hidden', border: '1px solid var(--ca-border)' }}>
           <button type="button" style={{ background: 'var(--ca-yl)', color: '#fff', border: 'none', padding: '6px 18px', fontWeight: 600, cursor: 'pointer' }}>Month</button>
-          <button type="button" style={{ background: '#fff', color: 'var(--ca-text2)', border: 'none', padding: '6px 18px', fontWeight: 600, cursor: 'pointer' }}>Year</button>
+          <button type="button" style={{ background: 'var(--ca-card)', color: 'var(--ca-text2)', border: 'none', padding: '6px 18px', fontWeight: 600, cursor: 'pointer' }}>Year</button>
         </div>
       </div>
 

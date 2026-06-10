@@ -1704,25 +1704,69 @@
   color: #CBD5E1;
 }
 
-/* Form fields */
+/* Form fields
+   IMPORTANT: use `background-color` (not the `background` shorthand) on inputs
+   so that the chevron `background-image`, `background-repeat: no-repeat`,
+   `background-position`, and `background-size` set on `.ca-fi select` (light
+   theme) carry over into dark mode. The shorthand would reset all of those
+   sub-properties, causing the chevron SVG to tile across the entire select
+   and turning the field into an unreadable chevron-pattern textured strip. */
 .ca-portal.ca-theme-dark .ca-fi label { color: var(--ca-text2); }
 .ca-portal.ca-theme-dark .ca-fi input,
 .ca-portal.ca-theme-dark .ca-fi select,
 .ca-portal.ca-theme-dark .ca-fi textarea {
-  background: #0F172A;
+  background-color: #0F172A;
   color: var(--ca-text);
   border-color: var(--ca-border);
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3);
 }
+.ca-portal.ca-theme-dark .ca-fi input::placeholder,
+.ca-portal.ca-theme-dark .ca-fi textarea::placeholder {
+  color: var(--ca-text2);
+  opacity: 0.85;
+}
 .ca-portal.ca-theme-dark .ca-fi input:focus,
 .ca-portal.ca-theme-dark .ca-fi select:focus,
 .ca-portal.ca-theme-dark .ca-fi textarea:focus {
-  background: #1B2638;
+  background-color: #1B2638;
   border-color: var(--ca-brand);
   box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.18);
 }
 .ca-portal.ca-theme-dark .ca-fi select {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%2394A3B8' d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 12px 8px;
+}
+/* Native `<option>` popup — Windows + some Linux browsers render the option
+   list using the OS default (bright white) unless we paint each option. Pin
+   them to the dark card surface so the opened dropdown matches the field. */
+.ca-portal.ca-theme-dark .ca-fi select option,
+.ca-portal.ca-theme-dark .ca-fi select optgroup {
+  background-color: #131C2E;
+  color: var(--ca-text);
+}
+.ca-portal.ca-theme-dark .ca-fi select:disabled,
+.ca-portal.ca-theme-dark .ca-fi input:disabled,
+.ca-portal.ca-theme-dark .ca-fi textarea:disabled {
+  background-color: #0B1220;
+  color: var(--ca-text2);
+  opacity: 0.7;
+}
+/* Date/time pickers — make the native calendar/clock indicator legible on
+   the dark field (browsers default to black, which is invisible). */
+.ca-portal.ca-theme-dark .ca-fi input[type="date"],
+.ca-portal.ca-theme-dark .ca-fi input[type="time"],
+.ca-portal.ca-theme-dark .ca-fi input[type="datetime-local"],
+.ca-portal.ca-theme-dark .ca-fi input[type="month"],
+.ca-portal.ca-theme-dark .ca-fi input[type="week"] {
+  color-scheme: dark;
+}
+.ca-portal.ca-theme-dark .ca-fi input[type="date"]::-webkit-calendar-picker-indicator,
+.ca-portal.ca-theme-dark .ca-fi input[type="time"]::-webkit-calendar-picker-indicator,
+.ca-portal.ca-theme-dark .ca-fi input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.85) brightness(1.1);
+  cursor: pointer;
 }
 .ca-portal.ca-theme-dark .ca-fi input[type="file"] {
   background: #0F172A;
@@ -1764,6 +1808,29 @@
    `var(--ca-surface-soft)` (added below) — set it per theme. */
 .ca-portal { --ca-surface-soft: #F8F9FA; }
 .ca-portal.ca-theme-dark { --ca-surface-soft: #0F172A; }
+
+/* InfoBar tones — `tone="yl"` and `tone="bl"` originally used hardcoded
+   pastel backgrounds + dark icon colours inline. Inline styles always beat
+   theme rules, so the cream / pale-blue strip survived into dark mode while
+   the body text turned light-on-light and became unreadable. Variables here
+   let the same inline declarations resolve to dark-appropriate translucent
+   tints + brighter icons when `.ca-theme-dark` is active. */
+.ca-portal {
+  --ca-info-yl-bg: #FFF3E0;
+  --ca-info-yl-border: #FF9800;
+  --ca-info-yl-icon: #E65100;
+  --ca-info-bl-bg: #E3F2FD;
+  --ca-info-bl-border: #1976D2;
+  --ca-info-bl-icon: #1976D2;
+}
+.ca-portal.ca-theme-dark {
+  --ca-info-yl-bg: rgba(255, 152, 0, 0.14);
+  --ca-info-yl-border: #FB923C;
+  --ca-info-yl-icon: #FBBF24;
+  --ca-info-bl-bg: rgba(96, 165, 250, 0.16);
+  --ca-info-bl-border: #60A5FA;
+  --ca-info-bl-icon: #93C5FD;
+}
 
 /* Modal */
 .ca-portal.ca-theme-dark .ca-modal {
@@ -1957,7 +2024,7 @@
 .ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal input,
 .ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal select,
 .ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal textarea {
-  background: #0F172A;
+  background-color: #0F172A;
   color: var(--ca-text);
   border-color: var(--ca-border);
 }
@@ -1968,9 +2035,14 @@
 .ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal input:focus,
 .ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal select:focus,
 .ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal textarea:focus {
-  background: #1B2638;
+  background-color: #1B2638;
   border-color: var(--ca-brand);
   box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.18);
+}
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal select option,
+.ca-portal.ca-theme-dark .ca-co-embedded-host.crewing-co-portal select optgroup {
+  background-color: #131C2E;
+  color: var(--ca-text);
 }
 /* The CO portal's custom select shells live inside the embedded host too —
    match their trigger + menu surfaces to the dark theme so they don't render
@@ -2190,16 +2262,41 @@
   transform: translateY(-2px);
 }
 
-/* --- Tabs --- */
-.ca-portal.ca-theme-dark .ca-tb { color: var(--ca-text2); }
+/* --- Tabs ---
+   Dark-mode tab strip lives inside `.ca-card` (#131C2E). The light theme's
+   sharp-edged hover/active fill and washed-out cyan text read poorly on that
+   surface, so dark mode swaps in a pill-shaped, brand-tinted treatment:
+     • strip divider strengthened so the underline rail is actually visible
+       against the card,
+     • inactive tab tone stays muted but readable,
+     • hover uses a clearly visible cyan wash with rounded top corners and a
+       hairline bottom guide so the cursor target reads as a tab card sitting
+       on the rail (not a flat rectangle bleeding into the underline),
+     • active tab uses bright body text + brand underline + slightly stronger
+       wash so it pops without relying on the low-contrast `--ca-brand-light`
+       fill alone. */
+.ca-portal.ca-theme-dark .ca-tabs {
+  border-bottom-color: rgba(148, 163, 184, 0.18);
+}
+.ca-portal.ca-theme-dark .ca-tb {
+  color: var(--ca-text2);
+  border-radius: 8px 8px 0 0;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
 .ca-portal.ca-theme-dark .ca-tb:hover {
-  color: var(--ca-brand-light);
-  background: rgba(34, 211, 238, 0.06);
+  color: var(--ca-text);
+  background: rgba(34, 211, 238, 0.10);
+  border-bottom-color: rgba(34, 211, 238, 0.45);
 }
 .ca-portal.ca-theme-dark .ca-tb.active {
-  color: var(--ca-brand-light);
-  background: rgba(34, 211, 238, 0.10);
+  color: var(--ca-text);
+  background: rgba(34, 211, 238, 0.14);
   border-bottom-color: var(--ca-brand);
+  box-shadow: inset 0 1px 0 rgba(34, 211, 238, 0.30);
+}
+.ca-portal.ca-theme-dark .ca-tb:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.45);
 }
 
 /* --- Tables --- */

@@ -118,7 +118,7 @@ SCREEN_REGISTRY['s-travel'] = function TravelScreen({ getTab, setTab }) {
         <h4><i className="fa-solid fa-plane-departure" style={{ color: 'var(--ca-bl)' }}></i> Step 3 — Flight / Travel Details</h4>
         <InfoBar tone="yl" icon="fa-lightbulb">For multi-leg journeys (e.g. domestic + international), fill Leg 1 and Leg 2 separately. Crew will see all legs in their itinerary.</InfoBar>
 
-        <div style={{ background: '#F8F9FA', borderRadius: 10, padding: 14, marginBottom: 14, border: '1px solid var(--ca-border)' }}>
+        <div style={{ background: 'var(--ca-surface-soft)', borderRadius: 10, padding: 14, marginBottom: 14, border: '1px solid var(--ca-border)' }}>
           <h4 style={{ fontSize: 13, color: 'var(--ca-brand)' }}>✈ Flight Leg 1 (Primary)</h4>
           <FormRow>
             <Field label="Airline"><select><option>Air India</option><option>Emirates</option><option>Qatar Airways</option><option>IndiGo</option><option>Singapore Airlines</option><option>Etihad</option><option>SpiceJet</option><option>Vistara</option><option>Other</option></select></Field>
@@ -143,7 +143,7 @@ SCREEN_REGISTRY['s-travel'] = function TravelScreen({ getTab, setTab }) {
           <FormRow><Field label="E-Ticket Number"><input type="text" placeholder="098-1234567890" /></Field></FormRow>
         </div>
 
-        <div style={{ background: '#F8F9FA', borderRadius: 10, padding: 14, marginBottom: 14, border: '1px solid var(--ca-border)' }}>
+        <div style={{ background: 'var(--ca-surface-soft)', borderRadius: 10, padding: 14, marginBottom: 14, border: '1px solid var(--ca-border)' }}>
           <h4 style={{ fontSize: 13, color: 'var(--ca-text2)' }}>✈ Flight Leg 2 (Connecting — if applicable)</h4>
           <FormRow>
             <Field label="Airline"><select><option>N/A — Direct Flight</option><option>Air India</option><option>Emirates</option><option>Qatar Airways</option><option>IndiGo</option><option>Singapore Airlines</option><option>Etihad</option><option>Other</option></select></Field>
@@ -261,7 +261,7 @@ SCREEN_REGISTRY['s-travel'] = function TravelScreen({ getTab, setTab }) {
         <h4 style={{ marginTop: 16 }}>Itinerary Preview — 2/E Ramesh K. (Sample)</h4>
         <div
           style={{
-            background: '#F8F9FA',
+            background: 'var(--ca-surface-soft)',
             border: '2px solid var(--ca-brand)',
             borderRadius: 12,
             padding: 20,
@@ -269,7 +269,8 @@ SCREEN_REGISTRY['s-travel'] = function TravelScreen({ getTab, setTab }) {
             lineHeight: 1.7,
             maxWidth: 880,
             margin: '0 auto',
-            boxShadow: '0 2px 12px rgba(0,0,0,0.06)',
+            boxShadow: '0 2px 12px rgba(0,0,0,0.18)',
+            color: 'var(--ca-text)',
           }}
         >
           <div style={{ textAlign: 'center', marginBottom: 14 }}>
@@ -305,13 +306,14 @@ SCREEN_REGISTRY['s-travel'] = function TravelScreen({ getTab, setTab }) {
                 key={s.n}
                 className="ca-itin-step"
                 style={{
-                  background: '#fff',
+                  background: 'var(--ca-card)',
                   border: '1px solid var(--ca-border)',
                   borderLeft: `4px solid ${s.c}`,
                   borderRadius: 8,
                   padding: '10px 12px',
                   margin: 0,
                   alignItems: 'flex-start',
+                  color: 'var(--ca-text)',
                 }}
               >
                 <div className="ca-itin-step-num" style={{ background: s.c, flexShrink: 0 }}>{s.n}</div>
