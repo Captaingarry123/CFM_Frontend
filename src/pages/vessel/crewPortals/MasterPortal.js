@@ -198,14 +198,14 @@ const MASTER_PORTAL_HTML = `<!-- SIDEBAR -->
 <div class="tp" id="db-3">
 <h4 style="margin-bottom:12px">Quick Actions</h4>
 <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px">
-<button class="tbtn tbtn-p" style="padding:16px;flex-direction:column;display:flex;align-items:center;gap:6px" data-action="nav" data-target="s-noon"><i class="fa-solid fa-sun" style="font-size:20px"></i> Submit Noon Report</button>
-<button class="tbtn tbtn-s" style="padding:16px;flex-direction:column;display:flex;align-items:center;gap:6px" data-action="nav" data-target="s-drills"><i class="fa-solid fa-fire-extinguisher" style="font-size:20px"></i> Record Drill</button>
-<button class="tbtn tbtn-w" style="padding:16px;flex-direction:column;display:flex;align-items:center;gap:6px" data-action="nav" data-target="s-incidents"><i class="fa-solid fa-burst" style="font-size:20px"></i> Report Incident</button>
-<button class="tbtn tbtn-g" style="padding:16px;flex-direction:column;display:flex;align-items:center;gap:6px" data-action="nav" data-target="s-ptw"><i class="fa-solid fa-helmet-safety" style="font-size:20px"></i> Issue Permit</button>
-<button class="tbtn tbtn-s" style="padding:16px;flex-direction:column;display:flex;align-items:center;gap:6px" data-action="nav" data-target="s-orders"><i class="fa-solid fa-scroll" style="font-size:20px"></i> Night Orders</button>
-<button class="tbtn tbtn-s" style="padding:16px;flex-direction:column;display:flex;align-items:center;gap:6px" data-action="nav" data-target="s-crewchange"><i class="fa-solid fa-people-arrows" style="font-size:20px"></i> Crew Change</button>
-<button class="tbtn tbtn-s" style="padding:16px;flex-direction:column;display:flex;align-items:center;gap:6px" data-action="nav" data-target="s-shorecomm"><i class="fa-solid fa-satellite-dish" style="font-size:20px"></i> Shore Message</button>
-<button class="tbtn tbtn-d" style="padding:16px;flex-direction:column;display:flex;align-items:center;gap:6px" data-action="nav" data-target="s-deficiency"><i class="fa-solid fa-list-check" style="font-size:20px"></i> Deficiency</button>
+<button class="tbtn tbtn-p" style="padding:16px;flex-direction:column;display:flex;align-items:center;gap:6px;pointer-events:none;cursor:default"><i class="fa-solid fa-sun" style="font-size:20px"></i> Submit Noon Report</button>
+<button class="tbtn tbtn-s" style="padding:16px;flex-direction:column;display:flex;align-items:center;gap:6px;pointer-events:none;cursor:default"><i class="fa-solid fa-fire-extinguisher" style="font-size:20px"></i> Record Drill</button>
+<button class="tbtn tbtn-w" style="padding:16px;flex-direction:column;display:flex;align-items:center;gap:6px;pointer-events:none;cursor:default"><i class="fa-solid fa-burst" style="font-size:20px"></i> Report Incident</button>
+<button class="tbtn tbtn-g" style="padding:16px;flex-direction:column;display:flex;align-items:center;gap:6px;pointer-events:none;cursor:default"><i class="fa-solid fa-helmet-safety" style="font-size:20px"></i> Issue Permit</button>
+<button class="tbtn tbtn-s" style="padding:16px;flex-direction:column;display:flex;align-items:center;gap:6px;pointer-events:none;cursor:default"><i class="fa-solid fa-scroll" style="font-size:20px"></i> Night Orders</button>
+<button class="tbtn tbtn-s" style="padding:16px;flex-direction:column;display:flex;align-items:center;gap:6px;pointer-events:none;cursor:default"><i class="fa-solid fa-people-arrows" style="font-size:20px"></i> Crew Change</button>
+<button class="tbtn tbtn-s" style="padding:16px;flex-direction:column;display:flex;align-items:center;gap:6px;pointer-events:none;cursor:default"><i class="fa-solid fa-satellite-dish" style="font-size:20px"></i> Shore Message</button>
+<button class="tbtn tbtn-d" style="padding:16px;flex-direction:column;display:flex;align-items:center;gap:6px;pointer-events:none;cursor:default"><i class="fa-solid fa-list-check" style="font-size:20px"></i> Deficiency</button>
 </div>
 
 <h4 style="margin-top:16px">Quick Noon Report Entry</h4>
