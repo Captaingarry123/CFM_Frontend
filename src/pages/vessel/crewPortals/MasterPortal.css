@@ -439,9 +439,12 @@
 /* === Sidebar nav: enabled vs view-only ================================
    Enabled groups (clickable + hover affordance):
      Bridge Overview, Crew Management, Safety & Compliance,
-     plus Voyage Planning + Port Operations.
+     Voyage Planning + Port Operations, plus the Navigation & Voyage
+     "Noon Reports" item and the Documents group
+     (Ship Certificates, Crew Documents, Official Log Book,
+     Standing Orders, MARPOL / Env Logs).
    View-only items (look identical but absorb clicks silently — no fade,
-   no greyout, just no navigation): everything from Noon Reports onwards. */
+   no greyout, just no navigation): everything from Medical Log onwards. */
 .mp-shell .sb .ni {
   cursor: pointer;
   pointer-events: auto;
@@ -459,12 +462,6 @@
 
 /* View-only items: keep the exact same visual look but disable clicks +
    hover effect so the user understands they are informational only. */
-.mp-shell .sb .ni[data-target="s-noon"],
-.mp-shell .sb .ni[data-target="s-shipcerts"],
-.mp-shell .sb .ni[data-target="s-crewdocs"],
-.mp-shell .sb .ni[data-target="s-officiallog"],
-.mp-shell .sb .ni[data-target="s-orders"],
-.mp-shell .sb .ni[data-target="s-marpol"],
 .mp-shell .sb .ni[data-target="s-medical"],
 .mp-shell .sb .ni[data-target="s-welfare"],
 .mp-shell .sb .ni[data-target="s-grievance"],
