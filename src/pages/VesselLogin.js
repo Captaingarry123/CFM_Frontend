@@ -105,61 +105,93 @@ const VesselLogin = () => {
         hasPassword: !!data.password
       });
 
-      let locationData = {};
+      let locationData = null;
       let locationAccuracy = null;
 
+      // Location services are mandatory for vessel sign-in. If they are
+      // unavailable for any reason, we stop the login attempt before
+      // contacting the server and surface clear, professional guidance to
+      // the operator.
       if (!navigator.geolocation) {
-        toast.error('Location is not supported in this browser.');
-      } else {
-        // Pre-check permission state so we can give clearer guidance when the
-        // user has previously denied. If state is "prompt" the browser will
-        // automatically show its native permission dialog when we call
-        // getCurrentPosition below (this is the closest thing to
-        // "auto-enabling" location that web apps are allowed to do).
-        let permissionState = null;
-        if (navigator.permissions?.query) {
-          try {
-            const p = await navigator.permissions.query({ name: 'geolocation' });
-            permissionState = p.state;
-          } catch (_) { /* permissions.query not supported for geolocation in some browsers */ }
-        }
+        toast.error(
+          'Location services are not available in this browser. Please use a supported browser to sign in to the vessel portal.',
+          { duration: 6500 }
+        );
+        setIsLoading(false);
+        return;
+      }
 
-        if (permissionState === 'denied') {
+      // Pre-check permission state so we can give clearer guidance when the
+      // user has previously denied. If state is "prompt" the browser will
+      // automatically show its native permission dialog when we call
+      // getCurrentPosition below.
+      let permissionState = null;
+      if (navigator.permissions?.query) {
+        try {
+          const p = await navigator.permissions.query({ name: 'geolocation' });
+          permissionState = p.state;
+        } catch (_) { /* permissions.query not supported for geolocation in some browsers */ }
+      }
+
+      if (permissionState === 'denied') {
+        toast.error(
+          'Location access is currently disabled for this site. Please enable Location permissions in your browser settings and turn on device GPS, then try signing in again.',
+          { duration: 7500 }
+        );
+        setIsLoading(false);
+        return;
+      }
+
+      const locToast = toast.loading('Verifying your location...');
+      try {
+        const position = await fetchLocationFast();
+        locationData = {
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude
+        };
+        locationAccuracy = position.coords.accuracy || null;
+        toast.dismiss(locToast);
+        console.log('[FRONTEND VESSEL LOGIN] Location obtained:', {
+          ...locationData,
+          accuracy: locationAccuracy
+        });
+      } catch (geoError) {
+        toast.dismiss(locToast);
+        console.warn('[FRONTEND VESSEL LOGIN] Geolocation error:', geoError);
+        if (geoError?.code === 1 /* PERMISSION_DENIED */) {
           toast.error(
-            'Location is OFF for this site. Please enable Location in your browser site settings (and turn ON device GPS) and try again.',
-            { duration: 6500 }
+            'Location permission was denied. Please allow location access for this site and try signing in again.',
+            { duration: 7500 }
+          );
+        } else if (geoError?.code === 2 /* POSITION_UNAVAILABLE */) {
+          toast.error(
+            'Your location could not be determined. Please ensure device GPS is enabled and try again.',
+            { duration: 7500 }
+          );
+        } else if (geoError?.code === 3 /* TIMEOUT */) {
+          toast.error(
+            'We could not retrieve your location in time. Please check your GPS signal and try signing in again.',
+            { duration: 7500 }
           );
         } else {
-          const locToast = toast.loading('Fetching your location...');
-          try {
-            const position = await fetchLocationFast();
-            locationData = {
-              latitude: position.coords.latitude,
-              longitude: position.coords.longitude
-            };
-            locationAccuracy = position.coords.accuracy || null;
-            toast.dismiss(locToast);
-            console.log('[FRONTEND VESSEL LOGIN] Location obtained:', {
-              ...locationData,
-              accuracy: locationAccuracy
-            });
-          } catch (geoError) {
-            toast.dismiss(locToast);
-            console.warn('[FRONTEND VESSEL LOGIN] Geolocation error:', geoError);
-            if (geoError?.code === 1 /* PERMISSION_DENIED */) {
-              toast.error(
-                'Location permission was denied. Please allow Location for this site and retry.',
-                { duration: 6000 }
-              );
-            } else if (geoError?.code === 2 /* POSITION_UNAVAILABLE */) {
-              toast.error('Location unavailable. Please turn ON device GPS and retry. Login will continue without location.');
-            } else if (geoError?.code === 3 /* TIMEOUT */) {
-              toast.error('Location is taking too long. Login will continue without location.');
-            } else {
-              toast.error('Could not fetch location. Login will continue without it.');
-            }
-          }
+          toast.error(
+            'Unable to verify your location. Please ensure Location services are enabled and try again.',
+            { duration: 7500 }
+          );
         }
+        setIsLoading(false);
+        return;
+      }
+
+      if (locationData == null ||
+          locationData.latitude == null ||
+          locationData.longitude == null) {
+        toast.error(
+          'Location verification is required to sign in to the vessel portal. Please enable Location services and try again.',
+          { duration: 7500 }
+        );
+        setIsLoading(false);
+        return;
       }
 
       const response = await api.post('/auth/vessel/login', {
@@ -176,7 +208,7 @@ const VesselLogin = () => {
       setUser(userData);
       setUserType('vessel');
 
-      if (locationData.latitude != null && locationData.longitude != null) {
+      if (locationData?.latitude != null && locationData?.longitude != null) {
         const lat = Number(locationData.latitude).toFixed(4);
         const lng = Number(locationData.longitude).toFixed(4);
         const accuracyText = locationAccuracy ? ` (~${Math.round(locationAccuracy)}m)` : '';
