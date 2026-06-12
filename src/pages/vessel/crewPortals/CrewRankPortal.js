@@ -37,6 +37,8 @@ import {
 } from 'lucide-react';
 import { CREW_TIERS } from '../../../constants/crewRanks';
 import MasterPortal from './MasterPortal';
+import ChiefEngineerPortal from './ChiefEngineerPortal';
+import ChiefOfficerPortal from './ChiefOfficerPortal';
 import './CrewRankPortal.css';
 
 const TIER_ICONS = { Crown, Shield, Anchor, Wrench };
@@ -144,11 +146,27 @@ const CrewRankPortal = () => {
     navigate('/vessel/dashboard/daily-crew-list', { replace: true });
   };
 
-  // Tier 1 + Master rank gets the full Vessel Master portal mockup.
-  // Every other tier/rank keeps the regular generic crew layout below.
-  const rankIsMaster = String(session.rank || '').trim().toLowerCase() === 'master';
-  if (tier.id === 1 && rankIsMaster) {
+  // Rank-specific portal mockups: Master, Chief Engineer and Chief Officer
+  // each have their own full-screen portal. We route by rank only (not by
+  // tier) so the user gets the right portal regardless of which tier URL
+  // they landed on. Every other rank keeps the generic crew layout below.
+  const normalizedRank = String(session.rank || '').trim().toLowerCase();
+  const rankIsMaster = normalizedRank === 'master';
+  const rankIsChiefEngineer =
+    normalizedRank === 'chief engineer' || normalizedRank === 'c/e' || normalizedRank === 'ce';
+  const rankIsChiefOfficer =
+    normalizedRank === 'chief officer' ||
+    normalizedRank === 'chief mate' ||
+    normalizedRank === 'c/o' ||
+    normalizedRank === 'co';
+  if (rankIsMaster) {
     return <MasterPortal onSignOut={handleSignOut} session={session} />;
+  }
+  if (rankIsChiefEngineer) {
+    return <ChiefEngineerPortal onSignOut={handleSignOut} session={session} />;
+  }
+  if (rankIsChiefOfficer) {
+    return <ChiefOfficerPortal onSignOut={handleSignOut} session={session} />;
   }
 
   const initials = (session.rank || 'C')
