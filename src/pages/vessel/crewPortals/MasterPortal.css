@@ -436,15 +436,7 @@
   }
 }
 
-/* === Sidebar nav: enabled vs view-only ================================
-   Enabled groups (clickable + hover affordance):
-     Bridge Overview, Crew Management, Safety & Compliance,
-     Voyage Planning + Port Operations, plus the Navigation & Voyage
-     "Noon Reports" item and the Documents group
-     (Ship Certificates, Crew Documents, Official Log Book,
-     Standing Orders, MARPOL / Env Logs).
-   View-only items (look identical but absorb clicks silently — no fade,
-   no greyout, just no navigation): everything from Medical Log onwards. */
+/* === Sidebar nav: every item is clickable and shares hover affordance ===== */
 .mp-shell .sb .ni {
   cursor: pointer;
   pointer-events: auto;
@@ -458,36 +450,6 @@
 .mp-shell .sb .ni:hover i {
   color: #93C5FD;
   opacity: 1;
-}
-
-/* Medical / Welfare / Shore Communication items are clickable — let the
-   global click delegate handle navigation. */
-.mp-shell .sb .ni[data-target="s-medical"],
-.mp-shell .sb .ni[data-target="s-welfare"],
-.mp-shell .sb .ni[data-target="s-grievance"],
-.mp-shell .sb .ni[data-target="s-shorecomm"],
-.mp-shell .sb .ni[data-target="s-suptlink"],
-.mp-shell .sb .ni[data-target="s-dpalink"],
-.mp-shell .sb .ni[data-target="s-crewinglink"],
-.mp-shell .sb .ni[data-target="s-circulars"] {
-  cursor: pointer;
-  pointer-events: auto;
-}
-
-/* View-only items: Technical & Stores, Reports, AI & System.
-   Keep the exact same visual look but disable clicks + hover effect so
-   the user understands they are informational only. */
-.mp-shell .sb .ni[data-target="s-pms"],
-.mp-shell .sb .ni[data-target="s-stores"],
-.mp-shell .sb .ni[data-target="s-budget"],
-.mp-shell .sb .ni[data-target="s-monthlyreport"],
-.mp-shell .sb .ni[data-target="s-voyagereport"],
-.mp-shell .sb .ni[data-target="s-aialerts"],
-.mp-shell .sb .ni[data-target="s-aiassist"],
-.mp-shell .sb .ni[data-target="s-settings"],
-.mp-shell .sb .ni[data-target="s-auditlog"] {
-  cursor: default;
-  pointer-events: none;
 }
 
 /* === Clearer hover states for buttons / tabs / topbar actions ============ */

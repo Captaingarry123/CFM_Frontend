@@ -85,9 +85,7 @@ const MASTER_PORTAL_HTML = `<!-- SIDEBAR -->
 <div class="ni" data-action="nav" data-target="s-monthlyreport"><i class="fa-solid fa-file-lines"></i> Monthly Report</div>
 <div class="ni" data-action="nav" data-target="s-voyagereport"><i class="fa-solid fa-file-export"></i> Voyage Reports</div>
 
-<div class="sbl">AI & System</div>
-<div class="ni" data-action="nav" data-target="s-aialerts"><i class="fa-solid fa-robot"></i> AI Smart Alerts</div>
-<div class="ni" data-action="nav" data-target="s-aiassist"><i class="fa-solid fa-wand-magic-sparkles"></i> AI Assistant</div>
+<div class="sbl">System</div>
 <div class="ni" data-action="nav" data-target="s-settings"><i class="fa-solid fa-gear"></i> Settings</div>
 <div class="ni" data-action="nav" data-target="s-auditlog"><i class="fa-solid fa-clock-rotate-left"></i> Audit Log</div>
 </div>
@@ -97,6 +95,7 @@ const MASTER_PORTAL_HTML = `<!-- SIDEBAR -->
 <div class="topbar">
 <h2 id="page-title"><i class="fa-solid fa-gauge-high"></i> Dashboard</h2>
 <div class="tright">
+<button class="tbtn tbtn-s tbtn-sm" data-action="openModal" data-modal="modal-crew-search" title="Quick Crew Search"><i class="fa-solid fa-magnifying-glass"></i> Quick Crew Search</button>
 <span style="font-size:12px;color:var(--text2)">Capt. Vikram Mehta &bull; Master</span>
 <i class="fa-solid fa-bell" style="font-size:16px;color:var(--text2);cursor:pointer"></i><span class="tbadge">7</span>
 <i class="fa-solid fa-circle-user" style="font-size:22px;color:var(--brand);cursor:pointer"></i>
@@ -251,12 +250,6 @@ const MASTER_PORTAL_HTML = `<!-- SIDEBAR -->
 <tr><td>10</td><td>D. Kumar</td><td>Pumpman</td><td>Indian</td><td>VIS-33456</td><td>Feb 15</td><td>Aug 14</td><td>3.6</td><td><span class="b gn">Active</span></td><td><button class="tbtn tbtn-s tbtn-sm" data-action="nav" data-target="s-crewprofile">Profile</button></td></tr>
 </table>
 <div style="margin-top:8px;font-size:11px;color:var(--text2)">Showing 10 of 24 crew. Scroll for full list.</div>
-
-<h4 style="margin-top:16px">Quick Crew Search</h4>
-<div class="form-row"><div class="fi"><label>Search by Name/Rank</label><input type="text" placeholder="e.g., Tanaka or 2/O"></div>
-<div class="fi"><label>Department</label><select><option>All</option><option>Deck</option><option>Engine</option><option>Catering</option></select></div>
-<div class="fi"><label>Status</label><select><option>All</option><option>Active</option><option>Due Relief</option><option>On Leave</option></select></div></div>
-<button class="tbtn tbtn-s"><i class="fa-solid fa-search"></i> Search</button>
 </div>
 <div class="tp" id="cob-1">
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
@@ -1885,7 +1878,7 @@ Chief Mate counts if all are present and informs bridge.
 
 <div class="screen" id="s-incidents">
 <div class="card">
-<div class="ch"><h3><i class="fa-solid fa-burst" style="color:var(--rd)"></i> Incidents & Near Miss Reporting</h3><div class="ca"><button class="tbtn tbtn-d tbtn-sm"><i class="fa-solid fa-plus"></i> Report Incident</button></div></div>
+<div class="ch"><h3><i class="fa-solid fa-burst" style="color:var(--rd)"></i> Incidents & Near Miss Reporting</h3></div>
 <div class="tabs">
 <button class="tb active" data-action="stab" data-tabgroup="inc">Report Incident</button>
 <button class="tb" data-action="stab" data-tabgroup="inc">Active Reports</button>
@@ -4461,6 +4454,28 @@ Why 5: (Root cause)"></textarea></div></div>
 <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
 <button class="tbtn tbtn-p" data-action="closeModal" data-modal="modal-mr-respond"><i class="fa-solid fa-paper-plane"></i> Submit Response</button>
 <button class="tbtn" data-action="closeModal" data-modal="modal-mr-respond">Cancel</button>
+</div>
+</div>
+</div>
+</div>
+
+<!-- MODAL: Quick Crew Search -->
+<div class="modal-overlay" id="modal-crew-search">
+<div class="modal" style="max-width:720px">
+<div class="mh"><h3><i class="fa-solid fa-magnifying-glass" style="color:var(--bl)"></i> Quick Crew Search</h3><span class="mx" data-action="closeModal" data-modal="modal-crew-search">&times;</span></div>
+<div class="mb">
+<div class="info-bar"><i class="fa-solid fa-circle-info"></i> Search across all 24 crew on board by name, rank, department, or status.</div>
+<div class="form-row">
+<div class="fi" style="grid-column:1/-1"><label>Search by Name/Rank</label><input type="text" placeholder="e.g., Tanaka or 2/O" autofocus></div>
+</div>
+<div class="form-row">
+<div class="fi"><label>Department</label><select><option>All</option><option>Deck</option><option>Engine</option><option>Catering</option></select></div>
+<div class="fi"><label>Status</label><select><option>All</option><option>Active</option><option>Due Relief</option><option>On Leave</option></select></div>
+<div class="fi"><label>Nationality</label><select><option>All</option><option>Indian</option><option>Filipino</option><option>Japanese</option><option>Russian</option><option>Egyptian</option><option>Ghanaian</option></select></div>
+</div>
+<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+<button class="tbtn tbtn-p" data-action="closeModal" data-modal="modal-crew-search"><i class="fa-solid fa-search"></i> Search</button>
+<button class="tbtn" data-action="closeModal" data-modal="modal-crew-search">Cancel</button>
 </div>
 </div>
 </div>

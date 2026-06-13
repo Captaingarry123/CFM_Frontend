@@ -586,3 +586,45 @@
   padding: 0 4px;
   user-select: none;
 }
+
+/* Light mode: neutralize the SkyNav booking panel so the dark/blue background does not bleed through */
+.crewing-supt-portal.supt-theme-light .skynav-dark-panel {
+  background: var(--card) !important;
+  border: 1px solid var(--border) !important;
+}
+
+/* Override the inline color:#fff on the SkyNav header title */
+.crewing-supt-portal.supt-theme-light .skynav-dark-panel [style*="color:#fff"] {
+  color: var(--text) !important;
+}
+
+/* Restore form labels to standard light-mode colour */
+.crewing-supt-portal.supt-theme-light .skynav-dark-panel .fl,
+.crewing-supt-portal.supt-theme-light .skynav-dark-panel .fgroup label {
+  color: var(--text2);
+}
+
+/* Restore inputs to standard light-mode look */
+.crewing-supt-portal.supt-theme-light .skynav-dark-panel .fi,
+.crewing-supt-portal.supt-theme-light .skynav-dark-panel .fc {
+  background: #ffffff;
+  color: var(--text);
+  border-color: var(--border);
+}
+
+.crewing-supt-portal.supt-theme-light .skynav-dark-panel .fi::placeholder {
+  color: #94a3b8;
+}
+
+/* Restore the plain (non-coloured) tbtn buttons inside the panel */
+.crewing-supt-portal.supt-theme-light .skynav-dark-panel
+  .tbtn:not(.pri):not(.blue):not(.gold):not(.success):not(.danger):not(.warn):not(.purple):not([style*="background"]) {
+  background: #ffffff;
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.crewing-supt-portal.supt-theme-light .skynav-dark-panel
+  .tbtn:not(.pri):not(.blue):not(.gold):not(.success):not(.danger):not(.warn):not(.purple):not([style*="background"]):hover {
+  background: var(--card2);
+}
