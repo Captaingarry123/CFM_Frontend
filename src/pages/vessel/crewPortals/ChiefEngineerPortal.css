@@ -34,11 +34,11 @@
   --brand:#2E7D32;--brand-light:#66BB6A;--brand-dark:#1B5E20;
   --bg:#F1F8E9;--card:#fff;--text:#212121;--muted:#616161;
   --border:#C8E6C9;--hover:#E8F5E9;--danger:#C62828;--warn:#F57F17;
-  --ok:#2E7D32;--info:#0277BD;--sidebar-w:260px;
+  --ok:#2E7D32;--info:#0277BD;--sidebar-w:260px;--sidebar-w-min:64px;
 }
 .ce-shell *{margin:0;padding:0;box-sizing:border-box}
 .ce-shell{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh}
-.ce-shell .sidebar{width:var(--sidebar-w);background:linear-gradient(180deg,var(--brand-dark),var(--brand));color:#fff;position:fixed;top:0;left:0;height:100vh;overflow-y:auto;z-index:100;display:flex;flex-direction:column}
+.ce-shell .sidebar{width:var(--sidebar-w);background:linear-gradient(180deg,#06122B 0%,#0F2C5A 60%,#06122B 100%);color:#fff;position:fixed;top:0;left:0;height:100vh;overflow:visible;z-index:100;display:flex;flex-direction:column;transition:width 0.3s cubic-bezier(0.4,0,0.2,1)}
 .ce-shell .sidebar::-webkit-scrollbar{width:6px}
 .ce-shell .sidebar::-webkit-scrollbar-thumb{background:rgba(255,255,255,.3);border-radius:3px}
 .ce-shell .sb-hdr{padding:20px 16px 12px;border-bottom:1px solid rgba(255,255,255,.15)}
@@ -48,17 +48,25 @@
 .ce-shell .sb-section{padding:8px 0;border-bottom:1px solid rgba(255,255,255,.1)}
 .ce-shell .sb-section-title{font-size:10px;text-transform:uppercase;letter-spacing:1.2px;padding:8px 16px 4px;opacity:.5;font-weight:600}
 .ce-shell .sb-item{display:flex;align-items:center;gap:10px;padding:9px 16px;cursor:pointer;transition:background .15s;font-size:13px;border-left:3px solid transparent}
-.ce-shell .sb-item:hover{background:rgba(255,255,255,.1)}
-.ce-shell .sb-item.active{background:rgba(255,255,255,.15);border-left-color:#A5D6A7}
+.ce-shell .sb-item:hover{background:rgba(96,165,250,0.18);border-left-color:#60A5FA;color:#fff}
+.ce-shell .sb-item:hover i{color:#93C5FD;opacity:1}
+.ce-shell .sb-item.active{background:rgba(255,255,255,.15);border-left-color:#60A5FA;font-weight:600}
 .ce-shell .sb-item i{width:18px;text-align:center;font-size:13px;opacity:.85}
 .ce-shell .sb-item span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ce-shell .main{margin-left:var(--sidebar-w);flex:1;display:flex;flex-direction:column;min-height:100vh}
-.ce-shell .topbar{background:var(--card);border-bottom:1px solid var(--border);padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50}
-.ce-shell .topbar h1{font-size:16px;color:var(--brand-dark);font-weight:600}
-.ce-shell .topbar .tb-right{display:flex;align-items:center;gap:16px}
+.ce-shell .topbar{background:var(--card);border-bottom:1px solid var(--border);padding:0 28px;height:72px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50;box-shadow:0 1px 4px rgba(0,0,0,.04)}
+.ce-shell .topbar h1{font-size:18px;color:var(--brand-dark);font-weight:600;display:flex;align-items:center;gap:8px}
+.ce-shell .topbar h1 i{font-size:18px}
+.ce-shell .topbar .tb-right{display:flex;align-items:center;gap:18px}
 .ce-shell .tb-badge{background:var(--danger);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px}
-.ce-shell .tb-user{display:flex;align-items:center;gap:8px;font-size:13px}
-.ce-shell .tb-avatar{width:34px;height:34px;border-radius:50%;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+.ce-shell .tb-ico{position:relative;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:8px;cursor:pointer;color:var(--muted);transition:background .15s,color .15s}
+.ce-shell .tb-ico i{font-size:17px}
+.ce-shell .tb-ico:hover{background:var(--hover);color:var(--brand-dark)}
+.ce-shell .tb-dot{position:absolute;top:-2px;right:-2px;min-width:16px;height:16px;padding:0 4px;border-radius:9px;font-size:10px;font-weight:700;color:#fff;display:inline-flex;align-items:center;justify-content:center;border:2px solid var(--card);line-height:1}
+.ce-shell .tb-dot-r{background:var(--danger)}
+.ce-shell .tb-dot-w{background:var(--warn)}
+.ce-shell .tb-user{display:flex;align-items:center;gap:10px;font-size:13px}
+.ce-shell .tb-avatar{width:38px;height:38px;border-radius:50%;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px}
 .ce-shell .content{padding:20px 24px;flex:1}
 .ce-shell .card{background:var(--card);border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.06);margin-bottom:20px;overflow:hidden}
 .ce-shell .ch{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
@@ -199,10 +207,249 @@
 .ce-shell .empty-state p{font-size:14px}
 .ce-shell .divider{height:1px;background:var(--border);margin:16px 0}
 @media(max-width:1024px){
-.ce-shell .sidebar{width:60px}
-.ce-shell .sidebar .sb-item span, .ce-shell .sidebar .sb-hdr p, .ce-shell .sidebar .sb-section-title, .ce-shell .sidebar .sb-badge, .ce-shell .sidebar .sb-hdr h2{display:none}
-.ce-shell .main{margin-left:60px}
-.ce-shell .sb-hdr{padding:12px 8px}
-.ce-shell .sb-item{padding:10px 8px;justify-content:center;gap:0}
 .ce-shell .fg-row, .ce-shell .fg-row3, .ce-shell .fg-row4{grid-template-columns:1fr}
+}
+
+/* === Chief Engineer Portal — Master-style sidebar shell ===================
+   The sidebar is rebuilt in JSX (toggle + PortalSidebarLogo + vessel-badge
+   + sb-content + user-block w/ PortalLogoutButton) to match the look of
+   MasterPortal.css. The original ".sb-hdr" header (rendered via the embedded
+   HTML) is no longer used and is hidden in case it leaks in.
+   ======================================================================== */
+.ce-shell .sidebar .sb-hdr { display: none; }
+
+.ce-shell .sidebar .sb-logo {
+  flex-shrink: 0;
+  padding: 14px 16px 14px 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+}
+.ce-shell .sidebar .sb-logo .li {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ce-shell .sidebar .sb-logo .li img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.ce-shell .sidebar .sb-logo .sb-app-name {
+  font-size: 16px;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: 0.3px;
+  line-height: 1.1;
+}
+.ce-shell .sidebar .sb-logo .sb-app-name span { color: #60A5FA; }
+.ce-shell .sidebar .sb-logo .sb-user-name {
+  margin-top: 2px;
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, 0.7);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ce-shell .sidebar .vessel-badge-wrap {
+  flex-shrink: 0;
+  padding: 10px 14px 6px;
+}
+.ce-shell .sidebar .vessel-badge {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 1.35;
+  color: #fff;
+}
+.ce-shell .sidebar .vessel-badge i { color: #60A5FA; font-size: 14px; }
+.ce-shell .sidebar .vessel-badge strong { font-weight: 700; }
+
+.ce-shell .sidebar .sb-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-bottom: 8px;
+  scrollbar-width: none;
+}
+.ce-shell .sidebar .sb-content::-webkit-scrollbar { width: 0; height: 0; }
+
+.ce-shell .sidebar .sb-toggle {
+  position: absolute;
+  right: -12px;
+  top: 74px;
+  width: 24px;
+  height: 24px;
+  background: #0F2C5A;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 50%;
+  color: #fff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  transition: transform 0.2s ease, background 0.2s ease;
+  padding: 0;
+}
+.ce-shell .sidebar .sb-toggle i { font-size: 10px; line-height: 1; }
+.ce-shell .sidebar .sb-toggle:hover {
+  background: #1E40AF;
+  color: #fff;
+  border-color: #93C5FD;
+  transform: scale(1.12);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+.ce-shell .sidebar .user-block {
+  flex-shrink: 0;
+  margin-top: auto;
+  padding: 12px 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(0, 0, 0, 0.18);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ce-shell .sidebar .user-ava {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #1E40AF 0%, #0F2C5A 100%);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+.ce-shell .sidebar .user-info { flex: 1 1 auto; min-width: 0; }
+.ce-shell .sidebar .user-info .un {
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ce-shell .sidebar .user-info .ur {
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.65);
+  margin-top: 2px;
+}
+.ce-shell .sidebar .user-block .portal-logout-btn {
+  margin-left: auto;
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  color: #FCA5A5;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.15s;
+}
+.ce-shell .sidebar .user-block .portal-logout-btn:hover {
+  background: rgba(239, 68, 68, 0.45);
+  border-color: #EF4444;
+  color: #fff;
+  box-shadow: 0 4px 10px rgba(239, 68, 68, 0.35);
+}
+
+/* Main host wrapper around the embedded HTML body */
+.ce-shell .ce-main-host {
+  margin-left: var(--sidebar-w);
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+  transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.ce-shell .ce-main-host > .main {
+  margin-left: 0 !important;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.ce-shell .ce-main-host > .main > .content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* The portal originally embedded its own logout button in the topbar; the
+   sidebar's user-block now owns that affordance, so hide the topbar one to
+   avoid two logout buttons on screen at once. */
+.ce-shell .topbar .ce-logout-btn { display: none !important; }
+
+/* Collapsed / minimized sidebar */
+.ce-shell.minimized { --sidebar-w: var(--sidebar-w-min); }
+.ce-shell.minimized .sidebar .sb-logo {
+  padding: 14px 0;
+  justify-content: center;
+}
+.ce-shell.minimized .sidebar .sb-logo .li {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+}
+.ce-shell.minimized .sidebar .vessel-badge-wrap { display: none; }
+.ce-shell.minimized .sidebar .sb-section-title { display: none; }
+.ce-shell.minimized .sidebar .sb-section { border-bottom: none; }
+.ce-shell.minimized .sidebar .sb-item {
+  justify-content: center;
+  padding: 11px 0;
+  gap: 0;
+  border-left-width: 4px;
+}
+.ce-shell.minimized .sidebar .sb-item i {
+  font-size: 16px;
+  width: 100%;
+}
+.ce-shell.minimized .sidebar .sb-item span { display: none; }
+.ce-shell.minimized .sidebar .user-block {
+  flex-direction: column;
+  padding: 12px 0;
+  gap: 10px;
+  justify-content: center;
+}
+.ce-shell.minimized .sidebar .user-info { display: none; }
+.ce-shell.minimized .sidebar .user-block .portal-logout-btn {
+  margin-left: 0;
+  width: 30px;
+  height: 30px;
+}
+.ce-shell.minimized .sidebar .user-ava {
+  width: 32px;
+  height: 32px;
+  font-size: 12px;
+}
+
+@media (max-width: 768px) {
+  .ce-shell { --sidebar-w: 220px; }
+  .ce-shell.minimized { --sidebar-w: var(--sidebar-w-min); }
 }
