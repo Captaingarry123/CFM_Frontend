@@ -167,7 +167,7 @@
 .ce-shell .gantt-bar.gb-y{background:var(--warn)}
 .ce-shell .gantt-bar.gb-r{background:var(--danger)}
 .ce-shell .gantt-bar.gb-p{background:#7B1FA2}
-.ce-shell .vessel-banner{background:linear-gradient(135deg,var(--brand-dark),var(--brand));color:#fff;border-radius:10px;padding:20px 24px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center}
+.ce-shell .vessel-banner{background:linear-gradient(180deg,#06122B 0%,#0F2C5A 60%,#06122B 100%);color:#fff;border-radius:10px;padding:20px 24px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center}
 .ce-shell .vessel-banner h2{font-size:18px;font-weight:700}
 .ce-shell .vessel-banner p{font-size:12px;opacity:.8;margin-top:4px}
 .ce-shell .vb-stats{display:flex;gap:24px}
