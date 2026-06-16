@@ -33,6 +33,13 @@ const ENABLED_NAV_TARGETS = new Set([
   's-engine',
   's-condition',
   's-maineng',
+  's-auxsys',
+  's-marpol',
+  's-bunker',
+  's-resthours',
+  's-ptw',
+  's-safety',
+  's-emergency',
 ]);
 
 const SCREEN_TITLES = {
