@@ -25,21 +25,14 @@ import './ChiefEngineerPortal.css';
 const FONT_AWESOME_HREF =
   'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css';
 
-// Only these sidebar items are clickable in this portal; all other sidebar
-// entries are rendered in a visually disabled state and ignore nav clicks.
-const ENABLED_NAV_TARGETS = new Set([
-  's-dash',
-  's-pms',
-  's-engine',
-  's-condition',
-  's-maineng',
-  's-auxsys',
-  's-marpol',
-  's-bunker',
-  's-resthours',
-  's-ptw',
-  's-safety',
-  's-emergency',
+// Sidebar entries that are visible but not yet available for navigation.
+const DISABLED_NAV_TARGETS = new Set([
+  's-competency',
+  's-kpi',
+  's-aialerts',
+  's-aiassist',
+  's-settings',
+  's-auditlog',
 ]);
 
 const SCREEN_TITLES = {
@@ -114,16 +107,16 @@ const CHIEF_ENGINEER_PORTAL_HTML = `
 <div class="sb-item" data-action="nav" data-target="s-suptlink"><i class="fa-solid fa-link"></i><span>Superintendent Link</span></div>
 <div class="sb-item" data-action="nav" data-target="s-dpachannel"><i class="fa-solid fa-tower-broadcast"></i><span>DPA Channel</span></div>
 <div class="sb-item" data-action="nav" data-target="s-circulars"><i class="fa-solid fa-bullhorn"></i><span>Company Circulars</span></div>
-<div class="sb-item" data-action="nav" data-target="s-competency"><i class="fa-solid fa-user-graduate"></i><span>Crew Competency</span></div>
+<div class="sb-item sb-disabled" data-target="s-competency" aria-disabled="true"><i class="fa-solid fa-user-graduate"></i><span>Crew Competency</span></div>
 </div>
 
 <div class="sb-section">
 <div class="sb-section-title">AI &amp; System</div>
-<div class="sb-item" data-action="nav" data-target="s-kpi"><i class="fa-solid fa-chart-pie"></i><span>KPI Dashboard</span></div>
-<div class="sb-item" data-action="nav" data-target="s-aialerts"><i class="fa-solid fa-robot"></i><span>AI Smart Alerts</span></div>
-<div class="sb-item" data-action="nav" data-target="s-aiassist"><i class="fa-solid fa-wand-magic-sparkles"></i><span>DexCopilot</span></div>
-<div class="sb-item" data-action="nav" data-target="s-settings"><i class="fa-solid fa-sliders"></i><span>Settings</span></div>
-<div class="sb-item" data-action="nav" data-target="s-auditlog"><i class="fa-solid fa-clock-rotate-left"></i><span>Audit Log</span></div>
+<div class="sb-item sb-disabled" data-target="s-kpi" aria-disabled="true"><i class="fa-solid fa-chart-pie"></i><span>KPI Dashboard</span></div>
+<div class="sb-item sb-disabled" data-target="s-aialerts" aria-disabled="true"><i class="fa-solid fa-robot"></i><span>AI Smart Alerts</span></div>
+<div class="sb-item sb-disabled" data-target="s-aiassist" aria-disabled="true"><i class="fa-solid fa-wand-magic-sparkles"></i><span>DexCopilot</span></div>
+<div class="sb-item sb-disabled" data-target="s-settings" aria-disabled="true"><i class="fa-solid fa-sliders"></i><span>Settings</span></div>
+<div class="sb-item sb-disabled" data-target="s-auditlog" aria-disabled="true"><i class="fa-solid fa-clock-rotate-left"></i><span>Audit Log</span></div>
 </div>
 </nav>
 
@@ -299,36 +292,36 @@ const CHIEF_ENGINEER_PORTAL_HTML = `
 <button class="tb" data-action="stab" data-tabgroup="ep">Edit Plan</button>
 </div>
 <div class="tp active" id="ep-0">
-<div style="text-align:center;padding:12px;background:linear-gradient(135deg,#1B5E20,#2E7D32);color:white;border-radius:8px;margin-bottom:16px">
-<h2 style="margin:0;font-size:22px;letter-spacing:1px"><i class="fa-solid fa-bell"></i> EMERGENCY PLAN</h2>
-<p style="margin:4px 0 0;font-size:14px;font-weight:600">MV CrewDex Pioneer</p>
-<p style="margin:2px 0 0;font-size:12px;opacity:0.9">Call Sign: VRBT7 &nbsp;·&nbsp; IMO No.: 9876543</p>
+<div class="ep-hero">
+<h2><i class="fa-solid fa-bell"></i> EMERGENCY PLAN</h2>
+<p class="ep-vessel">MV CrewDex Pioneer</p>
+<p class="ep-meta">Call Sign: VRBT7 &nbsp;·&nbsp; IMO No.: 9876543</p>
 </div>
 
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px">
-<div style="padding:14px;background:#FFF3E0;border:2px solid #EF6C00;border-radius:8px">
-<h4 style="margin:0 0 6px;color:#E65100"><i class="fa-solid fa-bullhorn"></i> GENERAL ALARM</h4>
-<p style="margin:0;font-size:13px;font-weight:600">SEVEN SHORT BLASTS FOLLOWED BY ONE LONG BLAST</p>
-<p style="margin:4px 0 0;font-size:12px;color:#795548">Repeated on whistle and ship's horn</p>
+<div class="ep-alarm-grid">
+<div class="ep-alarm-box ep-alarm-box--general">
+<h4><i class="fa-solid fa-bullhorn"></i> GENERAL ALARM</h4>
+<p class="ep-signal">SEVEN SHORT BLASTS FOLLOWED BY ONE LONG BLAST</p>
+<p class="ep-detail">Repeated on whistle and ship's horn</p>
 </div>
-<div style="padding:14px;background:#FFEBEE;border:2px solid #C62828;border-radius:8px">
-<h4 style="margin:0 0 6px;color:#B71C1C"><i class="fa-solid fa-fire"></i> FIRE ALARM</h4>
-<p style="margin:0;font-size:13px;font-weight:600">CONTINUOUS SOUNDING OF ALARM BELLS</p>
-<p style="margin:4px 0 0;font-size:12px;color:#795548">All fire detection zones activated</p>
+<div class="ep-alarm-box ep-alarm-box--fire">
+<h4><i class="fa-solid fa-fire"></i> FIRE ALARM</h4>
+<p class="ep-signal">CONTINUOUS SOUNDING OF ALARM BELLS</p>
+<p class="ep-detail">All fire detection zones activated</p>
 </div>
 </div>
 
-<div style="padding:10px 14px;background:#E8F5E9;border-left:4px solid #2E7D32;border-radius:4px;margin-bottom:16px;font-size:12px;color:#1B5E20"><i class="fa-solid fa-gear"></i> <strong>C/E RESPONSIBILITIES:</strong> FRC launch, Engine Control Party leader, fire pump operations, E/R emergency shutdown, water mist & foam systems.</div>
+<div class="ep-callout ep-callout--ce"><i class="fa-solid fa-gear"></i> <strong>C/E RESPONSIBILITIES:</strong> FRC launch, Engine Control Party leader, fire pump operations, E/R emergency shutdown, water mist & foam systems.</div>
 
-<div style="padding:10px 14px;background:#E3F2FD;border-left:4px solid #1565C0;border-radius:4px;margin-bottom:16px;font-size:12px;color:#0D47A1"><i class="fa-solid fa-ship"></i> <strong>THE VESSEL IS EQUIPPED WITH:</strong> Inflatable Life Rafts (Port & Starboard) and One (1) Fast Rescue Craft (FRC)</div>
+<div class="ep-callout ep-callout--info"><i class="fa-solid fa-ship"></i> <strong>THE VESSEL IS EQUIPPED WITH:</strong> Inflatable Life Rafts (Port & Starboard) and One (1) Fast Rescue Craft (FRC)</div>
 
-<h4 style="margin-bottom:10px">Preparation Duties — General Emergency</h4>
+<h4 class="ep-subtitle">Preparation Duties — General Emergency</h4>
 <table class="tbl">
 <tr><th style="width:150px">Rate</th><th>Preparation Duties</th></tr>
-<tr style="background:#FFF3E0"><td><strong>Master</strong></td><td>On Bridge. Overall command. Decision to abandon. Activate EPIRB/GMDSS distress.</td></tr>
+<tr class="row-master"><td><strong>Master</strong></td><td>On Bridge. Overall command. Decision to abandon. Activate EPIRB/GMDSS distress.</td></tr>
 <tr><td><strong>Chief Officer (C/O)</strong></td><td>Team leader at muster station. Launch life rafts on Master's order. Head count of all crew.</td></tr>
 <tr><td><strong>2/O (on duty)</strong></td><td>Bring emergency GMDSS equipment and pyrotechnics to the muster station.</td></tr>
-<tr style="background:#E8F5E9;border-left:4px solid #2E7D32"><td><strong>Chief Engineer</strong></td><td><strong>Launch FRC. Engine room emergency shutdown if ordered. Report to bridge on E/R status.</strong></td></tr>
+<tr class="row-ce"><td><strong>Chief Engineer</strong></td><td><strong>Launch FRC. Engine room emergency shutdown if ordered. Report to bridge on E/R status.</strong></td></tr>
 <tr><td><strong>2/E</strong></td><td>Emergency fire pump operation. Assist C/E with FRC launch.</td></tr>
 <tr><td><strong>3/E</strong></td><td>Ventilation and fuel shutoff. Assist with fire/flooding response.</td></tr>
 <tr><td><strong>Bosun</strong></td><td>FRC crew. Prepare life raft boarding arrangements.</td></tr>
@@ -391,21 +384,21 @@ const CHIEF_ENGINEER_PORTAL_HTML = `
 <p style="font-size:13px">Chief Mate is responsible for ensuring that all life-saving appliances are maintained in good condition and are ready for immediate use. Weekly inspections, monthly tests per SOLAS III/20.</p>
 </div>
 <div class="tp" id="ep-2">
-<h4 style="margin-bottom:10px"><i class="fa-solid fa-fire" style="color:#C62828"></i> Assignment on Fire Alarm</h4>
-<div style="padding:14px;background:#FFEBEE;border:2px solid #C62828;border-radius:8px;margin-bottom:16px">
-<h4 style="margin:0 0 6px;color:#B71C1C">Fire Alarm Instruction</h4>
+<h4 class="ep-subtitle"><i class="fa-solid fa-fire" style="color:#C62828"></i> Assignment on Fire Alarm</h4>
+<div class="ep-callout ep-callout--warn" style="border:2px solid #C62828;border-radius:10px;margin-bottom:16px">
+<h4 style="margin:0 0 8px;color:#B71C1C;font-size:13px">Fire Alarm Instruction</h4>
 <p style="font-size:13px;margin:0;line-height:1.7">
 Anyone discovering a fire or other hazards shall push nearest alarm button. Notify bridge and inform about location. If possible try to put out the fire with equipment at hand.<br>
 When the alarm signal sounds all crew muster at the muster station. Firefighting team is to be dressed in firefighting equipment.<br>
 Chief Mate counts if all are present and informs bridge.
 </p>
-<p style="font-size:13px;margin:8px 0 0;line-height:1.7"><strong>Water mist alarm:</strong> Abandon immediately. Chief Engineer decides when to release full flooding. Decision is to be confirmed by Master.</p>
+<p style="font-size:13px;margin:10px 0 0;line-height:1.7"><strong>Water mist alarm:</strong> Abandon immediately. Chief Engineer decides when to release full flooding. Decision is to be confirmed by Master.</p>
 </div>
 
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
-<div style="border:2px solid #C62828;border-radius:8px;overflow:hidden">
-<div style="padding:10px;background:#C62828;color:white;text-align:center;font-weight:700"><i class="fa-solid fa-fire-extinguisher"></i> FIRE PARTY — Chief Mate</div>
-<div style="padding:12px;font-size:12px;line-height:1.7">
+<div class="ep-party-grid">
+<div class="ep-party-card ep-party-card--fire">
+<div class="ep-party-card__hdr"><i class="fa-solid fa-fire-extinguisher"></i> FIRE PARTY — Chief Mate</div>
+<div class="ep-party-card__body">
 <strong>Team:</strong> 2nd Mate off duty, 2nd Engineer, Bosun, AB 1, AB 2, AB 3<br>
 <strong>Duties:</strong> BA team donning and standby. Hose party deploy.<br>
 <strong style="color:#C62828">Special Duties:</strong><br>
@@ -416,9 +409,9 @@ Chief Mate counts if all are present and informs bridge.
 </div>
 </div>
 
-<div style="border:2px solid #EF6C00;border-radius:8px;overflow:hidden">
-<div style="padding:10px;background:#EF6C00;color:white;text-align:center;font-weight:700"><i class="fa-solid fa-kit-medical"></i> MEDIC PARTY — Cook</div>
-<div style="padding:12px;font-size:12px;line-height:1.7">
+<div class="ep-party-card ep-party-card--medic">
+<div class="ep-party-card__hdr"><i class="fa-solid fa-kit-medical"></i> MEDIC PARTY — Cook</div>
+<div class="ep-party-card__body">
 <strong>Location:</strong> Muster at muster station on main deck.<br>
 <strong style="color:#EF6C00">Special Duties:</strong><br>
 &bull; Prepare hospital<br>
@@ -427,9 +420,9 @@ Chief Mate counts if all are present and informs bridge.
 </div>
 </div>
 
-<div style="border:2px solid #1565C0;border-radius:8px;overflow:hidden">
-<div style="padding:10px;background:#1565C0;color:white;text-align:center;font-weight:700"><i class="fa-solid fa-bolt"></i> TECHNICAL PARTY — ETO</div>
-<div style="padding:12px;font-size:12px;line-height:1.7">
+<div class="ep-party-card ep-party-card--tech">
+<div class="ep-party-card__hdr"><i class="fa-solid fa-bolt"></i> TECHNICAL PARTY — ETO</div>
+<div class="ep-party-card__body">
 <strong>Team:</strong> Motorman — assist as required<br>
 <strong>Location:</strong> Muster at muster station on main deck.<br>
 <strong style="color:#1565C0">Special Duties:</strong><br>
@@ -439,9 +432,9 @@ Chief Mate counts if all are present and informs bridge.
 </div>
 </div>
 
-<div style="border:3px solid #2E7D32;border-radius:8px;overflow:hidden;box-shadow:0 0 8px rgba(46,125,50,0.3)">
-<div style="padding:10px;background:#2E7D32;color:white;text-align:center;font-weight:700"><i class="fa-solid fa-gear"></i> ENGINE CONTROL PARTY — Chief Engineer ★</div>
-<div style="padding:12px;font-size:12px;line-height:1.7;background:#E8F5E9">
+<div class="ep-party-card ep-party-card--ce">
+<div class="ep-party-card__hdr"><i class="fa-solid fa-gear"></i> ENGINE CONTROL PARTY — Chief Engineer ★</div>
+<div class="ep-party-card__body">
 <strong>Team:</strong> 1st Engineer — assist as required<br>
 <strong>Location:</strong> Muster at muster station on main deck.<br>
 <strong style="color:#2E7D32">Special Duties (YOUR PARTY):</strong><br>
@@ -487,7 +480,7 @@ Chief Mate counts if all are present and informs bridge.
 <tr><td><strong>Master</strong></td><td>Take the conn — coordinate rescue — notify MRCC if needed</td></tr>
 <tr><td><strong>C/O + Bosun + AB</strong></td><td>Dress up — man FRC — launch on Master's order</td></tr>
 <tr><td><strong>Duty Engineer</strong></td><td>Remove lashings — prepare davit — launch FRC</td></tr>
-<tr style="background:#E8F5E9"><td><strong>C/E</strong></td><td><strong>ECR standby — engines on manual for manoeuvring</strong></td></tr>
+<tr class="row-ce"><td><strong>C/E</strong></td><td><strong>ECR standby — engines on manual for manoeuvring</strong></td></tr>
 <tr><td><strong>Cook</strong></td><td>Prepare hospital — first aid — hypothermia kit</td></tr>
 <tr><td><strong>Remaining Crew</strong></td><td>Muster — assist as directed — lookout duties</td></tr>
 </table>
@@ -520,31 +513,31 @@ Chief Mate counts if all are present and informs bridge.
 </table>
 </div>
 <div class="tp" id="ep-5">
-<h4 style="margin-bottom:10px"><i class="fa-solid fa-pen-to-square"></i> Edit Emergency Plan</h4>
-<div style="padding:10px 14px;background:#FFF3E0;border-left:4px solid #EF6C00;border-radius:4px;margin-bottom:14px;font-size:12px;color:#E65100"><i class="fa-solid fa-triangle-exclamation"></i> Changes to the Emergency Plan must be approved by the Master. Updated plan must be posted at Bridge, ECR, Crew Mess, and all accommodation corridors per SOLAS.</div>
+<h4 class="ep-subtitle"><i class="fa-solid fa-pen-to-square"></i> Edit Emergency Plan</h4>
+<div class="ep-callout ep-callout--warn"><i class="fa-solid fa-triangle-exclamation"></i> Changes to the Emergency Plan must be approved by the Master. Updated plan must be posted at Bridge, ECR, Crew Mess, and all accommodation corridors per SOLAS.</div>
 
-<div class="form-row">
-<div class="fi"><label>Plan Revision</label><input type="text" value="Rev. 8 — 03 Jun 2026" readonly style="background:#f5f5f5"></div>
-<div class="fi"><label>Last Updated By</label><input type="text" value="C/O S. Raghavan" readonly style="background:#f5f5f5"></div>
-<div class="fi"><label>Approved By</label><input type="text" value="Capt. V. Mehta" readonly style="background:#f5f5f5"></div>
+<div class="ep-form-meta">
+<div class="fi"><label>Plan Revision</label><input type="text" value="Rev. 8 — 03 Jun 2026" readonly></div>
+<div class="fi"><label>Last Updated By</label><input type="text" value="C/O S. Raghavan" readonly></div>
+<div class="fi"><label>Approved By</label><input type="text" value="Capt. V. Mehta" readonly></div>
 </div>
 
-<h4 style="margin-top:14px">Update Engine Dept. Assignment</h4>
+<h4 class="ep-subtitle" style="margin-top:4px">Update Engine Dept. Assignment</h4>
 <div class="form-row">
 <div class="fi"><label>Select Role</label><select><option>Select role to update...</option><option>Engine Control Party Leader</option><option>FRC Launch Assistant</option><option>Fire Pump Operator</option><option>Ventilation Shutoff</option><option>Emergency Generator</option></select></div>
-<div class="fi"><label>Current Assignee</label><input type="text" placeholder="Auto-filled" readonly style="background:#f5f5f5"></div>
+<div class="fi"><label>Current Assignee</label><input type="text" placeholder="Auto-filled" readonly></div>
 <div class="fi"><label>New Assignee</label><select><option>Select crew member...</option><option>2/E M. Hassan</option><option>3/E A. Petrov</option><option>ETO J. Santos</option><option>Motorman R. Cruz</option><option>Oiler K. Patel</option></select></div>
 </div>
 <div class="form-row">
-<div class="fi" style="grid-column:1/-1"><label>Reason for Change</label><textarea placeholder="e.g. Crew rotation — 2/E signed off, new 2/E assigned to Engine Control Party..."></textarea></div>
+<div class="fi fi--full"><label>Reason for Change</label><textarea placeholder="e.g. Crew rotation — 2/E signed off, new 2/E assigned to Engine Control Party..."></textarea></div>
 </div>
-<div style="display:flex;gap:8px;margin-top:12px">
+<div class="ep-actions">
 <button class="tbtn tbtn-p"><i class="fa-solid fa-save"></i> Save & Submit for Approval</button>
 <button class="tbtn tbtn-s"><i class="fa-solid fa-print"></i> Print Updated Plan</button>
 <button class="tbtn tbtn-s"><i class="fa-solid fa-file-pdf"></i> Export Emergency Plan PDF</button>
 </div>
 
-<h4 style="margin-top:16px">Revision History</h4>
+<h4 class="ep-subtitle" style="margin-top:18px">Revision History</h4>
 <table class="tbl">
 <tr><th>Rev.</th><th>Date</th><th>Change</th><th>Updated By</th><th>Approved</th></tr>
 <tr><td>Rev. 8</td><td>03 Jun 2026</td><td>2/E M. Hassan assigned — Engine Control Party updated</td><td>C/E</td><td><span class="b gn">Approved</span></td></tr>
@@ -1563,12 +1556,23 @@ Chief Mate counts if all are present and informs bridge.
 </div>
 <div class="tp active" id="sl-0">
 <div class="section-title"><i class="fa-solid fa-comments"></i> Superintendent Chat — David Chen</div>
-<div style="background:#f8f9fa;border-radius:8px;padding:16px;max-height:400px;overflow-y:auto">
-<div style="margin-bottom:12px"><div style="font-size:11px;color:var(--muted)">Today, 10:30 — Supt. David Chen</div><div style="background:#E3F2FD;padding:10px;border-radius:8px;margin-top:4px;font-size:13px">Rajesh, I've reviewed the T/C vibration data you sent. Our condition monitoring team agrees this needs attention at Fujairah. We'll arrange the bearing kit delivery. MAN's representative in Fujairah can provide technical support if needed. Please confirm if you want their attendance.</div></div>
-<div style="margin-bottom:12px"><div style="font-size:11px;color:var(--muted);text-align:right">Today, 08:30 — C/E Rajesh Kumar</div><div style="background:#E8F5E9;padding:10px;border-radius:8px;margin-top:4px;font-size:13px;text-align:right">Good morning David. Sending latest T/C vibration readings. Trend is increasing — now 4.2 mm/s (advisory at 3.5, alarm at 5.0). Projecting alarm breach ~22 Jun. Plan to inspect at Fujairah 12-14 Jun. Bearing kit REQ already submitted. Please expedite.</div></div>
-<div style="margin-bottom:12px"><div style="font-size:11px;color:var(--muted)">05 Jun, 16:00 — Supt. David Chen</div><div style="background:#E3F2FD;padding:10px;border-radius:8px;margin-top:4px;font-size:13px">Acknowledged FO Sep #2 defect. Gasket kit PO approved — delivering Fujairah. Run on Sep #1 until then. If #1 trips, use DO settling as backup.</div></div>
+<div class="chat-panel">
+<div class="chat-thread">
+<div class="chat-msg chat-msg--in">
+<div class="chat-meta"><span class="chat-role">Supt. David Chen</span> · Today, 10:30</div>
+<div class="chat-bubble">Rajesh, I've reviewed the T/C vibration data you sent. Our condition monitoring team agrees this needs attention at Fujairah. We'll arrange the bearing kit delivery. MAN's representative in Fujairah can provide technical support if needed. Please confirm if you want their attendance.</div>
 </div>
-<div style="margin-top:12px;display:flex;gap:8px"><input type="text" style="flex:1;padding:10px;border-radius:8px;border:1px solid #ddd" placeholder="Type message to Superintendent..."><button class="tbtn tbtn-p"><i class="fa-solid fa-paper-plane"></i></button></div>
+<div class="chat-msg chat-msg--out">
+<div class="chat-meta">Today, 08:30 · <span class="chat-role">C/E Rajesh Kumar</span></div>
+<div class="chat-bubble">Good morning David. Sending latest T/C vibration readings. Trend is increasing — now 4.2 mm/s (advisory at 3.5, alarm at 5.0). Projecting alarm breach ~22 Jun. Plan to inspect at Fujairah 12-14 Jun. Bearing kit REQ already submitted. Please expedite.</div>
+</div>
+<div class="chat-msg chat-msg--in">
+<div class="chat-meta"><span class="chat-role">Supt. David Chen</span> · 05 Jun, 16:00</div>
+<div class="chat-bubble">Acknowledged FO Sep #2 defect. Gasket kit PO approved — delivering Fujairah. Run on Sep #1 until then. If #1 trips, use DO settling as backup.</div>
+</div>
+</div>
+<div class="chat-compose"><input type="text" placeholder="Type message to Superintendent..."><button class="tbtn tbtn-p" title="Send message"><i class="fa-solid fa-paper-plane"></i></button></div>
+</div>
 </div>
 <div class="tp" id="sl-1">
 <div class="section-title"><i class="fa-solid fa-clock-rotate-left"></i> Pending Shore Approvals</div>
@@ -1698,16 +1702,22 @@ Chief Mate counts if all are present and informs bridge.
 </div>
 <div class="tp active" id="cc-0">
 <div class="section-title"><i class="fa-solid fa-graduation-cap"></i> Engine Department — Competency Matrix</div>
-<table class="tbl" style="font-size:11px"><thead><tr><th>Competency</th><th>C/E</th><th>2/E</th><th>3/E</th><th>4/E</th><th>ETO</th><th>Oiler×2</th><th>Wiper</th></tr></thead><tbody>
-<tr><td>ME Operation & Maintenance</td><td style="background:#C8E6C9">✓</td><td style="background:#C8E6C9">✓</td><td style="background:#C8E6C9">✓</td><td style="background:#FFF9C4">IP</td><td style="background:#E0E0E0">—</td><td style="background:#E0E0E0">—</td><td style="background:#E0E0E0">—</td></tr>
-<tr><td>AE Operation & Maintenance</td><td style="background:#C8E6C9">✓</td><td style="background:#C8E6C9">✓</td><td style="background:#C8E6C9">✓</td><td style="background:#C8E6C9">✓</td><td style="background:#E0E0E0">—</td><td style="background:#FFF9C4">IP</td><td style="background:#E0E0E0">—</td></tr>
-<tr><td>Electrical Systems (HV/LV)</td><td style="background:#C8E6C9">✓</td><td style="background:#C8E6C9">✓</td><td style="background:#FFF9C4">IP</td><td style="background:#E0E0E0">—</td><td style="background:#C8E6C9">✓</td><td style="background:#E0E0E0">—</td><td style="background:#E0E0E0">—</td></tr>
-<tr><td>BWTS Operation</td><td style="background:#C8E6C9">✓</td><td style="background:#C8E6C9">✓</td><td style="background:#C8E6C9">✓</td><td style="background:#C8E6C9">✓</td><td style="background:#C8E6C9">✓</td><td style="background:#E0E0E0">—</td><td style="background:#E0E0E0">—</td></tr>
-<tr><td>Enclosed Space Entry (team lead)</td><td style="background:#C8E6C9">✓</td><td style="background:#C8E6C9">✓</td><td style="background:#C8E6C9">✓</td><td style="background:#FFF9C4">IP</td><td style="background:#E0E0E0">—</td><td style="background:#E0E0E0">—</td><td style="background:#E0E0E0">—</td></tr>
-<tr><td>PTW — Hot Work Authorization</td><td style="background:#C8E6C9">✓</td><td style="background:#C8E6C9">✓</td><td style="background:#C8E6C9">✓</td><td style="background:#FFF9C4">IP</td><td style="background:#E0E0E0">—</td><td style="background:#E0E0E0">—</td><td style="background:#E0E0E0">—</td></tr>
-<tr><td>Scrubber / EGCS Operation</td><td style="background:#C8E6C9">✓</td><td style="background:#C8E6C9">✓</td><td style="background:#FFF9C4">IP</td><td style="background:#E0E0E0">—</td><td style="background:#C8E6C9">✓</td><td style="background:#E0E0E0">—</td><td style="background:#E0E0E0">—</td></tr>
+<div class="comp-matrix-wrap">
+<table class="comp-matrix"><thead><tr><th>Competency</th><th class="col-ce">C/E<span class="col-you">You</span></th><th>2/E</th><th>3/E</th><th>4/E</th><th>ETO</th><th>Oiler×2</th><th>Wiper</th></tr></thead><tbody>
+<tr><td>ME Operation & Maintenance</td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--ip">IP</span></td><td><span class="comp-cell comp-cell--na">—</span></td><td><span class="comp-cell comp-cell--na">—</span></td><td><span class="comp-cell comp-cell--na">—</span></td></tr>
+<tr><td>AE Operation & Maintenance</td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--na">—</span></td><td><span class="comp-cell comp-cell--ip">IP</span></td><td><span class="comp-cell comp-cell--na">—</span></td></tr>
+<tr><td>Electrical Systems (HV/LV)</td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--ip">IP</span></td><td><span class="comp-cell comp-cell--na">—</span></td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--na">—</span></td><td><span class="comp-cell comp-cell--na">—</span></td></tr>
+<tr><td>BWTS Operation</td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--na">—</span></td><td><span class="comp-cell comp-cell--na">—</span></td></tr>
+<tr><td>Enclosed Space Entry (team lead)</td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--ip">IP</span></td><td><span class="comp-cell comp-cell--na">—</span></td><td><span class="comp-cell comp-cell--na">—</span></td><td><span class="comp-cell comp-cell--na">—</span></td></tr>
+<tr><td>PTW — Hot Work Authorization</td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--ip">IP</span></td><td><span class="comp-cell comp-cell--na">—</span></td><td><span class="comp-cell comp-cell--na">—</span></td><td><span class="comp-cell comp-cell--na">—</span></td></tr>
+<tr><td>Scrubber / EGCS Operation</td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--ip">IP</span></td><td><span class="comp-cell comp-cell--na">—</span></td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--na">—</span></td><td><span class="comp-cell comp-cell--na">—</span></td></tr>
 </tbody></table>
-<p style="font-size:11px;color:var(--muted);margin-top:8px"><span style="background:#C8E6C9;padding:2px 8px;border-radius:3px">✓</span> Competent &nbsp; <span style="background:#FFF9C4;padding:2px 8px;border-radius:3px">IP</span> In Progress &nbsp; <span style="background:#E0E0E0;padding:2px 8px;border-radius:3px">—</span> Not Applicable</p>
+</div>
+<div class="comp-legend">
+<span><span class="comp-cell comp-cell--ok">✓</span> Competent</span>
+<span><span class="comp-cell comp-cell--ip">IP</span> In Progress</span>
+<span><span class="comp-cell comp-cell--na">—</span> Not Applicable</span>
+</div>
 </div>
 <div class="tp" id="cc-1">
 <div class="section-title"><i class="fa-solid fa-id-card"></i> Certificates — Engine Department</div>
@@ -2157,7 +2167,11 @@ const ChiefEngineerPortal = ({ onSignOut, session }) => {
     // Restore previously selected screen + tabs.
     try {
       const savedScreen = window.localStorage.getItem(SCREEN_KEY);
-      if (savedScreen && root.querySelector('#' + CSS.escape(savedScreen))) {
+      const canRestore =
+        savedScreen &&
+        !DISABLED_NAV_TARGETS.has(savedScreen) &&
+        root.querySelector('#' + CSS.escape(savedScreen));
+      if (canRestore) {
         setActiveScreen(savedScreen, { persist: false });
       } else {
         setActiveScreen('s-dash', { persist: false });
@@ -2200,7 +2214,7 @@ const ChiefEngineerPortal = ({ onSignOut, session }) => {
       const action = el.getAttribute('data-action');
       if (action === 'nav') {
         const target = el.getAttribute('data-target');
-        if (target && ENABLED_NAV_TARGETS.has(target)) setActiveScreen(target);
+        if (target && !DISABLED_NAV_TARGETS.has(target)) setActiveScreen(target);
       } else if (action === 'stab') {
         const group = el.getAttribute('data-tabgroup');
         if (group) switchTab(el, group);
