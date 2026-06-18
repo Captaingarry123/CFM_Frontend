@@ -126,6 +126,8 @@
 .ce-shell .fg-check{display:flex;align-items:center;gap:8px;margin-bottom:8px}
 .ce-shell .fg-check input[type="checkbox"]{width:auto;margin:0}
 .ce-shell .fg-check label{margin:0;font-size:12px}
+.ce-shell .compose-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;padding-top:4px}
+.ce-shell .tb-user-sub{display:block;max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ce-shell .planner-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:16px}
 .ce-shell .planner-cell{border:1px solid var(--border);border-radius:6px;padding:8px;min-height:80px;cursor:pointer;transition:all .15s;position:relative}
 .ce-shell .planner-cell:hover{border-color:var(--brand);box-shadow:0 0 0 2px rgba(46,125,50,.15)}
@@ -380,6 +382,113 @@
   color: #fff;
   box-shadow: 0 4px 10px rgba(239, 68, 68, 0.35);
 }
+.ce-shell .sidebar .user-profile-trigger {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  border-radius: 8px;
+  transition: background 0.15s;
+}
+.ce-shell .sidebar .user-profile-trigger:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+.ce-shell.minimized .sidebar .user-profile-trigger {
+  flex: 0 0 auto;
+  justify-content: center;
+}
+
+.ce-shell .portal-profile-shell {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 24px;
+  padding: 20px;
+}
+.ce-shell .portal-profile-side {
+  text-align: center;
+}
+.ce-shell .portal-profile-ava {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  margin: 0 auto 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, var(--brand), #0F2C5A);
+  color: #fff;
+  font-size: 28px;
+  font-weight: 700;
+}
+.ce-shell .portal-profile-side h4 {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+.ce-shell .portal-profile-rank {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+.ce-shell .portal-profile-main .tabs {
+  margin-bottom: 0;
+}
+.ce-shell .portal-profile-main .tp {
+  padding-top: 16px;
+}
+.ce-shell .portal-profile-main .form-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.ce-shell .portal-profile-main .fi {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ce-shell .portal-profile-main .fi label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+.ce-shell .portal-profile-main .fi input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 13px;
+  font-family: inherit;
+  background: var(--card);
+  transition: border-color 0.15s;
+}
+.ce-shell .portal-profile-main .fi input[readonly] {
+  background: #f5f5f5;
+  color: var(--text);
+}
+@media (max-width: 1100px) {
+  .ce-shell .portal-profile-main .form-row {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 900px) {
+  .ce-shell .portal-profile-shell {
+    grid-template-columns: 1fr;
+  }
+  .ce-shell .portal-profile-main .form-row {
+    grid-template-columns: 1fr;
+  }
+}
 
 /* Main host wrapper around the embedded HTML body */
 .ce-shell .ce-main-host {
@@ -516,6 +625,49 @@
 }
 
 /* Competency matrix */
+.ce-shell .comp-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.ce-shell .comp-stat {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  text-align: center;
+  border-left: 4px solid #bdbdbd;
+}
+.ce-shell .comp-stat--ok {
+  border-left-color: var(--ok);
+}
+.ce-shell .comp-stat--ip {
+  border-left-color: var(--warn);
+}
+.ce-shell .comp-stat-val {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--brand-dark);
+}
+.ce-shell .comp-stat-lbl {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.ce-shell .comp-hint {
+  font-size: 12px;
+  color: var(--muted);
+  margin: -8px 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ce-shell .comp-hint i {
+  color: var(--brand);
+}
 .ce-shell .comp-matrix-wrap {
   overflow-x: auto;
   border: 1px solid var(--border);
@@ -586,6 +738,22 @@
   border-radius: 6px;
   font-size: 12px;
   font-weight: 700;
+  border: 2px solid transparent;
+  cursor: pointer;
+  padding: 0;
+  font-family: inherit;
+  transition: transform 0.12s, box-shadow 0.12s, border-color 0.12s;
+}
+.ce-shell .comp-cell:hover {
+  transform: scale(1.06);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+}
+.ce-shell .comp-cell.selected {
+  border-color: var(--brand-dark);
+  box-shadow: 0 0 0 2px rgba(46, 125, 50, 0.2);
+}
+.ce-shell .comp-cell i {
+  font-size: 11px;
 }
 .ce-shell .comp-cell--ok {
   background: #c8e6c9;
@@ -620,9 +788,52 @@
   min-width: 28px;
   height: 24px;
   font-size: 11px;
+  cursor: default;
+  pointer-events: none;
+}
+.ce-shell .comp-legend .comp-cell:hover {
+  transform: none;
+  box-shadow: none;
+}
+.ce-shell .comp-detail-panel {
+  margin: 14px 0;
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: #fafafa;
+}
+.ce-shell .comp-detail-panel[hidden] {
+  display: none !important;
+}
+.ce-shell .comp-detail-panel--ok {
+  background: #e8f5e9;
+  border-color: #a5d6a7;
+}
+.ce-shell .comp-detail-panel--ip {
+  background: #fff8e1;
+  border-color: #ffe082;
+}
+.ce-shell .comp-detail-panel--na {
+  background: #f5f5f5;
+  border-color: #e0e0e0;
+}
+.ce-shell .comp-detail-hdr {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--brand-dark);
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ce-shell .comp-detail-body {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text);
+  margin: 0;
 }
 
-/* Superintendent chat */
+/* Superintendent / DexCopilot chat */
 .ce-shell .chat-panel {
   background: #f8fafc;
   border: 1px solid var(--border);
@@ -630,9 +841,83 @@
   overflow: hidden;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 }
+.ce-shell .chat-panel--supt {
+  min-height: 520px;
+  display: flex;
+  flex-direction: column;
+}
+.ce-shell .chat-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+}
+.ce-shell .chat-header-ava {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #1565c0, #42a5f5);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.ce-shell .chat-header-info {
+  flex: 1;
+  min-width: 0;
+}
+.ce-shell .chat-header-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--brand-dark);
+}
+.ce-shell .chat-header-sub {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.ce-shell .chat-online {
+  color: var(--ok);
+  font-weight: 600;
+}
+.ce-shell .chat-online i {
+  font-size: 7px;
+  vertical-align: middle;
+  margin-right: 3px;
+}
+.ce-shell .chat-header-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.ce-shell .chat-header-btn {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.ce-shell .chat-header-btn:hover {
+  background: var(--hover);
+  color: var(--brand);
+  border-color: var(--brand-light);
+}
 .ce-shell .chat-thread {
   padding: 20px;
-  max-height: 420px;
+  flex: 1 1 auto;
+  min-height: 320px;
+  max-height: 460px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -685,6 +970,25 @@
   padding: 14px 16px;
   background: var(--card);
   border-top: 1px solid var(--border);
+  align-items: center;
+}
+.ce-shell .chat-compose-extra {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.15s, color 0.15s;
+}
+.ce-shell .chat-compose-extra:hover {
+  background: var(--hover);
+  color: var(--brand);
 }
 .ce-shell .chat-compose input {
   flex: 1;
@@ -700,11 +1004,52 @@
   border-color: var(--brand);
   box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.1);
 }
-.ce-shell .chat-compose .tbtn {
-  padding: 11px 16px;
-  border-radius: 10px;
+.ce-shell .chat-compose .tbtn,
+.ce-shell .chat-send-btn {
+  padding: 0;
+  border-radius: 50%;
   min-width: 44px;
+  width: 44px;
+  height: 44px;
   justify-content: center;
+  flex-shrink: 0;
+}
+.ce-shell .chat-send-btn i {
+  font-size: 15px;
+}
+
+/* DexCopilot quick queries */
+.ce-shell .dex-query-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+.ce-shell .dex-query-btn {
+  justify-content: flex-start;
+  padding: 12px 14px;
+  font-size: 12.5px;
+  text-align: left;
+  border-radius: 8px;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+}
+.ce-shell .dex-query-btn i {
+  width: 16px;
+  text-align: center;
+  opacity: 0.9;
+}
+.ce-shell .dex-query-btn:hover {
+  background: #e8f5e9;
+  border-color: var(--brand-light);
+  color: var(--brand-dark);
+}
+.ce-shell .dex-query-btn.active {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(46, 125, 50, 0.25);
+}
+.ce-shell .dex-query-btn.active i {
+  opacity: 1;
 }
 
 /* Emergency plan */

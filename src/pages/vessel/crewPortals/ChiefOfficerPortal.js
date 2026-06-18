@@ -1,4 +1,6 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import PortalSidebarLogo from '../../../components/PortalSidebarLogo';
+import PortalLogoutButton from '../../../components/PortalLogoutButton';
 import './ChiefOfficerPortal.css';
 
 /**
@@ -63,7 +65,86 @@ const SCREEN_TITLES = {
   's-aialerts': { icon: 'fa-robot', label: 'AI Alerts' },
   's-aiassist': { icon: 'fa-brain', label: 'AI Assistant' },
   's-settings': { icon: 'fa-gear', label: 'Settings' },
-  's-auditlog': { icon: 'fa-clock-rotate-left', label: 'Audit Log' }
+  's-auditlog': { icon: 'fa-clock-rotate-left', label: 'Audit Log' },
+  's-myprofile': { icon: 'fa-user', label: 'My Profile' }
+};
+
+// Only Overview sidebar items are navigable for Chief Officer.
+const ENABLED_NAV_TARGETS = new Set(['s-dash', 's-pms', 's-deckcrew', 's-myprofile']);
+
+const DECK_CREW_PROFILES = {
+  'co-raghavan': {
+    name: 'S. Raghavan',
+    rank: 'Chief Officer',
+    nationality: 'Indian',
+    passport: 'P8847291',
+    seaman: 'SB-IN-2019-4521',
+    cdc: 'CDC-IN-8834'
+  },
+  '2o-tanaka': {
+    name: 'K. Tanaka',
+    rank: '2nd Officer',
+    nationality: 'Japanese',
+    passport: 'TR4521890',
+    seaman: 'SB-JP-2021-7832',
+    cdc: 'CDC-JP-2241'
+  },
+  '3o-fernandez': {
+    name: 'R. Fernandez',
+    rank: '3rd Officer',
+    nationality: 'Filipino',
+    passport: 'P5521890',
+    seaman: 'SB-PH-2022-1456',
+    cdc: 'CDC-PH-3312'
+  },
+  'bosun-osei': {
+    name: 'B. Osei',
+    rank: 'Bosun',
+    nationality: 'Ghanaian',
+    passport: 'G5521890',
+    seaman: 'SB-GH-2018-3367',
+    cdc: 'CDC-GH-1198'
+  },
+  'ab-volkov': {
+    name: 'M. Volkov',
+    rank: 'Able Seaman',
+    nationality: 'Ukrainian',
+    passport: 'UK8821901',
+    seaman: 'SB-UA-2020-8812',
+    cdc: 'CDC-UA-4455'
+  },
+  'ab-santos': {
+    name: 'J. Santos',
+    rank: 'Able Seaman',
+    nationality: 'Filipino',
+    passport: 'P6621891',
+    seaman: 'SB-PH-2019-5521',
+    cdc: 'CDC-PH-2287'
+  },
+  'ab-popov': {
+    name: 'A. Popov',
+    rank: 'Able Seaman',
+    nationality: 'Russian',
+    passport: 'RU7721892',
+    seaman: 'SB-RU-2021-6634',
+    cdc: 'CDC-RU-3378'
+  },
+  'os-mensah': {
+    name: 'D. Mensah',
+    rank: 'Ordinary Seaman',
+    nationality: 'Ghanaian',
+    passport: 'G8821893',
+    seaman: 'SB-GH-2022-4412',
+    cdc: 'CDC-GH-5521'
+  },
+  'os-nguyen': {
+    name: 'L. Nguyen',
+    rank: 'Ordinary Seaman',
+    nationality: 'Vietnamese',
+    passport: 'VN9921894',
+    seaman: 'SB-VN-2023-7789',
+    cdc: 'CDC-VN-6612'
+  }
 };
 
 const CHIEF_OFFICER_PORTAL_HTML = `
@@ -186,14 +267,14 @@ const CHIEF_OFFICER_PORTAL_HTML = `
 <div class="card">
 <div class="ch"><h3><i class="fa-solid fa-bolt" style="color:var(--am)"></i> Quick Actions</h3></div>
 <div class="quick-actions">
-<div class="qa-btn" data-action="nav" data-target="s-cargo"><i class="fa-solid fa-boxes-stacked" style="color:var(--am)"></i><span>Cargo Ops</span></div>
-<div class="qa-btn" data-action="nav" data-target="s-drills"><i class="fa-solid fa-bell-concierge" style="color:var(--rd)"></i><span>Schedule Drill</span></div>
-<div class="qa-btn" data-action="nav" data-target="s-musterlist"><i class="fa-solid fa-list-check" style="color:var(--gn)"></i><span>Muster List</span></div>
-<div class="qa-btn" data-action="nav" data-target="s-resthours"><i class="fa-solid fa-bed" style="color:var(--bl)"></i><span>Hours of Rest</span></div>
-<div class="qa-btn" data-action="nav" data-target="s-deckmaint"><i class="fa-solid fa-wrench" style="color:var(--tl)"></i><span>Deck Maint.</span></div>
-<div class="qa-btn" data-action="nav" data-target="s-ptw"><i class="fa-solid fa-lock" style="color:#7B1FA2"></i><span>Issue PTW</span></div>
-<div class="qa-btn" data-action="nav" data-target="s-risk"><i class="fa-solid fa-triangle-exclamation" style="color:var(--warn)"></i><span>Risk Assessment</span></div>
-<div class="qa-btn" data-action="nav" data-target="s-shorecomm"><i class="fa-solid fa-satellite-dish" style="color:var(--info)"></i><span>Shore Comm</span></div>
+<div class="qa-btn" data-target="s-cargo"><i class="fa-solid fa-boxes-stacked" style="color:var(--am)"></i><span>Cargo Ops</span></div>
+<div class="qa-btn" data-target="s-drills"><i class="fa-solid fa-bell-concierge" style="color:var(--rd)"></i><span>Schedule Drill</span></div>
+<div class="qa-btn" data-target="s-musterlist"><i class="fa-solid fa-list-check" style="color:var(--gn)"></i><span>Muster List</span></div>
+<div class="qa-btn" data-target="s-resthours"><i class="fa-solid fa-bed" style="color:var(--bl)"></i><span>Hours of Rest</span></div>
+<div class="qa-btn" data-target="s-deckmaint"><i class="fa-solid fa-wrench" style="color:var(--tl)"></i><span>Deck Maint.</span></div>
+<div class="qa-btn" data-target="s-ptw"><i class="fa-solid fa-lock" style="color:#7B1FA2"></i><span>Issue PTW</span></div>
+<div class="qa-btn" data-target="s-risk"><i class="fa-solid fa-triangle-exclamation" style="color:var(--warn)"></i><span>Risk Assessment</span></div>
+<div class="qa-btn" data-target="s-shorecomm"><i class="fa-solid fa-satellite-dish" style="color:var(--info)"></i><span>Shore Comm</span></div>
 </div>
 </div>
 
@@ -214,10 +295,10 @@ const CHIEF_OFFICER_PORTAL_HTML = `
 <div class="ch"><h3><i class="fa-solid fa-bell" style="color:var(--rd)"></i> Alerts & Notifications</h3></div>
 <table class="tbl">
 <tr><th>Alert</th><th>Category</th><th>Priority</th><th>Action</th></tr>
-<tr><td>Abandon ship drill overdue by 3 days</td><td>Drills</td><td><span class="b rd">Critical</span></td><td><button class="tbtn tbtn-sm tbtn-p" data-action="nav" data-target="s-drills">Schedule Now</button></td></tr>
-<tr><td>Liferaft #2 annual service due in 5 days</td><td>LSA</td><td><span class="b am">High</span></td><td><button class="tbtn tbtn-sm tbtn-s" data-action="nav" data-target="s-lsaffa">View</button></td></tr>
-<tr><td>AB Osei — rest hour warning (9.5 hrs in 24)</td><td>HoR</td><td><span class="b am">High</span></td><td><button class="tbtn tbtn-sm tbtn-s" data-action="nav" data-target="s-resthours">Review</button></td></tr>
-<tr><td>Cargo plan update required — next port change</td><td>Cargo</td><td><span class="b bl">Medium</span></td><td><button class="tbtn tbtn-sm tbtn-s" data-action="nav" data-target="s-cargo">Update</button></td></tr>
+<tr><td>Abandon ship drill overdue by 3 days</td><td>Drills</td><td><span class="b rd">Critical</span></td><td><button type="button" class="tbtn tbtn-sm tbtn-p nav-static" aria-disabled="true">Schedule Now</button></td></tr>
+<tr><td>Liferaft #2 annual service due in 5 days</td><td>LSA</td><td><span class="b am">High</span></td><td><button type="button" class="tbtn tbtn-sm tbtn-s nav-static" aria-disabled="true">View</button></td></tr>
+<tr><td>AB Osei — rest hour warning (9.5 hrs in 24)</td><td>HoR</td><td><span class="b am">High</span></td><td><button type="button" class="tbtn tbtn-sm tbtn-s nav-static" aria-disabled="true">Review</button></td></tr>
+<tr><td>Cargo plan update required — next port change</td><td>Cargo</td><td><span class="b bl">Medium</span></td><td><button type="button" class="tbtn tbtn-sm tbtn-s nav-static" aria-disabled="true">Update</button></td></tr>
 </table>
 </div>
 </div>
@@ -282,45 +363,45 @@ const CHIEF_OFFICER_PORTAL_HTML = `
 <div class="kpi" style="border-color:var(--bl)"><h4>Avg Contract</h4><div class="val" style="color:var(--bl)">4.2m</div><div class="sub">Months remaining</div></div>
 <div class="kpi" style="border-color:var(--rd)"><h4>Certs Expiring</h4><div class="val" style="color:var(--rd)">2</div><div class="sub">Within 30 days</div></div>
 </div>
-<table class="tbl">
+<table class="tbl dc-crew-table">
 <tr><th>Rank</th><th>Name</th><th>Nationality</th><th>Join Date</th><th>Contract End</th><th>Watch</th><th>Status</th></tr>
-<tr style="background:#FFF3E0"><td><strong>C/O</strong></td><td>S. Raghavan</td><td>Indian</td><td>01 Mar 2026</td><td>01 Sep 2026</td><td>04-08</td><td><span class="b gn">On Board</span></td></tr>
-<tr><td>2/O</td><td>K. Tanaka</td><td>Japanese</td><td>15 Feb 2026</td><td>15 Aug 2026</td><td>12-04</td><td><span class="b gn">On Board</span></td></tr>
-<tr><td>3/O</td><td>R. Fernandez</td><td>Filipino</td><td>20 Mar 2026</td><td>20 Sep 2026</td><td>08-12</td><td><span class="b gn">On Board</span></td></tr>
-<tr><td>Bosun</td><td>B. Osei</td><td>Ghanaian</td><td>10 Jan 2026</td><td>10 Jul 2026</td><td>Day Work</td><td><span class="b gn">On Board</span></td></tr>
-<tr><td>AB 1</td><td>M. Volkov</td><td>Ukrainian</td><td>05 Apr 2026</td><td>05 Oct 2026</td><td>04-08</td><td><span class="b gn">On Board</span></td></tr>
-<tr><td>AB 2</td><td>J. Santos</td><td>Filipino</td><td>12 Mar 2026</td><td>12 Sep 2026</td><td>12-04</td><td><span class="b gn">On Board</span></td></tr>
-<tr><td>AB 3</td><td>A. Popov</td><td>Russian</td><td>01 May 2026</td><td>01 Nov 2026</td><td>08-12</td><td><span class="b gn">On Board</span></td></tr>
-<tr><td>OS 1</td><td>D. Mensah</td><td>Ghanaian</td><td>15 Apr 2026</td><td>15 Oct 2026</td><td>04-08</td><td><span class="b gn">On Board</span></td></tr>
-<tr><td>OS 2</td><td>L. Nguyen</td><td>Vietnamese</td><td>20 May 2026</td><td>20 Nov 2026</td><td>12-04</td><td><span class="b gn">On Board</span></td></tr>
+<tr class="dc-crew-row" data-crew-id="co-raghavan" style="background:#FFF3E0"><td><strong>C/O</strong></td><td>S. Raghavan</td><td>Indian</td><td>01 Mar 2026</td><td>01 Sep 2026</td><td>04-08</td><td><span class="b gn">On Board</span></td></tr>
+<tr class="dc-crew-row" data-crew-id="2o-tanaka"><td>2/O</td><td>K. Tanaka</td><td>Japanese</td><td>15 Feb 2026</td><td>15 Aug 2026</td><td>12-04</td><td><span class="b gn">On Board</span></td></tr>
+<tr class="dc-crew-row" data-crew-id="3o-fernandez"><td>3/O</td><td>R. Fernandez</td><td>Filipino</td><td>20 Mar 2026</td><td>20 Sep 2026</td><td>08-12</td><td><span class="b gn">On Board</span></td></tr>
+<tr class="dc-crew-row" data-crew-id="bosun-osei"><td>Bosun</td><td>B. Osei</td><td>Ghanaian</td><td>10 Jan 2026</td><td>10 Jul 2026</td><td>Day Work</td><td><span class="b gn">On Board</span></td></tr>
+<tr class="dc-crew-row" data-crew-id="ab-volkov"><td>AB 1</td><td>M. Volkov</td><td>Ukrainian</td><td>05 Apr 2026</td><td>05 Oct 2026</td><td>04-08</td><td><span class="b gn">On Board</span></td></tr>
+<tr class="dc-crew-row" data-crew-id="ab-santos"><td>AB 2</td><td>J. Santos</td><td>Filipino</td><td>12 Mar 2026</td><td>12 Sep 2026</td><td>12-04</td><td><span class="b gn">On Board</span></td></tr>
+<tr class="dc-crew-row" data-crew-id="ab-popov"><td>AB 3</td><td>A. Popov</td><td>Russian</td><td>01 May 2026</td><td>01 Nov 2026</td><td>08-12</td><td><span class="b gn">On Board</span></td></tr>
+<tr class="dc-crew-row" data-crew-id="os-mensah"><td>OS 1</td><td>D. Mensah</td><td>Ghanaian</td><td>15 Apr 2026</td><td>15 Oct 2026</td><td>04-08</td><td><span class="b gn">On Board</span></td></tr>
+<tr class="dc-crew-row" data-crew-id="os-nguyen"><td>OS 2</td><td>L. Nguyen</td><td>Vietnamese</td><td>20 May 2026</td><td>20 Nov 2026</td><td>12-04</td><td><span class="b gn">On Board</span></td></tr>
 </table>
 </div>
 <div class="tp" id="dc-1">
-<h4 style="margin-bottom:10px">Deck Watch Rotation</h4>
-<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:16px">
-<div style="padding:14px;background:#FFF3E0;border:2px solid var(--am);border-radius:8px;text-align:center">
-<h4 style="color:var(--am);margin-bottom:8px">04:00 – 08:00 Watch</h4>
-<p style="font-size:13px;font-weight:600">C/O S. Raghavan</p>
-<p style="font-size:12px;color:var(--text2)">AB M. Volkov + OS D. Mensah</p>
+<div class="section-title"><i class="fa-solid fa-clock"></i> Deck Watch Rotation</div>
+<div class="watch-grid">
+<div class="watch-card watch-card--am">
+<div class="watch-card-time">04:00 – 08:00 Watch</div>
+<div class="watch-card-officer">C/O S. Raghavan</div>
+<div class="watch-card-crew">AB M. Volkov + OS D. Mensah</div>
 </div>
-<div style="padding:14px;background:#E3F2FD;border:2px solid var(--bl);border-radius:8px;text-align:center">
-<h4 style="color:var(--bl);margin-bottom:8px">12:00 – 04:00 Watch</h4>
-<p style="font-size:13px;font-weight:600">2/O K. Tanaka</p>
-<p style="font-size:12px;color:var(--text2)">AB J. Santos + OS L. Nguyen</p>
+<div class="watch-card watch-card--bl">
+<div class="watch-card-time">12:00 – 04:00 Watch</div>
+<div class="watch-card-officer">2/O K. Tanaka</div>
+<div class="watch-card-crew">AB J. Santos + OS L. Nguyen</div>
 </div>
-<div style="padding:14px;background:#E8F5E9;border:2px solid var(--gn);border-radius:8px;text-align:center">
-<h4 style="color:var(--gn);margin-bottom:8px">08:00 – 12:00 Watch</h4>
-<p style="font-size:13px;font-weight:600">3/O R. Fernandez</p>
-<p style="font-size:12px;color:var(--text2)">AB A. Popov</p>
+<div class="watch-card watch-card--gn">
+<div class="watch-card-time">08:00 – 12:00 Watch</div>
+<div class="watch-card-officer">3/O R. Fernandez</div>
+<div class="watch-card-crew">AB A. Popov</div>
 </div>
 </div>
-<div style="padding:12px;background:#FFF3E0;border-radius:8px;text-align:center">
-<h4 style="color:var(--am);margin-bottom:4px">Day Workers</h4>
-<p style="font-size:13px">Bosun B. Osei — 08:00 to 17:00 (deck maintenance, cargo ops, stores)</p>
+<div class="watch-day-workers">
+<div class="watch-day-workers-title">Day Workers</div>
+<p>Bosun B. Osei — 08:00 to 17:00 (deck maintenance, cargo ops, stores)</p>
 </div>
 </div>
 <div class="tp" id="dc-2">
-<h4 style="margin-bottom:10px">Certificate Status — Deck Department</h4>
+<div class="section-title"><i class="fa-solid fa-certificate"></i> Certificate Status — Deck Department</div>
 <table class="tbl">
 <tr><th>Crew</th><th>Certificate</th><th>Number</th><th>Issued</th><th>Expiry</th><th>Status</th></tr>
 <tr><td>S. Raghavan</td><td>CoC — Chief Mate (Unlimited)</td><td>MUM-CM-2019-4521</td><td>15 Mar 2019</td><td>14 Mar 2029</td><td><span class="b gn">Valid</span></td></tr>
@@ -335,20 +416,20 @@ const CHIEF_OFFICER_PORTAL_HTML = `
 </div>
 </div>
 <div class="tp" id="dc-3">
-<h4 style="margin-bottom:10px">Crew Profile View</h4>
+<div class="section-title"><i class="fa-solid fa-user"></i> Crew Profile View</div>
 <div class="form-row">
-<div class="fi"><label>Select Crew Member</label><select><option>Select...</option><option>C/O S. Raghavan</option><option>2/O K. Tanaka</option><option>3/O R. Fernandez</option><option>Bosun B. Osei</option><option>AB 1 M. Volkov</option><option>AB 2 J. Santos</option><option>AB 3 A. Popov</option><option>OS 1 D. Mensah</option><option>OS 2 L. Nguyen</option></select></div>
+<div class="fi"><label>Select Crew Member</label><select id="dc-crew-select"><option value="">Select...</option><option value="co-raghavan">C/O S. Raghavan</option><option value="2o-tanaka">2/O K. Tanaka</option><option value="3o-fernandez">3/O R. Fernandez</option><option value="bosun-osei">Bosun B. Osei</option><option value="ab-volkov">AB 1 M. Volkov</option><option value="ab-santos">AB 2 J. Santos</option><option value="ab-popov">AB 3 A. Popov</option><option value="os-mensah">OS 1 D. Mensah</option><option value="os-nguyen">OS 2 L. Nguyen</option></select></div>
 </div>
-<div class="info-bar" style="background:#FFF3E0;border-color:var(--am)"><i class="fa-solid fa-info-circle" style="color:var(--am)"></i> Select a crew member to view their full profile, sea service, certificates, and appraisal history.</div>
+<div class="info-bar dc-profile-hint" id="dc-profile-hint"><i class="fa-solid fa-info-circle" style="color:var(--am)"></i> Select a crew member to view their full profile, sea service, certificates, and appraisal history.</div>
 <div class="form-row">
-<div class="fi"><label>Full Name</label><input type="text" readonly style="background:#f5f5f5"></div>
-<div class="fi"><label>Rank</label><input type="text" readonly style="background:#f5f5f5"></div>
-<div class="fi"><label>Nationality</label><input type="text" readonly style="background:#f5f5f5"></div>
+<div class="fi"><label>Full Name</label><input type="text" id="dc-profile-name" readonly placeholder="—"></div>
+<div class="fi"><label>Rank</label><input type="text" id="dc-profile-rank" readonly placeholder="—"></div>
+<div class="fi"><label>Nationality</label><input type="text" id="dc-profile-nationality" readonly placeholder="—"></div>
 </div>
 <div class="form-row">
-<div class="fi"><label>Passport No.</label><input type="text" readonly style="background:#f5f5f5"></div>
-<div class="fi"><label>Seaman Book No.</label><input type="text" readonly style="background:#f5f5f5"></div>
-<div class="fi"><label>CDC No.</label><input type="text" readonly style="background:#f5f5f5"></div>
+<div class="fi"><label>Passport No.</label><input type="text" id="dc-profile-passport" readonly placeholder="—"></div>
+<div class="fi"><label>Seaman Book No.</label><input type="text" id="dc-profile-seaman" readonly placeholder="—"></div>
+<div class="fi"><label>CDC No.</label><input type="text" id="dc-profile-cdc" readonly placeholder="—"></div>
 </div>
 </div>
 </div>
@@ -3058,6 +3139,62 @@ These Standing Orders are to be read and acknowledged by all watchkeeping office
 </div>
 </div>
 
+<div class="screen" id="s-myprofile">
+<div class="card">
+<div class="ch"><h3><i class="fa-solid fa-user" style="color:var(--am)"></i> My Profile</h3></div>
+<div class="portal-profile-shell">
+<div class="portal-profile-side">
+<div class="portal-profile-ava">SR</div>
+<h4>S. Raghavan</h4>
+<div class="portal-profile-rank">Chief Officer</div>
+<span class="b gn">Active — On Board</span>
+</div>
+<div class="portal-profile-main">
+<div class="tabs">
+<button class="tb active" data-action="stab" data-tabgroup="myp">Personal</button>
+<button class="tb" data-action="stab" data-tabgroup="myp">Certificates</button>
+<button class="tb" data-action="stab" data-tabgroup="myp">Contract</button>
+</div>
+<div class="tp active" id="myp-0">
+<div class="form-row">
+<div class="fi"><label>Full Name</label><input type="text" value="S. Raghavan" readonly></div>
+<div class="fi"><label>Rank</label><input type="text" value="Chief Officer" readonly></div>
+<div class="fi"><label>Nationality</label><input type="text" value="Indian" readonly></div>
+<div class="fi"><label>Email</label><input type="email" value="s.raghavan@crewdex.com"></div>
+</div>
+<div class="form-row">
+<div class="fi"><label>CDC Number</label><input type="text" value="IND-89012" readonly></div>
+<div class="fi"><label>Passport No.</label><input type="text" value="T7654321" readonly></div>
+<div class="fi"><label>Seaman Book</label><input type="text" value="SB-IN-2019-4521" readonly></div>
+<div class="fi"><label>RBAC Role</label><input type="text" value="Chief Officer" readonly></div>
+</div>
+</div>
+<div class="tp" id="myp-1">
+<table class="tbl">
+<tr><th>Certificate</th><th>Number</th><th>Issued</th><th>Expiry</th><th>Status</th></tr>
+<tr><td>CoC — Chief Mate Unlimited</td><td>IND-CM-44521</td><td>Jan 2022</td><td>Jan 2027</td><td><span class="b gn">Valid</span></td></tr>
+<tr><td>GMDSS — GOC</td><td>GOC-8810</td><td>Mar 2023</td><td>Mar 2028</td><td><span class="b gn">Valid</span></td></tr>
+<tr><td>Medical Certificate</td><td>MED-2026-112</td><td>Mar 2026</td><td>Mar 2028</td><td><span class="b gn">Valid</span></td></tr>
+<tr><td>Flag Endorsement (Marshall Is.)</td><td>MI-FE-33421</td><td>Feb 2026</td><td>Feb 2027</td><td><span class="b gn">Valid</span></td></tr>
+<tr><td>Advanced Fire Fighting</td><td>AFF-5540</td><td>Aug 2023</td><td>Aug 2028</td><td><span class="b gn">Valid</span></td></tr>
+</table>
+</div>
+<div class="tp" id="myp-2">
+<table class="tbl">
+<tr><td><strong>Vessel</strong></td><td>MV CrewDex Pioneer</td></tr>
+<tr><td><strong>IMO</strong></td><td>9876543</td></tr>
+<tr><td><strong>Flag</strong></td><td>Marshall Islands</td></tr>
+<tr><td><strong>Joined Vessel</strong></td><td>01 Mar 2026</td></tr>
+<tr><td><strong>Contract End</strong></td><td>01 Sep 2026</td></tr>
+<tr><td><strong>Months On Board</strong></td><td>2.0</td></tr>
+<tr><td><strong>Relief Due</strong></td><td>Not scheduled</td></tr>
+</table>
+</div>
+</div>
+</div>
+</div>
+</div>
+
 <div class="screen" id="s-auditlog">
 <div class="card">
 <div class="ch"><h3><i class="fa-solid fa-clock-rotate-left" style="color:var(--gy)"></i> Audit Log</h3></div>
@@ -3118,8 +3255,41 @@ These Standing Orders are to be read and acknowledged by all watchkeeping office
 </div>
 `;
 
+/* ---------------------------------------------------------------------------
+ * Master-Portal-style sidebar: split the embedded mockup into "sidebar nav"
+ * (just the .sb-section blocks) and "main area" pieces so the sidebar can be
+ * rebuilt in JSX (logo + collapse toggle + common logout button) while the
+ * rest of the portal continues to render via dangerouslySetInnerHTML.
+ * ------------------------------------------------------------------------- */
+const _navStartIdx = CHIEF_OFFICER_PORTAL_HTML.indexOf('<div class="sb-section">');
+const _mainStartIdx = CHIEF_OFFICER_PORTAL_HTML.indexOf('<div class="main">');
+const _sbCloseIdx = CHIEF_OFFICER_PORTAL_HTML.lastIndexOf('</div>', _mainStartIdx);
+
+const SIDEBAR_NAV_HTML = _navStartIdx >= 0 && _sbCloseIdx >= 0
+  ? CHIEF_OFFICER_PORTAL_HTML.substring(_navStartIdx, _sbCloseIdx)
+  : '';
+const MAIN_AREA_HTML = _mainStartIdx >= 0
+  ? CHIEF_OFFICER_PORTAL_HTML.substring(_mainStartIdx)
+  : CHIEF_OFFICER_PORTAL_HTML;
+
 const ChiefOfficerPortal = ({ onSignOut, session }) => {
   const rootRef = useRef(null);
+  const [isMinimized, setIsMinimized] = useState(false);
+  const toggleSidebar = () => setIsMinimized((v) => !v);
+
+  const sessionInfo = useMemo(() => {
+    const rank = (session && session.rank) || 'Chief Officer';
+    const name = (session && (session.fullName || session.loginName)) || '';
+    const portalTitle = `${rank} Portal${name ? ' — ' + name : ''}`;
+    const initials = (() => {
+      const src = name || rank;
+      const parts = src.trim().split(/\s+/).filter(Boolean);
+      if (parts.length === 0) return 'CO';
+      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    })();
+    return { rank, name, portalTitle, initials };
+  }, [session]);
 
   // Load Font Awesome once (icons used throughout the mockup).
   useEffect(() => {
@@ -3236,7 +3406,11 @@ const ChiefOfficerPortal = ({ onSignOut, session }) => {
     // Restore previously selected screen + tabs.
     try {
       const savedScreen = window.localStorage.getItem(SCREEN_KEY);
-      if (savedScreen && root.querySelector('#' + CSS.escape(savedScreen))) {
+      const canRestore =
+        savedScreen &&
+        ENABLED_NAV_TARGETS.has(savedScreen) &&
+        root.querySelector('#' + CSS.escape(savedScreen));
+      if (canRestore) {
         setActiveScreen(savedScreen, { persist: false });
       } else {
         setActiveScreen('s-dash', { persist: false });
@@ -3266,13 +3440,92 @@ const ChiefOfficerPortal = ({ onSignOut, session }) => {
     // Defensive: ensure all modals start hidden on first render.
     closeModals();
 
+    root.querySelectorAll('.sb-item[data-target]').forEach((item) => {
+      const target = item.getAttribute('data-target');
+      if (target && !ENABLED_NAV_TARGETS.has(target)) {
+        item.classList.add('sb-disabled');
+        item.setAttribute('aria-disabled', 'true');
+        item.removeAttribute('data-action');
+      }
+    });
+
+    root.querySelectorAll('.qa-btn').forEach((btn) => {
+      btn.classList.add('qa-btn-static');
+      btn.setAttribute('aria-disabled', 'true');
+    });
+
+    const populateCrewProfile = (crewId) => {
+      const data = DECK_CREW_PROFILES[crewId];
+      const setVal = (id, value) => {
+        const el = root.querySelector('#' + id);
+        if (el) el.value = value || '';
+      };
+      const hint = root.querySelector('#dc-profile-hint');
+
+      if (!data) {
+        setVal('dc-profile-name', '');
+        setVal('dc-profile-rank', '');
+        setVal('dc-profile-nationality', '');
+        setVal('dc-profile-passport', '');
+        setVal('dc-profile-seaman', '');
+        setVal('dc-profile-cdc', '');
+        if (hint) {
+          hint.innerHTML =
+            '<i class="fa-solid fa-info-circle" style="color:var(--am)"></i> Select a crew member to view their full profile, sea service, certificates, and appraisal history.';
+          hint.hidden = false;
+        }
+        root.querySelectorAll('.dc-crew-row').forEach((row) => row.classList.remove('selected'));
+        return;
+      }
+
+      setVal('dc-profile-name', data.name);
+      setVal('dc-profile-rank', data.rank);
+      setVal('dc-profile-nationality', data.nationality);
+      setVal('dc-profile-passport', data.passport);
+      setVal('dc-profile-seaman', data.seaman);
+      setVal('dc-profile-cdc', data.cdc);
+      if (hint) hint.hidden = true;
+
+      root.querySelectorAll('.dc-crew-row').forEach((row) => {
+        row.classList.toggle('selected', row.getAttribute('data-crew-id') === crewId);
+      });
+    };
+
+    const openCrewProfile = (crewId) => {
+      const deckCard = root.querySelector('#s-deckcrew .card');
+      const tabButtons = deckCard
+        ? Array.from(deckCard.querySelectorAll('.tb[data-tabgroup="dc"]'))
+        : [];
+      if (tabButtons[3]) switchTab(tabButtons[3], 'dc');
+
+      const select = root.querySelector('#dc-crew-select');
+      if (select) select.value = crewId;
+      populateCrewProfile(crewId);
+    };
+
+    const onCrewSelectChange = (e) => {
+      if (e.target && e.target.id === 'dc-crew-select') {
+        populateCrewProfile(e.target.value);
+      }
+    };
+
     const handleClick = (e) => {
+      const crewRow = e.target.closest && e.target.closest('.dc-crew-row');
+      if (crewRow && root.contains(crewRow)) {
+        const crewId = crewRow.getAttribute('data-crew-id');
+        if (crewId) {
+          openCrewProfile(crewId);
+          return;
+        }
+      }
+
       const el = e.target.closest && e.target.closest('[data-action]');
       if (!el || !root.contains(el)) return;
       const action = el.getAttribute('data-action');
       if (action === 'nav') {
         const target = el.getAttribute('data-target');
-        if (target) setActiveScreen(target);
+        if (!target || !ENABLED_NAV_TARGETS.has(target)) return;
+        setActiveScreen(target);
       } else if (action === 'stab') {
         const group = el.getAttribute('data-tabgroup');
         if (group) switchTab(el, group);
@@ -3282,38 +3535,95 @@ const ChiefOfficerPortal = ({ onSignOut, session }) => {
       } else if (action === 'closeModal') {
         closeModals();
       } else if (action === 'toggleSidebar') {
-        const sb = root.querySelector('.sidebar');
-        if (sb) sb.classList.toggle('open');
+        setIsMinimized((v) => !v);
       } else if (action === 'signOut') {
         if (typeof onSignOut === 'function') onSignOut();
+      } else if (action === 'openMyProfile') {
+        setActiveScreen('s-myprofile');
+        const card = root.querySelector('#s-myprofile .card');
+        const firstTab = card && card.querySelector('.tb[data-tabgroup="myp"]');
+        if (firstTab) switchTab(firstTab, 'myp', { persist: false });
       }
     };
 
     root.addEventListener('click', handleClick);
-    return () => root.removeEventListener('click', handleClick);
+    root.addEventListener('change', onCrewSelectChange);
+    return () => {
+      root.removeEventListener('click', handleClick);
+      root.removeEventListener('change', onCrewSelectChange);
+    };
   }, [onSignOut]);
-
-  // If we received a session, push the rank label into the sidebar header
-  // ("Chief Officer Portal — <name>").
-  useEffect(() => {
-    const root = rootRef.current;
-    if (!root || !session) return;
-    const sidebarSubtitle = root.querySelector('.sb-logo p');
-    if (sidebarSubtitle && session.rank) {
-      const name = session.fullName || session.loginName || '';
-      sidebarSubtitle.textContent =
-        (session.rank || 'Chief Officer') +
-        ' Portal' +
-        (name ? ' — ' + name : '');
-    }
-  }, [session]);
 
   return (
     <div
       ref={rootRef}
-      className="co-shell"
-      dangerouslySetInnerHTML={{ __html: CHIEF_OFFICER_PORTAL_HTML }}
-    />
+      className={`co-shell${isMinimized ? ' minimized' : ''}`}
+    >
+      <nav className="sidebar">
+        <button
+          type="button"
+          className="sb-toggle"
+          onClick={toggleSidebar}
+          title={isMinimized ? 'Expand Sidebar' : 'Collapse Sidebar'}
+          aria-label={isMinimized ? 'Expand Sidebar' : 'Collapse Sidebar'}
+        >
+          <i
+            className={`fa-solid ${
+              isMinimized ? 'fa-chevron-right' : 'fa-chevron-left'
+            }`}
+          />
+        </button>
+
+        <PortalSidebarLogo
+          isLightMode={false}
+          portalTitle={sessionInfo.portalTitle}
+          collapsed={isMinimized}
+        />
+
+        <div className="vessel-badge-wrap">
+          {!isMinimized && (
+            <div className="vessel-badge">
+              <i className="fa-solid fa-anchor" />
+              <div>
+                <strong>MV CrewDex Pioneer</strong>
+                <br />
+                IMO 9876543 &bull; Marshall Islands
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div
+          className="sb-content"
+          dangerouslySetInnerHTML={{ __html: SIDEBAR_NAV_HTML }}
+        />
+
+        <div className="user-block">
+          <button
+            type="button"
+            className="user-profile-trigger"
+            data-action="openMyProfile"
+            title="View my profile"
+          >
+            <div className="user-ava" aria-hidden>
+              {sessionInfo.initials}
+            </div>
+            {!isMinimized && (
+              <div className="user-info">
+                <div className="un">{sessionInfo.name || sessionInfo.rank}</div>
+                <div className="ur">{sessionInfo.rank}</div>
+              </div>
+            )}
+          </button>
+          <PortalLogoutButton onClick={onSignOut} />
+        </div>
+      </nav>
+
+      <div
+        className="co-main-host"
+        dangerouslySetInnerHTML={{ __html: MAIN_AREA_HTML }}
+      />
+    </div>
   );
 };
 

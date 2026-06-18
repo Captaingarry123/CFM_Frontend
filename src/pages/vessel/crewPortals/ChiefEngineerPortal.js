@@ -25,16 +25,6 @@ import './ChiefEngineerPortal.css';
 const FONT_AWESOME_HREF =
   'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css';
 
-// Sidebar entries that are visible but not yet available for navigation.
-const DISABLED_NAV_TARGETS = new Set([
-  's-competency',
-  's-kpi',
-  's-aialerts',
-  's-aiassist',
-  's-settings',
-  's-auditlog',
-]);
-
 const SCREEN_TITLES = {
   's-dash': 'Dashboard',
   's-pms': 'TechDex PMS',
@@ -58,10 +48,92 @@ const SCREEN_TITLES = {
   's-circulars': 'Company Circulars',
   's-competency': 'Crew Competency',
   's-kpi': 'KPI Dashboard',
-  's-aialerts': 'AI Smart Alerts',
   's-aiassist': 'DexCopilot',
   's-settings': 'Settings',
-  's-auditlog': 'Audit Log'
+  's-auditlog': 'Audit Log',
+  's-myprofile': 'My Profile'
+};
+
+const SCREEN_ICONS = {
+  's-dash': 'fa-gauge-high',
+  's-pms': 'fa-cogs',
+  's-engine': 'fa-industry',
+  's-condition': 'fa-wave-square',
+  's-maineng': 'fa-gears',
+  's-auxsys': 'fa-plug-circle-bolt',
+  's-marpol': 'fa-leaf',
+  's-bunker': 'fa-gas-pump',
+  's-resthours': 'fa-bed',
+  's-ptw': 'fa-lock',
+  's-safety': 'fa-shield-halved',
+  's-emergency': 'fa-bell',
+  's-meetings': 'fa-users',
+  's-logbook': 'fa-book',
+  's-procure': 'fa-cart-shopping',
+  's-opsreport': 'fa-chart-line',
+  's-shorecomm': 'fa-satellite-dish',
+  's-suptlink': 'fa-link',
+  's-dpachannel': 'fa-tower-broadcast',
+  's-circulars': 'fa-bullhorn',
+  's-competency': 'fa-user-graduate',
+  's-kpi': 'fa-chart-pie',
+  's-aiassist': 'fa-wand-magic-sparkles',
+  's-settings': 'fa-sliders',
+  's-auditlog': 'fa-clock-rotate-left',
+  's-myprofile': 'fa-user'
+};
+
+const DEX_QUICK_QUERIES = {
+  overdue: {
+    label: "What's overdue?",
+    response:
+      '<strong>5 overdue tasks</strong> on MV CrewDex Horizon:<br>1. Fire Pump No.1 weekly test — 26h overdue (Critical)<br>2. Steering gear changeover test — due today<br>3. OWS 15ppm alarm calibration — due today<br>4. ER ventilation fan greasing — due today<br>5. Compressor #1 drain valves — due today<br><br>Recommend prioritising the fire pump test immediately.'
+  },
+  defects: {
+    label: 'Show active defects',
+    response:
+      '<strong>3 open defects:</strong><br>• CDX/DEF/202606-0012 — FO separator bowl gasket leak (P3)<br>• CDX/DEF/202605-0089 — ME cooling water header corrosion (P2, parts ordered)<br>• CDX/DEF/202605-0076 — Deck crane slew bearing play (P4, monitoring)'
+  },
+  pmsTrend: {
+    label: 'PMS compliance trend',
+    response:
+      'PMS compliance is <strong>96.2%</strong> (30-day), up 1.4% vs last month. Target ≥95%.<br>6-month trend: Jan 94% → Feb 95% → Mar 95.5% → Apr 96% → May 94.8% → Jun 96.2%.<br>Deviation rate (90d): 3.1% — within target of &lt;5%.'
+  },
+  dueWeek: {
+    label: "What's due this week?",
+    response:
+      '<strong>12 tasks due this week</strong> including:<br>• ME Fuel Injector #3 Service — 08 Jun (High)<br>• Steering Gear Changeover Test — 06 Jun (Critical)<br>• AE #1 Governor Calibration — 07 Jun (High)<br>• FO Separator #2 Bowl Cleaning — 09 Jun<br>• Compressor #2 Valve Service — 10 Jun'
+  },
+  vesselStatus: {
+    label: 'Vessel status summary',
+    response:
+      '<strong>MV CrewDex Horizon</strong> — Singapore Strait, ETA Fujairah 12 Jun.<br>ME RH: 14,872h · PMS: 96.2% · Open defects: 3 · Overdue: 5<br>FO Sep #1 running · Sep #2 under repair (PTW-087)<br>ME T/C vibration: 4.2 mm/s (advisory zone) · CII: B rating (5.42)'
+  },
+  fuelRob: {
+    label: 'Fuel ROB & range',
+    response:
+      '<strong>Fuel ROB:</strong> HFO 1,240 MT · MDO 86 MT · LSMGO 42 MT<br>At current consumption (~38 MT/day HFO), range ≈ 32 days HFO.<br>Next bunkering planned: Fujairah (12-14 Jun). Recommend ordering MDO top-up if port stay extends.'
+  },
+  runningHours: {
+    label: 'Running hours summary',
+    response:
+      '<strong>Key running hours:</strong><br>• Main Engine: 14,872h (next PM @ 15,000h — ~8 days)<br>• AE #1: 8,421h · AE #2: 8,390h · AE #3: 8,355h<br>• FO Separator #1: 4,890h · #2: 4,321h<br>• Air Compressor #1: 4,321h (PM due @ 4,500h)'
+  },
+  spares: {
+    label: 'Spare parts status',
+    response:
+      '<strong>Spare parts highlights:</strong><br>• ME T/C bearing kit (REQ-2026-0231) — quoted, pending Supt. approval<br>• FO Sep #2 gasket kit — PO approved, ETA Fujairah<br>• Air Comp #1 valve kit — on order (PO-2026-0195)<br>• ME fuel injector service kit — onboard, confirmed'
+  },
+  nextPort: {
+    label: 'Next port activities',
+    response:
+      '<strong>Fujairah port call (12-14 Jun):</strong><br>• T/C bearing inspection (recommended)<br>• FO Sep #2 repair completion<br>• Air Comp #1 valve service<br>• Boiler flame eye sensor replacement<br>• LO analysis samples for shore lab<br>• Pre-Fujairah planning call with Supt. Chen — 10 Jun 10:00 UTC'
+  },
+  safety: {
+    label: 'Safety alerts',
+    response:
+      '<strong>Active safety items:</strong><br>• Fire Pump No.1 weekly test — OVERDUE 26h (Critical)<br>• Class Annual Survey window opens in 45 days<br>• ME Unit 3 elevated Fe in lube oil (58 ppm, limit 45)<br>• 0 LTIs this month · Last drill: Fire & abandon — 28 May'
+  }
 };
 
 const CHIEF_ENGINEER_PORTAL_HTML = `
@@ -107,16 +179,15 @@ const CHIEF_ENGINEER_PORTAL_HTML = `
 <div class="sb-item" data-action="nav" data-target="s-suptlink"><i class="fa-solid fa-link"></i><span>Superintendent Link</span></div>
 <div class="sb-item" data-action="nav" data-target="s-dpachannel"><i class="fa-solid fa-tower-broadcast"></i><span>DPA Channel</span></div>
 <div class="sb-item" data-action="nav" data-target="s-circulars"><i class="fa-solid fa-bullhorn"></i><span>Company Circulars</span></div>
-<div class="sb-item sb-disabled" data-target="s-competency" aria-disabled="true"><i class="fa-solid fa-user-graduate"></i><span>Crew Competency</span></div>
+<div class="sb-item" data-action="nav" data-target="s-competency"><i class="fa-solid fa-user-graduate"></i><span>Crew Competency</span></div>
 </div>
 
 <div class="sb-section">
 <div class="sb-section-title">AI &amp; System</div>
-<div class="sb-item sb-disabled" data-target="s-kpi" aria-disabled="true"><i class="fa-solid fa-chart-pie"></i><span>KPI Dashboard</span></div>
-<div class="sb-item sb-disabled" data-target="s-aialerts" aria-disabled="true"><i class="fa-solid fa-robot"></i><span>AI Smart Alerts</span></div>
-<div class="sb-item sb-disabled" data-target="s-aiassist" aria-disabled="true"><i class="fa-solid fa-wand-magic-sparkles"></i><span>DexCopilot</span></div>
-<div class="sb-item sb-disabled" data-target="s-settings" aria-disabled="true"><i class="fa-solid fa-sliders"></i><span>Settings</span></div>
-<div class="sb-item sb-disabled" data-target="s-auditlog" aria-disabled="true"><i class="fa-solid fa-clock-rotate-left"></i><span>Audit Log</span></div>
+<div class="sb-item" data-action="nav" data-target="s-kpi"><i class="fa-solid fa-chart-pie"></i><span>KPI Dashboard</span></div>
+<div class="sb-item" data-action="nav" data-target="s-aiassist"><i class="fa-solid fa-wand-magic-sparkles"></i><span>DexCopilot</span></div>
+<div class="sb-item" data-action="nav" data-target="s-settings"><i class="fa-solid fa-sliders"></i><span>Settings</span></div>
+<div class="sb-item" data-action="nav" data-target="s-auditlog"><i class="fa-solid fa-clock-rotate-left"></i><span>Audit Log</span></div>
 </div>
 </nav>
 
@@ -129,7 +200,7 @@ const CHIEF_ENGINEER_PORTAL_HTML = `
 <span class="tb-ico" title="Overdue tasks"><i class="fa-solid fa-triangle-exclamation"></i><span class="tb-dot tb-dot-w">5</span></span>
 <div class="tb-user">
 <div class="tb-avatar">RK</div>
-<div><strong>C/E Rajesh Kumar</strong><br><span style="font-size:11px;color:var(--muted)">MV CrewDex Horizon</span></div>
+<div><strong>C/E Rajesh Kumar</strong><br><span class="tb-user-sub" style="font-size:11px;color:var(--muted)">Chief Engineer · MV CrewDex Horizon</span></div>
 </div>
 <button type="button" class="tbtn tbtn-s tbtn-sm ce-logout-btn" data-action="signOut" title="Sign out" style="margin-left:6px"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
 </div>
@@ -1515,13 +1586,14 @@ Chief Mate counts if all are present and informs bridge.
 </div>
 <div class="tp" id="sc-1">
 <div class="section-title"><i class="fa-solid fa-pen-to-square"></i> Compose Message</div>
-<div class="fg-row"><div class="fg"><label>To <span class="req">*</span></label><select><option>Select recipient...</option><option>Supt. David Chen — Technical Superintendent</option><option>Technical Department</option><option>Purchasing Department</option><option>DPA — Capt. Maria Santos</option><option>Crewing Department</option><option>Class — DNV Maritime</option><option>Fleet Director</option></select></div><div class="fg"><label>CC</label><select multiple style="height:60px"><option>Master</option><option>Technical Dept</option><option>DPA</option></select></div></div>
+<div class="fg-row"><div class="fg"><label>To <span class="req">*</span></label><select><option value="">Select recipient...</option><option>Supt. David Chen — Technical Superintendent</option><option>Technical Department</option><option>Purchasing Department</option><option>DPA — Capt. Maria Santos</option><option>Crewing Department</option><option>Class — DNV Maritime</option><option>Fleet Director</option></select></div><div class="fg"><label>CC</label><select><option value="">None</option><option>Master</option><option>Technical Dept</option><option>DPA</option><option>Master, Technical Dept</option><option>Master, DPA</option></select></div></div>
 <div class="fg"><label>Subject <span class="req">*</span></label><input type="text" placeholder="Message subject"></div>
-<div class="fg"><label>Priority</label><select><option>Normal</option><option>High</option><option>Urgent</option></select></div>
+<div class="fg-row"><div class="fg"><label>Priority</label><select><option>Normal</option><option>High</option><option>Urgent</option></select></div><div class="fg"><label>Category</label><select><option>General</option><option>Technical</option><option>Procurement</option><option>Safety / ISM</option><option>Defect Report</option><option>Emergency</option></select></div></div>
 <div class="fg"><label>Message <span class="req">*</span></label><textarea rows="8" placeholder="Type your message..."></textarea></div>
 <div class="fg"><label>Attachments</label><input type="file" multiple></div>
-<div class="fg-row"><div class="fg"><label><input type="checkbox"> Link to WO/Defect: </label><input type="text" placeholder="CDX/JOB/ or CDX/DEF/" style="width:200px;margin-left:8px"></div></div>
-<button class="tbtn tbtn-p"><i class="fa-solid fa-paper-plane"></i> Send Message</button>
+<div class="fg-check"><input type="checkbox" id="sc-link-wo"><label for="sc-link-wo">Link to Work Order or Defect</label></div>
+<div class="fg"><label>Reference ID</label><input type="text" placeholder="CDX/JOB/ or CDX/DEF/"></div>
+<div class="compose-actions"><button class="tbtn tbtn-p"><i class="fa-solid fa-paper-plane"></i> Send Message</button><button class="tbtn tbtn-s"><i class="fa-solid fa-floppy-disk"></i> Save Draft</button></div>
 </div>
 <div class="tp" id="sc-2">
 <div class="section-title"><i class="fa-solid fa-paper-plane"></i> Sent Messages</div>
@@ -1547,7 +1619,7 @@ Chief Mate counts if all are present and informs bridge.
 
 <div class="screen" id="s-suptlink">
 <div class="card">
-<div class="ch"><h3><i class="fa-solid fa-headset" style="color:var(--brand)"></i> Superintendent Link</h3></div>
+<div class="ch"><h3><i class="fa-solid fa-headset" style="color:var(--brand)"></i> Superintendent Link</h3><div class="ca"><span class="sts sts-y">3 Pending</span></div></div>
 <div class="tabs">
 <button class="tb active" data-action="stab" data-tabgroup="sl">Live Chat</button>
 <button class="tb" data-action="stab" data-tabgroup="sl">Pending Approvals</button>
@@ -1555,31 +1627,46 @@ Chief Mate counts if all are present and informs bridge.
 <button class="tb" data-action="stab" data-tabgroup="sl">Meeting Schedule</button>
 </div>
 <div class="tp active" id="sl-0">
-<div class="section-title"><i class="fa-solid fa-comments"></i> Superintendent Chat — David Chen</div>
-<div class="chat-panel">
+<div class="chat-panel chat-panel--supt">
+<div class="chat-header">
+<div class="chat-header-ava" aria-hidden>DC</div>
+<div class="chat-header-info">
+<div class="chat-header-name">Supt. David Chen</div>
+<div class="chat-header-sub">Technical Superintendent · <span class="chat-online"><i class="fa-solid fa-circle"></i> Online</span></div>
+</div>
+<div class="chat-header-actions">
+<button type="button" class="chat-header-btn" title="Voice call"><i class="fa-solid fa-phone"></i></button>
+<button type="button" class="chat-header-btn" title="Video call"><i class="fa-solid fa-video"></i></button>
+<button type="button" class="chat-header-btn" title="View profile"><i class="fa-solid fa-user"></i></button>
+</div>
+</div>
 <div class="chat-thread">
 <div class="chat-msg chat-msg--in">
-<div class="chat-meta"><span class="chat-role">Supt. David Chen</span> · Today, 10:30</div>
-<div class="chat-bubble">Rajesh, I've reviewed the T/C vibration data you sent. Our condition monitoring team agrees this needs attention at Fujairah. We'll arrange the bearing kit delivery. MAN's representative in Fujairah can provide technical support if needed. Please confirm if you want their attendance.</div>
+<div class="chat-meta"><span class="chat-role">Supt. David Chen</span> · 05 Jun, 16:00</div>
+<div class="chat-bubble">Acknowledged FO Sep #2 defect. Gasket kit PO approved — delivering Fujairah. Run on Sep #1 until then. If #1 trips, use DO settling as backup.</div>
 </div>
 <div class="chat-msg chat-msg--out">
 <div class="chat-meta">Today, 08:30 · <span class="chat-role">C/E Rajesh Kumar</span></div>
 <div class="chat-bubble">Good morning David. Sending latest T/C vibration readings. Trend is increasing — now 4.2 mm/s (advisory at 3.5, alarm at 5.0). Projecting alarm breach ~22 Jun. Plan to inspect at Fujairah 12-14 Jun. Bearing kit REQ already submitted. Please expedite.</div>
 </div>
 <div class="chat-msg chat-msg--in">
-<div class="chat-meta"><span class="chat-role">Supt. David Chen</span> · 05 Jun, 16:00</div>
-<div class="chat-bubble">Acknowledged FO Sep #2 defect. Gasket kit PO approved — delivering Fujairah. Run on Sep #1 until then. If #1 trips, use DO settling as backup.</div>
+<div class="chat-meta"><span class="chat-role">Supt. David Chen</span> · Today, 10:30</div>
+<div class="chat-bubble">Rajesh, I've reviewed the T/C vibration data you sent. Our condition monitoring team agrees this needs attention at Fujairah. We'll arrange the bearing kit delivery. MAN's representative in Fujairah can provide technical support if needed. Please confirm if you want their attendance.</div>
 </div>
 </div>
-<div class="chat-compose"><input type="text" placeholder="Type message to Superintendent..."><button class="tbtn tbtn-p" title="Send message"><i class="fa-solid fa-paper-plane"></i></button></div>
+<div class="chat-compose">
+<button type="button" class="chat-compose-extra" title="Attach file"><i class="fa-solid fa-paperclip"></i></button>
+<input type="text" placeholder="Type message to Superintendent...">
+<button type="button" class="tbtn tbtn-p chat-send-btn" title="Send message"><i class="fa-solid fa-paper-plane"></i></button>
+</div>
 </div>
 </div>
 <div class="tp" id="sl-1">
 <div class="section-title"><i class="fa-solid fa-clock-rotate-left"></i> Pending Shore Approvals</div>
-<table class="tbl"><thead><tr><th>Item</th><th>Type</th><th>Submitted</th><th>Value</th><th>Status</th><th>Approver</th></tr></thead><tbody>
-<tr style="background:#FFF8E1"><td>REQ-2026-0231 — ME T/C Bearing Kit</td><td>Requisition</td><td>02 Jun</td><td>$12,800</td><td><span class="sts sts-y">Pending Supt. Approval</span></td><td>David Chen</td></tr>
-<tr><td>CDX/DMO/2026-0003 — ME Fuel Injector OVH</td><td>DMO Approval</td><td>01 Jun</td><td>€8,500</td><td><span class="sts sts-y">Pending Technical Review</span></td><td>Technical Dept</td></tr>
-<tr><td>Deviation — 6-monthly ME LO filter (defer 30d)</td><td>Deviation</td><td>05 Jun</td><td>N/A</td><td><span class="sts sts-y">Pending Approval</span></td><td>David Chen</td></tr>
+<table class="tbl"><thead><tr><th>Item</th><th>Type</th><th>Submitted</th><th>Value</th><th>Status</th><th>Approver</th><th>Actions</th></tr></thead><tbody>
+<tr style="background:#FFF8E1"><td>REQ-2026-0231 — ME T/C Bearing Kit</td><td>Requisition</td><td>02 Jun</td><td>$12,800</td><td><span class="sts sts-y">Pending Supt. Approval</span></td><td>David Chen</td><td><button class="tbtn tbtn-s tbtn-sm">Follow Up</button></td></tr>
+<tr><td>CDX/DMO/2026-0003 — ME Fuel Injector OVH</td><td>DMO Approval</td><td>01 Jun</td><td>€8,500</td><td><span class="sts sts-y">Pending Technical Review</span></td><td>Technical Dept</td><td><button class="tbtn tbtn-s tbtn-sm">View</button></td></tr>
+<tr><td>Deviation — 6-monthly ME LO filter (defer 30d)</td><td>Deviation</td><td>05 Jun</td><td>N/A</td><td><span class="sts sts-y">Pending Approval</span></td><td>David Chen</td><td><button class="tbtn tbtn-s tbtn-sm">Follow Up</button></td></tr>
 </tbody></table>
 </div>
 <div class="tp" id="sl-2">
@@ -1693,30 +1780,41 @@ Chief Mate counts if all are present and informs bridge.
 
 <div class="screen" id="s-competency">
 <div class="card">
-<div class="ch"><h3><i class="fa-solid fa-graduation-cap" style="color:var(--brand)"></i> Crew Competency</h3></div>
+<div class="ch"><h3><i class="fa-solid fa-graduation-cap" style="color:var(--brand)"></i> Crew Competency</h3><div class="ca"><span class="sts sts-y">2 In Progress</span><span class="sts sts-g">Dept 94%</span></div></div>
 <div class="tabs">
 <button class="tb active" data-action="stab" data-tabgroup="cc">Engine Dept Competency</button>
-<button class="tb" data-action="stab" data-tabgroup="cc">Certificates & CoC</button>
+<button class="tb" data-action="stab" data-tabgroup="cc">Certificates &amp; CoC</button>
 <button class="tb" data-action="stab" data-tabgroup="cc">Training Records</button>
 <button class="tb" data-action="stab" data-tabgroup="cc">Familiarization</button>
 </div>
 <div class="tp active" id="cc-0">
-<div class="section-title"><i class="fa-solid fa-graduation-cap"></i> Engine Department — Competency Matrix</div>
+<div class="comp-summary">
+<div class="comp-stat comp-stat--ok"><div class="comp-stat-val">38</div><div class="comp-stat-lbl">Competent</div></div>
+<div class="comp-stat comp-stat--ip"><div class="comp-stat-val">5</div><div class="comp-stat-lbl">In Progress</div></div>
+<div class="comp-stat"><div class="comp-stat-val">29</div><div class="comp-stat-lbl">Not Applicable</div></div>
+<div class="comp-stat comp-stat--ok"><div class="comp-stat-val">94%</div><div class="comp-stat-lbl">Dept Coverage</div></div>
+</div>
+<div class="section-title"><i class="fa-solid fa-table-cells"></i> Engine Department — Competency Matrix</div>
+<p class="comp-hint"><i class="fa-solid fa-hand-pointer"></i> Click any cell to view competency details for that crew member.</p>
 <div class="comp-matrix-wrap">
 <table class="comp-matrix"><thead><tr><th>Competency</th><th class="col-ce">C/E<span class="col-you">You</span></th><th>2/E</th><th>3/E</th><th>4/E</th><th>ETO</th><th>Oiler×2</th><th>Wiper</th></tr></thead><tbody>
-<tr><td>ME Operation & Maintenance</td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--ip">IP</span></td><td><span class="comp-cell comp-cell--na">—</span></td><td><span class="comp-cell comp-cell--na">—</span></td><td><span class="comp-cell comp-cell--na">—</span></td></tr>
-<tr><td>AE Operation & Maintenance</td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--na">—</span></td><td><span class="comp-cell comp-cell--ip">IP</span></td><td><span class="comp-cell comp-cell--na">—</span></td></tr>
-<tr><td>Electrical Systems (HV/LV)</td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--ip">IP</span></td><td><span class="comp-cell comp-cell--na">—</span></td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--na">—</span></td><td><span class="comp-cell comp-cell--na">—</span></td></tr>
-<tr><td>BWTS Operation</td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--na">—</span></td><td><span class="comp-cell comp-cell--na">—</span></td></tr>
-<tr><td>Enclosed Space Entry (team lead)</td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--ip">IP</span></td><td><span class="comp-cell comp-cell--na">—</span></td><td><span class="comp-cell comp-cell--na">—</span></td><td><span class="comp-cell comp-cell--na">—</span></td></tr>
-<tr><td>PTW — Hot Work Authorization</td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--ip">IP</span></td><td><span class="comp-cell comp-cell--na">—</span></td><td><span class="comp-cell comp-cell--na">—</span></td><td><span class="comp-cell comp-cell--na">—</span></td></tr>
-<tr><td>Scrubber / EGCS Operation</td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--ip">IP</span></td><td><span class="comp-cell comp-cell--na">—</span></td><td><span class="comp-cell comp-cell--ok">✓</span></td><td><span class="comp-cell comp-cell--na">—</span></td><td><span class="comp-cell comp-cell--na">—</span></td></tr>
+<tr><td>ME Operation &amp; Maintenance</td><td><button type="button" class="comp-cell comp-cell--ok" data-action="compCell" data-competency="ME Operation &amp; Maintenance" data-rank="C/E" data-status="Competent" data-note="Verified during last superintendent visit. Authorized for all ME maintenance up to major overhaul planning."><i class="fa-solid fa-check"></i></button></td><td><button type="button" class="comp-cell comp-cell--ok" data-action="compCell" data-competency="ME Operation &amp; Maintenance" data-rank="2/E" data-status="Competent" data-note="Signed off by C/E on 20 May 2026."><i class="fa-solid fa-check"></i></button></td><td><button type="button" class="comp-cell comp-cell--ok" data-action="compCell" data-competency="ME Operation &amp; Maintenance" data-rank="3/E" data-status="Competent" data-note="Routine ME rounds and scavenge inspections authorized."><i class="fa-solid fa-check"></i></button></td><td><button type="button" class="comp-cell comp-cell--ip" data-action="compCell" data-competency="ME Operation &amp; Maintenance" data-rank="4/E" data-status="In Progress" data-note="4/E completing ME familiarization module — target sign-off 15 Jun 2026."><i class="fa-solid fa-hourglass-half"></i></button></td><td><button type="button" class="comp-cell comp-cell--na" data-action="compCell" data-competency="ME Operation &amp; Maintenance" data-rank="ETO" data-status="Not Applicable" data-note="Outside ETO scope for this vessel."><i class="fa-solid fa-minus"></i></button></td><td><button type="button" class="comp-cell comp-cell--na" data-action="compCell" data-competency="ME Operation &amp; Maintenance" data-rank="Oiler" data-status="Not Applicable" data-note="Not required for oiler rank."><i class="fa-solid fa-minus"></i></button></td><td><button type="button" class="comp-cell comp-cell--na" data-action="compCell" data-competency="ME Operation &amp; Maintenance" data-rank="Wiper" data-status="Not Applicable" data-note="Not required for wiper rank."><i class="fa-solid fa-minus"></i></button></td></tr>
+<tr><td>AE Operation &amp; Maintenance</td><td><button type="button" class="comp-cell comp-cell--ok" data-action="compCell" data-competency="AE Operation &amp; Maintenance" data-rank="C/E" data-status="Competent" data-note="Full authorization for AE plant operation and maintenance."><i class="fa-solid fa-check"></i></button></td><td><button type="button" class="comp-cell comp-cell--ok" data-action="compCell" data-competency="AE Operation &amp; Maintenance" data-rank="2/E" data-status="Competent" data-note="Leads AE maintenance and standby changeovers."><i class="fa-solid fa-check"></i></button></td><td><button type="button" class="comp-cell comp-cell--ok" data-action="compCell" data-competency="AE Operation &amp; Maintenance" data-rank="3/E" data-status="Competent" data-note="Authorized for AE #2 and #3 routine maintenance."><i class="fa-solid fa-check"></i></button></td><td><button type="button" class="comp-cell comp-cell--ok" data-action="compCell" data-competency="AE Operation &amp; Maintenance" data-rank="4/E" data-status="Competent" data-note="Fuel filter changes and daily checks signed off."><i class="fa-solid fa-check"></i></button></td><td><button type="button" class="comp-cell comp-cell--na" data-action="compCell" data-competency="AE Operation &amp; Maintenance" data-rank="ETO" data-status="Not Applicable" data-note="Electrical scope only — not AE mechanical."><i class="fa-solid fa-minus"></i></button></td><td><button type="button" class="comp-cell comp-cell--ip" data-action="compCell" data-competency="AE Operation &amp; Maintenance" data-rank="Oiler" data-status="In Progress" data-note="Motorman training on AE lube oil system — 1 of 2 completed."><i class="fa-solid fa-hourglass-half"></i></button></td><td><button type="button" class="comp-cell comp-cell--na" data-action="compCell" data-competency="AE Operation &amp; Maintenance" data-rank="Wiper" data-status="Not Applicable" data-note="Not required for wiper rank."><i class="fa-solid fa-minus"></i></button></td></tr>
+<tr><td>Electrical Systems (HV/LV)</td><td><button type="button" class="comp-cell comp-cell--ok" data-action="compCell" data-competency="Electrical Systems (HV/LV)" data-rank="C/E" data-status="Competent" data-note="HV authorization per company SMS."><i class="fa-solid fa-check"></i></button></td><td><button type="button" class="comp-cell comp-cell--ok" data-action="compCell" data-competency="Electrical Systems (HV/LV)" data-rank="2/E" data-status="Competent" data-note="LV systems and emergency switchboard competent."><i class="fa-solid fa-check"></i></button></td><td><button type="button" class="comp-cell comp-cell--ip" data-action="compCell" data-competency="Electrical Systems (HV/LV)" data-rank="3/E" data-status="In Progress" data-note="HV safety course booked for Singapore — ETA completion 02 Jul."><i class="fa-solid fa-hourglass-half"></i></button></td><td><button type="button" class="comp-cell comp-cell--na" data-action="compCell" data-competency="Electrical Systems (HV/LV)" data-rank="4/E" data-status="Not Applicable" data-note="Not in 4/E competency scope."><i class="fa-solid fa-minus"></i></button></td><td><button type="button" class="comp-cell comp-cell--ok" data-action="compCell" data-competency="Electrical Systems (HV/LV)" data-rank="ETO" data-status="Competent" data-note="Primary responsible — all HV/LV systems."><i class="fa-solid fa-check"></i></button></td><td><button type="button" class="comp-cell comp-cell--na" data-action="compCell" data-competency="Electrical Systems (HV/LV)" data-rank="Oiler" data-status="Not Applicable" data-note="Not required for oiler rank."><i class="fa-solid fa-minus"></i></button></td><td><button type="button" class="comp-cell comp-cell--na" data-action="compCell" data-competency="Electrical Systems (HV/LV)" data-rank="Wiper" data-status="Not Applicable" data-note="Not required for wiper rank."><i class="fa-solid fa-minus"></i></button></td></tr>
+<tr><td>BWTS Operation</td><td><button type="button" class="comp-cell comp-cell--ok" data-action="compCell" data-competency="BWTS Operation" data-rank="C/E" data-status="Competent" data-note="Alfa Laval PureBallast 3 — full operation and troubleshooting."><i class="fa-solid fa-check"></i></button></td><td><button type="button" class="comp-cell comp-cell--ok" data-action="compCell" data-competency="BWTS Operation" data-rank="2/E" data-status="Competent" data-note="Authorized for BWTS operation during ballast ops."><i class="fa-solid fa-check"></i></button></td><td><button type="button" class="comp-cell comp-cell--ok" data-action="compCell" data-competency="BWTS Operation" data-rank="3/E" data-status="Competent" data-note="Completed Alfa Laval Academy training Oct 2025."><i class="fa-solid fa-check"></i></button></td><td><button type="button" class="comp-cell comp-cell--ok" data-action="compCell" data-competency="BWTS Operation" data-rank="4/E" data-status="Competent" data-note="Routine operation under supervision — signed off."><i class="fa-solid fa-check"></i></button></td><td><button type="button" class="comp-cell comp-cell--ok" data-action="compCell" data-competency="BWTS Operation" data-rank="ETO" data-status="Competent" data-note="Electrical/control panel competent."><i class="fa-solid fa-check"></i></button></td><td><button type="button" class="comp-cell comp-cell--na" data-action="compCell" data-competency="BWTS Operation" data-rank="Oiler" data-status="Not Applicable" data-note="Not required for oiler rank."><i class="fa-solid fa-minus"></i></button></td><td><button type="button" class="comp-cell comp-cell--na" data-action="compCell" data-competency="BWTS Operation" data-rank="Wiper" data-status="Not Applicable" data-note="Not required for wiper rank."><i class="fa-solid fa-minus"></i></button></td></tr>
+<tr><td>Enclosed Space Entry (team lead)</td><td><button type="button" class="comp-cell comp-cell--ok" data-action="compCell" data-competency="Enclosed Space Entry (team lead)" data-rank="C/E" data-status="Competent" data-note="Team leader and entry supervisor authorized."><i class="fa-solid fa-check"></i></button></td><td><button type="button" class="comp-cell comp-cell--ok" data-action="compCell" data-competency="Enclosed Space Entry (team lead)" data-rank="2/E" data-status="Competent" data-note="Alternate team leader."><i class="fa-solid fa-check"></i></button></td><td><button type="button" class="comp-cell comp-cell--ok" data-action="compCell" data-competency="Enclosed Space Entry (team lead)" data-rank="3/E" data-status="Competent" data-note="Entrant and standby competent."><i class="fa-solid fa-check"></i></button></td><td><button type="button" class="comp-cell comp-cell--ip" data-action="compCell" data-competency="Enclosed Space Entry (team lead)" data-rank="4/E" data-status="In Progress" data-note="Entrant training complete — team lead assessment pending."><i class="fa-solid fa-hourglass-half"></i></button></td><td><button type="button" class="comp-cell comp-cell--na" data-action="compCell" data-competency="Enclosed Space Entry (team lead)" data-rank="ETO" data-status="Not Applicable" data-note="Not in ETO scope."><i class="fa-solid fa-minus"></i></button></td><td><button type="button" class="comp-cell comp-cell--na" data-action="compCell" data-competency="Enclosed Space Entry (team lead)" data-rank="Oiler" data-status="Not Applicable" data-note="Entrant only — not team lead."><i class="fa-solid fa-minus"></i></button></td><td><button type="button" class="comp-cell comp-cell--na" data-action="compCell" data-competency="Enclosed Space Entry (team lead)" data-rank="Wiper" data-status="Not Applicable" data-note="Not required for wiper rank."><i class="fa-solid fa-minus"></i></button></td></tr>
+<tr><td>PTW — Hot Work Authorization</td><td><button type="button" class="comp-cell comp-cell--ok" data-action="compCell" data-competency="PTW — Hot Work Authorization" data-rank="C/E" data-status="Competent" data-note="Authorized issuer for engine room hot work permits."><i class="fa-solid fa-check"></i></button></td><td><button type="button" class="comp-cell comp-cell--ok" data-action="compCell" data-competency="PTW — Hot Work Authorization" data-rank="2/E" data-status="Competent" data-note="Deputy issuer when C/E unavailable."><i class="fa-solid fa-check"></i></button></td><td><button type="button" class="comp-cell comp-cell--ok" data-action="compCell" data-competency="PTW — Hot Work Authorization" data-rank="3/E" data-status="Competent" data-note="Hot work competent — cannot issue PTW."><i class="fa-solid fa-check"></i></button></td><td><button type="button" class="comp-cell comp-cell--ip" data-action="compCell" data-competency="PTW — Hot Work Authorization" data-rank="4/E" data-status="In Progress" data-note="PTW familiarization in progress — 2 of 4 modules done."><i class="fa-solid fa-hourglass-half"></i></button></td><td><button type="button" class="comp-cell comp-cell--na" data-action="compCell" data-competency="PTW — Hot Work Authorization" data-rank="ETO" data-status="Not Applicable" data-note="Electrical LOTO only — not hot work issuer."><i class="fa-solid fa-minus"></i></button></td><td><button type="button" class="comp-cell comp-cell--na" data-action="compCell" data-competency="PTW — Hot Work Authorization" data-rank="Oiler" data-status="Not Applicable" data-note="Not authorized."><i class="fa-solid fa-minus"></i></button></td><td><button type="button" class="comp-cell comp-cell--na" data-action="compCell" data-competency="PTW — Hot Work Authorization" data-rank="Wiper" data-status="Not Applicable" data-note="Not authorized."><i class="fa-solid fa-minus"></i></button></td></tr>
+<tr><td>Scrubber / EGCS Operation</td><td><button type="button" class="comp-cell comp-cell--ok" data-action="compCell" data-competency="Scrubber / EGCS Operation" data-rank="C/E" data-status="Competent" data-note="Open-loop and closed-loop modes competent."><i class="fa-solid fa-check"></i></button></td><td><button type="button" class="comp-cell comp-cell--ok" data-action="compCell" data-competency="Scrubber / EGCS Operation" data-rank="2/E" data-status="Competent" data-note="Daily operation and alarm response."><i class="fa-solid fa-check"></i></button></td><td><button type="button" class="comp-cell comp-cell--ip" data-action="compCell" data-competency="Scrubber / EGCS Operation" data-rank="3/E" data-status="In Progress" data-note="Maker training scheduled at Fujairah port call."><i class="fa-solid fa-hourglass-half"></i></button></td><td><button type="button" class="comp-cell comp-cell--na" data-action="compCell" data-competency="Scrubber / EGCS Operation" data-rank="4/E" data-status="Not Applicable" data-note="Not yet in 4/E scope."><i class="fa-solid fa-minus"></i></button></td><td><button type="button" class="comp-cell comp-cell--ok" data-action="compCell" data-competency="Scrubber / EGCS Operation" data-rank="ETO" data-status="Competent" data-note="Control system and instrumentation."><i class="fa-solid fa-check"></i></button></td><td><button type="button" class="comp-cell comp-cell--na" data-action="compCell" data-competency="Scrubber / EGCS Operation" data-rank="Oiler" data-status="Not Applicable" data-note="Not required."><i class="fa-solid fa-minus"></i></button></td><td><button type="button" class="comp-cell comp-cell--na" data-action="compCell" data-competency="Scrubber / EGCS Operation" data-rank="Wiper" data-status="Not Applicable" data-note="Not required."><i class="fa-solid fa-minus"></i></button></td></tr>
 </tbody></table>
 </div>
+<div class="comp-detail-panel" id="comp-detail-panel" hidden>
+<div class="comp-detail-hdr"><i class="fa-solid fa-circle-info"></i> <span id="comp-detail-title">Select a cell</span></div>
+<p id="comp-detail-body" class="comp-detail-body">Click any competency cell above to view status and notes for that crew member.</p>
+</div>
 <div class="comp-legend">
-<span><span class="comp-cell comp-cell--ok">✓</span> Competent</span>
-<span><span class="comp-cell comp-cell--ip">IP</span> In Progress</span>
-<span><span class="comp-cell comp-cell--na">—</span> Not Applicable</span>
+<span><span class="comp-cell comp-cell--ok"><i class="fa-solid fa-check"></i></span> Competent</span>
+<span><span class="comp-cell comp-cell--ip"><i class="fa-solid fa-hourglass-half"></i></span> In Progress</span>
+<span><span class="comp-cell comp-cell--na"><i class="fa-solid fa-minus"></i></span> Not Applicable</span>
 </div>
 </div>
 <div class="tp" id="cc-1">
@@ -1836,38 +1934,6 @@ Chief Mate counts if all are present and informs bridge.
 </div>
 </div>
 
-<div class="screen" id="s-aialerts">
-<div class="card">
-<div class="ch"><h3><i class="fa-solid fa-robot" style="color:var(--brand)"></i> AI Smart Alerts</h3></div>
-<div class="tabs">
-<button class="tb active" data-action="stab" data-tabgroup="ai">Active Alerts</button>
-<button class="tb" data-action="stab" data-tabgroup="ai">Predictive Maintenance</button>
-<button class="tb" data-action="stab" data-tabgroup="ai">Auto-Generated Recommendations</button>
-</div>
-<div class="tp active" id="ai-0">
-<div class="section-title"><i class="fa-solid fa-robot"></i> DexCopilot — Smart Alerts</div>
-<div class="alert-card ac-warn"><i class="fa-solid fa-wave-square" style="color:var(--warn)"></i><div><strong>ME Turbocharger Bearing — Failure Risk Rising</strong><p style="font-size:12px;color:var(--muted);margin-top:4px">Vibration trend analysis projects alarm threshold breach by ~22 Jun (±3 days). Current: 4.2 mm/s, Advisory: 3.5, Alarm: 5.0. Recommend bearing inspection during Fujairah port stay (12-14 Jun). Bearing kit confirmed in stock (spare ID: ME-TC-BRG-001).</p><div style="margin-top:6px"><button class="tbtn tbtn-s tbtn-sm"><i class="fa-solid fa-wrench"></i> Create WO</button> <button class="tbtn tbtn-s tbtn-sm"><i class="fa-solid fa-check"></i> Acknowledge</button></div></div></div>
-<div class="alert-card ac-warn"><i class="fa-solid fa-flask" style="color:var(--warn)"></i><div><strong>ME System LO — Elevated Iron Content</strong><p style="font-size:12px;color:var(--muted);margin-top:4px">Fe at 58 ppm (limit 45 ppm) — jumped 38% from previous sample (42 ppm). Suggests accelerated bearing wear. Recommend: take follow-up sample at next 500 RH interval. If Fe >65 ppm, schedule main bearing inspection.</p><div style="margin-top:6px"><button class="tbtn tbtn-s tbtn-sm"><i class="fa-solid fa-flask"></i> Schedule Sample</button> <button class="tbtn tbtn-s tbtn-sm"><i class="fa-solid fa-check"></i> Acknowledge</button></div></div></div>
-<div class="alert-card ac-info"><i class="fa-solid fa-wind" style="color:var(--info)"></i><div><strong>Air Compressor #1 — PM Due Soon</strong><p style="font-size:12px;color:var(--muted);margin-top:4px">Valve service kit PM due at 4,500 RH. Current: 4,321 RH (~12 days at current usage). Spare kit on order (PO-2026-0195, ETA Fujairah 10 Jun). Plan service during port stay.</p></div></div>
-</div>
-<div class="tp" id="ai-1">
-<div class="section-title"><i class="fa-solid fa-crystal-ball"></i> Predictive Maintenance Analysis</div>
-<p style="font-size:12px;color:var(--muted);margin-bottom:14px">ML-powered predictions based on sensor data, maintenance history, and fleet-wide patterns.</p>
-<table class="tbl"><thead><tr><th>Equipment</th><th>Predicted Failure</th><th>Confidence</th><th>Time Window</th><th>Recommendation</th><th>Actions</th></tr></thead><tbody>
-<tr style="background:#FFF8E1"><td>ME Turbocharger</td><td>Bearing failure</td><td><strong>78%</strong></td><td>14-28 days</td><td style="color:var(--warn)">Inspect at Fujairah</td><td><button class="tbtn tbtn-s tbtn-sm">Plan</button></td></tr>
-<tr><td>FO Separator #2</td><td>Bowl seal leak (recurrence)</td><td>45%</td><td>60-90 days post-repair</td><td>Monitor post-repair</td><td><button class="tbtn tbtn-s tbtn-sm">Note</button></td></tr>
-<tr><td>AE #1</td><td>Injector nozzle degradation</td><td>32%</td><td>90-120 days</td><td>Monitor — within PM schedule</td><td>—</td></tr>
-<tr><td>All other equipment</td><td>No anomalies detected</td><td>—</td><td>—</td><td>Continue per schedule</td><td>—</td></tr>
-</tbody></table>
-</div>
-<div class="tp" id="ai-2">
-<div class="section-title"><i class="fa-solid fa-lightbulb"></i> Auto-Generated Recommendations</div>
-<div class="alert-card ac-info"><i class="fa-solid fa-calendar" style="color:var(--info)"></i><div><strong>Fujairah Port Call Optimization</strong><p style="font-size:12px;color:var(--muted);margin-top:4px">DexCopilot recommends combining the following during Fujairah stay (12-14 Jun): T/C bearing inspection, FO Sep #2 repair completion, Air Comp #1 valve service, boiler flame eye sensor replacement. Total estimated time: 36 man-hours across 2 engineers. This optimizes port time utilization and reduces future unplanned stops.</p></div></div>
-<div class="alert-card ac-info"><i class="fa-solid fa-chart-line" style="color:var(--info)"></i><div><strong>CII Optimization Opportunity</strong><p style="font-size:12px;color:var(--muted);margin-top:4px">Current CII is 5.42 (B rating). Propeller cleaning at next DD could improve SFOC by ~3% and push CII to A rating. Hull condition assessment suggests 2.1% speed loss due to fouling. Recommend hull cleaning at Singapore (ETA: 02 Jul) if dry dock is >3 months away.</p></div></div>
-</div>
-</div>
-</div>
-
 <div class="screen" id="s-aiassist">
 <div class="card">
 <div class="ch"><h3><i class="fa-solid fa-wand-magic-sparkles" style="color:var(--brand)"></i> DexCopilot Assistant</h3></div>
@@ -1878,26 +1944,37 @@ Chief Mate counts if all are present and informs bridge.
 </div>
 <div class="tp active" id="as-0">
 <div class="section-title"><i class="fa-solid fa-message-bot"></i> DexCopilot — AI Engineering Assistant</div>
-<div style="background:#f8f9fa;border-radius:8px;padding:16px;min-height:300px;max-height:400px;overflow-y:auto">
-<div style="margin-bottom:12px"><div style="font-size:11px;color:var(--muted)">DexCopilot</div><div style="background:#E3F2FD;padding:10px;border-radius:8px;margin-top:4px;font-size:13px">Good morning Chief. I've analyzed overnight data: ME T/C vibration stable at 4.2 mm/s, all other parameters normal. FO Sep #1 running smoothly. 3 work orders due today (CDX/JOB/202606-0089, -0090, -0091). Would you like me to brief you on today's priorities?</div></div>
-<div style="margin-bottom:12px"><div style="font-size:11px;color:var(--muted);text-align:right">C/E Rajesh Kumar</div><div style="background:#E8F5E9;padding:10px;border-radius:8px;margin-top:4px;font-size:13px;text-align:right">Yes, brief me. Also, what's the latest on the T/C bearing kit delivery?</div></div>
-<div style="margin-bottom:12px"><div style="font-size:11px;color:var(--muted)">DexCopilot</div><div style="background:#E3F2FD;padding:10px;border-radius:8px;margin-top:4px;font-size:13px"><strong>Today's Priorities:</strong><br>1. CDX/JOB/202606-0089: ME scavenge space inspection (3/E, 2h) — due today<br>2. CDX/JOB/202606-0090: AE #3 fuel filter change (4/E, 1h) — due today<br>3. CDX/JOB/202606-0091: OWS monthly calibration (3/E, 1h) — due today<br>4. FO Sep #2 welding repair continues (PTW-087 active)<br><br><strong>T/C Bearing Kit:</strong> REQ-2026-0231 ($12,800) — status: quoted, pending Supt. approval. I've flagged it as urgent with shore. ETA if approved today: delivery Fujairah 11-12 Jun. Recommend following up with Supt. Chen.</div></div>
+<div class="chat-panel">
+<div class="chat-thread">
+<div class="chat-msg chat-msg--in">
+<div class="chat-meta"><span class="chat-role">DexCopilot</span> · Today, 06:00</div>
+<div class="chat-bubble">Good morning Chief. I've analyzed overnight data: ME T/C vibration stable at 4.2 mm/s, all other parameters normal. FO Sep #1 running smoothly. 3 work orders due today (CDX/JOB/202606-0089, -0090, -0091). Would you like me to brief you on today's priorities?</div>
 </div>
-<div style="margin-top:12px;display:flex;gap:8px"><input type="text" style="flex:1;padding:10px;border-radius:8px;border:1px solid #ddd" placeholder="Ask DexCopilot anything about your vessel..."><button class="tbtn tbtn-p"><i class="fa-solid fa-paper-plane"></i></button></div>
+<div class="chat-msg chat-msg--out">
+<div class="chat-meta">Today, 06:05 · <span class="chat-role">C/E Rajesh Kumar</span></div>
+<div class="chat-bubble">Yes, brief me. Also, what's the latest on the T/C bearing kit delivery?</div>
+</div>
+<div class="chat-msg chat-msg--in">
+<div class="chat-meta"><span class="chat-role">DexCopilot</span> · Today, 06:05</div>
+<div class="chat-bubble"><strong>Today's Priorities:</strong><br>1. CDX/JOB/202606-0089: ME scavenge space inspection (3/E, 2h) — due today<br>2. CDX/JOB/202606-0090: AE #3 fuel filter change (4/E, 1h) — due today<br>3. CDX/JOB/202606-0091: OWS monthly calibration (3/E, 1h) — due today<br>4. FO Sep #2 welding repair continues (PTW-087 active)<br><br><strong>T/C Bearing Kit:</strong> REQ-2026-0231 ($12,800) — status: quoted, pending Supt. approval. I've flagged it as urgent with shore. ETA if approved today: delivery Fujairah 11-12 Jun. Recommend following up with Supt. Chen.</div>
+</div>
+</div>
+<div class="chat-compose"><input type="text" placeholder="Ask DexCopilot anything about your vessel..."><button class="tbtn tbtn-p" title="Send message"><i class="fa-solid fa-paper-plane"></i></button></div>
+</div>
 </div>
 <div class="tp" id="as-1">
 <div class="section-title"><i class="fa-solid fa-bolt"></i> Quick Queries</div>
-<div class="fg-row" style="flex-wrap:wrap;gap:8px">
-<button class="tbtn tbtn-s" style="margin:2px"><i class="fa-solid fa-list-check"></i> What's overdue?</button>
-<button class="tbtn tbtn-s" style="margin:2px"><i class="fa-solid fa-wrench"></i> Show active defects</button>
-<button class="tbtn tbtn-s" style="margin:2px"><i class="fa-solid fa-chart-line"></i> PMS compliance trend</button>
-<button class="tbtn tbtn-s" style="margin:2px"><i class="fa-solid fa-calendar"></i> What's due this week?</button>
-<button class="tbtn tbtn-s" style="margin:2px"><i class="fa-solid fa-ship"></i> Vessel status summary</button>
-<button class="tbtn tbtn-s" style="margin:2px"><i class="fa-solid fa-gas-pump"></i> Fuel ROB & range</button>
-<button class="tbtn tbtn-s" style="margin:2px"><i class="fa-solid fa-clock"></i> Running hours summary</button>
-<button class="tbtn tbtn-s" style="margin:2px"><i class="fa-solid fa-tools"></i> Spare parts status</button>
-<button class="tbtn tbtn-s" style="margin:2px"><i class="fa-solid fa-anchor"></i> Next port activities</button>
-<button class="tbtn tbtn-s" style="margin:2px"><i class="fa-solid fa-triangle-exclamation"></i> Safety alerts</button>
+<div class="dex-query-grid">
+<button type="button" class="tbtn tbtn-s dex-query-btn" data-action="dexQuery" data-query="overdue"><i class="fa-solid fa-list-check"></i> What's overdue?</button>
+<button type="button" class="tbtn tbtn-s dex-query-btn" data-action="dexQuery" data-query="defects"><i class="fa-solid fa-wrench"></i> Show active defects</button>
+<button type="button" class="tbtn tbtn-s dex-query-btn" data-action="dexQuery" data-query="pmsTrend"><i class="fa-solid fa-chart-line"></i> PMS compliance trend</button>
+<button type="button" class="tbtn tbtn-s dex-query-btn" data-action="dexQuery" data-query="dueWeek"><i class="fa-solid fa-calendar"></i> What's due this week?</button>
+<button type="button" class="tbtn tbtn-s dex-query-btn" data-action="dexQuery" data-query="vesselStatus"><i class="fa-solid fa-ship"></i> Vessel status summary</button>
+<button type="button" class="tbtn tbtn-s dex-query-btn" data-action="dexQuery" data-query="fuelRob"><i class="fa-solid fa-gas-pump"></i> Fuel ROB &amp; range</button>
+<button type="button" class="tbtn tbtn-s dex-query-btn" data-action="dexQuery" data-query="runningHours"><i class="fa-solid fa-clock"></i> Running hours summary</button>
+<button type="button" class="tbtn tbtn-s dex-query-btn" data-action="dexQuery" data-query="spares"><i class="fa-solid fa-tools"></i> Spare parts status</button>
+<button type="button" class="tbtn tbtn-s dex-query-btn" data-action="dexQuery" data-query="nextPort"><i class="fa-solid fa-anchor"></i> Next port activities</button>
+<button type="button" class="tbtn tbtn-s dex-query-btn" data-action="dexQuery" data-query="safety"><i class="fa-solid fa-triangle-exclamation"></i> Safety alerts</button>
 </div>
 </div>
 <div class="tp" id="as-2">
@@ -1918,32 +1995,7 @@ Chief Mate counts if all are present and informs bridge.
 <div class="screen" id="s-settings">
 <div class="card">
 <div class="ch"><h3><i class="fa-solid fa-gear" style="color:var(--muted)"></i> Settings</h3></div>
-<div class="tabs">
-<button class="tb active" data-action="stab" data-tabgroup="st">Profile</button>
-<button class="tb" data-action="stab" data-tabgroup="st">Notification Preferences</button>
-<button class="tb" data-action="stab" data-tabgroup="st">Display Settings</button>
-</div>
-<div class="tp active" id="st-0">
-<div class="section-title"><i class="fa-solid fa-user-gear"></i> User Profile</div>
-<div class="fg-row">
-<div>
-<div class="info-row"><span class="ir-label">Name</span><span>Rajesh Kumar</span></div>
-<div class="info-row"><span class="ir-label">Rank</span><span>Chief Engineer</span></div>
-<div class="info-row"><span class="ir-label">Employee ID</span><span>CDX-EMP-8834</span></div>
-<div class="info-row"><span class="ir-label">CoC</span><span>India — MEO Class I</span></div>
-</div>
-<div>
-<div class="info-row"><span class="ir-label">Vessel</span><span>MV CrewDex Horizon</span></div>
-<div class="info-row"><span class="ir-label">IMO</span><span>9887654</span></div>
-<div class="info-row"><span class="ir-label">Joined Vessel</span><span>01 Mar 2026</span></div>
-<div class="info-row"><span class="ir-label">Contract End</span><span>28 Aug 2026</span></div>
-</div>
-</div>
-<div class="fg" style="margin-top:16px"><label>Change Password</label></div>
-<div class="fg-row3"><div class="fg"><label>Current Password</label><input type="password"></div><div class="fg"><label>New Password</label><input type="password"></div><div class="fg"><label>Confirm</label><input type="password"></div></div>
-<button class="tbtn tbtn-s" style="margin-top:8px"><i class="fa-solid fa-key"></i> Update Password</button>
-</div>
-<div class="tp" id="st-1">
+<div style="padding:20px">
 <div class="section-title"><i class="fa-solid fa-bell"></i> Notification Preferences</div>
 <table class="tbl"><thead><tr><th>Notification Type</th><th>In-App</th><th>Email</th><th>SMS</th></tr></thead><tbody>
 <tr><td>Critical Alarms (safety, trip)</td><td><input type="checkbox" checked disabled></td><td><input type="checkbox" checked disabled></td><td><input type="checkbox" checked disabled></td></tr>
@@ -1957,12 +2009,61 @@ Chief Mate counts if all are present and informs bridge.
 </tbody></table>
 <button class="tbtn tbtn-p" style="margin-top:12px"><i class="fa-solid fa-save"></i> Save Preferences</button>
 </div>
-<div class="tp" id="st-2">
-<div class="section-title"><i class="fa-solid fa-palette"></i> Display Settings</div>
-<div class="fg-row"><div class="fg"><label>Theme</label><select><option selected>Engine Green (Default)</option><option>Dark Mode</option><option>High Contrast</option></select></div><div class="fg"><label>Font Size</label><select><option>Small</option><option selected>Medium</option><option>Large</option></select></div></div>
-<div class="fg-row"><div class="fg"><label>Dashboard Layout</label><select><option selected>Standard (KPIs + Tasks + Timeline)</option><option>Compact (KPIs only)</option><option>Detailed (All sections)</option></select></div><div class="fg"><label>Date Format</label><select><option selected>DD MMM YYYY</option><option>MM/DD/YYYY</option><option>YYYY-MM-DD</option></select></div></div>
-<div class="fg"><label>Time Zone</label><select><option>Ship Time (UTC+8)</option><option selected>UTC</option><option>Local Port Time</option></select></div>
-<button class="tbtn tbtn-p" style="margin-top:12px"><i class="fa-solid fa-save"></i> Save Display Settings</button>
+</div>
+</div>
+
+<div class="screen" id="s-myprofile">
+<div class="card">
+<div class="ch"><h3><i class="fa-solid fa-user" style="color:var(--brand)"></i> My Profile</h3></div>
+<div class="portal-profile-shell">
+<div class="portal-profile-side">
+<div class="portal-profile-ava">RK</div>
+<h4>Rajesh Kumar</h4>
+<div class="portal-profile-rank">Chief Engineer</div>
+<span class="b gn">Active — On Board</span>
+</div>
+<div class="portal-profile-main">
+<div class="tabs">
+<button class="tb active" data-action="stab" data-tabgroup="myp">Personal</button>
+<button class="tb" data-action="stab" data-tabgroup="myp">Certificates</button>
+<button class="tb" data-action="stab" data-tabgroup="myp">Contract</button>
+</div>
+<div class="tp active" id="myp-0">
+<div class="form-row">
+<div class="fi"><label>Full Name</label><input type="text" value="Rajesh Kumar" readonly></div>
+<div class="fi"><label>Rank</label><input type="text" value="Chief Engineer" readonly></div>
+<div class="fi"><label>Nationality</label><input type="text" value="Indian" readonly></div>
+<div class="fi"><label>Email</label><input type="email" value="r.kumar@crewdex.com" readonly></div>
+</div>
+<div class="form-row">
+<div class="fi"><label>CDC Number</label><input type="text" value="IND-88341" readonly></div>
+<div class="fi"><label>Passport No.</label><input type="text" value="P9876543" readonly></div>
+<div class="fi"><label>Seaman Book</label><input type="text" value="SB-IN-2018-8834" readonly></div>
+<div class="fi"><label>RBAC Role</label><input type="text" value="Chief Engineer" readonly></div>
+</div>
+</div>
+<div class="tp" id="myp-1">
+<table class="tbl">
+<tr><th>Certificate</th><th>Number</th><th>Issued</th><th>Expiry</th><th>Status</th></tr>
+<tr><td>CoC — MEO Class I</td><td>IND-MEO-8834</td><td>Mar 2018</td><td>Mar 2028</td><td><span class="sts sts-g">Valid</span></td></tr>
+<tr><td>High Voltage Training</td><td>HV-2024-112</td><td>Jan 2024</td><td>Jan 2029</td><td><span class="sts sts-g">Valid</span></td></tr>
+<tr><td>Medical Certificate</td><td>MED-2026-087</td><td>Aug 2026</td><td>Aug 2027</td><td><span class="sts sts-g">Valid</span></td></tr>
+<tr><td>Flag Endorsement (Panama)</td><td>PAN-FE-2241</td><td>Mar 2026</td><td>Mar 2027</td><td><span class="sts sts-g">Valid</span></td></tr>
+<tr><td>Engine Room Resource Management</td><td>ERRM-5540</td><td>Jun 2023</td><td>—</td><td><span class="sts sts-g">Valid</span></td></tr>
+</table>
+</div>
+<div class="tp" id="myp-2">
+<table class="tbl">
+<tr><td><strong>Vessel</strong></td><td>MV CrewDex Horizon</td></tr>
+<tr><td><strong>IMO</strong></td><td>9887654</td></tr>
+<tr><td><strong>Flag</strong></td><td>Panama</td></tr>
+<tr><td><strong>Joined Vessel</strong></td><td>01 Mar 2026</td></tr>
+<tr><td><strong>Contract End</strong></td><td>28 Aug 2026</td></tr>
+<tr><td><strong>Months On Board</strong></td><td>3.2</td></tr>
+<tr><td><strong>Relief Due</strong></td><td>Not scheduled</td></tr>
+</table>
+</div>
+</div>
 </div>
 </div>
 </div>
@@ -2109,8 +2210,9 @@ const ChiefEngineerPortal = ({ onSignOut, session }) => {
 
       const titleEl = root.querySelector('#page-title');
       if (titleEl && SCREEN_TITLES[id]) {
+        const icon = SCREEN_ICONS[id] || 'fa-gauge-high';
         titleEl.innerHTML =
-          '<i class="fa-solid fa-gauge-high"></i> ' + SCREEN_TITLES[id];
+          '<i class="fa-solid ' + icon + '"></i> ' + SCREEN_TITLES[id];
       }
 
       const main = root.querySelector('.main');
@@ -2169,7 +2271,6 @@ const ChiefEngineerPortal = ({ onSignOut, session }) => {
       const savedScreen = window.localStorage.getItem(SCREEN_KEY);
       const canRestore =
         savedScreen &&
-        !DISABLED_NAV_TARGETS.has(savedScreen) &&
         root.querySelector('#' + CSS.escape(savedScreen));
       if (canRestore) {
         setActiveScreen(savedScreen, { persist: false });
@@ -2188,6 +2289,78 @@ const ChiefEngineerPortal = ({ onSignOut, session }) => {
     const setModal = (id, open) => {
       const overlay = root.querySelector('#' + CSS.escape(id));
       if (overlay) overlay.classList.toggle('show', open);
+    };
+
+    const runDexQuery = (queryId, btnEl) => {
+      const q = DEX_QUICK_QUERIES[queryId];
+      if (!q) return;
+
+      root.querySelectorAll('.dex-query-btn').forEach((b) => b.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+
+      const aiScreen = root.querySelector('#s-aiassist');
+      const chatTab = aiScreen && aiScreen.querySelector('.tb[data-tabgroup="as"]');
+      if (chatTab) switchTab(chatTab, 'as');
+
+      const thread = aiScreen && aiScreen.querySelector('.chat-thread');
+      if (!thread) return;
+
+      const timeStr =
+        'Today, ' +
+        new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+
+      const userMsg = document.createElement('div');
+      userMsg.className = 'chat-msg chat-msg--out';
+      userMsg.innerHTML =
+        '<div class="chat-meta">' +
+        timeStr +
+        ' · <span class="chat-role">C/E Rajesh Kumar</span></div>' +
+        '<div class="chat-bubble">' +
+        q.label +
+        '</div>';
+
+      const aiMsg = document.createElement('div');
+      aiMsg.className = 'chat-msg chat-msg--in';
+      aiMsg.innerHTML =
+        '<div class="chat-meta"><span class="chat-role">DexCopilot</span> · ' +
+        timeStr +
+        '</div><div class="chat-bubble">' +
+        q.response +
+        '</div>';
+
+      thread.appendChild(userMsg);
+      thread.appendChild(aiMsg);
+      thread.scrollTop = thread.scrollHeight;
+
+      const input = aiScreen.querySelector('.chat-compose input');
+      if (input) input.value = q.label;
+    };
+
+    const showCompDetail = (btnEl) => {
+      const competency = btnEl.getAttribute('data-competency') || '';
+      const rank = btnEl.getAttribute('data-rank') || '';
+      const status = btnEl.getAttribute('data-status') || '';
+      const note = btnEl.getAttribute('data-note') || '';
+
+      root.querySelectorAll('.comp-cell').forEach((b) => b.classList.remove('selected'));
+      btnEl.classList.add('selected');
+
+      const panel = root.querySelector('#comp-detail-panel');
+      const titleEl = root.querySelector('#comp-detail-title');
+      const bodyEl = root.querySelector('#comp-detail-body');
+      if (!panel || !titleEl || !bodyEl) return;
+
+      titleEl.textContent = rank + ' — ' + competency;
+      bodyEl.innerHTML =
+        '<strong>Status:</strong> ' +
+        status +
+        '<br><br>' +
+        note;
+      panel.hidden = false;
+      panel.classList.remove('comp-detail-panel--ok', 'comp-detail-panel--ip', 'comp-detail-panel--na');
+      if (status === 'Competent') panel.classList.add('comp-detail-panel--ok');
+      else if (status === 'In Progress') panel.classList.add('comp-detail-panel--ip');
+      else panel.classList.add('comp-detail-panel--na');
     };
 
     // Some embedded modals leak in with a stale .show class on first paint;
@@ -2214,7 +2387,7 @@ const ChiefEngineerPortal = ({ onSignOut, session }) => {
       const action = el.getAttribute('data-action');
       if (action === 'nav') {
         const target = el.getAttribute('data-target');
-        if (target && !DISABLED_NAV_TARGETS.has(target)) setActiveScreen(target);
+        if (target) setActiveScreen(target);
       } else if (action === 'stab') {
         const group = el.getAttribute('data-tabgroup');
         if (group) switchTab(el, group);
@@ -2226,6 +2399,16 @@ const ChiefEngineerPortal = ({ onSignOut, session }) => {
         if (overlay) overlay.classList.remove('show');
       } else if (action === 'signOut') {
         if (typeof onSignOut === 'function') onSignOut();
+      } else if (action === 'openMyProfile') {
+        setActiveScreen('s-myprofile');
+        const card = root.querySelector('#s-myprofile .card');
+        const firstTab = card && card.querySelector('.tb[data-tabgroup="myp"]');
+        if (firstTab) switchTab(firstTab, 'myp', { persist: false });
+      } else if (action === 'dexQuery') {
+        const queryId = el.getAttribute('data-query');
+        if (queryId) runDexQuery(queryId, el);
+      } else if (action === 'compCell') {
+        showCompDetail(el);
       }
     };
 
@@ -2233,15 +2416,28 @@ const ChiefEngineerPortal = ({ onSignOut, session }) => {
     return () => root.removeEventListener('click', handleClick);
   }, [onSignOut]);
 
-  // If we received a session, push the rank label into the avatar tooltip.
+  // Sync session user details into the embedded topbar.
   useEffect(() => {
     const root = rootRef.current;
     if (!root || !session) return;
     const userBlock = root.querySelector('.tb-user');
-    if (userBlock && session.rank) {
-      const strong = userBlock.querySelector('strong');
-      if (strong) strong.textContent = session.rank;
-    }
+    if (!userBlock) return;
+
+    const name = session.fullName || 'C/E Rajesh Kumar';
+    const rank = session.rank || 'Chief Engineer';
+    const initials = name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0].toUpperCase())
+      .join('') || 'CE';
+
+    const strong = userBlock.querySelector('strong');
+    const sub = userBlock.querySelector('.tb-user-sub');
+    const avatar = userBlock.querySelector('.tb-avatar');
+    if (strong) strong.textContent = name;
+    if (sub) sub.textContent = rank + ' · MV CrewDex Horizon';
+    if (avatar) avatar.textContent = initials;
   }, [session]);
 
   const fullName = (session && session.fullName) || 'C/E Rajesh Kumar';
@@ -2298,15 +2494,22 @@ const ChiefEngineerPortal = ({ onSignOut, session }) => {
         />
 
         <div className="user-block">
-          <div className="user-ava" aria-hidden>
-            {avatarInitials}
-          </div>
-          {!isMinimized && (
-            <div className="user-info">
-              <div className="un">{fullName}</div>
-              <div className="ur">{roleLabel}</div>
+          <button
+            type="button"
+            className="user-profile-trigger"
+            data-action="openMyProfile"
+            title="View my profile"
+          >
+            <div className="user-ava" aria-hidden>
+              {avatarInitials}
             </div>
-          )}
+            {!isMinimized && (
+              <div className="user-info">
+                <div className="un">{fullName}</div>
+                <div className="ur">{roleLabel}</div>
+              </div>
+            )}
+          </button>
           <PortalLogoutButton onClick={onSignOut} />
         </div>
       </nav>
