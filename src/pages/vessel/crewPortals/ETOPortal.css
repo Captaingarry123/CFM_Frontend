@@ -1,0 +1,410 @@
+/* ETO Portal — generated from CrewDex_ETO_Portal.html */
+.eto-shell *{margin:0;padding:0;box-sizing:border-box}
+.eto-shell{--brand:#4527A0;--brand-light:#7E57C2;--brand-dark:#311B92;--bg:#F5F5F5;--card:#FFFFFF;--text:#212121;--text2:#757575;--border:#E0E0E0;--hover:#EDE7F6;--am:#E65100;--bl:#1565C0;--gn:#2E7D32;--rd:#C62828;--tl:#00796B;--gy:#757575}.eto-shell *{margin:0;padding:0;box-sizing:border-box}.eto-shell{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh;position:fixed;inset:0;overflow:hidden;z-index:50}.eto-shell .sidebar{width:260px;background:linear-gradient(180deg,var(--brand-dark),var(--brand));color:#fff;position:fixed;top:0;left:0;height:100vh;overflow-y:auto;z-index:100;transition:transform .3s}.eto-shell .sidebar::-webkit-scrollbar{width:4px}.eto-shell .sidebar::-webkit-scrollbar-thumb{background:rgba(255,255,255,.3);border-radius:4px}.eto-shell .sb-header{padding:20px 16px;border-bottom:1px solid rgba(255,255,255,.15)}.eto-shell .sb-header h2{font-size:18px;font-weight:700;letter-spacing:.5px}.eto-shell .sb-header p{font-size:11px;opacity:.7;margin-top:4px}.eto-shell .sb-section{padding:8px 0}.eto-shell .sb-label{padding:6px 16px;font-size:10px;text-transform:uppercase;letter-spacing:1.2px;opacity:.5;font-weight:600}.eto-shell .sb-item{padding:9px 16px 9px 20px;cursor:pointer;display:flex;align-items:center;gap:10px;font-size:13px;transition:background .2s;border-left:3px solid transparent}.eto-shell .sb-item:hover{background:rgba(255,255,255,.1)}.eto-shell .sb-item.active{background:rgba(255,255,255,.15);border-left-color:#fff;font-weight:600}.eto-shell .sb-item i{width:18px;text-align:center;font-size:12px;opacity:.85}.eto-shell .main{margin-left:260px;flex:1;min-height:100vh}.eto-shell .topbar{background:var(--card);padding:12px 24px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:50}.eto-shell .topbar h1{font-size:18px;color:var(--brand)}.eto-shell .topbar-right{display:flex;align-items:center;gap:16px}.eto-shell .topbar-right .badge{background:var(--rd);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-weight:700}.eto-shell .hamburger{display:none;background:none;border:none;font-size:22px;color:var(--brand);cursor:pointer;padding:4px 8px}.eto-shell .content{padding:20px}.eto-shell .card{background:var(--card);border-radius:10px;border:1px solid var(--border);padding:20px;margin-bottom:16px}.eto-shell .ch{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:8px}.eto-shell .ch h3{font-size:16px;display:flex;align-items:center;gap:8px}.eto-shell .ca{display:flex;gap:8px;flex-wrap:wrap}.eto-shell .tabs{display:flex;gap:4px;margin-bottom:16px;flex-wrap:wrap;border-bottom:2px solid var(--border);padding-bottom:0}.eto-shell .tb{padding:8px 16px;border:none;background:none;cursor:pointer;font-size:13px;font-weight:500;color:var(--text2);border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .2s;white-space:nowrap}.eto-shell .tb.active{color:var(--brand);border-bottom-color:var(--brand);font-weight:600}.eto-shell .tb:hover{color:var(--brand);background:var(--hover)}.eto-shell .tp{display:none}.eto-shell .tp.active{display:block}.eto-shell .screen{display:none}.eto-shell .screen.active{display:block}.eto-shell .btn{padding:8px 16px;border-radius:6px;font-size:13px;font-weight:500;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--text);transition:all .2s;display:inline-flex;align-items:center;gap:6px;text-decoration:none}.eto-shell .btn-primary{background:var(--brand);color:#fff;border-color:var(--brand)}.eto-shell .btn-primary:hover{background:var(--brand-dark)}.eto-shell .btn-success{background:var(--gn);color:#fff;border-color:var(--gn)}.eto-shell .btn-danger{background:var(--rd);color:#fff;border-color:var(--rd)}.eto-shell .btn-warning{background:var(--am);color:#fff;border-color:var(--am)}.eto-shell .btn-outline{background:transparent;color:var(--brand);border-color:var(--brand)}.eto-shell .btn-sm{padding:5px 10px;font-size:12px}.eto-shell .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px}.eto-shell .kpi-card{background:var(--card);border-radius:8px;padding:16px;border:1px solid var(--border);text-align:center}.eto-shell .kpi-card h4{font-size:11px;text-transform:uppercase;color:var(--text2);margin-bottom:6px;letter-spacing:.5px}.eto-shell .kpi-card .value{font-size:28px;font-weight:700;margin-bottom:4px}.eto-shell .kpi-card .sub{font-size:11px;color:var(--text2)}.eto-shell .kpi-card.purple .value{color:var(--brand)}.eto-shell .kpi-card.blue .value{color:var(--bl)}.eto-shell .kpi-card.green .value{color:var(--gn)}.eto-shell .kpi-card.red .value{color:var(--rd)}.eto-shell .kpi-card.amber .value{color:var(--am)}.eto-shell .kpi-card.teal .value{color:var(--tl)}.eto-shell table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:12px}.eto-shell th, .eto-shell td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--border)}.eto-shell th{background:#F8F9FA;font-weight:600;color:var(--text2);font-size:12px;text-transform:uppercase;letter-spacing:.3px}.eto-shell tr:hover{background:#FAFAFA}.eto-shell .status{padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600;display:inline-block}.eto-shell .status-active, .eto-shell .status-good, .eto-shell .status-running{background:#E8F5E9;color:var(--gn)}.eto-shell .status-warning, .eto-shell .status-pending{background:#FFF3E0;color:var(--am)}.eto-shell .status-danger, .eto-shell .status-critical, .eto-shell .status-overdue{background:#FFEBEE;color:var(--rd)}.eto-shell .status-info, .eto-shell .status-scheduled{background:#E3F2FD;color:var(--bl)}.eto-shell .status-purple{background:#EDE7F6;color:var(--brand)}.eto-shell .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}.eto-shell .form-group{display:flex;flex-direction:column;gap:4px}.eto-shell .form-group label{font-size:12px;font-weight:600;color:var(--text2)}.eto-shell .form-group input, .eto-shell .form-group select, .eto-shell .form-group textarea{padding:9px 12px;border:1px solid var(--border);border-radius:6px;font-size:13px;font-family:inherit}.eto-shell .form-group textarea{min-height:80px;resize:vertical}.eto-shell .form-actions{margin-top:16px;display:flex;gap:8px;flex-wrap:wrap}.eto-shell .alert-box{padding:12px 16px;border-radius:8px;font-size:13px;margin-bottom:10px;display:flex;align-items:flex-start;gap:10px;line-height:1.5}.eto-shell .alert-box i{margin-top:2px}.eto-shell .alert-danger{background:#FFEBEE;color:var(--rd);border-left:4px solid var(--rd)}.eto-shell .alert-warning{background:#FFF3E0;color:#E65100;border-left:4px solid var(--am)}.eto-shell .alert-info{background:#E3F2FD;color:var(--bl);border-left:4px solid var(--bl)}.eto-shell .alert-success{background:#E8F5E9;color:var(--gn);border-left:4px solid var(--gn)}.eto-shell .alert-purple{background:#EDE7F6;color:var(--brand);border-left:4px solid var(--brand)}.eto-shell .modal{display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--card);border-radius:12px;padding:24px;z-index:1001;width:90%;max-width:500px;max-height:80vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}.eto-shell .modal.active{display:block}.eto-shell .modal-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.5);z-index:1000}.eto-shell .modal-overlay.active{display:block}.eto-shell .close-btn{position:absolute;top:12px;right:16px;background:none;border:none;font-size:22px;cursor:pointer;color:var(--text2);line-height:1}.eto-shell .pms-launch{text-align:center;padding:40px 20px}.eto-shell .pms-launch i{font-size:64px;color:var(--brand);margin-bottom:16px}.eto-shell .pms-launch h3{margin-bottom:8px}.eto-shell .pms-launch p{color:var(--text2);margin-bottom:20px;font-size:14px}.eto-shell .progress-bar{height:8px;background:var(--border);border-radius:4px;overflow:hidden;margin-bottom:4px}.eto-shell .progress-fill{height:100%;border-radius:4px;transition:width .3s}.eto-shell .tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600}
+@media(max-width:768px){
+.eto-shell .sb{transform:translateX(-100%)}.eto-shell .sb.open{transform:translateX(0)}.eto-shell .eto-main-host{margin-left:0}.eto-shell .hamburger{display:block}.eto-shell .kpi-grid{grid-template-columns:1fr 1fr}.eto-shell .form-grid{grid-template-columns:1fr}
+}
+
+
+/* === ETO Portal — Master-style sidebar (navy) ============================= */
+.eto-shell {
+  --eto-sw: 260px;
+  --eto-sw-min: 64px;
+  font-size: 13.5px;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.eto-shell .sb {
+  width: var(--eto-sw);
+  background: linear-gradient(180deg, #06122B 0%, #0F2C5A 60%, #06122B 100%);
+  color: #fff;
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 100vh;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+  padding-bottom: 0;
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.eto-shell .sb::-webkit-scrollbar { width: 4px; }
+.eto-shell .sb::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.3);
+  border-radius: 4px;
+}
+.eto-shell .sb .sb-logo {
+  flex-shrink: 0;
+  padding: 14px 16px 14px 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+}
+.eto-shell .sb .sb-logo .li {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.eto-shell .sb .sb-logo .li img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.eto-shell .sb .sb-logo .sb-app-name {
+  font-size: 16px;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: 0.3px;
+  line-height: 1.1;
+}
+.eto-shell .sb .sb-logo .sb-app-name span {
+  color: #60A5FA;
+}
+.eto-shell .sb .sb-logo .sb-user-name {
+  margin-top: 2px;
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, 0.7);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.eto-shell .sb .sbl {
+  padding: 14px 18px 6px;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  opacity: 0.5;
+  font-weight: 600;
+}
+.eto-shell .sb .ni {
+  padding: 9px 18px;
+  cursor: default;
+  pointer-events: none;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  transition: background 0.15s, border-color 0.15s;
+  border-left: 3px solid transparent;
+}
+.eto-shell .sb .ni:hover {
+  background: transparent;
+  border-left-color: transparent;
+  color: inherit;
+  font-weight: inherit;
+}
+.eto-shell .sb .ni:hover i {
+  color: inherit;
+  opacity: 0.85;
+}
+.eto-shell .sb .ni.active {
+  background: rgba(255, 255, 255, 0.15);
+  border-left-color: #60A5FA;
+  font-weight: 600;
+}
+.eto-shell .sb .ni i {
+  width: 18px;
+  text-align: center;
+  font-size: 13px;
+  opacity: 0.85;
+  flex-shrink: 0;
+}
+.eto-shell .sb .ni span {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.eto-shell .sb .sb-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-bottom: 8px;
+  scrollbar-width: none;
+}
+.eto-shell .sb .sb-content::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+.eto-shell .sb .sb-toggle {
+  position: absolute;
+  right: -12px;
+  top: 74px;
+  width: 24px;
+  height: 24px;
+  background: #0F2C5A;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 50%;
+  color: #fff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  transition: transform 0.2s ease, background 0.2s ease;
+  padding: 0;
+}
+.eto-shell .sb .sb-toggle i {
+  font-size: 10px;
+  line-height: 1;
+}
+.eto-shell .sb .sb-toggle:hover {
+  background: #1E40AF;
+  transform: scale(1.08);
+}
+.eto-shell .vessel-badge-wrap {
+  flex-shrink: 0;
+  padding: 10px 14px 6px;
+}
+.eto-shell .vessel-badge-wrap .vessel-badge {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 1.35;
+}
+.eto-shell .vessel-badge-wrap .vessel-badge i {
+  color: #60A5FA;
+  font-size: 14px;
+}
+.eto-shell .vessel-badge-wrap .vessel-badge strong {
+  font-weight: 700;
+}
+.eto-shell .sb .user-block {
+  flex-shrink: 0;
+  margin-top: auto;
+  padding: 12px 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(0, 0, 0, 0.18);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.eto-shell .sb .user-ava {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #1E40AF 0%, #0F2C5A 100%);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+.eto-shell .sb .user-info {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.eto-shell .sb .user-info .un {
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.eto-shell .sb .user-info .ur {
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.65);
+  margin-top: 2px;
+}
+.eto-shell .sb .user-block .portal-logout-btn {
+  margin-left: auto;
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  color: #FCA5A5;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.15s;
+}
+.eto-shell .sb .user-block .portal-logout-btn:hover {
+  background: rgba(239, 68, 68, 0.3);
+  color: #fff;
+}
+.eto-shell .sb .user-profile-trigger {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  border-radius: 8px;
+  transition: background 0.15s;
+}
+.eto-shell .sb .user-profile-trigger:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+.eto-shell.minimized .sb .user-profile-trigger {
+  flex: 0 0 auto;
+  justify-content: center;
+}
+.eto-shell .portal-profile-shell {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 24px;
+  padding: 20px;
+}
+.eto-shell .portal-profile-side {
+  text-align: center;
+}
+.eto-shell .portal-profile-ava {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  margin: 0 auto 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, var(--brand), #311B92);
+  color: #fff;
+  font-size: 28px;
+  font-weight: 700;
+}
+.eto-shell .portal-profile-side h4 {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+.eto-shell .portal-profile-rank {
+  font-size: 12px;
+  color: var(--text2);
+  margin-bottom: 10px;
+}
+.eto-shell .portal-profile-main .tabs {
+  margin-bottom: 0;
+}
+.eto-shell .portal-profile-main .tp {
+  padding-top: 16px;
+}
+@media (max-width: 900px) {
+  .eto-shell .portal-profile-shell {
+    grid-template-columns: 1fr;
+  }
+}
+.eto-shell .eto-main-host {
+  margin-left: var(--eto-sw);
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.eto-shell .eto-main-host > .main {
+  margin-left: 0 !important;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+}
+.eto-shell .topbar { position: static !important; flex-shrink: 0; }
+.eto-shell .content { flex: 1 1 auto; min-height: 0; }
+.eto-shell.minimized { --eto-sw: var(--eto-sw-min); }
+.eto-shell.minimized .sb .sb-logo {
+  padding: 14px 0;
+  justify-content: center;
+}
+.eto-shell.minimized .sb .sb-logo .li {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+}
+.eto-shell.minimized .vessel-badge-wrap { display: none; }
+.eto-shell.minimized .sb .sbl { display: none; }
+.eto-shell.minimized .sb .ni {
+  justify-content: center;
+  padding: 11px 0;
+  gap: 0;
+  border-left-width: 4px;
+}
+.eto-shell.minimized .sb .ni i {
+  font-size: 16px;
+  width: 100%;
+}
+.eto-shell.minimized .sb .ni span { display: none; }
+.eto-shell.minimized .sb .user-block {
+  flex-direction: column;
+  padding: 12px 0;
+  gap: 10px;
+  justify-content: center;
+}
+.eto-shell.minimized .sb .user-info { display: none; }
+.eto-shell.minimized .sb .user-block .portal-logout-btn {
+  margin-left: 0;
+  width: 30px;
+  height: 30px;
+}
+.eto-shell.minimized .sb .user-ava {
+  width: 32px;
+  height: 32px;
+  font-size: 12px;
+}
+.eto-shell .modal-overlay {
+  display: none !important;
+  position: fixed !important;
+  inset: 0 !important;
+  background: rgba(0, 0, 0, 0.5) !important;
+  z-index: 1000 !important;
+}
+.eto-shell .modal-overlay.active { display: block !important; }
+.eto-shell .modal { display: none; }
+.eto-shell .modal.active { display: block; }
+.eto-shell .topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.eto-shell .topbar-actions .badge-role {
+  background: linear-gradient(135deg, var(--brand) 0%, var(--brand-light) 100%);
+  color: #fff;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.35px;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(69, 39, 160, 0.25);
+}
+@media (max-width: 768px) {
+  .eto-shell { --eto-sw: 220px; }
+  .eto-shell.minimized { --eto-sw: var(--eto-sw-min); }
+  .eto-shell .sb { transform: translateX(-100%); }
+  .eto-shell .sb.open { transform: translateX(0); }
+  .eto-shell .eto-main-host { margin-left: 0; }
+  .eto-shell .hamburger { display: block; }
+}

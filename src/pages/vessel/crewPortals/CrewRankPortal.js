@@ -39,6 +39,8 @@ import { CREW_TIERS } from '../../../constants/crewRanks';
 import MasterPortal from './MasterPortal';
 import ChiefEngineerPortal from './ChiefEngineerPortal';
 import ChiefOfficerPortal from './ChiefOfficerPortal';
+import SecondEngineerPortal from './SecondEngineerPortal';
+import ETOPortal from './ETOPortal';
 import './CrewRankPortal.css';
 
 const TIER_ICONS = { Crown, Shield, Anchor, Wrench };
@@ -159,6 +161,17 @@ const CrewRankPortal = () => {
     normalizedRank === 'chief mate' ||
     normalizedRank === 'c/o' ||
     normalizedRank === 'co';
+  const rankIsSecondEngineer =
+    normalizedRank === '2nd engineer' ||
+    normalizedRank === 'second engineer' ||
+    normalizedRank === '2/e' ||
+    normalizedRank === '2nd eng' ||
+    normalizedRank === 'second eng';
+  const rankIsEto =
+    normalizedRank === 'eto' ||
+    normalizedRank === 'electro-technical officer' ||
+    normalizedRank === 'electro technical officer' ||
+    normalizedRank === 'e/t/o';
   if (rankIsMaster) {
     return <MasterPortal onSignOut={handleSignOut} session={session} />;
   }
@@ -167,6 +180,12 @@ const CrewRankPortal = () => {
   }
   if (rankIsChiefOfficer) {
     return <ChiefOfficerPortal onSignOut={handleSignOut} session={session} />;
+  }
+  if (rankIsSecondEngineer) {
+    return <SecondEngineerPortal onSignOut={handleSignOut} session={session} />;
+  }
+  if (rankIsEto) {
+    return <ETOPortal onSignOut={handleSignOut} session={session} />;
   }
 
   const initials = (session.rank || 'C')
