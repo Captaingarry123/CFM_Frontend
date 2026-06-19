@@ -40,6 +40,7 @@ import MasterPortal from './MasterPortal';
 import ChiefEngineerPortal from './ChiefEngineerPortal';
 import ChiefOfficerPortal from './ChiefOfficerPortal';
 import SecondEngineerPortal from './SecondEngineerPortal';
+import SecondOfficerPortal from './SecondOfficerPortal';
 import ETOPortal from './ETOPortal';
 import './CrewRankPortal.css';
 
@@ -167,6 +168,12 @@ const CrewRankPortal = () => {
     normalizedRank === '2/e' ||
     normalizedRank === '2nd eng' ||
     normalizedRank === 'second eng';
+  const rankIsSecondOfficer =
+    normalizedRank === '2nd officer' ||
+    normalizedRank === 'second officer' ||
+    normalizedRank === '2/o' ||
+    normalizedRank === '2nd mate' ||
+    normalizedRank === 'second mate';
   const rankIsEto =
     normalizedRank === 'eto' ||
     normalizedRank === 'electro-technical officer' ||
@@ -183,6 +190,9 @@ const CrewRankPortal = () => {
   }
   if (rankIsSecondEngineer) {
     return <SecondEngineerPortal onSignOut={handleSignOut} session={session} />;
+  }
+  if (rankIsSecondOfficer) {
+    return <SecondOfficerPortal onSignOut={handleSignOut} session={session} />;
   }
   if (rankIsEto) {
     return <ETOPortal onSignOut={handleSignOut} session={session} />;
