@@ -5,7 +5,7 @@
 
 const fs = require('fs');
 const path = require('path');
-
+ 
 const STRUCT_JSON_PATH = path.resolve(
   __dirname,
   '..',
