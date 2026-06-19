@@ -69,8 +69,15 @@ const SCREEN_TITLES = {
   's-myprofile': { icon: 'fa-user', label: 'My Profile' }
 };
 
-// Only Overview sidebar items are navigable for Chief Officer.
-const ENABLED_NAV_TARGETS = new Set(['s-dash', 's-pms', 's-deckcrew', 's-myprofile']);
+// Overview + Crew Management screens navigable for Chief Officer.
+const ENABLED_NAV_TARGETS = new Set([
+  's-dash',
+  's-pms',
+  's-deckcrew',
+  's-watchschedule',
+  's-resthours',
+  's-myprofile'
+]);
 
 const DECK_CREW_PROFILES = {
   'co-raghavan': {
@@ -3450,6 +3457,11 @@ const ChiefOfficerPortal = ({ onSignOut, session }) => {
     });
 
     root.querySelectorAll('.qa-btn').forEach((btn) => {
+      const target = btn.getAttribute('data-target');
+      if (target && ENABLED_NAV_TARGETS.has(target)) {
+        btn.setAttribute('data-action', 'nav');
+        return;
+      }
       btn.classList.add('qa-btn-static');
       btn.setAttribute('aria-disabled', 'true');
     });

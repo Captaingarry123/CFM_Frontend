@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { api } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
-import { Save, Lock, Calendar, Users, ClipboardList, Unlock, Clock, List, CheckCircle, Plus, X, Ship, MapPin, UserPlus, ChevronRight, History, FileText, LogIn, ChevronDown, Crown, Anchor, Shield, Wrench, User2, UserCheck } from 'lucide-react';
+import { Save, Lock, Calendar, Users, ClipboardList, Unlock, Clock, List, CheckCircle, Plus, X, Ship, MapPin, UserPlus, ChevronRight, History, FileText, LogIn, ChevronDown, Crown, Anchor, Shield, Wrench, User2, UserCheck, AlertTriangle } from 'lucide-react';
 import { CREW_TIERS } from '../../constants/crewRanks';
 import { validateContractLogin } from '../../utils/contractAuth';
 import './DailyCrewList.css';
@@ -46,6 +46,7 @@ const DailyCrewList = () => {
   const [crewLoginContext, setCrewLoginContext] = useState(null);
   const [crewLoginForm, setCrewLoginForm] = useState({ userId: '' });
   const [crewLoginSubmitting, setCrewLoginSubmitting] = useState(false);
+  const [crewLoginError, setCrewLoginError] = useState(null);
   const [liveLocation, setLiveLocation] = useState(null); // { latitude, longitude, accuracy, place }
   const [mapTarget, setMapTarget] = useState(null); // { latitude, longitude, accuracy?, place?, label?, subLabel? }
   const [activeSessions, setActiveSessions] = useState([]); // other vessel users currently online
@@ -114,13 +115,29 @@ const DailyCrewList = () => {
     }
     try {
       setCrewLoginSubmitting(true);
-      console.log('[CREW LOGIN] Attempting login', { enteredContractId: userId });
+      setCrewLoginError(null);
+      console.log('[CREW LOGIN] Attempting login', {
+        enteredContractId: userId,
+        selectedRank: crewLoginContext?.rank,
+        vesselName: user?.vessel?.name || vesselInfo.name || ''
+      });
 
-      const result = await validateContractLogin({ userId });
+      const result = await validateContractLogin({
+        userId,
+        selectedRank: crewLoginContext?.rank,
+        vesselName: user?.vessel?.name || vesselInfo.name || ''
+      });
 
       if (!result.ok) {
         console.warn('[CREW LOGIN] Failed:', result);
-        toast.error(result.reason || 'Invalid credentials');
+        if (result.code === 'rank-mismatch' || result.code === 'vessel-mismatch') {
+          setCrewLoginError({
+            title: result.code === 'rank-mismatch' ? 'Rank Does Not Match' : 'Wrong Vessel',
+            message: result.reason || 'You are not authorized to sign in with this Contract ID.'
+          });
+        } else {
+          toast.error(result.reason || 'Invalid credentials');
+        }
         return;
       }
 
@@ -1766,6 +1783,32 @@ const DailyCrewList = () => {
                 </button>
               </div>
             </form>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* Crew login validation error popup */}
+      {crewLoginError && createPortal(
+        <div
+          className="crew-login-error-overlay"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setCrewLoginError(null);
+          }}
+        >
+          <div className="crew-login-error-card" role="alertdialog" aria-modal="true">
+            <div className="crew-login-error-icon-wrap">
+              <AlertTriangle className="h-7 w-7" />
+            </div>
+            <h3 className="crew-login-error-title">{crewLoginError.title}</h3>
+            <p className="crew-login-error-message">{crewLoginError.message}</p>
+            <button
+              type="button"
+              className="crew-login-error-btn"
+              onClick={() => setCrewLoginError(null)}
+            >
+              OK
+            </button>
           </div>
         </div>,
         document.body
