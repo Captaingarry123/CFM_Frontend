@@ -86,11 +86,7 @@ jobs:
 
             chmod -R 755 build
 
-            # Prevent stale index.html from serving old JS bundles after deploy
-            if [ -f build/index.html ]; then
-              touch build/index.html
-            fi
-
             systemctl reload nginx || nginx -s reload
 
-            echo "Frontend deployed successfully at $(date)"
+            echo "✅ Frontend deployed successfully!"
+            echo "📅 $(date)"
