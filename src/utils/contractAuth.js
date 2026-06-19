@@ -149,6 +149,8 @@ export const validateContractLogin = async ({ userId, selectedRank, vesselName }
       `/vessel/crew-contracts/lookup/${encodeURIComponent(contractId.toUpperCase())}${query ? `?${query}` : ''}`
     );
     if (res.data?.ok && res.data.contract) {
+      const accessError = validateContractAccess(res.data.contract, { selectedRank, vesselName });
+      if (accessError) return accessError;
       return { ok: true, contract: res.data.contract };
     }
     return { ok: false, code: 'no-contract', reason: 'Invalid credentials' };
