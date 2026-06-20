@@ -69,13 +69,21 @@ const SCREEN_TITLES = {
   's-myprofile': { icon: 'fa-user', label: 'My Profile' }
 };
 
-// Overview + Crew Management screens navigable for Chief Officer.
+// Sidebar screens navigable for Chief Officer.
 const ENABLED_NAV_TARGETS = new Set([
   's-dash',
   's-pms',
   's-deckcrew',
   's-watchschedule',
   's-resthours',
+  's-crewchange',
+  's-familiarization',
+  's-appraisal',
+  's-musterlist',
+  's-cabins',
+  's-cargo',
+  's-loaddisch',
+  's-stability',
   's-myprofile'
 ]);
 
