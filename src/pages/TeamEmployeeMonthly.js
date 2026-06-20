@@ -35,16 +35,22 @@ import {
   summarizeMonth,
   computeOvertimeMinutes,
   computeWorkedMinutes,
-  REGULAR_HOURS_PER_DAY,
+  REGULAR_HOURS_LABEL,
   formatMinutes,
   parseTimeString,
   downloadMonthlyPdf,
 } from './teamData';
 
-const TIME_SLOTS = (() => {
+const OT_FROM_MIN_MINUTES = 6 * 60 + 30;  // 06:30 AM
+const OT_TO_MIN_MINUTES = 16 * 60 + 30;   // 04:30 PM
+
+const buildTimeSlots = ({ amOnly = false, pmOnly = false, minMinutes = 0 } = {}) => {
   const slots = [{ value: '', label: '—' }];
   for (let minutes = 0; minutes < 24 * 60; minutes += 30) {
+    if (minutes < minMinutes) continue;
     const hour = Math.floor(minutes / 60);
+    if (amOnly && hour >= 12) continue;
+    if (pmOnly && hour < 12) continue;
     const minute = minutes % 60;
     const meridiem = hour >= 12 ? 'PM' : 'AM';
     const hour12 = hour % 12 === 0 ? 12 : hour % 12;
@@ -52,7 +58,10 @@ const TIME_SLOTS = (() => {
     slots.push({ value: label, label });
   }
   return slots;
-})();
+};
+
+const TIME_SLOTS_AM = buildTimeSlots({ amOnly: true, minMinutes: OT_FROM_MIN_MINUTES });
+const TIME_SLOTS_PM = buildTimeSlots({ pmOnly: true, minMinutes: OT_TO_MIN_MINUTES });
 
 const TeamEmployeeMonthly = () => {
   const navigate = useNavigate();
@@ -394,23 +403,30 @@ const TeamEmployeeMonthly = () => {
               <Clock className="h-4 w-4" />
               Total Hours
             </div>
-            <div className="text-2xl font-bold text-gray-900 mt-1">{formatMinutes(summary.totalWorkedMinutes)}</div>
-            <div className="text-[11px] text-gray-500 mt-1 space-y-0.5">
+            <div className="text-[11px] text-gray-500 mt-2 space-y-2">
               <div className="flex items-center justify-between">
-                <span>Regular ({REGULAR_HOURS_PER_DAY}h/day)</span>
+                <span>Regular ({REGULAR_HOURS_LABEL}/day)</span>
                 <span className="text-emerald-700 font-semibold">{formatMinutes(summary.regularWorkedMinutes)}</span>
               </div>
-              <div className="flex items-center justify-between">
-                <span>Overtime</span>
-                <span className="text-amber-700 font-semibold">{formatMinutes(summary.totalOvertimeMinutes)}</span>
+
+              <div className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2.5 space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold uppercase tracking-wide text-amber-800">Overtime</span>
+                  <span className="text-xl font-bold text-amber-700">{formatMinutes(summary.totalOvertimeMinutes)}</span>
+                </div>
+                <div className="flex items-center justify-between text-[10px]">
+                  <span className="text-amber-700/80">└ reg OT</span>
+                  <span className="text-amber-700 font-semibold">{formatMinutes(summary.regularOvertimeMinutes)}</span>
+                </div>
+                <div className="flex items-center justify-between text-[10px]">
+                  <span className="text-violet-700/80">└ hol OT</span>
+                  <span className="text-violet-700 font-semibold">{formatMinutes(summary.holidayOvertimeMinutes)}</span>
+                </div>
               </div>
-              <div className="flex items-center justify-between text-[10px] pt-0.5 mt-0.5 border-t border-gray-100">
-                <span className="text-gray-400">└ reg OT</span>
-                <span className="text-amber-600 font-medium">{formatMinutes(summary.regularOvertimeMinutes)}</span>
-              </div>
-              <div className="flex items-center justify-between text-[10px]">
-                <span className="text-gray-400">└ hol OT</span>
-                <span className="text-violet-600 font-medium">{formatMinutes(summary.holidayOvertimeMinutes)}</span>
+
+              <div className="flex items-center justify-between pt-2 mt-1 border-t border-gray-200">
+                <span className="text-xs font-semibold text-gray-700">Total</span>
+                <span className="text-lg font-bold text-gray-900">{formatMinutes(summary.totalWorkedMinutes)}</span>
               </div>
             </div>
           </div>
@@ -444,7 +460,7 @@ const TeamEmployeeMonthly = () => {
             <div>
               <h3 className="text-sm font-semibold text-gray-900">Daily Log — {monthLabel(monthKey)}</h3>
               <p className="text-xs text-gray-500 mt-0.5">
-                Enter your shift <span className="font-semibold text-gray-700">From</span> / <span className="font-semibold text-gray-700">To</span> times (HH:MM AM/PM). First <span className="font-semibold text-gray-700">{REGULAR_HOURS_PER_DAY}h</span> count as regular work — anything beyond is shown as overtime.
+                Enter your shift <span className="font-semibold text-gray-700">From</span> (morning AM) / <span className="font-semibold text-gray-700">To</span> (afternoon PM) times. First <span className="font-semibold text-gray-700">{REGULAR_HOURS_LABEL}</span> count as regular work — anything beyond is shown as overtime.
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -557,7 +573,7 @@ const TeamEmployeeMonthly = () => {
                             onChange={(e) => updateField(day, 'otFrom', e.target.value)}
                             className="appearance-none w-full px-3 py-2 border border-gray-200 rounded-xl bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-amber-100 focus:border-amber-400 shadow-sm transition duration-150 ease-in-out cursor-pointer"
                           >
-                            {TIME_SLOTS.map((slot) => (
+                            {TIME_SLOTS_AM.map((slot) => (
                               <option key={slot.value} value={slot.value}>{slot.label}</option>
                             ))}
                           </select>
@@ -573,7 +589,7 @@ const TeamEmployeeMonthly = () => {
                             onChange={(e) => updateField(day, 'otTo', e.target.value)}
                             className="appearance-none w-full px-3 py-2 border border-gray-200 rounded-xl bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-amber-100 focus:border-amber-400 shadow-sm transition duration-150 ease-in-out cursor-pointer"
                           >
-                            {TIME_SLOTS.map((slot) => (
+                            {TIME_SLOTS_PM.map((slot) => (
                               <option key={slot.value} value={slot.value}>{slot.label}</option>
                             ))}
                           </select>
@@ -602,7 +618,7 @@ const TeamEmployeeMonthly = () => {
                                 title={
                                   holiday
                                     ? 'Holiday — every minute counts as overtime'
-                                    : `Overtime beyond ${REGULAR_HOURS_PER_DAY}h`
+                                    : `Overtime beyond ${REGULAR_HOURS_LABEL}`
                                 }
                               >
                                 +{formatMinutes(otMins)} OT
@@ -610,7 +626,7 @@ const TeamEmployeeMonthly = () => {
                             ) : (
                               !holiday && (
                                 <span className="text-[10px] text-emerald-600 font-medium">
-                                  Within {REGULAR_HOURS_PER_DAY}h
+                                  Within {REGULAR_HOURS_LABEL}
                                 </span>
                               )
                             )}

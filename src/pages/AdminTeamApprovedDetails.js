@@ -35,7 +35,7 @@ import {
   computeWorkedMinutes,
   computeOvertimeMinutes,
   titleAttendance,
-  REGULAR_HOURS_PER_DAY,
+  REGULAR_HOURS_LABEL,
 } from './teamData';
 
 const getInitials = (name) =>
@@ -277,7 +277,7 @@ const AdminTeamApprovedDetails = () => {
               {formatMinutes(totals.workedMins)}
             </div>
             <div className="text-[11px] text-gray-500 mt-0.5">
-              Reg ({REGULAR_HOURS_PER_DAY}h/day):{' '}
+              Reg ({REGULAR_HOURS_LABEL}/day):{' '}
               <span className="text-emerald-700 font-semibold">
                 {formatMinutes(totals.regularMins)}
               </span>
@@ -293,7 +293,7 @@ const AdminTeamApprovedDetails = () => {
               {formatMinutes(totals.otMins)}
             </div>
             <div className="text-[11px] text-gray-500 mt-0.5">
-              Beyond {REGULAR_HOURS_PER_DAY}h / holiday work
+              Beyond {REGULAR_HOURS_LABEL} / holiday work
             </div>
           </div>
         </div>
@@ -417,7 +417,7 @@ const AdminTeamApprovedDetails = () => {
                                 title={
                                   row.holiday
                                     ? 'Holiday — all minutes count as overtime'
-                                    : `Overtime beyond ${REGULAR_HOURS_PER_DAY}h`
+                                    : `Overtime beyond ${REGULAR_HOURS_LABEL}`
                                 }
                               >
                                 +{formatMinutes(row.otMins)} OT

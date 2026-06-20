@@ -132,8 +132,9 @@ export const parseTimeString = (raw) => {
 // Regular working hours per day. Any time worked beyond this threshold on a
 // non-holiday day counts as overtime. On holidays *every* minute worked
 // counts as overtime (there are no regular hours expected on a day off).
-export const REGULAR_HOURS_PER_DAY = 8;
-export const REGULAR_MINUTES_PER_DAY = REGULAR_HOURS_PER_DAY * 60;
+export const REGULAR_MINUTES_PER_DAY = 8 * 60 + 30; // 8h 30m
+export const REGULAR_HOURS_LABEL = '8h 30m';
+export const REGULAR_HOURS_PER_DAY = REGULAR_MINUTES_PER_DAY / 60;
 
 // Returns the total minutes between "HH:MM" or "HH:MM AM/PM" `from` and `to`.
 // If `to` is earlier than `from`, the range is assumed to cross midnight
@@ -152,7 +153,7 @@ export const computeWorkedMinutes = (from, to) => {
 
 // Returns just the regular (non-OT) portion of the worked time:
 //  - holiday  → 0 (no regular hours on a day off — it's all OT)
-//  - working  → min(worked, 8h)
+//  - working  → min(worked, 8h 30m)
 export const computeRegularMinutes = (from, to, { holiday = false } = {}) => {
   const worked = computeWorkedMinutes(from, to);
   if (worked <= 0) return 0;
@@ -162,7 +163,7 @@ export const computeRegularMinutes = (from, to, { holiday = false } = {}) => {
 
 // Returns the overtime portion of the worked time:
 //  - holiday  → entire worked time (every minute is OT)
-//  - working  → max(0, worked − 8h)
+//  - working  → max(0, worked − 8h 30m)
 //
 // Kept as `computeOvertimeMinutes` (same name as before) so existing callers
 // keep working. The `holiday` flag is new; old call sites that omit it will
@@ -430,7 +431,7 @@ export const summarizeMonth = (records, totalDays, monthKey) => {
   let holidayWorkedDays = 0; // attendance === 'overtime' on a holiday
   let regularOvertimeMinutes = 0;
   let holidayOvertimeMinutes = 0;
-  let regularWorkedMinutes = 0;   // capped at 8h per working day
+  let regularWorkedMinutes = 0;   // capped at 8h 30m per working day
   let holidayWorkedMinutes = 0;   // all minutes on holiday rows (all OT)
   let totalWorkedMinutes = 0;     // raw shift length across the month
 
@@ -930,7 +931,7 @@ export const downloadMonthlyPdf = async (employee, monthKey, records) => {
   doc.setFontSize(8);
   doc.setTextColor(...COLORS.muted);
   doc.text(
-    `Regular day = first ${REGULAR_HOURS_PER_DAY}h, anything beyond counts as overtime.`,
+    `Regular day = first ${REGULAR_HOURS_LABEL}, anything beyond counts as overtime.`,
     margin + 14,
     endY + 32
   );

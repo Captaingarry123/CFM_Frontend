@@ -30,7 +30,7 @@ import {
   formatMinutes,
   computeOvertimeMinutes,
   computeWorkedMinutes,
-  REGULAR_HOURS_PER_DAY,
+  REGULAR_HOURS_LABEL,
   titleAttendance,
   isHoliday,
   fetchAllRecordsForMonth,
@@ -438,7 +438,7 @@ const AdminTeamManagement = () => {
                                   title={
                                     row.holiday
                                       ? 'Holiday — all minutes count as overtime'
-                                      : `Overtime beyond ${REGULAR_HOURS_PER_DAY}h`
+                                      : `Overtime beyond ${REGULAR_HOURS_LABEL}`
                                   }
                                 >
                                   +{formatMinutes(otMins)} OT
