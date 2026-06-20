@@ -281,19 +281,35 @@ const AdminTeamManagement = () => {
                       )}
                     </div>
                   </div>
-                  <div className="rounded-lg bg-amber-50 border border-amber-100 p-3">
-                    <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wide font-semibold text-amber-700">
+                  <div className="rounded-lg bg-white border border-gray-100 p-3">
+                    <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wide font-semibold text-primary-700">
                       <Clock className="h-3.5 w-3.5" />
-                      Overtime
+                      Total Hours
                     </div>
-                    <div className="text-xl font-bold text-amber-900 mt-1">
-                      {formatMinutes(emp.totalOvertimeMinutes)}
-                    </div>
-                    {emp.holidayOvertimeMinutes > 0 && (
-                      <div className="text-[10px] text-violet-700 font-semibold mt-0.5">
-                        Holiday OT: {formatMinutes(emp.holidayOvertimeMinutes)}
+                    <div className="text-[10px] text-gray-500 mt-2 space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <span>Regular ({REGULAR_HOURS_LABEL}/day)</span>
+                        <span className="text-emerald-700 font-semibold">{formatMinutes(emp.regularWorkedMinutes)}</span>
                       </div>
-                    )}
+                      <div className="rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-2 space-y-1">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] font-bold uppercase tracking-wide text-amber-800">reg OT</span>
+                          <span className="text-base font-bold text-amber-700">{formatMinutes(emp.regularOvertimeMinutes)}</span>
+                        </div>
+                        <div className="flex items-center justify-between text-[9px]">
+                          <span className="text-violet-700/80">└ hol OT</span>
+                          <span className="text-violet-700 font-semibold">{formatMinutes(emp.holidayOvertimeMinutes)}</span>
+                        </div>
+                        <div className="flex items-center justify-between pt-1 border-t border-amber-200/80">
+                          <span className="text-[10px] font-bold uppercase tracking-wide text-amber-800">Overtime</span>
+                          <span className="text-xs font-bold text-amber-700">{formatMinutes(emp.totalOvertimeMinutes)}</span>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between pt-1 border-t border-gray-200">
+                        <span className="text-[10px] font-semibold text-gray-700">Total</span>
+                        <span className="text-sm font-bold text-gray-900">{formatMinutes(emp.totalWorkedMinutes)}</span>
+                      </div>
+                    </div>
                   </div>
                 </div>
 

@@ -129,6 +129,8 @@ const AdminTeamApprovedDetails = () => {
     let workedMins = 0;
     let regularMins = 0;
     let otMins = 0;
+    let regularOvertimeMinutes = 0;
+    let holidayOvertimeMinutes = 0;
     let presentDays = 0;
     let absentDays = 0;
     let holidayWorkedDays = 0;
@@ -136,6 +138,8 @@ const AdminTeamApprovedDetails = () => {
       workedMins += r.workedMins;
       otMins += r.otMins;
       regularMins += r.workedMins - r.otMins;
+      if (r.holiday) holidayOvertimeMinutes += r.otMins;
+      else regularOvertimeMinutes += r.otMins;
       if (r.attendance === 'present') presentDays += 1;
       else if (r.attendance === 'absent') absentDays += 1;
       if (r.holiday && r.attendance === 'overtime') holidayWorkedDays += 1;
@@ -145,6 +149,9 @@ const AdminTeamApprovedDetails = () => {
       workedMins,
       regularMins,
       otMins,
+      regularOvertimeMinutes,
+      holidayOvertimeMinutes,
+      totalOvertimeMinutes: regularOvertimeMinutes + holidayOvertimeMinutes,
       presentDays,
       absentDays,
       holidayWorkedDays,
@@ -242,7 +249,7 @@ const AdminTeamApprovedDetails = () => {
         </div>
 
         {/* Summary cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-5">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-5">
           <div className="rounded-xl bg-white border border-gray-100 shadow-sm p-4">
             <div className="flex items-center gap-2 text-[11px] uppercase tracking-wide font-semibold text-emerald-700">
               <CheckCircle2 className="h-4 w-4" />
@@ -273,27 +280,31 @@ const AdminTeamApprovedDetails = () => {
               <Clock className="h-4 w-4" />
               Total Hours
             </div>
-            <div className="text-2xl font-bold text-gray-900 mt-1">
-              {formatMinutes(totals.workedMins)}
-            </div>
-            <div className="text-[11px] text-gray-500 mt-0.5">
-              Reg ({REGULAR_HOURS_LABEL}/day):{' '}
-              <span className="text-emerald-700 font-semibold">
-                {formatMinutes(totals.regularMins)}
-              </span>
-            </div>
-          </div>
+            <div className="text-[11px] text-gray-500 mt-2 space-y-2">
+              <div className="flex items-center justify-between">
+                <span>Regular ({REGULAR_HOURS_LABEL}/day)</span>
+                <span className="text-emerald-700 font-semibold">{formatMinutes(totals.regularMins)}</span>
+              </div>
 
-          <div className="rounded-xl bg-white border border-gray-100 shadow-sm p-4">
-            <div className="flex items-center gap-2 text-[11px] uppercase tracking-wide font-semibold text-amber-700">
-              <Clock className="h-4 w-4" />
-              Overtime
-            </div>
-            <div className="text-2xl font-bold text-gray-900 mt-1">
-              {formatMinutes(totals.otMins)}
-            </div>
-            <div className="text-[11px] text-gray-500 mt-0.5">
-              Beyond {REGULAR_HOURS_LABEL} / holiday work
+              <div className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2.5 space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold uppercase tracking-wide text-amber-800">reg OT</span>
+                  <span className="text-xl font-bold text-amber-700">{formatMinutes(totals.regularOvertimeMinutes)}</span>
+                </div>
+                <div className="flex items-center justify-between text-[10px]">
+                  <span className="text-violet-700/80">└ hol OT</span>
+                  <span className="text-violet-700 font-semibold">{formatMinutes(totals.holidayOvertimeMinutes)}</span>
+                </div>
+                <div className="flex items-center justify-between pt-1.5 mt-0.5 border-t border-amber-200/80">
+                  <span className="text-xs font-bold uppercase tracking-wide text-amber-800">Overtime</span>
+                  <span className="text-sm font-bold text-amber-700">{formatMinutes(totals.totalOvertimeMinutes)}</span>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between pt-2 mt-1 border-t border-gray-200">
+                <span className="text-xs font-semibold text-gray-700">Total</span>
+                <span className="text-lg font-bold text-gray-900">{formatMinutes(totals.workedMins)}</span>
+              </div>
             </div>
           </div>
         </div>

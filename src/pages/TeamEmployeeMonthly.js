@@ -411,16 +411,16 @@ const TeamEmployeeMonthly = () => {
 
               <div className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2.5 space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wide text-amber-800">Overtime</span>
-                  <span className="text-xl font-bold text-amber-700">{formatMinutes(summary.totalOvertimeMinutes)}</span>
-                </div>
-                <div className="flex items-center justify-between text-[10px]">
-                  <span className="text-amber-700/80">└ reg OT</span>
-                  <span className="text-amber-700 font-semibold">{formatMinutes(summary.regularOvertimeMinutes)}</span>
+                  <span className="text-xs font-bold uppercase tracking-wide text-amber-800">reg OT</span>
+                  <span className="text-xl font-bold text-amber-700">{formatMinutes(summary.regularOvertimeMinutes)}</span>
                 </div>
                 <div className="flex items-center justify-between text-[10px]">
                   <span className="text-violet-700/80">└ hol OT</span>
                   <span className="text-violet-700 font-semibold">{formatMinutes(summary.holidayOvertimeMinutes)}</span>
+                </div>
+                <div className="flex items-center justify-between pt-1.5 mt-0.5 border-t border-amber-200/80">
+                  <span className="text-xs font-bold uppercase tracking-wide text-amber-800">Overtime</span>
+                  <span className="text-sm font-bold text-amber-700">{formatMinutes(summary.totalOvertimeMinutes)}</span>
                 </div>
               </div>
 
