@@ -62,8 +62,6 @@ const SCREEN_TITLES = {
   's-circulars': { icon: 'fa-bullhorn', label: 'Circulars & Notices' },
   's-monthlyreport': { icon: 'fa-chart-bar', label: 'Monthly Report' },
   's-voyagereport': { icon: 'fa-ship', label: 'Voyage Report' },
-  's-aialerts': { icon: 'fa-robot', label: 'AI Alerts' },
-  's-aiassist': { icon: 'fa-brain', label: 'AI Assistant' },
   's-settings': { icon: 'fa-gear', label: 'Settings' },
   's-auditlog': { icon: 'fa-clock-rotate-left', label: 'Audit Log' },
   's-myprofile': { icon: 'fa-user', label: 'My Profile' }
@@ -84,6 +82,13 @@ const ENABLED_NAV_TARGETS = new Set([
   's-cargo',
   's-loaddisch',
   's-stability',
+  's-dg',
+  's-deckmaint',
+  's-mooring',
+  's-stores',
+  's-lsaffa',
+  's-ism',
+  's-drills',
   's-myprofile'
 ]);
 
@@ -249,9 +254,7 @@ const CHIEF_OFFICER_PORTAL_HTML = `
 </div>
 
 <div class="sb-section">
-<div class="sb-section-title">AI & System</div>
-<div class="sb-item" data-action="nav" data-target="s-aialerts"><i class="fa-solid fa-robot"></i><span>AI Smart Alerts</span></div>
-<div class="sb-item" data-action="nav" data-target="s-aiassist"><i class="fa-solid fa-wand-magic-sparkles"></i><span>AI Assistant</span></div>
+<div class="sb-section-title">System</div>
 <div class="sb-item" data-action="nav" data-target="s-settings"><i class="fa-solid fa-gear"></i><span>Settings</span></div>
 <div class="sb-item" data-action="nav" data-target="s-auditlog"><i class="fa-solid fa-clock-rotate-left"></i><span>Audit Log</span></div>
 </div>
@@ -1590,7 +1593,7 @@ const CHIEF_OFFICER_PORTAL_HTML = `
 <div class="fi"><label>Inspection Date</label><input type="date"></div>
 <div class="fi"><label>Inspected By</label><input type="text" value="C/O S. Raghavan" readonly style="background:#f5f5f5"></div>
 </div>
-<table class="tbl">
+<table class="tbl tbl-checklist">
 <tr><th>Item</th><th>Check</th><th>OK</th><th>Remarks</th></tr>
 <tr><td>Lifebuoys</td><td>All in position, retroreflective tape</td><td><input type="checkbox" checked></td><td><input type="text" placeholder=""></td></tr>
 <tr><td>Life raft HRU</td><td>Expiry date, painter attached</td><td><input type="checkbox" checked></td><td><input type="text" placeholder=""></td></tr>
@@ -3034,80 +3037,6 @@ These Standing Orders are to be read and acknowledged by all watchkeeping office
 <div class="fi" style="grid-column:1/-1"><label>C/O Comments</label><textarea placeholder="Cargo, deck, and safety remarks for this voyage..." rows="4"></textarea></div>
 </div>
 <button class="tbtn tbtn-p" style="margin-top:8px"><i class="fa-solid fa-paper-plane"></i> Submit Report</button>
-</div>
-</div>
-</div>
-
-<div class="screen" id="s-aialerts">
-<div class="card">
-<div class="ch"><h3><i class="fa-solid fa-robot" style="color:var(--am)"></i> AI Alerts & Insights</h3></div>
-<div class="tabs">
-<button class="tb active" data-action="stab" data-tabgroup="ai">Active Alerts</button>
-<button class="tb" data-action="stab" data-tabgroup="ai">Insights</button>
-<button class="tb" data-action="stab" data-tabgroup="ai">Alert Settings</button>
-</div>
-<div class="tp active" id="ai-0">
-<h4 style="margin-bottom:10px">Active AI Alerts</h4>
-<table class="tbl">
-<tr><th>Priority</th><th>Alert</th><th>Details</th><th>Time</th></tr>
-<tr><td><span class="b rd">High</span></td><td>Drill Overdue</td><td>Abandon ship drill overdue by 3 days. Schedule immediately.</td><td>Today</td></tr>
-<tr><td><span class="b am">Medium</span></td><td>Rest Hours Risk</td><td>AB M. Volkov approaching 70h/week limit. Monitor closely.</td><td>Today</td></tr>
-<tr><td><span class="b am">Medium</span></td><td>Certificate Expiry</td><td>AB J. Santos GMDSS cert expires in 45 days.</td><td>Yesterday</td></tr>
-<tr><td><span class="b bl">Low</span></td><td>Weather Advisory</td><td>Gulf of Aden — rough seas expected 14-15 Jun. Plan accordingly.</td><td>Today</td></tr>
-</table>
-</div>
-<div class="tp" id="ai-1">
-<h4 style="margin-bottom:10px">AI Insights — C/O Dashboard</h4>
-<table class="tbl">
-<tr><th>Insight</th><th>Details</th><th>Recommendation</th></tr>
-<tr><td>Deck PMS Trend</td><td>PMS completion dropped from 96% to 92%</td><td>Review overdue items. Prioritize critical maintenance.</td></tr>
-<tr><td>Safety Culture</td><td>Near miss reporting up 40% vs. last quarter</td><td>Good sign — continue encouraging open reporting.</td></tr>
-<tr><td>Fuel Efficiency</td><td>Current consumption 2% above charter party allowance</td><td>Consider trim optimization and hull cleaning at next port.</td></tr>
-</table>
-</div>
-<div class="tp" id="ai-2">
-<h4 style="margin-bottom:10px">Alert Settings</h4>
-<table class="tbl">
-<tr><th>Alert Type</th><th>Threshold</th><th>Active</th></tr>
-<tr><td>Drill Overdue</td><td>1 day past due</td><td><input type="checkbox" checked></td></tr>
-<tr><td>Rest Hours Violation</td><td>90% of limit</td><td><input type="checkbox" checked></td></tr>
-<tr><td>Certificate Expiry</td><td>60 days before</td><td><input type="checkbox" checked></td></tr>
-<tr><td>Weather Advisory</td><td>Sea state Bf 6+</td><td><input type="checkbox" checked></td></tr>
-<tr><td>PMS Overdue</td><td>7 days past due</td><td><input type="checkbox" checked></td></tr>
-<tr><td>Deficiency Deadline</td><td>14 days before</td><td><input type="checkbox" checked></td></tr>
-</table>
-</div>
-</div>
-</div>
-
-<div class="screen" id="s-aiassist">
-<div class="card">
-<div class="ch"><h3><i class="fa-solid fa-brain" style="color:var(--tl)"></i> AI Assistant</h3></div>
-<div class="tabs">
-<button class="tb active" data-action="stab" data-tabgroup="aa">Chat</button>
-<button class="tb" data-action="stab" data-tabgroup="aa">Quick Actions</button>
-</div>
-<div class="tp active" id="aa-0">
-<div style="border:1px solid #ddd;border-radius:8px;padding:14px;height:300px;overflow-y:auto;background:#fafafa;margin-bottom:12px">
-<div style="margin-bottom:12px"><strong style="color:var(--tl)">CrewDex AI</strong><br><span style="font-size:13px">Hello C/O Raghavan. How can I help you today? I can assist with safety procedures, cargo calculations, regulations lookup, and report drafting.</span></div>
-<div style="margin-bottom:12px;text-align:right"><span style="background:var(--brand-light);color:white;padding:6px 12px;border-radius:12px;font-size:13px">What is the minimum ventilation for bulk wheat cargo?</span></div>
-<div style="margin-bottom:12px"><strong style="color:var(--tl)">CrewDex AI</strong><br><span style="font-size:13px">For bulk wheat cargo, per IMSBC Code: maintain surface ventilation when outside air dew point is lower than cargo temperature. Do NOT ventilate when outside dew point exceeds cargo temp. Monitor cargo temperature daily. Watch for fumigation residues.</span></div>
-</div>
-<div style="display:flex;gap:8px">
-<input type="text" style="flex:1;padding:10px;border:1px solid #ddd;border-radius:6px" placeholder="Ask CrewDex AI...">
-<button class="tbtn tbtn-p"><i class="fa-solid fa-paper-plane"></i></button>
-</div>
-</div>
-<div class="tp" id="aa-1">
-<h4 style="margin-bottom:10px">Quick AI Actions</h4>
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-<button class="tbtn tbtn-s" style="padding:14px;text-align:left"><i class="fa-solid fa-file-lines"></i> Draft Noon Report</button>
-<button class="tbtn tbtn-s" style="padding:14px;text-align:left"><i class="fa-solid fa-calculator"></i> Stability Check</button>
-<button class="tbtn tbtn-s" style="padding:14px;text-align:left"><i class="fa-solid fa-book"></i> IMSBC Code Lookup</button>
-<button class="tbtn tbtn-s" style="padding:14px;text-align:left"><i class="fa-solid fa-clipboard-check"></i> PSC Checklist</button>
-<button class="tbtn tbtn-s" style="padding:14px;text-align:left"><i class="fa-solid fa-bell"></i> Generate Drill Plan</button>
-<button class="tbtn tbtn-s" style="padding:14px;text-align:left"><i class="fa-solid fa-chart-line"></i> Monthly Summary</button>
-</div>
 </div>
 </div>
 </div>
