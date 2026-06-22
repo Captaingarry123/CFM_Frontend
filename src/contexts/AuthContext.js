@@ -258,6 +258,11 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = () => {
+    const shouldEndVesselSession = userType === 'vessel' || Boolean(user?.vessel);
+    if (shouldEndVesselSession && localStorage.getItem('token')) {
+      api.post('/vessel/logout').catch(() => {});
+    }
+
     localStorage.removeItem('token');
     localStorage.removeItem('staffActiveVesselId');
     localStorage.removeItem('staffPortalMode');

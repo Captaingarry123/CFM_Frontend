@@ -1178,7 +1178,6 @@ const SecondOfficerPortal = ({ onSignOut, session }) => {
       if (!el || !root.contains(el)) return;
       const action = el.getAttribute('data-action');
       if (action === 'nav') {
-        if (el.closest('.sb-content')) return;
         const target = el.getAttribute('data-target');
         if (target) setActiveScreen(target);
       } else if (action === 'stab') {

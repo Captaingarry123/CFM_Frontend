@@ -1,0 +1,347 @@
+/* AB/OS Portal — generated from CrewDex_ABOS_Portal.html */
+.abos-shell *{margin:0;padding:0;box-sizing:border-box}
+.abos-shell{--brand:#546E7A;--brand-light:#78909C;--brand-dark:#37474F;--bg:#F5F5F5;--card:#FFFFFF;--text:#212121;--text2:#757575;--border:#E0E0E0;--am:#E65100;--bl:#1565C0;--gn:#2E7D32;--rd:#C62828;--tl:#00796B;--gy:#757575;--purple:#6A1B9A}.abos-shell *{margin:0;padding:0;box-sizing:border-box}.abos-shell{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh;position:fixed;inset:0;overflow:hidden;z-index:50}.abos-shell .sidebar{width:260px;background:linear-gradient(180deg,var(--brand-dark) 0%,var(--brand) 100%);color:#fff;display:flex;flex-direction:column;overflow-y:auto;flex-shrink:0}.abos-shell .sb-logo{padding:20px 18px;border-bottom:1px solid rgba(255,255,255,.15);display:flex;align-items:center;gap:12px}.abos-shell .sb-logo i{font-size:24px;color:var(--brand-light)}.abos-shell .sb-logo span{font-size:17px;font-weight:700;letter-spacing:-.3px}.abos-shell .sb-logo small{display:block;font-size:11px;opacity:.7;font-weight:400;margin-top:2px}.abos-shell .sb-section{padding:14px 0 4px}.abos-shell .sb-label{font-size:10px;text-transform:uppercase;letter-spacing:1.2px;padding:0 18px 6px;opacity:.5;font-weight:600}.abos-shell .sb-item{padding:9px 18px;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:10px;transition:background .15s,opacity .15s;opacity:.85;border-left:3px solid transparent}.abos-shell .sb-item:hover{background:rgba(255,255,255,.1);opacity:1}.abos-shell .sb-item.active{background:rgba(255,255,255,.15);opacity:1;border-left-color:var(--brand-light);font-weight:600}.abos-shell .sb-item i{width:20px;text-align:center;font-size:14px}.abos-shell .main{flex:1;display:flex;flex-direction:column;overflow:hidden}.abos-shell .topbar{height:56px;background:var(--card);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 24px;flex-shrink:0}.abos-shell .topbar h2{font-size:16px;font-weight:600;color:var(--text)}.abos-shell .topbar .user-info{display:flex;align-items:center;gap:12px;font-size:13px}.abos-shell .topbar .avatar{width:34px;height:34px;border-radius:50%;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px}.abos-shell .content{flex:1;overflow-y:auto;padding:20px 24px}.abos-shell .screen{display:none}.abos-shell .screen.active{display:block}.abos-shell .card{background:var(--card);border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.06);margin-bottom:18px;overflow:hidden}.abos-shell .ch{padding:16px 22px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border)}.abos-shell .ch h3{font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px}.abos-shell .ca{display:flex;gap:8px;align-items:center}.abos-shell .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;padding:18px 22px}.abos-shell .kpi-card{padding:18px;border-radius:8px;border-left:4px solid var(--brand)}.abos-shell .kpi-card h4{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--text2);margin-bottom:6px}.abos-shell .kpi-card .value{font-size:26px;font-weight:700}.abos-shell .kpi-card .sub{font-size:12px;color:var(--text2);margin-top:4px}.abos-shell .kpi-card.green{border-color:var(--gn);background:#E8F5E9}.abos-shell .kpi-card.green .value{color:var(--gn)}.abos-shell .kpi-card.red{border-color:var(--rd);background:#FFEBEE}.abos-shell .kpi-card.red .value{color:var(--rd)}.abos-shell .kpi-card.blue{border-color:var(--bl);background:#E3F2FD}.abos-shell .kpi-card.blue .value{color:var(--bl)}.abos-shell .kpi-card.amber{border-color:var(--am);background:#FFF3E0}.abos-shell .kpi-card.amber .value{color:var(--am)}.abos-shell .kpi-card.teal{border-color:var(--tl);background:#E0F2F1}.abos-shell .kpi-card.teal .value{color:var(--tl)}.abos-shell .kpi-card.purple{border-color:var(--purple);background:#F3E5F5}.abos-shell .kpi-card.purple .value{color:var(--purple)}.abos-shell table{width:100%;border-collapse:collapse;font-size:13px}.abos-shell thead{background:#FAFAFA}.abos-shell th{padding:10px 14px;text-align:left;font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--text2);border-bottom:2px solid var(--border)}.abos-shell td{padding:10px 14px;border-bottom:1px solid var(--border)}.abos-shell tr:hover{background:#FAFAFA}.abos-shell .status{display:inline-block;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600}.abos-shell .status-good{background:#E8F5E9;color:var(--gn)}.abos-shell .status-warning{background:#FFF3E0;color:var(--am)}.abos-shell .status-danger{background:#FFEBEE;color:var(--rd)}.abos-shell .status-info{background:#E3F2FD;color:var(--bl)}.abos-shell .status-active{background:#ECEFF1;color:var(--brand)}.abos-shell .status-purple{background:#F3E5F5;color:var(--purple)}.abos-shell .btn{padding:7px 16px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;border:none;transition:all .15s;display:inline-flex;align-items:center;gap:6px}.abos-shell .btn-primary{background:var(--brand);color:#fff}.abos-shell .btn-primary:hover{background:var(--brand-dark)}.abos-shell .btn-danger{background:var(--rd);color:#fff}.abos-shell .btn-danger:hover{background:#B71C1C}.abos-shell .btn-outline{background:transparent;border:1px solid var(--border);color:var(--text)}.abos-shell .btn-outline:hover{border-color:var(--brand);color:var(--brand)}.abos-shell .btn-sm{padding:4px 10px;font-size:11px}.abos-shell .tabs{display:flex;gap:0;border-bottom:2px solid var(--border);padding:0 22px}.abos-shell .tb{padding:10px 18px;font-size:13px;font-weight:500;cursor:pointer;border:none;background:none;color:var(--text2);border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .15s}.abos-shell .tb:hover{color:var(--text)}.abos-shell .tb.active{color:var(--brand);border-bottom-color:var(--brand);font-weight:600}.abos-shell .tp{display:none;padding:20px 22px}.abos-shell .tp.active{display:block}.abos-shell .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-bottom:14px}.abos-shell .form-group{display:flex;flex-direction:column;gap:4px}.abos-shell .form-group label{font-size:12px;font-weight:600;color:var(--text2)}.abos-shell .form-group input, .abos-shell .form-group select, .abos-shell .form-group textarea{padding:8px 12px;border:1px solid var(--border);border-radius:6px;font-size:13px;font-family:inherit;background:var(--card);transition:border .15s}.abos-shell .form-group input:focus, .abos-shell .form-group select:focus, .abos-shell .form-group textarea:focus{outline:none;border-color:var(--brand)}.abos-shell .form-group textarea{resize:vertical;min-height:60px}.abos-shell .form-actions{display:flex;gap:10px;margin-top:16px;padding-top:16px;border-top:1px solid var(--border)}.abos-shell .alert-box{display:flex;gap:12px;padding:14px 18px;border-radius:8px;font-size:13px;margin-bottom:16px;align-items:flex-start}.abos-shell .alert-box i{margin-top:2px;font-size:16px;flex-shrink:0}.abos-shell .alert-box.alert-info{background:#E3F2FD;color:#1565C0}.abos-shell .alert-box.alert-warning{background:#FFF3E0;color:#E65100}.abos-shell .alert-box.alert-danger{background:#FFEBEE;color:#C62828}.abos-shell .alert-box.alert-success{background:#E8F5E9;color:#2E7D32}.abos-shell .checklist-item{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:13px}.abos-shell .checklist-item input[type="checkbox"]{width:16px;height:16px;accent-color:var(--brand)}.abos-shell .modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;z-index:1000;align-items:center;justify-content:center}.abos-shell .modal.active{display:flex}.abos-shell .modal-overlay{position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.5)}.abos-shell .modal-content{position:relative;background:var(--card);border-radius:12px;padding:28px;max-width:600px;width:90%;max-height:85vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}.abos-shell .modal-content h3{font-size:16px;font-weight:600;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+
+.abos-shell .sb-logo { display: none !important; }
+
+/* === Sidebar layout === */
+.abos-shell .sidebar {
+  width: 260px;
+  min-width: 260px;
+  max-width: 260px;
+  height: 100vh;
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+  background: linear-gradient(180deg, var(--brand-dark) 0%, var(--brand) 100%);
+  color: #fff;
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+    min-width 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+    max-width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.abos-shell .sb-header {
+  flex-shrink: 0;
+  position: relative;
+  padding: 14px 14px 10px;
+  overflow: visible;
+}
+
+.abos-shell .vessel-badge {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  margin-right: 8px;
+  min-width: 0;
+}
+
+.abos-shell .vessel-badge > i {
+  font-size: 16px;
+  color: var(--brand-light);
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.abos-shell .vessel-badge-text {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+}
+
+.abos-shell .vessel-badge strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+  line-height: 1.25;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.abos-shell .vessel-sub {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  font-weight: 500;
+  color: #B0BEC5;
+  line-height: 1.35;
+}
+
+.abos-shell .vessel-badge--collapsed {
+  justify-content: center;
+  align-items: center;
+  padding: 10px;
+  margin: 0 auto;
+  width: 40px;
+  margin-right: 0;
+}
+
+.abos-shell .sb-toggle {
+  position: absolute;
+  top: 22px;
+  right: -12px;
+  z-index: 110;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: var(--brand-dark);
+  color: #fff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  padding: 0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  transition: background 0.15s, transform 0.15s;
+}
+
+.abos-shell .sb-toggle:hover {
+  background: #263238;
+  transform: scale(1.06);
+}
+
+.abos-shell .sb-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 4px 0 8px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+.abos-shell .sb-content::-webkit-scrollbar {
+  width: 4px;
+}
+
+.abos-shell .sb-content::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+}
+
+.abos-shell .sb-section {
+  padding: 10px 0 2px;
+}
+
+.abos-shell .sb-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  padding: 0 18px 6px;
+  opacity: 0.5;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.abos-shell .sb-item {
+  padding: 9px 18px;
+  font-size: 13px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transition: background 0.15s, opacity 0.15s, border-color 0.15s;
+  opacity: 0.88;
+  border-left: 3px solid transparent;
+  user-select: none;
+  max-width: 100%;
+}
+
+.abos-shell .sb-item:hover {
+  background: rgba(255, 255, 255, 0.1);
+  opacity: 1;
+}
+
+.abos-shell .sb-item.active {
+  background: rgba(255, 255, 255, 0.15);
+  opacity: 1;
+  border-left-color: var(--brand-light);
+  font-weight: 600;
+}
+
+.abos-shell .sb-item i {
+  width: 20px;
+  text-align: center;
+  font-size: 14px;
+  flex-shrink: 0;
+  opacity: 0.9;
+}
+
+.abos-shell .sb-item span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.abos-shell .sb-footer {
+  flex-shrink: 0;
+  padding: 8px 12px 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(0, 0, 0, 0.12);
+}
+
+.abos-shell .sb-logout-btn {
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 7px 12px;
+  margin-left: 6px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  font-family: inherit;
+}
+
+.abos-shell .sb-logout-btn i {
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+.abos-shell .sb-logout-btn:hover {
+  background: rgba(198, 40, 40, 0.25);
+  border-color: rgba(239, 154, 154, 0.5);
+  color: #FFCDD2;
+}
+
+/* === Minimized sidebar === */
+.abos-shell.minimized .sidebar {
+  width: 64px !important;
+  min-width: 64px !important;
+  max-width: 64px !important;
+}
+
+.abos-shell.minimized .main {
+  margin-left: 64px !important;
+}
+
+.abos-shell.minimized .sb-header {
+  padding: 12px 8px 8px;
+}
+
+.abos-shell.minimized .vessel-badge:not(.vessel-badge--collapsed) {
+  display: none;
+}
+
+.abos-shell.minimized .sb-content .sb-label,
+.abos-shell.minimized .sb-content .sb-item span,
+.abos-shell.minimized .sb-logout-btn span {
+  display: none;
+}
+
+.abos-shell.minimized .sb-content .sb-item {
+  justify-content: center;
+  padding: 10px 8px;
+}
+
+.abos-shell.minimized .sb-logout-btn {
+  padding: 7px 8px;
+  margin-left: 0;
+  width: 100%;
+  justify-content: center;
+}
+
+.abos-shell.minimized .sb-toggle {
+  top: 14px;
+  right: -12px;
+}
+
+/* === Main area === */
+.abos-shell .main {
+  margin-left: 260px;
+  overflow: hidden;
+  transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.abos-shell .abos-main-host {
+  flex: 1;
+  min-width: 0;
+}
+
+.abos-shell .modal-overlay {
+  display: none !important;
+  position: fixed !important;
+  inset: 0 !important;
+  background: rgba(0, 0, 0, 0.5) !important;
+  z-index: 1000 !important;
+}
+
+.abos-shell .modal-overlay.active {
+  display: block !important;
+}
+
+.abos-shell .modal {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 200;
+}
+
+.abos-shell .modal.active {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.abos-shell .abos-logout-btn {
+  background: #ECEFF1;
+  color: var(--brand);
+  border: 1px solid #CFD8DC;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s;
+  margin-left: 8px;
+  font-family: inherit;
+}
+
+.abos-shell .abos-logout-btn:hover {
+  background: #CFD8DC;
+}
+
+.abos-shell .topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-left: auto;
+}
+
+.abos-shell .topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.abos-shell .topbar .user-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}

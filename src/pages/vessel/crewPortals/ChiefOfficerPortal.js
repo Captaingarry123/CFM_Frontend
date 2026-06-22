@@ -89,6 +89,16 @@ const ENABLED_NAV_TARGETS = new Set([
   's-lsaffa',
   's-ism',
   's-drills',
+  's-ptw',
+  's-risk',
+  's-incidents',
+  's-psc',
+  's-sire',
+  's-deficiency',
+  's-emergency',
+  's-marpol',
+  's-voyage',
+  's-portops',
   's-myprofile'
 ]);
 
@@ -2054,50 +2064,80 @@ const CHIEF_OFFICER_PORTAL_HTML = `
 </div>
 
 <div class="screen" id="s-deficiency">
-<div class="card">
-<div class="ch"><h3><i class="fa-solid fa-circle-exclamation" style="color:var(--rd)"></i> Deficiency Tracking</h3></div>
+<div class="card df-module">
+<div class="ch"><h3><i class="fa-solid fa-circle-exclamation" style="color:var(--rd)"></i> Deficiency Tracking</h3><div class="ca"><button class="tbtn tbtn-s tbtn-sm"><i class="fa-solid fa-file-export"></i> Export Register</button></div></div>
 <div class="tabs">
 <button class="tb active" data-action="stab" data-tabgroup="df">All Deficiencies</button>
 <button class="tb" data-action="stab" data-tabgroup="df">Rectification Plan</button>
 <button class="tb" data-action="stab" data-tabgroup="df">Analytics</button>
 </div>
 <div class="tp active" id="df-0">
-<h4 style="margin-bottom:10px">All Open Deficiencies</h4>
-<table class="tbl">
-<tr><th>Source</th><th>Code</th><th>Description</th><th>Raised</th><th>Due</th><th>Owner</th><th>Status</th></tr>
-<tr><td><span class="b bl">PSC</span></td><td>01315</td><td>Emergency lighting — E/R</td><td>Apr 2026</td><td>Jun 2026</td><td>C/E</td><td><span class="b am">In Progress</span></td></tr>
-<tr><td><span class="b bl">PSC</span></td><td>07125</td><td>Fire hose nozzle — station #4</td><td>Apr 2026</td><td>Jun 2026</td><td>C/O</td><td><span class="b am">Ordered</span></td></tr>
-<tr><td><span class="b tl">SIRE</span></td><td>CH10-01</td><td>Enclosed space rescue drill frequency</td><td>Mar 2026</td><td>Jun 2026</td><td>C/O</td><td><span class="b am">In Progress</span></td></tr>
-<tr><td><span class="b am">Internal</span></td><td>NCR-015</td><td>ESE permit not completed before hold entry</td><td>Jun 2026</td><td>Jul 2026</td><td>C/O</td><td><span class="b am">In Progress</span></td></tr>
+<div class="df-kpi-strip">
+<div class="df-kpi-mini df-kpi-mini--open"><i class="fa-solid fa-folder-open"></i><div><span class="df-kpi-mini__val">4</span><span class="df-kpi-mini__lbl">Open Items</span></div></div>
+<div class="df-kpi-mini df-kpi-mini--psc"><i class="fa-solid fa-shield-halved"></i><div><span class="df-kpi-mini__val">2</span><span class="df-kpi-mini__lbl">PSC</span></div></div>
+<div class="df-kpi-mini df-kpi-mini--sire"><i class="fa-solid fa-magnifying-glass"></i><div><span class="df-kpi-mini__val">1</span><span class="df-kpi-mini__lbl">SIRE</span></div></div>
+<div class="df-kpi-mini df-kpi-mini--ncr"><i class="fa-solid fa-clipboard-list"></i><div><span class="df-kpi-mini__val">1</span><span class="df-kpi-mini__lbl">Internal NCR</span></div></div>
+</div>
+<div class="section-title"><i class="fa-solid fa-list-check"></i> All Open Deficiencies</div>
+<div class="df-table-wrap">
+<table class="tbl df-tbl">
+<tr><th>Source</th><th>Code</th><th>Description</th><th>Raised</th><th>Due</th><th>Owner</th><th>Status</th><th></th></tr>
+<tr><td><span class="b bl">PSC</span></td><td><strong>01315</strong></td><td>Emergency lighting — E/R</td><td>Apr 2026</td><td>Jun 2026</td><td>C/E</td><td><span class="df-pill df-pill--progress">In Progress</span></td><td><button class="tbtn tbtn-s tbtn-sm"><i class="fa-solid fa-pen"></i> Plan</button></td></tr>
+<tr><td><span class="b bl">PSC</span></td><td><strong>07125</strong></td><td>Fire hose nozzle — station #4</td><td>Apr 2026</td><td>Jun 2026</td><td>C/O</td><td><span class="df-pill df-pill--ordered">Ordered</span></td><td><button class="tbtn tbtn-s tbtn-sm"><i class="fa-solid fa-pen"></i> Plan</button></td></tr>
+<tr><td><span class="b tl">SIRE</span></td><td><strong>CH10-01</strong></td><td>Enclosed space rescue drill frequency</td><td>Mar 2026</td><td>Jun 2026</td><td>C/O</td><td><span class="df-pill df-pill--progress">In Progress</span></td><td><button class="tbtn tbtn-s tbtn-sm"><i class="fa-solid fa-pen"></i> Plan</button></td></tr>
+<tr><td><span class="b am">Internal</span></td><td><strong>NCR-015</strong></td><td>ESE permit not completed before hold entry</td><td>Jun 2026</td><td>Jul 2026</td><td>C/O</td><td><span class="df-pill df-pill--progress">In Progress</span></td><td><button class="tbtn tbtn-s tbtn-sm"><i class="fa-solid fa-pen"></i> Plan</button></td></tr>
 </table>
 </div>
-<div class="tp" id="df-1">
-<h4 style="margin-bottom:10px">Rectification Plan</h4>
-<div class="form-row">
-<div class="fi"><label>Select Deficiency</label><select><option>PSC 07125 — Fire hose nozzle</option><option>SIRE CH10-01 — ESE drill</option><option>NCR-015 — ESE permit</option></select></div>
 </div>
-<div class="form-row">
-<div class="fi"><label>Action Plan</label><textarea placeholder="Steps to rectify...">1. Nozzle ordered from supplier (PO-4521)
+<div class="tp" id="df-1">
+<div class="df-callout df-callout--info"><i class="fa-solid fa-circle-info"></i> <strong>ISM Code 9.12:</strong> All deficiencies must have a documented rectification plan, target close date, and verifiable evidence before closure. Master approval required for PSC items.</div>
+<div class="df-form-panel">
+<div class="section-title"><i class="fa-solid fa-clipboard-check"></i> Rectification Plan</div>
+<div class="df-form-grid df-form-grid--1">
+<div class="fi df-fi"><label><i class="fa-solid fa-filter"></i> Select Deficiency</label><select class="df-input"><option>PSC 07125 — Fire hose nozzle</option><option>SIRE CH10-01 — ESE drill</option><option>NCR-015 — ESE permit</option></select></div>
+</div>
+<div class="df-form-grid">
+<div class="fi df-fi"><label><i class="fa-solid fa-list-ol"></i> Action Plan</label><textarea class="df-input df-input--tall" placeholder="Document step-by-step corrective actions...">1. Nozzle ordered from supplier (PO-4521)
 2. Expected delivery: Rotterdam, 25 Jun 2026
 3. Bosun to replace and test
-4. C/O to verify and close out</textarea></div>
-<div class="fi"><label>Evidence Required</label><textarea placeholder="Photos, test records...">Photo of new nozzle installed
+4. C/O to verify and close out</textarea><span class="df-field-hint">Number each step for audit traceability</span></div>
+<div class="fi df-fi"><label><i class="fa-solid fa-camera"></i> Evidence Required</label><textarea class="df-input df-input--tall" placeholder="List supporting documents, photos, test records...">Photo of new nozzle installed
 Pressure test record
-C/O sign-off</textarea></div>
+C/O sign-off</textarea><span class="df-field-hint">Evidence must be uploaded before close-out</span></div>
 </div>
-<div class="form-row">
-<div class="fi"><label>Target Close Date</label><input type="date" value="2026-06-28"></div>
-<div class="fi"><label>Responsible Person</label><input type="text" value="C/O S. Raghavan"></div>
+<div class="df-form-grid">
+<div class="fi df-fi"><label><i class="fa-solid fa-calendar-check"></i> Target Close Date</label><input type="date" class="df-input" value="2026-06-28"></div>
+<div class="fi df-fi"><label><i class="fa-solid fa-user-tie"></i> Responsible Person</label><input type="text" class="df-input" value="C/O S. Raghavan"></div>
 </div>
-<button class="tbtn tbtn-p" style="margin-top:8px"><i class="fa-solid fa-save"></i> Update Rectification Plan</button>
+<div class="df-evidence-chips">
+<span class="df-evidence-chip"><i class="fa-solid fa-image"></i> Photo evidence</span>
+<span class="df-evidence-chip"><i class="fa-solid fa-file-lines"></i> Test record</span>
+<span class="df-evidence-chip"><i class="fa-solid fa-signature"></i> Sign-off</span>
+<span class="df-evidence-chip df-evidence-chip--pending"><i class="fa-solid fa-clock"></i> Pending upload</span>
+</div>
+<div class="df-form-actions">
+<button class="tbtn tbtn-p"><i class="fa-solid fa-floppy-disk"></i> Update Rectification Plan</button>
+<button class="tbtn tbtn-s"><i class="fa-solid fa-paper-plane"></i> Submit for Master Review</button>
+</div>
+</div>
 </div>
 <div class="tp" id="df-2">
-<h4 style="margin-bottom:10px">Deficiency Analytics</h4>
-<div class="kpi-grid">
-<div class="kpi" style="border-color:var(--gn)"><h4>Closed This Year</h4><div class="val" style="color:var(--gn)">12</div><div class="sub">Avg close time: 18 days</div></div>
-<div class="kpi" style="border-color:var(--rd)"><h4>Currently Open</h4><div class="val" style="color:var(--rd)">4</div><div class="sub">2 PSC, 1 SIRE, 1 Internal</div></div>
-<div class="kpi" style="border-color:var(--am)"><h4>Overdue</h4><div class="val" style="color:var(--am)">0</div><div class="sub">All within deadline</div></div>
+<div class="section-title"><i class="fa-solid fa-chart-pie"></i> Deficiency Analytics</div>
+<div class="df-analytics-grid">
+<div class="df-analytics-card df-analytics-card--gn">
+<div class="df-analytics-card__icon"><i class="fa-solid fa-circle-check"></i></div>
+<div class="df-analytics-card__body"><h4>Closed This Year</h4><div class="df-analytics-card__val">12</div><div class="df-analytics-card__sub">Avg close time: 18 days</div></div>
 </div>
+<div class="df-analytics-card df-analytics-card--rd">
+<div class="df-analytics-card__icon"><i class="fa-solid fa-folder-open"></i></div>
+<div class="df-analytics-card__body"><h4>Currently Open</h4><div class="df-analytics-card__val">4</div><div class="df-analytics-card__sub">2 PSC · 1 SIRE · 1 Internal</div></div>
+</div>
+<div class="df-analytics-card df-analytics-card--am">
+<div class="df-analytics-card__icon"><i class="fa-solid fa-hourglass-half"></i></div>
+<div class="df-analytics-card__body"><h4>Overdue</h4><div class="df-analytics-card__val">0</div><div class="df-analytics-card__sub">All within deadline</div></div>
+</div>
+</div>
+<div class="df-callout df-callout--success"><i class="fa-solid fa-check-circle"></i> No overdue deficiencies. Next PSC window: Rotterdam, 25 Jun 2026.</div>
 </div>
 </div>
 </div>

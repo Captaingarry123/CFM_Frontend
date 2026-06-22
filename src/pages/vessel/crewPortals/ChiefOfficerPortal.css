@@ -699,3 +699,583 @@
   .co-shell{--co-sw: 220px}
   .co-shell.minimized{--co-sw: var(--co-sw-min)}
 }
+
+/* ============================================================================
+ * Deficiency Tracking — professional module polish
+ * ========================================================================= */
+.co-shell .df-module .ch{
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 14px;
+  margin-bottom: 0;
+}
+.co-shell .df-kpi-strip{
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.co-shell .df-kpi-mini{
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: #fafafa;
+  border: 1px solid var(--border);
+  transition: box-shadow 0.15s;
+}
+.co-shell .df-kpi-mini:hover{
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+.co-shell .df-kpi-mini > i{
+  font-size: 20px;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+.co-shell .df-kpi-mini--open > i{background:#FFEBEE;color:#C62828}
+.co-shell .df-kpi-mini--psc > i{background:#E3F2FD;color:#1565C0}
+.co-shell .df-kpi-mini--sire > i{background:#E0F2F1;color:#00796B}
+.co-shell .df-kpi-mini--ncr > i{background:#FFF3E0;color:#E65100}
+.co-shell .df-kpi-mini__val{
+  display: block;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--text);
+}
+.co-shell .df-kpi-mini__lbl{
+  display: block;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--text2);
+  margin-top: 2px;
+}
+.co-shell .df-table-wrap{
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.co-shell .df-tbl{margin:0}
+.co-shell .df-tbl th{
+  background: #f5f6f8;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 12px 14px;
+}
+.co-shell .df-tbl td{
+  padding: 12px 14px;
+  vertical-align: middle;
+}
+.co-shell .df-tbl tbody tr{
+  transition: background 0.12s;
+}
+.co-shell .df-tbl tbody tr:hover{
+  background: #FFF8F0;
+}
+.co-shell .df-pill{
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+}
+.co-shell .df-pill--progress{
+  background: #FFF3E0;
+  color: #E65100;
+  border: 1px solid #FFE0B2;
+}
+.co-shell .df-pill--ordered{
+  background: #E3F2FD;
+  color: #1565C0;
+  border: 1px solid #BBDEFB;
+}
+.co-shell .df-callout{
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  margin-bottom: 16px;
+  border-left: 4px solid;
+}
+.co-shell .df-callout i{
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+.co-shell .df-callout--info{
+  background: #E3F2FD;
+  border-color: #1565C0;
+  color: #0D47A1;
+}
+.co-shell .df-callout--info i{color:#1565C0}
+.co-shell .df-callout--success{
+  background: #E8F5E9;
+  border-color: #2E7D32;
+  color: #1B5E20;
+}
+.co-shell .df-callout--success i{color:#2E7D32}
+.co-shell .df-form-panel{
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+}
+.co-shell .df-form-panel .section-title{
+  margin-bottom: 18px;
+  color: var(--brand-dark);
+}
+.co-shell .df-form-grid{
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.co-shell .df-form-grid--1{
+  grid-template-columns: 1fr;
+}
+.co-shell .df-fi label{
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  margin-bottom: 6px;
+}
+.co-shell .df-fi label i{
+  color: var(--brand);
+  font-size: 10px;
+}
+.co-shell .df-input{
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  font-size: 13px;
+  font-family: inherit;
+  background: #fafbfc;
+  transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+}
+.co-shell .df-input:hover{
+  border-color: #b0b8c4;
+}
+.co-shell .df-input:focus{
+  outline: none;
+  border-color: var(--brand);
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(230,81,0,0.12);
+}
+.co-shell .df-input--tall{
+  min-height: 120px;
+  resize: vertical;
+  line-height: 1.55;
+}
+.co-shell .df-field-hint{
+  display: block;
+  margin-top: 5px;
+  font-size: 11px;
+  color: var(--text2);
+  font-style: italic;
+}
+.co-shell .df-evidence-chips{
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+  padding: 12px 14px;
+  background: #f8f9fa;
+  border-radius: 8px;
+  border: 1px dashed var(--border);
+}
+.co-shell .df-evidence-chip{
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  background: #E8F5E9;
+  color: #2E7D32;
+  border: 1px solid #C8E6C9;
+}
+.co-shell .df-evidence-chip i{font-size:10px}
+.co-shell .df-evidence-chip--pending{
+  background: #FFF3E0;
+  color: #E65100;
+  border-color: #FFE0B2;
+}
+.co-shell .df-form-actions{
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.co-shell .df-analytics-grid{
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.co-shell .df-analytics-card{
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: #fff;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.co-shell .df-analytics-card:hover{
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+}
+.co-shell .df-analytics-card__icon{
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+.co-shell .df-analytics-card--gn .df-analytics-card__icon{background:#E8F5E9;color:#2E7D32}
+.co-shell .df-analytics-card--rd .df-analytics-card__icon{background:#FFEBEE;color:#C62828}
+.co-shell .df-analytics-card--am .df-analytics-card__icon{background:#FFF3E0;color:#E65100}
+.co-shell .df-analytics-card__body h4{
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--text2);
+  margin: 0 0 6px;
+}
+.co-shell .df-analytics-card__val{
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+.co-shell .df-analytics-card--gn .df-analytics-card__val{color:#2E7D32}
+.co-shell .df-analytics-card--rd .df-analytics-card__val{color:#C62828}
+.co-shell .df-analytics-card--am .df-analytics-card__val{color:#E65100}
+.co-shell .df-analytics-card__sub{
+  font-size: 11px;
+  color: var(--text2);
+}
+@media(max-width:900px){
+  .co-shell .df-kpi-strip{grid-template-columns:1fr 1fr}
+  .co-shell .df-form-grid{grid-template-columns:1fr}
+  .co-shell .df-analytics-grid{grid-template-columns:1fr}
+}
+
+/* ============================================================================
+ * Emergency Plan — CSS polish (scoped to #s-emergency)
+ * ========================================================================= */
+.co-shell #s-emergency .ch{
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 14px;
+  margin-bottom: 0;
+}
+.co-shell #s-emergency .tabs{
+  margin-bottom: 4px;
+}
+.co-shell #s-emergency .tp > h4{
+  font-size: 15px;
+  font-weight: 700;
+  margin: 0 0 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+}
+
+/* Overview — hero banner */
+.co-shell #s-emergency #ep-0 > div:first-of-type{
+  text-align: center;
+  padding: 24px 20px;
+  background: linear-gradient(135deg, #BF360C 0%, #E65100 45%, #FF6D00 100%);
+  color: #fff;
+  border-radius: 12px;
+  margin-bottom: 18px;
+  box-shadow: 0 4px 16px rgba(191, 54, 12, 0.28);
+}
+.co-shell #s-emergency #ep-0 > div:first-of-type h2{
+  margin: 0;
+  font-size: 24px;
+  letter-spacing: 1.4px;
+  font-weight: 700;
+}
+.co-shell #s-emergency #ep-0 > div:first-of-type h2 i{
+  margin-right: 8px;
+  opacity: 0.95;
+}
+.co-shell #s-emergency #ep-0 > div:first-of-type p:first-of-type{
+  margin: 8px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.co-shell #s-emergency #ep-0 > div:first-of-type p:last-of-type{
+  margin: 4px 0 0;
+  font-size: 12px;
+  opacity: 0.92;
+}
+
+/* Overview — alarm boxes */
+.co-shell #s-emergency #ep-0 > div:nth-of-type(2){
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.co-shell #s-emergency #ep-0 > div:nth-of-type(2) > div{
+  padding: 16px 18px;
+  border-radius: 10px;
+  border: 2px solid;
+  transition: box-shadow 0.15s, transform 0.15s;
+}
+.co-shell #s-emergency #ep-0 > div:nth-of-type(2) > div:hover{
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+.co-shell #s-emergency #ep-0 > div:nth-of-type(2) > div:first-child{
+  background: #FFF3E0;
+  border-color: #EF6C00;
+}
+.co-shell #s-emergency #ep-0 > div:nth-of-type(2) > div:last-child{
+  background: #FFEBEE;
+  border-color: #C62828;
+}
+.co-shell #s-emergency #ep-0 > div:nth-of-type(2) h4{
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: none;
+  padding: 0;
+}
+.co-shell #s-emergency #ep-0 > div:nth-of-type(2) > div:first-child h4{
+  color: #E65100;
+}
+.co-shell #s-emergency #ep-0 > div:nth-of-type(2) > div:last-child h4{
+  color: #B71C1C;
+}
+.co-shell #s-emergency #ep-0 > div:nth-of-type(2) p{
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+/* Overview — C/O role callout */
+.co-shell #s-emergency #ep-0 > div:nth-of-type(3){
+  padding: 12px 16px;
+  background: linear-gradient(90deg, #FFF3E0 0%, #fff 100%);
+  border-left: 4px solid var(--brand);
+  border-radius: 8px;
+  margin-bottom: 18px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--brand-dark);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+.co-shell #s-emergency #ep-0 > div:nth-of-type(3) i{
+  color: var(--brand);
+  margin-right: 4px;
+}
+
+/* Overview — duties table */
+.co-shell #s-emergency #ep-0 > h4{
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 12px;
+  border: none;
+  padding: 0;
+}
+.co-shell #s-emergency #ep-0 .tbl{
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  margin: 0;
+}
+.co-shell #s-emergency #ep-0 .tbl th{
+  background: #f5f6f8;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 12px 14px;
+  color: var(--text2);
+}
+.co-shell #s-emergency #ep-0 .tbl td{
+  padding: 12px 14px;
+  vertical-align: top;
+  line-height: 1.5;
+}
+.co-shell #s-emergency #ep-0 .tbl tbody tr{
+  transition: background 0.12s;
+}
+.co-shell #s-emergency #ep-0 .tbl tbody tr:hover{
+  background: #fafafa;
+}
+.co-shell #s-emergency #ep-0 .tbl tr[style*="FFF3E0"]{
+  background: #FFF8E1 !important;
+  border-left: 4px solid var(--brand);
+}
+
+/* Abandon Ship & MOB — instruction panels */
+.co-shell #s-emergency #ep-1 > div:first-of-type,
+.co-shell #s-emergency #ep-3 > div:first-of-type{
+  padding: 16px 18px;
+  background: #FFEBEE;
+  border: 2px solid #C62828;
+  border-radius: 10px;
+  margin-bottom: 16px;
+  line-height: 1.85;
+  font-size: 13px;
+  box-shadow: 0 2px 8px rgba(198, 40, 40, 0.08);
+}
+.co-shell #s-emergency #ep-1 > div:last-of-type,
+.co-shell #s-emergency #ep-3 > div:last-of-type{
+  padding: 14px 16px;
+  background: linear-gradient(90deg, #FFF3E0 0%, #fff 100%);
+  border: 1px solid #FFE0B2;
+  border-left: 4px solid var(--brand);
+  border-radius: 10px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+}
+.co-shell #s-emergency #ep-1 > div:last-of-type h4,
+.co-shell #s-emergency #ep-3 > div:last-of-type h4{
+  margin: 0 0 8px;
+  color: var(--brand-dark);
+  font-size: 13px;
+  border: none;
+  padding: 0;
+}
+.co-shell #s-emergency #ep-1 > div:last-of-type p,
+.co-shell #s-emergency #ep-3 > div:last-of-type p{
+  font-size: 13px;
+  margin: 0;
+  line-height: 1.75;
+}
+
+/* Fire Alarm — party cards grid */
+.co-shell #s-emergency #ep-2 > div:last-of-type{
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.co-shell #s-emergency #ep-2 > div:last-of-type > div{
+  border-radius: 10px;
+  overflow: hidden;
+  border: 2px solid;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.co-shell #s-emergency #ep-2 > div:last-of-type > div:hover{
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
+}
+.co-shell #s-emergency #ep-2 > div:last-of-type > div:first-child{
+  border-color: #C62828;
+  border-width: 3px;
+  box-shadow: 0 0 0 2px rgba(198, 40, 40, 0.1), 0 4px 14px rgba(198, 40, 40, 0.15);
+}
+.co-shell #s-emergency #ep-2 > div:last-of-type > div:nth-child(2){
+  border-color: #EF6C00;
+}
+.co-shell #s-emergency #ep-2 > div:last-of-type > div:nth-child(3){
+  border-color: #1565C0;
+}
+.co-shell #s-emergency #ep-2 > div:last-of-type > div:nth-child(4){
+  border-color: #2E7D32;
+}
+.co-shell #s-emergency #ep-2 > div:last-of-type > div > div:first-child{
+  padding: 12px 14px;
+  color: #fff;
+  text-align: center;
+  font-weight: 700;
+  font-size: 12.5px;
+  letter-spacing: 0.2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.co-shell #s-emergency #ep-2 > div:last-of-type > div:first-child > div:first-child{
+  background: #C62828;
+}
+.co-shell #s-emergency #ep-2 > div:last-of-type > div:nth-child(2) > div:first-child{
+  background: #EF6C00;
+}
+.co-shell #s-emergency #ep-2 > div:last-of-type > div:nth-child(3) > div:first-child{
+  background: #1565C0;
+}
+.co-shell #s-emergency #ep-2 > div:last-of-type > div:nth-child(4) > div:first-child{
+  background: #2E7D32;
+}
+.co-shell #s-emergency #ep-2 > div:last-of-type > div > div:last-child{
+  padding: 14px 16px;
+  font-size: 12.5px;
+  line-height: 1.75;
+  background: #fff;
+}
+.co-shell #s-emergency #ep-2 > div:last-of-type > div:first-child > div:last-child{
+  background: #FFF5F5;
+}
+
+/* Crew Substitutes — tables */
+.co-shell #s-emergency #ep-4 .tbl{
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+.co-shell #s-emergency #ep-4 .tbl th{
+  background: #f5f6f8;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  padding: 11px 14px;
+}
+.co-shell #s-emergency #ep-4 .tbl td{
+  padding: 11px 14px;
+}
+.co-shell #s-emergency #ep-4 .tbl tr[style*="FFF3E0"]{
+  background: #FFF8E1 !important;
+  border-left: 4px solid var(--brand);
+}
+.co-shell #s-emergency #ep-4 > h4:not(:first-of-type){
+  margin-top: 20px;
+  font-size: 14px;
+  border: none;
+  padding: 0;
+}
+
+@media(max-width:900px){
+  .co-shell #s-emergency #ep-0 > div:nth-of-type(2),
+  .co-shell #s-emergency #ep-2 > div:last-of-type{
+    grid-template-columns: 1fr;
+  }
+}

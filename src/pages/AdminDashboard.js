@@ -182,7 +182,7 @@ const AdminDashboardContent = () => {
       const names = {};
       for (let i = 0; i < fetchedLocations.length; i += 1) {
         const loc = fetchedLocations[i];
-        const locationKey = `${loc.latitude},${loc.longitude}`;
+        const locationKey = loc.sessionId || `${loc.latitude},${loc.longitude}`;
         names[locationKey] = await getLocationNameDashboard(loc.latitude, loc.longitude);
         if (i < fetchedLocations.length - 1) {
           await new Promise((resolve) => setTimeout(resolve, 300));
@@ -265,6 +265,9 @@ const AdminDashboardContent = () => {
       }).addTo(map);
       dashboardMapRef.current = map;
       vesselLocationsDashboard.forEach((loc) => {
+        const sameVesselSessions = vesselLocationsDashboard.filter(
+          (entry) => String(entry.vesselId) === String(loc.vesselId)
+        ).length;
         const icon = window.L.divIcon({
           className: 'vessel-marker-dash',
           html: `
@@ -288,13 +291,19 @@ const AdminDashboardContent = () => {
           iconAnchor: [17, 17]
         });
         const marker = window.L.marker([loc.latitude, loc.longitude], { icon }).addTo(map);
-        const locationKey = `${loc.latitude},${loc.longitude}`;
+        const locationKey = loc.sessionId || `${loc.latitude},${loc.longitude}`;
         const locationName = locationNamesDashboard[locationKey] || 'Loading...';
+        const sessionLine = sameVesselSessions > 1
+          ? `<p style="margin:2px 0;font-size:12px;color:#4B5563;"><strong>Active Login:</strong> ${loc.lastLogin ? new Date(loc.lastLogin).toLocaleString() : 'N/A'}</p>`
+          : '';
         const popup = `
           <div style="padding:8px;min-width:200px;">
             <h3 style="margin:0 0 6px 0;font-size:15px;font-weight:700;color:#111827;">${loc.vesselName || 'Vessel'}</h3>
+            ${sameVesselSessions > 1 ? '<p style="margin:2px 0;font-size:11px;color:#2563EB;font-weight:600;">Multiple live logins for this vessel</p>' : ''}
             <p style="margin:2px 0;font-size:12px;color:#4B5563;"><strong>Location:</strong> ${locationName}</p>
             <p style="margin:2px 0;font-size:12px;color:#4B5563;"><strong>Client:</strong> ${loc.clientName || 'N/A'}</p>
+            ${loc.userName ? `<p style="margin:2px 0;font-size:12px;color:#4B5563;"><strong>User:</strong> ${loc.userName}${loc.userRole ? ` (${loc.userRole})` : ''}</p>` : ''}
+            ${sessionLine}
             <p style="margin:2px 0;font-size:11px;color:#6B7280;"><strong>Coordinates:</strong> ${loc.latitude?.toFixed(4)}, ${loc.longitude?.toFixed(4)}</p>
             <p style="margin:2px 0;font-size:11px;color:#6B7280;"><strong>Last Updated:</strong> ${loc.lastUpdated ? new Date(loc.lastUpdated).toLocaleString() : 'N/A'}</p>
           </div>

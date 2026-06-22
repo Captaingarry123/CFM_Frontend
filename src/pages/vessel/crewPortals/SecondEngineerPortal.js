@@ -1559,7 +1559,8 @@ const SecondEngineerPortal = ({ onSignOut, session }) => {
       if (!el || !root.contains(el)) return;
       const action = el.getAttribute('data-action');
       if (action === 'nav') {
-        return;
+        const target = el.getAttribute('data-target');
+        if (target) setActiveScreen(target);
       } else if (action === 'stab') {
         const group = el.getAttribute('data-tabgroup');
         if (group) switchTab(el, group);

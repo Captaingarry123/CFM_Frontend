@@ -85,7 +85,7 @@
 .se-shell{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh}
 .se-shell .sidebar{
   width:var(--sidebar-w);
-  background:linear-gradient(180deg,#06122B 0%,#0F2C5A 60%,#06122B 100%);
+  background:linear-gradient(180deg,#BF360C 0%,#E65100 50%,#F57C00 100%);
   color:#fff;
   position:fixed;
   top:0;
@@ -102,9 +102,11 @@
 .se-shell .sb-header{display:none}
 .se-shell .sb-section{padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.1)}
 .se-shell .sb-label{font-size:10px;text-transform:uppercase;letter-spacing:1.2px;padding:8px 16px 4px;opacity:0.5;font-weight:600}
-.se-shell .sb-item{display:flex;align-items:center;gap:10px;padding:9px 16px;cursor:default;transition:background .15s,border-color .15s;font-size:13px;border-left:3px solid transparent;pointer-events:none;user-select:none}
-.se-shell .sb-item:hover{background:transparent;border-left-color:transparent;color:inherit;font-weight:inherit}
-.se-shell .sb-item:hover i{color:inherit;opacity:0.85}
+.se-shell .sb-item{display:flex;align-items:center;gap:10px;padding:9px 16px;cursor:pointer;transition:background .15s,border-color .15s;font-size:13px;border-left:3px solid transparent}
+.se-shell .sb-content .sb-item{cursor:pointer;opacity:0.85}
+.se-shell .sb-content .sb-item:hover{background:rgba(255,255,255,0.1)}
+.se-shell .sb-content .sb-item.active{opacity:1}
+.se-shell .sb-item:hover{background:rgba(255,255,255,0.1)}
 .se-shell .sb-item.active{background:rgba(255,255,255,0.15);border-left-color:#60A5FA;font-weight:600}
 .se-shell .sb-item i{width:18px;text-align:center;font-size:13px;opacity:0.85;flex-shrink:0}
 .se-shell .sb-item span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 auto;min-width:0}

@@ -40,8 +40,14 @@ import MasterPortal from './MasterPortal';
 import ChiefEngineerPortal from './ChiefEngineerPortal';
 import ChiefOfficerPortal from './ChiefOfficerPortal';
 import SecondEngineerPortal from './SecondEngineerPortal';
+import ThirdEngineerPortal from './ThirdEngineerPortal';
 import SecondOfficerPortal from './SecondOfficerPortal';
+import ThirdOfficerPortal from './ThirdOfficerPortal';
 import ETOPortal from './ETOPortal';
+import BosunPortal from './BosunPortal';
+import ABOSPortal from './ABOSPortal';
+import CookStewardPortal from './CookStewardPortal';
+import OilerWiperPortal from './OilerWiperPortal';
 import './CrewRankPortal.css';
 
 const TIER_ICONS = { Crown, Shield, Anchor, Wrench };
@@ -168,17 +174,53 @@ const CrewRankPortal = () => {
     normalizedRank === '2/e' ||
     normalizedRank === '2nd eng' ||
     normalizedRank === 'second eng';
+  const rankIsThirdEngineer =
+    normalizedRank === '3rd engineer' ||
+    normalizedRank === 'third engineer' ||
+    normalizedRank === '3/e' ||
+    normalizedRank === '3rd eng' ||
+    normalizedRank === 'third eng';
   const rankIsSecondOfficer =
     normalizedRank === '2nd officer' ||
     normalizedRank === 'second officer' ||
     normalizedRank === '2/o' ||
     normalizedRank === '2nd mate' ||
     normalizedRank === 'second mate';
+  const rankIsThirdOfficer =
+    normalizedRank === '3rd officer' ||
+    normalizedRank === 'third officer' ||
+    normalizedRank === '3/o' ||
+    normalizedRank === '3rd mate' ||
+    normalizedRank === 'third mate';
   const rankIsEto =
     normalizedRank === 'eto' ||
     normalizedRank === 'electro-technical officer' ||
     normalizedRank === 'electro technical officer' ||
     normalizedRank === 'e/t/o';
+  const rankIsBosun =
+    normalizedRank === 'bosun' ||
+    normalizedRank === 'boatswain' ||
+    normalizedRank === 'bo\'sun';
+  const rankIsAbOs =
+    normalizedRank === 'ab/os' ||
+    normalizedRank === 'ab' ||
+    normalizedRank === 'os' ||
+    normalizedRank === 'able seaman' ||
+    normalizedRank === 'ordinary seaman' ||
+    normalizedRank === 'able bodied seaman';
+  const rankIsCookSteward =
+    normalizedRank === 'cook/steward' ||
+    normalizedRank === 'cook' ||
+    normalizedRank === 'steward' ||
+    normalizedRank === 'chief cook' ||
+    normalizedRank === 'c/cook' ||
+    normalizedRank === '2nd cook' ||
+    normalizedRank === 'second cook' ||
+    normalizedRank === 'messman';
+  const rankIsOilerWiper =
+    normalizedRank === 'oiler/wiper' ||
+    normalizedRank === 'oiler' ||
+    normalizedRank === 'wiper';
   if (rankIsMaster) {
     return <MasterPortal onSignOut={handleSignOut} session={session} />;
   }
@@ -191,11 +233,29 @@ const CrewRankPortal = () => {
   if (rankIsSecondEngineer) {
     return <SecondEngineerPortal onSignOut={handleSignOut} session={session} />;
   }
+  if (rankIsThirdEngineer) {
+    return <ThirdEngineerPortal onSignOut={handleSignOut} session={session} />;
+  }
   if (rankIsSecondOfficer) {
     return <SecondOfficerPortal onSignOut={handleSignOut} session={session} />;
   }
+  if (rankIsThirdOfficer) {
+    return <ThirdOfficerPortal onSignOut={handleSignOut} session={session} />;
+  }
   if (rankIsEto) {
     return <ETOPortal onSignOut={handleSignOut} session={session} />;
+  }
+  if (rankIsBosun) {
+    return <BosunPortal onSignOut={handleSignOut} session={session} />;
+  }
+  if (rankIsAbOs) {
+    return <ABOSPortal onSignOut={handleSignOut} session={session} />;
+  }
+  if (rankIsCookSteward) {
+    return <CookStewardPortal onSignOut={handleSignOut} session={session} />;
+  }
+  if (rankIsOilerWiper) {
+    return <OilerWiperPortal onSignOut={handleSignOut} session={session} />;
   }
 
   const initials = (session.rank || 'C')

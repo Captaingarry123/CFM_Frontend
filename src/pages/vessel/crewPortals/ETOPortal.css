@@ -17,7 +17,7 @@
 }
 .eto-shell .sb {
   width: var(--eto-sw);
-  background: linear-gradient(180deg, #06122B 0%, #0F2C5A 60%, #06122B 100%);
+  background: linear-gradient(180deg, #BF360C 0%, #E65100 50%, #F57C00 100%);
   color: #fff;
   position: fixed;
   top: 0;
@@ -88,9 +88,7 @@
 }
 .eto-shell .sb .ni {
   padding: 9px 18px;
-  cursor: default;
-  pointer-events: none;
-  user-select: none;
+  cursor: pointer;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -98,15 +96,18 @@
   transition: background 0.15s, border-color 0.15s;
   border-left: 3px solid transparent;
 }
-.eto-shell .sb .ni:hover {
-  background: transparent;
-  border-left-color: transparent;
-  color: inherit;
-  font-weight: inherit;
-}
-.eto-shell .sb .ni:hover i {
-  color: inherit;
+.eto-shell .sb-content .ni {
+  cursor: pointer;
   opacity: 0.85;
+}
+.eto-shell .sb-content .ni:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+.eto-shell .sb-content .ni.active {
+  opacity: 1;
+}
+.eto-shell .sb .ni:hover {
+  background: rgba(255, 255, 255, 0.1);
 }
 .eto-shell .sb .ni.active {
   background: rgba(255, 255, 255, 0.15);

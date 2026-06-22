@@ -13,12 +13,9 @@ const TIER_ACCENTS = {
   '4': { color: '#64748b', soft: 'rgba(100, 116, 139, 0.10)', label: 'Ratings & Catering' }
 };
 
-// Fast location fetch helper.
-// Browsers cannot programmatically toggle the OS-level GPS, but calling
-// getCurrentPosition automatically triggers the in-browser permission prompt
-// when the state is "prompt", which is the closest we can get to
-// "auto turning location on".
-const fetchLocationFast = () => {
+// Fresh location on every vessel login click (no browser cache).
+// maximumAge: 0 forces a new GPS/network fix each time the operator signs in.
+const fetchLocationOnLogin = () => {
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) {
       reject(Object.assign(new Error('UNSUPPORTED'), { code: 'UNSUPPORTED' }));
@@ -37,19 +34,20 @@ const fetchLocationFast = () => {
       reject(err);
     };
 
-    // 1) Kick off a fast, low-accuracy read in parallel so we (almost) always
-    //    return something within 1-3 seconds even if GPS is slow to lock.
+    const freshOpts = { maximumAge: 0 };
+
+    // 1) Low-accuracy read in parallel for a quicker first fix when GPS is slow.
     navigator.geolocation.getCurrentPosition(
       (pos) => safeResolve(pos),
       () => { /* swallow; high-accuracy attempt below will report errors */ },
-      { enableHighAccuracy: false, timeout: 5000, maximumAge: 60000 }
+      { enableHighAccuracy: false, timeout: 5000, ...freshOpts }
     );
 
-    // 2) In parallel, request a high-accuracy fix; if it wins the race we use it.
+    // 2) High-accuracy fix in parallel; preferred when it arrives first.
     navigator.geolocation.getCurrentPosition(
       (pos) => safeResolve(pos),
       (err) => safeReject(err),
-      { enableHighAccuracy: true, timeout: 7000, maximumAge: 0 }
+      { enableHighAccuracy: true, timeout: 7000, ...freshOpts }
     );
   });
 };
@@ -144,7 +142,7 @@ const VesselLogin = () => {
 
       const locToast = toast.loading('Verifying your location...');
       try {
-        const position = await fetchLocationFast();
+        const position = await fetchLocationOnLogin();
         locationData = {
           latitude: position.coords.latitude,
           longitude: position.coords.longitude

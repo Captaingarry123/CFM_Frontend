@@ -1,0 +1,129 @@
+/*
+ * Third Engineer Portal styles
+ * Auto-generated from CrewDex_3E_Portal.html mockup
+ * (see scripts/generateThirdEngineerPortal.mjs).
+ */
+.te-shell{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh;position:fixed;inset:0;overflow:hidden;z-index:50}
+.te-shell *{margin:0;padding:0;box-sizing:border-box}
+.te-shell .main{flex:1;min-width:0;margin-left:0 !important;display:flex;flex-direction:column;overflow:hidden}
+.te-shell .content{flex:1;overflow-y:auto}
+.te-shell .sidebar{position:relative !important;flex-shrink:0;display:flex;flex-direction:column;transition:width .3s;height:auto !important;overflow-y:visible !important}
+.te-shell .modal{display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:200;align-items:center;justify-content:center}
+.te-shell .modal.active{display:flex !important}
+.te-shell .modal .modal-overlay{position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.5)}
+.te-shell .modal .modal-content{position:relative;z-index:1}
+.te-shell .sb-toggle{position:absolute;top:12px;right:-12px;z-index:110;width:24px;height:24px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:var(--brand-dark);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:10px}
+.te-shell .sb-content{flex:1;overflow-y:auto;min-height:0}
+.te-shell .sb-item span{flex:1}
+.te-shell .user-block{margin-top:auto;padding:12px;border-top:1px solid rgba(255,255,255,.15);display:flex;align-items:center;gap:8px}
+.te-shell .user-ava{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0}
+.te-shell .user-profile-trigger{display:flex;align-items:center;gap:8px;background:none;border:none;color:inherit;cursor:pointer;flex:1;min-width:0;text-align:left;padding:0}
+.te-shell .user-info{min-width:0}
+.te-shell .user-info .un{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.te-shell .user-info .ur{font-size:11px;opacity:.75}
+.te-shell .te-logout-btn{background:#FBE9E7;color:var(--brand);border:1px solid #FFCCBC;padding:6px 12px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all .15s;margin-left:6px}
+.te-shell .te-logout-btn:hover{background:#FFCCBC}
+.te-shell .topbar .user-info{display:flex;align-items:center;gap:12px;font-size:13px;flex-wrap:wrap;justify-content:flex-end}
+.te-shell .topbar .te-logout-btn{margin-left:4px;flex-shrink:0}
+.te-shell.minimized .sidebar{width:64px !important;min-width:64px}
+.te-shell.minimized .sb-logo{justify-content:center;padding:16px 10px}
+.te-shell.minimized .sb-logo span{display:none}
+.te-shell.minimized .sb-content .sb-label,
+.te-shell.minimized .sb-content .sb-item span,
+.te-shell.minimized .user-info{display:none}
+.te-shell.minimized .sb-content .sb-item{justify-content:center;padding:10px}
+.te-shell .te-main-host{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+
+.te-shell{--brand:#D84315;--brand-light:#FF7043;--brand-dark:#BF360C;--bg:#F5F5F5;--card:#FFFFFF;--text:#212121;--text2:#757575;--border:#E0E0E0;--am:#E65100;--bl:#1565C0;--gn:#2E7D32;--rd:#C62828;--tl:#00796B;--gy:#757575;--purple:#6A1B9A}
+.te-shell *{margin:0;padding:0;box-sizing:border-box}
+.te-shell{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);display:flex;height:100vh;overflow:hidden}
+.te-shell .sidebar{width:260px;background:linear-gradient(180deg,var(--brand-dark) 0%,var(--brand) 100%);color:#fff;display:flex;flex-direction:column;overflow-y:auto;flex-shrink:0}
+.te-shell .sb-logo{padding:20px 18px;border-bottom:1px solid rgba(255,255,255,.15);display:flex;align-items:center;gap:12px}
+.te-shell .sb-logo i{font-size:24px;color:var(--brand-light)}
+.te-shell .sb-logo span{font-size:17px;font-weight:700;letter-spacing:-.3px}
+.te-shell .sb-logo small{display:block;font-size:11px;opacity:.7;font-weight:400;margin-top:2px}
+.te-shell .sb-section{padding:14px 0 4px}
+.te-shell .sb-label{font-size:10px;text-transform:uppercase;letter-spacing:1.2px;padding:0 18px 6px;opacity:.5;font-weight:600}
+.te-shell .sb-item{padding:9px 18px;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:10px;transition:background .15s,opacity .15s;opacity:.85;border-left:3px solid transparent}
+.te-shell .sb-item:hover{background:rgba(255,255,255,.1);opacity:1}
+.te-shell .sb-item.active{background:rgba(255,255,255,.15);opacity:1;border-left-color:var(--brand-light);font-weight:600}
+.te-shell .sb-item i{width:20px;text-align:center;font-size:14px}
+.te-shell .main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.te-shell .topbar{height:56px;background:var(--card);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 24px;flex-shrink:0}
+.te-shell .topbar h2{font-size:16px;font-weight:600;color:var(--text)}
+.te-shell .topbar .user-info{display:flex;align-items:center;gap:12px;font-size:13px}
+.te-shell .topbar .avatar{width:34px;height:34px;border-radius:50%;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px}
+.te-shell .content{flex:1;overflow-y:auto;padding:20px 24px}
+.te-shell .screen{display:none}
+.te-shell .screen.active{display:block}
+.te-shell .card{background:var(--card);border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.06);margin-bottom:18px;overflow:hidden}
+.te-shell .ch{padding:16px 22px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border)}
+.te-shell .ch h3{font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px}
+.te-shell .ca{display:flex;gap:8px;align-items:center}
+.te-shell .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;padding:18px 22px}
+.te-shell .kpi-card{padding:18px;border-radius:8px;border-left:4px solid var(--brand)}
+.te-shell .kpi-card h4{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--text2);margin-bottom:6px}
+.te-shell .kpi-card .value{font-size:26px;font-weight:700}
+.te-shell .kpi-card .sub{font-size:12px;color:var(--text2);margin-top:4px}
+.te-shell .kpi-card.green{border-color:var(--gn);background:#E8F5E9}
+.te-shell .kpi-card.green .value{color:var(--gn)}
+.te-shell .kpi-card.red{border-color:var(--rd);background:#FFEBEE}
+.te-shell .kpi-card.red .value{color:var(--rd)}
+.te-shell .kpi-card.blue{border-color:var(--bl);background:#E3F2FD}
+.te-shell .kpi-card.blue .value{color:var(--bl)}
+.te-shell .kpi-card.amber{border-color:var(--am);background:#FFF3E0}
+.te-shell .kpi-card.amber .value{color:var(--am)}
+.te-shell .kpi-card.teal{border-color:var(--tl);background:#E0F2F1}
+.te-shell .kpi-card.teal .value{color:var(--tl)}
+.te-shell .kpi-card.purple{border-color:var(--purple);background:#F3E5F5}
+.te-shell .kpi-card.purple .value{color:var(--purple)}
+.te-shell table{width:100%;border-collapse:collapse;font-size:13px}
+.te-shell thead{background:#FAFAFA}
+.te-shell th{padding:10px 14px;text-align:left;font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--text2);border-bottom:2px solid var(--border)}
+.te-shell td{padding:10px 14px;border-bottom:1px solid var(--border)}
+.te-shell tr:hover{background:#FAFAFA}
+.te-shell .status{display:inline-block;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600}
+.te-shell .status-good{background:#E8F5E9;color:var(--gn)}
+.te-shell .status-warning{background:#FFF3E0;color:var(--am)}
+.te-shell .status-danger{background:#FFEBEE;color:var(--rd)}
+.te-shell .status-info{background:#E3F2FD;color:var(--bl)}
+.te-shell .status-active{background:#FBE9E7;color:var(--brand)}
+.te-shell .status-purple{background:#F3E5F5;color:var(--purple)}
+.te-shell .btn{padding:7px 16px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;border:none;transition:all .15s;display:inline-flex;align-items:center;gap:6px}
+.te-shell .btn-primary{background:var(--brand);color:#fff}
+.te-shell .btn-primary:hover{background:var(--brand-dark)}
+.te-shell .btn-danger{background:var(--rd);color:#fff}
+.te-shell .btn-danger:hover{background:#B71C1C}
+.te-shell .btn-outline{background:transparent;border:1px solid var(--border);color:var(--text)}
+.te-shell .btn-outline:hover{border-color:var(--brand);color:var(--brand)}
+.te-shell .btn-sm{padding:4px 10px;font-size:11px}
+.te-shell .tabs{display:flex;gap:0;border-bottom:2px solid var(--border);padding:0 22px}
+.te-shell .tb{padding:10px 18px;font-size:13px;font-weight:500;cursor:pointer;border:none;background:none;color:var(--text2);border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .15s}
+.te-shell .tb:hover{color:var(--text)}
+.te-shell .tb.active{color:var(--brand);border-bottom-color:var(--brand);font-weight:600}
+.te-shell .tp{display:none;padding:20px 22px}
+.te-shell .tp.active{display:block}
+.te-shell .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-bottom:14px}
+.te-shell .form-group{display:flex;flex-direction:column;gap:4px}
+.te-shell .form-group label{font-size:12px;font-weight:600;color:var(--text2)}
+.te-shell .form-group input, .te-shell .form-group select, .te-shell .form-group textarea{padding:8px 12px;border:1px solid var(--border);border-radius:6px;font-size:13px;font-family:inherit;background:var(--card);transition:border .15s}
+.te-shell .form-group input:focus, .te-shell .form-group select:focus, .te-shell .form-group textarea:focus{outline:none;border-color:var(--brand)}
+.te-shell .form-group textarea{resize:vertical;min-height:60px}
+.te-shell .form-actions{display:flex;gap:10px;margin-top:16px;padding-top:16px;border-top:1px solid var(--border)}
+.te-shell .alert-box{display:flex;gap:12px;padding:14px 18px;border-radius:8px;font-size:13px;margin-bottom:16px;align-items:flex-start}
+.te-shell .alert-box i{margin-top:2px;font-size:16px;flex-shrink:0}
+.te-shell .alert-box.alert-info{background:#E3F2FD;color:#1565C0}
+.te-shell .alert-box.alert-warning{background:#FFF3E0;color:#E65100}
+.te-shell .alert-box.alert-danger{background:#FFEBEE;color:#C62828}
+.te-shell .alert-box.alert-success{background:#E8F5E9;color:#2E7D32}
+.te-shell .checklist-item{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:13px}
+.te-shell .checklist-item input[type="checkbox"]{width:16px;height:16px;accent-color:var(--brand)}
+.te-shell .modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;z-index:1000;align-items:center;justify-content:center}
+.te-shell .modal.active{display:flex}
+.te-shell .modal-overlay{position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.5)}
+.te-shell .modal-content{position:relative;background:var(--card);border-radius:12px;padding:28px;max-width:600px;width:90%;max-height:85vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.te-shell .modal-content h3{font-size:16px;font-weight:600;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.te-shell .gauge-row{display:flex;gap:16px;flex-wrap:wrap;padding:10px 0}
+.te-shell .gauge-item{text-align:center;min-width:90px}
+.te-shell .gauge-item .gauge-val{font-size:22px;font-weight:700;color:var(--brand)}
+.te-shell .gauge-item .gauge-lbl{font-size:11px;color:var(--text2);margin-top:2px}
