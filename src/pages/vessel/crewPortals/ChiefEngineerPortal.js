@@ -198,10 +198,6 @@ const CHIEF_ENGINEER_PORTAL_HTML = `
 <div class="tb-right">
 <span class="tb-ico" title="Notifications"><i class="fa-solid fa-bell"></i><span class="tb-dot tb-dot-r">14</span></span>
 <span class="tb-ico" title="Overdue tasks"><i class="fa-solid fa-triangle-exclamation"></i><span class="tb-dot tb-dot-w">5</span></span>
-<div class="tb-user">
-<div class="tb-avatar">RK</div>
-<div><strong>C/E Rajesh Kumar</strong><br><span class="tb-user-sub" style="font-size:11px;color:var(--muted)">Chief Engineer · MV CrewDex Horizon</span></div>
-</div>
 <button type="button" class="tbtn tbtn-s tbtn-sm ce-logout-btn" data-action="signOut" title="Sign out" style="margin-left:6px"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
 </div>
 </div>
@@ -2415,30 +2411,6 @@ const ChiefEngineerPortal = ({ onSignOut, session }) => {
     root.addEventListener('click', handleClick);
     return () => root.removeEventListener('click', handleClick);
   }, [onSignOut]);
-
-  // Sync session user details into the embedded topbar.
-  useEffect(() => {
-    const root = rootRef.current;
-    if (!root || !session) return;
-    const userBlock = root.querySelector('.tb-user');
-    if (!userBlock) return;
-
-    const name = session.fullName || 'C/E Rajesh Kumar';
-    const rank = session.rank || 'Chief Engineer';
-    const initials = name
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((w) => w[0].toUpperCase())
-      .join('') || 'CE';
-
-    const strong = userBlock.querySelector('strong');
-    const sub = userBlock.querySelector('.tb-user-sub');
-    const avatar = userBlock.querySelector('.tb-avatar');
-    if (strong) strong.textContent = name;
-    if (sub) sub.textContent = rank + ' · MV CrewDex Horizon';
-    if (avatar) avatar.textContent = initials;
-  }, [session]);
 
   const fullName = (session && session.fullName) || 'C/E Rajesh Kumar';
   const roleLabel = (session && session.rank) || 'Chief Engineer';
