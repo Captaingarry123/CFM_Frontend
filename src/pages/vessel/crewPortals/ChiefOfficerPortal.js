@@ -99,6 +99,13 @@ const ENABLED_NAV_TARGETS = new Set([
   's-marpol',
   's-voyage',
   's-portops',
+  's-noon',
+  's-shipcerts',
+  's-officiallog',
+  's-orders',
+  's-medical',
+  's-welfare',
+  's-grievance',
   's-myprofile'
 ]);
 
