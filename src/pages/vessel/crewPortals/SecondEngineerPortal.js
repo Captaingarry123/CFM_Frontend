@@ -194,6 +194,9 @@ const SCREEN_TITLES = {
   }
 };
 
+// Sidebar screens that open main content; other items stay visually clickable only.
+const ENABLED_NAV_TARGETS = new Set(['s-dash', 's-pms']);
+
 const SECOND_ENGINEER_PORTAL_HTML = `
 <div class="sidebar" id="sidebar">
 <div class="sb-header">
@@ -1483,7 +1486,11 @@ const SecondEngineerPortal = ({ onSignOut, session }) => {
 
     try {
       const savedScreen = window.localStorage.getItem(SCREEN_KEY);
-      if (savedScreen && root.querySelector('#' + CSS.escape(savedScreen))) {
+      if (
+        savedScreen &&
+        ENABLED_NAV_TARGETS.has(savedScreen) &&
+        root.querySelector('#' + CSS.escape(savedScreen))
+      ) {
         setActiveScreen(savedScreen, { persist: false });
       } else {
         setActiveScreen('s-dash', { persist: false });
@@ -1560,7 +1567,9 @@ const SecondEngineerPortal = ({ onSignOut, session }) => {
       const action = el.getAttribute('data-action');
       if (action === 'nav') {
         const target = el.getAttribute('data-target');
-        if (target) setActiveScreen(target);
+        if (target && ENABLED_NAV_TARGETS.has(target)) {
+          setActiveScreen(target);
+        }
       } else if (action === 'stab') {
         const group = el.getAttribute('data-tabgroup');
         if (group) switchTab(el, group);

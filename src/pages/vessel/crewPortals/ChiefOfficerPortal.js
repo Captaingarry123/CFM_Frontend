@@ -56,10 +56,10 @@ const SCREEN_TITLES = {
   's-medical': { icon: 'fa-kit-medical', label: 'Medical Log' },
   's-welfare': { icon: 'fa-heart', label: 'Crew Welfare' },
   's-grievance': { icon: 'fa-hand-holding-heart', label: 'Grievance Handling' },
-  's-shorecomm': { icon: 'fa-satellite-dish', label: 'Shore Communication' },
-  's-suptlink': { icon: 'fa-user-tie', label: 'Superintendent Link' },
-  's-dpachannel': { icon: 'fa-shield-halved', label: 'DPA Channel' },
-  's-circulars': { icon: 'fa-bullhorn', label: 'Circulars & Notices' },
+  's-shorecomm': { icon: 'fa-satellite-dish', label: 'Shore Comm Hub' },
+  's-suptlink': { icon: 'fa-link', label: 'Superintendent Link' },
+  's-dpachannel': { icon: 'fa-tower-broadcast', label: 'DPA Channel' },
+  's-circulars': { icon: 'fa-bullhorn', label: 'Company Circulars' },
   's-monthlyreport': { icon: 'fa-chart-bar', label: 'Monthly Report' },
   's-voyagereport': { icon: 'fa-ship', label: 'Voyage Report' },
   's-settings': { icon: 'fa-gear', label: 'Settings' },
@@ -106,6 +106,14 @@ const ENABLED_NAV_TARGETS = new Set([
   's-medical',
   's-welfare',
   's-grievance',
+  's-shorecomm',
+  's-suptlink',
+  's-dpachannel',
+  's-circulars',
+  's-monthlyreport',
+  's-voyagereport',
+  's-settings',
+  's-auditlog',
   's-myprofile'
 ]);
 
@@ -280,10 +288,14 @@ const CHIEF_OFFICER_PORTAL_HTML = `
 
 <div class="main">
 <div class="topbar">
-<div style="display:flex;align-items:center;gap:10px"><button class="hamburger" data-action="toggleSidebar"><i class="fa-solid fa-bars"></i></button><h2 id="page-title"><i class="fa-solid fa-chart-pie"></i> Dashboard</h2></div>
+<div style="display:flex;align-items:center;gap:12px">
+<button class="hamburger" data-action="toggleSidebar"><i class="fa-solid fa-bars"></i></button>
+<h1 id="page-title"><i class="fa-solid fa-chart-pie"></i> Dashboard</h1>
+</div>
 <div class="topbar-actions">
-<i class="fa-solid fa-bell" style="font-size:16px;color:var(--text2);cursor:pointer"></i><span class="tbadge">9</span>
-<i class="fa-solid fa-circle-user" style="font-size:22px;color:var(--brand);cursor:pointer"></i>
+<span class="badge-role">C/O — Chief Officer</span>
+<span><i class="fa-solid fa-bell" style="color:var(--text2);cursor:pointer"></i></span><span class="tbadge">9</span>
+<span><i class="fa-solid fa-circle-user" style="font-size:22px;color:var(--brand);cursor:pointer"></i></span>
 <button type="button" class="co-logout-btn" data-action="signOut" title="Sign out"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
 </div>
 </div>
@@ -3270,8 +3282,12 @@ const ChiefOfficerPortal = ({ onSignOut, session }) => {
 
   const sessionInfo = useMemo(() => {
     const rank = (session && session.rank) || 'Chief Officer';
-    const name = (session && (session.fullName || session.loginName)) || '';
-    const portalTitle = `${rank} Portal${name ? ' — ' + name : ''}`;
+    const name = (session && (session.fullName || session.crewMember || session.loginName)) || '';
+    const vessel = (session && session.vessel) || 'MV CrewDex Pioneer';
+    const portalTitle =
+      name && name !== 'C/O'
+        ? `Chief Officer Portal — ${name}`
+        : 'Chief Officer Portal';
     const initials = (() => {
       const src = name || rank;
       const parts = src.trim().split(/\s+/).filter(Boolean);
@@ -3279,7 +3295,7 @@ const ChiefOfficerPortal = ({ onSignOut, session }) => {
       if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
       return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
     })();
-    return { rank, name, portalTitle, initials };
+    return { rank, name, vessel, portalTitle, initials };
   }, [session]);
 
   // Load Font Awesome once (icons used throughout the mockup).
@@ -3293,6 +3309,21 @@ const ChiefOfficerPortal = ({ onSignOut, session }) => {
       document.head.appendChild(link);
     }
   }, []);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || !session) return;
+
+    const badge = root.querySelector('.badge-role');
+    if (badge && session.rank) {
+      const rank = session.rank;
+      const short =
+        rank.toLowerCase().includes('chief') || rank.toLowerCase().includes('c/o')
+          ? 'C/O'
+          : rank;
+      badge.textContent = short + ' — ' + rank;
+    }
+  }, [session]);
 
   // Wire up navigation, tabs, modals, sidebar and sign-out via click delegation.
   useEffect(() => {
@@ -3581,9 +3612,9 @@ const ChiefOfficerPortal = ({ onSignOut, session }) => {
             <div className="vessel-badge">
               <i className="fa-solid fa-anchor" />
               <div>
-                <strong>MV CrewDex Pioneer</strong>
+                <strong>{sessionInfo.vessel}</strong>
                 <br />
-                IMO 9876543 &bull; Marshall Islands
+                Deck Department &bull; C/O Portal
               </div>
             </div>
           )}

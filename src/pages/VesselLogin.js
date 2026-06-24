@@ -13,43 +13,57 @@ const TIER_ACCENTS = {
   '4': { color: '#64748b', soft: 'rgba(100, 116, 139, 0.10)', label: 'Ratings & Catering' }
 };
 
-// Fresh location on every vessel login click (no browser cache).
-// maximumAge: 0 forces a new GPS/network fix each time the operator signs in.
-const fetchLocationOnLogin = () => {
-  return new Promise((resolve, reject) => {
-    if (!navigator.geolocation) {
-      reject(Object.assign(new Error('UNSUPPORTED'), { code: 'UNSUPPORTED' }));
-      return;
-    }
-
-    let settled = false;
-    const safeResolve = (pos) => {
-      if (settled) return;
-      settled = true;
-      resolve(pos);
-    };
-    const safeReject = (err) => {
-      if (settled) return;
-      settled = true;
-      reject(err);
-    };
-
-    const freshOpts = { maximumAge: 0 };
-
-    // 1) Low-accuracy read in parallel for a quicker first fix when GPS is slow.
-    navigator.geolocation.getCurrentPosition(
-      (pos) => safeResolve(pos),
-      () => { /* swallow; high-accuracy attempt below will report errors */ },
-      { enableHighAccuracy: false, timeout: 5000, ...freshOpts }
-    );
-
-    // 2) High-accuracy fix in parallel; preferred when it arrives first.
-    navigator.geolocation.getCurrentPosition(
-      (pos) => safeResolve(pos),
-      (err) => safeReject(err),
-      { enableHighAccuracy: true, timeout: 7000, ...freshOpts }
-    );
+const getPosition = (options) =>
+  new Promise((resolve, reject) => {
+    navigator.geolocation.getCurrentPosition(resolve, reject, options);
   });
+
+const pickGeolocationError = (...errors) => {
+  const list = errors.filter(Boolean);
+  return (
+    list.find((e) => e.code === 1) ||
+    list.find((e) => e.code === 2) ||
+    list[list.length - 1]
+  );
+};
+
+// Fresh location on every vessel login click. Try network/WiFi first (works on
+// laptops and indoors), then GPS, then a recent cached fix as a last resort.
+const fetchLocationOnLogin = async () => {
+  if (!navigator.geolocation) {
+    throw Object.assign(new Error('UNSUPPORTED'), { code: 'UNSUPPORTED' });
+  }
+
+  const freshOpts = { maximumAge: 0 };
+
+  try {
+    // 1) Network/WiFi/cell — fastest when GPS is unavailable (e.g. desktop browser).
+    return await getPosition({
+      enableHighAccuracy: false,
+      timeout: 20000,
+      ...freshOpts
+    });
+  } catch (networkErr) {
+    try {
+      // 2) GPS — for tablets/phones on deck with a clear sky view.
+      return await getPosition({
+        enableHighAccuracy: true,
+        timeout: 20000,
+        ...freshOpts
+      });
+    } catch (gpsErr) {
+      try {
+        // 3) Last resort: accept a fix from the last 60s if a fresh one cannot be obtained.
+        return await getPosition({
+          enableHighAccuracy: false,
+          timeout: 10000,
+          maximumAge: 60000
+        });
+      } catch (cachedErr) {
+        throw pickGeolocationError(networkErr, gpsErr, cachedErr);
+      }
+    }
+  }
 };
 
 // Reverse geocode coordinates -> human-readable place (best-effort, non-blocking).
@@ -168,7 +182,7 @@ const VesselLogin = () => {
           );
         } else if (geoError?.code === 3 /* TIMEOUT */) {
           toast.error(
-            'We could not retrieve your location in time. Please check your GPS signal and try signing in again.',
+            'We could not retrieve your location in time. Please ensure Location is allowed for this site, Wi‑Fi is connected (or GPS is on outdoors), and try signing in again.',
             { duration: 7500 }
           );
         } else {
