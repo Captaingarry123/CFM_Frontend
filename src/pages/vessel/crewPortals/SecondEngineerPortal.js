@@ -4,6 +4,7 @@ import PortalSidebarLogo from '../../../components/PortalSidebarLogo';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
 import './SecondEngineerPortal.css';
 import { enhanceSeCustomSelects } from './seCustomSelects';
+import { initSeMaintCalendar } from './seMaintCalendar';
 
 /**
  * SecondEngineerPortal
@@ -360,7 +361,27 @@ const SECOND_ENGINEER_PORTAL_HTML = `
 <table><thead><tr><th>Week</th><th>Planned Jobs</th><th>Completed</th><th>In Progress</th><th>Pending</th><th>Compliance %</th></tr></thead><tbody><tr><td>Week 23 (2-8 Jun)</td><td>12</td><td>11</td><td>0</td><td>1 (deferred)</td><td>91.7%</td></tr><tr><td>Week 24 (9-15 Jun)</td><td>10</td><td>1</td><td>2</td><td>7</td><td>—</td></tr><tr><td>Week 25 (16-22 Jun)</td><td>8</td><td>0</td><td>0</td><td>8</td><td>—</td></tr><tr><td>Week 26 (23-29 Jun)</td><td>9</td><td>0</td><td>0</td><td>9</td><td>—</td></tr></tbody></table>
 </div>
 <div class="tp" id="ms-2">
-<div style="text-align:center;padding:40px;background:#F5F5F5;border-radius:8px;color:var(--text2)"><i class="fa-solid fa-calendar" style="font-size:48px;margin-bottom:12px;display:block;opacity:0.3"></i>Interactive maintenance calendar<br><small>Shows planned vs completed jobs with drag-and-drop rescheduling</small></div>
+<div class="se-maint-cal" id="se-maint-cal">
+<div class="se-maint-cal-toolbar">
+<div class="se-maint-cal-nav">
+<button type="button" class="btn btn-sm btn-outline" data-action="maintCalPrev" title="Previous month"><i class="fa-solid fa-chevron-left"></i></button>
+<h4 class="se-maint-cal-title">June 2026</h4>
+<button type="button" class="btn btn-sm btn-outline" data-action="maintCalNext" title="Next month"><i class="fa-solid fa-chevron-right"></i></button>
+<button type="button" class="btn btn-sm btn-outline" data-action="maintCalToday">Today</button>
+</div>
+<div class="se-maint-cal-legend">
+<span class="se-maint-cal-legend-item"><i class="se-maint-cal-dot se-maint-cal-dot--completed"></i> Completed</span>
+<span class="se-maint-cal-legend-item"><i class="se-maint-cal-dot se-maint-cal-dot--progress"></i> In Progress</span>
+<span class="se-maint-cal-legend-item"><i class="se-maint-cal-dot se-maint-cal-dot--scheduled"></i> Scheduled</span>
+</div>
+</div>
+<div class="se-maint-cal-summary"></div>
+<div class="se-maint-cal-weekdays">
+<span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+</div>
+<div class="se-maint-cal-grid"></div>
+<div class="se-maint-cal-hint"><i class="fa-solid fa-grip-vertical"></i> Drag jobs between days to reschedule · Planned vs completed shown by colour</div>
+</div>
 </div>
 <div class="tp" id="ms-3">
 <div class="kpi-grid"><div class="kpi-card amber"><h4>PMS Compliance (YTD)</h4><div class="value">94.2%</div><div class="sub">Target: 95%</div></div><div class="kpi-card green"><h4>Jobs Completed (YTD)</h4><div class="value">847</div><div class="sub">Out of 899 planned</div></div><div class="kpi-card red"><h4>Overdue Jobs</h4><div class="value">3</div><div class="sub">Requires justification</div></div><div class="kpi-card blue"><h4>Deferred Jobs</h4><div class="value">12</div><div class="sub">With C/E approval</div></div></div><table><thead><tr><th>Category</th><th>Planned</th><th>Completed</th><th>Deferred</th><th>Overdue</th><th>Compliance %</th></tr></thead><tbody><tr><td>Main Engine</td><td>185</td><td>178</td><td>4</td><td>3</td><td>96.2%</td></tr><tr><td>Auxiliary Engines</td><td>142</td><td>135</td><td>5</td><td>2</td><td>95.1%</td></tr><tr><td>Boiler & Steam</td><td>68</td><td>64</td><td>2</td><td>2</td><td>94.1%</td></tr><tr><td>Purifiers</td><td>96</td><td>92</td><td>4</td><td>0</td><td>95.8%</td></tr><tr><td>Pumps & Compressors</td><td>120</td><td>112</td><td>5</td><td>3</td><td>93.3%</td></tr><tr><td>Deck Machinery (support)</td><td>45</td><td>42</td><td>2</td><td>1</td><td>93.3%</td></tr></tbody></table>
@@ -1168,6 +1189,7 @@ const SecondEngineerPortal = ({ onSignOut, session }) => {
 
     enhancePortalForms(root, session);
     const cleanupCustomSelects = enhanceSeCustomSelects(root);
+    const cleanupMaintCalendar = initSeMaintCalendar(root);
 
     const SCREEN_KEY = 'se:activeScreen';
     const TABS_KEY = 'se:activeTabs';
@@ -1376,6 +1398,7 @@ const SecondEngineerPortal = ({ onSignOut, session }) => {
     return () => {
       root.removeEventListener('click', handleClick);
       cleanupCustomSelects();
+      cleanupMaintCalendar();
     };
   }, [onSignOut, session]);
 
