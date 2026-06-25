@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 import PortalSidebarLogo from '../../../components/PortalSidebarLogo';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
 import './SecondEngineerPortal.css';
+import { enhanceSeCustomSelects } from './seCustomSelects';
 
 /**
  * SecondEngineerPortal
@@ -35,38 +36,6 @@ const SCREEN_TITLES = {
   's-pms': {
     'icon': "fa-cogs",
     'label': "TechDex PMS"
-  },
-  's-erover': {
-    'icon': "fa-gauge-high",
-    'label': "Engine Room Overview"
-  },
-  's-maineng': {
-    'icon': "fa-industry",
-    'label': "Main Engine"
-  },
-  's-auxsys': {
-    'icon': "fa-bolt",
-    'label': "Auxiliary Systems"
-  },
-  's-steering': {
-    'icon': "fa-compass",
-    'label': "Steering Gear & Hydraulics"
-  },
-  's-refrig': {
-    'icon': "fa-snowflake",
-    'label': "Refrigeration & HVAC"
-  },
-  's-fueloil': {
-    'icon': "fa-gas-pump",
-    'label': "Fuel Oil System"
-  },
-  's-lubeoil': {
-    'icon': "fa-oil-can",
-    'label': "Lube Oil System"
-  },
-  's-freshwater': {
-    'icon': "fa-droplet",
-    'label': "Freshwater & Sewage"
   },
   's-workorders': {
     'icon': "fa-clipboard-list",
@@ -195,7 +164,19 @@ const SCREEN_TITLES = {
 };
 
 // Sidebar screens that open main content; other items stay visually clickable only.
-const ENABLED_NAV_TARGETS = new Set(['s-dash', 's-pms']);
+const ENABLED_NAV_TARGETS = new Set([
+  's-dash',
+  's-pms',
+  's-workorders',
+  's-maintschedule',
+  's-workshop',
+  's-drydock',
+  's-deficiency',
+  's-condition',
+  's-spareparts',
+  's-engstores',
+  's-requisitions',
+]);
 
 const SECOND_ENGINEER_PORTAL_HTML = `
 <div class="sidebar" id="sidebar">
@@ -208,18 +189,6 @@ const SECOND_ENGINEER_PORTAL_HTML = `
 <div class="sb-label">Overview</div>
 <div class="sb-item active" data-action="nav" data-target="s-dash"><i class="fa-solid fa-chart-line"></i> Dashboard</div>
 <div class="sb-item" data-action="nav" data-target="s-pms"><i class="fa-solid fa-cogs"></i> TechDex PMS</div>
-</div>
-
-<div class="sb-section">
-<div class="sb-label">Engine Room Operations</div>
-<div class="sb-item" data-action="nav" data-target="s-erover"><i class="fa-solid fa-gauge-high"></i> Engine Room Overview</div>
-<div class="sb-item" data-action="nav" data-target="s-maineng"><i class="fa-solid fa-industry"></i> Main Engine</div>
-<div class="sb-item" data-action="nav" data-target="s-auxsys"><i class="fa-solid fa-bolt"></i> Auxiliary Systems</div>
-<div class="sb-item" data-action="nav" data-target="s-steering"><i class="fa-solid fa-compass"></i> Steering Gear & Hydraulics</div>
-<div class="sb-item" data-action="nav" data-target="s-refrig"><i class="fa-solid fa-snowflake"></i> Refrigeration & HVAC</div>
-<div class="sb-item" data-action="nav" data-target="s-fueloil"><i class="fa-solid fa-gas-pump"></i> Fuel Oil System</div>
-<div class="sb-item" data-action="nav" data-target="s-lubeoil"><i class="fa-solid fa-oil-can"></i> Lube Oil System</div>
-<div class="sb-item" data-action="nav" data-target="s-freshwater"><i class="fa-solid fa-droplet"></i> Freshwater & Sewage</div>
 </div>
 
 <div class="sb-section">
@@ -347,198 +316,6 @@ const SECOND_ENGINEER_PORTAL_HTML = `
 </div>
 <div class="tp" id="pm-3">
 <div class="form-grid" style="margin-bottom:16px"><div class="form-group"><label>Date Range</label><select><option>Last 7 Days</option><option>Last 30 Days</option><option>Last 90 Days</option><option>Custom</option></select></div><div class="form-group"><label>Component</label><select><option>All Components</option><option>Main Engine</option><option>Aux Engine</option><option>Purifiers</option><option>Compressors</option></select></div></div><table><thead><tr><th>Job #</th><th>Component</th><th>Description</th><th>Completed</th><th>By</th><th>Running Hours</th><th>Report</th></tr></thead><tbody><tr><td>PMS-2995</td><td>M/E Cyl #2</td><td>Piston overhaul</td><td>10 Jun</td><td>2/E + 3/E</td><td>12,800</td><td><button class="btn btn-sm btn-outline">View</button></td></tr><tr><td>PMS-2990</td><td>A/E #3</td><td>Top-end overhaul</td><td>8 Jun</td><td>4/E</td><td>8,520</td><td><button class="btn btn-sm btn-outline">View</button></td></tr><tr><td>PMS-2985</td><td>LO Purifier #1</td><td>Seal kit replacement</td><td>6 Jun</td><td>Motorman</td><td>N/A</td><td><button class="btn btn-sm btn-outline">View</button></td></tr></tbody></table>
-</div>
-</div>
-</div>
-
-<div class="screen" id="s-erover">
-<div class="card">
-<div class="ch"><h3><i class="fa-solid fa-gauge-high" style="color:var(--tl)"></i> Engine Room Overview</h3></div>
-<div class="tabs">
-<button class="tb active" data-action="stab" data-tabgroup="er">Live Status</button>
-<button class="tb" data-action="stab" data-tabgroup="er">Alarm Summary</button>
-<button class="tb" data-action="stab" data-tabgroup="er">Trend Data</button>
-<button class="tb" data-action="stab" data-tabgroup="er">ER Log</button>
-</div>
-<div class="tp active" id="er-0">
-<div class="kpi-grid"><div class="kpi-card teal"><h4>M/E Speed</h4><div class="value">85 RPM</div><div class="sub">MCR: 105 RPM</div></div><div class="kpi-card green"><h4>M/E Power</h4><div class="value">8,420 kW</div><div class="sub">72% load</div></div><div class="kpi-card blue"><h4>A/E Online</h4><div class="value">#1, #3</div><div class="sub">#2 standby</div></div><div class="kpi-card green"><h4>Scav. Air Temp</h4><div class="value">42°C</div><div class="sub">Normal range</div></div></div><table><thead><tr><th>Parameter</th><th>Value</th><th>Unit</th><th>Normal Range</th><th>Status</th></tr></thead><tbody><tr><td>M/E Exhaust Gas Avg</td><td>358</td><td>°C</td><td>340-380</td><td><span class="status status-good">Normal</span></td></tr><tr><td>M/E LO Inlet Pressure</td><td>3.8</td><td>bar</td><td>3.5-4.5</td><td><span class="status status-good">Normal</span></td></tr><tr><td>M/E Cooling Water Outlet</td><td>78</td><td>°C</td><td>70-85</td><td><span class="status status-good">Normal</span></td></tr><tr><td>A/E #1 Load</td><td>620</td><td>kW</td><td>0-850</td><td><span class="status status-good">Normal</span></td></tr><tr><td>A/E #3 Load</td><td>580</td><td>kW</td><td>0-850</td><td><span class="status status-good">Normal</span></td></tr><tr><td>Boiler Steam Pressure</td><td>6.5</td><td>bar</td><td>5.5-7.0</td><td><span class="status status-good">Normal</span></td></tr><tr><td>ER Temp (Upper)</td><td>48</td><td>°C</td><td>&lt;55</td><td><span class="status status-good">Normal</span></td></tr></tbody></table>
-</div>
-<div class="tp" id="er-1">
-<div class="alert-box alert-danger"><i class="fa-solid fa-bell"></i> 1 active critical alarm</div><table><thead><tr><th>Time</th><th>Alarm</th><th>Source</th><th>Priority</th><th>Status</th><th>Action</th></tr></thead><tbody><tr><td>14:32</td><td>Cyl #3 Exhaust High Temp</td><td>M/E</td><td><span class="status status-critical">Critical</span></td><td>Active</td><td><button class="btn btn-sm btn-danger">Acknowledge</button></td></tr><tr><td>12:15</td><td>LO Filter ΔP High</td><td>A/E #2</td><td><span class="status status-warning">Warning</span></td><td>Acknowledged</td><td><button class="btn btn-sm btn-outline">View</button></td></tr><tr><td>09:40</td><td>Bilge Well High Level</td><td>ER Bilge</td><td><span class="status status-warning">Warning</span></td><td>Resolved</td><td><button class="btn btn-sm btn-outline">View</button></td></tr></tbody></table>
-</div>
-<div class="tp" id="er-2">
-<div class="form-grid" style="margin-bottom:16px"><div class="form-group"><label>Parameter</label><select><option>M/E Exhaust Temp (All Cyl)</option><option>M/E LO Pressure</option><option>A/E Load Distribution</option><option>Cooling Water Temps</option><option>Fuel Consumption</option></select></div><div class="form-group"><label>Period</label><select><option>Last 24 Hours</option><option>Last 7 Days</option><option>Last 30 Days</option></select></div></div><div style="text-align:center;padding:40px;background:#F5F5F5;border-radius:8px;color:var(--text2)"><i class="fa-solid fa-chart-line" style="font-size:48px;margin-bottom:12px;display:block;opacity:0.3"></i>Select parameters to view trend chart<br><small>Data logged every 15 minutes from automation system</small></div>
-</div>
-<div class="tp" id="er-3">
-<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><strong>Engine Room Log Book</strong><button class="btn btn-primary" data-action="toggleForm" data-form-target="erlog-form"><i class="fa-solid fa-plus"></i> New Entry</button></div><div id="erlog-form" class="se-form-panel se-form-panel--hidden"><div class="form-grid"><div class="form-group"><label>Date & Time</label><input type="datetime-local"></div><div class="form-group"><label>Watch</label><select><option>00-04</option><option>04-08</option><option>08-12</option><option>12-16</option><option>16-20</option><option>20-00</option></select></div><div class="form-group full"><label>Entry</label><textarea placeholder="Log entry details..."></textarea></div><div class="form-group"><label>Category</label><select><option>Routine</option><option>Maintenance</option><option>Alarm</option><option>Manoeuvring</option><option>Bunkering</option><option>Emergency</option></select></div><div class="form-group"><label>Recorded By</label><input type="text" class="se-readonly se-recorded-by" readonly></div></div><div class="form-actions"><button class="btn btn-primary">Save Entry</button><button class="btn btn-outline" data-action="hideForm" data-form-target="erlog-form">Cancel</button></div></div><table><thead><tr><th>Date/Time</th><th>Watch</th><th>Entry</th><th>Category</th><th>By</th></tr></thead><tbody><tr><td>11 Jun 08:00</td><td>08-12</td><td>M/E running steady, 85 RPM, all parameters normal. A/E #1 & #3 on load.</td><td>Routine</td><td>2/E</td></tr><tr><td>11 Jun 04:00</td><td>04-08</td><td>Transferred FO to settling tank, 12 MT. LO purifier #1 auto-cleaned.</td><td>Routine</td><td>3/E</td></tr><tr><td>10 Jun 22:00</td><td>20-00</td><td>A/E #2 stopped for scheduled maintenance. Load transferred to #1 & #3.</td><td>Maintenance</td><td>4/E</td></tr></tbody></table>
-</div>
-</div>
-</div>
-
-<div class="screen" id="s-maineng">
-<div class="card">
-<div class="ch"><h3><i class="fa-solid fa-industry" style="color:var(--brand)"></i> Main Engine</h3></div>
-<div class="tabs">
-<button class="tb active" data-action="stab" data-tabgroup="me">Performance</button>
-<button class="tb" data-action="stab" data-tabgroup="me">Cylinder Data</button>
-<button class="tb" data-action="stab" data-tabgroup="me">Running Hours</button>
-<button class="tb" data-action="stab" data-tabgroup="me">Governor & Turbocharger</button>
-</div>
-<div class="tp active" id="me-0">
-<div class="kpi-grid"><div class="kpi-card teal"><h4>Engine Type</h4><div class="value" style="font-size:18px">MAN B&W 6S50ME-C8.5</div><div class="sub">2-stroke, electronically controlled</div></div><div class="kpi-card green"><h4>Running Hours</h4><div class="value">12,847</div><div class="sub">Since last DOH</div></div><div class="kpi-card blue"><h4>Current Speed</h4><div class="value">85 RPM</div><div class="sub">MCR: 105 RPM</div></div><div class="kpi-card amber"><h4>SFOC</h4><div class="value">168.5</div><div class="sub">g/kWh (Target: 165)</div></div></div><table><thead><tr><th>Parameter</th><th>Port Side</th><th>Stbd Side</th><th>Average</th><th>Limit</th><th>Status</th></tr></thead><tbody><tr><td>Scavenge Air Pressure</td><td>2.1 bar</td><td>2.1 bar</td><td>2.1 bar</td><td>1.5-2.8</td><td><span class="status status-good">OK</span></td></tr><tr><td>Jacket CW Outlet Temp</td><td>78°C</td><td>79°C</td><td>78.5°C</td><td>70-85</td><td><span class="status status-good">OK</span></td></tr><tr><td>LO Inlet Temp</td><td>45°C</td><td>—</td><td>45°C</td><td>40-50</td><td><span class="status status-good">OK</span></td></tr><tr><td>LO Inlet Pressure</td><td>3.8 bar</td><td>—</td><td>3.8 bar</td><td>3.5-4.5</td><td><span class="status status-good">OK</span></td></tr></tbody></table>
-</div>
-<div class="tp" id="me-1">
-<table><thead><tr><th>Cyl #</th><th>Exhaust Temp (°C)</th><th>Dev. from Mean</th><th>Pmax (bar)</th><th>Pcomp (bar)</th><th>LO Feed Rate</th><th>Status</th></tr></thead><tbody><tr><td>1</td><td>355</td><td>-3</td><td>142</td><td>128</td><td>0.85 g/kWh</td><td><span class="status status-good">Normal</span></td></tr><tr><td>2</td><td>360</td><td>+2</td><td>144</td><td>130</td><td>0.85 g/kWh</td><td><span class="status status-good">Normal</span></td></tr><tr><td>3</td><td>383</td><td>+25</td><td>138</td><td>125</td><td>0.90 g/kWh</td><td><span class="status status-critical">High Temp</span></td></tr><tr><td>4</td><td>352</td><td>-6</td><td>143</td><td>129</td><td>0.85 g/kWh</td><td><span class="status status-good">Normal</span></td></tr><tr><td>5</td><td>362</td><td>+4</td><td>141</td><td>127</td><td>0.85 g/kWh</td><td><span class="status status-good">Normal</span></td></tr><tr><td>6</td><td>356</td><td>-2</td><td>145</td><td>131</td><td>0.85 g/kWh</td><td><span class="status status-good">Normal</span></td></tr></tbody></table><div class="alert-box alert-danger" style="margin-top:12px"><i class="fa-solid fa-exclamation-triangle"></i> Cyl #3: Exhaust temp +25°C above mean. Recommend injector inspection and compression check.</div>
-</div>
-<div class="tp" id="me-2">
-<table><thead><tr><th>Component</th><th>Total Hours</th><th>Since Last OH</th><th>OH Interval</th><th>Remaining</th><th>Status</th></tr></thead><tbody><tr><td>M/E Total</td><td>52,340</td><td>12,847</td><td>16,000</td><td>3,153</td><td><span class="status status-warning">Plan OH</span></td></tr><tr><td>Turbocharger</td><td>52,340</td><td>8,200</td><td>12,000</td><td>3,800</td><td><span class="status status-good">OK</span></td></tr><tr><td>Cyl #1 Liner</td><td>52,340</td><td>14,500</td><td>16,000</td><td>1,500</td><td><span class="status status-warning">Due Soon</span></td></tr><tr><td>Cyl #2 Liner</td><td>52,340</td><td>12,847</td><td>16,000</td><td>3,153</td><td><span class="status status-good">OK</span></td></tr><tr><td>Cyl #3 Liner</td><td>52,340</td><td>14,200</td><td>16,000</td><td>1,800</td><td><span class="status status-warning">Due Soon</span></td></tr><tr><td>FO Pump (Port)</td><td>52,340</td><td>5,800</td><td>8,000</td><td>2,200</td><td><span class="status status-good">OK</span></td></tr><tr><td>FO Pump (Stbd)</td><td>52,340</td><td>7,600</td><td>8,000</td><td>400</td><td><span class="status status-critical">Overhaul</span></td></tr></tbody></table>
-</div>
-<div class="tp" id="me-3">
-<h4 style="margin-bottom:12px">Governor</h4><table><thead><tr><th>Parameter</th><th>Value</th><th>Normal</th><th>Status</th></tr></thead><tbody><tr><td>Type</td><td colspan="3">Woodward UG-Actuator (Electronic)</td></tr><tr><td>Speed Setting</td><td>85 RPM</td><td>—</td><td><span class="status status-good">Set</span></td></tr><tr><td>Load Limit</td><td>92%</td><td>85-100%</td><td><span class="status status-good">OK</span></td></tr></tbody></table><h4 style="margin:16px 0 12px">Turbocharger</h4><table><thead><tr><th>Parameter</th><th>Value</th><th>Normal Range</th><th>Status</th></tr></thead><tbody><tr><td>T/C Speed</td><td>11,200 RPM</td><td>10,000-13,000</td><td><span class="status status-good">Normal</span></td></tr><tr><td>Exhaust Gas Inlet Temp</td><td>410°C</td><td>380-450</td><td><span class="status status-good">Normal</span></td></tr><tr><td>Air Cooler ΔP</td><td>180 mmWC</td><td>&lt;250</td><td><span class="status status-good">Normal</span></td></tr><tr><td>Bearing Vibration</td><td>2.8 mm/s</td><td>&lt;4.5</td><td><span class="status status-good">Normal</span></td></tr><tr><td>LO Inlet Pressure</td><td>2.1 bar</td><td>1.8-2.5</td><td><span class="status status-good">Normal</span></td></tr></tbody></table>
-</div>
-</div>
-</div>
-
-<div class="screen" id="s-auxsys">
-<div class="card">
-<div class="ch"><h3><i class="fa-solid fa-bolt" style="color:var(--bl)"></i> Auxiliary Systems</h3></div>
-<div class="tabs">
-<button class="tb active" data-action="stab" data-tabgroup="ax">Generators</button>
-<button class="tb" data-action="stab" data-tabgroup="ax">Boilers</button>
-<button class="tb" data-action="stab" data-tabgroup="ax">Purifiers</button>
-<button class="tb" data-action="stab" data-tabgroup="ax">Compressors & Pumps</button>
-</div>
-<div class="tp active" id="ax-0">
-<div class="kpi-grid"><div class="kpi-card green"><h4>A/E #1</h4><div class="value">Running</div><div class="sub">620 kW | 8,520 hrs</div></div><div class="kpi-card grey"><h4>A/E #2</h4><div class="value">Standby</div><div class="sub">Under maintenance | 7,210 hrs</div></div><div class="kpi-card green"><h4>A/E #3</h4><div class="value">Running</div><div class="sub">580 kW | 6,890 hrs</div></div></div><table><thead><tr><th>Parameter</th><th>A/E #1</th><th>A/E #2</th><th>A/E #3</th><th>Normal Range</th></tr></thead><tbody><tr><td>Load (kW)</td><td>620</td><td>—</td><td>580</td><td>0-850</td></tr><tr><td>Frequency (Hz)</td><td>60.0</td><td>—</td><td>60.0</td><td>59.5-60.5</td></tr><tr><td>Voltage (V)</td><td>440</td><td>—</td><td>440</td><td>430-450</td></tr><tr><td>Exhaust Temp (°C)</td><td>385</td><td>—</td><td>370</td><td>350-420</td></tr><tr><td>LO Pressure (bar)</td><td>4.2</td><td>—</td><td>4.0</td><td>3.5-5.0</td></tr><tr><td>CW Outlet Temp (°C)</td><td>72</td><td>—</td><td>70</td><td>65-80</td></tr></tbody></table>
-</div>
-<div class="tp" id="ax-1">
-<div class="kpi-grid"><div class="kpi-card green"><h4>Boiler #1 (Composite)</h4><div class="value">Running</div><div class="sub">Steam pressure: 6.5 bar</div></div><div class="kpi-card teal"><h4>Exhaust Gas Economiser</h4><div class="value">Active</div><div class="sub">Supplementing steam</div></div></div><table><thead><tr><th>Parameter</th><th>Boiler #1</th><th>EGE</th><th>Normal Range</th><th>Status</th></tr></thead><tbody><tr><td>Steam Pressure (bar)</td><td>6.5</td><td>—</td><td>5.5-7.0</td><td><span class="status status-good">OK</span></td></tr><tr><td>Water Level</td><td>Normal</td><td>—</td><td>—</td><td><span class="status status-good">OK</span></td></tr><tr><td>Feed Water Temp (°C)</td><td>85</td><td>—</td><td>80-95</td><td><span class="status status-good">OK</span></td></tr><tr><td>Exhaust Gas Inlet (°C)</td><td>—</td><td>280</td><td>250-350</td><td><span class="status status-good">OK</span></td></tr><tr><td>Soot Build-up</td><td>—</td><td>Low</td><td>—</td><td><span class="status status-good">Clean</span></td></tr></tbody></table>
-</div>
-<div class="tp" id="ax-2">
-<table><thead><tr><th>Purifier</th><th>Type</th><th>Status</th><th>Flow Rate</th><th>Running Hrs</th><th>Last Cleaned</th><th>Next Service</th></tr></thead><tbody><tr><td>FO Purifier #1</td><td>Fuel Oil</td><td><span class="status status-active">Running</span></td><td>2.8 m³/h</td><td>4,210</td><td>5 Jun</td><td>17 Jun</td></tr><tr><td>FO Purifier #2</td><td>Fuel Oil</td><td><span class="status status-standby">Standby</span></td><td>—</td><td>3,890</td><td>3 Jun</td><td>15 Jun</td></tr><tr><td>LO Purifier #1</td><td>Lube Oil (ME)</td><td><span class="status status-active">Running</span></td><td>1.2 m³/h</td><td>5,100</td><td>8 Jun</td><td>22 Jun</td></tr><tr><td>LO Purifier #2</td><td>Lube Oil (AE)</td><td><span class="status status-active">Running</span></td><td>0.8 m³/h</td><td>4,500</td><td>6 Jun</td><td>20 Jun</td></tr></tbody></table>
-</div>
-<div class="tp" id="ax-3">
-<h4 style="margin-bottom:12px">Air Compressors</h4><table><thead><tr><th>Equipment</th><th>Status</th><th>Pressure (bar)</th><th>Running Hrs</th><th>Next Service</th></tr></thead><tbody><tr><td>Main Air Comp #1</td><td><span class="status status-active">Running</span></td><td>30.0</td><td>6,200</td><td>20 Jun</td></tr><tr><td>Main Air Comp #2</td><td><span class="status status-standby">Standby</span></td><td>30.0</td><td>5,800</td><td>25 Jun</td></tr><tr><td>Emergency Air Comp</td><td><span class="status status-good">Ready</span></td><td>30.0</td><td>120</td><td>30 Jun</td></tr></tbody></table><h4 style="margin:16px 0 12px">Key Pumps</h4><table><thead><tr><th>Pump</th><th>Status</th><th>Flow/Pressure</th><th>Running Hrs</th></tr></thead><tbody><tr><td>ME LO Pump</td><td><span class="status status-active">Running</span></td><td>3.8 bar</td><td>12,847</td></tr><tr><td>ME CW Pump</td><td><span class="status status-active">Running</span></td><td>2.5 bar</td><td>12,847</td></tr><tr><td>ME FO Supply Pump</td><td><span class="status status-active">Running</span></td><td>8.0 bar</td><td>6,400</td></tr><tr><td>General Service Pump</td><td><span class="status status-standby">Standby</span></td><td>—</td><td>2,100</td></tr></tbody></table>
-</div>
-</div>
-</div>
-
-<div class="screen" id="s-steering">
-<div class="card">
-<div class="ch"><h3><i class="fa-solid fa-compass" style="color:var(--bl)"></i> Steering Gear & Hydraulics</h3></div>
-<div class="tabs">
-<button class="tb active" data-action="stab" data-tabgroup="sg">Status</button>
-<button class="tb" data-action="stab" data-tabgroup="sg">Hydraulic System</button>
-<button class="tb" data-action="stab" data-tabgroup="sg">Test Records</button>
-<button class="tb" data-action="stab" data-tabgroup="sg">Maintenance Log</button>
-</div>
-<div class="tp active" id="sg-0">
-<div class="kpi-grid"><div class="kpi-card green"><h4>Steering System</h4><div class="value">Operational</div><div class="sub">Ram type, 2 pumps</div></div><div class="kpi-card green"><h4>Pump #1</h4><div class="value">Running</div><div class="sub">Auto mode</div></div><div class="kpi-card teal"><h4>Pump #2</h4><div class="value">Standby</div><div class="sub">Ready to start</div></div><div class="kpi-card green"><h4>Last Drill</h4><div class="value">8 Jun</div><div class="sub">Emergency steering OK</div></div></div><table><thead><tr><th>Parameter</th><th>Value</th><th>Normal</th><th>Status</th></tr></thead><tbody><tr><td>Rudder Angle</td><td>2° Port</td><td>±35°</td><td><span class="status status-good">Normal</span></td></tr><tr><td>Oil Level</td><td>85%</td><td>&gt;80%</td><td><span class="status status-good">OK</span></td></tr><tr><td>Oil Temperature</td><td>42°C</td><td>&lt;55°C</td><td><span class="status status-good">OK</span></td></tr><tr><td>Working Pressure</td><td>145 bar</td><td>120-180</td><td><span class="status status-good">OK</span></td></tr></tbody></table>
-</div>
-<div class="tp" id="sg-1">
-<table><thead><tr><th>Component</th><th>Status</th><th>Pressure</th><th>Last Checked</th><th>Notes</th></tr></thead><tbody><tr><td>Hydraulic Power Unit #1</td><td><span class="status status-active">Running</span></td><td>145 bar</td><td>11 Jun</td><td>Normal</td></tr><tr><td>Hydraulic Power Unit #2</td><td><span class="status status-standby">Standby</span></td><td>145 bar</td><td>11 Jun</td><td>Normal</td></tr><tr><td>Oil Filter (Port)</td><td><span class="status status-good">Clean</span></td><td>ΔP: 0.3 bar</td><td>8 Jun</td><td>Changed 1 Jun</td></tr><tr><td>Oil Filter (Stbd)</td><td><span class="status status-good">Clean</span></td><td>ΔP: 0.2 bar</td><td>8 Jun</td><td>Changed 1 Jun</td></tr><tr><td>Accumulator</td><td><span class="status status-good">Charged</span></td><td>N₂: 78 bar</td><td>5 Jun</td><td>Pre-charge OK</td></tr></tbody></table>
-</div>
-<div class="tp" id="sg-2">
-<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><strong>Steering Gear Test Log</strong><button class="btn btn-primary" data-action="toggleForm" data-form-target="sg-test-form"><i class="fa-solid fa-plus"></i> Record Test</button></div><div id="sg-test-form" class="se-form-panel se-form-panel--hidden"><div class="form-grid"><div class="form-group"><label>Test Date</label><input type="date"></div><div class="form-group"><label>Test Type</label><select><option>SOLAS Pre-Departure</option><option>Emergency Steering Drill</option><option>Weekly Function Test</option><option>Monthly Full Test</option></select></div><div class="form-group"><label>Hard Over Time (Port to Stbd)</label><input type="text" placeholder="e.g., 28 seconds"></div><div class="form-group"><label>Result</label><select><option>Satisfactory</option><option>Deficiency Noted</option><option>Unsatisfactory</option></select></div><div class="form-group full"><label>Remarks</label><textarea placeholder="Test observations..."></textarea></div></div><div class="form-actions"><button class="btn btn-primary">Save Test Record</button><button class="btn btn-outline" data-action="hideForm" data-form-target="sg-test-form">Cancel</button></div></div><table><thead><tr><th>Date</th><th>Test Type</th><th>Hard Over Time</th><th>Result</th><th>Tested By</th></tr></thead><tbody><tr><td>11 Jun</td><td>SOLAS Pre-Departure</td><td>27 sec</td><td><span class="status status-good">Satisfactory</span></td><td>2/E</td></tr><tr><td>8 Jun</td><td>Emergency Steering Drill</td><td>28 sec</td><td><span class="status status-good">Satisfactory</span></td><td>2/E + C/E</td></tr><tr><td>4 Jun</td><td>Weekly Function Test</td><td>27 sec</td><td><span class="status status-good">Satisfactory</span></td><td>3/E</td></tr></tbody></table>
-</div>
-<div class="tp" id="sg-3">
-<table><thead><tr><th>Date</th><th>Work Done</th><th>Component</th><th>By</th><th>Report</th></tr></thead><tbody><tr><td>1 Jun</td><td>Hydraulic oil filter change (both sides)</td><td>Filters</td><td>Motorman</td><td><button class="btn btn-sm btn-outline">View</button></td></tr><tr><td>15 May</td><td>Oil sample analysis — satisfactory</td><td>Hydraulic Oil</td><td>2/E</td><td><button class="btn btn-sm btn-outline">View</button></td></tr><tr><td>1 May</td><td>Annual overhaul — seals, bearings checked</td><td>HPU #1 & #2</td><td>2/E + 3/E</td><td><button class="btn btn-sm btn-outline">View</button></td></tr></tbody></table>
-</div>
-</div>
-</div>
-
-<div class="screen" id="s-refrig">
-<div class="card">
-<div class="ch"><h3><i class="fa-solid fa-snowflake" style="color:var(--bl)"></i> Refrigeration & HVAC</h3></div>
-<div class="tabs">
-<button class="tb active" data-action="stab" data-tabgroup="rf">Provision Cooling</button>
-<button class="tb" data-action="stab" data-tabgroup="rf">AC Plant</button>
-<button class="tb" data-action="stab" data-tabgroup="rf">Temperature Log</button>
-<button class="tb" data-action="stab" data-tabgroup="rf">Maintenance</button>
-</div>
-<div class="tp active" id="rf-0">
-<div class="kpi-grid"><div class="kpi-card blue"><h4>Meat Room</h4><div class="value">-18°C</div><div class="sub">Set: -18°C ✓</div></div><div class="kpi-card blue"><h4>Fish Room</h4><div class="value">-22°C</div><div class="sub">Set: -22°C ✓</div></div><div class="kpi-card teal"><h4>Vegetable Room</h4><div class="value">+4°C</div><div class="sub">Set: +4°C ✓</div></div><div class="kpi-card teal"><h4>Dairy Room</h4><div class="value">+2°C</div><div class="sub">Set: +2°C ✓</div></div></div><table><thead><tr><th>Compressor</th><th>Status</th><th>Suction (bar)</th><th>Discharge (bar)</th><th>Running Hrs</th><th>Refrigerant</th></tr></thead><tbody><tr><td>Ref Comp #1</td><td><span class="status status-active">Running</span></td><td>2.5</td><td>14.2</td><td>8,420</td><td>R404A</td></tr><tr><td>Ref Comp #2</td><td><span class="status status-standby">Standby</span></td><td>—</td><td>—</td><td>7,650</td><td>R404A</td></tr></tbody></table>
-</div>
-<div class="tp" id="rf-1">
-<div class="kpi-grid"><div class="kpi-card green"><h4>AC Plant</h4><div class="value">Operational</div><div class="sub">Cooling mode</div></div><div class="kpi-card teal"><h4>Accommodation Temp</h4><div class="value">22°C</div><div class="sub">Set: 22°C</div></div><div class="kpi-card blue"><h4>ECR Temp</h4><div class="value">24°C</div><div class="sub">Set: 24°C</div></div></div><table><thead><tr><th>Parameter</th><th>AC Unit #1</th><th>AC Unit #2</th><th>Normal</th></tr></thead><tbody><tr><td>Status</td><td><span class="status status-active">Running</span></td><td><span class="status status-standby">Standby</span></td><td>—</td></tr><tr><td>Chilled Water Supply (°C)</td><td>7</td><td>—</td><td>6-8</td></tr><tr><td>Chilled Water Return (°C)</td><td>12</td><td>—</td><td>11-14</td></tr><tr><td>Compressor Load</td><td>75%</td><td>—</td><td>—</td></tr></tbody></table>
-</div>
-<div class="tp" id="rf-2">
-<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><strong>Daily Temperature Log</strong><button class="btn btn-primary"><i class="fa-solid fa-plus"></i> Record Temps</button></div><table><thead><tr><th>Date</th><th>Meat Room</th><th>Fish Room</th><th>Veg Room</th><th>Dairy Room</th><th>Accommodation</th><th>ECR</th><th>By</th></tr></thead><tbody><tr><td>11 Jun</td><td>-18°C</td><td>-22°C</td><td>+4°C</td><td>+2°C</td><td>22°C</td><td>24°C</td><td>Motorman</td></tr><tr><td>10 Jun</td><td>-18°C</td><td>-21°C</td><td>+4°C</td><td>+3°C</td><td>22°C</td><td>24°C</td><td>Motorman</td></tr><tr><td>9 Jun</td><td>-17°C</td><td>-22°C</td><td>+5°C</td><td>+2°C</td><td>23°C</td><td>25°C</td><td>Motorman</td></tr></tbody></table>
-</div>
-<div class="tp" id="rf-3">
-<table><thead><tr><th>Date</th><th>Equipment</th><th>Work Done</th><th>By</th><th>Next Due</th></tr></thead><tbody><tr><td>8 Jun</td><td>Ref Comp #1</td><td>Oil level check, belt tension</td><td>Motorman</td><td>22 Jun</td></tr><tr><td>5 Jun</td><td>AC Unit #1</td><td>Air filter cleaning</td><td>Wiper</td><td>19 Jun</td></tr><tr><td>1 Jun</td><td>Condenser</td><td>Sea water side cleaning</td><td>3/E + Motorman</td><td>1 Jul</td></tr></tbody></table>
-</div>
-</div>
-</div>
-
-<div class="screen" id="s-fueloil">
-<div class="card">
-<div class="ch"><h3><i class="fa-solid fa-gas-pump" style="color:var(--am)"></i> Fuel Oil System</h3></div>
-<div class="tabs">
-<button class="tb active" data-action="stab" data-tabgroup="fo">ROB & Consumption</button>
-<button class="tb" data-action="stab" data-tabgroup="fo">Tank Status</button>
-<button class="tb" data-action="stab" data-tabgroup="fo">Transfer Log</button>
-<button class="tb" data-action="stab" data-tabgroup="fo">Quality & Sampling</button>
-</div>
-<div class="tp active" id="fo-0">
-<div class="kpi-grid"><div class="kpi-card amber"><h4>HFO ROB</h4><div class="value">385.2 MT</div><div class="sub">Capacity: 1,200 MT</div></div><div class="kpi-card blue"><h4>MDO ROB</h4><div class="value">100.4 MT</div><div class="sub">Capacity: 250 MT</div></div><div class="kpi-card teal"><h4>Daily Consumption</h4><div class="value">28.5 MT</div><div class="sub">HFO: 24.5 + MDO: 4.0</div></div><div class="kpi-card green"><h4>Days Remaining</h4><div class="value">~17 days</div><div class="sub">At current rate</div></div></div><table><thead><tr><th>Fuel Grade</th><th>ROB (MT)</th><th>Daily Cons (MT)</th><th>7-Day Avg (MT)</th><th>Days Remaining</th><th>Next Bunker</th></tr></thead><tbody><tr><td>HFO (VLSFO 0.5%)</td><td>385.2</td><td>24.5</td><td>25.1</td><td>~15.3</td><td>Singapore (18 Jun)</td></tr><tr><td>MDO</td><td>100.4</td><td>4.0</td><td>3.8</td><td>~26.4</td><td>Singapore (18 Jun)</td></tr></tbody></table>
-</div>
-<div class="tp" id="fo-1">
-<table><thead><tr><th>Tank</th><th>Type</th><th>Capacity (m³)</th><th>Current (m³)</th><th>Fill %</th><th>Temp (°C)</th><th>Status</th></tr></thead><tbody><tr><td>HFO Storage #1 (P)</td><td>HFO</td><td>280</td><td>195</td><td>70%</td><td>42</td><td><span class="status status-good">OK</span></td></tr><tr><td>HFO Storage #2 (S)</td><td>HFO</td><td>280</td><td>210</td><td>75%</td><td>43</td><td><span class="status status-good">OK</span></td></tr><tr><td>HFO Settling Tank</td><td>HFO</td><td>45</td><td>38</td><td>84%</td><td>68</td><td><span class="status status-good">OK</span></td></tr><tr><td>HFO Service Tank</td><td>HFO</td><td>30</td><td>22</td><td>73%</td><td>98</td><td><span class="status status-good">OK</span></td></tr><tr><td>MDO Storage</td><td>MDO</td><td>120</td><td>95</td><td>79%</td><td>28</td><td><span class="status status-good">OK</span></td></tr><tr><td>MDO Service Tank</td><td>MDO</td><td>18</td><td>12</td><td>67%</td><td>30</td><td><span class="status status-good">OK</span></td></tr><tr><td>FO Overflow Tank</td><td>Overflow</td><td>8</td><td>0.5</td><td>6%</td><td>—</td><td><span class="status status-good">OK</span></td></tr></tbody></table>
-</div>
-<div class="tp" id="fo-2">
-<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><strong>Fuel Transfer Log</strong><button class="btn btn-primary" data-action="toggleForm" data-form-target="fo-xfer-form"><i class="fa-solid fa-plus"></i> Log Transfer</button></div><div id="fo-xfer-form" class="se-form-panel se-form-panel--hidden"><div class="form-grid"><div class="form-group"><label>Date/Time</label><input type="datetime-local"></div><div class="form-group"><label>From Tank</label><select><option>HFO Storage #1</option><option>HFO Storage #2</option><option>HFO Settling</option><option>MDO Storage</option></select></div><div class="form-group"><label>To Tank</label><select><option>HFO Settling</option><option>HFO Service</option><option>MDO Service</option></select></div><div class="form-group"><label>Quantity (MT)</label><input type="number" placeholder="0.0"></div><div class="form-group full"><label>Remarks</label><textarea placeholder="Transfer details..."></textarea></div></div><div class="form-actions"><button class="btn btn-primary">Save Transfer</button><button class="btn btn-outline" data-action="hideForm" data-form-target="fo-xfer-form">Cancel</button></div></div><table><thead><tr><th>Date/Time</th><th>From</th><th>To</th><th>Qty (MT)</th><th>By</th></tr></thead><tbody><tr><td>11 Jun 06:00</td><td>HFO Storage #1</td><td>HFO Settling</td><td>12.0</td><td>Motorman</td></tr><tr><td>10 Jun 18:00</td><td>HFO Settling</td><td>HFO Service</td><td>8.5</td><td>Oiler</td></tr><tr><td>10 Jun 06:00</td><td>HFO Storage #2</td><td>HFO Settling</td><td>12.0</td><td>Motorman</td></tr></tbody></table>
-</div>
-<div class="tp" id="fo-3">
-<div class="alert-box alert-info"><i class="fa-solid fa-flask"></i> MARPOL Annex VI: Fuel oil samples must be retained for 12 months. BDN must be kept onboard for 3 years.</div><table><thead><tr><th>Sample #</th><th>Date</th><th>Grade</th><th>Source</th><th>Viscosity (cSt)</th><th>Sulphur %</th><th>Cat Fines (ppm)</th><th>Status</th></tr></thead><tbody><tr><td>FS-2024-041</td><td>5 Jun</td><td>VLSFO</td><td>Bunker - Fujairah</td><td>42.5</td><td>0.47</td><td>12</td><td><span class="status status-good">On Spec</span></td></tr><tr><td>FS-2024-040</td><td>5 Jun</td><td>MDO</td><td>Bunker - Fujairah</td><td>3.2</td><td>0.08</td><td>—</td><td><span class="status status-good">On Spec</span></td></tr><tr><td>FS-2024-039</td><td>22 May</td><td>VLSFO</td><td>Bunker - Colombo</td><td>45.8</td><td>0.49</td><td>18</td><td><span class="status status-good">On Spec</span></td></tr></tbody></table><div style="margin-top:12px"><strong>BDN Register</strong></div><table><thead><tr><th>BDN #</th><th>Date</th><th>Port</th><th>Grade</th><th>Qty (MT)</th><th>Supplier</th><th>Retain Until</th></tr></thead><tbody><tr><td>BDN-2024-015</td><td>5 Jun</td><td>Fujairah</td><td>VLSFO</td><td>450</td><td>Gulf Petrochem</td><td>5 Jun 2027</td></tr><tr><td>BDN-2024-014</td><td>5 Jun</td><td>Fujairah</td><td>MDO</td><td>80</td><td>Gulf Petrochem</td><td>5 Jun 2027</td></tr></tbody></table>
-</div>
-</div>
-</div>
-
-<div class="screen" id="s-lubeoil">
-<div class="card">
-<div class="ch"><h3><i class="fa-solid fa-oil-can" style="color:var(--tl)"></i> Lube Oil System</h3></div>
-<div class="tabs">
-<button class="tb active" data-action="stab" data-tabgroup="lo">ROB & Stock</button>
-<button class="tb" data-action="stab" data-tabgroup="lo">Consumption Log</button>
-<button class="tb" data-action="stab" data-tabgroup="lo">Analysis Reports</button>
-<button class="tb" data-action="stab" data-tabgroup="lo">Purifier Records</button>
-</div>
-<div class="tp active" id="lo-0">
-<div class="kpi-grid"><div class="kpi-card teal"><h4>ME Cylinder Oil</h4><div class="value">4,200 L</div><div class="sub">BN 40 | Min: 2,000 L</div></div><div class="kpi-card blue"><h4>ME System Oil</h4><div class="value">2,800 L</div><div class="sub">SAE 30 | Min: 1,500 L</div></div><div class="kpi-card green"><h4>AE Lube Oil</h4><div class="value">1,420 L</div><div class="sub">SAE 40 | Min: 800 L</div></div><div class="kpi-card amber"><h4>Hydraulic Oil</h4><div class="value">650 L</div><div class="sub">ISO 46 | Min: 400 L</div></div></div><table><thead><tr><th>Oil Type</th><th>Grade</th><th>ROB (L)</th><th>Min Stock</th><th>Monthly Consumption</th><th>Months Remaining</th><th>Status</th></tr></thead><tbody><tr><td>ME Cylinder Oil</td><td>BN 40</td><td>4,200</td><td>2,000</td><td>850</td><td>~2.6</td><td><span class="status status-good">OK</span></td></tr><tr><td>ME System Oil</td><td>SAE 30</td><td>2,800</td><td>1,500</td><td>120</td><td>~10.8</td><td><span class="status status-good">OK</span></td></tr><tr><td>AE Lube Oil</td><td>SAE 40</td><td>1,420</td><td>800</td><td>200</td><td>~3.1</td><td><span class="status status-good">OK</span></td></tr><tr><td>Hydraulic Oil</td><td>ISO 46</td><td>650</td><td>400</td><td>30</td><td>~8.3</td><td><span class="status status-good">OK</span></td></tr><tr><td>Stern Tube Oil</td><td>SAE 30</td><td>180</td><td>100</td><td>5</td><td>~16</td><td><span class="status status-good">OK</span></td></tr><tr><td>Grease</td><td>MP Grease</td><td>45 kg</td><td>20 kg</td><td>8 kg</td><td>~3.1</td><td><span class="status status-good">OK</span></td></tr></tbody></table>
-</div>
-<div class="tp" id="lo-1">
-<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><strong>Daily Lube Oil Consumption</strong><button class="btn btn-primary" data-action="toggleForm" data-form-target="lo-cons-form"><i class="fa-solid fa-plus"></i> Log Consumption</button></div><div id="lo-cons-form" class="se-form-panel se-form-panel--hidden"><div class="form-grid"><div class="form-group"><label>Date</label><input type="date"></div><div class="form-group"><label>Oil Type</label><select><option>ME Cylinder Oil</option><option>ME System Oil</option><option>AE Lube Oil</option><option>Hydraulic Oil</option></select></div><div class="form-group"><label>Quantity Used (L)</label><input type="number" placeholder="0"></div><div class="form-group"><label>Purpose</label><select><option>Normal consumption</option><option>Top-up</option><option>Change</option><option>Leak repair</option></select></div><div class="form-group full"><label>Remarks</label><textarea placeholder="Details..."></textarea></div></div><div class="form-actions"><button class="btn btn-primary">Save</button><button class="btn btn-outline" data-action="hideForm" data-form-target="lo-cons-form">Cancel</button></div></div><table><thead><tr><th>Date</th><th>Oil Type</th><th>Used (L)</th><th>Purpose</th><th>ROB After</th><th>By</th></tr></thead><tbody><tr><td>11 Jun</td><td>ME Cyl Oil</td><td>28</td><td>Normal</td><td>4,200</td><td>2/E</td></tr><tr><td>11 Jun</td><td>AE Lube Oil</td><td>5</td><td>Top-up A/E #1</td><td>1,420</td><td>Motorman</td></tr><tr><td>10 Jun</td><td>ME Cyl Oil</td><td>27</td><td>Normal</td><td>4,228</td><td>2/E</td></tr><tr><td>10 Jun</td><td>ME System Oil</td><td>3</td><td>Normal</td><td>2,803</td><td>2/E</td></tr></tbody></table>
-</div>
-<div class="tp" id="lo-2">
-<div class="alert-box alert-info"><i class="fa-solid fa-flask"></i> Oil samples to be sent for shore analysis every 3 months or at every oil change.</div><table><thead><tr><th>Sample #</th><th>Date</th><th>Oil Type</th><th>Viscosity</th><th>TBN</th><th>Fe (ppm)</th><th>Water %</th><th>Result</th></tr></thead><tbody><tr><td>OA-2024-028</td><td>1 Jun</td><td>ME System Oil</td><td>98.5 cSt</td><td>8.2</td><td>42</td><td>0.05</td><td><span class="status status-good">Normal</span></td></tr><tr><td>OA-2024-027</td><td>1 Jun</td><td>ME Cyl Oil</td><td>—</td><td>32.5</td><td>—</td><td>—</td><td><span class="status status-good">Normal</span></td></tr><tr><td>OA-2024-026</td><td>28 May</td><td>AE #1 LO</td><td>115.2 cSt</td><td>7.8</td><td>65</td><td>0.08</td><td><span class="status status-warning">Monitor</span></td></tr><tr><td>OA-2024-025</td><td>15 May</td><td>Hydraulic Oil</td><td>44.8 cSt</td><td>—</td><td>18</td><td>0.02</td><td><span class="status status-good">Normal</span></td></tr></tbody></table>
-</div>
-<div class="tp" id="lo-3">
-<table><thead><tr><th>Purifier</th><th>Oil Type</th><th>Running Hrs</th><th>Flow Rate</th><th>Throughput (L/day)</th><th>Last Overhaul</th><th>Next Service</th></tr></thead><tbody><tr><td>LO Purifier #1</td><td>ME System</td><td>5,100</td><td>1.2 m³/h</td><td>28,800</td><td>8 Jun</td><td>22 Jun</td></tr><tr><td>LO Purifier #2</td><td>AE Oil</td><td>4,500</td><td>0.8 m³/h</td><td>19,200</td><td>6 Jun</td><td>20 Jun</td></tr></tbody></table>
-</div>
-</div>
-</div>
-
-<div class="screen" id="s-freshwater">
-<div class="card">
-<div class="ch"><h3><i class="fa-solid fa-droplet" style="color:var(--bl)"></i> Freshwater & Sewage</h3></div>
-<div class="tabs">
-<button class="tb active" data-action="stab" data-tabgroup="fw">FW Status</button>
-<button class="tb" data-action="stab" data-tabgroup="fw">FW Generator</button>
-<button class="tb" data-action="stab" data-tabgroup="fw">Sewage Treatment</button>
-<button class="tb" data-action="stab" data-tabgroup="fw">Consumption Log</button>
-</div>
-<div class="tp active" id="fw-0">
-<div class="kpi-grid"><div class="kpi-card blue"><h4>FW Tank (Port)</h4><div class="value">42 MT</div><div class="sub">Capacity: 80 MT</div></div><div class="kpi-card blue"><h4>FW Tank (Stbd)</h4><div class="value">38 MT</div><div class="sub">Capacity: 80 MT</div></div><div class="kpi-card teal"><h4>Distilled Water</h4><div class="value">12 MT</div><div class="sub">For boiler / cooling</div></div><div class="kpi-card green"><h4>Daily Production</h4><div class="value">8.5 MT</div><div class="sub">FW Generator capacity: 15 MT/day</div></div></div><table><thead><tr><th>Parameter</th><th>Value</th><th>Limit</th><th>Status</th></tr></thead><tbody><tr><td>Total FW ROB</td><td>80 MT</td><td>Min: 30 MT</td><td><span class="status status-good">OK</span></td></tr><tr><td>Daily Consumption</td><td>6.5 MT</td><td>—</td><td><span class="status status-good">Normal</span></td></tr><tr><td>Days Remaining</td><td>~12.3 days</td><td>Min: 7 days</td><td><span class="status status-good">OK</span></td></tr><tr><td>FW Quality (Chloride)</td><td>1.5 ppm</td><td>&lt;5 ppm</td><td><span class="status status-good">OK</span></td></tr></tbody></table>
-</div>
-<div class="tp" id="fw-1">
-<div class="kpi-grid"><div class="kpi-card green"><h4>FW Generator</h4><div class="value">Running</div><div class="sub">Vacuum type, plate evaporator</div></div><div class="kpi-card teal"><h4>Output</h4><div class="value">8.5 MT/day</div><div class="sub">Capacity: 15 MT/day</div></div></div><table><thead><tr><th>Parameter</th><th>Value</th><th>Normal Range</th><th>Status</th></tr></thead><tbody><tr><td>Vacuum</td><td>-0.92 bar</td><td>-0.90 to -0.95</td><td><span class="status status-good">OK</span></td></tr><tr><td>Shell Temp</td><td>48°C</td><td>45-55°C</td><td><span class="status status-good">OK</span></td></tr><tr><td>Conductivity</td><td>2.5 μS/cm</td><td>&lt;10</td><td><span class="status status-good">OK</span></td></tr><tr><td>Ejector Pump Pressure</td><td>3.5 bar</td><td>3.0-4.0</td><td><span class="status status-good">OK</span></td></tr><tr><td>Running Hours</td><td>6,800</td><td>—</td><td>—</td></tr></tbody></table>
-</div>
-<div class="tp" id="fw-2">
-<div class="kpi-grid"><div class="kpi-card green"><h4>STP Status</h4><div class="value">Operational</div><div class="sub">Biological treatment</div></div><div class="kpi-card teal"><h4>Effluent Quality</h4><div class="value">Compliant</div><div class="sub">Per MARPOL Annex IV</div></div></div><table><thead><tr><th>Parameter</th><th>Value</th><th>MARPOL Limit</th><th>Status</th></tr></thead><tbody><tr><td>BOD</td><td>18 mg/L</td><td>&lt;25 mg/L</td><td><span class="status status-good">Compliant</span></td></tr><tr><td>TSS</td><td>28 mg/L</td><td>&lt;35 mg/L</td><td><span class="status status-good">Compliant</span></td></tr><tr><td>Coliform Count</td><td>180/100ml</td><td>&lt;250/100ml</td><td><span class="status status-good">Compliant</span></td></tr><tr><td>Chlorine Residual</td><td>0.3 mg/L</td><td>&lt;0.5 mg/L</td><td><span class="status status-good">Compliant</span></td></tr></tbody></table>
-</div>
-<div class="tp" id="fw-3">
-<table><thead><tr><th>Date</th><th>FW Produced (MT)</th><th>FW Consumed (MT)</th><th>FW ROB (MT)</th><th>Remarks</th><th>By</th></tr></thead><tbody><tr><td>11 Jun</td><td>8.5</td><td>6.5</td><td>80.0</td><td>Normal operations</td><td>2/E</td></tr><tr><td>10 Jun</td><td>8.2</td><td>7.0</td><td>78.0</td><td>Galley extra use</td><td>2/E</td></tr><tr><td>9 Jun</td><td>8.5</td><td>6.8</td><td>76.8</td><td>Normal</td><td>3/E</td></tr><tr><td>8 Jun</td><td>0</td><td>5.5</td><td>75.1</td><td>FWG stopped for maintenance</td><td>2/E</td></tr></tbody></table>
 </div>
 </div>
 </div>
@@ -1390,6 +1167,7 @@ const SecondEngineerPortal = ({ onSignOut, session }) => {
     if (!root) return undefined;
 
     enhancePortalForms(root, session);
+    const cleanupCustomSelects = enhanceSeCustomSelects(root);
 
     const SCREEN_KEY = 'se:activeScreen';
     const TABS_KEY = 'se:activeTabs';
@@ -1595,14 +1373,15 @@ const SecondEngineerPortal = ({ onSignOut, session }) => {
     };
 
     root.addEventListener('click', handleClick);
-    return () => root.removeEventListener('click', handleClick);
+    return () => {
+      root.removeEventListener('click', handleClick);
+      cleanupCustomSelects();
+    };
   }, [onSignOut, session]);
 
   useEffect(() => {
     const root = rootRef.current;
     if (!root || !session) return;
-
-    enhancePortalForms(root, session);
 
     const badge = root.querySelector('.badge-role');
     if (badge && session.rank) {
