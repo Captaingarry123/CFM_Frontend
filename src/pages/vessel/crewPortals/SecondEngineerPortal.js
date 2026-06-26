@@ -417,8 +417,6 @@ const PORTAL_PREFIX = 'se';
 
 /** Sidebar labels stay clickable; these screens do not open on nav click. */
 const DISABLED_NAV_TARGETS = new Set([
-  's-incidents',
-  's-psc',
   's-emergency',
   's-marpol',
   's-bunker',
