@@ -1,0 +1,235 @@
+/* Shared sidebar chrome for PortalShellLayout (logo, vessel badge, profile block) */
+
+[class$='-shell'] .sidebar {
+  position: relative;
+}
+
+[class$='-shell'] .sidebar .sb-toggle {
+  position: absolute;
+  right: -12px;
+  top: 74px;
+  width: 24px;
+  height: 24px;
+  background: var(--brand-dark, #0f2c5a);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 50%;
+  color: #fff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  transition: transform 0.2s ease, background 0.2s ease;
+  padding: 0;
+}
+
+[class$='-shell'] .sidebar .sb-toggle i {
+  font-size: 10px;
+  line-height: 1;
+}
+
+[class$='-shell'] .sidebar .sb-toggle:hover {
+  background: var(--brand-light, #1e40af);
+  transform: scale(1.08);
+}
+
+[class$='-shell'] .sidebar .sb-logo {
+  flex-shrink: 0;
+  padding: 14px 16px 14px 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+  min-width: 0;
+  overflow: hidden;
+}
+
+[class$='-shell'] .sidebar .sb-logo .li {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+[class$='-shell'] .sidebar .sb-logo .sb-logo-text {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+}
+
+[class$='-shell'] .sidebar .sb-logo .sb-app-name {
+  font-size: 16px;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: 0.3px;
+  line-height: 1.1;
+}
+
+[class$='-shell'] .sidebar .sb-logo .sb-app-name span {
+  color: #60a5fa;
+}
+
+[class$='-shell'] .sidebar .sb-logo .sb-user-name {
+  margin-top: 2px;
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, 0.7);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[class$='-shell'] .sidebar .vessel-badge-wrap {
+  flex-shrink: 0;
+  padding: 10px 14px 6px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+[class$='-shell'] .sidebar .vessel-badge-wrap .vessel-badge {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 11px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  line-height: 1.35;
+}
+
+[class$='-shell'] .sidebar .vessel-badge-wrap .vessel-badge i {
+  color: var(--brand-light, #60a5fa);
+  font-size: 14px;
+  margin-top: 1px;
+  flex-shrink: 0;
+}
+
+[class$='-shell'] .sidebar .vessel-badge-wrap .vessel-badge strong {
+  display: block;
+  font-weight: 700;
+  font-size: 13px;
+  color: #fff;
+  line-height: 1.25;
+  word-break: break-word;
+}
+
+[class$='-shell'] .sidebar .vessel-badge-wrap .vessel-sub {
+  display: block;
+  margin-top: 3px;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.65);
+  line-height: 1.35;
+}
+
+[class$='-shell'] .sidebar .user-block {
+  flex-shrink: 0;
+  margin-top: auto;
+  padding: 12px 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(0, 0, 0, 0.18);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+[class$='-shell'] .sidebar .user-ava {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--brand-light, #1e40af) 0%, var(--brand-dark, #0f2c5a) 100%);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+[class$='-shell'] .sidebar .user-info {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+[class$='-shell'] .sidebar .user-info .un {
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[class$='-shell'] .sidebar .user-info .ur {
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.65);
+  margin-top: 2px;
+}
+
+[class$='-shell'] .sidebar .user-block .portal-logout-btn {
+  margin-left: auto;
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  color: #fca5a5;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.15s;
+}
+
+[class$='-shell'] .sidebar .user-block .portal-logout-btn:hover {
+  background: rgba(239, 68, 68, 0.3);
+  color: #fff;
+}
+
+[class$='-shell'].minimized .sidebar .sb-logo {
+  padding: 14px 0;
+  justify-content: center;
+}
+
+[class$='-shell'].minimized .sidebar .sb-logo .li {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+}
+
+[class$='-shell'].minimized .sidebar .vessel-badge-wrap {
+  display: none;
+}
+
+[class$='-shell'].minimized .sidebar .user-block {
+  flex-direction: column;
+  padding: 12px 0;
+  gap: 10px;
+  justify-content: center;
+}
+
+[class$='-shell'].minimized .sidebar .user-info {
+  display: none;
+}
+
+[class$='-shell'].minimized .sidebar .user-block .portal-logout-btn {
+  margin-left: 0;
+  width: 30px;
+  height: 30px;
+}
+
+[class$='-shell'].minimized .sidebar .user-ava {
+  width: 32px;
+  height: 32px;
+  font-size: 12px;
+}

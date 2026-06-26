@@ -46,7 +46,8 @@
 .ce-shell .sb-hdr p{font-size:11px;opacity:.7;margin-top:4px}
 .ce-shell .sb-badge{display:inline-block;background:rgba(255,255,255,.2);padding:2px 8px;border-radius:10px;font-size:10px;margin-top:6px}
 .ce-shell .sb-section{padding:8px 0;border-bottom:1px solid rgba(255,255,255,.1)}
-.ce-shell .sb-section-title{font-size:10px;text-transform:uppercase;letter-spacing:1.2px;padding:8px 16px 4px;opacity:.5;font-weight:600}
+.ce-shell .sb-section-title,
+.ce-shell .sb-label{font-size:10px;text-transform:uppercase;letter-spacing:1.2px;padding:8px 16px 4px;opacity:.5;font-weight:600;color:rgba(255,255,255,.82)}
 .ce-shell .sb-item{display:flex;align-items:center;gap:10px;padding:9px 16px;cursor:pointer;transition:background .15s;font-size:13px;border-left:3px solid transparent}
 .ce-shell .sb-item:hover{background:rgba(96,165,250,0.18);border-left-color:#60A5FA;color:#fff}
 .ce-shell .sb-item:hover i{color:#93C5FD;opacity:1}
@@ -57,7 +58,7 @@
   cursor:default;
   pointer-events:none;
 }
-.ce-shell .main{margin-left:var(--sidebar-w);flex:1;display:flex;flex-direction:column;min-height:100vh}
+.ce-shell .main{flex:1;display:flex;flex-direction:column;min-height:100vh}
 .ce-shell .topbar{background:var(--card);border-bottom:1px solid var(--border);padding:0 28px;height:72px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50;box-shadow:0 1px 4px rgba(0,0,0,.04)}
 .ce-shell .topbar h1{font-size:18px;color:var(--brand-dark);font-weight:600;display:flex;align-items:center;gap:8px}
 .ce-shell .topbar h1 i{font-size:18px}
@@ -531,7 +532,8 @@
   flex: 0 0 34px;
 }
 .ce-shell.minimized .sidebar .vessel-badge-wrap { display: none; }
-.ce-shell.minimized .sidebar .sb-section-title { display: none; }
+.ce-shell.minimized .sidebar .sb-section-title,
+.ce-shell.minimized .sidebar .sb-label { display: none; }
 .ce-shell.minimized .sidebar .sb-section { border-bottom: none; }
 .ce-shell.minimized .sidebar .sb-item {
   justify-content: center;
@@ -1236,4 +1238,88 @@
   .ce-shell .form-row {
     grid-template-columns: 1fr;
   }
+}
+
+/* === Portal layout (main-host offset, CO-style) === */
+.ce-shell {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  height: 100vh;
+  display: flex;
+  z-index: 50;
+}
+.ce-shell .sidebar {
+  width: var(--sidebar-w);
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.ce-shell .ce-main-host {
+  margin-left: var(--sidebar-w);
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+  transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.ce-shell .ce-main-host > .main {
+  margin-left: 0 !important;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+.ce-shell .ce-main-host > .main > .content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+.ce-shell .topbar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.ce-shell .topbar h1,
+.ce-shell .topbar h2 {
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.ce-shell .topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ce-shell.minimized {
+  --sidebar-w: var(--sidebar-w-min);
+}
+/* === Sidebar layer fix (clip overflow, edge toggle) === */
+.ce-shell .sidebar {
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
+.ce-shell .sidebar .sb-logo {
+  min-width: 0;
+  overflow: hidden;
+}
+.ce-shell .sidebar .sb-logo .sb-logo-text {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+}
+.ce-shell .sidebar .vessel-badge-wrap {
+  min-width: 0;
+  overflow: hidden;
+}
+.ce-shell .sidebar .sb-toggle {
+  position: fixed !important;
+  right: auto !important;
+  left: calc(var(--sidebar-w) - 12px) !important;
+  transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1), background 0.15s, transform 0.15s, box-shadow 0.15s, border-color 0.15s !important;
 }

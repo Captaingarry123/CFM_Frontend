@@ -1338,3 +1338,69 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* === Sidebar layer fix (clip overflow, edge toggle) === */
+.co-shell .sidebar {
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
+.co-shell .sidebar .sb-logo {
+  min-width: 0;
+  overflow: hidden;
+}
+.co-shell .sidebar .sb-logo .sb-logo-text {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+}
+.co-shell .sidebar .vessel-badge-wrap {
+  min-width: 0;
+  overflow: hidden;
+}
+.co-shell .sidebar .sb-toggle {
+  position: fixed !important;
+  right: auto !important;
+  left: calc(var(--co-sw) - 12px) !important;
+  transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1), background 0.15s, transform 0.15s, box-shadow 0.15s, border-color 0.15s !important;
+}
+
+/* === Card tab navigation === */
+.co-shell .card .tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  margin: 0 0 16px;
+  padding: 0;
+  border-bottom: 2px solid var(--border);
+  background: transparent;
+}
+.co-shell .card .tb {
+  padding: 10px 16px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text2);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+  white-space: nowrap;
+  font-family: inherit;
+}
+.co-shell .card .tb:hover {
+  color: var(--brand);
+  background: var(--hover);
+}
+.co-shell .card .tb.active {
+  color: var(--brand);
+  border-bottom-color: var(--brand);
+  font-weight: 600;
+}
+.co-shell .card .tp {
+  display: none;
+  padding-top: 4px;
+}
+.co-shell .card .tp.active {
+  display: block;
+}

@@ -64,11 +64,23 @@ export const initSeMaintCalendar = (root) => {
     const completed = monthJobs.filter((job) => job.status === 'completed').length;
     const inProgress = monthJobs.filter((job) => job.status === 'in-progress').length;
     const scheduled = monthJobs.filter((job) => job.status === 'scheduled').length;
-    summaryEl.innerHTML =
-      `<span><strong>${monthJobs.length}</strong> jobs this month</span>` +
-      `<span class="se-maint-cal-pill se-maint-cal-pill--completed">${completed} completed</span>` +
-      `<span class="se-maint-cal-pill se-maint-cal-pill--progress">${inProgress} in progress</span>` +
-      `<span class="se-maint-cal-pill se-maint-cal-pill--scheduled">${scheduled} scheduled</span>`;
+    summaryEl.replaceChildren();
+    const totalSpan = document.createElement('span');
+    const strong = document.createElement('strong');
+    strong.textContent = String(monthJobs.length);
+    totalSpan.appendChild(strong);
+    totalSpan.appendChild(document.createTextNode(' jobs this month'));
+    summaryEl.appendChild(totalSpan);
+    [
+      [completed, 'completed', ' completed'],
+      [inProgress, 'progress', ' in progress'],
+      [scheduled, 'scheduled', ' scheduled']
+    ].forEach(([count, mod, suffix]) => {
+      const pill = document.createElement('span');
+      pill.className = `se-maint-cal-pill se-maint-cal-pill--${mod}`;
+      pill.textContent = `${count}${suffix}`;
+      summaryEl.appendChild(pill);
+    });
   };
 
   const renderJobChip = (job) => {
@@ -77,9 +89,15 @@ export const initSeMaintCalendar = (root) => {
     chip.draggable = true;
     chip.dataset.jobId = job.id;
     chip.title = `${job.title} (${job.hours}h) — ${statusLabel(job.status)}. Drag to reschedule.`;
-    chip.innerHTML =
-      `<span class="se-maint-cal-job-title">${job.title}</span>` +
-      `<span class="se-maint-cal-job-meta">${job.hours}h</span>`;
+    chip.replaceChildren();
+    const titleSpan = document.createElement('span');
+    titleSpan.className = 'se-maint-cal-job-title';
+    titleSpan.textContent = job.title;
+    const metaSpan = document.createElement('span');
+    metaSpan.className = 'se-maint-cal-job-meta';
+    metaSpan.textContent = `${job.hours}h`;
+    chip.appendChild(titleSpan);
+    chip.appendChild(metaSpan);
     return chip;
   };
 
@@ -87,7 +105,7 @@ export const initSeMaintCalendar = (root) => {
     if (!gridEl || !titleEl) return;
 
     titleEl.textContent = `${MONTHS[viewMonth]} ${viewYear}`;
-    gridEl.innerHTML = '';
+    gridEl.replaceChildren();
 
     const firstDay = new Date(viewYear, viewMonth, 1);
     const startOffset = (firstDay.getDay() + 6) % 7;

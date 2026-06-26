@@ -127,7 +127,7 @@ const bindMenuInteractionGuards = (menu) => {
 };
 
 const rebuildMenuOptions = (select, menu, syncValue) => {
-  menu.innerHTML = '';
+  menu.replaceChildren();
   Array.from(select.options).forEach((option, index) => {
     const optionBtn = document.createElement('button');
     optionBtn.type = 'button';

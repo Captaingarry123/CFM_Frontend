@@ -127,3 +127,65 @@
 .te-shell .gauge-item{text-align:center;min-width:90px}
 .te-shell .gauge-item .gauge-val{font-size:22px;font-weight:700;color:var(--brand)}
 .te-shell .gauge-item .gauge-lbl{font-size:11px;color:var(--text2);margin-top:2px}
+
+.te-shell .te-main-host > .main {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  margin-left: 0 !important;
+  overflow: hidden;
+}
+.te-shell .te-main-host > .main > .content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+.te-shell .topbar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* === Card tab navigation === */
+.te-shell .card .tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  margin: 0 0 16px;
+  padding: 0;
+  border-bottom: 2px solid var(--border);
+  background: transparent;
+}
+.te-shell .card .tb {
+  padding: 10px 16px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text2);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+  white-space: nowrap;
+  font-family: inherit;
+}
+.te-shell .card .tb:hover {
+  color: var(--brand);
+  background: var(--hover);
+}
+.te-shell .card .tb.active {
+  color: var(--brand);
+  border-bottom-color: var(--brand);
+  font-weight: 600;
+}
+.te-shell .card .tp {
+  display: none;
+  padding-top: 4px;
+}
+.te-shell .card .tp.active {
+  display: block;
+}

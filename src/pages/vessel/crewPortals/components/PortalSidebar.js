@@ -1,0 +1,200 @@
+import React from 'react';
+import PortalSidebarLogo from '../../../../components/PortalSidebarLogo';
+import PortalLogoutButton from '../../../../components/PortalLogoutButton';
+import './PortalShellSidebar.css';
+
+export function PortalSidebarSection({ label, children }) {
+  return (
+    <div className="sb-section">
+      <div className="sb-label">{label}</div>
+      {children}
+    </div>
+  );
+}
+
+export function PortalNavigationItem({
+  id,
+  icon,
+  label,
+  activeScreen,
+  onNav,
+  itemClass = 'sb-item',
+  onlyNavScreen = null
+}) {
+  const canNavigate = !onlyNavScreen || id === onlyNavScreen;
+
+  const handleActivate = () => {
+    if (canNavigate) onNav(id);
+  };
+
+  return (
+    <div
+      className={`${itemClass}${activeScreen === id ? ' active' : ''}`}
+      onClick={handleActivate}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          handleActivate();
+        }
+      }}
+    >
+      <i className={icon} aria-hidden />
+      <span>{label}</span>
+    </div>
+  );
+}
+
+export function MasterSidebarLabel({ label }) {
+  return <div className="sbl">{label}</div>;
+}
+
+export function PortalSidebarNav({
+  sections,
+  activeScreen,
+  onNav,
+  variant = 'default',
+  onlyNavScreen = null
+}) {
+  if (variant === 'master') {
+    return (
+      <>
+        {sections.map((section) => (
+          <React.Fragment key={section.label || section.items[0]?.id}>
+            {section.label && <MasterSidebarLabel label={section.label} />}
+            {section.items.map((item) => (
+              <PortalNavigationItem
+                key={item.id}
+                id={item.id}
+                icon={item.icon}
+                label={item.label}
+                activeScreen={activeScreen}
+                onNav={onNav}
+                itemClass={item.itemClass || 'ni'}
+                onlyNavScreen={onlyNavScreen}
+              />
+            ))}
+          </React.Fragment>
+        ))}
+      </>
+    );
+  }
+
+  return (
+    <>
+      {sections.map((section) => (
+        <PortalSidebarSection key={section.label} label={section.label}>
+          {section.items.map((item) => (
+            <PortalNavigationItem
+              key={item.id}
+              id={item.id}
+              icon={item.icon}
+              label={item.label}
+              activeScreen={activeScreen}
+              onNav={onNav}
+              itemClass={item.itemClass || 'sb-item'}
+              onlyNavScreen={onlyNavScreen}
+            />
+          ))}
+        </PortalSidebarSection>
+      ))}
+    </>
+  );
+}
+
+export function PortalShellLayout({
+  prefix,
+  isMinimized,
+  toggleSidebar,
+  sessionInfo,
+  departmentLabel,
+  portalTitle,
+  topbarUserId,
+  routeLabel = 'Busan → Shanghai',
+  children,
+  sidebarNav,
+  onSignOut
+}) {
+  const logoTitle = sessionInfo?.portalTitle || portalTitle || 'Portal';
+  const displayName = sessionInfo?.name || sessionInfo?.rank || '';
+  const displayRank = sessionInfo?.rank || '';
+
+  return (
+    <div className={`${prefix}-shell${isMinimized ? ' minimized' : ''}`}>
+      <nav className="sidebar">
+        <button
+          type="button"
+          className="sb-toggle"
+          onClick={toggleSidebar}
+          title={isMinimized ? 'Expand Sidebar' : 'Collapse Sidebar'}
+          aria-label={isMinimized ? 'Expand Sidebar' : 'Collapse Sidebar'}
+        >
+          <i
+            className={`fa-solid ${
+              isMinimized ? 'fa-chevron-right' : 'fa-chevron-left'
+            }`}
+          />
+        </button>
+
+        <PortalSidebarLogo
+          isLightMode={false}
+          portalTitle={logoTitle}
+          collapsed={isMinimized}
+        />
+
+        <div className="vessel-badge-wrap">
+          {!isMinimized && (
+            <div className="vessel-badge">
+              <i className="fa-solid fa-anchor" aria-hidden />
+              <div>
+                <strong>{sessionInfo.vessel}</strong>
+                {departmentLabel && (
+                  <span className="vessel-sub">{departmentLabel}</span>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="sb-content">{sidebarNav}</div>
+
+        <div className="user-block">
+          <div className="user-ava" aria-hidden>
+            {sessionInfo.initials}
+          </div>
+          {!isMinimized && (
+            <div className="user-info">
+              <div className="un">{displayName}</div>
+              <div className="ur">{displayRank}</div>
+            </div>
+          )}
+          <PortalLogoutButton onClick={onSignOut} />
+        </div>
+      </nav>
+
+      <div className={`${prefix}-main-host`}>{children}</div>
+    </div>
+  );
+}
+
+export function PortalTopbar({ pageTitle, topbarUserId, sessionInfo, routeLabel, rankPrefix }) {
+  return (
+    <div className="topbar">
+      <h2 id="page-title">{pageTitle}</h2>
+      <div className="topbar-actions">
+        <div className="user-info" id={topbarUserId}>
+          <span>
+            {sessionInfo.vessel} — {routeLabel}
+          </span>
+          <div className="avatar">{sessionInfo.initials}</div>
+          <span>
+            {sessionInfo.name
+              ? `${rankPrefix || sessionInfo.rank} ${sessionInfo.name}`
+              : sessionInfo.rank}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}

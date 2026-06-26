@@ -8,7 +8,7 @@
  */
 .se-shell{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh;position:fixed;inset:0;overflow:hidden;z-index:50}
 .se-shell *{margin:0;padding:0;box-sizing:border-box}
-.se-shell .main{overflow-y:auto}
+.se-shell .main{overflow:hidden}
 
 /* Defeat shared Modal.css so modals only show when toggled */
 .se-shell .modal-overlay{
@@ -221,7 +221,7 @@
 --se-side-bg-1:#06122B;--se-side-bg-2:#0F2C5A;--se-side-accent:#60A5FA;
 }
 .se-shell *{margin:0;padding:0;box-sizing:border-box}
-.se-shell{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh}
+.se-shell{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh;height:100vh;position:fixed;inset:0;overflow:hidden;z-index:50}
 .se-shell .sidebar{
   width:var(--sidebar-w);
   background:linear-gradient(180deg,var(--se-side-bg-1) 0%,var(--se-side-bg-2) 60%,var(--se-side-bg-1) 100%);
@@ -249,8 +249,8 @@
 .se-shell .sb-item.active{background:rgba(255,255,255,0.15);border-left-color:var(--se-side-accent);font-weight:600}
 .se-shell .sb-item i{width:18px;text-align:center;font-size:13px;color:rgba(255,255,255,0.95);flex-shrink:0}
 .se-shell .sb-item span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 auto;min-width:0;color:#fff}
-.se-shell .main{margin-left:var(--sidebar-w);flex:1;display:flex;flex-direction:column;min-height:100vh;transition:margin-left 0.3s cubic-bezier(0.4,0,0.2,1)}
-.se-shell .topbar{background:var(--card);padding:12px 24px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:50}
+.se-shell .main{flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden;transition:margin-left 0.3s cubic-bezier(0.4,0,0.2,1)}
+.se-shell .topbar{background:var(--card);padding:12px 24px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);flex-shrink:0;z-index:50}
 .se-shell .topbar h1{font-size:16px;color:var(--text)}
 .se-shell .topbar-actions{display:flex;align-items:center;gap:12px}
 .se-shell .topbar-actions > span:not(.badge-role){font-size:13px;color:var(--text2)}
@@ -278,8 +278,15 @@
 .se-shell .tb.active{color:var(--brand);border-bottom-color:var(--brand);font-weight:600}
 .se-shell .tp{display:none;padding:16px 20px}
 .se-shell .tp.active{display:block}
-.se-shell .screen{display:none}
-.se-shell .screen.active{display:block}
+.se-shell .content .screen {
+  display: none !important;
+}
+.se-shell .content .screen.active {
+  display: block !important;
+}
+.se-shell .content .screen.active:first-of-type {
+  margin-top: 0;
+}
 .se-shell .btn{padding:8px 16px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;border:none;transition:all .2s;display:inline-flex;align-items:center;gap:6px}
 .se-shell .btn-primary{background:var(--brand);color:#fff}
 .se-shell .btn-primary:hover{background:var(--brand-dark)}
@@ -534,11 +541,18 @@
   flex-direction: column;
   min-height: 0;
   min-width: 0;
+  overflow: hidden;
 }
 .se-shell .se-main-host > .main > .content {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
+}
+.se-shell .topbar {
+  flex-shrink: 0;
+  position: relative;
+  top: auto;
 }
 .se-shell .topbar .se-logout-btn { display: none !important; }
 
@@ -594,4 +608,29 @@
 .se-shell .kpi-grid{grid-template-columns:1fr 1fr}
 .se-shell .se-maint-cal-day{min-height:88px}
 .se-shell .se-maint-cal-toolbar{align-items:flex-start;flex-direction:column}
+}
+
+/* === Sidebar layer fix (clip overflow, edge toggle) === */
+.se-shell .sidebar {
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
+.se-shell .sidebar .sb-logo {
+  min-width: 0;
+  overflow: hidden;
+}
+.se-shell .sidebar .sb-logo .sb-logo-text {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+}
+.se-shell .sidebar .vessel-badge-wrap {
+  min-width: 0;
+  overflow: hidden;
+}
+.se-shell .sidebar .sb-toggle {
+  position: fixed !important;
+  right: auto !important;
+  left: calc(var(--sidebar-w) - 12px) !important;
+  transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1), background 0.15s, transform 0.15s, box-shadow 0.15s, border-color 0.15s !important;
 }

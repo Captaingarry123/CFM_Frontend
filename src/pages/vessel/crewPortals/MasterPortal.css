@@ -21,7 +21,7 @@
 .mp-shell .ni i{width:18px;text-align:center;font-size:13px;opacity:.85}
 
 /* Main content */
-.mp-shell .main{margin-left:260px;flex:1;min-height:100vh}
+.mp-shell .main{flex:1;min-height:100vh}
 .mp-shell .topbar{background:var(--card);border-bottom:1px solid var(--border);padding:14px 28px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:50;box-shadow:0 1px 4px rgba(0,0,0,.04)}
 .mp-shell .topbar h2{font-size:16px;color:var(--brand-dark)}.mp-shell .topbar .tright{display:flex;align-items:center;gap:14px}
 .mp-shell .topbar .tbadge{background:var(--rd);color:#fff;border-radius:50%;width:18px;height:18px;font-size:10px;display:flex;align-items:center;justify-content:center;position:relative;top:-6px;left:-8px}
@@ -121,16 +121,19 @@
 .mp-shell .modal .mb{padding:20px}
 
 /* Responsive */
-@media(max-width:768px){.mp-shell .sb{width:200px}.mp-shell .main{margin-left:200px}.mp-shell .form-row{grid-template-columns:1fr}.mp-shell .kpi-row{grid-template-columns:1fr 1fr}.mp-shell .vessel-status{grid-template-columns:1fr}}
-
-
-/* === Master Portal — extra polish (overrides) ============================ */
-.mp-shell {
-  font-size: 13.5px;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
+@media(max-width:768px){
+  .mp-shell .sb{width:200px}
+  .mp-shell .mp-main-host{margin-left:200px}
+  .mp-shell .main{
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+  }
+  .mp-shell .form-row{grid-template-columns:1fr}
+  .mp-shell .kpi-row{grid-template-columns:1fr 1fr}
+  .mp-shell .vessel-status{grid-template-columns:1fr}
 }
+
 .mp-shell .sb {
   background: linear-gradient(180deg, #06122B 0%, #0F2C5A 60%, #06122B 100%);
 }
@@ -371,10 +374,7 @@
   color: #fff;
 }
 
-.mp-shell .main {
-  margin-left: var(--mp-sw);
-  transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
+.mp-shell .mp-main-host > .main { margin-left: 0 !important; }
 
 .mp-shell.minimized {
   --mp-sw: var(--mp-sw-min);
@@ -704,4 +704,88 @@
   .mp-shell .rh-hr {
     min-height: 40px;
   }
+}
+
+/* === Portal layout (main-host offset, CO-style) === */
+.mp-shell {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  height: 100vh;
+  display: flex;
+  z-index: 50;
+}
+.mp-shell .sb {
+  width: var(--mp-sw);
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.mp-shell .mp-main-host {
+  margin-left: var(--mp-sw);
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+  transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.mp-shell .mp-main-host > .main {
+  margin-left: 0 !important;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+.mp-shell .mp-main-host > .main > .content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+.mp-shell .topbar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.mp-shell .topbar h1,
+.mp-shell .topbar h2 {
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.mp-shell .topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.mp-shell.minimized {
+  --mp-sw: var(--mp-sw-min);
+}
+/* === Sidebar layer fix (clip overflow, edge toggle) === */
+.mp-shell .sb {
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
+.mp-shell .sb .sb-logo {
+  min-width: 0;
+  overflow: hidden;
+}
+.mp-shell .sb .sb-logo .sb-logo-text {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+}
+.mp-shell .sb .vessel-badge-wrap {
+  min-width: 0;
+  overflow: hidden;
+}
+.mp-shell .sb .sb-toggle {
+  position: fixed !important;
+  right: auto !important;
+  left: calc(var(--mp-sw) - 12px) !important;
+  transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1), background 0.15s, transform 0.15s, box-shadow 0.15s, border-color 0.15s !important;
 }
