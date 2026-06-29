@@ -193,7 +193,7 @@ const ETOPortal = ({ onSignOut, session }) => {
     screenTitles: SCREEN_TITLES,
     defaultScreen: 's-dash',
     navLockScreen: 's-dash',
-    navUnlockScreens: ['s-myprofile'],
+    navUnlockScreens: ['s-pms', 's-myprofile'],
     onSignOut
   });
 
@@ -226,7 +226,7 @@ const ETOPortal = ({ onSignOut, session }) => {
           sections={SIDEBAR_SECTIONS}
           activeScreen={activeScreen}
           onNav={onNav}
-          onlyNavScreen="s-dash"
+          onlyNavScreen={['s-dash', 's-pms']}
         />
       }
     >

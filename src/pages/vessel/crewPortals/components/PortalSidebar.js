@@ -21,7 +21,12 @@ export function PortalNavigationItem({
   itemClass = 'sb-item',
   onlyNavScreen = null
 }) {
-  const canNavigate = !onlyNavScreen || id === onlyNavScreen;
+  const allowedIds = Array.isArray(onlyNavScreen)
+    ? onlyNavScreen
+    : onlyNavScreen
+      ? [onlyNavScreen]
+      : null;
+  const canNavigate = !allowedIds || allowedIds.includes(id);
 
   const handleActivate = () => {
     if (canNavigate) onNav(id);
