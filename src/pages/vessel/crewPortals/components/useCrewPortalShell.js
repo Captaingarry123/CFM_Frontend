@@ -17,6 +17,7 @@ export function useCrewPortalShell({
   screenTitles,
   defaultScreen = 's-dash',
   navLockScreen = null,
+  navUnlockScreens = [],
   onSignOut
 }) {
   const contentRef = useRef(null);
@@ -47,7 +48,9 @@ export function useCrewPortalShell({
   const setActiveScreen = useCallback(
     (id, { persist = true } = {}) => {
       if (!titles[id]) return;
-      if (navLockScreen && id !== navLockScreen) return;
+      const locked = navLockScreen && id !== navLockScreen;
+      const unlocked = navUnlockScreens.includes(id);
+      if (locked && !unlocked) return;
       setActiveScreenState(id);
       if (contentRef.current) contentRef.current.scrollTop = 0;
       if (persist) {
@@ -58,7 +61,7 @@ export function useCrewPortalShell({
         }
       }
     },
-    [prefix, titles, navLockScreen]
+    [prefix, titles, navLockScreen, navUnlockScreens]
   );
 
   const onNav = useCallback(

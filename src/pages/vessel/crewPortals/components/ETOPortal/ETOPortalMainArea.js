@@ -1,4 +1,13 @@
-import React from 'react';
+﻿import React from 'react';
+import PortalMyProfileScreen from '../PortalMyProfileScreen';
+
+const ETO_PROFILE_CERTIFICATES = [
+  { name: 'CoC â€” Electro-Technical Officer', number: 'PH-ETO-44210', issued: 'Jun 2021', expiry: 'Jun 2026' },
+  { name: 'GMDSS â€” GOC', number: 'GOC-7721', issued: 'Mar 2023', expiry: 'Mar 2028' },
+  { name: 'High Voltage Training', number: 'HV-2025-089', issued: 'Jan 2025', expiry: 'Jan 2030' },
+  { name: 'Medical Certificate', number: 'MED-2026-156', issued: 'Mar 2026', expiry: 'Mar 2028' },
+  { name: 'Flag Endorsement (Marshall Is.)', number: 'MI-FE-22890', issued: 'Feb 2026', expiry: 'Feb 2027' }
+];
 
 const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo, handleRootClick }) => (
   <div className="main" onClick={handleRootClick}>
@@ -119,10 +128,29 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                   </div>
                 </div>
               </div>
-              <h4 style={{ margin: '16px 0 10px' }}>
-                <i className="fa-solid fa-tasks" style={{ color: 'var(--brand)' }}></i>
+              <h4 className="dash-section-title dash-section-alerts">
+                <i className="fa-solid fa-bell" aria-hidden />
+                Active Alerts
+              </h4>
+              <div className="alert-box alert-danger">
+                <i className="fa-solid fa-exclamation-triangle"></i>
+                <strong>
+                  Critical:
+                </strong>
+                Insulation resistance low on ER ventilation fan motor #2 (0.8 MÎ©). Investigate immediately.
+              </div>
+              <div className="alert-box alert-warning">
+                <i className="fa-solid fa-exclamation-circle"></i>
+                <strong>
+                  Warning:
+                </strong>
+                UPS Battery Bank B â€” capacity degraded to 72%. Schedule replacement.
+              </div>
+              <h4 className="dash-section-title dash-section-actions">
+                <i className="fa-solid fa-tasks" aria-hidden />
                 Pending Actions
               </h4>
+              <div className="dash-table-wrap">
               <table>
                 <thead>
                   <tr>
@@ -159,7 +187,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                   </tr>
                   <tr>
                     <td>
-                      UPS battery test — bridge
+                      UPS battery test â€” bridge
                     </td>
                     <td>
                       UPS & Batteries
@@ -223,23 +251,6 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                   </tr>
                 </tbody>
               </table>
-              <h4 style={{ margin: '16px 0 10px' }}>
-                <i className="fa-solid fa-bell" style={{ color: 'var(--rd)' }}></i>
-                Active Alerts
-              </h4>
-              <div className="alert-box alert-danger">
-                <i className="fa-solid fa-exclamation-triangle"></i>
-                <strong>
-                  Critical:
-                </strong>
-                Insulation resistance low on ER ventilation fan motor #2 (0.8 MΩ). Investigate immediately.
-              </div>
-              <div className="alert-box alert-warning">
-                <i className="fa-solid fa-exclamation-circle"></i>
-                <strong>
-                  Warning:
-                </strong>
-                UPS Battery Bank B — capacity degraded to 72%. Schedule replacement.
               </div>
             </div>
           </div>
@@ -480,7 +491,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                       440V
                     </div>
                     <div className="sub">
-                      60 Hz — Normal
+                      60 Hz â€” Normal
                     </div>
                   </div>
                   <div className="kpi-card green">
@@ -610,16 +621,16 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         </span>
                       </td>
                       <td>
-                        —
+                        â€”
                       </td>
                       <td>
-                        —
+                        â€”
                       </td>
                       <td>
-                        —
+                        â€”
                       </td>
                       <td>
-                        —
+                        â€”
                       </td>
                       <td>
                         9,870
@@ -740,13 +751,13 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         <input type="number" step="0.1" placeholder="Hz" style={{ width: '70px' }} />
                       </td>
                       <td>
-                        <input type="number" placeholder="°C" style={{ width: '70px' }} />
+                        <input type="number" placeholder="Â°C" style={{ width: '70px' }} />
                       </td>
                       <td>
                         <input type="number" step="0.1" placeholder="bar" style={{ width: '70px' }} />
                       </td>
                       <td>
-                        <input type="number" placeholder="°C" style={{ width: '70px' }} />
+                        <input type="number" placeholder="Â°C" style={{ width: '70px' }} />
                       </td>
                     </tr>
                     <tr>
@@ -781,13 +792,13 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         <input type="number" step="0.1" placeholder="Hz" style={{ width: '70px' }} />
                       </td>
                       <td>
-                        <input type="number" placeholder="°C" style={{ width: '70px' }} />
+                        <input type="number" placeholder="Â°C" style={{ width: '70px' }} />
                       </td>
                       <td>
                         <input type="number" step="0.1" placeholder="bar" style={{ width: '70px' }} />
                       </td>
                       <td>
-                        <input type="number" placeholder="°C" style={{ width: '70px' }} />
+                        <input type="number" placeholder="Â°C" style={{ width: '70px' }} />
                       </td>
                     </tr>
                     <tr>
@@ -822,13 +833,13 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         <input type="number" step="0.1" placeholder="Hz" style={{ width: '70px' }} />
                       </td>
                       <td>
-                        <input type="number" placeholder="°C" style={{ width: '70px' }} />
+                        <input type="number" placeholder="Â°C" style={{ width: '70px' }} />
                       </td>
                       <td>
                         <input type="number" step="0.1" placeholder="bar" style={{ width: '70px' }} />
                       </td>
                       <td>
-                        <input type="number" placeholder="°C" style={{ width: '70px' }} />
+                        <input type="number" placeholder="Â°C" style={{ width: '70px' }} />
                       </td>
                     </tr>
                     <tr>
@@ -863,13 +874,13 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         <input type="number" step="0.1" placeholder="Hz" style={{ width: '70px' }} />
                       </td>
                       <td>
-                        <input type="number" placeholder="°C" style={{ width: '70px' }} />
+                        <input type="number" placeholder="Â°C" style={{ width: '70px' }} />
                       </td>
                       <td>
                         <input type="number" step="0.1" placeholder="bar" style={{ width: '70px' }} />
                       </td>
                       <td>
-                        <input type="number" placeholder="°C" style={{ width: '70px' }} />
+                        <input type="number" placeholder="Â°C" style={{ width: '70px' }} />
                       </td>
                     </tr>
                   </tbody>
@@ -923,7 +934,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                     </label>
                     <select>
                       <option>
-                        Standby — Auto Armed
+                        Standby â€” Auto Armed
                       </option>
                       <option>
                         Running
@@ -951,10 +962,10 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         Not Connected (At Sea)
                       </option>
                       <option>
-                        Connected — Normal
+                        Connected â€” Normal
                       </option>
                       <option>
-                        Connected — Standby
+                        Connected â€” Standby
                       </option>
                       <option>
                         Changeover in Progress
@@ -967,7 +978,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                     </label>
                     <select>
                       <option>
-                        Normal — No Earth Fault
+                        Normal â€” No Earth Fault
                       </option>
                       <option>
                         Earth Fault Detected
@@ -1089,7 +1100,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         Location
                       </th>
                       <th>
-                        IR Value (MΩ)
+                        IR Value (MÎ©)
                       </th>
                       <th>
                         Min Standard
@@ -1343,7 +1354,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         14 Jun 06:00
                       </td>
                       <td>
-                        Morning round — all readings normal. DG1/2/3 running, DG4 standby.
+                        Morning round â€” all readings normal. DG1/2/3 running, DG4 standby.
                       </td>
                       <td>
                         Routine
@@ -1371,7 +1382,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         13 Jun 14:00
                       </td>
                       <td>
-                        ER Vent Fan #2 isolated for IR testing — found low insulation (0.8MΩ). Reported to C/E.
+                        ER Vent Fan #2 isolated for IR testing â€” found low insulation (0.8MÎ©). Reported to C/E.
                       </td>
                       <td>
                         Defect
@@ -1385,7 +1396,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         13 Jun 08:00
                       </td>
                       <td>
-                        Morning round — shore power changeover preparation reviewed.
+                        Morning round â€” shore power changeover preparation reviewed.
                       </td>
                       <td>
                         Routine
@@ -1577,7 +1588,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         2000
                       </td>
                       <td>
-                        —
+                        â€”
                       </td>
                       <td>
                         <span className="status status-info">
@@ -1599,7 +1610,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         3000
                       </td>
                       <td>
-                        —
+                        â€”
                       </td>
                       <td>
                         <span className="status status-info">
@@ -1836,7 +1847,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         Component
                       </th>
                       <th>
-                        Temp (°C)
+                        Temp (Â°C)
                       </th>
                       <th>
                         Max Allowed
@@ -1869,7 +1880,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         </span>
                       </td>
                       <td>
-                        —
+                        â€”
                       </td>
                     </tr>
                     <tr>
@@ -1891,7 +1902,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         </span>
                       </td>
                       <td>
-                        —
+                        â€”
                       </td>
                     </tr>
                     <tr>
@@ -1913,7 +1924,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         </span>
                       </td>
                       <td>
-                        —
+                        â€”
                       </td>
                     </tr>
                     <tr>
@@ -2065,7 +2076,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         15 Mar 2024
                       </td>
                       <td>
-                        Thermographic survey — all panels
+                        Thermographic survey â€” all panels
                       </td>
                       <td>
                         Full MSB
@@ -2099,7 +2110,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         20 Feb 2024
                       </td>
                       <td>
-                        ACB maintenance — racking, contacts, arc chutes
+                        ACB maintenance â€” racking, contacts, arc chutes
                       </td>
                       <td>
                         ACB-01 to 05
@@ -2308,7 +2319,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         </span>
                       </td>
                       <td>
-                        SOLAS — Mandatory
+                        SOLAS â€” Mandatory
                       </td>
                     </tr>
                     <tr>
@@ -2327,7 +2338,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         </span>
                       </td>
                       <td>
-                        SOLAS — Mandatory
+                        SOLAS â€” Mandatory
                       </td>
                     </tr>
                     <tr>
@@ -2346,7 +2357,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         </span>
                       </td>
                       <td>
-                        SOLAS — Mandatory
+                        SOLAS â€” Mandatory
                       </td>
                     </tr>
                     <tr>
@@ -2365,7 +2376,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         </span>
                       </td>
                       <td>
-                        SOLAS — Mandatory
+                        SOLAS â€” Mandatory
                       </td>
                     </tr>
                     <tr>
@@ -2384,7 +2395,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         </span>
                       </td>
                       <td>
-                        SOLAS — Mandatory
+                        SOLAS â€” Mandatory
                       </td>
                     </tr>
                     <tr>
@@ -2403,7 +2414,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         </span>
                       </td>
                       <td>
-                        SOLAS — Mandatory
+                        SOLAS â€” Mandatory
                       </td>
                     </tr>
                   </tbody>
@@ -2971,7 +2982,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                       2,180 kW
                     </div>
                     <div className="sub">
-                      At 08:15 — cargo ops
+                      At 08:15 â€” cargo ops
                     </div>
                   </div>
                 </div>
@@ -3155,13 +3166,13 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                   <tbody>
                     <tr>
                       <td>
-                        Sea Passage — Normal
+                        Sea Passage â€” Normal
                       </td>
                       <td>
                         2 (DG1 + DG2)
                       </td>
                       <td>
-                        800–1,400 kW
+                        800â€“1,400 kW
                       </td>
                       <td>
                         Auto-start DG3 at 85%
@@ -3169,13 +3180,13 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                     </tr>
                     <tr>
                       <td>
-                        Sea Passage — Heavy Weather
+                        Sea Passage â€” Heavy Weather
                       </td>
                       <td>
                         3 (DG1 + DG2 + DG3)
                       </td>
                       <td>
-                        1,400–2,000 kW
+                        1,400â€“2,000 kW
                       </td>
                       <td>
                         Auto-start DG4 at 85%
@@ -3183,13 +3194,13 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                     </tr>
                     <tr>
                       <td>
-                        Port — Cargo Operations
+                        Port â€” Cargo Operations
                       </td>
                       <td>
                         3 (DG1 + DG2 + DG3)
                       </td>
                       <td>
-                        1,600–2,200 kW
+                        1,600â€“2,200 kW
                       </td>
                       <td>
                         Auto-start DG4 at 85%
@@ -3197,13 +3208,13 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                     </tr>
                     <tr>
                       <td>
-                        Port — Idle
+                        Port â€” Idle
                       </td>
                       <td>
                         1 (any)
                       </td>
                       <td>
-                        400–600 kW
+                        400â€“600 kW
                       </td>
                       <td>
                         Auto-start 2nd at 85%
@@ -3217,7 +3228,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         3 (DG1 + DG2 + DG3)
                       </td>
                       <td>
-                        1,800–2,700 kW
+                        1,800â€“2,700 kW
                       </td>
                       <td>
                         DG4 manual standby
@@ -3235,16 +3246,16 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                     </label>
                     <select>
                       <option>
-                        Sea Passage — Normal
+                        Sea Passage â€” Normal
                       </option>
                       <option>
-                        Sea Passage — Heavy Weather
+                        Sea Passage â€” Heavy Weather
                       </option>
                       <option>
-                        Port — Cargo Operations
+                        Port â€” Cargo Operations
                       </option>
                       <option>
-                        Port — Idle
+                        Port â€” Idle
                       </option>
                       <option>
                         Maneuvering
@@ -3400,7 +3411,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                 </table>
                 <div className="alert-box alert-success">
                   <i className="fa-solid fa-check-circle"></i>
-                  Power sharing within ±2% tolerance. No adjustment required.
+                  Power sharing within Â±2% tolerance. No adjustment required.
                 </div>
               </div>
               <div className={`tp${(portalHandlers.activeTabs['pw'] ?? 0) === 3 ? ' active' : ''}`} id="pw-3">
@@ -3505,13 +3516,13 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         15 Feb 2024
                       </td>
                       <td>
-                        DG2 AVR failure — voltage collapse
+                        DG2 AVR failure â€” voltage collapse
                       </td>
                       <td>
                         4 min 20s
                       </td>
                       <td>
-                        Auto — DG1 restart + sequential load
+                        Auto â€” DG1 restart + sequential load
                       </td>
                       <td>
                         AVR replaced, tested OK
@@ -3547,10 +3558,10 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                     </label>
                     <select>
                       <option>
-                        Auto — Sequential restart
+                        Auto â€” Sequential restart
                       </option>
                       <option>
-                        Manual — Single DG restart
+                        Manual â€” Single DG restart
                       </option>
                       <option>
                         Emergency generator takeover
@@ -3713,7 +3724,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         Cable Type
                       </td>
                       <td>
-                        4-core 240mm²
+                        4-core 240mmÂ²
                       </td>
                       <td>
                         Ship-side connection box on main deck
@@ -3742,7 +3753,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                   <strong>
                     Reference:
                   </strong>
-                  SMS Procedure SP-012 — Shore Power Connection & Disconnection
+                  SMS Procedure SP-012 â€” Shore Power Connection & Disconnection
                 </div>
                 <table>
                   <thead>
@@ -3781,7 +3792,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         2
                       </td>
                       <td>
-                        Connect shore cable — check phase sequence
+                        Connect shore cable â€” check phase sequence
                       </td>
                       <td>
                         ETO + AB
@@ -3837,7 +3848,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         6
                       </td>
                       <td>
-                        Verify shore supply stable — monitor for 15 min
+                        Verify shore supply stable â€” monitor for 15 min
                       </td>
                       <td>
                         ETO
@@ -3984,7 +3995,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                   <tbody>
                     <tr>
                       <td>
-                        Shore cable visual inspection — no damage
+                        Shore cable visual inspection â€” no damage
                       </td>
                       <td>
                         <input type="checkbox" />
@@ -4267,7 +4278,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         SG / %
                       </th>
                       <th>
-                        Temp (°C)
+                        Temp (Â°C)
                       </th>
                       <th>
                         Electrolyte
@@ -4441,7 +4452,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                   </div>
                   <div className="form-group">
                     <label>
-                      Temperature (°C)
+                      Temperature (Â°C)
                     </label>
                     <input type="number" placeholder="e.g., 24" />
                   </div>
@@ -4454,10 +4465,10 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         OK
                       </option>
                       <option>
-                        Low — Topped Up
+                        Low â€” Topped Up
                       </option>
                       <option>
-                        Low — Needs Top Up
+                        Low â€” Needs Top Up
                       </option>
                     </select>
                   </div>
@@ -4724,7 +4735,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         UPS-01
                       </td>
                       <td>
-                        VRLA 12V×4
+                        VRLA 12VÃ—4
                       </td>
                       <td>
                         Jan 2023
@@ -4746,7 +4757,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         UPS-02
                       </td>
                       <td>
-                        VRLA 12V×2
+                        VRLA 12VÃ—2
                       </td>
                       <td>
                         Mar 2023
@@ -4768,7 +4779,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         UPS-03
                       </td>
                       <td>
-                        VRLA 12V×4
+                        VRLA 12VÃ—4
                       </td>
                       <td>
                         Jan 2023
@@ -4790,7 +4801,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         UPS-04
                       </td>
                       <td>
-                        VRLA 12V×2
+                        VRLA 12VÃ—2
                       </td>
                       <td>
                         Jun 2023
@@ -4812,7 +4823,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         UPS-05
                       </td>
                       <td>
-                        VRLA 12V×4
+                        VRLA 12VÃ—4
                       </td>
                       <td>
                         Sep 2021
@@ -5580,7 +5591,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         FAIL
                       </option>
                       <option>
-                        Partial — see findings
+                        Partial â€” see findings
                       </option>
                     </select>
                   </div>
@@ -6001,7 +6012,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         Motor
                       </th>
                       <th>
-                        IR (MΩ)
+                        IR (MÎ©)
                       </th>
                       <th>
                         Min Std
@@ -6157,13 +6168,13 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                   </div>
                   <div className="form-group">
                     <label>
-                      IR Value (MΩ)
+                      IR Value (MÎ©)
                     </label>
                     <input type="number" step="0.1" placeholder="e.g., 52.0" />
                   </div>
                   <div className="form-group">
                     <label>
-                      Min Standard (MΩ)
+                      Min Standard (MÎ©)
                     </label>
                     <input type="number" step="0.1" value="1.0" />
                   </div>
@@ -7222,13 +7233,13 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         IR-M011
                       </td>
                       <td>
-                        ER Vent Fan #2 — Insulation low
+                        ER Vent Fan #2 â€” Insulation low
                       </td>
                       <td>
-                        0.8 MΩ
+                        0.8 MÎ©
                       </td>
                       <td>
-                        >1.0 MΩ
+                        >1.0 MÎ©
                       </td>
                       <td>
                         <span className="status status-danger">
@@ -7349,10 +7360,10 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         </span>
                       </td>
                       <td>
-                        —
+                        â€”
                       </td>
                       <td>
-                        —
+                        â€”
                       </td>
                     </tr>
                     <tr>
@@ -7371,10 +7382,10 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         </span>
                       </td>
                       <td>
-                        —
+                        â€”
                       </td>
                       <td>
-                        —
+                        â€”
                       </td>
                     </tr>
                     <tr>
@@ -7757,16 +7768,16 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         </span>
                       </td>
                       <td>
-                        —
+                        â€”
                       </td>
                       <td>
-                        —
+                        â€”
                       </td>
                       <td>
-                        —
+                        â€”
                       </td>
                       <td>
-                        —
+                        â€”
                       </td>
                     </tr>
                   </tbody>
@@ -8103,10 +8114,10 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         Backup
                       </td>
                       <td>
-                        USB — 10 Jun
+                        USB â€” 10 Jun
                       </td>
                       <td>
-                        USB — 10 Jun
+                        USB â€” 10 Jun
                       </td>
                     </tr>
                     <tr>
@@ -8162,13 +8173,13 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         Bearing Accuracy
                       </td>
                       <td>
-                        ±0.3°
+                        Â±0.3Â°
                       </td>
                       <td>
-                        ±0.2°
+                        Â±0.2Â°
                       </td>
                       <td>
-                        ±1.0°
+                        Â±1.0Â°
                       </td>
                     </tr>
                     <tr>
@@ -8176,13 +8187,13 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         Range Accuracy
                       </td>
                       <td>
-                        ±25m
+                        Â±25m
                       </td>
                       <td>
-                        ±20m
+                        Â±20m
                       </td>
                       <td>
-                        ±1% or 30m
+                        Â±1% or 30m
                       </td>
                     </tr>
                     <tr>
@@ -8196,7 +8207,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         Good
                       </td>
                       <td>
-                        —
+                        â€”
                       </td>
                     </tr>
                   </tbody>
@@ -8252,7 +8263,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         GPS Input
                       </td>
                       <td>
-                        Active — HDOP 0.8
+                        Active â€” HDOP 0.8
                       </td>
                       <td>
                         <span className="status status-good">
@@ -8323,7 +8334,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         Furuno GP-170
                       </td>
                       <td>
-                        24°15.3N 120°45.2E
+                        24Â°15.3N 120Â°45.2E
                       </td>
                       <td>
                         10
@@ -8345,7 +8356,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         JRC JLR-7900
                       </td>
                       <td>
-                        24°15.3N 120°45.2E
+                        24Â°15.3N 120Â°45.2E
                       </td>
                       <td>
                         9
@@ -8367,7 +8378,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         Furuno GP-170D
                       </td>
                       <td>
-                        24°15.3N 120°45.2E
+                        24Â°15.3N 120Â°45.2E
                       </td>
                       <td>
                         10
@@ -8581,7 +8592,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                       ONLINE
                     </div>
                     <div className="sub">
-                      Ku-band — 8 Mbps
+                      Ku-band â€” 8 Mbps
                     </div>
                   </div>
                   <div className="kpi-card purple">
@@ -8641,7 +8652,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         </span>
                       </td>
                       <td>
-                        Yes — OK
+                        Yes â€” OK
                       </td>
                       <td>
                         1 Jun
@@ -8660,7 +8671,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         </span>
                       </td>
                       <td>
-                        Yes — OK
+                        Yes â€” OK
                       </td>
                       <td>
                         1 Jun
@@ -8744,7 +8755,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                     </tr>
                     <tr>
                       <td>
-                        SART ×2
+                        SART Ã—2
                       </td>
                       <td>
                         McMurdo S8
@@ -8774,7 +8785,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                       8 / 2 Mbps
                     </div>
                     <div className="sub">
-                      Down / Up — Ku-band
+                      Down / Up â€” Ku-band
                     </div>
                   </div>
                   <div className="kpi-card green">
@@ -8876,7 +8887,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         </span>
                       </td>
                       <td>
-                        —
+                        â€”
                       </td>
                     </tr>
                     <tr>
@@ -8898,7 +8909,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         </span>
                       </td>
                       <td>
-                        —
+                        â€”
                       </td>
                     </tr>
                   </tbody>
@@ -9000,7 +9011,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                     </tr>
                     <tr>
                       <td>
-                        Portable ×3
+                        Portable Ã—3
                       </td>
                       <td>
                         Bridge / Deck
@@ -9058,7 +9069,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         DSC Controller
                       </td>
                       <td>
-                        Active — MMSI programmed
+                        Active â€” MMSI programmed
                       </td>
                       <td>
                         <span className="status status-good">
@@ -9567,7 +9578,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         </span>
                       </td>
                       <td>
-                        32°C
+                        32Â°C
                       </td>
                       <td>
                         UPS-05
@@ -9586,7 +9597,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         </span>
                       </td>
                       <td>
-                        30°C
+                        30Â°C
                       </td>
                       <td>
                         UPS-05
@@ -9605,7 +9616,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         </span>
                       </td>
                       <td>
-                        28°C
+                        28Â°C
                       </td>
                       <td>
                         UPS-05
@@ -9624,7 +9635,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         </span>
                       </td>
                       <td>
-                        35°C
+                        35Â°C
                       </td>
                       <td>
                         UPS-05
@@ -9643,7 +9654,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         </span>
                       </td>
                       <td>
-                        34°C
+                        34Â°C
                       </td>
                       <td>
                         UPS-05
@@ -9662,7 +9673,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         </span>
                       </td>
                       <td>
-                        30°C
+                        30Â°C
                       </td>
                       <td>
                         UPS-05
@@ -9681,10 +9692,10 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         </span>
                       </td>
                       <td>
-                        —
+                        â€”
                       </td>
                       <td>
-                        —
+                        â€”
                       </td>
                     </tr>
                   </tbody>
@@ -9932,7 +9943,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         AP-02
                       </td>
                       <td>
-                        Boat Deck — Officers
+                        Boat Deck â€” Officers
                       </td>
                       <td>
                         4
@@ -9951,7 +9962,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         AP-03
                       </td>
                       <td>
-                        Upper Deck — Crew
+                        Upper Deck â€” Crew
                       </td>
                       <td>
                         5
@@ -9970,7 +9981,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         AP-04
                       </td>
                       <td>
-                        Main Deck — Crew
+                        Main Deck â€” Crew
                       </td>
                       <td>
                         3
@@ -10200,7 +10211,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         TV Distribution
                       </td>
                       <td>
-                        IPTV — 45 channels + VOD library
+                        IPTV â€” 45 channels + VOD library
                       </td>
                       <td>
                         <span className="status status-good">
@@ -10213,7 +10224,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         Movie Server
                       </td>
                       <td>
-                        NAS — 850 movies, updated monthly
+                        NAS â€” 850 movies, updated monthly
                       </td>
                       <td>
                         <span className="status status-good">
@@ -10239,7 +10250,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         Gym TV
                       </td>
                       <td>
-                        Smart TV — streaming via crew Wi-Fi
+                        Smart TV â€” streaming via crew Wi-Fi
                       </td>
                       <td>
                         <span className="status status-good">
@@ -10277,7 +10288,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         13 Jun
                       </td>
                       <td>
-                        Cannot connect to Wi-Fi — cabin 208
+                        Cannot connect to Wi-Fi â€” cabin 208
                       </td>
                       <td>
                         3/O
@@ -10315,7 +10326,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         8 Jun
                       </td>
                       <td>
-                        Printer not printing — ship office
+                        Printer not printing â€” ship office
                       </td>
                       <td>
                         Master
@@ -10796,11 +10807,11 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                       </td>
                       <td>
                         <span className="status status-info">
-                          At sea — N/A
+                          At sea â€” N/A
                         </span>
                       </td>
                       <td>
-                        —
+                        â€”
                       </td>
                     </tr>
                   </tbody>
@@ -11138,7 +11149,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         EL-WO-046
                       </td>
                       <td>
-                        PLC — PMS Controller
+                        PLC â€” PMS Controller
                       </td>
                       <td>
                         Monthly software backup
@@ -11170,7 +11181,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         Boat Deck Lighting
                       </td>
                       <td>
-                        Replace faulty LED panel — corridor
+                        Replace faulty LED panel â€” corridor
                       </td>
                       <td>
                         <span className="status status-info">
@@ -11547,7 +11558,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
               </div>
               <div className={`tp${(portalHandlers.activeTabs['mt'] ?? 0) === 0 ? ' active' : ''}`} id="mt-0">
                 <h4 style={{ marginBottom: '10px' }}>
-                  Week 25 — 10-16 Jun 2024
+                  Week 25 â€” 10-16 Jun 2024
                 </h4>
                 <table>
                   <thead>
@@ -11575,7 +11586,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         Mon 10
                       </td>
                       <td>
-                        IR testing — steering & thruster motors
+                        IR testing â€” steering & thruster motors
                       </td>
                       <td>
                         Motors
@@ -11613,7 +11624,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         Wed 12
                       </td>
                       <td>
-                        IR testing — ER vent fans
+                        IR testing â€” ER vent fans
                       </td>
                       <td>
                         Motors
@@ -11670,7 +11681,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         Sat 15
                       </td>
                       <td>
-                        UPS battery checks — all units
+                        UPS battery checks â€” all units
                       </td>
                       <td>
                         UPS
@@ -12125,7 +12136,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         Megger MIT525
                       </td>
                       <td>
-                        0-5kV / 20TΩ
+                        0-5kV / 20TÎ©
                       </td>
                       <td>
                         Sep 2024
@@ -12213,7 +12224,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         FLIR E75
                       </td>
                       <td>
-                        -20 to 650°C
+                        -20 to 650Â°C
                       </td>
                       <td>
                         Mar 2025
@@ -12235,7 +12246,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         Megger DET4TC2
                       </td>
                       <td>
-                        0-2000Ω
+                        0-2000Î©
                       </td>
                       <td>
                         Sep 2024
@@ -12367,7 +12378,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         Elec. store
                       </td>
                       <td>
-                        —
+                        â€”
                       </td>
                       <td>
                         <span className="status status-good">
@@ -12424,7 +12435,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         Elec. store
                       </td>
                       <td>
-                        —
+                        â€”
                       </td>
                       <td>
                         <span className="status status-good">
@@ -12507,7 +12518,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         Arc Flash Face Shield
                       </td>
                       <td>
-                        Cal/cm² 8
+                        Cal/cmÂ² 8
                       </td>
                       <td>
                         2
@@ -12526,7 +12537,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         Arc Flash Suit
                       </td>
                       <td>
-                        Cal/cm² 40
+                        Cal/cmÂ² 40
                       </td>
                       <td>
                         1
@@ -12704,7 +12715,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         </span>
                       </td>
                       <td>
-                        —
+                        â€”
                       </td>
                     </tr>
                     <tr>
@@ -12726,7 +12737,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         </span>
                       </td>
                       <td>
-                        —
+                        â€”
                       </td>
                     </tr>
                   </tbody>
@@ -13131,7 +13142,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
               </div>
               <div className={`tp${(portalHandlers.activeTabs['ca'] ?? 0) === 3 ? ' active' : ''}`} id="ca-3">
                 <h4 style={{ marginBottom: '10px' }}>
-                  Calibration Schedule — Next 12 Months
+                  Calibration Schedule â€” Next 12 Months
                 </h4>
                 <table>
                   <thead>
@@ -13175,7 +13186,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         Dec 2024
                       </td>
                       <td>
-                        Fluke 87V ×2, Clamp Meter
+                        Fluke 87V Ã—2, Clamp Meter
                       </td>
                       <td>
                         TBD
@@ -13448,7 +13459,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                   <strong>
                     1 critical spare not in stock:
                   </strong>
-                  X-band radar magnetron. Requisition submitted — expected delivery at Busan.
+                  X-band radar magnetron. Requisition submitted â€” expected delivery at Busan.
                 </div>
                 <table>
                   <thead>
@@ -13515,7 +13526,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         </span>
                       </td>
                       <td>
-                        —
+                        â€”
                       </td>
                     </tr>
                     <tr>
@@ -13537,7 +13548,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         </span>
                       </td>
                       <td>
-                        —
+                        â€”
                       </td>
                     </tr>
                     <tr>
@@ -13559,7 +13570,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         </span>
                       </td>
                       <td>
-                        —
+                        â€”
                       </td>
                     </tr>
                     <tr>
@@ -13581,7 +13592,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         </span>
                       </td>
                       <td>
-                        —
+                        â€”
                       </td>
                     </tr>
                     <tr>
@@ -13603,7 +13614,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         </span>
                       </td>
                       <td>
-                        —
+                        â€”
                       </td>
                     </tr>
                   </tbody>
@@ -13725,7 +13736,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         EL-SP-0201
                       </td>
                       <td>
-                        LED panel 600×600 40W
+                        LED panel 600Ã—600 40W
                       </td>
                       <td>
                         Accommodation
@@ -13795,7 +13806,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                       </td>
                       <td>
                         <span className="status status-warning">
-                          Ordered — ETA Busan
+                          Ordered â€” ETA Busan
                         </span>
                       </td>
                     </tr>
@@ -13835,7 +13846,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         5
                       </td>
                       <td>
-                        —
+                        â€”
                       </td>
                       <td>
                         <span className="status status-danger">
@@ -13857,7 +13868,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         1
                       </td>
                       <td>
-                        —
+                        â€”
                       </td>
                       <td>
                         <span className="status status-danger">
@@ -13944,7 +13955,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                       </td>
                       <td>
                         <span className="status status-warning">
-                          Approved — In Transit
+                          Approved â€” In Transit
                         </span>
                       </td>
                       <td>
@@ -13958,7 +13969,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         REQ-EL-090
                       </td>
                       <td>
-                        UPS batteries (12V 18Ah VRLA ×6)
+                        UPS batteries (12V 18Ah VRLA Ã—6)
                       </td>
                       <td>
                         6
@@ -14336,14 +14347,14 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
               </div>
               <div className={`tp${(portalHandlers.activeTabs['hr'] ?? 0) === 0 ? ' active' : ''}`} id="hr-0">
                 <h4 style={{ marginBottom: '8px' }}>
-                  Record Rest/Work Hours — 14 Jun 2024
+                  Record Rest/Work Hours â€” 14 Jun 2024
                 </h4>
                 <div className="alert-box alert-info">
                   <i className="fa-solid fa-info-circle"></i>
                   <strong>
                     MLC/STCW:
                   </strong>
-                  Min 10 hrs rest in any 24-hr period. Min 77 hrs in any 7-day period. Rest may be divided into max 2 periods, one ≥6 hrs.
+                  Min 10 hrs rest in any 24-hr period. Min 77 hrs in any 7-day period. Rest may be divided into max 2 periods, one â‰¥6 hrs.
                 </div>
                 <div style={{ overflowX: 'auto' }}>
                   <table style={{ minWidth: '700px' }}>
@@ -14680,7 +14691,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         8h
                       </td>
                       <td>
-                        Emergency — MSB earth fault during night, 4-hour repair
+                        Emergency â€” MSB earth fault during night, 4-hour repair
                       </td>
                       <td>
                         Compensatory rest granted next day. Logged in SMS.
@@ -15102,7 +15113,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         5 Jun
                       </td>
                       <td>
-                        Cyber security — phishing awareness
+                        Cyber security â€” phishing awareness
                       </td>
                       <td>
                         ETO
@@ -15136,7 +15147,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         20 May
                       </td>
                       <td>
-                        Fire detection system — false alarm response
+                        Fire detection system â€” false alarm response
                       </td>
                       <td>
                         ETO
@@ -15325,7 +15336,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                     <label>
                       Contract Period
                     </label>
-                    <input type="text" value="1 Jan — 30 Jun 2024" readOnly />
+                    <input type="text" value="1 Jan â€” 30 Jun 2024" readOnly />
                   </div>
                   <div className="form-group">
                     <label>
@@ -15762,7 +15773,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         15 Mar
                       </td>
                       <td>
-                        Procedure misinterpreted — corrected to monthly
+                        Procedure misinterpreted â€” corrected to monthly
                       </td>
                       <td>
                         <span className="status status-good">
@@ -15985,7 +15996,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                   <strong>
                     PTW Hierarchy:
                   </strong>
-                  ETO requests PTW → C/E approves (engine room / electrical) or Master approves (deck areas / enclosed spaces). ETO does NOT issue PTW.
+                  ETO requests PTW â†’ C/E approves (engine room / electrical) or Master approves (deck areas / enclosed spaces). ETO does NOT issue PTW.
                 </div>
                 <h4 style={{ marginBottom: '12px' }}>
                   Request Permit to Work
@@ -16412,7 +16423,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         Hot Work
                       </td>
                       <td>
-                        Cable tray repair — ER upper platform
+                        Cable tray repair â€” ER upper platform
                       </td>
                       <td>
                         5 Jun
@@ -16867,7 +16878,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         RA-2024-018
                       </td>
                       <td>
-                        Shore power connection — Singapore
+                        Shore power connection â€” Singapore
                       </td>
                       <td>
                         <span className="status status-warning">
@@ -17070,7 +17081,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         Blackout
                       </td>
                       <td>
-                        Main bus blackout — DG2 AVR failure
+                        Main bus blackout â€” DG2 AVR failure
                       </td>
                       <td>
                         <span className="status status-danger">
@@ -17265,7 +17276,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         20 Jan
                       </td>
                       <td>
-                        Arc flash near-miss during ACB racking — incorrect PPE initially worn
+                        Arc flash near-miss during ACB racking â€” incorrect PPE initially worn
                       </td>
                       <td>
                         Burns / injury
@@ -17323,7 +17334,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                     <label>
                       Description
                     </label>
-                    <textarea placeholder="Describe what happened — what could have gone wrong..."></textarea>
+                    <textarea placeholder="Describe what happened â€” what could have gone wrong..."></textarea>
                   </div>
                   <div className="form-group">
                     <label>
@@ -17381,14 +17392,14 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
               </div>
               <div className={`tp${(portalHandlers.activeTabs['ir'] ?? 0) === 3 ? ' active' : ''}`} id="ir-3">
                 <h4 style={{ marginBottom: '10px' }}>
-                  Investigation — INC-2024-008 (Blackout)
+                  Investigation â€” INC-2024-008 (Blackout)
                 </h4>
                 <div className="form-grid" style={{ marginBottom: '12px' }}>
                   <div className="form-group">
                     <label>
                       Incident
                     </label>
-                    <input type="text" value="Main bus blackout — DG2 AVR failure" readOnly />
+                    <input type="text" value="Main bus blackout â€” DG2 AVR failure" readOnly />
                   </div>
                   <div className="form-group">
                     <label>
@@ -17440,7 +17451,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         Why did voltage collapse?
                       </td>
                       <td>
-                        DG2 AVR failed — output dropped to 180V
+                        DG2 AVR failed â€” output dropped to 180V
                       </td>
                     </tr>
                     <tr>
@@ -17549,7 +17560,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                     </tr>
                     <tr>
                       <td>
-                        TBT — blackout recovery procedure refresher
+                        TBT â€” blackout recovery procedure refresher
                       </td>
                       <td>
                         ETO
@@ -17626,7 +17637,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         ER Vent Fan Motor #2
                       </td>
                       <td>
-                        Low insulation resistance (0.8MΩ)
+                        Low insulation resistance (0.8MÎ©)
                       </td>
                       <td>
                         Routine IR Test
@@ -17655,7 +17666,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         X-band Radar
                       </td>
                       <td>
-                        Magnetron output degraded — calibration overdue
+                        Magnetron output degraded â€” calibration overdue
                       </td>
                       <td>
                         Performance Check
@@ -17713,7 +17724,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         MSB MCCB-11
                       </td>
                       <td>
-                        Elevated temperature at terminal (58°C)
+                        Elevated temperature at terminal (58Â°C)
                       </td>
                       <td>
                         Thermo Survey
@@ -17770,7 +17781,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         ER Vent Fan Motor #2
                       </td>
                       <td>
-                        Assess winding → rewind or replace motor
+                        Assess winding â†’ rewind or replace motor
                       </td>
                       <td>
                         Spare motor ordered (REQ-EL-091)
@@ -17795,7 +17806,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         Replace magnetron + full calibration
                       </td>
                       <td>
-                        Magnetron (REQ-EL-089) — ETA Busan
+                        Magnetron (REQ-EL-089) â€” ETA Busan
                       </td>
                       <td>
                         18 Jun
@@ -17817,7 +17828,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         Replace Battery Bank B
                       </td>
                       <td>
-                        Batteries (REQ-EL-090) — under review
+                        Batteries (REQ-EL-090) â€” under review
                       </td>
                       <td>
                         Next Port
@@ -17839,7 +17850,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         Re-torque terminals, re-survey
                       </td>
                       <td>
-                        None — tools onboard
+                        None â€” tools onboard
                       </td>
                       <td>
                         14 Jun
@@ -17921,7 +17932,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         DEF-EL-010
                       </td>
                       <td>
-                        Navigation Light — Masthead Fwd
+                        Navigation Light â€” Masthead Fwd
                       </td>
                       <td>
                         LED unit intermittent
@@ -17944,7 +17955,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         Fire Detection Loop 3
                       </td>
                       <td>
-                        Detector head contaminated — false alarms
+                        Detector head contaminated â€” false alarms
                       </td>
                       <td>
                         1 May
@@ -18110,7 +18121,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         Tech Superintendent
                       </td>
                       <td>
-                        RE: ER Vent Fan Motor #2 — assessment guidance
+                        RE: ER Vent Fan Motor #2 â€” assessment guidance
                       </td>
                       <td>
                         <span className="status status-danger">
@@ -18136,7 +18147,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         IT Manager (Shore)
                       </td>
                       <td>
-                        Antivirus definition update v24.06.14 — manual install
+                        Antivirus definition update v24.06.14 â€” manual install
                       </td>
                       <td>
                         <span className="status status-info">
@@ -18162,7 +18173,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         Purchasing
                       </td>
                       <td>
-                        REQ-EL-089 confirmed — magnetron shipping to Busan
+                        REQ-EL-089 confirmed â€” magnetron shipping to Busan
                       </td>
                       <td>
                         <span className="status status-info">
@@ -18188,7 +18199,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         Tech Superintendent
                       </td>
                       <td>
-                        PLC backup schedule — quarterly verification reminder
+                        PLC backup schedule â€” quarterly verification reminder
                       </td>
                       <td>
                         <span className="status status-info">
@@ -18406,7 +18417,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         13 Jun
                       </td>
                       <td>
-                        For ER Vent Fan motor: if IR below 0.5MΩ after drying, arrange shore rewind at Busan. If recoverable above 1.0MΩ, continue monitoring weekly.
+                        For ER Vent Fan motor: if IR below 0.5MÎ© after drying, arrange shore rewind at Busan. If recoverable above 1.0MÎ©, continue monitoring weekly.
                       </td>
                       <td>
                         Tech Supt
@@ -18444,7 +18455,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         1 Jun
                       </td>
                       <td>
-                        Update cyber security risk assessment per IMO MSC.428 — new template attached.
+                        Update cyber security risk assessment per IMO MSC.428 â€” new template attached.
                       </td>
                       <td>
                         Fleet IT Mgr
@@ -18534,7 +18545,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         Mr. T. Sato (Class NK)
                       </td>
                       <td>
-                        Annual survey — electrical
+                        Annual survey â€” electrical
                       </td>
                       <td>
                         Yokohama
@@ -18614,28 +18625,28 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                   <strong>
                     AI Alert:
                   </strong>
-                  ER Vent Fan Motor #2 insulation resistance 0.8MΩ — below Class minimum. Pattern analysis suggests winding moisture ingress (70% confidence) or insulation breakdown (30%). Recommend: dry out attempt before deciding on rewind.
+                  ER Vent Fan Motor #2 insulation resistance 0.8MÎ© â€” below Class minimum. Pattern analysis suggests winding moisture ingress (70% confidence) or insulation breakdown (30%). Recommend: dry out attempt before deciding on rewind.
                 </div>
                 <div className="alert-box alert-warning">
                   <i className="fa-solid fa-robot"></i>
                   <strong>
                     AI Alert:
                   </strong>
-                  UPS-05 Battery Bank B showing accelerated capacity decline (was 85% → 72% in 60 days). Predicted to reach 50% within 90 days. Replace at next opportunity.
+                  UPS-05 Battery Bank B showing accelerated capacity decline (was 85% â†’ 72% in 60 days). Predicted to reach 50% within 90 days. Replace at next opportunity.
                 </div>
                 <div className="alert-box alert-warning">
                   <i className="fa-solid fa-robot"></i>
                   <strong>
                     AI Alert:
                   </strong>
-                  X-band radar magnetron output at 82% — approaching replacement threshold (75%). Magnetron in transit. Performance adequate but monitor.
+                  X-band radar magnetron output at 82% â€” approaching replacement threshold (75%). Magnetron in transit. Performance adequate but monitor.
                 </div>
                 <div className="alert-box alert-info">
                   <i className="fa-solid fa-robot"></i>
                   <strong>
                     AI Insight:
                   </strong>
-                  PMS compliance trending up (94.2% → 96.1% over 3 months). Recommend maintaining weekly planning cadence.
+                  PMS compliance trending up (94.2% â†’ 96.1% over 3 months). Recommend maintaining weekly planning cadence.
                 </div>
                 <div className="alert-box alert-info">
                   <i className="fa-solid fa-robot"></i>
@@ -18649,7 +18660,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                   <strong>
                     AI Insight:
                   </strong>
-                  Vibration meter calibration due 30 Jun — arrange at Busan (18 Jun arrival).
+                  Vibration meter calibration due 30 Jun â€” arrange at Busan (18 Jun arrival).
                 </div>
               </div>
               <div className={`tp${(portalHandlers.activeTabs['ai'] ?? 0) === 1 ? ' active' : ''}`} id="ai-1">
@@ -18688,7 +18699,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         85%
                       </td>
                       <td>
-                        Dry out attempt → rewind or replace
+                        Dry out attempt â†’ rewind or replace
                       </td>
                     </tr>
                     <tr>
@@ -18828,7 +18839,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         10 Jun
                       </td>
                       <td>
-                        Nav light intermittent — Masthead Fwd
+                        Nav light intermittent â€” Masthead Fwd
                       </td>
                       <td>
                         <span className="status status-info">
@@ -18847,7 +18858,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         5 Jun
                       </td>
                       <td>
-                        Unusual USB activity detected — bridge PC
+                        Unusual USB activity detected â€” bridge PC
                       </td>
                       <td>
                         <span className="status status-warning">
@@ -18921,25 +18932,25 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                     <label>
                       Name
                     </label>
-                    <input type="text" id="eto-profile-name" readOnly />
+                    <input className="eto-readonly" type="text" id="eto-profile-name" readOnly />
                   </div>
                   <div className="form-group">
                     <label>
                       Rank
                     </label>
-                    <input type="text" id="eto-profile-rank" readOnly />
+                    <input className="eto-readonly" type="text" id="eto-profile-rank" readOnly />
                   </div>
                   <div className="form-group">
                     <label>
                       Vessel
                     </label>
-                    <input type="text" id="eto-profile-vessel" readOnly />
+                    <input className="eto-readonly" type="text" id="eto-profile-vessel" readOnly />
                   </div>
                   <div className="form-group">
                     <label>
                       IMO Number
                     </label>
-                    <input type="text" id="eto-profile-imo" value="9876543" readOnly />
+                    <input className="eto-readonly" type="text" id="eto-profile-imo" value="9876543" readOnly />
                   </div>
                   <div className="form-group">
                     <label>
@@ -19226,7 +19237,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         Electrical Log
                       </td>
                       <td>
-                        Morning round — all readings normal
+                        Morning round â€” all readings normal
                       </td>
                     </tr>
                     <tr>
@@ -19260,7 +19271,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         Deficiency
                       </td>
                       <td>
-                        DEF-EL-015 — ER Vent Fan Motor #2 low IR
+                        DEF-EL-015 â€” ER Vent Fan Motor #2 low IR
                       </td>
                     </tr>
                     <tr>
@@ -19294,7 +19305,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         Work Orders
                       </td>
                       <td>
-                        EL-WO-040 — DG4 AVR replacement completed
+                        EL-WO-040 â€” DG4 AVR replacement completed
                       </td>
                     </tr>
                   </tbody>
@@ -19340,7 +19351,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                     <label>
                       Vessel / Voyage
                     </label>
-                    <input type="text" value="MV Pacific Star — Voy 24-12" readOnly />
+                    <input type="text" value="MV Pacific Star â€” Voy 24-12" readOnly />
                   </div>
                 </div>
                 <h4 style={{ margin: '16px 0 8px' }}>
@@ -19382,7 +19393,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         Normal
                       </option>
                       <option>
-                        Abnormal — see remarks
+                        Abnormal â€” see remarks
                       </option>
                       <option>
                         Shore Power
@@ -19395,7 +19406,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                     </label>
                     <select>
                       <option>
-                        Standby — Auto Armed
+                        Standby â€” Auto Armed
                       </option>
                       <option>
                         Running
@@ -19415,14 +19426,14 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                     Critical / Active Alarms
                   </label>
                   <textarea placeholder="List any active alarms and status...
-                        e.g., IR-M011 ER Vent Fan #2 insulation low — under investigation"></textarea>
+                        e.g., IR-M011 ER Vent Fan #2 insulation low â€” under investigation"></textarea>
                 </div>
                 <div className="form-group" style={{ marginTop: '8px' }}>
                   <label>
                     Open Deficiencies
                   </label>
                   <textarea placeholder="List open deficiencies and progress...
-                        e.g., DEF-EL-015 ER Vent Fan Motor — motor drying attempt in progress"></textarea>
+                        e.g., DEF-EL-015 ER Vent Fan Motor â€” motor drying attempt in progress"></textarea>
                 </div>
                 <h4 style={{ margin: '16px 0 8px' }}>
                   <i className="fa-solid fa-screwdriver-wrench" style={{ color: 'var(--tl)' }}></i>
@@ -19433,7 +19444,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                     Maintenance / Work Completed
                   </label>
                   <textarea placeholder="List work completed today...
-                        e.g., MSB thermographic survey completed — MCCB-11 terminals re-torqued"></textarea>
+                        e.g., MSB thermographic survey completed â€” MCCB-11 terminals re-torqued"></textarea>
                 </div>
                 <div className="form-group" style={{ marginTop: '8px' }}>
                   <label>
@@ -19452,7 +19463,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                     </label>
                     <select>
                       <option>
-                        Online — Normal
+                        Online â€” Normal
                       </option>
                       <option>
                         Degraded
@@ -19471,7 +19482,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         All Operational
                       </option>
                       <option>
-                        Partial — see remarks
+                        Partial â€” see remarks
                       </option>
                       <option>
                         Deficient
@@ -19487,7 +19498,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         Normal
                       </option>
                       <option>
-                        Issue — see remarks
+                        Issue â€” see remarks
                       </option>
                       <option>
                         Incident
@@ -19509,7 +19520,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         All Systems Normal
                       </option>
                       <option>
-                        Issue — see remarks
+                        Issue â€” see remarks
                       </option>
                     </select>
                   </div>
@@ -19522,7 +19533,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         All Operational
                       </option>
                       <option>
-                        Deficiency — see remarks
+                        Deficiency â€” see remarks
                       </option>
                     </select>
                   </div>
@@ -19536,7 +19547,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                     Parts Required / Expected
                   </label>
                   <textarea placeholder="List any parts expected at next port or urgent requirements...
-                        e.g., REQ-EL-089 Radar magnetron — expected Busan 18 Jun"></textarea>
+                        e.g., REQ-EL-089 Radar magnetron â€” expected Busan 18 Jun"></textarea>
                 </div>
                 <h4 style={{ margin: '16px 0 8px' }}>
                   General Remarks
@@ -19632,7 +19643,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         </span>
                       </td>
                       <td>
-                        Routine — all systems normal
+                        Routine â€” all systems normal
                       </td>
                       <td>
                         Tech Supt
@@ -19674,7 +19685,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         </span>
                       </td>
                       <td>
-                        Routine — all systems normal
+                        Routine â€” all systems normal
                       </td>
                       <td>
                         Tech Supt
@@ -19727,13 +19738,13 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                     </label>
                     <select>
                       <option>
-                        Urgent — Response needed within 4 hours
+                        Urgent â€” Response needed within 4 hours
                       </option>
                       <option>
-                        Critical — Response needed within 1 hour
+                        Critical â€” Response needed within 1 hour
                       </option>
                       <option>
-                        Emergency — Immediate response required
+                        Emergency â€” Immediate response required
                       </option>
                     </select>
                   </div>
@@ -19758,7 +19769,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         DPA
                       </option>
                       <option>
-                        Multiple — see below
+                        Multiple â€” see below
                       </option>
                     </select>
                   </div>
@@ -19803,7 +19814,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                     <label>
                       Current Situation
                     </label>
-                    <textarea placeholder="Describe the current situation — what happened, when, current impact on vessel operations..." style={{ minHeight: '100px' }}></textarea>
+                    <textarea placeholder="Describe the current situation â€” what happened, when, current impact on vessel operations..." style={{ minHeight: '100px' }}></textarea>
                   </div>
                   <div className="form-group">
                     <label>
@@ -19824,7 +19835,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                     </label>
                     <select>
                       <option>
-                        No impact — workaround in place
+                        No impact â€” workaround in place
                       </option>
                       <option>
                         Reduced capability
@@ -19833,7 +19844,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         Vessel operations affected
                       </option>
                       <option>
-                        Safety critical — regulatory implications
+                        Safety critical â€” regulatory implications
                       </option>
                     </select>
                   </div>
@@ -19841,7 +19852,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                     <label>
                       Next Port / ETA
                     </label>
-                    <input type="text" placeholder="e.g., Busan — ETA 18 Jun" />
+                    <input type="text" placeholder="e.g., Busan â€” ETA 18 Jun" />
                   </div>
                   <div className="form-group">
                     <label>
@@ -19948,7 +19959,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         13 Jun
                       </td>
                       <td>
-                        ER Vent Fan Motor #2 — low IR, possible rewind needed at Busan
+                        ER Vent Fan Motor #2 â€” low IR, possible rewind needed at Busan
                       </td>
                       <td>
                         <span className="status status-danger">
@@ -19976,7 +19987,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                   <strong>
                     ESC-2024-003:
                   </strong>
-                  Sent 13 Jun 14:30. Last response: 13 Jun 16:00 — "Assess winding condition, if below 0.5MΩ after drying, arrange rewind at Busan. Confirm spare motor availability."
+                  Sent 13 Jun 14:30. Last response: 13 Jun 16:00 â€” "Assess winding condition, if below 0.5MÎ© after drying, arrange rewind at Busan. Confirm spare motor availability."
                 </div>
               </div>
               <div className={`tp${(portalHandlers.activeTabs['ec'] ?? 0) === 2 ? ' active' : ''}`} id="ec-2">
@@ -20041,10 +20052,10 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         </span>
                       </td>
                       <td>
-                        —
+                        â€”
                       </td>
                       <td>
-                        —
+                        â€”
                       </td>
                       <td>
                         <button className="btn btn-sm btn-outline">
@@ -20060,7 +20071,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         15 Feb
                       </td>
                       <td>
-                        Main bus blackout — DG2 AVR failure
+                        Main bus blackout â€” DG2 AVR failure
                       </td>
                       <td>
                         <span className="status status-danger">
@@ -20087,7 +20098,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         20 Jan
                       </td>
                       <td>
-                        AMS Controller CPU high — intermittent faults
+                        AMS Controller CPU high â€” intermittent faults
                       </td>
                       <td>
                         <span className="status status-warning">
@@ -20111,293 +20122,19 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
               </div>
             </div>
           </div>
-          <div className={`screen${portalHandlers.activeScreen === 's-myprofile' ? ' active' : ''}`} id="s-myprofile">
-            <div className="card">
-              <div className="ch">
-                <h3>
-                  <i className="fa-solid fa-user" style={{ color: 'var(--brand)' }}></i>
-                  My Profile
-                </h3>
-              </div>
-              <div className="portal-profile-shell">
-                <div className="portal-profile-side">
-                  <div className="portal-profile-ava" id="eto-myp-ava">
-                    ET
-                  </div>
-                  <h4 id="eto-myp-name">
-                    ETO
-                  </h4>
-                  <div className="portal-profile-rank" id="eto-myp-rank-label">
-                    Electro-Technical Officer
-                  </div>
-                  <span className="status status-good">
-                    Active — On Board
-                  </span>
-                </div>
-                <div className="portal-profile-main">
-                  <div className="tabs">
-                    <button type="button" className={`tb${(portalHandlers.activeTabs['myp'] ?? 0) === 0 ? ' active' : ''}`} data-tabindex="0" onClick={() => portalHandlers.onTab('myp', 0)}>
-                      Personal
-                    </button>
-                    <button type="button" className={`tb${(portalHandlers.activeTabs['myp'] ?? 0) === 1 ? ' active' : ''}`} data-tabindex="1" onClick={() => portalHandlers.onTab('myp', 1)}>
-                      Certificates
-                    </button>
-                    <button type="button" className={`tb${(portalHandlers.activeTabs['myp'] ?? 0) === 2 ? ' active' : ''}`} data-tabindex="2" onClick={() => portalHandlers.onTab('myp', 2)}>
-                      Contract
-                    </button>
-                  </div>
-                  <div className={`tp${(portalHandlers.activeTabs['myp'] ?? 0) === 0 ? ' active' : ''}`} id="myp-0">
-                    <div className="form-grid">
-                      <div className="form-group">
-                        <label>
-                          Full Name
-                        </label>
-                        <input type="text" id="eto-myp-fullname" readOnly />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Rank
-                        </label>
-                        <input type="text" id="eto-myp-rank" readOnly />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Nationality
-                        </label>
-                        <input type="text" id="eto-myp-nationality" value="Filipino" readOnly />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Email
-                        </label>
-                        <input type="email" id="eto-myp-email" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          CDC Number
-                        </label>
-                        <input type="text" id="eto-myp-cdc" value="PH-ETO-44210" readOnly />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Passport No.
-                        </label>
-                        <input type="text" id="eto-myp-passport" value="P1234567" readOnly />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Seaman Book
-                        </label>
-                        <input type="text" id="eto-myp-seaman" value="SB-PH-2020-8834" readOnly />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          RBAC Role
-                        </label>
-                        <input type="text" id="eto-myp-rbac" readOnly />
-                      </div>
-                    </div>
-                  </div>
-                  <div className={`tp${(portalHandlers.activeTabs['myp'] ?? 0) === 1 ? ' active' : ''}`} id="myp-1">
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>
-                            Certificate
-                          </th>
-                          <th>
-                            Number
-                          </th>
-                          <th>
-                            Issued
-                          </th>
-                          <th>
-                            Expiry
-                          </th>
-                          <th>
-                            Status
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <tr>
-                          <td>
-                            CoC — Electro-Technical Officer
-                          </td>
-                          <td>
-                            PH-ETO-44210
-                          </td>
-                          <td>
-                            Jun 2021
-                          </td>
-                          <td>
-                            Jun 2026
-                          </td>
-                          <td>
-                            <span className="status status-good">
-                              Valid
-                            </span>
-                          </td>
-                        </tr>
-                        <tr>
-                          <td>
-                            GMDSS — GOC
-                          </td>
-                          <td>
-                            GOC-7721
-                          </td>
-                          <td>
-                            Mar 2023
-                          </td>
-                          <td>
-                            Mar 2028
-                          </td>
-                          <td>
-                            <span className="status status-good">
-                              Valid
-                            </span>
-                          </td>
-                        </tr>
-                        <tr>
-                          <td>
-                            High Voltage Training
-                          </td>
-                          <td>
-                            HV-2025-089
-                          </td>
-                          <td>
-                            Jan 2025
-                          </td>
-                          <td>
-                            Jan 2030
-                          </td>
-                          <td>
-                            <span className="status status-good">
-                              Valid
-                            </span>
-                          </td>
-                        </tr>
-                        <tr>
-                          <td>
-                            Medical Certificate
-                          </td>
-                          <td>
-                            MED-2026-156
-                          </td>
-                          <td>
-                            Mar 2026
-                          </td>
-                          <td>
-                            Mar 2028
-                          </td>
-                          <td>
-                            <span className="status status-good">
-                              Valid
-                            </span>
-                          </td>
-                        </tr>
-                        <tr>
-                          <td>
-                            Flag Endorsement (Marshall Is.)
-                          </td>
-                          <td>
-                            MI-FE-22890
-                          </td>
-                          <td>
-                            Feb 2026
-                          </td>
-                          <td>
-                            Feb 2027
-                          </td>
-                          <td>
-                            <span className="status status-good">
-                              Valid
-                            </span>
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-                  <div className={`tp${(portalHandlers.activeTabs['myp'] ?? 0) === 2 ? ' active' : ''}`} id="myp-2">
-                    <table>
-                      <tbody>
-                        <tr>
-                          <td>
-                            <strong>
-                              Vessel
-                            </strong>
-                          </td>
-                          <td id="eto-myp-vessel">
-                            MV Pacific Star
-                          </td>
-                        </tr>
-                        <tr>
-                          <td>
-                            <strong>
-                              IMO
-                            </strong>
-                          </td>
-                          <td>
-                            9876543
-                          </td>
-                        </tr>
-                        <tr>
-                          <td>
-                            <strong>
-                              Flag
-                            </strong>
-                          </td>
-                          <td>
-                            Marshall Islands
-                          </td>
-                        </tr>
-                        <tr>
-                          <td>
-                            <strong>
-                              Joined Vessel
-                            </strong>
-                          </td>
-                          <td>
-                            01 Mar 2026
-                          </td>
-                        </tr>
-                        <tr>
-                          <td>
-                            <strong>
-                              Contract End
-                            </strong>
-                          </td>
-                          <td>
-                            01 Sep 2026
-                          </td>
-                        </tr>
-                        <tr>
-                          <td>
-                            <strong>
-                              Months On Board
-                            </strong>
-                          </td>
-                          <td>
-                            3.5
-                          </td>
-                        </tr>
-                        <tr>
-                          <td>
-                            <strong>
-                              Relief Due
-                            </strong>
-                          </td>
-                          <td>
-                            Not scheduled
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+          <PortalMyProfileScreen
+            portalHandlers={portalHandlers}
+            sessionInfo={sessionInfo}
+            prefix="eto"
+            defaultRank="Electro-Technical Officer"
+            defaultNationality="Filipino"
+            cdc="PH-ETO-44210"
+            passport="P1234567"
+            seaman="SB-PH-2020-8834"
+            imo="9876543"
+            flag="Marshall Islands"
+            certificates={ETO_PROFILE_CERTIFICATES}
+          />
         </div>
         <div className={`modal${portalHandlers.activeModal === 'modal-confirm' ? ' active' : ''}`} id="modal-confirm">
           <button className="close-btn">

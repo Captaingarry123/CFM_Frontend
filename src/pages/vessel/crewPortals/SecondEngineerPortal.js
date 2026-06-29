@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useCrewPortalShell, useFontAwesomeCdn } from './components/useCrewPortalShell';
 import { PortalSidebarNav } from './components/PortalSidebar';
 import SecondEngineerPortalMainArea from './components/SecondEngineerPortal/SecondEngineerPortalMainArea';
@@ -168,6 +168,10 @@ const SCREEN_TITLES = {
   's-settings': {
     'icon': "fa-sliders",
     'label': "Settings & Audit Log"
+  },
+  's-myprofile': {
+    'icon': "fa-user",
+    'label': "My Profile"
   }
 };
 
@@ -415,18 +419,6 @@ const SIDEBAR_SECTIONS = [
 
 const PORTAL_PREFIX = 'se';
 
-/** Sidebar labels stay clickable; these screens do not open on nav click. */
-const DISABLED_NAV_TARGETS = new Set([
-  's-officiallog',
-  's-monthlyreport',
-  's-shorecomm',
-  's-suptlink',
-  's-dpachannel',
-  's-circulars',
-  's-aialerts',
-  's-settings'
-]);
-
 const pad = (n) => String(n).padStart(2, '0');
 
 const todayDateValue = () => {
@@ -481,7 +473,7 @@ const enhancePortalForms = (root, session) => {
   });
 
   if (session) {
-    const name = session.crewMember || session.fullName || '';
+    const name = session.crewMember || session.fullName || session.loginName || '';
     const rank = session.rank || '2nd Engineer';
     const vessel = session.vessel || 'MV Pacific Star';
 
@@ -528,7 +520,8 @@ const SecondEngineerPortal = ({ onSignOut, session }) => {
   const [isMinimized, setIsMinimized] = useState(false);
   const toggleSidebar = () => setIsMinimized((v) => !v);
 
-  const fullName = (session && (session.crewMember || session.fullName)) || '2/E';
+  const fullName =
+    (session && (session.crewMember || session.fullName || session.loginName)) || '2/E';
   const roleLabel = (session && session.rank) || '2nd Engineer';
   const vesselName = (session && session.vessel) || 'MV Pacific Star';
   const avatarInitials = fullName
@@ -547,20 +540,6 @@ const SecondEngineerPortal = ({ onSignOut, session }) => {
     }),
     [roleLabel, fullName, vesselName, avatarInitials]
   );
-
-  const handleNav = useCallback(
-    (id) => {
-      if (DISABLED_NAV_TARGETS.has(id)) return;
-      onNav(id);
-    },
-    [onNav]
-  );
-
-  useEffect(() => {
-    if (DISABLED_NAV_TARGETS.has(activeScreen)) {
-      onNav('s-dash');
-    }
-  }, [activeScreen, onNav]);
 
   useEffect(() => {
     const id = 'se-fontawesome-cdn';
@@ -689,7 +668,7 @@ const SecondEngineerPortal = ({ onSignOut, session }) => {
           <PortalSidebarNav
             sections={SIDEBAR_SECTIONS}
             activeScreen={activeScreen}
-            onNav={handleNav}
+            onNav={onNav}
             variant="default"
           />
         </div>
@@ -699,6 +678,10 @@ const SecondEngineerPortal = ({ onSignOut, session }) => {
             type="button"
             className="user-profile-trigger"
             title="Profile"
+            onClick={() => {
+              onNav('s-myprofile');
+              onTab('myp', 0);
+            }}
           >
             <div className="user-ava" aria-hidden>
               {avatarInitials}

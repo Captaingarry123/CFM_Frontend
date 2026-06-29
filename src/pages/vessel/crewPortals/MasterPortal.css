@@ -409,22 +409,38 @@
 }
 .mp-shell.minimized .sb .user-block {
   flex-direction: column;
-  padding: 12px 0;
-  gap: 10px;
+  align-items: center;
+  padding: 10px 6px;
+  gap: 8px;
   justify-content: center;
 }
 .mp-shell.minimized .sb .user-info {
   display: none;
 }
+.mp-shell.minimized .sb .user-profile-trigger {
+  flex: 0 0 auto;
+  justify-content: center;
+  width: auto;
+}
 .mp-shell.minimized .sb .user-block .portal-logout-btn {
   margin-left: 0;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
+  background: rgba(239, 68, 68, 0.2);
+  border-color: rgba(239, 68, 68, 0.45);
+  color: #fca5a5;
 }
 .mp-shell.minimized .sb .user-ava {
   width: 32px;
   height: 32px;
-  font-size: 12px;
+  font-size: 11px;
+}
+.mp-shell.minimized .sb .sb-content {
+  scrollbar-width: none;
+}
+.mp-shell.minimized .sb .sb-content::-webkit-scrollbar {
+  width: 0;
+  height: 0;
 }
 
 @media (max-width: 768px) {

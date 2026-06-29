@@ -2,6 +2,39 @@
 
 [class$='-shell'] .sidebar {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow-x: visible;
+  overflow-y: hidden;
+  left: 0;
+  transform: none;
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+    min-width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@media (min-width: 769px) {
+  [class$='-shell'] .sidebar {
+    transform: none !important;
+  }
+}
+
+[class$='-shell'] .sidebar .sb-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+[class$='-shell'] .sidebar .sb-content::-webkit-scrollbar {
+  width: 4px;
+}
+
+[class$='-shell'] .sidebar .sb-content::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
 }
 
 [class$='-shell'] .sidebar .sb-toggle {
@@ -189,11 +222,41 @@
   cursor: pointer;
   flex-shrink: 0;
   transition: all 0.15s;
+  padding: 0;
 }
 
 [class$='-shell'] .sidebar .user-block .portal-logout-btn:hover {
   background: rgba(239, 68, 68, 0.3);
   color: #fff;
+}
+
+[class$='-shell'] .sidebar .user-profile-trigger {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  border-radius: 8px;
+  transition: background 0.15s;
+}
+
+[class$='-shell'] .sidebar .user-profile-trigger:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+[class$='-shell'].minimized .sidebar .user-profile-trigger {
+  flex: 0 0 auto;
+  width: auto;
+  justify-content: center;
+  align-items: center;
 }
 
 [class$='-shell'].minimized .sidebar .sb-logo {
@@ -207,15 +270,56 @@
   flex: 0 0 34px;
 }
 
+[class$='-shell'].minimized .sidebar .sb-logo .sb-logo-text {
+  display: none;
+}
+
+[class$='-shell'].minimized .sidebar .sb-toggle {
+  top: 74px;
+  right: -12px;
+}
+
 [class$='-shell'].minimized .sidebar .vessel-badge-wrap {
   display: none;
 }
 
+[class$='-shell'].minimized .sidebar .sb-content {
+  scrollbar-width: none;
+}
+
+[class$='-shell'].minimized .sidebar .sb-content::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+[class$='-shell'].minimized .sidebar .sb-label {
+  display: none;
+}
+
+[class$='-shell'].minimized .sidebar .sb-item {
+  justify-content: center;
+  padding: 10px 0;
+  gap: 0;
+}
+
+[class$='-shell'].minimized .sidebar .sb-item span {
+  display: none;
+}
+
+[class$='-shell'].minimized .sidebar .sb-item i {
+  width: 100%;
+  text-align: center;
+  font-size: 15px;
+  margin: 0;
+}
+
 [class$='-shell'].minimized .sidebar .user-block {
   flex-direction: column;
-  padding: 12px 0;
-  gap: 10px;
-  justify-content: center;
+  align-items: center;
+  padding: 10px 6px;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 [class$='-shell'].minimized .sidebar .user-info {
@@ -224,12 +328,20 @@
 
 [class$='-shell'].minimized .sidebar .user-block .portal-logout-btn {
   margin-left: 0;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
+  background: rgba(239, 68, 68, 0.2);
+  border-color: rgba(239, 68, 68, 0.45);
+  color: #fca5a5;
 }
 
 [class$='-shell'].minimized .sidebar .user-ava {
   width: 32px;
   height: 32px;
-  font-size: 12px;
+  font-size: 11px;
+}
+
+[class$='-shell'].minimized .sidebar .sb-toggle {
+  top: 18px;
+  right: -12px;
 }

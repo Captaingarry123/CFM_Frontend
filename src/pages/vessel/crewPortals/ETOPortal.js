@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import './ETOPortal.css';
 import { useCrewPortalShell, useFontAwesomeCdn, buildSessionInfo } from './components/useCrewPortalShell';
 import { PortalShellLayout, PortalSidebarNav } from './components/PortalSidebar';
@@ -131,7 +131,44 @@ const SIDEBAR_SECTIONS = [
 
 const PREFIX = 'eto';
 
+const enhancePortalForms = (root, session) => {
+  if (!root) return;
+
+  if (session) {
+    const name = session.crewMember || session.fullName || session.loginName || '';
+    const rank = session.rank || 'Electro-Technical Officer';
+    const vessel = session.vessel || 'MV Pacific Voyager';
+
+    const setVal = (id, val) => {
+      const el = root.querySelector('#' + id);
+      if (el && val) el.value = val;
+    };
+
+    setVal('eto-profile-name', name);
+    setVal('eto-profile-rank', rank);
+    setVal('eto-profile-vessel', vessel);
+
+    const emailEl = root.querySelector('#eto-profile-email');
+    if (emailEl && !emailEl.value && name) {
+      const slug = name
+        .toLowerCase()
+        .replace(/[^a-z\s]/g, '')
+        .trim()
+        .split(/\s+/)
+        .map((p) => p[0])
+        .join('');
+      if (slug) emailEl.placeholder = slug + '@crewdex.com';
+    }
+
+    const badge = root.querySelector('.badge-role');
+    if (badge) {
+      badge.textContent = name ? `ETO — ${name}` : `ETO — ${rank}`;
+    }
+  }
+};
+
 const ETOPortal = ({ onSignOut, session }) => {
+  const rootRef = useRef(null);
   const [isMinimized, setIsMinimized] = useState(false);
   const toggleSidebar = () => setIsMinimized((v) => !v);
 
@@ -148,6 +185,7 @@ const ETOPortal = ({ onSignOut, session }) => {
     pageTitle,
     portalHandlers,
     onNav,
+    onTab,
     handleSignOut,
     handleRootClick
   } = useCrewPortalShell({
@@ -155,15 +193,26 @@ const ETOPortal = ({ onSignOut, session }) => {
     screenTitles: SCREEN_TITLES,
     defaultScreen: 's-dash',
     navLockScreen: 's-dash',
+    navUnlockScreens: ['s-myprofile'],
     onSignOut
   });
+
+  const handleProfileClick = () => {
+    onNav('s-myprofile');
+    onTab('myp', 0);
+  };
 
   useEffect(() => {
     if (contentRef.current) contentRef.current.scrollTop = 0;
   }, [activeScreen]);
 
+  useEffect(() => {
+    enhancePortalForms(rootRef.current, session);
+  }, [session, activeScreen]);
+
   return (
     <PortalShellLayout
+      shellRef={rootRef}
       prefix={PREFIX}
       isMinimized={isMinimized}
       toggleSidebar={toggleSidebar}
@@ -171,6 +220,7 @@ const ETOPortal = ({ onSignOut, session }) => {
       departmentLabel="Engine Department • ETO Portal"
       topbarUserId={`${PREFIX}-topbar-user`}
       onSignOut={handleSignOut}
+      onProfileClick={handleProfileClick}
       sidebarNav={
         <PortalSidebarNav
           sections={SIDEBAR_SECTIONS}

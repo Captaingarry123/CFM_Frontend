@@ -114,14 +114,19 @@ export function PortalShellLayout({
   routeLabel = 'Busan → Shanghai',
   children,
   sidebarNav,
-  onSignOut
+  onSignOut,
+  onProfileClick,
+  shellRef
 }) {
   const logoTitle = sessionInfo?.portalTitle || portalTitle || 'Portal';
   const displayName = sessionInfo?.name || sessionInfo?.rank || '';
   const displayRank = sessionInfo?.rank || '';
 
   return (
-    <div className={`${prefix}-shell${isMinimized ? ' minimized' : ''}`}>
+    <div
+      ref={shellRef}
+      className={`${prefix}-shell${isMinimized ? ' minimized' : ''}`}
+    >
       <nav className="sidebar">
         <button
           type="button"
@@ -160,14 +165,35 @@ export function PortalShellLayout({
         <div className="sb-content">{sidebarNav}</div>
 
         <div className="user-block">
-          <div className="user-ava" aria-hidden>
-            {sessionInfo.initials}
-          </div>
-          {!isMinimized && (
-            <div className="user-info">
-              <div className="un">{displayName}</div>
-              <div className="ur">{displayRank}</div>
-            </div>
+          {onProfileClick ? (
+            <button
+              type="button"
+              className="user-profile-trigger"
+              onClick={onProfileClick}
+              title="View my profile"
+            >
+              <div className="user-ava" aria-hidden>
+                {sessionInfo.initials}
+              </div>
+              {!isMinimized && (
+                <div className="user-info">
+                  <div className="un">{displayName}</div>
+                  <div className="ur">{displayRank}</div>
+                </div>
+              )}
+            </button>
+          ) : (
+            <>
+              <div className="user-ava" aria-hidden>
+                {sessionInfo.initials}
+              </div>
+              {!isMinimized && (
+                <div className="user-info">
+                  <div className="un">{displayName}</div>
+                  <div className="ur">{displayRank}</div>
+                </div>
+              )}
+            </>
           )}
           <PortalLogoutButton onClick={onSignOut} />
         </div>

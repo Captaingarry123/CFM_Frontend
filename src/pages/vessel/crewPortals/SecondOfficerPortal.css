@@ -670,7 +670,33 @@
   width: 100%;
   justify-content: center;
 }
-.so-shell.minimized .sidebar .sb-toggle { top: 14px; right: -12px; }
+.so-shell.minimized .sidebar .sb-toggle { top: 18px; right: -12px; }
+.so-shell.minimized .sidebar .sb-content {
+  scrollbar-width: none;
+}
+.so-shell.minimized .sidebar .sb-content::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+.so-shell.minimized .sidebar .sb-content .sb-item {
+  justify-content: center;
+  padding: 10px 0;
+  gap: 0;
+}
+.so-shell.minimized .sidebar .user-block {
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 6px;
+  gap: 8px;
+}
+.so-shell.minimized .sidebar .user-block .portal-logout-btn {
+  margin-left: 0;
+  width: 32px;
+  height: 32px;
+  background: rgba(239, 68, 68, 0.2);
+  border-color: rgba(239, 68, 68, 0.45);
+  color: #fca5a5;
+}
 
 /* === Card tab navigation === */
 .so-shell .card .tabs {
