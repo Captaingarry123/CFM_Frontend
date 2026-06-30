@@ -19,7 +19,8 @@ export function PortalNavigationItem({
   activeScreen,
   onNav,
   itemClass = 'sb-item',
-  onlyNavScreen = null
+  onlyNavScreen = null,
+  disabledIds = null
 }) {
   const allowedIds = Array.isArray(onlyNavScreen)
     ? onlyNavScreen
@@ -27,23 +28,29 @@ export function PortalNavigationItem({
       ? [onlyNavScreen]
       : null;
   const canNavigate = !allowedIds || allowedIds.includes(id);
+  const isDisabled = Array.isArray(disabledIds) && disabledIds.includes(id);
 
   const handleActivate = () => {
-    if (canNavigate) onNav(id);
+    if (isDisabled || !canNavigate) return;
+    onNav(id);
   };
 
   return (
     <div
-      className={`${itemClass}${activeScreen === id ? ' active' : ''}`}
-      onClick={handleActivate}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          handleActivate();
-        }
-      }}
+      className={`${itemClass}${activeScreen === id && !isDisabled ? ' active' : ''}${isDisabled ? ' sb-no-nav' : ''}`}
+      onClick={isDisabled ? undefined : handleActivate}
+      role={isDisabled ? undefined : 'button'}
+      tabIndex={isDisabled ? undefined : 0}
+      onKeyDown={
+        isDisabled
+          ? undefined
+          : (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                handleActivate();
+              }
+            }
+      }
     >
       <i className={icon} aria-hidden />
       <span>{label}</span>
@@ -60,7 +67,8 @@ export function PortalSidebarNav({
   activeScreen,
   onNav,
   variant = 'default',
-  onlyNavScreen = null
+  onlyNavScreen = null,
+  disabledIds = null
 }) {
   if (variant === 'master') {
     return (
@@ -78,6 +86,7 @@ export function PortalSidebarNav({
                 onNav={onNav}
                 itemClass={item.itemClass || 'ni'}
                 onlyNavScreen={onlyNavScreen}
+                disabledIds={disabledIds}
               />
             ))}
           </React.Fragment>
@@ -100,6 +109,7 @@ export function PortalSidebarNav({
               onNav={onNav}
               itemClass={item.itemClass || 'sb-item'}
               onlyNavScreen={onlyNavScreen}
+              disabledIds={disabledIds}
             />
           ))}
         </PortalSidebarSection>

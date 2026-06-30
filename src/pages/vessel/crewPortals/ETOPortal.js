@@ -58,21 +58,6 @@ const SIDEBAR_SECTIONS = [
     ]
   },
   {
-    label: 'Electrical Systems',
-    items: [
-      { id: 's-elecoverview', icon: 'fa-solid fa-bolt', label: 'Electrical Systems Overview' },
-      { id: 's-mainswitch', icon: 'fa-solid fa-table-cells', label: 'Main Switchboard' },
-      { id: 's-emergswitch', icon: 'fa-solid fa-car-battery', label: 'Emergency Switchboard & Generator' },
-      { id: 's-powermgmt', icon: 'fa-solid fa-chart-pie', label: 'Power Management System' },
-      { id: 's-shorepower', icon: 'fa-solid fa-plug', label: 'Shore Power Connection' },
-      { id: 's-ups', icon: 'fa-solid fa-battery-full', label: 'UPS & Battery Systems' },
-      { id: 's-lighting', icon: 'fa-solid fa-lightbulb', label: 'Lighting Systems' },
-      { id: 's-motors', icon: 'fa-solid fa-fan', label: 'Motor Control & Starters' },
-      { id: 's-automation', icon: 'fa-solid fa-microchip', label: 'Automation / PLC Systems' },
-      { id: 's-alarms', icon: 'fa-solid fa-bell', label: 'Alarm & Monitoring System' }
-    ]
-  },
-  {
     label: 'Electronics & IT',
     items: [
       { id: 's-navelectronics', icon: 'fa-solid fa-compass', label: 'Navigation Electronics' },
@@ -80,17 +65,6 @@ const SIDEBAR_SECTIONS = [
       { id: 's-itnetwork', icon: 'fa-solid fa-network-wired', label: 'IT Network & Cyber Security' },
       { id: 's-crewit', icon: 'fa-solid fa-wifi', label: 'Crew IT / Entertainment' },
       { id: 's-cctv', icon: 'fa-solid fa-video', label: 'CCTV & Access Control' }
-    ]
-  },
-  {
-    label: 'Maintenance',
-    items: [
-      { id: 's-workorders', icon: 'fa-solid fa-clipboard-list', label: 'Work Orders / Job Cards' },
-      { id: 's-maintschedule', icon: 'fa-solid fa-calendar-check', label: 'Maintenance Schedule' },
-      { id: 's-workshop', icon: 'fa-solid fa-screwdriver-wrench', label: 'Workshop (Electrical)' },
-      { id: 's-calibration', icon: 'fa-solid fa-ruler', label: 'Calibration Register' },
-      { id: 's-spareparts', icon: 'fa-solid fa-puzzle-piece', label: 'Spare Parts (Electrical)' },
-      { id: 's-requisitions', icon: 'fa-solid fa-file-invoice', label: 'Requisitions' }
     ]
   },
   {
@@ -107,13 +81,6 @@ const SIDEBAR_SECTIONS = [
     ]
   },
   {
-    label: 'Communication',
-    items: [
-      { id: 's-shorecomm', icon: 'fa-solid fa-satellite-dish', label: 'Shore Communication' },
-      { id: 's-suptlink', icon: 'fa-solid fa-link', label: 'Superintendent Link' }
-    ]
-  },
-  {
     label: 'Reporting',
     items: [
       { id: 's-dailyreport', icon: 'fa-solid fa-file-lines', label: 'ETO Daily Report' },
@@ -123,10 +90,17 @@ const SIDEBAR_SECTIONS = [
   {
     label: 'System',
     items: [
-      { id: 's-aialerts', icon: 'fa-solid fa-robot', label: 'AI Smart Alerts' },
       { id: 's-settings', icon: 'fa-solid fa-sliders', label: 'Settings & Audit Log' }
     ]
   }
+];
+
+/** Sidebar labels shown but not navigable (no blur / faded styling). */
+const NAV_DISABLED_SCREENS = [
+  's-deficiency',
+  's-dailyreport',
+  's-escalation',
+  's-settings'
 ];
 
 const PREFIX = 'eto';
@@ -192,8 +166,6 @@ const ETOPortal = ({ onSignOut, session }) => {
     prefix: PREFIX,
     screenTitles: SCREEN_TITLES,
     defaultScreen: 's-dash',
-    navLockScreen: 's-dash',
-    navUnlockScreens: ['s-pms', 's-myprofile'],
     onSignOut
   });
 
@@ -226,7 +198,7 @@ const ETOPortal = ({ onSignOut, session }) => {
           sections={SIDEBAR_SECTIONS}
           activeScreen={activeScreen}
           onNav={onNav}
-          onlyNavScreen={['s-dash', 's-pms']}
+          disabledIds={NAV_DISABLED_SCREENS}
         />
       }
     >

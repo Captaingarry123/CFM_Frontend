@@ -9,6 +9,12 @@ const ETO_PROFILE_CERTIFICATES = [
   { name: 'Flag Endorsement (Marshall Is.)', number: 'MI-FE-22890', issued: 'Feb 2026', expiry: 'Feb 2027' }
 ];
 
+/** Sample rest/work pattern for 14 Jun (R = rest, W = work). */
+const ETO_REST_HOURS_JUN14 = [
+  'R', 'R', 'R', 'R', 'R', 'R', 'W', 'W', 'W', 'W', 'W', 'W',
+  'R', 'R', 'R', 'R', 'R', 'R', 'W', 'W', 'W', 'W', 'R', 'R'
+];
+
 const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo, handleRootClick }) => (
   <div className="main" onClick={handleRootClick}>
     <div className="topbar">
@@ -283,7 +289,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                       Electrical department
                     </div>
                   </div>
-                  <div className="kpi-card purple">
+                  <div className="kpi-card blue">
                     <h4>
                       Jobs This Month
                     </h4>
@@ -426,8 +432,8 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                   <p>
                     Access the full PMS for detailed job planning, component history, and maintenance records for all electrical and electronic equipment.
                   </p>
-                  <button className="btn btn-primary" style={{ fontSize: '16px', padding: '14px 32px' }}>
-                    <i className="fa-solid fa-external-link-alt"></i>
+                  <button type="button" className="btn btn-primary pms-launch-btn">
+                    <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden />
                     Launch TechDex PMS
                   </button>
                 </div>
@@ -14347,201 +14353,65 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
               </div>
               <div className={`tp${(portalHandlers.activeTabs['hr'] ?? 0) === 0 ? ' active' : ''}`} id="hr-0">
                 <h4 style={{ marginBottom: '8px' }}>
-                  Record Rest/Work Hours â€” 14 Jun 2024
+                  Record Rest/Work Hours — 14 Jun 2024
                 </h4>
                 <div className="alert-box alert-info">
                   <i className="fa-solid fa-info-circle"></i>
-                  <strong>
-                    MLC/STCW:
-                  </strong>
-                  Min 10 hrs rest in any 24-hr period. Min 77 hrs in any 7-day period. Rest may be divided into max 2 periods, one â‰¥6 hrs.
+                  <strong>MLC/STCW:</strong>
+                  {' '}
+                  Min 10 hrs rest in any 24-hr period. Min 77 hrs in any 7-day period. Rest may be divided into max 2 periods, one ≥6 hrs.
                 </div>
-                <div style={{ overflowX: 'auto' }}>
-                  <table style={{ minWidth: '700px' }}>
-                    <thead>
-                      <tr>
-                        <th>
-                          Hour
-                        </th>
-                        <th style={{ padding: '4px 6px', fontSize: '11px', textAlign: 'center' }}>
-                          00
-                        </th>
-                        <th style={{ padding: '4px 6px', fontSize: '11px', textAlign: 'center' }}>
-                          01
-                        </th>
-                        <th style={{ padding: '4px 6px', fontSize: '11px', textAlign: 'center' }}>
-                          02
-                        </th>
-                        <th style={{ padding: '4px 6px', fontSize: '11px', textAlign: 'center' }}>
-                          03
-                        </th>
-                        <th style={{ padding: '4px 6px', fontSize: '11px', textAlign: 'center' }}>
-                          04
-                        </th>
-                        <th style={{ padding: '4px 6px', fontSize: '11px', textAlign: 'center' }}>
-                          05
-                        </th>
-                        <th style={{ padding: '4px 6px', fontSize: '11px', textAlign: 'center' }}>
-                          06
-                        </th>
-                        <th style={{ padding: '4px 6px', fontSize: '11px', textAlign: 'center' }}>
-                          07
-                        </th>
-                        <th style={{ padding: '4px 6px', fontSize: '11px', textAlign: 'center' }}>
-                          08
-                        </th>
-                        <th style={{ padding: '4px 6px', fontSize: '11px', textAlign: 'center' }}>
-                          09
-                        </th>
-                        <th style={{ padding: '4px 6px', fontSize: '11px', textAlign: 'center' }}>
-                          10
-                        </th>
-                        <th style={{ padding: '4px 6px', fontSize: '11px', textAlign: 'center' }}>
-                          11
-                        </th>
-                        <th style={{ padding: '4px 6px', fontSize: '11px', textAlign: 'center' }}>
-                          12
-                        </th>
-                        <th style={{ padding: '4px 6px', fontSize: '11px', textAlign: 'center' }}>
-                          13
-                        </th>
-                        <th style={{ padding: '4px 6px', fontSize: '11px', textAlign: 'center' }}>
-                          14
-                        </th>
-                        <th style={{ padding: '4px 6px', fontSize: '11px', textAlign: 'center' }}>
-                          15
-                        </th>
-                        <th style={{ padding: '4px 6px', fontSize: '11px', textAlign: 'center' }}>
-                          16
-                        </th>
-                        <th style={{ padding: '4px 6px', fontSize: '11px', textAlign: 'center' }}>
-                          17
-                        </th>
-                        <th style={{ padding: '4px 6px', fontSize: '11px', textAlign: 'center' }}>
-                          18
-                        </th>
-                        <th style={{ padding: '4px 6px', fontSize: '11px', textAlign: 'center' }}>
-                          19
-                        </th>
-                        <th style={{ padding: '4px 6px', fontSize: '11px', textAlign: 'center' }}>
-                          20
-                        </th>
-                        <th style={{ padding: '4px 6px', fontSize: '11px', textAlign: 'center' }}>
-                          21
-                        </th>
-                        <th style={{ padding: '4px 6px', fontSize: '11px', textAlign: 'center' }}>
-                          22
-                        </th>
-                        <th style={{ padding: '4px 6px', fontSize: '11px', textAlign: 'center' }}>
-                          23
-                        </th>
-                        <th>
-                          Rest Hrs
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td style={{ fontWeight: '600' }}>
-                          14 Jun
-                        </td>
-                        <td style={{ padding: '0' }}>
-                          <div style={{ width: '24px', height: '28px', margin: 'auto', borderRadius: '3px', cursor: 'pointer', background: 'var(--gn)' }} title="Rest"></div>
-                        </td>
-                        <td style={{ padding: '0' }}>
-                          <div style={{ width: '24px', height: '28px', margin: 'auto', borderRadius: '3px', cursor: 'pointer', background: 'var(--gn)' }} title="Rest"></div>
-                        </td>
-                        <td style={{ padding: '0' }}>
-                          <div style={{ width: '24px', height: '28px', margin: 'auto', borderRadius: '3px', cursor: 'pointer', background: 'var(--gn)' }} title="Rest"></div>
-                        </td>
-                        <td style={{ padding: '0' }}>
-                          <div style={{ width: '24px', height: '28px', margin: 'auto', borderRadius: '3px', cursor: 'pointer', background: 'var(--gn)' }} title="Rest"></div>
-                        </td>
-                        <td style={{ padding: '0' }}>
-                          <div style={{ width: '24px', height: '28px', margin: 'auto', borderRadius: '3px', cursor: 'pointer', background: 'var(--gn)' }} title="Rest"></div>
-                        </td>
-                        <td style={{ padding: '0' }}>
-                          <div style={{ width: '24px', height: '28px', margin: 'auto', borderRadius: '3px', cursor: 'pointer', background: 'var(--gn)' }} title="Rest"></div>
-                        </td>
-                        <td style={{ padding: '0' }}>
-                          <div style={{ width: '24px', height: '28px', margin: 'auto', borderRadius: '3px', cursor: 'pointer', background: 'var(--rd)' }} title="Work"></div>
-                        </td>
-                        <td style={{ padding: '0' }}>
-                          <div style={{ width: '24px', height: '28px', margin: 'auto', borderRadius: '3px', cursor: 'pointer', background: 'var(--rd)' }} title="Work"></div>
-                        </td>
-                        <td style={{ padding: '0' }}>
-                          <div style={{ width: '24px', height: '28px', margin: 'auto', borderRadius: '3px', cursor: 'pointer', background: 'var(--rd)' }} title="Work"></div>
-                        </td>
-                        <td style={{ padding: '0' }}>
-                          <div style={{ width: '24px', height: '28px', margin: 'auto', borderRadius: '3px', cursor: 'pointer', background: 'var(--rd)' }} title="Work"></div>
-                        </td>
-                        <td style={{ padding: '0' }}>
-                          <div style={{ width: '24px', height: '28px', margin: 'auto', borderRadius: '3px', cursor: 'pointer', background: 'var(--rd)' }} title="Work"></div>
-                        </td>
-                        <td style={{ padding: '0' }}>
-                          <div style={{ width: '24px', height: '28px', margin: 'auto', borderRadius: '3px', cursor: 'pointer', background: 'var(--rd)' }} title="Work"></div>
-                        </td>
-                        <td style={{ padding: '0' }}>
-                          <div style={{ width: '24px', height: '28px', margin: 'auto', borderRadius: '3px', cursor: 'pointer', background: 'var(--gn)' }} title="Rest"></div>
-                        </td>
-                        <td style={{ padding: '0' }}>
-                          <div style={{ width: '24px', height: '28px', margin: 'auto', borderRadius: '3px', cursor: 'pointer', background: 'var(--gn)' }} title="Rest"></div>
-                        </td>
-                        <td style={{ padding: '0' }}>
-                          <div style={{ width: '24px', height: '28px', margin: 'auto', borderRadius: '3px', cursor: 'pointer', background: 'var(--gn)' }} title="Rest"></div>
-                        </td>
-                        <td style={{ padding: '0' }}>
-                          <div style={{ width: '24px', height: '28px', margin: 'auto', borderRadius: '3px', cursor: 'pointer', background: 'var(--gn)' }} title="Rest"></div>
-                        </td>
-                        <td style={{ padding: '0' }}>
-                          <div style={{ width: '24px', height: '28px', margin: 'auto', borderRadius: '3px', cursor: 'pointer', background: 'var(--gn)' }} title="Rest"></div>
-                        </td>
-                        <td style={{ padding: '0' }}>
-                          <div style={{ width: '24px', height: '28px', margin: 'auto', borderRadius: '3px', cursor: 'pointer', background: 'var(--gn)' }} title="Rest"></div>
-                        </td>
-                        <td style={{ padding: '0' }}>
-                          <div style={{ width: '24px', height: '28px', margin: 'auto', borderRadius: '3px', cursor: 'pointer', background: 'var(--rd)' }} title="Work"></div>
-                        </td>
-                        <td style={{ padding: '0' }}>
-                          <div style={{ width: '24px', height: '28px', margin: 'auto', borderRadius: '3px', cursor: 'pointer', background: 'var(--rd)' }} title="Work"></div>
-                        </td>
-                        <td style={{ padding: '0' }}>
-                          <div style={{ width: '24px', height: '28px', margin: 'auto', borderRadius: '3px', cursor: 'pointer', background: 'var(--rd)' }} title="Work"></div>
-                        </td>
-                        <td style={{ padding: '0' }}>
-                          <div style={{ width: '24px', height: '28px', margin: 'auto', borderRadius: '3px', cursor: 'pointer', background: 'var(--rd)' }} title="Work"></div>
-                        </td>
-                        <td style={{ padding: '0' }}>
-                          <div style={{ width: '24px', height: '28px', margin: 'auto', borderRadius: '3px', cursor: 'pointer', background: 'var(--gn)' }} title="Rest"></div>
-                        </td>
-                        <td style={{ padding: '0' }}>
-                          <div style={{ width: '24px', height: '28px', margin: 'auto', borderRadius: '3px', cursor: 'pointer', background: 'var(--gn)' }} title="Rest"></div>
-                        </td>
-                        <td style={{ fontWeight: '700', textAlign: 'center', color: 'var(--gn)' }}>
-                          14h
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
+                <div className="rh-tracker">
+                  <div className="rh-tracker-head">
+                    <div>
+                      <h4>
+                        <i className="fa-solid fa-clock" style={{ color: 'var(--brand-light)' }}></i>
+                        Mark Each Hour — Rest (R) or Work (W)
+                      </h4>
+                      <p>Click any hour to toggle between Rest and Work.</p>
+                    </div>
+                    <div className="rh-summary">
+                      <span className="rh-pill rest">
+                        <i className="fa-solid fa-bed"></i>
+                        Rest: <strong>14h</strong>
+                      </span>
+                      <span className="rh-pill work">
+                        <i className="fa-solid fa-briefcase"></i>
+                        Work: <strong>10h</strong>
+                      </span>
+                      <span className="rh-pill status-ok">
+                        <i className="fa-solid fa-check-circle"></i>
+                        Compliant
+                      </span>
+                    </div>
+                  </div>
+                  <div className="rh-row">
+                    {ETO_REST_HOURS_JUN14.map((val, hour) => (
+                      <button
+                        key={hour}
+                        type="button"
+                        className={`rh-hr ${val === 'R' ? 'rh-rest' : 'rh-work'}`}
+                        aria-label={`Hour ${String(hour).padStart(2, '0')}`}
+                      >
+                        <span className="rh-hr-num">{String(hour).padStart(2, '0')}</span>
+                        <span className="rh-hr-val">{val}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="rh-bar">
+                    <div className="rh-bar-rest" style={{ width: '58.3%' }}></div>
+                  </div>
+                  <div className="rh-legend">
+                    <span><span className="sw rest"></span>Rest</span>
+                    <span><span className="sw work"></span>Work</span>
+                  </div>
                 </div>
-                <div style={{ display: 'flex', gap: '16px', margin: '12px 0', fontSize: '12px' }}>
-                  <span>
-                    <span style={{ display: 'inline-block', width: '14px', height: '14px', background: 'var(--gn)', borderRadius: '3px', verticalAlign: 'middle' }}></span>
-                    Rest
-                  </span>
-                  <span>
-                    <span style={{ display: 'inline-block', width: '14px', height: '14px', background: 'var(--rd)', borderRadius: '3px', verticalAlign: 'middle' }}></span>
-                    Work
-                  </span>
-                </div>
-                <div className="form-group" style={{ maxWidth: '400px', marginBottom: '12px' }}>
-                  <label>
-                    Comments (optional)
-                  </label>
+                <div className="form-group" style={{ maxWidth: '400px', marginTop: '16px', marginBottom: '12px' }}>
+                  <label>Comments (optional)</label>
                   <input type="text" placeholder="e.g., Emergency call-out at 0200" />
                 </div>
                 <div className="form-actions">
-                  <button className="btn btn-primary">
+                  <button type="button" className="btn btn-primary">
                     <i className="fa-solid fa-save"></i>
                     Submit Rest Hours
                   </button>
