@@ -159,7 +159,7 @@ const SIDEBAR_SECTIONS = [
     items: [
       { id: 's-watchsched', icon: 'fa-solid fa-clock', label: 'Watch Schedule' },
       { id: 's-bridgelog', icon: 'fa-solid fa-book', label: 'Bridge Log' },
-      { id: 's-nightorders', icon: 'fa-solid fa-moon', label: 'Night Orders' }
+      { id: 's-nightorders', icon: 'fa-solid fa-moon', label: 'Night Orders', showTick: true }
     ]
   },
   {

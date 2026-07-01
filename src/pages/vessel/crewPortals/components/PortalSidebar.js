@@ -20,7 +20,8 @@ export function PortalNavigationItem({
   onNav,
   itemClass = 'sb-item',
   onlyNavScreen = null,
-  disabledIds = null
+  disabledIds = null,
+  showTick = false
 }) {
   const allowedIds = Array.isArray(onlyNavScreen)
     ? onlyNavScreen
@@ -53,6 +54,9 @@ export function PortalNavigationItem({
       }
     >
       <i className={icon} aria-hidden />
+      {showTick && (
+        <i className="fa-solid fa-check sb-item-tick" aria-hidden title="Acknowledged" />
+      )}
       <span>{label}</span>
     </div>
   );
@@ -87,6 +91,7 @@ export function PortalSidebarNav({
                 itemClass={item.itemClass || 'ni'}
                 onlyNavScreen={onlyNavScreen}
                 disabledIds={disabledIds}
+                showTick={item.showTick}
               />
             ))}
           </React.Fragment>
@@ -110,6 +115,7 @@ export function PortalSidebarNav({
               itemClass={item.itemClass || 'sb-item'}
               onlyNavScreen={onlyNavScreen}
               disabledIds={disabledIds}
+              showTick={item.showTick}
             />
           ))}
         </PortalSidebarSection>

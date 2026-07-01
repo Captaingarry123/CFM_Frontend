@@ -67,7 +67,7 @@
 /* === Sidebar (Master Portal style) === */
 .so-shell .sb {
   width: var(--so-sw);
-  background: linear-gradient(180deg, #C2410C 0%, #F97316 100%);
+  background: linear-gradient(180deg, var(--brand-dark) 0%, var(--brand) 100%);
   color: #fff;
   position: fixed;
   top: 0;
@@ -185,7 +185,7 @@
   top: 74px;
   width: 24px;
   height: 24px;
-  background: #C2410C;
+  background: var(--brand-dark);
   border: 1px solid rgba(255, 255, 255, 0.25);
   border-radius: 50%;
   color: #fff;
@@ -199,7 +199,7 @@
   padding: 0;
 }
 .so-shell .sb .sb-toggle i { font-size: 10px; line-height: 1; }
-.so-shell .sb .sb-toggle:hover { background: #EA580C; transform: scale(1.08); }
+.so-shell .sb .sb-toggle:hover { background: var(--brand-light); transform: scale(1.08); }
 .so-shell .sb .user-block {
   flex-shrink: 0;
   margin-top: auto;
@@ -214,7 +214,7 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #FB923C 0%, #C2410C 100%);
+  background: linear-gradient(135deg, var(--brand-light) 0%, var(--brand-dark) 100%);
   color: #fff;
   font-size: 13px;
   font-weight: 700;
@@ -379,7 +379,63 @@
 .so-shell .form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-bottom:14px}
 .so-shell .form-group{display:flex;flex-direction:column;gap:4px}
 .so-shell .form-group label{font-size:12px;font-weight:600;color:var(--text2)}
-.so-shell .form-group input, .so-shell .form-group select, .so-shell .form-group textarea{padding:8px 12px;border:1px solid var(--border);border-radius:6px;font-size:13px;font-family:inherit}
+.so-shell .form-group input,
+.so-shell .form-group select,
+.so-shell .form-group textarea,
+.so-shell .content input:not([type="checkbox"]):not([type="radio"]),
+.so-shell .content select,
+.so-shell .content textarea {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 13px;
+  font-family: inherit;
+  background: #fff;
+  color: var(--text);
+  width: 100%;
+  transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+}
+.so-shell .form-group input:hover:not(:read-only):not(:disabled),
+.so-shell .form-group select:hover:not(:disabled),
+.so-shell .form-group textarea:hover:not(:read-only):not(:disabled),
+.so-shell .content input:not([type="checkbox"]):not([type="radio"]):hover:not(:read-only):not(:disabled),
+.so-shell .content select:hover:not(:disabled),
+.so-shell .content textarea:hover:not(:read-only):not(:disabled) {
+  border-color: #94A3B8;
+}
+.so-shell .form-group input:focus,
+.so-shell .form-group select:focus,
+.so-shell .form-group textarea:focus,
+.so-shell .content input:not([type="checkbox"]):not([type="radio"]):focus,
+.so-shell .content select:focus,
+.so-shell .content textarea:focus {
+  outline: none;
+  border-color: var(--brand-light);
+  box-shadow: 0 0 0 3px rgba(30, 64, 175, 0.12);
+}
+.so-shell .form-group input:read-only,
+.so-shell .form-group textarea:read-only,
+.so-shell .content input:read-only,
+.so-shell .content textarea:read-only {
+  background: #F8FAFC;
+  color: var(--text2);
+  cursor: default;
+  border-color: #E2E8F0;
+}
+.so-shell .form-group input::placeholder,
+.so-shell .form-group textarea::placeholder,
+.so-shell .content input::placeholder,
+.so-shell .content textarea::placeholder {
+  color: #94A3B8;
+}
+.so-shell .form-group select {
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2364748B' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  padding-right: 30px;
+}
 .so-shell .form-group textarea{min-height:70px;resize:vertical}
 .so-shell .form-actions{display:flex;gap:10px;padding-top:10px}
 .so-shell .modal{display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:200}
@@ -387,11 +443,128 @@
 .so-shell .modal-overlay{position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5)}
 .so-shell .modal-content{position:relative;background:var(--card);border-radius:12px;max-width:700px;width:90%;max-height:85vh;overflow-y:auto;padding:28px}
 .so-shell .modal-content h3{margin-bottom:16px;display:flex;align-items:center;gap:10px}
-.so-shell .pms-launch{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:60px 20px;gap:16px;color:var(--text2)}
-.so-shell .pms-launch i{font-size:56px;color:var(--brand);opacity:.7}
-.so-shell .pms-launch h3{color:var(--text);font-size:20px}
-.so-shell .checklist-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)}
-.so-shell .checklist-item input[type="checkbox"]{width:18px;height:18px;accent-color:var(--brand)}
+.so-shell .pms-launch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 56px 24px 48px;
+  gap: 14px;
+  color: var(--text2);
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  background: linear-gradient(160deg, #ffffff 0%, #f8fafc 100%);
+}
+.so-shell .pms-launch > i {
+  font-size: 56px;
+  color: var(--brand);
+  opacity: 0.75;
+}
+.so-shell .pms-launch h3 {
+  color: var(--text);
+  font-size: 20px;
+  font-weight: 700;
+  margin: 0;
+}
+.so-shell .pms-launch p {
+  max-width: 520px;
+  line-height: 1.55;
+  margin: 0;
+}
+.so-shell .pms-launch .pms-launch-btn {
+  margin-top: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px 28px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #fff;
+  background: var(--brand);
+  border: 1px solid var(--brand);
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(15, 44, 90, 0.18);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.12s;
+}
+.so-shell .pms-launch .pms-launch-btn i {
+  font-size: 14px;
+  line-height: 1;
+  color: #fff;
+  opacity: 1;
+}
+.so-shell .pms-launch .pms-launch-btn:hover {
+  background: var(--brand-dark);
+  border-color: var(--brand-dark);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(6, 18, 43, 0.22);
+  transform: translateY(-1px);
+}
+.so-shell .pms-launch .pms-launch-btn:active {
+  transform: translateY(0);
+  box-shadow: 0 1px 4px rgba(15, 44, 90, 0.16);
+}
+.so-shell .card:has(.pms-launch) {
+  overflow: visible;
+}
+.so-shell .checklist-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.so-shell .checklist-item:last-child {
+  border-bottom: none;
+}
+.so-shell .checklist-item input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  margin: 0;
+  border: 2px solid #CBD5E1;
+  border-radius: 4px;
+  background: #fff;
+  cursor: pointer;
+  display: inline-grid;
+  place-content: center;
+  transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+.so-shell .checklist-item input[type="checkbox"]:checked {
+  background: var(--gn);
+  border-color: var(--gn);
+}
+.so-shell .checklist-item input[type="checkbox"]:checked::after {
+  content: '';
+  width: 4px;
+  height: 8px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  margin-top: -2px;
+}
+.so-shell .checklist-item input[type="checkbox"]:hover:not(:disabled) {
+  border-color: var(--brand-light);
+  box-shadow: 0 0 0 2px rgba(30, 64, 175, 0.12);
+}
+.so-shell .checklist-item input[type="checkbox"]:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.so-shell .checklist-item input[type="checkbox"]:disabled:not(:checked) {
+  background: #F8FAFC;
+  border-color: #CBD5E1;
+}
+.so-shell .checklist-item input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--brand-light);
+  outline-offset: 2px;
+}
 
 /* === Portal layout (main-host offset, CO-style) === */
 .so-shell {
@@ -477,7 +650,7 @@
   transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1), background 0.15s, transform 0.15s, box-shadow 0.15s, border-color 0.15s !important;
 }
 
-/* === PortalShellLayout sidebar (2/O deck theme) === */
+/* === PortalShellLayout sidebar (Master-style navy) === */
 .so-shell .sidebar {
   width: var(--so-sw);
   min-width: var(--so-sw);
@@ -489,7 +662,7 @@
   display: flex;
   flex-direction: column;
   overflow: visible;
-  background: linear-gradient(180deg, #C2410C 0%, #F97316 100%);
+  background: linear-gradient(180deg, var(--brand-dark) 0%, var(--brand) 100%);
   color: #fff;
   transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), min-width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -511,7 +684,7 @@
 }
 .so-shell .sidebar .vessel-badge > i {
   font-size: 16px;
-  color: #FED7AA;
+  color: #60A5FA;
   margin-top: 2px;
   flex-shrink: 0;
 }
@@ -529,7 +702,7 @@
   margin-top: 3px;
   font-size: 11px;
   font-weight: 500;
-  color: #FED7AA;
+  color: rgba(255, 255, 255, 0.65);
   line-height: 1.35;
 }
 .so-shell .sidebar .vessel-badge--collapsed {
@@ -548,7 +721,7 @@
   height: 24px;
   border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, 0.3);
-  background: #C2410C;
+  background: var(--brand-dark);
   color: #fff;
   cursor: pointer;
   display: flex;
@@ -560,7 +733,7 @@
   transition: background 0.15s, transform 0.15s;
 }
 .so-shell .sidebar .sb-toggle:hover {
-  background: #9A3412;
+  background: var(--brand-light);
   transform: scale(1.06);
 }
 .so-shell .sidebar .sb-content {
@@ -606,7 +779,7 @@
 .so-shell .sidebar .sb-item.active {
   background: rgba(255, 255, 255, 0.15);
   opacity: 1;
-  border-left-color: #FED7AA;
+  border-left-color: #60A5FA;
   font-weight: 600;
 }
 .so-shell .sidebar .sb-item i {
@@ -696,6 +869,17 @@
   background: rgba(239, 68, 68, 0.2);
   border-color: rgba(239, 68, 68, 0.45);
   color: #fca5a5;
+}
+
+.so-shell .sidebar .sb-item i.sb-item-tick {
+  width: auto;
+  font-size: 11px;
+  color: #86efac;
+  opacity: 1;
+  flex-shrink: 0;
+}
+.so-shell.minimized .sidebar .sb-item i.sb-item-tick {
+  display: none;
 }
 
 /* === Card tab navigation === */

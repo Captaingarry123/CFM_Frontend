@@ -508,8 +508,8 @@ const SecondOfficerPortalMainArea = ({ portalHandlers, contentRef, pageTitle, se
                       <p>
                         Access the full PMS for detailed job planning, component history, and maintenance records for all navigation and safety equipment.
                       </p>
-                      <button className="btn btn-primary" style={{ fontSize: '16px', padding: '14px 32px' }}>
-                        <i className="fa-solid fa-external-link-alt"></i>
+                      <button type="button" className="pms-launch-btn">
+                        <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden />
                         Launch TechDex PMS
                       </button>
                     </div>
@@ -762,7 +762,7 @@ const SecondOfficerPortalMainArea = ({ portalHandlers, contentRef, pageTitle, se
                         <label>
                           Applied By
                         </label>
-                        <input type="text" value="2/O" readOnly />
+                        <input type="text" defaultValue="2/O" />
                       </div>
                     </div>
                     <div className="form-actions">
@@ -966,7 +966,7 @@ const SecondOfficerPortalMainArea = ({ portalHandlers, contentRef, pageTitle, se
                         <label>
                           Corrected By
                         </label>
-                        <input type="text" value="2/O" readOnly />
+                        <input type="text" defaultValue="2/O" />
                       </div>
                     </div>
                     <div className="form-actions">
@@ -2341,7 +2341,7 @@ const SecondOfficerPortalMainArea = ({ portalHandlers, contentRef, pageTitle, se
                         <label>
                           Tested By
                         </label>
-                        <input type="text" value="2/O" readOnly />
+                        <input type="text" defaultValue="2/O" />
                       </div>
                     </div>
                     <div className="form-actions">
@@ -2877,7 +2877,7 @@ const SecondOfficerPortalMainArea = ({ portalHandlers, contentRef, pageTitle, se
                         <label>
                           Observed By
                         </label>
-                        <input type="text" value="2/O" readOnly />
+                        <input type="text" defaultValue="2/O" />
                       </div>
                     </div>
                     <div className="form-actions">
@@ -3569,7 +3569,7 @@ const SecondOfficerPortalMainArea = ({ portalHandlers, contentRef, pageTitle, se
                         <label>
                           Reported By
                         </label>
-                        <input type="text" value="2/O" readOnly />
+                        <input type="text" defaultValue="2/O" />
                       </div>
                     </div>
                     <div className="form-actions">
@@ -4007,7 +4007,7 @@ const SecondOfficerPortalMainArea = ({ portalHandlers, contentRef, pageTitle, se
                         <label>
                           Applied By
                         </label>
-                        <input type="text" value="2/O" readOnly />
+                        <input type="text" defaultValue="2/O" />
                       </div>
                     </div>
                     <div className="form-actions">
@@ -4408,7 +4408,7 @@ const SecondOfficerPortalMainArea = ({ portalHandlers, contentRef, pageTitle, se
                         <label>
                           Observed By
                         </label>
-                        <input type="text" value="2/O" readOnly />
+                        <input type="text" defaultValue="2/O" />
                       </div>
                     </div>
                     <div className="form-actions">
@@ -5361,7 +5361,7 @@ const SecondOfficerPortalMainArea = ({ portalHandlers, contentRef, pageTitle, se
                         <label>
                           Entered By
                         </label>
-                        <input type="text" value="2/O" readOnly />
+                        <input type="text" defaultValue="2/O" />
                       </div>
                     </div>
                     <div className="form-actions">
@@ -5592,7 +5592,7 @@ const SecondOfficerPortalMainArea = ({ portalHandlers, contentRef, pageTitle, se
                         <label>
                           Watch Officer Acknowledgement
                         </label>
-                        <input type="text" value="2/O" readOnly />
+                        <input type="text" defaultValue="2/O" />
                       </div>
                       <div className="form-group">
                         <label>
@@ -6117,7 +6117,7 @@ const SecondOfficerPortalMainArea = ({ portalHandlers, contentRef, pageTitle, se
                         <label>
                           Administered By
                         </label>
-                        <input type="text" value="2/O" readOnly />
+                        <input type="text" defaultValue="2/O" />
                       </div>
                       <div className="form-group">
                         <label>
@@ -6578,7 +6578,7 @@ const SecondOfficerPortalMainArea = ({ portalHandlers, contentRef, pageTitle, se
                         <label>
                           Attended By
                         </label>
-                        <input type="text" value="2/O" readOnly />
+                        <input type="text" defaultValue="2/O" />
                       </div>
                     </div>
                     <div className="form-actions">
@@ -7145,7 +7145,7 @@ const SecondOfficerPortalMainArea = ({ portalHandlers, contentRef, pageTitle, se
                         <label>
                           Calibrated By
                         </label>
-                        <input type="text" value="2/O" readOnly />
+                        <input type="text" defaultValue="2/O" />
                       </div>
                     </div>
                     <div className="form-actions">
@@ -7213,7 +7213,7 @@ const SecondOfficerPortalMainArea = ({ portalHandlers, contentRef, pageTitle, se
                         <label>
                           Maintained By
                         </label>
-                        <input type="text" value="2/O" readOnly />
+                        <input type="text" defaultValue="2/O" />
                       </div>
                     </div>
                     <div className="form-actions">
@@ -7593,7 +7593,7 @@ const SecondOfficerPortalMainArea = ({ portalHandlers, contentRef, pageTitle, se
                         <label>
                           Checked By
                         </label>
-                        <input type="text" value="2/O" readOnly />
+                        <input type="text" defaultValue="2/O" />
                       </div>
                     </div>
                     <div className="form-actions">
@@ -7679,7 +7679,7 @@ const SecondOfficerPortalMainArea = ({ portalHandlers, contentRef, pageTitle, se
                         <label>
                           Checked By
                         </label>
-                        <input type="text" value="2/O" readOnly />
+                        <input type="text" defaultValue="2/O" />
                       </div>
                     </div>
                     <div className="form-actions">
@@ -8169,7 +8169,7 @@ const SecondOfficerPortalMainArea = ({ portalHandlers, contentRef, pageTitle, se
                         <label>
                           Checked By
                         </label>
-                        <input type="text" value="2/O" readOnly />
+                        <input type="text" defaultValue="2/O" />
                       </div>
                     </div>
                     <div className="form-actions">
@@ -8448,7 +8448,7 @@ const SecondOfficerPortalMainArea = ({ portalHandlers, contentRef, pageTitle, se
                         <label>
                           Inspector
                         </label>
-                        <input type="text" value="2/O" readOnly />
+                        <input type="text" defaultValue="2/O" />
                       </div>
                     </div>
                     <div className="form-actions">
@@ -10284,61 +10284,61 @@ const SecondOfficerPortalMainArea = ({ portalHandlers, contentRef, pageTitle, se
                       2/O Familiarization Checklist
                     </h4>
                     <div className="checklist-item">
-                      <input type="checkbox" checked disabled />
+                      <input type="checkbox" defaultChecked />
                       <span>
                         Ship's safety plan and muster list
                       </span>
                     </div>
                     <div className="checklist-item">
-                      <input type="checkbox" checked disabled />
+                      <input type="checkbox" defaultChecked />
                       <span>
                         LSA locations and operation
                       </span>
                     </div>
                     <div className="checklist-item">
-                      <input type="checkbox" checked disabled />
+                      <input type="checkbox" defaultChecked />
                       <span>
                         FFA locations and operation
                       </span>
                     </div>
                     <div className="checklist-item">
-                      <input type="checkbox" checked disabled />
+                      <input type="checkbox" defaultChecked />
                       <span>
                         Navigation equipment — type specific
                       </span>
                     </div>
                     <div className="checklist-item">
-                      <input type="checkbox" checked disabled />
+                      <input type="checkbox" defaultChecked />
                       <span>
                         ECDIS operation (Furuno FMD-3200)
                       </span>
                     </div>
                     <div className="checklist-item">
-                      <input type="checkbox" checked disabled />
+                      <input type="checkbox" defaultChecked />
                       <span>
                         Bridge procedures and standing orders
                       </span>
                     </div>
                     <div className="checklist-item">
-                      <input type="checkbox" checked disabled />
+                      <input type="checkbox" defaultChecked />
                       <span>
                         Emergency procedures — all scenarios
                       </span>
                     </div>
                     <div className="checklist-item">
-                      <input type="checkbox" checked disabled />
+                      <input type="checkbox" defaultChecked />
                       <span>
                         Medical locker and hospital familiarization
                       </span>
                     </div>
                     <div className="checklist-item">
-                      <input type="checkbox" checked disabled />
+                      <input type="checkbox" defaultChecked />
                       <span>
                         ISPS security duties
                       </span>
                     </div>
                     <div className="checklist-item">
-                      <input type="checkbox" checked disabled />
+                      <input type="checkbox" defaultChecked />
                       <span>
                         MARPOL procedures and record books
                       </span>
@@ -10488,7 +10488,7 @@ const SecondOfficerPortalMainArea = ({ portalHandlers, contentRef, pageTitle, se
                         <label>
                           Conducted By
                         </label>
-                        <input type="text" value="2/O" readOnly />
+                        <input type="text" defaultValue="2/O" />
                       </div>
                     </div>
                     <div className="form-actions">
@@ -11127,7 +11127,7 @@ const SecondOfficerPortalMainArea = ({ portalHandlers, contentRef, pageTitle, se
                         <label>
                           Reported By
                         </label>
-                        <input type="text" value="2/O" readOnly />
+                        <input type="text" defaultValue="2/O" />
                       </div>
                     </div>
                     <div className="form-actions">
@@ -11450,7 +11450,7 @@ const SecondOfficerPortalMainArea = ({ portalHandlers, contentRef, pageTitle, se
                         <label>
                           Reported By
                         </label>
-                        <input type="text" value="2/O" readOnly />
+                        <input type="text" defaultValue="2/O" />
                       </div>
                     </div>
                     <div className="form-actions">
@@ -11619,7 +11619,7 @@ const SecondOfficerPortalMainArea = ({ portalHandlers, contentRef, pageTitle, se
                         <label>
                           Reported By
                         </label>
-                        <input type="text" value="2/O" readOnly />
+                        <input type="text" defaultValue="2/O" />
                       </div>
                     </div>
                     <div className="form-actions">
@@ -11693,7 +11693,7 @@ const SecondOfficerPortalMainArea = ({ portalHandlers, contentRef, pageTitle, se
                         <label>
                           Investigated By
                         </label>
-                        <input type="text" value="2/O" readOnly />
+                        <input type="text" defaultValue="2/O" />
                       </div>
                     </div>
                     <div className="form-actions">
@@ -12408,7 +12408,7 @@ const SecondOfficerPortalMainArea = ({ portalHandlers, contentRef, pageTitle, se
                         <label>
                           Raised By
                         </label>
-                        <input type="text" value="2/O" readOnly />
+                        <input type="text" defaultValue="2/O" />
                       </div>
                     </div>
                     <div className="form-actions">
@@ -12761,43 +12761,43 @@ const SecondOfficerPortalMainArea = ({ portalHandlers, contentRef, pageTitle, se
                       Notification Preferences
                     </h4>
                     <div className="checklist-item">
-                      <input type="checkbox" checked />
+                      <input type="checkbox" defaultChecked />
                       <span>
                         Chart correction alerts (NTM received)
                       </span>
                     </div>
                     <div className="checklist-item">
-                      <input type="checkbox" checked />
+                      <input type="checkbox" defaultChecked />
                       <span>
                         Weather warnings and advisories
                       </span>
                     </div>
                     <div className="checklist-item">
-                      <input type="checkbox" checked />
+                      <input type="checkbox" defaultChecked />
                       <span>
                         Safety equipment expiry alerts
                       </span>
                     </div>
                     <div className="checklist-item">
-                      <input type="checkbox" checked />
+                      <input type="checkbox" defaultChecked />
                       <span>
                         Drill schedule reminders
                       </span>
                     </div>
                     <div className="checklist-item">
-                      <input type="checkbox" checked />
+                      <input type="checkbox" defaultChecked />
                       <span>
                         Medical follow-up reminders
                       </span>
                     </div>
                     <div className="checklist-item">
-                      <input type="checkbox" checked />
+                      <input type="checkbox" defaultChecked />
                       <span>
                         PMS job due alerts
                       </span>
                     </div>
                     <div className="checklist-item">
-                      <input type="checkbox" checked />
+                      <input type="checkbox" defaultChecked />
                       <span>
                         Certificate expiry warnings (90 days)
                       </span>
@@ -12809,13 +12809,13 @@ const SecondOfficerPortalMainArea = ({ portalHandlers, contentRef, pageTitle, se
                       </span>
                     </div>
                     <div className="checklist-item">
-                      <input type="checkbox" checked />
+                      <input type="checkbox" defaultChecked />
                       <span>
                         Rest hours compliance alerts
                       </span>
                     </div>
                     <div className="checklist-item">
-                      <input type="checkbox" checked />
+                      <input type="checkbox" defaultChecked />
                       <span>
                         Crew movement notifications
                       </span>
@@ -14153,7 +14153,7 @@ const SecondOfficerPortalMainArea = ({ portalHandlers, contentRef, pageTitle, se
                         <label>
                           Assigned By
                         </label>
-                        <input type="text" value="2/O" readOnly />
+                        <input type="text" defaultValue="2/O" />
                       </div>
                       <div className="form-group">
                         <label>
@@ -14458,7 +14458,7 @@ const SecondOfficerPortalMainArea = ({ portalHandlers, contentRef, pageTitle, se
                       Cabin Preparation Checklist — Busan Crew Change
                     </h4>
                     <div className="checklist-item">
-                      <input type="checkbox" checked />
+                      <input type="checkbox" defaultChecked />
                       <span>
                         C-12: Linen stripped, cabin cleaned (after Anil Sharma sign-off)
                       </span>
@@ -14770,7 +14770,7 @@ const SecondOfficerPortalMainArea = ({ portalHandlers, contentRef, pageTitle, se
                         <label>
                           Raised By
                         </label>
-                        <input type="text" value="2/O" readOnly />
+                        <input type="text" defaultValue="2/O" />
                       </div>
                       <div className="form-group">
                         <label>
@@ -15265,13 +15265,13 @@ const SecondOfficerPortalMainArea = ({ portalHandlers, contentRef, pageTitle, se
                             <label>
                               Full Name
                             </label>
-                            <input type="text" id="so-myp-fullname" readOnly />
+                            <input type="text" id="so-myp-fullname" defaultValue={sessionInfo?.name || ''} />
                           </div>
                           <div className="form-group">
                             <label>
                               Rank
                             </label>
-                            <input type="text" id="so-myp-rank" readOnly />
+                            <input type="text" id="so-myp-rank" defaultValue={sessionInfo?.rank || ''} />
                           </div>
                           <div className="form-group">
                             <label>
