@@ -95,14 +95,6 @@ const SIDEBAR_SECTIONS = [
   }
 ];
 
-/** Sidebar labels shown but not navigable (no blur / faded styling). */
-const NAV_DISABLED_SCREENS = [
-  's-deficiency',
-  's-dailyreport',
-  's-escalation',
-  's-settings'
-];
-
 const PREFIX = 'eto';
 
 const enhancePortalForms = (root, session) => {
@@ -198,7 +190,6 @@ const ETOPortal = ({ onSignOut, session }) => {
           sections={SIDEBAR_SECTIONS}
           activeScreen={activeScreen}
           onNav={onNav}
-          disabledIds={NAV_DISABLED_SCREENS}
         />
       }
     >

@@ -359,7 +359,6 @@ const ThirdEngineerPortal = ({ onSignOut, session }) => {
     prefix: PREFIX,
     screenTitles: SCREEN_TITLES,
     defaultScreen: 's-dash',
-    navLockScreen: 's-dash',
     onSignOut
   });
 
@@ -377,7 +376,6 @@ const ThirdEngineerPortal = ({ onSignOut, session }) => {
           sections={SIDEBAR_SECTIONS}
           activeScreen={activeScreen}
           onNav={onNav}
-          onlyNavScreen="s-dash"
         />
       }
     >
