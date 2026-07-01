@@ -151,7 +151,7 @@ const SIDEBAR_SECTIONS = [
       { id: 's-navequip', icon: 'fa-solid fa-satellite-dish', label: 'Navigation Equipment' },
       { id: 's-bridgeequip', icon: 'fa-solid fa-desktop', label: 'Bridge Equipment' },
       { id: 's-nautpubs', icon: 'fa-solid fa-book-atlas', label: 'Nautical Publications' },
-      { id: 's-weather', icon: 'fa-solid fa-cloud-sun', label: 'Weather & Routing', showTick: true }
+      { id: 's-weather', icon: 'fa-solid fa-cloud-sun', label: 'Weather & Routing' }
     ]
   },
   {
@@ -206,6 +206,12 @@ const SIDEBAR_SECTIONS = [
   }
 ];
 
+const NON_CLICKABLE_SECTIONS = ['Watchkeeping', 'Medical', 'Safety', 'Crew', 'Reporting'];
+
+const DISABLED_NAV_IDS = SIDEBAR_SECTIONS.filter((section) =>
+  NON_CLICKABLE_SECTIONS.includes(section.label)
+).flatMap((section) => section.items.map((item) => item.id));
+
 const PREFIX = 'so';
 
 const SecondOfficerPortal = ({ onSignOut, session }) => {
@@ -248,6 +254,7 @@ const SecondOfficerPortal = ({ onSignOut, session }) => {
           sections={SIDEBAR_SECTIONS}
           activeScreen={activeScreen}
           onNav={onNav}
+          disabledIds={DISABLED_NAV_IDS}
         />
       }
     >
