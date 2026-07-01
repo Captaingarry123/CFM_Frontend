@@ -1348,3 +1348,89 @@
     min-height: 40px;
   }
 }
+
+/* === Form inputs — editable fields === */
+.eto-shell .form-group input,
+.eto-shell .form-group textarea,
+.eto-shell .content input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.eto-shell .content textarea {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 13px;
+  font-family: inherit;
+  background-color: #fff;
+  color: var(--text);
+  width: 100%;
+  transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
+}
+
+.eto-shell .form-group select,
+.eto-shell .content select {
+  padding: 8px 32px 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 13px;
+  font-family: inherit;
+  background-color: #fff;
+  color: var(--text);
+  width: 100%;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2364748B' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
+}
+
+.eto-shell .form-group input:hover:not(:read-only):not(:disabled),
+.eto-shell .form-group select:hover:not(:disabled),
+.eto-shell .form-group textarea:hover:not(:read-only):not(:disabled),
+.eto-shell .content input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):hover:not(:read-only):not(:disabled),
+.eto-shell .content select:hover:not(:disabled),
+.eto-shell .content textarea:hover:not(:read-only):not(:disabled) {
+  border-color: #94A3B8;
+}
+
+.eto-shell .form-group input:focus,
+.eto-shell .form-group select:focus,
+.eto-shell .form-group textarea:focus,
+.eto-shell .content input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus,
+.eto-shell .content select:focus,
+.eto-shell .content textarea:focus {
+  outline: none;
+  border-color: var(--brand-light);
+  box-shadow: 0 0 0 3px rgba(30, 64, 175, 0.12);
+}
+
+.eto-shell .form-group input::placeholder,
+.eto-shell .form-group textarea::placeholder,
+.eto-shell .content input::placeholder,
+.eto-shell .content textarea::placeholder {
+  color: #94A3B8;
+}
+
+.eto-shell .form-group textarea,
+.eto-shell .content textarea {
+  min-height: 80px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.eto-shell #s-dailyreport .form-group input,
+.eto-shell #s-dailyreport .form-group select,
+.eto-shell #s-dailyreport .form-group textarea {
+  pointer-events: auto;
+  user-select: text;
+}
+
+.eto-shell .form-group input[type="file"],
+.eto-shell .content input[type="file"] {
+  padding: 6px 0;
+  border: none;
+  background: transparent;
+  font-size: 13px;
+  cursor: pointer;
+}

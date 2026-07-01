@@ -151,7 +151,7 @@ const SIDEBAR_SECTIONS = [
       { id: 's-navequip', icon: 'fa-solid fa-satellite-dish', label: 'Navigation Equipment' },
       { id: 's-bridgeequip', icon: 'fa-solid fa-desktop', label: 'Bridge Equipment' },
       { id: 's-nautpubs', icon: 'fa-solid fa-book-atlas', label: 'Nautical Publications' },
-      { id: 's-weather', icon: 'fa-solid fa-cloud-sun', label: 'Weather & Routing' }
+      { id: 's-weather', icon: 'fa-solid fa-cloud-sun', label: 'Weather & Routing', showTick: true }
     ]
   },
   {
@@ -159,7 +159,7 @@ const SIDEBAR_SECTIONS = [
     items: [
       { id: 's-watchsched', icon: 'fa-solid fa-clock', label: 'Watch Schedule' },
       { id: 's-bridgelog', icon: 'fa-solid fa-book', label: 'Bridge Log' },
-      { id: 's-nightorders', icon: 'fa-solid fa-moon', label: 'Night Orders', showTick: true }
+      { id: 's-nightorders', icon: 'fa-solid fa-moon', label: 'Night Orders' }
     ]
   },
   {

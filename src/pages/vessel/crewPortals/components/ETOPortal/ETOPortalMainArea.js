@@ -15,6 +15,8 @@ const ETO_REST_HOURS_JUN14 = [
   'R', 'R', 'R', 'R', 'R', 'R', 'W', 'W', 'W', 'W', 'R', 'R'
 ];
 
+const ETO_REPORT_DATE_DEFAULT = new Date().toISOString().slice(0, 10);
+
 const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo, handleRootClick }) => (
   <div className="main" onClick={handleRootClick}>
     <div className="topbar">
@@ -940,7 +942,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                     </label>
                     <select>
                       <option>
-                        Standby â€” Auto Armed
+                        Standby — Auto Armed
                       </option>
                       <option>
                         Running
@@ -19215,13 +19217,13 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                     <label>
                       Report Date
                     </label>
-                    <input type="date" />
+                    <input type="date" defaultValue={ETO_REPORT_DATE_DEFAULT} />
                   </div>
                   <div className="form-group">
                     <label>
                       Vessel / Voyage
                     </label>
-                    <input type="text" value="MV Pacific Star â€” Voy 24-12" readOnly />
+                    <input type="text" defaultValue={`${sessionInfo?.vessel || 'MV Pacific Star'} — Voy 24-12`} />
                   </div>
                 </div>
                 <h4 style={{ margin: '16px 0 8px' }}>
@@ -19263,7 +19265,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         Normal
                       </option>
                       <option>
-                        Abnormal â€” see remarks
+                        Abnormal — see remarks
                       </option>
                       <option>
                         Shore Power
@@ -19276,7 +19278,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                     </label>
                     <select>
                       <option>
-                        Standby â€” Auto Armed
+                        Standby — Auto Armed
                       </option>
                       <option>
                         Running
@@ -19295,32 +19297,38 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                   <label>
                     Critical / Active Alarms
                   </label>
-                  <textarea placeholder="List any active alarms and status...
-                        e.g., IR-M011 ER Vent Fan #2 insulation low â€” under investigation"></textarea>
+                  <textarea
+                    rows={4}
+                    placeholder="List any active alarms and status... e.g., IR-M011 ER Vent Fan #2 insulation low — under investigation"
+                  />
                 </div>
                 <div className="form-group" style={{ marginTop: '8px' }}>
                   <label>
                     Open Deficiencies
                   </label>
-                  <textarea placeholder="List open deficiencies and progress...
-                        e.g., DEF-EL-015 ER Vent Fan Motor â€” motor drying attempt in progress"></textarea>
+                  <textarea
+                    rows={4}
+                    placeholder="List open deficiencies and progress... e.g., DEF-EL-015 ER Vent Fan Motor — motor drying attempt in progress"
+                  />
                 </div>
                 <h4 style={{ margin: '16px 0 8px' }}>
-                  <i className="fa-solid fa-screwdriver-wrench" style={{ color: 'var(--tl)' }}></i>
+                  <i className="fa-solid fa-check" style={{ color: 'var(--gn)', marginRight: '6px' }}></i>
                   Work Done Today
                 </h4>
                 <div className="form-group">
                   <label>
                     Maintenance / Work Completed
                   </label>
-                  <textarea placeholder="List work completed today...
-                        e.g., MSB thermographic survey completed â€” MCCB-11 terminals re-torqued"></textarea>
+                  <textarea
+                    rows={4}
+                    placeholder="List work completed today... e.g., MSB thermographic survey completed — MCCB-11 terminals re-torqued"
+                  />
                 </div>
                 <div className="form-group" style={{ marginTop: '8px' }}>
                   <label>
                     Planned Work Tomorrow
                   </label>
-                  <textarea placeholder="List planned work for tomorrow..."></textarea>
+                  <textarea rows={4} placeholder="List planned work for tomorrow..." />
                 </div>
                 <h4 style={{ margin: '16px 0 8px' }}>
                   <i className="fa-solid fa-network-wired" style={{ color: 'var(--bl)' }}></i>
@@ -19333,7 +19341,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                     </label>
                     <select>
                       <option>
-                        Online â€” Normal
+                        Online — Normal
                       </option>
                       <option>
                         Degraded
@@ -19352,7 +19360,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         All Operational
                       </option>
                       <option>
-                        Partial â€” see remarks
+                        Partial — see remarks
                       </option>
                       <option>
                         Deficient
@@ -19363,17 +19371,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                     <label>
                       Network / Cyber
                     </label>
-                    <select>
-                      <option>
-                        Normal
-                      </option>
-                      <option>
-                        Issue â€” see remarks
-                      </option>
-                      <option>
-                        Incident
-                      </option>
-                    </select>
+                    <input type="text" defaultValue="Normal" placeholder="e.g., Normal, Issue — see remarks, Incident" />
                   </div>
                 </div>
                 <h4 style={{ margin: '16px 0 8px' }}>
@@ -19390,7 +19388,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         All Systems Normal
                       </option>
                       <option>
-                        Issue â€” see remarks
+                        Issue — see remarks
                       </option>
                     </select>
                   </div>
@@ -19398,14 +19396,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                     <label>
                       Navigation Electronics
                     </label>
-                    <select>
-                      <option>
-                        All Operational
-                      </option>
-                      <option>
-                        Deficiency â€” see remarks
-                      </option>
-                    </select>
+                    <input type="text" defaultValue="All Operational" placeholder="e.g., All Operational, Deficiency — see remarks" />
                   </div>
                 </div>
                 <h4 style={{ margin: '16px 0 8px' }}>
@@ -19416,8 +19407,10 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                   <label>
                     Parts Required / Expected
                   </label>
-                  <textarea placeholder="List any parts expected at next port or urgent requirements...
-                        e.g., REQ-EL-089 Radar magnetron â€” expected Busan 18 Jun"></textarea>
+                  <textarea
+                    rows={4}
+                    placeholder="List any parts expected at next port or urgent requirements... e.g., REQ-EL-089 Radar magnetron — expected Busan 18 Jun"
+                  />
                 </div>
                 <h4 style={{ margin: '16px 0 8px' }}>
                   General Remarks
@@ -19426,7 +19419,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                   <label>
                     Additional Remarks
                   </label>
-                  <textarea placeholder="Any other information for shore office..." style={{ minHeight: '80px' }}></textarea>
+                  <textarea rows={4} placeholder="Any other information for shore office..." />
                 </div>
                 <div className="form-actions">
                   <button className="btn btn-primary">
@@ -19575,7 +19568,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
             <div className="card">
               <div className="ch">
                 <h3>
-                  <i className="fa-solid fa-arrow-up-right-from-square" style={{ color: 'var(--rd)' }}></i>
+                  <i className="fa-solid fa-arrow-up-right-dots" style={{ color: 'var(--rd)' }}></i>
                   Escalation to Shore
                 </h3>
               </div>
@@ -19608,10 +19601,10 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                     </label>
                     <select>
                       <option>
-                        Urgent â€” Response needed within 4 hours
+                        Urgent — Response needed within 4 h
                       </option>
                       <option>
-                        Critical â€” Response needed within 1 hour
+                        Critical — Response needed within 1 h
                       </option>
                       <option>
                         Emergency â€” Immediate response required
@@ -19639,7 +19632,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         DPA
                       </option>
                       <option>
-                        Multiple â€” see below
+                        Multiple — see below
                       </option>
                     </select>
                   </div>
@@ -19684,7 +19677,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                     <label>
                       Current Situation
                     </label>
-                    <textarea placeholder="Describe the current situation â€” what happened, when, current impact on vessel operations..." style={{ minHeight: '100px' }}></textarea>
+                    <textarea placeholder="Describe the current situation — what happened, when, current impact on vessel operations..." style={{ minHeight: '100px' }}></textarea>
                   </div>
                   <div className="form-group">
                     <label>
@@ -19705,7 +19698,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                     </label>
                     <select>
                       <option>
-                        No impact â€” workaround in place
+                        No impact — workaround in place
                       </option>
                       <option>
                         Reduced capability
@@ -19714,7 +19707,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                         Vessel operations affected
                       </option>
                       <option>
-                        Safety critical â€” regulatory implications
+                        Safety critical — regulatory implications
                       </option>
                     </select>
                   </div>
@@ -19722,7 +19715,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                     <label>
                       Next Port / ETA
                     </label>
-                    <input type="text" placeholder="e.g., Busan â€” ETA 18 Jun" />
+                    <input type="text" placeholder="e.g., Busan — ETA 18 Jun" />
                   </div>
                   <div className="form-group">
                     <label>
@@ -19750,7 +19743,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                   <tbody>
                     <tr>
                       <td>
-                        <input type="checkbox" checked />
+                        <input type="checkbox" defaultChecked />
                       </td>
                       <td>
                         Master
@@ -19758,7 +19751,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                     </tr>
                     <tr>
                       <td>
-                        <input type="checkbox" checked />
+                        <input type="checkbox" defaultChecked />
                       </td>
                       <td>
                         Chief Engineer
