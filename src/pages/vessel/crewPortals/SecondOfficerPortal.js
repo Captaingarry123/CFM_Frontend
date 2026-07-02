@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import './SecondOfficerPortal.css';
 import { useCrewPortalShell, useFontAwesomeCdn, buildSessionInfo } from './components/useCrewPortalShell';
 import { PortalShellLayout, PortalSidebarNav } from './components/PortalSidebar';
 import SecondOfficerPortalMainArea from './components/SecondOfficerPortal/SecondOfficerPortalMainArea';
+import { enhanceSoCustomSelects } from './seCustomSelects';
 
 /**
  * SecondOfficerPortal — vessel portal (React components, no HTML template strings).
@@ -206,17 +207,24 @@ const SIDEBAR_SECTIONS = [
   }
 ];
 
-const NON_CLICKABLE_SECTIONS = ['Watchkeeping', 'Medical', 'Safety', 'Crew', 'Reporting'];
+const NON_CLICKABLE_SECTIONS = ['Reporting'];
 
-const DISABLED_NAV_IDS = SIDEBAR_SECTIONS.filter((section) =>
-  NON_CLICKABLE_SECTIONS.includes(section.label)
-).flatMap((section) => section.items.map((item) => item.id));
+const DISABLED_NAV_IDS = [
+  ...SIDEBAR_SECTIONS.filter((section) =>
+    NON_CLICKABLE_SECTIONS.includes(section.label)
+  ).flatMap((section) => section.items.map((item) => item.id)),
+  's-resthours',
+  's-certs',
+  's-familiarization',
+  's-appraisal'
+];
 
 const PREFIX = 'so';
 
 const SecondOfficerPortal = ({ onSignOut, session }) => {
   const [isMinimized, setIsMinimized] = useState(false);
   const toggleSidebar = () => setIsMinimized((v) => !v);
+  const rootRef = useRef(null);
 
   const sessionInfo = useMemo(
     () => buildSessionInfo(session, '2/O', 'MV Pacific Voyager', '2nd Officer Portal'),
@@ -240,9 +248,21 @@ const SecondOfficerPortal = ({ onSignOut, session }) => {
     onSignOut
   });
 
+  useEffect(() => {
+    if (contentRef.current) contentRef.current.scrollTop = 0;
+  }, [activeScreen, contentRef]);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return undefined;
+    const cleanup = enhanceSoCustomSelects(root);
+    return cleanup;
+  }, [activeScreen]);
+
   return (
     <PortalShellLayout
       prefix={PREFIX}
+      shellRef={rootRef}
       isMinimized={isMinimized}
       toggleSidebar={toggleSidebar}
       sessionInfo={sessionInfo}
