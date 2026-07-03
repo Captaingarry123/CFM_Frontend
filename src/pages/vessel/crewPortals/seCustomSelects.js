@@ -20,8 +20,10 @@ const createCustomSelectEnhancer = (prefix) => {
     return Math.min(contentHeight, MAX_VISIBLE_ITEMS * ITEM_HEIGHT + MENU_PADDING);
   };
 
-  const getMenu = (wrapper) =>
-    wrapper[`_${prefix}Menu`] || wrapper.querySelector(`.${cls('menu')}`);
+  const getMenu = (wrapper) => {
+    if (!wrapper) return null;
+    return wrapper[`_${prefix}Menu`] || wrapper.querySelector(`.${cls('menu')}`);
+  };
 
   const positionMenu = (wrapper, { scrollSelectedIntoView = false } = {}) => {
     const menu = getMenu(wrapper);
@@ -66,6 +68,7 @@ const createCustomSelectEnhancer = (prefix) => {
   };
 
   const closeMenu = (wrapper) => {
+    if (!wrapper) return;
     const menu = getMenu(wrapper);
     const trigger = wrapper.querySelector(`.${cls('trigger')}`);
     if (!menu || !trigger) return;
@@ -143,7 +146,7 @@ const createCustomSelectEnhancer = (prefix) => {
         select.selectedIndex = index;
         select.dispatchEvent(new Event('change', { bubbles: true }));
         syncValue();
-        closeMenu(optionBtn.closest(`.${prefix}-custom-select`));
+        closeMenu(wrapper);
       });
       menu.appendChild(optionBtn);
     });

@@ -207,18 +207,6 @@ const SIDEBAR_SECTIONS = [
   }
 ];
 
-const NON_CLICKABLE_SECTIONS = ['Reporting'];
-
-const DISABLED_NAV_IDS = [
-  ...SIDEBAR_SECTIONS.filter((section) =>
-    NON_CLICKABLE_SECTIONS.includes(section.label)
-  ).flatMap((section) => section.items.map((item) => item.id)),
-  's-resthours',
-  's-certs',
-  's-familiarization',
-  's-appraisal'
-];
-
 const PREFIX = 'so';
 
 const SecondOfficerPortal = ({ onSignOut, session }) => {
@@ -239,6 +227,7 @@ const SecondOfficerPortal = ({ onSignOut, session }) => {
     pageTitle,
     portalHandlers,
     onNav,
+    onTab,
     handleSignOut,
     handleRootClick
   } = useCrewPortalShell({
@@ -247,6 +236,11 @@ const SecondOfficerPortal = ({ onSignOut, session }) => {
     defaultScreen: 's-dash',
     onSignOut
   });
+
+  const handleProfileClick = () => {
+    onNav('s-myprofile');
+    onTab('myp', 0);
+  };
 
   useEffect(() => {
     if (contentRef.current) contentRef.current.scrollTop = 0;
@@ -269,12 +263,12 @@ const SecondOfficerPortal = ({ onSignOut, session }) => {
       departmentLabel="Deck Department • 2nd Officer Portal"
       topbarUserId={`${PREFIX}-topbar-user`}
       onSignOut={handleSignOut}
+      onProfileClick={handleProfileClick}
       sidebarNav={
         <PortalSidebarNav
           sections={SIDEBAR_SECTIONS}
           activeScreen={activeScreen}
           onNav={onNav}
-          disabledIds={DISABLED_NAV_IDS}
         />
       }
     >
