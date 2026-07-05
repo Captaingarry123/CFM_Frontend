@@ -1,0 +1,98 @@
+import {
+  Anchor,
+  BarChart3,
+  Briefcase,
+  Building2,
+  CheckCircle2,
+  ClipboardList,
+  CreditCard,
+  Factory,
+  FileText,
+  FolderOpen,
+  Globe,
+  HardHat,
+  Leaf,
+  Link2,
+  Lock,
+  Mail,
+  Map,
+  MapPin,
+  Medal,
+  Package,
+  PenLine,
+  Phone,
+  Plane,
+  Radio,
+  RefreshCw,
+  Ruler,
+  Search,
+  Settings,
+  Shield,
+  Ship,
+  ShoppingCart,
+  Tag,
+  Truck,
+  User,
+  Users,
+  Wallet,
+  Waves,
+  Wrench,
+  X,
+} from 'lucide-react'
+
+export const ICONS = {
+  anchor: Anchor,
+  users: Users,
+  ship: Ship,
+  settings: Settings,
+  wallet: Wallet,
+  shield: Shield,
+  package: Package,
+  cart: ShoppingCart,
+  briefcase: Briefcase,
+  building: Building2,
+  medal: Medal,
+  'user-cog': User,
+  clipboard: ClipboardList,
+  globe: Globe,
+  wrench: Wrench,
+  ruler: Ruler,
+  'ship-dock': Ship,
+  folder: FolderOpen,
+  radio: Radio,
+  map: Map,
+  construction: HardHat,
+  file: FileText,
+  chart: BarChart3,
+  'credit-card': CreditCard,
+  search: Search,
+  pen: PenLine,
+  lock: Lock,
+  leaf: Leaf,
+  tag: Tag,
+  refresh: RefreshCw,
+  truck: Truck,
+  check: CheckCircle2,
+  factory: Factory,
+  user: User,
+  mail: Mail,
+  phone: Phone,
+  plane: Plane,
+  link: Link2,
+  'map-pin': MapPin,
+  waves: Waves,
+  x: X,
+}
+
+export function AppIcon({ name, size = 20, className = '', strokeWidth = 2 }) {
+  const Icon = ICONS[name]
+  if (!Icon) return null
+  return (
+    <Icon
+      size={size}
+      strokeWidth={strokeWidth}
+      className={className ? `app-icon ${className}` : 'app-icon'}
+      aria-hidden="true"
+    />
+  )
+}

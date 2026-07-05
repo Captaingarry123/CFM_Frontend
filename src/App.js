@@ -16,20 +16,7 @@ import OperationSidebar from './components/OperationSidebar';
 
 // Lazy-loaded pages (code splitting for smaller initial bundle)
 const LandingHome = lazy(() => import('./landing_page/pages/Home'));
-const LandingAbout = lazy(() => import('./landing_page/pages/About'));
-const LandingFinance = lazy(() => import('./landing_page/pages/Finance'));
-const LandingTraining = lazy(() => import('./landing_page/pages/Training'));
-const LandingContact = lazy(() => import('./landing_page/pages/Contact'));
-const LandingScheduleConsultation = lazy(() => import('./landing_page/pages/ScheduleConsultation'));
-const LandingTrackConsultation = lazy(() => import('./landing_page/pages/TrackConsultation'));
-const CareerConsultationForm = lazy(() => import('./landing_page/pages/CareerConsultationForm'));
-const LandingBookConsultation = lazy(() => import('./landing_page/pages/BookConsultation'));
-const LandingITSolutions = lazy(() => import('./landing_page/pages/ITSolutions'));
-const LandingCareers = lazy(() => import('./landing_page/pages/Careers'));
-const LandingPricing = lazy(() => import('./landing_page/pages/Pricing'));
-const LandingCrewManagement = lazy(() => import('./landing_page/pages/CrewManagementPage'));
 const CrewdexLogin = lazy(() => import('./landing_page/pages/CrewdexLogin'));
-const LandingLayout = lazy(() => import('./landing_page/components/LandingLayout'));
 const AdminLogin = lazy(() => import('./pages/AdminLogin'));
 const ClientLogin = lazy(() => import('./pages/ClientLogin'));
 const OperationLogin = lazy(() => import('./pages/OperationLogin'));
@@ -472,29 +459,16 @@ function App() {
           }>
             <Routes>
               {/* Public Routes */}
-              <Route path="/" element={<LandingLayout transparentNavbar={false}><LandingHome /></LandingLayout>} />
+              <Route path="/" element={<LandingHome />} />
               <Route
                 path="/login"
                 element={
                   <PublicAuthRoute>
-                    <LandingLayout><CrewdexLogin /></LandingLayout>
+                    <CrewdexLogin />
                   </PublicAuthRoute>
                 }
               />
-              <Route path="/about" element={<LandingLayout><LandingAbout /></LandingLayout>} />
-              <Route path="/finance" element={<LandingLayout><LandingFinance /></LandingLayout>} />
-              <Route path="/advisory" element={<LandingLayout><LandingTraining /></LandingLayout>} />
-              <Route path="/training" element={<Navigate to="/advisory" replace />} />
-              <Route path="/contact" element={<LandingLayout><LandingContact /></LandingLayout>} />
-              <Route path="/book-consultation" element={<LandingLayout><LandingBookConsultation /></LandingLayout>} />
-              <Route path="/schedule-consultation" element={<LandingLayout><LandingScheduleConsultation /></LandingLayout>} />
-              <Route path="/track-consultation" element={<LandingLayout><LandingTrackConsultation /></LandingLayout>} />
-              <Route path="/career-consultation-form" element={<LandingLayout><CareerConsultationForm /></LandingLayout>} />
-              <Route path="/it-solutions" element={<LandingLayout><LandingITSolutions /></LandingLayout>} />
-              <Route path="/careers" element={<LandingLayout><LandingCareers /></LandingLayout>} />
-              <Route path="/pricing" element={<LandingLayout><LandingPricing /></LandingLayout>} />
               <Route path="/track-application" element={<TrackApplication />} />
-              <Route path="/crew-management" element={<LandingLayout><LandingCrewManagement /></LandingLayout>} />
               <Route
                 path="/admin/login"
                 element={
