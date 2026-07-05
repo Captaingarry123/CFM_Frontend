@@ -13,34 +13,35 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Deploy Frontend
+      - name: Deploy Frontend to VPS
         uses: appleboy/ssh-action@v1.2.0
-
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USERNAME }}
           key: ${{ secrets.VPS_SSH_KEY }}
-
           script: |
             set -e
 
+            echo "🚀 Starting Frontend Deployment..."
+
             cd /var/www/dexcentral/frontend
 
-            echo "Pulling latest code..."
-
+            echo "📥 Pulling latest code..."
             git fetch origin
             git reset --hard origin/main
 
+            echo "📦 Installing dependencies..."
+
             if [ -f package-lock.json ]; then
-              npm ci
+              npm ci || npm install
             else
               npm install
             fi
 
-            echo "Building React App..."
-
+            echo "🏗️ Building React application..."
             npm run build
 
-            sudo systemctl reload nginx
+            echo "🔄 Reloading Nginx..."
+            systemctl reload nginx
 
-            echo "Frontend Deployment Successful"
+            echo "✅ Frontend deployed successfully!"
