@@ -121,15 +121,6 @@ export default function Home() {
             Apply Job
           </button>
           <a href="#contact" className="nav-cta">Request Demo</a>
-          <Link
-            to="/login"
-            className="crew-apply-btn"
-            style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}
-            title="Access Crewdex Portals"
-          >
-            <AppIcon name="lock" size={14} style={{ marginRight: 6 }} />
-            Login
-          </Link>
         </div>
       </nav>
 

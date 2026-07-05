@@ -26,9 +26,14 @@ const ClientLogin = () => {
   const rawPortal = searchParams.get('portal');
   const rawRole = searchParams.get('role');
   const isMainLogin = searchParams.get('main') === '1';
-  const portal = rawPortal && VALID_PORTAL_IDS.has(rawPortal) ? rawPortal : null;
+
+  // Normalize portal and role (replace spaces and underscores with hyphens, lowercase)
+  const normalizedPortal = rawPortal ? String(rawPortal).trim().toLowerCase().replace(/[\s_]+/g, '-') : null;
+  const normalizedRole = rawRole ? String(rawRole).trim().toLowerCase().replace(/[\s_]+/g, '-') : null;
+
+  const portal = normalizedPortal && VALID_PORTAL_IDS.has(normalizedPortal) ? normalizedPortal : null;
   const initialHrCrewingRole =
-    rawRole && VALID_HR_CREWING_ROLE_VALUES.has(rawRole) ? rawRole : '';
+    normalizedRole && VALID_HR_CREWING_ROLE_VALUES.has(normalizedRole) ? normalizedRole : '';
 
   const { login } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
