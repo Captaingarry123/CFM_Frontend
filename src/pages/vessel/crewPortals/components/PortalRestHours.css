@@ -1,0 +1,202 @@
+.portal-rest-hours .rh-tracker {
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 12px;
+  background: #fafbfc;
+  padding: 14px;
+  margin-top: 12px;
+}
+
+.portal-rest-hours .rh-tracker-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.portal-rest-hours .rh-tracker-head h4 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--brand-dark, #0f2c5a);
+}
+
+.portal-rest-hours .rh-tracker-head p {
+  margin: 2px 0 0;
+  font-size: 11px;
+  color: var(--text2, #64748b);
+}
+
+.portal-rest-hours .rh-summary {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.portal-rest-hours .rh-pill {
+  padding: 6px 12px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border: 1px solid transparent;
+  line-height: 1;
+}
+
+.portal-rest-hours .rh-pill.rest {
+  background: #e8f5e9;
+  border-color: #c8e6c9;
+  color: #1b5e20;
+}
+
+.portal-rest-hours .rh-pill.work {
+  background: #ffebee;
+  border-color: #ffcdd2;
+  color: #b71c1c;
+}
+
+.portal-rest-hours .rh-pill.status-ok {
+  background: #e8f5e9;
+  border-color: #c8e6c9;
+  color: #1b5e20;
+}
+
+.portal-rest-hours .rh-pill.status-warn {
+  background: #fff3e0;
+  border-color: #ffe0b2;
+  color: #e65100;
+}
+
+.portal-rest-hours .rh-pill.status-bad {
+  background: #ffebee;
+  border-color: #ffcdd2;
+  color: #b71c1c;
+}
+
+.portal-rest-hours .rh-row {
+  display: grid;
+  grid-template-columns: repeat(24, minmax(0, 1fr));
+  gap: 3px;
+  align-items: stretch;
+}
+
+.portal-rest-hours .rh-hr {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 5px 1px;
+  cursor: pointer;
+  font-family: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+  user-select: none;
+  min-height: 38px;
+}
+
+.portal-rest-hours .rh-hr .rh-hr-num {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  opacity: 0.7;
+  line-height: 1;
+}
+
+.portal-rest-hours .rh-hr .rh-hr-val {
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.portal-rest-hours .rh-hr.rh-rest {
+  background: #e8f5e9;
+  border-color: #a5d6a7;
+  color: #1b5e20;
+}
+
+.portal-rest-hours .rh-hr.rh-work {
+  background: #ffebee;
+  border-color: #ef9a9a;
+  color: #b71c1c;
+}
+
+.portal-rest-hours .rh-hr:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(15, 44, 90, 0.12);
+  filter: brightness(1.04);
+}
+
+.portal-rest-hours .rh-hr:focus-visible {
+  outline: 2px solid var(--brand-light, #3b82f6);
+  outline-offset: 1px;
+}
+
+.portal-rest-hours .rh-hr:active {
+  transform: translateY(0);
+  box-shadow: 0 1px 3px rgba(15, 44, 90, 0.1);
+}
+
+.portal-rest-hours .rh-bar {
+  margin-top: 12px;
+  height: 10px;
+  border-radius: 6px;
+  background: #ffebee;
+  overflow: hidden;
+  display: flex;
+  border: 1px solid #ffcdd2;
+}
+
+.portal-rest-hours .rh-bar-rest {
+  background: linear-gradient(90deg, #66bb6a, #4caf50);
+  transition: width 0.25s ease;
+}
+
+.portal-rest-hours .rh-legend {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 11px;
+  color: var(--text2, #64748b);
+}
+
+.portal-rest-hours .rh-legend .sw {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  vertical-align: middle;
+  margin-right: 4px;
+}
+
+.portal-rest-hours .rh-legend .sw.rest {
+  background: #c8e6c9;
+  border: 1px solid #66bb6a;
+}
+
+.portal-rest-hours .rh-legend .sw.work {
+  background: #ffcdd2;
+  border: 1px solid #ef5350;
+}
+
+@media (max-width: 900px) {
+  .portal-rest-hours .rh-row {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .portal-rest-hours .rh-hr {
+    min-height: 40px;
+  }
+}
