@@ -8915,7 +8915,11 @@ const ThirdOfficerPortalMainArea = ({ portalHandlers, contentRef, pageTitle, ses
                       Incident Reporting
                     </h3>
                     <div className="ca">
-                      <button className="btn btn-danger">
+                      <button
+                        type="button"
+                        className="btn btn-danger"
+                        onClick={() => portalHandlers.onTab('ir', 1)}
+                      >
                         <i className="fa-solid fa-plus"></i>
                         Report Incident
                       </button>

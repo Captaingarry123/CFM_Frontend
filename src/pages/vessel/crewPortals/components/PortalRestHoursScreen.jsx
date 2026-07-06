@@ -118,19 +118,21 @@ function RestHoursHourlyTracker({ hours, onToggleHour }) {
           </span>
         </div>
       </div>
-      <div className="rh-row">
-        {hours.map((value, hour) => (
-          <button
-            key={hour}
-            type="button"
-            className={`rh-hr ${value === 'R' ? 'rh-rest' : 'rh-work'}`}
-            aria-label={`Hour ${String(hour).padStart(2, '0')}`}
-            onClick={() => onToggleHour(hour)}
-          >
-            <span className="rh-hr-num">{String(hour).padStart(2, '0')}</span>
-            <span className="rh-hr-val">{value}</span>
-          </button>
-        ))}
+      <div className="rh-row-wrap">
+        <div className="rh-row">
+          {hours.map((value, hour) => (
+            <button
+              key={hour}
+              type="button"
+              className={`rh-hr ${value === 'R' ? 'rh-rest' : 'rh-work'}`}
+              aria-label={`Hour ${String(hour).padStart(2, '0')}`}
+              onClick={() => onToggleHour(hour)}
+            >
+              <span className="rh-hr-num">{String(hour).padStart(2, '0')}</span>
+              <span className="rh-hr-val">{value}</span>
+            </button>
+          ))}
+        </div>
       </div>
       <div className="rh-bar" aria-hidden="true">
         <div className="rh-bar-rest" style={{ width: restBarWidth }}></div>
@@ -196,15 +198,15 @@ const PortalRestHoursScreen = ({ portalHandlers, tabGroup = 'rh' }) => {
         </div>
 
         <div className={`tp${activeTab === 0 ? ' active' : ''}`} id="rh-0">
-          <h4 style={{ marginBottom: '10px' }}>
-            <i className="fa-solid fa-user-clock" style={{ color: 'var(--vt, var(--brand))' }}></i>
+          <h4 className="rh-section-title">
+            <i className="fa-solid fa-user-clock" style={{ color: 'var(--rh-brand)' }}></i>
             My Rest Hours — {CREW_DISPLAY_NAME}
           </h4>
-          <div className="info-bar" style={{ background: '#E8F5E9', borderColor: '#2E7D32' }}>
-            <i className="fa-solid fa-info-circle" style={{ color: '#1B5E20' }}></i>
-            {INFO_MESSAGE}
+          <div className="info-bar success">
+            <i className="fa-solid fa-info-circle"></i>
+            <span>{INFO_MESSAGE}</span>
           </div>
-          <div className="form-row" style={{ marginTop: '14px' }}>
+          <div className="form-row">
             <div className="fi">
               <label>
                 Date
@@ -223,36 +225,29 @@ const PortalRestHoursScreen = ({ portalHandlers, tabGroup = 'rh' }) => {
             </div>
             <div className="fi">
               <label>Current Status</label>
-              <div
-                style={{
-                  padding: '8px 12px',
-                  background: '#E8F5E9',
-                  borderRadius: '6px',
-                  fontSize: '12px'
-                }}
-              >
-                <i className="fa-solid fa-check-circle" style={{ color: '#2E7D32' }}></i>
-                Rest today: <strong>{CURRENT_STATUS.rest}h</strong> · Work: <strong>{CURRENT_STATUS.work}h</strong> ·{' '}
-                <span style={{ color: '#2E7D32', fontWeight: 600 }}>Compliant</span>
+              <div className="rh-status-box">
+                <i className="fa-solid fa-check-circle"></i>
+                {' '}Rest today: <strong>{CURRENT_STATUS.rest}h</strong> · Work: <strong>{CURRENT_STATUS.work}h</strong> ·{' '}
+                <span className="compliant">Compliant</span>
               </div>
             </div>
           </div>
 
           <RestHoursHourlyTracker hours={hours} onToggleHour={toggleHour} />
 
-          <div className="form-row" style={{ marginTop: '12px' }}>
-            <div className="fi" style={{ gridColumn: '1/-1' }}>
+          <div className="form-row full">
+            <div className="fi full-width">
               <label>Comments / Remarks</label>
               <textarea placeholder="e.g. Bridge watch 0700-0800 for pilot boarding. Port operations extended duty. Emergency drill at 1930..."></textarea>
             </div>
           </div>
-          <div className="form-row">
-            <div className="fi" style={{ gridColumn: '1/-1' }}>
+          <div className="form-row full">
+            <div className="fi full-width">
               <label>Reason for Non-Conformity (if rest &lt; 10h)</label>
               <textarea placeholder="Required if rest hours fall below MLC minimum. Describe reason: manoeuvring, emergency, safety of vessel..."></textarea>
             </div>
           </div>
-          <div style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>
+          <div className="rh-form-actions">
             <button type="button" className="tbtn tbtn-p">
               <i className="fa-solid fa-paper-plane"></i>
               Submit Today&apos;s Record
@@ -263,7 +258,7 @@ const PortalRestHoursScreen = ({ portalHandlers, tabGroup = 'rh' }) => {
             </button>
           </div>
 
-          <h4 style={{ marginTop: '16px' }}>My Recent Records</h4>
+          <h4 className="rh-section-title spaced">My Recent Records</h4>
           <table className="tbl">
             <thead>
               <tr>
@@ -291,13 +286,15 @@ const PortalRestHoursScreen = ({ portalHandlers, tabGroup = 'rh' }) => {
         </div>
 
         <div className={`tp${activeTab === 1 ? ' active' : ''}`} id="rh-1">
-          <div className="info-bar" style={{ background: '#E3F2FD', borderColor: '#1565C0' }}>
-            <i className="fa-solid fa-gavel" style={{ color: '#0D47A1' }}></i>
-            <strong>MLC 2006 / STCW Requirements:</strong> Min 10 hrs rest in any 24-hr period (split into max 2
-            periods, one ≥6 hrs). Min 77 hrs rest in any 7-day period. Max work: 14 hrs in any 24-hr period, 72 hrs in
-            any 7-day period.
+          <div className="info-bar info">
+            <i className="fa-solid fa-gavel"></i>
+            <span>
+              <strong>MLC 2006 / STCW Requirements:</strong> Min 10 hrs rest in any 24-hr period (split into max 2
+              periods, one ≥6 hrs). Min 77 hrs rest in any 7-day period. Max work: 14 hrs in any 24-hr period, 72 hrs in
+              any 7-day period.
+            </span>
           </div>
-          <h4 style={{ marginBottom: '10px' }}>Today — Jun 3, 2026</h4>
+          <h4 className="rh-section-title">Today — Jun 3, 2026</h4>
           <table className="tbl">
             <thead>
               <tr>
@@ -332,13 +329,13 @@ const PortalRestHoursScreen = ({ portalHandlers, tabGroup = 'rh' }) => {
               ))}
             </tbody>
           </table>
-          <div style={{ marginTop: '8px', fontSize: '11px', color: 'var(--text2)' }}>
+          <div className="rh-table-note">
             Showing officers and key ratings. All 24 crew records maintained.
           </div>
         </div>
 
         <div className={`tp${activeTab === 2 ? ' active' : ''}`} id="rh-2">
-          <h4 style={{ marginBottom: '12px' }}>Individual Rest Hour Record</h4>
+          <h4 className="rh-section-title">Individual Rest Hour Record</h4>
           <div className="form-row">
             <div className="fi">
               <label>Select Crew</label>
@@ -368,18 +365,20 @@ const PortalRestHoursScreen = ({ portalHandlers, tabGroup = 'rh' }) => {
               </select>
             </div>
           </div>
-          <div style={{ marginTop: '12px', padding: '10px 14px', background: '#E3F2FD', borderLeft: '4px solid #1565C0', borderRadius: '4px', fontSize: '12px', color: '#0D47A1' }}>
+          <div className="info-bar individual">
             <i className="fa-solid fa-info-circle"></i>
-            Each crew member fills their own Hours of Rest record from their personal portal. Use the &quot;Review &amp;
-            Approve&quot; tab to verify and approve submitted records.
+            <span>
+              Each crew member fills their own Hours of Rest record from their personal portal. Use the &quot;Review &amp;
+              Approve&quot; tab to verify and approve submitted records.
+            </span>
           </div>
         </div>
 
         <div className={`tp${activeTab === 3 ? ' active' : ''}`} id="rh-3">
-          <h4 style={{ marginBottom: '12px' }}>Review &amp; Approve — All Crew Rest Records</h4>
-          <div style={{ padding: '10px 14px', background: '#E8F5E9', borderLeft: '4px solid #2E7D32', borderRadius: '4px', marginBottom: '14px', fontSize: '12px', color: '#1B5E20' }}>
+          <h4 className="rh-section-title">Review &amp; Approve — All Crew Rest Records</h4>
+          <div className="info-bar review">
             <i className="fa-solid fa-info-circle"></i>
-            {REVIEW_INFO_MESSAGE}
+            <span>{REVIEW_INFO_MESSAGE}</span>
           </div>
           <div className="form-row">
             <div className="fi">
@@ -409,7 +408,7 @@ const PortalRestHoursScreen = ({ portalHandlers, tabGroup = 'rh' }) => {
               <input type="date" defaultValue="2026-06-06" />
             </div>
           </div>
-          <h4 style={{ marginTop: '14px' }}>Pending Approval ({PENDING_APPROVAL_ROWS.length})</h4>
+          <h4 className="rh-section-title spaced">Pending Approval ({PENDING_APPROVAL_ROWS.length})</h4>
           <table className="tbl">
             <thead>
               <tr>
@@ -447,13 +446,15 @@ const PortalRestHoursScreen = ({ portalHandlers, tabGroup = 'rh' }) => {
         </div>
 
         <div className={`tp${activeTab === 4 ? ' active' : ''}`} id="rh-4">
-          <h4 style={{ marginBottom: '10px' }}>Rest Hour Non-Conformances</h4>
-          <div className="info-bar" style={{ background: '#E8F5E9', borderColor: '#4CAF50' }}>
-            <i className="fa-solid fa-check-circle" style={{ color: '#2E7D32' }}></i>
-            <strong>Current Month:</strong> 0 violations recorded. All crew compliant with MLC 2006 / STCW rest hour
-            requirements.
+          <h4 className="rh-section-title">Rest Hour Non-Conformances</h4>
+          <div className="info-bar success">
+            <i className="fa-solid fa-check-circle"></i>
+            <span>
+              <strong>Current Month:</strong> 0 violations recorded. All crew compliant with MLC 2006 / STCW rest hour
+              requirements.
+            </span>
           </div>
-          <h4 style={{ marginTop: '14px' }}>Historical Violations (Last 6 Months)</h4>
+          <h4 className="rh-section-title spaced">Historical Violations (Last 6 Months)</h4>
           <table className="tbl">
             <thead>
               <tr>
@@ -480,7 +481,7 @@ const PortalRestHoursScreen = ({ portalHandlers, tabGroup = 'rh' }) => {
               ))}
             </tbody>
           </table>
-          <div style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>
+          <div className="rh-form-actions">
             <button type="button" className="tbtn tbtn-s">
               Export Violation Log
             </button>
@@ -491,7 +492,7 @@ const PortalRestHoursScreen = ({ portalHandlers, tabGroup = 'rh' }) => {
         </div>
 
         <div className={`tp${activeTab === 5 ? ' active' : ''}`} id="rh-5">
-          <h4 style={{ marginBottom: '12px' }}>Monthly Rest Hours Summary — June 2026</h4>
+          <h4 className="rh-section-title">Monthly Rest Hours Summary — June 2026</h4>
           <table className="tbl">
             <thead>
               <tr>

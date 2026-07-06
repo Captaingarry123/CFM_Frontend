@@ -17,38 +17,6 @@ const SCREEN_TITLES = {
     'icon': 'fa-gears',
     'label': 'TechDex PMS'
   },
-  's-generators': {
-    'icon': 'fa-bolt',
-    'label': 'Generators'
-  },
-  's-boilers': {
-    'icon': 'fa-fire',
-    'label': 'Boilers'
-  },
-  's-purifiers': {
-    'icon': 'fa-filter',
-    'label': 'Purifiers (FO/LO)'
-  },
-  's-compressors': {
-    'icon': 'fa-wind',
-    'label': 'Compressors'
-  },
-  's-fwg': {
-    'icon': 'fa-droplet',
-    'label': 'Fresh Water Generator'
-  },
-  's-stp': {
-    'icon': 'fa-recycle',
-    'label': 'Sewage Treatment'
-  },
-  's-incinerator': {
-    'icon': 'fa-fire-flame-curved',
-    'label': 'Incinerator'
-  },
-  's-ows': {
-    'icon': 'fa-oil-can',
-    'label': 'Oily Water Separator'
-  },
   's-watchsched': {
     'icon': 'fa-clock',
     'label': 'Watch Schedule'
@@ -60,14 +28,6 @@ const SCREEN_TITLES = {
   's-readings': {
     'icon': 'fa-temperature-half',
     'label': 'Machinery Readings'
-  },
-  's-spares': {
-    'icon': 'fa-warehouse',
-    'label': 'Spare Parts'
-  },
-  's-consumables': {
-    'icon': 'fa-boxes-stacked',
-    'label': 'Consumables'
   },
   's-permits': {
     'icon': 'fa-file-shield',
@@ -85,14 +45,6 @@ const SCREEN_TITLES = {
     'icon': 'fa-certificate',
     'label': 'My Certificates'
   },
-  's-familiarization': {
-    'icon': 'fa-chalkboard-user',
-    'label': 'Familiarization'
-  },
-  's-deficiency': {
-    'icon': 'fa-triangle-exclamation',
-    'label': 'Deficiency Log'
-  },
   's-incidents': {
     'icon': 'fa-burst',
     'label': 'Incident Reporting'
@@ -101,21 +53,13 @@ const SCREEN_TITLES = {
     'icon': 'fa-file-lines',
     'label': 'Daily Report (3/E)'
   },
-  's-shorecomm': {
-    'icon': 'fa-satellite-dish',
-    'label': 'Shore Communication'
-  },
   's-emergency': {
     'icon': 'fa-bell',
     'label': 'Emergency Situations'
   },
-  's-aialerts': {
-    'icon': 'fa-robot',
-    'label': 'AI Alerts'
-  },
-  's-settings': {
-    'icon': 'fa-cog',
-    'label': 'Settings'
+  's-myprofile': {
+    'icon': 'fa-user',
+    'label': 'Profile'
   }
 };
 
@@ -133,64 +77,6 @@ const SIDEBAR_SECTIONS = [
         "id": "s-pms",
         "icon": "fa-solid fa-gears",
         "label": "TechDex PMS",
-        "defaultActive": false
-      }
-    ]
-  },
-  {
-    "label": "Auxiliary Machinery",
-    "items": [
-      {
-        "id": "s-generators",
-        "icon": "fa-solid fa-bolt",
-        "label": "Generators",
-        "defaultActive": false
-      },
-      {
-        "id": "s-boilers",
-        "icon": "fa-solid fa-fire",
-        "label": "Boilers",
-        "defaultActive": false
-      },
-      {
-        "id": "s-purifiers",
-        "icon": "fa-solid fa-filter",
-        "label": "Purifiers (FO/LO)",
-        "defaultActive": false
-      },
-      {
-        "id": "s-compressors",
-        "icon": "fa-solid fa-wind",
-        "label": "Compressors",
-        "defaultActive": false
-      }
-    ]
-  },
-  {
-    "label": "Systems",
-    "items": [
-      {
-        "id": "s-fwg",
-        "icon": "fa-solid fa-droplet",
-        "label": "Fresh Water Generator",
-        "defaultActive": false
-      },
-      {
-        "id": "s-stp",
-        "icon": "fa-solid fa-recycle",
-        "label": "Sewage Treatment",
-        "defaultActive": false
-      },
-      {
-        "id": "s-incinerator",
-        "icon": "fa-solid fa-fire-flame-curved",
-        "label": "Incinerator",
-        "defaultActive": false
-      },
-      {
-        "id": "s-ows",
-        "icon": "fa-solid fa-oil-can",
-        "label": "Oily Water Separator",
         "defaultActive": false
       }
     ]
@@ -214,23 +100,6 @@ const SIDEBAR_SECTIONS = [
         "id": "s-readings",
         "icon": "fa-solid fa-temperature-half",
         "label": "Machinery Readings",
-        "defaultActive": false
-      }
-    ]
-  },
-  {
-    "label": "Stores & Spares",
-    "items": [
-      {
-        "id": "s-spares",
-        "icon": "fa-solid fa-warehouse",
-        "label": "Spare Parts",
-        "defaultActive": false
-      },
-      {
-        "id": "s-consumables",
-        "icon": "fa-solid fa-boxes-stacked",
-        "label": "Consumables",
         "defaultActive": false
       }
     ]
@@ -266,24 +135,12 @@ const SIDEBAR_SECTIONS = [
         "icon": "fa-solid fa-certificate",
         "label": "My Certificates",
         "defaultActive": false
-      },
-      {
-        "id": "s-familiarization",
-        "icon": "fa-solid fa-chalkboard-user",
-        "label": "Familiarization",
-        "defaultActive": false
       }
     ]
   },
   {
     "label": "Reporting",
     "items": [
-      {
-        "id": "s-deficiency",
-        "icon": "fa-solid fa-triangle-exclamation",
-        "label": "Deficiency Log",
-        "defaultActive": false
-      },
       {
         "id": "s-incidents",
         "icon": "fa-solid fa-burst",
@@ -302,12 +159,6 @@ const SIDEBAR_SECTIONS = [
     "label": "Communication",
     "items": [
       {
-        "id": "s-shorecomm",
-        "icon": "fa-solid fa-satellite-dish",
-        "label": "Shore Communication",
-        "defaultActive": false
-      },
-      {
         "id": "s-emergency",
         "icon": "fa-solid fa-bell",
         "label": "Emergency Situations",
@@ -316,18 +167,12 @@ const SIDEBAR_SECTIONS = [
     ]
   },
   {
-    "label": "System",
+    "label": "Account",
     "items": [
       {
-        "id": "s-aialerts",
-        "icon": "fa-solid fa-robot",
-        "label": "AI Alerts",
-        "defaultActive": false
-      },
-      {
-        "id": "s-settings",
-        "icon": "fa-solid fa-cog",
-        "label": "Settings",
+        "id": "s-myprofile",
+        "icon": "fa-solid fa-user",
+        "label": "Profile",
         "defaultActive": false
       }
     ]
@@ -335,6 +180,18 @@ const SIDEBAR_SECTIONS = [
 ];
 
 const PREFIX = 'te';
+
+const DISABLED_SIDEBAR_IDS = [
+  's-readings',
+  's-permits',
+  's-riskassess',
+  's-resthours',
+  's-certs',
+  's-incidents',
+  's-dailyreport',
+  's-emergency',
+  's-myprofile'
+];
 
 const ThirdEngineerPortal = ({ onSignOut, session }) => {
   const [isMinimized, setIsMinimized] = useState(false);
@@ -376,6 +233,7 @@ const ThirdEngineerPortal = ({ onSignOut, session }) => {
           sections={SIDEBAR_SECTIONS}
           activeScreen={activeScreen}
           onNav={onNav}
+          disabledIds={DISABLED_SIDEBAR_IDS}
         />
       }
     >

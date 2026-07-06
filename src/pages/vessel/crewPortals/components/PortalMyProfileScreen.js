@@ -25,14 +25,23 @@ const PortalMyProfileScreen = ({
   portalHandlers,
   sessionInfo = {},
   prefix,
+  screenId = 's-myprofile',
+  title = 'My Profile',
   iconColor = 'var(--brand)',
   defaultRank,
   defaultNationality = 'Indian',
+  employeeId = '',
   cdc = '',
   passport = '',
   seaman = '',
   imo = '9876543',
   flag = 'Marshall Islands',
+  vesselClass = '',
+  joinedVessel = '01 Mar 2026',
+  contractEnd = '01 Sep 2026',
+  monthsOnBoard = '3.5',
+  reliefDue = 'Not scheduled',
+  dutyInfo = null,
   certificates = []
 }) => {
   const activeTab = portalHandlers.activeTabs.myp ?? 0;
@@ -44,25 +53,48 @@ const PortalMyProfileScreen = ({
     buildProfileInitials(name, rank, prefix.toUpperCase().slice(0, 2));
   const email = buildProfileEmail(name);
   const displayName = name || rank;
+  const hasDutyTab = Boolean(dutyInfo);
+  const contractTabIndex = hasDutyTab ? 3 : 2;
 
   return (
     <div
-      className={`screen${portalHandlers.activeScreen === 's-myprofile' ? ' active' : ''}`}
-      id="s-myprofile"
+      className={`screen${portalHandlers.activeScreen === screenId ? ' active' : ''}`}
+      id={screenId}
     >
-      <div className="card">
-        <div className="ch">
+      <div className="card portal-profile-card">
+        <div className="portal-profile-banner">
           <h3>
-            <i className="fa-solid fa-user" style={{ color: iconColor }} aria-hidden />
-            My Profile
+            <i className="fa-solid fa-user" style={{ color: '#fff' }} aria-hidden />
+            {title}
           </h3>
+          <p>Crew member profile &amp; assignment details</p>
         </div>
         <div className="portal-profile-shell">
           <div className="portal-profile-side">
             <div className="portal-profile-ava">{initials}</div>
             <h4>{displayName}</h4>
-            {name ? <div className="portal-profile-rank">{rank}</div> : null}
+            <div className="portal-profile-rank">{rank}</div>
             <span className="status status-good">Active — On Board</span>
+            <div className="portal-profile-chips">
+              {vessel ? (
+                <div className="portal-profile-chip">
+                  <i className="fa-solid fa-ship" aria-hidden />
+                  <span>{vessel}</span>
+                </div>
+              ) : null}
+              {employeeId ? (
+                <div className="portal-profile-chip">
+                  <i className="fa-solid fa-id-badge" aria-hidden />
+                  <span>{employeeId}</span>
+                </div>
+              ) : null}
+              {dutyInfo?.watchHours ? (
+                <div className="portal-profile-chip">
+                  <i className="fa-solid fa-clock" aria-hidden />
+                  <span>{dutyInfo.watchHours}</span>
+                </div>
+              ) : null}
+            </div>
           </div>
           <div className="portal-profile-main">
             <div className="tabs">
@@ -82,11 +114,21 @@ const PortalMyProfileScreen = ({
               >
                 Certificates
               </button>
+              {hasDutyTab ? (
+                <button
+                  type="button"
+                  className={`tb${activeTab === 2 ? ' active' : ''}`}
+                  data-tabindex="2"
+                  onClick={() => portalHandlers.onTab('myp', 2)}
+                >
+                  Watch &amp; Duty
+                </button>
+              ) : null}
               <button
                 type="button"
-                className={`tb${activeTab === 2 ? ' active' : ''}`}
-                data-tabindex="2"
-                onClick={() => portalHandlers.onTab('myp', 2)}
+                className={`tb${activeTab === contractTabIndex ? ' active' : ''}`}
+                data-tabindex={String(contractTabIndex)}
+                onClick={() => portalHandlers.onTab('myp', contractTabIndex)}
               >
                 Contract
               </button>
@@ -124,8 +166,8 @@ const PortalMyProfileScreen = ({
                   <input type="text" value={seaman} readOnly />
                 </div>
                 <div className="portal-profile-field">
-                  <label>RBAC Role</label>
-                  <input type="text" value={rank} readOnly />
+                  <label>{employeeId ? 'Employee ID' : 'RBAC Role'}</label>
+                  <input type="text" value={employeeId || rank} readOnly />
                 </div>
               </div>
             </div>
@@ -155,7 +197,41 @@ const PortalMyProfileScreen = ({
                 </tbody>
               </table>
             </div>
-            <div className={`tp${activeTab === 2 ? ' active' : ''}`} id="myp-2">
+            {hasDutyTab ? (
+              <div className={`tp${activeTab === 2 ? ' active' : ''}`} id="myp-2">
+                <div className="portal-profile-duty-grid">
+                  <div className="portal-profile-duty-card">
+                    <label>Watch Hours</label>
+                    <span>
+                      <i className="fa-solid fa-clock" aria-hidden />
+                      {dutyInfo.watchHours}
+                    </span>
+                  </div>
+                  <div className="portal-profile-duty-card">
+                    <label>Responsibility</label>
+                    <span>
+                      <i className="fa-solid fa-gears" aria-hidden />
+                      {dutyInfo.responsibility}
+                    </span>
+                  </div>
+                  <div className="portal-profile-duty-card">
+                    <label>Reports To</label>
+                    <span>
+                      <i className="fa-solid fa-user-tie" aria-hidden />
+                      {dutyInfo.reportsTo}
+                    </span>
+                  </div>
+                  <div className="portal-profile-duty-card">
+                    <label>Joined Vessel</label>
+                    <span>
+                      <i className="fa-solid fa-calendar-check" aria-hidden />
+                      {dutyInfo.joinedVessel || joinedVessel}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            ) : null}
+            <div className={`tp${activeTab === contractTabIndex ? ' active' : ''}`} id="myp-3">
               <table>
                 <tbody>
                   <tr>
@@ -176,29 +252,37 @@ const PortalMyProfileScreen = ({
                     </td>
                     <td>{flag}</td>
                   </tr>
+                  {vesselClass ? (
+                    <tr>
+                      <td>
+                        <strong>Class</strong>
+                      </td>
+                      <td>{vesselClass}</td>
+                    </tr>
+                  ) : null}
                   <tr>
                     <td>
                       <strong>Joined Vessel</strong>
                     </td>
-                    <td>01 Mar 2026</td>
+                    <td>{joinedVessel}</td>
                   </tr>
                   <tr>
                     <td>
                       <strong>Contract End</strong>
                     </td>
-                    <td>01 Sep 2026</td>
+                    <td>{contractEnd}</td>
                   </tr>
                   <tr>
                     <td>
                       <strong>Months On Board</strong>
                     </td>
-                    <td>3.5</td>
+                    <td>{monthsOnBoard}</td>
                   </tr>
                   <tr>
                     <td>
                       <strong>Relief Due</strong>
                     </td>
-                    <td>Not scheduled</td>
+                    <td>{reliefDue}</td>
                   </tr>
                 </tbody>
               </table>
