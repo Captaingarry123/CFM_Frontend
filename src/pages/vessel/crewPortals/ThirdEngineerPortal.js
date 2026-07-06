@@ -181,18 +181,6 @@ const SIDEBAR_SECTIONS = [
 
 const PREFIX = 'te';
 
-const DISABLED_SIDEBAR_IDS = [
-  's-readings',
-  's-permits',
-  's-riskassess',
-  's-resthours',
-  's-certs',
-  's-incidents',
-  's-dailyreport',
-  's-emergency',
-  's-myprofile'
-];
-
 const ThirdEngineerPortal = ({ onSignOut, session }) => {
   const [isMinimized, setIsMinimized] = useState(false);
   const toggleSidebar = () => setIsMinimized((v) => !v);
@@ -233,7 +221,6 @@ const ThirdEngineerPortal = ({ onSignOut, session }) => {
           sections={SIDEBAR_SECTIONS}
           activeScreen={activeScreen}
           onNav={onNav}
-          disabledIds={DISABLED_SIDEBAR_IDS}
         />
       }
     >
