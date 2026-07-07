@@ -5,16 +5,13 @@
 
 .to-shell .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px}
 
-/* === Sidebar layout (3/O Safety Portal) === */
+/* === Sidebar layout (Master Portal style) === */
 .to-shell {
-  --to-sw: 280px;
+  --to-sw: 260px;
   --to-sw-min: 64px;
 }
 
 .to-shell .sidebar {
-  --brand: #00838F;
-  --brand-light: #26C6DA;
-  --brand-dark: #006064;
   width: var(--to-sw);
   min-width: var(--to-sw);
   height: 100vh;
@@ -26,13 +23,9 @@
   flex-direction: column;
   overflow: visible;
   padding-bottom: 0;
-  background: linear-gradient(180deg, var(--brand-dark) 0%, var(--brand) 100%);
+  background: linear-gradient(180deg, var(--brand-dark) 0%, var(--brand) 60%, var(--brand-dark) 100%);
   color: #fff;
   transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), min-width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.to-shell .sidebar .sb-logo .sb-app-name span {
-  color: #26C6DA;
 }
 
 .to-shell .to-main-host {
@@ -110,7 +103,7 @@
 
 .to-shell .vessel-badge > i {
   font-size: 15px;
-  color: var(--brand-light);
+  color: #60A5FA;
   margin-top: 2px;
   flex-shrink: 0;
 }
@@ -226,9 +219,20 @@
 
 .to-shell .sb-item.active {
   background: rgba(255, 255, 255, 0.15);
-  border-left-color: #fff;
+  border-left-color: #60A5FA;
   font-weight: 600;
   opacity: 1;
+}
+
+.to-shell .sidebar .sb-item.sb-no-nav {
+  cursor: default;
+  pointer-events: none;
+}
+
+.to-shell .sidebar .sb-item.sb-no-nav:hover {
+  background: transparent;
+  border-left-color: transparent;
+  font-weight: inherit;
 }
 
 .to-shell .sb-item i {
@@ -349,6 +353,75 @@
   gap: 12px;
 }
 
+.to-shell .topbar-r {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.to-shell .topbar-notify {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+}
+
+.to-shell .topbar-r .badge {
+  position: absolute;
+  top: -2px;
+  right: -4px;
+  background: var(--rd);
+  color: #fff;
+  border-radius: 50%;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  border: 2px solid var(--card);
+  box-sizing: border-box;
+}
+
+.to-shell .kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.to-shell .ch {
+  padding: 16px 22px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.to-shell .ch h3 {
+  font-size: 16px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  min-width: 0;
+}
+
+.to-shell .ca {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-shrink: 0;
+}
+
 .to-shell .to-logout-btn {
   display: none;
 }
@@ -423,14 +496,21 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  position: static !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
 }
 .to-shell .topbar h1,
 .to-shell .topbar h2 {
   font-size: 16px;
+  font-weight: 600;
+  color: var(--brand-dark);
   display: flex;
   align-items: center;
   gap: 8px;
   margin: 0;
+}
+.to-shell .topbar h2 i {
+  color: #1E40AF;
 }
 .to-shell .topbar-actions {
   display: flex;
@@ -494,8 +574,8 @@
   background: var(--hover);
 }
 .to-shell .card .tb.active {
-  color: var(--brand);
-  border-bottom-color: var(--brand);
+  color: #1E40AF;
+  border-bottom-color: #1E40AF;
   font-weight: 600;
 }
 .to-shell .card .tp {
@@ -1101,6 +1181,28 @@
 
 @media (max-width: 520px) {
   .to-shell .dr-meta-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (min-width: 1280px) {
+  .to-shell .kpi-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .to-shell .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .to-shell .ch {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 520px) {
+  .to-shell .kpi-grid {
     grid-template-columns: 1fr;
   }
 }

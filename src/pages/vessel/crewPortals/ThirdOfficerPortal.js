@@ -11,10 +11,6 @@ import ThirdOfficerPortalMainArea from './components/ThirdOfficerPortal/ThirdOff
 const SCREEN_TITLES = {
   's-dash': 'Dashboard',
   's-pms': 'TechDex PMS',
-  's-lsa': 'LSA Equipment',
-  's-ffa': 'Fire Fighting (FFA)',
-  's-pyrotechnics': 'Pyrotechnics',
-  's-eebd': 'EEBD & BA Sets',
   's-drills': 'Safety Drills',
   's-riskassess': 'Risk Assessment',
   's-ppe': 'PPE Management',
@@ -54,35 +50,6 @@ const SIDEBAR_SECTIONS = [
         "id": "s-pms",
         "icon": "fa-solid fa-gears",
         "label": "TechDex PMS",
-        "defaultActive": false
-      }
-    ]
-  },
-  {
-    "label": "Safety Equipment",
-    "items": [
-      {
-        "id": "s-lsa",
-        "icon": "fa-solid fa-life-ring",
-        "label": "LSA Equipment",
-        "defaultActive": false
-      },
-      {
-        "id": "s-ffa",
-        "icon": "fa-solid fa-fire-extinguisher",
-        "label": "Fire Fighting (FFA)",
-        "defaultActive": false
-      },
-      {
-        "id": "s-pyrotechnics",
-        "icon": "fa-solid fa-burst",
-        "label": "Pyrotechnics",
-        "defaultActive": false
-      },
-      {
-        "id": "s-eebd",
-        "icon": "fa-solid fa-mask-ventilator",
-        "label": "EEBD & BA Sets",
         "defaultActive": false
       }
     ]
@@ -267,6 +234,12 @@ const SIDEBAR_SECTIONS = [
   }
 ];
 
+const CLICKABLE_NAV_IDS = ['s-dash', 's-pms', 's-drills'];
+
+const DISABLED_NAV_IDS = SIDEBAR_SECTIONS.flatMap((section) =>
+  section.items.map((item) => item.id).filter((id) => !CLICKABLE_NAV_IDS.includes(id))
+);
+
 const PREFIX = 'to';
 
 const ThirdOfficerPortal = ({ onSignOut, session }) => {
@@ -309,6 +282,7 @@ const ThirdOfficerPortal = ({ onSignOut, session }) => {
           sections={SIDEBAR_SECTIONS}
           activeScreen={activeScreen}
           onNav={onNav}
+          disabledIds={DISABLED_NAV_IDS}
         />
       }
     >
