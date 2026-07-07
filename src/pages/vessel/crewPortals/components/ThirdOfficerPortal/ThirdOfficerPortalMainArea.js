@@ -313,8 +313,8 @@ const ThirdOfficerPortalMainArea = ({ portalHandlers, contentRef, pageTitle, ses
                       <p>
                         Access the Planned Maintenance System for safety equipment jobs assigned to 3rd Officer
                       </p>
-                      <button className="btn btn-primary">
-                        <i className="fa-solid fa-external-link"></i>
+                      <button type="button" className="pms-launch-btn">
+                        <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden />
                         Launch TechDex PMS
                       </button>
                     </div>
@@ -6469,245 +6469,166 @@ const ThirdOfficerPortalMainArea = ({ portalHandlers, contentRef, pageTitle, ses
                 <div className="card">
                   <div className="ch">
                     <h3>
-                      <i className="fa-solid fa-shield-halved"></i>
+                      <i className="fa-solid fa-moon" style={{ color: 'var(--brand)' }}></i>
                       Night Orders
                     </h3>
                     <div className="ca"></div>
                   </div>
-                  <div style={{ padding: '20px 22px' }}>
+                  <div className="no-panel">
                     <div className="alert-box alert-info">
-                      <i className="fa-solid fa-moon"></i>
+                      <i className="fa-solid fa-circle-info"></i>
                       <div>
-                        <strong>
-                          Night Orders:
-                        </strong>
+                        <strong>Night Orders:</strong>
+                        {' '}
                         Standing and voyage-specific night orders from the Master. All watchkeepers must read and sign before commencing night watch.
                       </div>
                     </div>
-                    <div className="card" style={{ marginTop: '10px' }}>
-                      <div className="ch">
-                        <h3>
-                          Standing Night Orders
-                        </h3>
-                        <div className="ca">
-                          <span className="status status-good">
-                            Effective
+
+                    <div className="no-order-card no-order-card--standing">
+                      <div className="no-order-card__header">
+                        <div className="no-order-card__title">
+                          <span className="no-order-card__icon" aria-hidden>
+                            <i className="fa-solid fa-book-bookmark"></i>
+                          </span>
+                          <div>
+                            <h4>Standing Night Orders</h4>
+                            <p>Permanent instructions — valid for all voyages</p>
+                          </div>
+                        </div>
+                        <span className="status status-good">Effective</span>
+                      </div>
+                      <ol className="no-order-list no-order-list--two-col">
+                        <li>Call me immediately if visibility falls below 3 nautical miles.</li>
+                        <li>Call me if any vessel approaches within CPA of 2 NM or TCPA less than 15 minutes.</li>
+                        <li>Call me if the wind exceeds Force 7 or sea state deteriorates significantly.</li>
+                        <li>Call me before any course alteration greater than 10 degrees.</li>
+                        <li>Call me if there is any doubt regarding the safety of navigation.</li>
+                        <li>Call me if any navigational equipment malfunctions.</li>
+                        <li>Call me if any security-related incident occurs.</li>
+                        <li>Maintain proper lookout at all times per COLREGS Rule 5.</li>
+                        <li>Record position fixes every 30 minutes during night watches.</li>
+                        <li>Check UMS alarm status at E/R at each watch relief.</li>
+                      </ol>
+                      <div className="no-signature">
+                        <div className="no-signature__item">
+                          <span className="no-signature__label">Master</span>
+                          <span className="no-signature__value">Capt. Anderson, James</span>
+                        </div>
+                        <div className="no-signature__item">
+                          <span className="no-signature__label">Date</span>
+                          <span className="no-signature__value">01-Jun-2026</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="no-order-card no-order-card--voyage">
+                      <div className="no-order-card__header">
+                        <div className="no-order-card__title">
+                          <span className="no-order-card__icon no-order-card__icon--voyage" aria-hidden>
+                            <i className="fa-solid fa-route"></i>
+                          </span>
+                          <div>
+                            <h4>Voyage Night Orders — 19 Jun 2026</h4>
+                            <p>Tonight&apos;s watch-specific instructions</p>
+                          </div>
+                        </div>
+                        <span className="status status-info">Current</span>
+                      </div>
+                      <div className="no-meta-bar">
+                        <div className="no-meta-item">
+                          <i className="fa-solid fa-ship" aria-hidden></i>
+                          <span>
+                            <strong>Voyage</strong>
+                            Busan → Shanghai
+                          </span>
+                        </div>
+                        <div className="no-meta-item">
+                          <i className="fa-solid fa-clock" aria-hidden></i>
+                          <span>
+                            <strong>ETA</strong>
+                            21-Jun-2026 08:00 LT
                           </span>
                         </div>
                       </div>
-                      <div style={{ padding: '16px 22px', fontSize: '13px', lineHeight: '1.7' }}>
-                        <p>
-                          <strong>
-                            1.
-                          </strong>
-                          Call me immediately if visibility falls below 3 nautical miles.
-                        </p>
-                        <p>
-                          <strong>
-                            2.
-                          </strong>
-                          Call me if any vessel approaches within CPA of 2 NM or TCPA less than 15 minutes.
-                        </p>
-                        <p>
-                          <strong>
-                            3.
-                          </strong>
-                          Call me if the wind exceeds Force 7 or sea state deteriorates significantly.
-                        </p>
-                        <p>
-                          <strong>
-                            4.
-                          </strong>
-                          Call me before any course alteration greater than 10 degrees.
-                        </p>
-                        <p>
-                          <strong>
-                            5.
-                          </strong>
-                          Call me if there is any doubt regarding the safety of navigation.
-                        </p>
-                        <p>
-                          <strong>
-                            6.
-                          </strong>
-                          Call me if any navigational equipment malfunctions.
-                        </p>
-                        <p>
-                          <strong>
-                            7.
-                          </strong>
-                          Call me if any security-related incident occurs.
-                        </p>
-                        <p>
-                          <strong>
-                            8.
-                          </strong>
-                          Maintain proper lookout at all times per COLREGS Rule 5.
-                        </p>
-                        <p>
-                          <strong>
-                            9.
-                          </strong>
-                          Record position fixes every 30 minutes during night watches.
-                        </p>
-                        <p>
-                          <strong>
-                            10.
-                          </strong>
-                          Check UMS alarm status at E/R at each watch relief.
-                        </p>
-                        <p style={{ marginTop: '16px' }}>
-                          <strong>
-                            Master:
-                          </strong>
-                          Capt. Anderson, James &nbsp;
-                          <strong>
-                            Date:
-                          </strong>
-                          01-Jun-2026
-                        </p>
-                      </div>
-                    </div>
-                    <div className="card" style={{ marginTop: '16px' }}>
-                      <div className="ch">
-                        <h3>
-                          Voyage Night Orders — 19 Jun 2026
-                        </h3>
-                        <div className="ca">
-                          <span className="status status-">
-                            Current
-                          </span>
+                      <h5 className="no-subtitle">
+                        <i className="fa-solid fa-list-check" aria-hidden></i>
+                        Special Instructions
+                      </h5>
+                      <ol className="no-order-list no-order-list--voyage">
+                        <li>TSS Korea Strait — maintain designated traffic lane, monitor VHF Ch.16 and Ch.12 (Busan VTS).</li>
+                        <li>Heavy fishing activity expected between 34°N and 33°N — maintain extra vigilance and use radar overlay.</li>
+                        <li>Current set expected 0.5–1.0 kt NW — check for set and drift during night fixes.</li>
+                        <li>Reduce speed if overtaking fishing vessels in restricted waters.</li>
+                      </ol>
+                      <div className="no-signature">
+                        <div className="no-signature__item">
+                          <span className="no-signature__label">Master</span>
+                          <span className="no-signature__value">Capt. Anderson</span>
+                        </div>
+                        <div className="no-signature__item">
+                          <span className="no-signature__label">Issued</span>
+                          <span className="no-signature__value">19:30 UTC</span>
                         </div>
                       </div>
-                      <div style={{ padding: '16px 22px', fontSize: '13px', lineHeight: '1.7' }}>
-                        <p>
-                          <strong>
-                            Voyage:
-                          </strong>
-                          Busan → Shanghai &nbsp;
-                          <strong>
-                            ETA:
-                          </strong>
-                          21-Jun-2026 08:00 LT
-                        </p>
-                        <p>
-                          <strong>
-                            Special Instructions:
-                          </strong>
-                        </p>
-                        <p>
-                          1. TSS Korea Strait — maintain designated traffic lane, monitor VHF Ch.16 and Ch.12 (Busan VTS).
-                        </p>
-                        <p>
-                          2. Heavy fishing activity expected between 34°N and 33°N — maintain extra vigilance and use radar overlay.
-                        </p>
-                        <p>
-                          3. Current set expected 0.5-1.0 kt NW — check for set and drift during night fixes.
-                        </p>
-                        <p>
-                          4. Reduce speed if overtaking fishing vessels in restricted waters.
-                        </p>
-                        <p style={{ marginTop: '16px' }}>
-                          <strong>
-                            Master:
-                          </strong>
-                          Capt. Anderson &nbsp;
-                          <strong>
-                            Time:
-                          </strong>
-                          19:30 UTC
-                        </p>
+                    </div>
+
+                    <div className="no-ack-card">
+                      <div className="no-ack-card__header">
+                        <h4>
+                          <i className="fa-solid fa-pen-to-square" aria-hidden></i>
+                          Acknowledgment
+                        </h4>
+                        <span className="no-ack-card__hint">Read &amp; sign before commencing watch</span>
+                      </div>
+                      <div className="no-ack-table-wrap">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>Watch</th>
+                              <th>OOW</th>
+                              <th>Read &amp; Signed</th>
+                              <th>Time</th>
+                              <th>Action</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr>
+                              <td>2000–0000</td>
+                              <td>3/O Park</td>
+                              <td>
+                                <span className="status status-good">Signed</span>
+                              </td>
+                              <td>19:45</td>
+                              <td>
+                                <button type="button" className="btn btn-sm btn-outline">View</button>
+                              </td>
+                            </tr>
+                            <tr>
+                              <td>0000–0400</td>
+                              <td>2/O Johnson</td>
+                              <td>
+                                <span className="status status-warning">Pending</span>
+                              </td>
+                              <td>—</td>
+                              <td>
+                                <button type="button" className="btn btn-sm btn-primary">Sign</button>
+                              </td>
+                            </tr>
+                            <tr>
+                              <td>0400–0800</td>
+                              <td>C/O Williams</td>
+                              <td>
+                                <span className="status status-warning">Pending</span>
+                              </td>
+                              <td>—</td>
+                              <td>
+                                <button type="button" className="btn btn-sm btn-outline">View</button>
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
                       </div>
                     </div>
-                    <h4 style={{ margin: '20px 0 10px', fontSize: '14px' }}>
-                      Acknowledgment
-                    </h4>
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>
-                            Watch
-                          </th>
-                          <th>
-                            OOW
-                          </th>
-                          <th>
-                            Read & Signed
-                          </th>
-                          <th>
-                            Time
-                          </th>
-                          <th>
-                            Action
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <tr>
-                          <td>
-                            2000-0000
-                          </td>
-                          <td>
-                            3/O Park
-                          </td>
-                          <td>
-                            <span className="status status-good">
-                              Signed
-                            </span>
-                          </td>
-                          <td>
-                            19:45
-                          </td>
-                          <td>
-                            <button className="btn btn-sm btn-outline">
-                              View
-                            </button>
-                          </td>
-                        </tr>
-                        <tr>
-                          <td>
-                            0000-0400
-                          </td>
-                          <td>
-                            2/O Johnson
-                          </td>
-                          <td>
-                            <span className="status status-warning">
-                              Pending
-                            </span>
-                          </td>
-                          <td>
-                            —
-                          </td>
-                          <td>
-                            <button className="btn btn-sm btn-primary">
-                              Sign
-                            </button>
-                          </td>
-                        </tr>
-                        <tr>
-                          <td>
-                            0400-0800
-                          </td>
-                          <td>
-                            C/O Williams
-                          </td>
-                          <td>
-                            <span className="status status-warning">
-                              Pending
-                            </span>
-                          </td>
-                          <td>
-                            —
-                          </td>
-                          <td>
-                            <button className="btn btn-sm btn-outline">
-                              View
-                            </button>
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
                   </div>
                 </div>
               </div>
@@ -9323,7 +9244,7 @@ const ThirdOfficerPortalMainArea = ({ portalHandlers, contentRef, pageTitle, ses
                 <div className="card">
                   <div className="ch">
                     <h3>
-                      <i className="fa-solid fa-shield-halved"></i>
+                      <i className="fa-solid fa-file-lines" style={{ color: 'var(--brand)' }}></i>
                       Daily Report (3/O)
                     </h3>
                     <div className="ca"></div>
@@ -9337,98 +9258,147 @@ const ThirdOfficerPortalMainArea = ({ portalHandlers, contentRef, pageTitle, ses
                     </button>
                   </div>
                   <div className={`tp${(portalHandlers.activeTabs['dy'] ?? 0) === 0 ? ' active' : ''}`} id="dy-0">
-                    <div className="alert-box alert-info">
-                      <i className="fa-solid fa-file-lines"></i>
-                      <div>
-                        <strong>
-                          3/O Daily Safety Report:
-                        </strong>
-                        Submit daily to C/O and Master summarizing safety activities, drills, inspections, and any issues.
+                    <div className="dr-panel">
+                      <div className="alert-box alert-info">
+                        <i className="fa-solid fa-file-lines"></i>
+                        <div>
+                          <strong>3/O Daily Safety Report:</strong>
+                          {' '}
+                          Submit daily to C/O and Master summarizing safety activities, drills, inspections, and any issues.
+                        </div>
                       </div>
-                    </div>
-                    <div className="form-grid">
-                      <div className="form-group">
-                        <label>
-                          Report Date
-                        </label>
-                        <input type="date" value="2026-06-19" />
+
+                      <div className="dr-meta-grid">
+                        <div className="dr-meta-field">
+                          <label htmlFor="dr-date">
+                            <i className="fa-solid fa-calendar-day" aria-hidden></i>
+                            Report Date
+                          </label>
+                          <input id="dr-date" type="date" defaultValue="2026-06-19" />
+                        </div>
+                        <div className="dr-meta-field">
+                          <label htmlFor="dr-by">
+                            <i className="fa-solid fa-user" aria-hidden></i>
+                            Reported By
+                          </label>
+                          <input id="dr-by" type="text" defaultValue="3/O Park, Min-jun" readOnly />
+                        </div>
+                        <div className="dr-meta-field">
+                          <label htmlFor="dr-vessel">
+                            <i className="fa-solid fa-ship" aria-hidden></i>
+                            Vessel
+                          </label>
+                          <input id="dr-vessel" type="text" defaultValue="MV Pacific Voyager" readOnly />
+                        </div>
+                        <div className="dr-meta-field">
+                          <label htmlFor="dr-voyage">
+                            <i className="fa-solid fa-route" aria-hidden></i>
+                            Voyage
+                          </label>
+                          <input id="dr-voyage" type="text" defaultValue="Busan → Shanghai" readOnly />
+                        </div>
                       </div>
-                      <div className="form-group">
-                        <label>
-                          Reported By
-                        </label>
-                        <input type="text" value="3/O Park, Min-jun" readOnly />
+
+                      <div className="dr-section">
+                        <h4 className="dr-section-title">
+                          <i className="fa-solid fa-clipboard-check" aria-hidden></i>
+                          Safety Activities Today
+                        </h4>
+                        <div className="dr-fields-grid">
+                          <div className="dr-field">
+                            <label htmlFor="dr-inspections">
+                              <i className="fa-solid fa-magnifying-glass" aria-hidden></i>
+                              Inspections Completed
+                            </label>
+                            <textarea
+                              id="dr-inspections"
+                              rows={3}
+                              placeholder="e.g. Monthly LSA inspection — all items satisfactory. Fire hydrant check — all clear."
+                            />
+                          </div>
+                          <div className="dr-field">
+                            <label htmlFor="dr-drills">
+                              <i className="fa-solid fa-person-running" aria-hidden></i>
+                              Drills Conducted / Planned
+                            </label>
+                            <textarea
+                              id="dr-drills"
+                              rows={3}
+                              placeholder="e.g. Abandon ship drill preparation for 22-Jun. Toolbox talk held for enclosed space entry."
+                            />
+                          </div>
+                          <div className="dr-field">
+                            <label htmlFor="dr-equipment">
+                              <i className="fa-solid fa-fire-extinguisher" aria-hidden></i>
+                              Safety Equipment Status
+                            </label>
+                            <textarea
+                              id="dr-equipment"
+                              rows={3}
+                              placeholder="e.g. All LSA/FFA in good order. CO2 system hydro test due Jul-2026. 4 pyro flares expiring."
+                            />
+                          </div>
+                          <div className="dr-field">
+                            <label htmlFor="dr-security">
+                              <i className="fa-solid fa-shield-halved" aria-hidden></i>
+                              Security Status
+                            </label>
+                            <textarea
+                              id="dr-security"
+                              rows={3}
+                              placeholder="e.g. ISPS Level 1. Security rounds at 0600 — all clear. 2 visitors embarked (KR surveyor, Nav tech)."
+                            />
+                          </div>
+                          <div className="dr-field">
+                            <label htmlFor="dr-incidents">
+                              <i className="fa-solid fa-triangle-exclamation" aria-hidden></i>
+                              Incidents / Near Misses
+                            </label>
+                            <textarea
+                              id="dr-incidents"
+                              rows={3}
+                              placeholder="e.g. No incidents today. OR: Near miss — crew slipped on wet deck, area cordoned for cleaning."
+                            />
+                          </div>
+                          <div className="dr-field">
+                            <label htmlFor="dr-ptw">
+                              <i className="fa-solid fa-file-signature" aria-hidden></i>
+                              Permit to Work Status
+                            </label>
+                            <textarea
+                              id="dr-ptw"
+                              rows={3}
+                              placeholder="e.g. 3 active PTWs: Hot work deck repair, cold work lighting, enclosed space DB tank."
+                            />
+                          </div>
+                          <div className="dr-field dr-field--full">
+                            <label htmlFor="dr-issues">
+                              <i className="fa-solid fa-circle-exclamation" aria-hidden></i>
+                              Issues / Concerns
+                            </label>
+                            <textarea
+                              id="dr-issues"
+                              rows={2}
+                              placeholder="e.g. Immersion suit #14 still pending repair. Handrail repair in progress — expected completion tomorrow."
+                            />
+                          </div>
+                        </div>
                       </div>
-                      <div className="form-group">
-                        <label>
-                          Vessel
-                        </label>
-                        <input type="text" value="MV Pacific Voyager" readOnly />
+
+                      <div className="dr-actions">
+                        <button type="button" className="dr-btn dr-btn--primary">
+                          <i className="fa-solid fa-paper-plane" aria-hidden></i>
+                          Submit Daily Report
+                        </button>
+                        <button type="button" className="dr-btn dr-btn--outline">
+                          <i className="fa-solid fa-eye" aria-hidden></i>
+                          Preview
+                        </button>
                       </div>
-                      <div className="form-group">
-                        <label>
-                          Voyage
-                        </label>
-                        <input type="text" value="Busan → Shanghai" readOnly />
-                      </div>
-                    </div>
-                    <h4 style={{ margin: '14px 0 10px', fontSize: '14px' }}>
-                      Safety Activities Today
-                    </h4>
-                    <div className="form-group">
-                      <label>
-                        Inspections Completed
-                      </label>
-                      <textarea placeholder="e.g. Monthly LSA inspection — all items satisfactory. Fire hydrant check — all clear."></textarea>
-                    </div>
-                    <div className="form-group">
-                      <label>
-                        Drills Conducted / Planned
-                      </label>
-                      <textarea placeholder="e.g. Abandon ship drill preparation for 22-Jun. Toolbox talk held for enclosed space entry."></textarea>
-                    </div>
-                    <div className="form-group">
-                      <label>
-                        Safety Equipment Status
-                      </label>
-                      <textarea placeholder="e.g. All LSA/FFA in good order. CO2 system hydro test due Jul-2026. 4 pyro flares expiring."></textarea>
-                    </div>
-                    <div className="form-group">
-                      <label>
-                        Security Status
-                      </label>
-                      <textarea placeholder="e.g. ISPS Level 1. Security rounds at 0600 — all clear. 2 visitors embarked (KR surveyor, Nav tech)."></textarea>
-                    </div>
-                    <div className="form-group">
-                      <label>
-                        Incidents / Near Misses
-                      </label>
-                      <textarea placeholder="e.g. No incidents today. OR: Near miss — crew slipped on wet deck, area cordoned for cleaning."></textarea>
-                    </div>
-                    <div className="form-group">
-                      <label>
-                        Permit to Work Status
-                      </label>
-                      <textarea placeholder="e.g. 3 active PTWs: Hot work deck repair, cold work lighting, enclosed space DB tank."></textarea>
-                    </div>
-                    <div className="form-group">
-                      <label>
-                        Issues / Concerns
-                      </label>
-                      <textarea placeholder="e.g. Immersion suit #14 still pending repair. Handrail repair in progress — expected completion tomorrow."></textarea>
-                    </div>
-                    <div className="form-actions">
-                      <button className="btn btn-primary">
-                        <i className="fa-solid fa-save"></i>
-                        Submit Daily Report
-                      </button>
-                      <button className="btn btn-outline">
-                        <i className="fa-solid fa-eye"></i>
-                        Preview
-                      </button>
                     </div>
                   </div>
                   <div className={`tp${(portalHandlers.activeTabs['dy'] ?? 0) === 1 ? ' active' : ''}`} id="dy-1">
+                    <div className="dr-history-wrap">
                     <table>
                       <thead>
                         <tr>
@@ -9575,6 +9545,7 @@ const ThirdOfficerPortalMainArea = ({ portalHandlers, contentRef, pageTitle, ses
                         </tr>
                       </tbody>
                     </table>
+                    </div>
                   </div>
                 </div>
               </div>

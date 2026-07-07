@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { runDexCentralScripts } from '../scripts'
 import { AppIcon } from '../icons'
@@ -51,7 +51,10 @@ function useDocumentMeta() {
 
 export default function Home() {
   const bootedRef = useRef(false)
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
   useDocumentMeta()
+
+  const closeMobileNav = () => setMobileNavOpen(false)
 
   useEffect(() => {
     if (bootedRef.current) return
@@ -91,38 +94,51 @@ export default function Home() {
       ></canvas>
 
       {/* ══ NAV ══ */}
-      <nav id="nav">
-        <a href="#" className="logo" style={{ gap: 0 }}>
+      <nav id="nav" className={mobileNavOpen ? 'nav-open' : ''}>
+        <a href="#" className="logo" onClick={closeMobileNav}>
           <img
             src={LOGO}
             alt="DexCentral — Connecting Maritime Operations"
-            style={{
-              height: 56,
-              width: 'auto',
-              objectFit: 'contain',
-              display: 'block',
-              borderRadius: 6,
-            }}
+            className="logo-img"
           />
         </a>
         <ul className="nav-links">
-          <li><a href="#modules">Platform</a></li>
-          <li><a href="#portals">Portals</a></li>
-          <li><a href="#showcase">Role Impact</a></li>
-          <li><a href="#contact">Contact</a></li>
+          <li><a href="#modules" onClick={closeMobileNav}>Platform</a></li>
+          <li><a href="#portals" onClick={closeMobileNav}>Portals</a></li>
+          <li><a href="#showcase" onClick={closeMobileNav}>Role Impact</a></li>
+          <li><a href="#contact" onClick={closeMobileNav}>Contact</a></li>
         </ul>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '.75rem', flexWrap: 'nowrap', flexShrink: 0 }}>
+        <div className="nav-actions">
           <button
             className="crew-apply-btn"
             onClick={() => window.openCrewModal && window.openCrewModal()}
             title="Seafarers — Apply for a Position"
           >
             <AppIcon name="anchor" size={16} />
-            Apply Job
+            <span className="crew-apply-label">Apply Job</span>
           </button>
-          <a href="#contact" className="nav-cta">Request Demo</a>
+          <a href="#contact" className="nav-cta" onClick={closeMobileNav}>Request Demo</a>
         </div>
+        <button
+          type="button"
+          className="nav-mobile-toggle"
+          aria-label={mobileNavOpen ? 'Close menu' : 'Open menu'}
+          aria-expanded={mobileNavOpen}
+          onClick={() => setMobileNavOpen((open) => !open)}
+        >
+          <span />
+          <span />
+          <span />
+        </button>
       </nav>
+      {mobileNavOpen ? (
+        <button
+          type="button"
+          className="nav-mobile-backdrop"
+          aria-label="Close menu"
+          onClick={closeMobileNav}
+        />
+      ) : null}
 
       {/* ══ CREW REGISTRATION MODAL ══ */}
       <div className="crew-modal" id="crewModal">
@@ -1085,16 +1101,32 @@ function RoleImpactMatrix() {
         </div>
         <div className="rim-tabs-wrap reveal d1">
           <div className="rim-tabs">
-            {depts.map((d, i) => (
-              <button
-                className={`rim-dtab${i === 0 ? ' active' : ''}`}
-                key={d.id}
-                data-dept={d.id}
-              >
-                <AppIcon name={d.icon} size={16} />
-                {d.label}
-              </button>
-            ))}
+            <div className="rim-tabs-col">
+              {depts.slice(0, 4).map((d, i) => (
+                <button
+                  className={`rim-dtab${i === 0 ? ' active' : ''}`}
+                  key={d.id}
+                  data-dept={d.id}
+                  type="button"
+                >
+                  <AppIcon name={d.icon} size={16} />
+                  {d.label}
+                </button>
+              ))}
+            </div>
+            <div className="rim-tabs-col">
+              {depts.slice(4).map((d) => (
+                <button
+                  className="rim-dtab"
+                  key={d.id}
+                  data-dept={d.id}
+                  type="button"
+                >
+                  <AppIcon name={d.icon} size={16} />
+                  {d.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
         <div className="rim-panels-wrap reveal d2">
