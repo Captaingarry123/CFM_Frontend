@@ -6,60 +6,6 @@ gsap.registerPlugin(ScrollTrigger)
 export function runDexCentralScripts() {
   const cleanups = []
 
-  /* ── SIMPLE BACKGROUND: drifting dots ── */
-  const canvas = document.getElementById('hero-canvas')
-  if (canvas) {
-    const ctx2 = canvas.getContext('2d')
-    let W2, H2, particles = []
-    const COUNT = 55
-
-    function resizeCanvas() {
-      if (!canvas) return
-      W2 = canvas.width = window.innerWidth
-      H2 = canvas.height = window.innerHeight
-    }
-    function seed() {
-      particles = []
-      for (let i = 0; i < COUNT; i++) {
-        particles.push({
-          x: Math.random() * W2,
-          y: Math.random() * H2,
-          r: Math.random() * 1.4 + 0.6,
-          vx: (Math.random() - 0.5) * 0.18,
-          vy: (Math.random() - 0.5) * 0.18,
-          a: Math.random() * 0.4 + 0.15,
-        })
-      }
-    }
-    resizeCanvas()
-    seed()
-    
-    const handleResize = () => { resizeCanvas(); seed() }
-    window.addEventListener('resize', handleResize)
-    cleanups.push(() => window.removeEventListener('resize', handleResize))
-
-    let animId;
-    function drawBg() {
-      if (!document.getElementById('hero-canvas')) return;
-      ctx2.clearRect(0, 0, W2, H2)
-      for (const p of particles) {
-        p.x += p.vx
-        p.y += p.vy
-        if (p.x < -10) p.x = W2 + 10
-        else if (p.x > W2 + 10) p.x = -10
-        if (p.y < -10) p.y = H2 + 10
-        else if (p.y > H2 + 10) p.y = -10
-        ctx2.beginPath()
-        ctx2.arc(p.x, p.y, p.r, 0, Math.PI * 2)
-        ctx2.fillStyle = `rgba(14,165,233,${p.a})`
-        ctx2.fill()
-      }
-      animId = requestAnimationFrame(drawBg)
-    }
-    drawBg()
-    cleanups.push(() => cancelAnimationFrame(animId))
-  }
-
   /* ── NAV SCROLL ── */
   const nav = document.getElementById('nav')
   if (nav) {

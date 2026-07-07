@@ -81,17 +81,6 @@ export default function Home() {
       </div>
 
       <div id="noise"></div>
-      <canvas
-        id="hero-canvas"
-        style={{
-          position: 'fixed',
-          inset: 0,
-          width: '100%',
-          height: '100%',
-          zIndex: 0,
-          pointerEvents: 'none',
-        }}
-      ></canvas>
 
       {/* ══ NAV ══ */}
       <nav id="nav" className={mobileNavOpen ? 'nav-open' : ''}>
@@ -952,10 +941,6 @@ function RoleImpactMatrix() {
         ['Manually processes joining/leaving documentation — physical paper records filed', 'Coordinates pre-employment medicals by phone — appointment tracking in a notebook', 'AI OCR non-existent — certificate data entered manually from scanned images'],
         ['Digital joining/leaving workflows — all records stored, searchable, audit-ready', 'Medical tracking with automated appointment reminders to seafarers', 'AI OCR auto-extracts certificate data from uploaded scans — zero manual entry'],
         '40% more volume', 'Crew movements handled<br>without extra staff'],
-      ['globe', 'Manning Agent', 'External Partner · Crew Supply',
-        ['Sends CVs and documents by email — no confirmation of receipt or review status', 'No visibility into open vacancies or which positions are actively recruiting', 'Invoice submission and payment status tracked via phone calls'],
-        ['Dedicated external portal — submit candidates with full document packages in one upload', 'Real-time placement tracking — see candidate status from submission to vessel sign-on', 'Digital invoice submission and live payment status — zero phone calls needed'],
-        '60% faster', 'Crew placement cycle<br>vs email-based process'],
     ],
     vessel: [
       ['ship', 'Fleet Manager', 'Fleet Registry · Performance',
@@ -1137,8 +1122,10 @@ function RoleImpactMatrix() {
               data-dept={d.id}
             >
               <div className="rim-dept-head">
-                <div className="rim-dept-icon"><AppIcon name={deptHeads[d.id][0]} size={24} /></div>
-                <div className="rim-dept-title">{deptHeads[d.id][1]}</div>
+                <div className="rim-dept-main">
+                  <div className="rim-dept-icon"><AppIcon name={deptHeads[d.id][0]} size={24} /></div>
+                  <div className="rim-dept-title">{deptHeads[d.id][1]}</div>
+                </div>
                 <div className="rim-dept-meta">{deptHeads[d.id][2]}</div>
               </div>
               <div className="rim-cards" id={`cards-${d.id}`}>

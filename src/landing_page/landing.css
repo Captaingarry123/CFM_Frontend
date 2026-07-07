@@ -188,14 +188,15 @@
   font-size:0.82rem;font-weight:700;text-decoration:none;
   box-shadow:0 0 20px var(--glow);cursor:pointer;
   transition:transform .2s,box-shadow .2s;
-  display:inline-block;
-  white-space:nowrap;
+  display:inline-flex;align-items:center;justify-content:center;
+  white-space:nowrap;line-height:1;
 }
 
 .dexcentral-root .nav-cta:hover {transform:translateY(-2px);box-shadow:0 0 35px var(--glow)}
 
 .dexcentral-root .crew-apply-btn {
-  display:inline-flex;align-items:center;
+  display:inline-flex;align-items:center;justify-content:center;
+  gap:6px;
   padding:9px 20px;border-radius:8px;
   font-size:.82rem;font-weight:700;
   background:var(--card);
@@ -204,7 +205,7 @@
   transition:transform .2s,box-shadow .2s,border-color .2s;
   font-family:'Space Grotesk',sans-serif;
   letter-spacing:-.2px;
-  white-space:nowrap;
+  white-space:nowrap;line-height:1;
 }
 
 .dexcentral-root .crew-apply-btn:hover {
@@ -529,12 +530,6 @@
   grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);
   align-items:center;gap:2rem;
   position:relative;z-index:2;
-}
-
-.dexcentral-root #hero-canvas {
-  position:absolute;inset:0;
-  width:100%;height:100%;z-index:0;
-  pointer-events:none;
 }
 
 .dexcentral-root .hero-left {
@@ -1170,12 +1165,22 @@
 
 .dexcentral-root .rim-dept-head {
   display:flex;align-items:center;justify-content:space-between;
-  margin-bottom:1.25rem;flex-wrap:wrap;gap:1rem;
+  margin-bottom:1.25rem;gap:1.5rem;
+}
+
+.dexcentral-root .rim-dept-main {
+  display:flex;align-items:center;gap:.75rem;
+  min-width:0;flex-shrink:0;
+}
+
+.dexcentral-root .rim-dept-icon {
+  display:inline-flex;align-items:center;justify-content:center;
+  flex-shrink:0;color:var(--ink);line-height:0;
 }
 
 .dexcentral-root .rim-dept-title {
   font-size:1.5rem;font-weight:800;color:var(--ink);
-  letter-spacing:-0.5px;
+  letter-spacing:-0.5px;line-height:1.2;margin:0;
 }
 
 .dexcentral-root .rim-dept-title span {
@@ -1184,9 +1189,11 @@
 }
 
 .dexcentral-root .rim-dept-meta {
-  display:flex;align-items:center;gap:1rem;
-  font-size:.7rem;color:var(--muted);
+  display:flex;align-items:center;justify-content:flex-end;
+  flex:1;max-width:min(420px,48%);
+  font-size:.75rem;color:var(--muted);
   font-family:'JetBrains Mono',monospace;
+  line-height:1.45;text-align:right;
 }
 
 .dexcentral-root .rim-dept-meta strong {color:var(--cyan)}
@@ -2013,7 +2020,37 @@
 
 @media(max-width:1024px) {
   .dexcentral-root .nav-mobile-toggle {display:flex}
+
   .dexcentral-root .nav-mobile-backdrop {display:block}
+
+  .dexcentral-root nav {
+    gap:.5rem;
+  }
+
+  .dexcentral-root .logo {
+    flex-shrink:1;
+    min-width:0;
+  }
+
+  .dexcentral-root .nav-actions {
+    display:flex;
+    align-items:center;
+    gap:.45rem;
+    margin-left:auto;
+    flex-shrink:0;
+  }
+
+  .dexcentral-root .crew-apply-btn,
+  .dexcentral-root .nav-cta,
+  .dexcentral-root .nav-mobile-toggle {
+    height:40px;
+    min-height:40px;
+    box-sizing:border-box;
+  }
+
+  .dexcentral-root .nav-cta {padding:0 14px;font-size:.78rem}
+
+  .dexcentral-root .crew-apply-btn {padding:0 12px;font-size:.78rem}
 
   .dexcentral-root nav .nav-links {
     display:none;
@@ -2043,9 +2080,6 @@
   .dexcentral-root .nav-links a:hover {
     background:rgba(14,165,233,.08);
   }
-
-  .dexcentral-root .nav-cta {padding:8px 16px;font-size:.78rem}
-  .dexcentral-root .crew-apply-btn {padding:8px 14px;font-size:.78rem}
 
   .dexcentral-root .hero {padding:100px 0 56px}
   .dexcentral-root .hero-inner {grid-template-columns:1fr;gap:2rem;text-align:center}
@@ -2133,8 +2167,14 @@
   .dexcentral-root .logo-img {height:40px;max-width:36vw}
   .dexcentral-root .logo-name {font-size:1rem}
   .dexcentral-root .logo svg {width:36px;height:36px}
-  .dexcentral-root .crew-apply-btn {padding:7px 10px;font-size:.72rem}
-  .dexcentral-root .nav-cta {padding:7px 12px;font-size:.72rem}
+  .dexcentral-root .crew-apply-btn,
+  .dexcentral-root .nav-cta,
+  .dexcentral-root .nav-mobile-toggle {
+    height:38px;
+    min-height:38px;
+  }
+  .dexcentral-root .crew-apply-btn {padding:0 10px;font-size:.72rem}
+  .dexcentral-root .nav-cta {padding:0 12px;font-size:.72rem}
 
   .dexcentral-root .hero {padding:88px 0 48px}
   .dexcentral-root .hero-h1 {
@@ -2204,6 +2244,12 @@
   .dexcentral-root .step-num {width:44px;height:44px;font-size:.78rem}
 
   .dexcentral-root .rim-cards {grid-template-columns:1fr}
+  .dexcentral-root .rim-dept-head {
+    flex-direction:column;align-items:flex-start;gap:.75rem;
+  }
+  .dexcentral-root .rim-dept-meta {
+    max-width:100%;text-align:left;justify-content:flex-start;
+  }
   .dexcentral-root .rc-head {padding:1rem 1rem .75rem}
   .dexcentral-root .rc-body {padding:.75rem 1rem 1rem}
   .dexcentral-root .rc-role {font-size:.85rem}
@@ -2244,8 +2290,13 @@
 
 @media(max-width:420px) {
   .dexcentral-root .crew-apply-label {display:none}
-  .dexcentral-root .crew-apply-btn {padding:8px 10px}
-  .dexcentral-root .nav-cta {padding:8px 10px}
+  .dexcentral-root .crew-apply-btn {
+    width:38px;
+    min-width:38px;
+    padding:0;
+  }
+  .dexcentral-root .nav-cta {padding:0 10px;font-size:.7rem}
+  .dexcentral-root .nav-actions {gap:.35rem}
 }
 
 .dexcentral-root #preloader {
