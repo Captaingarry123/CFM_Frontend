@@ -1,5 +1,5 @@
 /** Set to `true` when TechDex PMS launch should be available from crew portals. */
-export const PMS_LAUNCH_ENABLED = false;
+export const PMS_LAUNCH_ENABLED = true;
 
 /** TechDex PMS React workspace opened after crew re-verifies Contract ID. */
 export const PMS_LAUNCH_PATH = '/vessel/techdex-pms';

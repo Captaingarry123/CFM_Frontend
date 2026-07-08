@@ -1,4 +1,5 @@
 import { parseIsoDate } from './dateUtils';
+import { sfiCodesMatch } from './sfiUtils';
 
 export function instrFor(job) {
   const t = job.type;
@@ -90,10 +91,7 @@ export function jobPasses(job, filters) {
   if (filters.compOnly && !job.comp) return false;
   if (filters.status !== 'all' && job.status !== filters.status) return false;
   if (filters.equipFilter) {
-    const c = filters.equipFilter.code;
-    if (!(job.sfi === c || String(job.sfi).indexOf(c) === 0 || String(c).indexOf(job.sfi) === 0)) {
-      return false;
-    }
+    if (!sfiCodesMatch(job.sfi, filters.equipFilter.code)) return false;
   }
   if (filters.q) {
     const hay = `${job.uid} ${job.sfi} ${job.equip} ${job.desc} ${job.reg}`.toLowerCase();

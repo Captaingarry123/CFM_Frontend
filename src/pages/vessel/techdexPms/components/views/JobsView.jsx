@@ -1,6 +1,7 @@
 import React from 'react';
 import { useTechDexPms } from '../../context/TechDexPmsContext';
 import { fmtDue, cap } from '../../utils/dateUtils';
+import EquipHistoryPanel from '../EquipHistoryPanel';
 
 function JobRow({ job, onOpen }) {
   const { TYPEMETA, DEPTLABEL } = useTechDexPms();
@@ -59,7 +60,12 @@ function JobRow({ job, onOpen }) {
         </span>
       </td>
       <td>
-        <button type="button" className="act-btn" onClick={() => onOpen(job.uid)}>
+        <button
+          type="button"
+          className={`act-btn${job.status !== 'done' ? ' act-btn-locked' : ''}`}
+          onClick={job.status === 'done' ? () => onOpen(job.uid) : undefined}
+          tabIndex={job.status !== 'done' ? -1 : 0}
+        >
           {job.status === 'done' ? (
             'View'
           ) : (
@@ -136,7 +142,8 @@ export default function JobsView() {
                 key={dp.id}
                 type="button"
                 className={`chip dept-${dp.id}${filters.dept === dp.id ? ' on' : ''}`}
-                onClick={() => setDept(dp.id)}
+                disabled
+                aria-disabled="true"
               >
                 <span className={`dot dot-${dp.id}`} /> {dp.label}
               </button>
@@ -189,7 +196,12 @@ export default function JobsView() {
               </option>
             ))}
           </select>
-          <button type="button" className={`chip${filters.compOnly ? ' on' : ''}`} onClick={toggleComp}>
+          <button
+            type="button"
+            className={`chip${filters.compOnly ? ' on' : ''}`}
+            disabled
+            aria-disabled="true"
+          >
             <i className="fa-solid fa-shield-halved" aria-hidden /> Compliance
           </button>
         </div>
@@ -197,10 +209,15 @@ export default function JobsView() {
           <div className="filtrow">
             <div className="equip-context">
               <i className="fa-solid fa-filter" aria-hidden />
-              Filtering jobs for <b>{filters.equipFilter.name}</b>
-              <span className="sfi">SFI {filters.equipFilter.code}</span>
+              Filtered to <b>{filters.equipFilter.name}</b>
+              {filters.equipFilter.code ? (
+                <span className="sfi">SFI {filters.equipFilter.code}</span>
+              ) : null}
+              {filters.equipFilter.uid ? (
+                <span className="uid">{filters.equipFilter.uid}</span>
+              ) : null}
               <button type="button" className="ec-clear" onClick={clearEquip}>
-                Clear
+                clear ✕
               </button>
             </div>
           </div>
@@ -246,6 +263,8 @@ export default function JobsView() {
           </div>
         ) : null}
       </div>
+
+      <EquipHistoryPanel />
     </>
   );
 }

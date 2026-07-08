@@ -121,3 +121,11 @@ export function partsFor(name) {
   }
   return ['Main assembly', 'Drive / actuator', 'Control unit', 'Sensor set', 'Mounting / housing'];
 }
+
+/** True when two SFI codes refer to the same equipment branch. */
+export function sfiCodesMatch(a, b) {
+  if (!a || !b) return false;
+  const sa = String(a);
+  const sb = String(b);
+  return sa === sb || sa.startsWith(sb) || sb.startsWith(sa);
+}

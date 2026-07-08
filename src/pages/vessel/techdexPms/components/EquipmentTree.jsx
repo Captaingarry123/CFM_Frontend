@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { useTechDexPms } from '../context/TechDexPmsContext';
+import { instanceCount, partsFor } from '../utils/sfiUtils';
 
 const LEVEL_ICON = {
   G: 'fa-folder',
@@ -10,32 +11,114 @@ const LEVEL_ICON = {
   P: 'fa-puzzle-piece'
 };
 
-function TreeNode({ level, code, uid, name, hasKids, childKey, children }) {
+function getChildNodes(level, code, uid, name, sfiIndexes) {
+  const { majByG, subByM, itByS } = sfiIndexes;
+
+  if (level === 'G') {
+    return (majByG[code[0]] || []).map((m) => ({
+      level: 'M',
+      code: m[1],
+      uid: m[2],
+      name: m[3],
+      hasKids: true,
+      childKey: `M-${m[1]}`
+    }));
+  }
+  if (level === 'M') {
+    return (subByM[code] || []).map((s) => ({
+      level: 'S',
+      code: s[1],
+      uid: s[2],
+      name: s[3],
+      hasKids: (itByS[String(s[1])] || []).length > 0,
+      childKey: `S-${s[1]}`
+    }));
+  }
+  if (level === 'S') {
+    return (itByS[String(code)] || []).map((item) => ({
+      level: 'I',
+      code: item[1],
+      uid: item[2],
+      name: item[3],
+      hasKids: true,
+      childKey: `I-${item[1]}`
+    }));
+  }
+  if (level === 'I') {
+    const n = instanceCount(name);
+    const labelBase = name.replace(/s$/, '');
+    return Array.from({ length: n }, (_, i) => {
+      const idx = i + 1;
+      return {
+        level: 'U',
+        code: `${code}.${idx}`,
+        uid: `${uid}-U${idx}`,
+        name: n > 1 ? `${labelBase} ${idx}` : `${name} (unit)`,
+        hasKids: true,
+        childKey: `U-${code}.${idx}`
+      };
+    });
+  }
+  if (level === 'U') {
+    return partsFor(name).map((part, idx) => ({
+      level: 'P',
+      code: `${code}.P${String(idx + 1).padStart(2, '0')}`,
+      uid: `${uid}-P${idx + 1}`,
+      name: part,
+      hasKids: false,
+      childKey: `P-${code}.P${idx + 1}`
+    }));
+  }
+  return [];
+}
+
+function TreeNode({ level, code, uid, name, hasKids, childKey, sfiIndexes }) {
   const { expandedNodes, toggleTreeNode, selectedTreeCode, selectEquip } = useTechDexPms();
   const nodeKey = childKey || `${level}-${code}`;
   const isOpen = expandedNodes[nodeKey];
   const isSelected = selectedTreeCode === code;
+  // Sub-components (S) and everything nested under them (I/U/P):
+  // keep visible, but no click / select / expand.
+  const lockedByDepth = level === 'S' || level === 'I' || level === 'U' || level === 'P';
+  const isClickable = !lockedByDepth;
+
+  const children = useMemo(() => {
+    if (!hasKids || !isOpen) return [];
+    return getChildNodes(level, code, uid, name, sfiIndexes);
+  }, [hasKids, isOpen, level, code, uid, name, sfiIndexes]);
+
+  const handleActivate = () => {
+    if (!isClickable) return;
+    if (code) selectEquip(code, name, uid, level);
+    if (hasKids) toggleTreeNode(nodeKey);
+  };
 
   return (
     <div className={`tn lvl-${level}`} data-level={level} data-code={code || ''}>
       <div
-        className={`tn-row${isSelected ? ' sel' : ''}`}
-        role="button"
-        tabIndex={0}
-        onClick={() => {
-          if (code) selectEquip(code, name, uid);
-          if (hasKids) toggleTreeNode(nodeKey);
-        }}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            if (code) selectEquip(code, name, uid);
-            if (hasKids) toggleTreeNode(nodeKey);
-          }
-        }}
+        className={`tn-row${isSelected ? ' sel' : ''}${lockedByDepth ? ' locked' : ''}`}
+        role={isClickable ? 'button' : 'presentation'}
+        tabIndex={isClickable ? 0 : -1}
+        onClick={isClickable ? handleActivate : undefined}
+        onKeyDown={
+          isClickable
+            ? (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  handleActivate();
+                }
+              }
+            : undefined
+        }
       >
         <span className="tw">
-          {hasKids ? <i className={`fa-solid fa-caret-${isOpen ? 'down' : 'right'}`} aria-hidden /> : null}
+          {hasKids ? (
+            <i
+              className={`fa-solid fa-caret-${isOpen ? 'down' : 'right'}`}
+              style={isOpen ? { transform: 'rotate(0deg)' } : undefined}
+              aria-hidden
+            />
+          ) : null}
         </span>
         <span className="ti">
           <i className={`fa-solid ${LEVEL_ICON[level] || 'fa-gear'}`} aria-hidden />
@@ -46,24 +129,61 @@ function TreeNode({ level, code, uid, name, hasKids, childKey, children }) {
         </span>
         {uid ? <span className="tn-uid">{uid}</span> : null}
       </div>
-      {hasKids && isOpen ? <div className="tn-kids open">{children}</div> : null}
+      {hasKids && isOpen ? (
+        <div className="tn-kids open">
+          {children.map((child) => (
+            <TreeNode key={child.childKey || `${child.level}-${child.code}`} {...child} sfiIndexes={sfiIndexes} />
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function SearchResultNode({ entry }) {
+  const { selectedTreeCode } = useTechDexPms();
+  const level = String(entry.code).includes('.') ? 'I' : 'S';
+  const isSelected = selectedTreeCode === entry.code;
+  // Search hits at S/I are sub (or deeper) — show only, no click.
+  const locked = level === 'S' || level === 'I';
+  const isClickable = !locked;
+
+  return (
+    <div className={`tn lvl-${level}`} data-level={level} data-code={entry.code}>
+      <div
+        className={`tn-row${isSelected ? ' sel' : ''}${locked ? ' locked' : ''}`}
+        role={isClickable ? 'button' : 'presentation'}
+        tabIndex={isClickable ? 0 : -1}
+      >
+        <span className="tw" />
+        <span className="ti">
+          <i className={`fa-solid ${LEVEL_ICON[level]}`} aria-hidden />
+        </span>
+        <span className="tn-code">{entry.code}</span>
+        <span className="tn-name" title={entry.name}>
+          {entry.name}
+        </span>
+        <span className="tn-uid">{entry.uid}</span>
+      </div>
     </div>
   );
 }
 
 export default function EquipmentTree() {
-  const { sfiIndexes, treeSearch, setTreeSearch } = useTechDexPms();
-  const { groups, majByG, subByM, itByS } = sfiIndexes;
+  const { sfiIndexes, treeSearch, setTreeSearch, openAddEquip } = useTechDexPms();
+  const { groups, sfiIndex } = sfiIndexes;
 
   const q = treeSearch.trim().toLowerCase();
 
-  const visibleGroups = useMemo(() => {
-    if (!q) return groups;
-    return groups.filter((g) => {
-      const hay = `${g[1]} ${g[2]} ${g[3]}`.toLowerCase();
-      return hay.includes(q);
-    });
-  }, [groups, q]);
+  const searchHits = useMemo(() => {
+    if (q.length < 2) return null;
+    return sfiIndex
+      .filter((e) => {
+        const hay = `${e.code} ${e.name} ${e.uid}`.toLowerCase();
+        return hay.includes(q);
+      })
+      .slice(0, 60);
+  }, [q, sfiIndex]);
 
   return (
     <>
@@ -76,32 +196,35 @@ export default function EquipmentTree() {
         value={treeSearch}
         onChange={(e) => setTreeSearch(e.target.value)}
       />
-      <button type="button" className="add-equip-btn" style={{ background: 'var(--gn)', fontSize: 13, padding: '8px 14px' }}>
+      <button
+        type="button"
+        className="add-equip-btn"
+        style={{ background: 'var(--gn)', fontSize: 13, padding: '8px 14px' }}
+        onClick={openAddEquip}
+      >
         <i className="fa-solid fa-plus" aria-hidden /> Add Equipment
       </button>
       <div id="tree">
-        {visibleGroups.map((g) => (
-          <TreeNode key={g[2]} level="G" code={g[1]} uid={g[2]} name={g[3]} hasKids childKey={`G-${g[1]}`}>
-            {(majByG[g[1]] || []).map((m) => (
-              <TreeNode key={m[2]} level="M" code={m[1]} uid={m[2]} name={m[3]} hasKids childKey={`M-${m[1]}`}>
-                {(subByM[m[1].slice(0, 2)] || []).map((s) => (
-                  <TreeNode key={s[2]} level="S" code={s[1]} uid={s[2]} name={s[3]} hasKids childKey={`S-${s[1]}`}>
-                    {(itByS[String(s[1])] || []).slice(0, 8).map((item) => (
-                      <TreeNode
-                        key={item[2]}
-                        level="I"
-                        code={item[1]}
-                        uid={item[2]}
-                        name={item[3]}
-                        hasKids={false}
-                      />
-                    ))}
-                  </TreeNode>
-                ))}
-              </TreeNode>
-            ))}
-          </TreeNode>
-        ))}
+        {searchHits ? (
+          searchHits.length > 0 ? (
+            searchHits.map((entry) => <SearchResultNode key={entry.uid} entry={entry} />)
+          ) : (
+            <div style={{ padding: 14, color: 'var(--text3)', fontSize: 12 }}>No register match.</div>
+          )
+        ) : (
+          groups.map((g) => (
+            <TreeNode
+              key={g[2]}
+              level="G"
+              code={g[1]}
+              uid={g[2]}
+              name={g[3]}
+              hasKids
+              childKey={`G-${g[1]}`}
+              sfiIndexes={sfiIndexes}
+            />
+          ))
+        )}
       </div>
     </>
   );

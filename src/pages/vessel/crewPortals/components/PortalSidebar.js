@@ -2,7 +2,6 @@ import React from 'react';
 import PortalSidebarLogo from '../../../../components/PortalSidebarLogo';
 import PortalLogoutButton from '../../../../components/PortalLogoutButton';
 import './PortalShellSidebar.css';
-import './PmsLaunchDisabled.css';
 
 export function PortalSidebarSection({ label, children }) {
   return (

@@ -668,9 +668,8 @@
   background:var(--card);
   border:1px solid var(--border);
   border-radius:12px;padding:1.2rem;
-  transition:transform .35s cubic-bezier(.22,.61,.36,1),
-             border-color .35s ease,
-             box-shadow .35s ease;
+  transition:border-color .2s ease,
+             box-shadow .2s ease;
   cursor:pointer;
   position:relative;overflow:hidden;
 }
@@ -684,7 +683,6 @@
 }
 
 .dexcentral-root .kpi:hover {
-  transform:translateY(-4px);
   border-color:rgba(2,132,199,.25);
   box-shadow:0 14px 32px rgba(15,23,42,.08),0 4px 12px rgba(2,132,199,.08);
 }
@@ -879,6 +877,19 @@
   font-size:.62rem;font-weight:700;color:var(--muted);
   text-transform:uppercase;letter-spacing:1.2px;
   font-family:'JetBrains Mono',monospace;
+}
+
+.dexcentral-root .platform-stat-soon{
+  display:none;
+  margin-top:.55rem;
+  font-size:.7rem;
+  font-weight:800;
+  color:rgba(2,132,199,0.92);
+  letter-spacing:.4px;
+}
+
+.dexcentral-root .platform-stat:hover .platform-stat-soon{
+  display:block;
 }
 
 .dexcentral-root .modules-intro-pills {
@@ -1098,11 +1109,26 @@
   padding:.6rem;border-radius:8px;text-align:center;
   background:rgba(14,165,233,.05);
   border:1px solid rgba(14,165,233,.09);
+  position:relative;
 }
 
 .dexcentral-root .ss-n {font-size:1.15rem;font-weight:800;color:var(--ink);line-height:1}
 
 .dexcentral-root .ss-l {font-size:.55rem;color:var(--muted);text-transform:uppercase;letter-spacing:.3px;margin-top:2px}
+
+.dexcentral-root .scr-stat::after{
+  content:'Coming soon';
+  display:none;
+  margin-top:.35rem;
+  font-size:.6rem;
+  font-weight:800;
+  color:rgba(2,132,199,0.92);
+  letter-spacing:.4px;
+}
+
+.dexcentral-root .scr-stat:hover::after{
+  display:block;
+}
 
 .dexcentral-root .rim-section {
   background:linear-gradient(180deg,var(--bg) 0%,rgba(14,165,233,.05) 50%,var(--bg) 100%);

@@ -393,7 +393,7 @@ const ChiefOfficerPortalMainArea = ({ portalHandlers, contentRef, pageTitle, ses
                     is a standalone platform. Use the dashboard below for quick overview, or launch the full application.
                   </div>
                   <div style={{ textAlign: 'center', margin: '16px 0' }}>
-                    <button type="button" className="tbtn tbtn-p pms-launch-btn" style={{ padding: '12px 32px', fontSize: '14px' }} aria-disabled="true">
+                    <button type="button" className="tbtn tbtn-p pms-launch-btn" style={{ padding: '12px 32px', fontSize: '14px' }} data-action="launchPms">
                       <i className="fa-solid fa-external-link-alt"></i>
                       Launch TechDex PMS
                     </button>

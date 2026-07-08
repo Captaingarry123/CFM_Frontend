@@ -435,7 +435,7 @@ const ETOPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessionInfo,
                   <p>
                     Access the full PMS for detailed job planning, component history, and maintenance records for all electrical and electronic equipment.
                   </p>
-                  <button type="button" className="btn btn-primary pms-launch-btn" aria-disabled="true">
+                  <button type="button" className="btn btn-primary pms-launch-btn" data-action="launchPms">
                     <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden />
                     Launch TechDex PMS
                   </button>

@@ -12,7 +12,10 @@ import {
   STATUSES,
   TODAY,
   TYPES,
-  VESSEL_CERTS
+  VESSEL_CERTS,
+  MAINT_PLANS,
+  DAILY_RECORDS,
+  EQUIP_HOURS
 } from '../data';
 import { addDays } from '../utils/dateUtils';
 import { enrichJobs, jobPasses, sortJobs, certStatusClass } from '../utils/jobUtils';
@@ -55,8 +58,10 @@ export function TechDexPmsProvider({ children }) {
   const [treeSearch, setTreeSearch] = useState('');
   const [expandedNodes, setExpandedNodes] = useState({});
   const [selectedTreeCode, setSelectedTreeCode] = useState(null);
+  const [ehTab, setEhTab] = useState('jobs');
   const [activeJobUid, setActiveJobUid] = useState(null);
   const [raiseModalOpen, setRaiseModalOpen] = useState(false);
+  const [addEquipModalOpen, setAddEquipModalOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
 
@@ -107,13 +112,19 @@ export function TechDexPmsProvider({ children }) {
     setFilters((prev) => ({ ...prev, from: from || null, to: to || null, preset: null }));
   }, []);
 
-  const selectEquip = useCallback((code, name, uid) => {
+  const selectEquip = useCallback((code, name, uid, level) => {
     setSelectedTreeCode(code);
-    setFilters((prev) => ({ ...prev, equipFilter: { code, name, uid } }));
+    setEhTab('jobs');
+    setFilters((prev) => ({
+      ...prev,
+      view: 'v-jobs',
+      equipFilter: { code, name, uid, level }
+    }));
   }, []);
 
   const clearEquip = useCallback(() => {
     setSelectedTreeCode(null);
+    setEhTab('jobs');
     setFilters((prev) => ({ ...prev, equipFilter: null }));
   }, []);
 
@@ -161,6 +172,9 @@ export function TechDexPmsProvider({ children }) {
   const openRaise = useCallback(() => setRaiseModalOpen(true), []);
   const closeRaise = useCallback(() => setRaiseModalOpen(false), []);
 
+  const openAddEquip = useCallback(() => setAddEquipModalOpen(true), []);
+  const closeAddEquip = useCallback(() => setAddEquipModalOpen(false), []);
+
   const value = {
     TODAY,
     NAV,
@@ -186,6 +200,11 @@ export function TechDexPmsProvider({ children }) {
     expandedNodes,
     toggleTreeNode,
     selectedTreeCode,
+    ehTab,
+    setEhTab,
+    maintPlans: MAINT_PLANS,
+    dailyRecords: DAILY_RECORDS,
+    equipHours: EQUIP_HOURS,
     filteredJobs,
     notificationCount,
     notifications,
@@ -193,6 +212,7 @@ export function TechDexPmsProvider({ children }) {
     setNotificationsOpen,
     activeJob,
     raiseModalOpen,
+    addEquipModalOpen,
     setView,
     setDept,
     setStatus,
@@ -207,6 +227,8 @@ export function TechDexPmsProvider({ children }) {
     closeOutJob,
     openRaise,
     closeRaise,
+    openAddEquip,
+    closeAddEquip,
     setFilters
   };
 

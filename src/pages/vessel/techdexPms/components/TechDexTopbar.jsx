@@ -1,8 +1,9 @@
 import React from 'react';
 import { useTechDexPms } from '../context/TechDexPmsContext';
+import VesselSelect from './VesselSelect';
 
 export default function TechDexTopbar() {
-  const { notificationCount, openRaise, setNotificationsOpen } = useTechDexPms();
+  const { notificationCount, setNotificationsOpen } = useTechDexPms();
 
   return (
     <div className="topbar">
@@ -32,13 +33,10 @@ export default function TechDexTopbar() {
           <i className="fa-solid fa-bell" aria-hidden />
           {notificationCount > 0 ? <span className="notif-badge">{notificationCount}</span> : null}
         </button>
-        <select className="vessel-sel" defaultValue="aurora" aria-label="Vessel">
-          <option value="aurora">MV Nordic Aurora — IMO 9234567</option>
-          <option value="voyager">MV Pacific Voyager — IMO 9876543</option>
-        </select>
-        <button type="button" className="nsj-btn" onClick={openRaise}>
+        <VesselSelect />
+        <span className="nsj-btn nsj-btn--inert" aria-disabled="true">
           <i className="fa-solid fa-triangle-exclamation" aria-hidden /> Create Non-Scheduled Job
-        </button>
+        </span>
       </div>
     </div>
   );

@@ -150,6 +150,19 @@ const DailyCrewList = () => {
         crewMember: crewName,
         rank: contractRank,
         vessel: result.contract.vessel || '',
+        // Vessel particulars (if backend provides them). Used by TechDex PMS topbar.
+        vesselImo:
+          result.contract.imoNumber ||
+          result.contract.imo ||
+          result.contract.vesselImo ||
+          result.contract.imoNo ||
+          '',
+        vesselFlag:
+          result.contract.flagState ||
+          result.contract.flag ||
+          result.contract.vesselFlag ||
+          '',
+        vesselCallSign: result.contract.callSign || result.contract.callsign || '',
         tierId: tierForLogin?.id || 1,
         tierName: tierForLogin?.name || 'Tier 1',
         tierTitle: tierForLogin?.title || '',
@@ -158,6 +171,13 @@ const DailyCrewList = () => {
 
       try {
         sessionStorage.setItem('crewPortalSession', JSON.stringify(portalSession));
+      } catch {
+        /* ignore storage failures */
+      }
+      try {
+        // TechDex PMS is opened in a new tab; sessionStorage doesn't carry over.
+        // Keep a copy in localStorage so the PMS topbar can show the logged-in vessel.
+        localStorage.setItem('crewPortalSession', JSON.stringify(portalSession));
       } catch {
         /* ignore storage failures */
       }

@@ -17,10 +17,10 @@ const PLATFORM_MODULES = [
 ]
 
 const PLATFORM_STATS = [
-  { val: '7', lbl: 'Core Modules' },
-  { val: '47', lbl: 'Vessels Managed' },
-  { val: '1,284', lbl: 'Crew On Platform' },
-  { val: '4 Wks', lbl: 'Avg. Go-Live' },
+  { val: '0', lbl: 'Core Modules' },
+  { val: '0', lbl: 'Vessels Managed' },
+  { val: '0', lbl: 'Crew On Platform' },
+  { val: '0', lbl: 'Avg. Go-Live' },
 ]
 
 const PAGE_TITLE = 'DexCentral — Marine SaaS Platform | Ship Management Software'
@@ -469,10 +469,10 @@ export default function Home() {
                 <span className="dash-label">DexCentral // Fleet Operations Center</span>
               </div>
               <div className="kpi-row">
-                <div className="kpi"><div className="kpi-l">Active Vessels</div><div className="kpi-v">24</div><div className="kpi-c">↑ +3 this month</div></div>
-                <div className="kpi"><div className="kpi-l">Crew Onboard</div><div className="kpi-v">612</div><div className="kpi-c">↑ 98.4% fill</div></div>
-                <div className="kpi"><div className="kpi-l">Open POs</div><div className="kpi-v">148</div><div className="kpi-c">↓ 12 pending</div></div>
-                <div className="kpi"><div className="kpi-l">QHSE Score</div><div className="kpi-v">96.2</div><div className="kpi-c">↑ +4.1 QTD</div></div>
+                <div className="kpi"><div className="kpi-l">Active Vessels</div><div className="kpi-v">0</div><div className="kpi-c">Coming soon</div></div>
+                <div className="kpi"><div className="kpi-l">Crew Onboard</div><div className="kpi-v">0</div><div className="kpi-c">Coming soon</div></div>
+                <div className="kpi"><div className="kpi-l">Open POs</div><div className="kpi-v">0</div><div className="kpi-c">Coming soon</div></div>
+                <div className="kpi"><div className="kpi-l">QHSE Score</div><div className="kpi-v">0</div><div className="kpi-c">Coming soon</div></div>
               </div>
               <div className="dash-body">
                 <div className="dash-chart">
@@ -508,9 +508,9 @@ export default function Home() {
         <div className="ticker-track">
           {[...Array(2)].map((_, dup) => (
             <span key={dup} style={{ display: 'contents' }}>
-              <span className="ticker-item"><strong>7</strong> Core Modules</span>
+              <span className="ticker-item"><strong>0</strong> Core Modules</span>
               <span className="ticker-sep">✦</span>
-              <span className="ticker-item"><strong>3</strong> External Portals</span>
+              <span className="ticker-item"><strong>0</strong> External Portals</span>
               <span className="ticker-sep">✦</span>
               <span className="ticker-item">Integrated <strong>Mail System</strong></span>
               <span className="ticker-sep">✦</span>
@@ -518,7 +518,7 @@ export default function Home() {
               <span className="ticker-sep">✦</span>
               <span className="ticker-item">Enterprise <strong>RBAC</strong></span>
               <span className="ticker-sep">✦</span>
-              <span className="ticker-item">Go-Live in <strong>4 Weeks</strong></span>
+              <span className="ticker-item">Go-Live in <strong>0 Weeks</strong></span>
               <span className="ticker-sep">✦</span>
               <span className="ticker-item">ISM / MLC / MARPOL <strong>Compliant</strong></span>
               <span className="ticker-sep">✦</span>
@@ -545,6 +545,7 @@ export default function Home() {
                 <div className="platform-stat" key={s.lbl}>
                   <div className="platform-stat-val">{s.val}</div>
                   <div className="platform-stat-lbl">{s.lbl}</div>
+                  <div className="platform-stat-soon">Coming soon</div>
                 </div>
               ))}
             </div>
@@ -619,9 +620,9 @@ function Chapters() {
           ['g', 'Bosun T. Ibarra', 'g', 'On Board'],
         ],
         stats: [
-          ['26', 'On Board'],
-          ['3', 'Cert Alerts', '#f59e0b'],
-          ['2', 'Reliefs Due'],
+          ['0', 'On Board'],
+          ['0', 'Cert Alerts', '#f59e0b'],
+          ['0', 'Reliefs Due'],
         ],
       },
     },
@@ -642,7 +643,7 @@ function Chapters() {
       screen: {
         icon: 'ship',
         title: 'Fleet Overview',
-        badge: '12 Vessels Active',
+        badge: '0 Vessels Active',
         rows: [
           ['g', 'MV Atlantic Crown — Container', 'g', 'At Sea'],
           ['g', 'MV Pacific Star — Bulk Carrier', 'b', 'In Port'],
@@ -650,7 +651,7 @@ function Chapters() {
           ['b', 'MV Nordic Bay — RORO', 'b', 'Loading'],
           ['g', 'MV Southern Cross — Gas Carrier', 'g', 'At Sea'],
         ],
-        stats: [['8', 'At Sea'], ['1', 'Dry Dock', '#f59e0b'], ['14', 'PMS Due']],
+        stats: [['0', 'At Sea'], ['0', 'Dry Dock', '#f59e0b'], ['0', 'PMS Due']],
       },
     },
     {
@@ -670,7 +671,7 @@ function Chapters() {
       screen: {
         icon: 'map-pin',
         title: 'Live Voyage Tracker',
-        badge: '5 Active Voyages',
+        badge: '0 Active Voyages',
         rows: [
           ['g', 'VOY-001 Rotterdam → Singapore', 'b', 'Day 12/28'],
           ['b', 'VOY-003 Houston → Cape Town', 'g', 'Departed'],
@@ -678,7 +679,7 @@ function Chapters() {
           ['g', 'VOY-009 Tokyo → Sydney', 'g', 'On Schedule'],
           ['b', 'VOY-012 Lagos → Antwerp', 'b', 'Anchorage'],
         ],
-        stats: [['5', 'Active'], ['2', 'Defects', '#ef4444'], ['1', 'Delayed']],
+        stats: [['0', 'Active'], ['0', 'Defects', '#ef4444'], ['0', 'Delayed']],
       },
     },
     {
@@ -706,7 +707,7 @@ function Chapters() {
           ['Budget Variance (YTD)', '+2.3% under', '#22c55e'],
           ['Owner Reports Due', '6 this month', 'var(--blue2)'],
         ],
-        stats: [['+2.3%', 'Under Budget', '#22c55e'], ['18', 'DA Pending'], ['6', 'Owner Reports']],
+        stats: [['0', 'Under Budget', '#22c55e'], ['0', 'DA Pending'], ['0', 'Owner Reports']],
       },
     },
     {
@@ -734,7 +735,7 @@ function Chapters() {
           ['Fleet CII Rating (Avg)', 'B Rating', '#22c55e'],
           ['Drill Completion Rate', '97.8%', '#22c55e'],
         ],
-        stats: [['0', 'Detentions', '#22c55e'], ['B', 'CII Rating'], ['28', 'PSC Checks']],
+        stats: [['0', 'Detentions', '#22c55e'], ['0', 'CII Rating'], ['0', 'PSC Checks']],
       },
     },
     {
@@ -762,7 +763,7 @@ function Chapters() {
           ['Pending Dispatches', '7 vessels', 'var(--blue2)'],
           ['Open Requisitions', '23 pending', '#22c55e'],
         ],
-        stats: [['1,590', 'Total SKUs'], ['14', 'Low Stock', '#f59e0b'], ['7', 'Dispatches']],
+        stats: [['0', 'Total SKUs'], ['0', 'Low Stock', '#f59e0b'], ['0', 'Dispatches']],
       },
     },
     {
@@ -782,7 +783,7 @@ function Chapters() {
       screen: {
         icon: 'cart',
         title: 'Active Purchase Orders',
-        badge: '148 Open POs',
+        badge: '0 Open POs',
         rows: [
           ['a', 'PO-2406-0881 — Engine Spares', 'a', 'Awaiting Approval'],
           ['g', 'PO-2406-0879 — Safety Equipment', 'g', 'Approved'],
@@ -790,7 +791,7 @@ function Chapters() {
           ['a', 'PO-2406-0870 — Deck Stores', 'a', 'RFQ Open'],
           ['g', 'PO-2406-0865 — Lube Oils', 'g', 'GRN Received'],
         ],
-        stats: [['148', 'Open POs'], ['$168K', 'Pending Appvl', '#f59e0b'], ['42', 'Vendors']],
+        stats: [['0', 'Open POs'], ['0', 'Pending Appvl', '#f59e0b'], ['0', 'Vendors']],
       },
     },
   ]

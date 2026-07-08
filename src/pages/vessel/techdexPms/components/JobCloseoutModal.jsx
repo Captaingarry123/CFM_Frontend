@@ -131,10 +131,19 @@ export default function JobCloseoutModal() {
                   <i className="fa-solid fa-camera" aria-hidden /> Evidence / Photos
                   {activeJob.comp ? <span className="ev-required"> ★ Required for statutory compliance job</span> : null}
                 </label>
-                <div className="evidence-area">
-                  <label className="evidence-label" htmlFor="co-evidence">
-                    <i className="fa-solid fa-cloud-arrow-up" aria-hidden /> Choose files (photos, PDFs)
-                  </label>
+                <div className={`evidence-area${evidenceCount > 0 ? ' has-files' : ''}`}>
+                  <div className="evidence-drop">
+                    <span className="evidence-drop-icon" aria-hidden>
+                      <i className="fa-solid fa-cloud-arrow-up" />
+                    </span>
+                    <div className="evidence-drop-text">
+                      <span className="evidence-drop-title">Upload evidence</span>
+                      <span className="evidence-drop-hint">Photos or PDFs · multiple files allowed</span>
+                    </div>
+                    <label className="evidence-label" htmlFor="co-evidence">
+                      Choose files
+                    </label>
+                  </div>
                   <input
                     id="co-evidence"
                     type="file"
@@ -143,7 +152,7 @@ export default function JobCloseoutModal() {
                     onChange={(e) => setEvidenceCount(e.target.files?.length || 0)}
                   />
                   {evidenceCount > 0 ? (
-                    <div className="ev-counter" style={{ display: 'block' }}>
+                    <div className="ev-counter">
                       <i className="fa-solid fa-paperclip" aria-hidden /> {evidenceCount} file(s) attached
                     </div>
                   ) : null}

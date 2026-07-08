@@ -31,9 +31,7 @@ const SCREEN_TITLES = {
   's-dailyreport': 'Daily Report (3/O)',
   's-shorecomm': 'Shore Communication',
   's-emergency': 'Emergency Situations',
-  's-musterlist': 'Muster List',
-  's-aialerts': 'AI Alerts',
-  's-settings': 'Settings'
+  's-musterlist': 'Muster List'
 };
 
 const SIDEBAR_SECTIONS = [
@@ -211,23 +209,6 @@ const SIDEBAR_SECTIONS = [
         "id": "s-musterlist",
         "icon": "fa-solid fa-users-rectangle",
         "label": "Muster List",
-        "defaultActive": false
-      }
-    ]
-  },
-  {
-    "label": "System",
-    "items": [
-      {
-        "id": "s-aialerts",
-        "icon": "fa-solid fa-robot",
-        "label": "AI Alerts",
-        "defaultActive": false
-      },
-      {
-        "id": "s-settings",
-        "icon": "fa-solid fa-cog",
-        "label": "Settings",
         "defaultActive": false
       }
     ]
