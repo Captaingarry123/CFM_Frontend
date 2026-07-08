@@ -1404,7 +1404,7 @@ function ContactSection() {
                 <div className="cd-icon"><AppIcon name="mail" /></div>
                 <div>
                   <div className="cd-label">Email Us</div>
-                  <a href="mailto:hello@dexcentral.com" className="cd-val">hello@dexcentral.com</a>
+                  <a href="mailto:hello@dexcentral.net" className="cd-val">hello@dexcentral.net</a>
                 </div>
               </div>
               <div className="cd-item">
@@ -1417,8 +1417,12 @@ function ContactSection() {
               <div className="cd-item">
                 <div className="cd-icon"><AppIcon name="globe" /></div>
                 <div>
-                  <div className="cd-label">Headquarters</div>
-                  <div className="cd-val">Singapore · Dubai · Hamburg</div>
+                  <div className="cd-label">Address</div>
+                  <div className="cd-val">
+                    12 Maranoa St,<br />
+                    Paramatta Park Cairns,<br />
+                    Zip Code : 4870
+                  </div>
                 </div>
               </div>
             </div>
@@ -1542,7 +1546,7 @@ function FooterSection() {
               <li><a href="#">About DexCentral</a></li>
               <li><a href="#contact">Request a Demo</a></li>
               <li><a href="#showcase">Role Impact</a></li>
-              <li><a href="mailto:hello@dexcentral.com">Email Us</a></li>
+              <li><a href="mailto:hello@dexcentral.net">Email Us</a></li>
               <li><a href="#">Privacy Policy</a></li>
             </ul>
           </div>

@@ -215,7 +215,7 @@ const SIDEBAR_SECTIONS = [
   }
 ];
 
-const CLICKABLE_NAV_IDS = ['s-dash', 's-pms', 's-drills'];
+const CLICKABLE_NAV_IDS = ['s-dash', 's-pms', 's-drills', 's-riskassess', 's-ppe', 's-permits', 's-isps'];
 
 const DISABLED_NAV_IDS = SIDEBAR_SECTIONS.flatMap((section) =>
   section.items.map((item) => item.id).filter((id) => !CLICKABLE_NAV_IDS.includes(id))
