@@ -347,12 +347,14 @@ const MasterPortal = ({ onSignOut, session }) => {
     pageTitle,
     portalHandlers,
     onNav,
-    handleRootClick
+    handleRootClick,
+    pmsLaunchOverlay
   } = useCrewPortalShell({
     prefix: PORTAL_PREFIX,
     screenTitles: SCREEN_TITLES,
     defaultScreen: 's-dashboard',
-    onSignOut
+    onSignOut,
+    session
   });
 
   const rootRef = useRef(null);
@@ -596,6 +598,7 @@ const MasterPortal = ({ onSignOut, session }) => {
           handleRootClick={handleRootClick}
         />
       </div>
+      {pmsLaunchOverlay}
     </div>
   );
 };

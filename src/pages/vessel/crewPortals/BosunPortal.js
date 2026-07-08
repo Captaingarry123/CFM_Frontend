@@ -169,12 +169,14 @@ const BosunPortal = ({ onSignOut, session }) => {
     portalHandlers,
     onNav,
     handleSignOut,
-    handleRootClick
+    handleRootClick,
+    pmsLaunchOverlay
   } = useCrewPortalShell({
     prefix: PREFIX,
     screenTitles: SCREEN_TITLES,
     defaultScreen: 's-dash',
-    onSignOut
+    onSignOut,
+    session
   });
 
   return (
@@ -186,6 +188,7 @@ const BosunPortal = ({ onSignOut, session }) => {
       departmentLabel="Deck Department • Bosun Portal"
       topbarUserId={`${PREFIX}-topbar-user`}
       onSignOut={handleSignOut}
+      overlay={pmsLaunchOverlay}
       sidebarNav={
         <PortalSidebarNav
           sections={SIDEBAR_SECTIONS}

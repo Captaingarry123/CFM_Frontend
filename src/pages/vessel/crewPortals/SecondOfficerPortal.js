@@ -229,12 +229,14 @@ const SecondOfficerPortal = ({ onSignOut, session }) => {
     onNav,
     onTab,
     handleSignOut,
-    handleRootClick
+    handleRootClick,
+    pmsLaunchOverlay
   } = useCrewPortalShell({
     prefix: PREFIX,
     screenTitles: SCREEN_TITLES,
     defaultScreen: 's-dash',
-    onSignOut
+    onSignOut,
+    session
   });
 
   const handleProfileClick = () => {
@@ -264,6 +266,7 @@ const SecondOfficerPortal = ({ onSignOut, session }) => {
       topbarUserId={`${PREFIX}-topbar-user`}
       onSignOut={handleSignOut}
       onProfileClick={handleProfileClick}
+      overlay={pmsLaunchOverlay}
       sidebarNav={
         <PortalSidebarNav
           sections={SIDEBAR_SECTIONS}

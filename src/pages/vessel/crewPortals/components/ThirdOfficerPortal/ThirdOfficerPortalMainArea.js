@@ -317,7 +317,7 @@ const ThirdOfficerPortalMainArea = ({ portalHandlers, contentRef, pageTitle, ses
                       <p>
                         Access the Planned Maintenance System for safety equipment jobs assigned to 3rd Officer
                       </p>
-                      <button type="button" className="pms-launch-btn">
+                      <button type="button" className="pms-launch-btn" data-action="launchPms" aria-disabled="true">
                         <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden />
                         Launch TechDex PMS
                       </button>

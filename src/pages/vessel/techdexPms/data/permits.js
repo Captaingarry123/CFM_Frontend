@@ -1,0 +1,9 @@
+/** Auto-extracted from CrewDex_Job_Manager_11.html */
+export const PERMITS = [
+{id:'PTW-2026-001',type:'Hot Work',location:'Engine Room — M/E exhaust manifold',requestedBy:'2/E',validFrom:'2026-06-25',validTo:'2026-06-25',status:'closed',risk:'high',assessment:'Fire risk due to fuel lines proximity. Fire watch required. CO2 system on standby. Hot work area cleared of combustibles within 5m radius.'},
+{id:'PTW-2026-002',type:'Enclosed Space',location:'Ballast Tank 3P',requestedBy:'C/O',validFrom:'2026-06-26',validTo:'2026-06-26',status:'active',risk:'high',assessment:'Atmosphere testing required before entry (O2, HC, H2S, CO). Rescue team on standby. Communication check every 15 min. EEBD at entry point.'},
+{id:'PTW-2026-003',type:'Working Aloft',location:'Foremast — navigation light replacement',requestedBy:'Bosun',validFrom:'2026-06-27',validTo:'2026-06-27',status:'approved',risk:'medium',assessment:'Weather check: wind <20 kts, no swell >2m. Full harness + twin lanyard. Buddy system. Radio communication.'},
+{id:'PTW-2026-004',type:'Electrical Isolation',location:'Main Switchboard — bus-tie breaker',requestedBy:'ETO',validFrom:'2026-06-24',validTo:'2026-06-24',status:'closed',risk:'medium',assessment:'LOTO procedure. ARC flash PPE. Voltage verification before work. Single-line diagram reviewed with C/E.'},
+{id:'PTW-2026-005',type:'Hot Work',location:'Workshop — steel fabrication for deck fitting',requestedBy:'3/E',validFrom:'2026-06-28',validTo:'2026-06-28',status:'requested',risk:'low',assessment:'Dedicated workshop space. Fire blanket and extinguisher at station. Ventilation confirmed adequate.'},
+{id:'PTW-2026-006',type:'Diving',location:'Hull — sea chest inspection',requestedBy:'C/O',validFrom:'2026-06-30',validTo:'2026-06-30',status:'requested',risk:'high',assessment:'Diving company pre-qualification verified. Ship systems isolation checklist. No discharge during operation. Diving supervisor on board.'}
+];

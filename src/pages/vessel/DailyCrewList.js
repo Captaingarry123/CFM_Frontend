@@ -6,6 +6,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
 import { Save, Lock, Calendar, Users, ClipboardList, Unlock, Clock, List, CheckCircle, Plus, X, Ship, MapPin, UserPlus, ChevronRight, History, FileText, LogIn, ChevronDown, Crown, Anchor, Shield, Wrench, User2, UserCheck, AlertTriangle } from 'lucide-react';
 import { CREW_TIERS } from '../../constants/crewRanks';
+import { VESSEL_DEFAULT_LOCATION } from '../../constants/vesselDefaultLocation';
 import { validateContractLogin } from '../../utils/contractAuth';
 import './DailyCrewList.css';
 
@@ -50,7 +51,6 @@ const DailyCrewList = () => {
   const [liveLocation, setLiveLocation] = useState(null); // { latitude, longitude, accuracy, place }
   const [mapTarget, setMapTarget] = useState(null); // { latitude, longitude, accuracy?, place?, label?, subLabel? }
   const [activeSessions, setActiveSessions] = useState([]); // other vessel users currently online
-  const lastGeocodeRef = useRef({ at: 0, lat: null, lng: null });
 
   const crewTiers = CREW_TIERS.map((tier) => ({
     ...tier,
@@ -213,9 +213,7 @@ const DailyCrewList = () => {
     loadSavedDates();
   }, [selectedDate]);
 
-  // Track live vessel location while the vessel user is logged in.
-  // Watcher is torn down (and card hidden) the moment `user` becomes null,
-  // which happens on logout.
+  // Fixed vessel location shown while the vessel user is logged in.
   useEffect(() => {
     if (!user) {
       setLiveLocation(null);
@@ -223,73 +221,15 @@ const DailyCrewList = () => {
       setActiveSessions([]);
       return undefined;
     }
-    if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      return undefined;
-    }
 
-    let cancelled = false;
+    setLiveLocation({
+      latitude: VESSEL_DEFAULT_LOCATION.latitude,
+      longitude: VESSEL_DEFAULT_LOCATION.longitude,
+      accuracy: null,
+      place: VESSEL_DEFAULT_LOCATION.place
+    });
 
-    const reverseGeocodeIfNeeded = async (lat, lng) => {
-      const now = Date.now();
-      const last = lastGeocodeRef.current;
-      const movedFar =
-        last.lat == null ||
-        Math.abs(last.lat - lat) > 0.01 ||
-        Math.abs(last.lng - lng) > 0.01;
-      const stale = now - last.at > 60_000;
-      if (!movedFar && !stale) return;
-      try {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 4000);
-        const res = await fetch(
-          `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=12&addressdetails=1`,
-          { signal: controller.signal, headers: { 'Accept-Language': 'en' } }
-        );
-        clearTimeout(timer);
-        if (!res.ok || cancelled) return;
-        const data = await res.json();
-        const a = data.address || {};
-        const place =
-          [
-            a.city || a.town || a.village || a.hamlet || a.suburb,
-            a.state,
-            a.country
-          ]
-            .filter(Boolean)
-            .join(', ') ||
-          data.display_name ||
-          null;
-        lastGeocodeRef.current = { at: now, lat, lng };
-        if (!cancelled) {
-          setLiveLocation((prev) => (prev ? { ...prev, place } : prev));
-        }
-      } catch {
-        /* network/timeout/abort - keep showing coords */
-      }
-    };
-
-    const watchId = navigator.geolocation.watchPosition(
-      (position) => {
-        const { latitude, longitude, accuracy } = position.coords || {};
-        if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
-        setLiveLocation((prev) => ({
-          latitude,
-          longitude,
-          accuracy: accuracy ?? null,
-          place: prev?.place || null
-        }));
-        reverseGeocodeIfNeeded(latitude, longitude);
-      },
-      (err) => {
-        console.warn('[VESSEL LIVE LOCATION] watchPosition error:', err);
-      },
-      { enableHighAccuracy: true, maximumAge: 10_000, timeout: 30_000 }
-    );
-
-    return () => {
-      cancelled = true;
-      navigator.geolocation.clearWatch(watchId);
-    };
+    return undefined;
   }, [user]);
 
   // Poll for other currently-logged-in vessel users so we can show their live
@@ -865,7 +805,7 @@ const DailyCrewList = () => {
                   </h3>
                   <p className="text-xs text-slate-400 font-medium">
                     {activeSessions.length === 0
-                      ? 'Sharing your live position. Other vessels will appear here when they log in.'
+                      ? `Vessel position: ${VESSEL_DEFAULT_LOCATION.place}. Other vessels will appear here when they log in.`
                       : `${activeSessions.length} other ${activeSessions.length === 1 ? 'vessel is' : 'vessels are'} sharing live location right now`}
                   </p>
                 </div>
@@ -919,10 +859,12 @@ const DailyCrewList = () => {
                         {Number(liveLocation.latitude).toFixed(4)},{' '}
                         {Number(liveLocation.longitude).toFixed(4)}
                       </p>
-                      {liveLocation.accuracy != null && (
+                      {liveLocation.accuracy != null ? (
                         <p className="text-[10px] text-slate-400 mt-0.5">
                           Accuracy ~{Math.round(liveLocation.accuracy)}m · Tap for map
                         </p>
+                      ) : (
+                        <p className="text-[10px] text-slate-400 mt-0.5">Tap for map</p>
                       )}
                     </div>
                   </button>

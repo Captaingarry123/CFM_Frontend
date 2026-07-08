@@ -246,7 +246,7 @@ const OilerWiperPortalMainArea = ({ portalHandlers, contentRef, pageTitle, sessi
                     <p>
                       Planned Maintenance System — View PMS jobs assigned to you and report completion to Engineers.
                     </p>
-                    <button className="btn btn-primary">
+                    <button type="button" className="btn btn-primary pms-launch-btn" aria-disabled="true">
                       <i className="fa-solid fa-rocket"></i>
                       Launch TechDex PMS
                     </button>

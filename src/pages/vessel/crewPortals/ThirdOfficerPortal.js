@@ -260,12 +260,14 @@ const ThirdOfficerPortal = ({ onSignOut, session }) => {
     portalHandlers,
     onNav,
     handleSignOut,
-    handleRootClick
+    handleRootClick,
+    pmsLaunchOverlay
   } = useCrewPortalShell({
     prefix: PREFIX,
     screenTitles: SCREEN_TITLES,
     defaultScreen: 's-dash',
-    onSignOut
+    onSignOut,
+    session
   });
 
   return (
@@ -277,6 +279,7 @@ const ThirdOfficerPortal = ({ onSignOut, session }) => {
       departmentLabel="Deck Department • 3rd Officer Portal"
       topbarUserId={`${PREFIX}-topbar-user`}
       onSignOut={handleSignOut}
+      overlay={pmsLaunchOverlay}
       sidebarNav={
         <PortalSidebarNav
           sections={SIDEBAR_SECTIONS}

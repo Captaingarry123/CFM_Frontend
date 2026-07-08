@@ -59,6 +59,7 @@ const VesselLogin = lazy(() => import('./pages/VesselLogin'));
 const VesselDashboard = lazy(() => import('./pages/VesselDashboard'));
 const VesselEquipmentPMSStandalone = lazy(() => import('./pages/vessel/VesselEquipmentPMSStandalone'));
 const VesselEquipmentPMS = lazy(() => import('./pages/vessel/VesselEquipmentPMS'));
+const TechDexPms = lazy(() => import('./pages/vessel/techdexPms/TechDexPms'));
 const VesselLocations = lazy(() => import('./pages/VesselLocations'));
 const PayrollDashboard = lazy(() => import('./modules/payroll/pages/PayrollDashboard'));
 const EmployeePayrollProfiles = lazy(() => import('./modules/payroll/pages/EmployeePayrollProfiles'));
@@ -528,6 +529,18 @@ function App() {
                         <ClientRoutes />
                       </SidebarProvider>
                     </NotificationProvider>
+                  </ProtectedRoute>
+                }
+              />
+
+              {/* Vessel: TechDex PMS full viewport — must be before /vessel/* */}
+              <Route
+                path="/vessel/techdex-pms"
+                element={
+                  <ProtectedRoute userType="vessel">
+                    <Suspense fallback={null}>
+                      <TechDexPms />
+                    </Suspense>
                   </ProtectedRoute>
                 }
               />

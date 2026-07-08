@@ -143,12 +143,14 @@ const OilerWiperPortal = ({ onSignOut, session }) => {
     portalHandlers,
     onNav,
     handleSignOut,
-    handleRootClick
+    handleRootClick,
+    pmsLaunchOverlay
   } = useCrewPortalShell({
     prefix: PREFIX,
     screenTitles: SCREEN_TITLES,
     defaultScreen: 's-dash',
-    onSignOut
+    onSignOut,
+    session
   });
 
   return (
@@ -160,6 +162,7 @@ const OilerWiperPortal = ({ onSignOut, session }) => {
       departmentLabel="Engine Department • Oiler/Wiper Portal"
       topbarUserId={`${PREFIX}-topbar-user`}
       onSignOut={handleSignOut}
+      overlay={pmsLaunchOverlay}
       sidebarNav={
         <PortalSidebarNav
           sections={SIDEBAR_SECTIONS}

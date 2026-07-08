@@ -2,6 +2,7 @@ import React from 'react';
 import PortalSidebarLogo from '../../../../components/PortalSidebarLogo';
 import PortalLogoutButton from '../../../../components/PortalLogoutButton';
 import './PortalShellSidebar.css';
+import './PmsLaunchDisabled.css';
 
 export function PortalSidebarSection({ label, children }) {
   return (
@@ -137,7 +138,8 @@ export function PortalShellLayout({
   sidebarNav,
   onSignOut,
   onProfileClick,
-  shellRef
+  shellRef,
+  overlay = null
 }) {
   const logoTitle = sessionInfo?.portalTitle || portalTitle || 'Portal';
   const displayName = sessionInfo?.name || sessionInfo?.rank || '';
@@ -221,6 +223,7 @@ export function PortalShellLayout({
       </nav>
 
       <div className={`${prefix}-main-host`}>{children}</div>
+      {overlay}
     </div>
   );
 }

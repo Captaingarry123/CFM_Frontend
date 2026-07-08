@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { api } from '../utils/api';
+import { VESSEL_DEFAULT_LOCATION } from '../constants/vesselDefaultLocation';
 import { LogOut, User, Anchor } from 'lucide-react';
 
 // Import all vessel pages
@@ -65,47 +66,27 @@ const VesselDashboard = () => {
   }, [location.pathname, navigate]);
 
   useEffect(() => {
-    if (!user || typeof navigator === 'undefined' || !navigator.geolocation) return undefined;
+    if (!user) return undefined;
 
-    const minSyncIntervalMs = 30000;
-    const minCoordinateDelta = 0.0001;
-
-    const syncLocationToServer = async (latitude, longitude) => {
-      const last = locationSyncRef.current;
-      const now = Date.now();
-      const hasRecentSync = now - last.timestamp < minSyncIntervalMs;
-      const latDelta = Math.abs((last.latitude ?? latitude) - latitude);
-      const lngDelta = Math.abs((last.longitude ?? longitude) - longitude);
-      const hasMeaningfulChange = latDelta > minCoordinateDelta || lngDelta > minCoordinateDelta;
-
-      if (hasRecentSync && !hasMeaningfulChange) return;
-
+    const syncLocationToServer = async () => {
       try {
-        await api.post('/vessel/location', { latitude, longitude });
-        locationSyncRef.current = { timestamp: now, latitude, longitude };
+        await api.post('/vessel/location', {
+          latitude: VESSEL_DEFAULT_LOCATION.latitude,
+          longitude: VESSEL_DEFAULT_LOCATION.longitude
+        });
+        locationSyncRef.current = {
+          timestamp: Date.now(),
+          latitude: VESSEL_DEFAULT_LOCATION.latitude,
+          longitude: VESSEL_DEFAULT_LOCATION.longitude
+        };
       } catch (error) {
         // Keep silent to avoid noisy UX; maps will refresh on next successful sync.
       }
     };
 
-    const watchId = navigator.geolocation.watchPosition(
-      (position) => {
-        const { latitude, longitude } = position.coords || {};
-        if (Number.isFinite(latitude) && Number.isFinite(longitude)) {
-          syncLocationToServer(latitude, longitude);
-        }
-      },
-      () => {},
-      {
-        enableHighAccuracy: true,
-        timeout: 15000,
-        maximumAge: 10000
-      }
-    );
-
-    return () => {
-      navigator.geolocation.clearWatch(watchId);
-    };
+    syncLocationToServer();
+    const id = setInterval(syncLocationToServer, 30_000);
+    return () => clearInterval(id);
   }, [user]);
 
   const handleLogout = () => {

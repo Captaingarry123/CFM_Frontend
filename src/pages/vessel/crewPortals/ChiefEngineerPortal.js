@@ -342,12 +342,14 @@ const ChiefEngineerPortal = ({ onSignOut, session }) => {
     pageTitle,
     portalHandlers,
     onNav,
-    handleRootClick
+    handleRootClick,
+    pmsLaunchOverlay
   } = useCrewPortalShell({
     prefix: PORTAL_PREFIX,
     screenTitles: SCREEN_TITLES,
     defaultScreen: 's-dash',
-    onSignOut
+    onSignOut,
+    session
   });
 
   const rootRef = useRef(null);
@@ -710,6 +712,7 @@ const ChiefEngineerPortal = ({ onSignOut, session }) => {
           handleRootClick={handleRootClick}
         />
       </div>
+      {pmsLaunchOverlay}
     </div>
   );
 };

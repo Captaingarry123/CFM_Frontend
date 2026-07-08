@@ -509,7 +509,7 @@ const SecondOfficerPortalMainArea = ({ portalHandlers, contentRef, pageTitle, se
                       <p>
                         Access the full PMS for detailed job planning, component history, and maintenance records for all navigation and safety equipment.
                       </p>
-                      <button type="button" className="pms-launch-btn">
+                      <button type="button" className="pms-launch-btn" aria-disabled="true">
                         <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden />
                         Launch TechDex PMS
                       </button>

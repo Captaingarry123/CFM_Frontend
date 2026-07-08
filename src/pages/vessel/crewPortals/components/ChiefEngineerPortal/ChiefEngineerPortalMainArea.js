@@ -519,7 +519,7 @@ const ChiefEngineerPortalMainArea = ({ portalHandlers, contentRef, pageTitle, se
                         TechDex PMS — Overview
                       </h3>
                       <div className="ca">
-                        <a className="tbtn tbtn-p" href="#" style={{ textDecoration: 'none' }}>
+                        <a className="tbtn tbtn-p pms-launch-btn" href="#" style={{ textDecoration: 'none' }} aria-disabled="true" onClick={(e) => e.preventDefault()}>
                           <i className="fa-solid fa-external-link-alt"></i>
                           Launch TechDex PMS
                         </a>

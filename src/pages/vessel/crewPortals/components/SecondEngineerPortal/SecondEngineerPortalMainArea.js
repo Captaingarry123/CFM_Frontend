@@ -377,7 +377,7 @@ const SecondEngineerPortalMainArea = ({ portalHandlers, contentRef, pageTitle, s
                     </div>
                   </div>
                   <div style={{ textAlign: 'center', padding: '30px' }}>
-                    <button className="launch-btn">
+                    <button type="button" className="launch-btn" aria-disabled="true">
                       <i className="fa-solid fa-external-link-alt"></i>
                       Launch TechDex PMS
                     </button>

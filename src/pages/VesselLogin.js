@@ -5,89 +5,13 @@ import { useAuth } from '../contexts/AuthContext';
 import { api } from '../utils/api';
 import toast from 'react-hot-toast';
 import { Ship, Eye, EyeOff, Lock, ArrowLeft, UserCheck } from 'lucide-react';
+import { VESSEL_DEFAULT_LOCATION } from '../constants/vesselDefaultLocation';
 
 const TIER_ACCENTS = {
   '1': { color: '#f59e0b', soft: 'rgba(245, 158, 11, 0.10)', label: 'Senior Command' },
   '2': { color: '#3b82f6', soft: 'rgba(59, 130, 246, 0.10)', label: 'Heads of Department' },
   '3': { color: '#10b981', soft: 'rgba(16, 185, 129, 0.10)', label: 'Officers & Bosun' },
   '4': { color: '#64748b', soft: 'rgba(100, 116, 139, 0.10)', label: 'Ratings & Catering' }
-};
-
-const getPosition = (options) =>
-  new Promise((resolve, reject) => {
-    navigator.geolocation.getCurrentPosition(resolve, reject, options);
-  });
-
-const pickGeolocationError = (...errors) => {
-  const list = errors.filter(Boolean);
-  return (
-    list.find((e) => e.code === 1) ||
-    list.find((e) => e.code === 2) ||
-    list[list.length - 1]
-  );
-};
-
-// Fresh location on every vessel login click. Try network/WiFi first (works on
-// laptops and indoors), then GPS, then a recent cached fix as a last resort.
-const fetchLocationOnLogin = async () => {
-  if (!navigator.geolocation) {
-    throw Object.assign(new Error('UNSUPPORTED'), { code: 'UNSUPPORTED' });
-  }
-
-  const freshOpts = { maximumAge: 0 };
-
-  try {
-    // 1) Network/WiFi/cell — fastest when GPS is unavailable (e.g. desktop browser).
-    return await getPosition({
-      enableHighAccuracy: false,
-      timeout: 20000,
-      ...freshOpts
-    });
-  } catch (networkErr) {
-    try {
-      // 2) GPS — for tablets/phones on deck with a clear sky view.
-      return await getPosition({
-        enableHighAccuracy: true,
-        timeout: 20000,
-        ...freshOpts
-      });
-    } catch (gpsErr) {
-      try {
-        // 3) Last resort: accept a fix from the last 60s if a fresh one cannot be obtained.
-        return await getPosition({
-          enableHighAccuracy: false,
-          timeout: 10000,
-          maximumAge: 60000
-        });
-      } catch (cachedErr) {
-        throw pickGeolocationError(networkErr, gpsErr, cachedErr);
-      }
-    }
-  }
-};
-
-// Reverse geocode coordinates -> human-readable place (best-effort, non-blocking).
-const reverseGeocode = async (latitude, longitude) => {
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 4000);
-    const res = await fetch(
-      `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=12&addressdetails=1`,
-      { signal: controller.signal, headers: { 'Accept-Language': 'en' } }
-    );
-    clearTimeout(timer);
-    if (!res.ok) return null;
-    const data = await res.json();
-    const a = data.address || {};
-    const parts = [
-      a.city || a.town || a.village || a.hamlet || a.suburb,
-      a.state,
-      a.country
-    ].filter(Boolean);
-    return parts.join(', ') || data.display_name || null;
-  } catch (_) {
-    return null;
-  }
 };
 
 const VesselLogin = () => {
@@ -117,94 +41,10 @@ const VesselLogin = () => {
         hasPassword: !!data.password
       });
 
-      let locationData = null;
-      let locationAccuracy = null;
-
-      // Location services are mandatory for vessel sign-in. If they are
-      // unavailable for any reason, we stop the login attempt before
-      // contacting the server and surface clear, professional guidance to
-      // the operator.
-      if (!navigator.geolocation) {
-        toast.error(
-          'Location services are not available in this browser. Please use a supported browser to sign in to the vessel portal.',
-          { duration: 6500 }
-        );
-        setIsLoading(false);
-        return;
-      }
-
-      // Pre-check permission state so we can give clearer guidance when the
-      // user has previously denied. If state is "prompt" the browser will
-      // automatically show its native permission dialog when we call
-      // getCurrentPosition below.
-      let permissionState = null;
-      if (navigator.permissions?.query) {
-        try {
-          const p = await navigator.permissions.query({ name: 'geolocation' });
-          permissionState = p.state;
-        } catch (_) { /* permissions.query not supported for geolocation in some browsers */ }
-      }
-
-      if (permissionState === 'denied') {
-        toast.error(
-          'Location access is currently disabled for this site. Please enable Location permissions in your browser settings and turn on device GPS, then try signing in again.',
-          { duration: 7500 }
-        );
-        setIsLoading(false);
-        return;
-      }
-
-      const locToast = toast.loading('Verifying your location...');
-      try {
-        const position = await fetchLocationOnLogin();
-        locationData = {
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude
-        };
-        locationAccuracy = position.coords.accuracy || null;
-        toast.dismiss(locToast);
-        console.log('[FRONTEND VESSEL LOGIN] Location obtained:', {
-          ...locationData,
-          accuracy: locationAccuracy
-        });
-      } catch (geoError) {
-        toast.dismiss(locToast);
-        console.warn('[FRONTEND VESSEL LOGIN] Geolocation error:', geoError);
-        if (geoError?.code === 1 /* PERMISSION_DENIED */) {
-          toast.error(
-            'Location permission was denied. Please allow location access for this site and try signing in again.',
-            { duration: 7500 }
-          );
-        } else if (geoError?.code === 2 /* POSITION_UNAVAILABLE */) {
-          toast.error(
-            'Your location could not be determined. Please ensure device GPS is enabled and try again.',
-            { duration: 7500 }
-          );
-        } else if (geoError?.code === 3 /* TIMEOUT */) {
-          toast.error(
-            'We could not retrieve your location in time. Please ensure Location is allowed for this site, Wi‑Fi is connected (or GPS is on outdoors), and try signing in again.',
-            { duration: 7500 }
-          );
-        } else {
-          toast.error(
-            'Unable to verify your location. Please ensure Location services are enabled and try again.',
-            { duration: 7500 }
-          );
-        }
-        setIsLoading(false);
-        return;
-      }
-
-      if (locationData == null ||
-          locationData.latitude == null ||
-          locationData.longitude == null) {
-        toast.error(
-          'Location verification is required to sign in to the vessel portal. Please enable Location services and try again.',
-          { duration: 7500 }
-        );
-        setIsLoading(false);
-        return;
-      }
+      const locationData = {
+        latitude: VESSEL_DEFAULT_LOCATION.latitude,
+        longitude: VESSEL_DEFAULT_LOCATION.longitude
+      };
 
       const response = await api.post('/auth/vessel/login', {
         vesselName: data.vesselName.trim(),
@@ -220,26 +60,7 @@ const VesselLogin = () => {
       setUser(userData);
       setUserType('vessel');
 
-      if (locationData?.latitude != null && locationData?.longitude != null) {
-        const lat = Number(locationData.latitude).toFixed(4);
-        const lng = Number(locationData.longitude).toFixed(4);
-        const accuracyText = locationAccuracy ? ` (~${Math.round(locationAccuracy)}m)` : '';
-        const successId = toast.success(
-          `Login successful at ${lat}, ${lng}${accuracyText}`,
-          { duration: 5000 }
-        );
-
-        // Upgrade the toast with a readable place name once reverse-geocoding
-        // resolves (non-blocking; safe to run after navigate because the
-        // Toaster lives at the app root).
-        reverseGeocode(locationData.latitude, locationData.longitude).then((place) => {
-          if (place) {
-            toast.success(`Login successful at ${place}`, { id: successId, duration: 5500 });
-          }
-        });
-      } else {
-        toast.success('Login successful!');
-      }
+      toast.success(`Login successful at ${VESSEL_DEFAULT_LOCATION.place}`, { duration: 5000 });
 
       navigate('/vessel/dashboard', { replace: true });
     } catch (error) {

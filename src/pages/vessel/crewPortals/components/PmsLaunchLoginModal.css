@@ -1,0 +1,233 @@
+.pms-launch-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10000;
+  padding: 16px;
+  animation: pmsLaunchFadeIn 0.18s ease-out;
+}
+
+@keyframes pmsLaunchFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.pms-launch-modal-card {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  background: #ffffff;
+  border-radius: 20px;
+  box-shadow:
+    0 25px 50px -12px rgba(15, 23, 42, 0.35),
+    0 0 0 1px rgba(226, 232, 240, 0.8);
+  padding: 28px 28px 26px;
+  animation: pmsLaunchPop 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes pmsLaunchPop {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.pms-launch-modal-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #64748b;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pms-launch-modal-close:hover:not(:disabled) {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+
+.pms-launch-modal-close:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pms-launch-modal-header {
+  text-align: center;
+  margin-bottom: 18px;
+}
+
+.pms-launch-modal-logo {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 12px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #0f2c5a, #1e40af);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pms-launch-modal-logo img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+
+.pms-launch-modal-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0;
+}
+
+.pms-launch-modal-subtitle {
+  font-size: 12.5px;
+  color: #64748b;
+  margin: 4px 0 0;
+}
+
+.pms-launch-modal-context {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #eff6ff;
+  border-left: 4px solid #1e40af;
+  margin-bottom: 16px;
+}
+
+.pms-launch-modal-context-label {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #64748b;
+  margin: 0;
+}
+
+.pms-launch-modal-context-rank {
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 2px 0 0;
+}
+
+.pms-launch-modal-context-vessel {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #1e40af;
+  margin: 2px 0 0;
+}
+
+.pms-launch-modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pms-launch-modal-field label {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #64748b;
+  margin-bottom: 6px;
+}
+
+.pms-launch-modal-field input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  font-size: 14px;
+  color: #0f172a;
+  background: #f8fafc;
+}
+
+.pms-launch-modal-field input:focus {
+  outline: none;
+  border-color: #1e40af;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(30, 64, 175, 0.12);
+}
+
+.pms-launch-modal-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.pms-launch-modal-cancel,
+.pms-launch-modal-submit {
+  flex: 1;
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  border: none;
+}
+
+.pms-launch-modal-cancel {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.pms-launch-modal-cancel:hover:not(:disabled) {
+  background: #e2e8f0;
+}
+
+.pms-launch-modal-submit {
+  background: linear-gradient(135deg, #0f2c5a, #1e40af);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.pms-launch-modal-submit:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+
+.pms-launch-modal-submit:disabled,
+.pms-launch-modal-cancel:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.pms-launch-modal-spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: pmsLaunchSpin 0.7s linear infinite;
+}
+
+@keyframes pmsLaunchSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}

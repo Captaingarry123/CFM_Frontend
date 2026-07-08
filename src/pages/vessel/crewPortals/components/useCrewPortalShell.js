@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
+import { usePmsLaunch } from './usePmsLaunch';
 
 export function normalizeScreenTitles(screenTitles) {
   const normalized = {};
@@ -18,7 +19,8 @@ export function useCrewPortalShell({
   defaultScreen = 's-dash',
   navLockScreen = null,
   navUnlockScreens = [],
-  onSignOut
+  onSignOut,
+  session = null
 }) {
   const contentRef = useRef(null);
   const titles = useMemo(() => normalizeScreenTitles(screenTitles), [screenTitles]);
@@ -44,6 +46,7 @@ export function useCrewPortalShell({
   });
 
   const [activeModal, setActiveModal] = useState(null);
+  const { handleLaunchClick, pmsLaunchOverlay } = usePmsLaunch(session);
 
   const setActiveScreen = useCallback(
     (id, { persist = true } = {}) => {
@@ -110,6 +113,8 @@ export function useCrewPortalShell({
 
   const handleRootClick = useCallback(
     (e) => {
+      if (handleLaunchClick(e)) return;
+
       const saveBtn =
         e.target.closest &&
         e.target.closest('.form-actions .btn-primary, .btn-danger');
@@ -122,7 +127,7 @@ export function useCrewPortalShell({
         toast.success(label ? `${label} — saved successfully` : 'Saved successfully');
       }
     },
-    []
+    [handleLaunchClick]
   );
 
   const portalHandlers = {
@@ -150,7 +155,8 @@ export function useCrewPortalShell({
     onOpenModal,
     onCloseModal,
     handleSignOut,
-    handleRootClick
+    handleRootClick,
+    pmsLaunchOverlay
   };
 }
 
