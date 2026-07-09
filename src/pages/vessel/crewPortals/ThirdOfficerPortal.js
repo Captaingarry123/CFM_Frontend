@@ -31,7 +31,9 @@ const SCREEN_TITLES = {
   's-dailyreport': 'Daily Report (3/O)',
   's-shorecomm': 'Shore Communication',
   's-emergency': 'Emergency Situations',
-  's-musterlist': 'Muster List'
+  's-musterlist': 'Muster List',
+  's-aialerts': 'AI Alerts',
+  's-settings': 'Settings',
 };
 
 const SIDEBAR_SECTIONS = [
