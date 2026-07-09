@@ -17,10 +17,10 @@ const PLATFORM_MODULES = [
 ]
 
 const PLATFORM_STATS = [
-  { val: '0', lbl: 'Core Modules' },
+  { val: '7+3', lbl: 'Core Modules' },
   { val: '0', lbl: 'Vessels Managed' },
   { val: '0', lbl: 'Crew On Platform' },
-  { val: '0', lbl: 'Avg. Go-Live' },
+  { val: '4 to 6 Weeks', lbl: 'Avg. Go-Live' },
 ]
 
 const PAGE_TITLE = 'DexCentral — Marine SaaS Platform | Ship Management Software'
@@ -508,7 +508,7 @@ export default function Home() {
         <div className="ticker-track">
           {[...Array(2)].map((_, dup) => (
             <span key={dup} style={{ display: 'contents' }}>
-              <span className="ticker-item"><strong>0</strong> Core Modules</span>
+              <span className="ticker-item"><strong>7+3</strong> Core Modules</span>
               <span className="ticker-sep">✦</span>
               <span className="ticker-item"><strong>0</strong> External Portals</span>
               <span className="ticker-sep">✦</span>
@@ -518,7 +518,7 @@ export default function Home() {
               <span className="ticker-sep">✦</span>
               <span className="ticker-item">Enterprise <strong>RBAC</strong></span>
               <span className="ticker-sep">✦</span>
-              <span className="ticker-item">Go-Live in <strong>0 Weeks</strong></span>
+              <span className="ticker-item">Go-Live in <strong>4 to 6 Weeks</strong></span>
               <span className="ticker-sep">✦</span>
               <span className="ticker-item">ISM / MLC / MARPOL <strong>Compliant</strong></span>
               <span className="ticker-sep">✦</span>
