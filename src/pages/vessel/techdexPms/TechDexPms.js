@@ -1,8 +1,10 @@
 import React from 'react';
 import { Toaster } from 'react-hot-toast';
 import { TechDexPmsProvider } from './context/TechDexPmsContext';
+import { usePmsSessionTracker } from '../crewPortals/components/usePmsSessionTracker';
 import TechDexTopbar from './components/TechDexTopbar';
 import TechDexRailNav from './components/TechDexRailNav';
+import TechDexRailLogout from './components/TechDexRailLogout';
 import EquipmentTree from './components/EquipmentTree';
 import TechDexMainArea from './components/TechDexMainArea';
 import JobCloseoutModal from './components/JobCloseoutModal';
@@ -14,6 +16,7 @@ import './TechDexPms.css';
 const RAIL_BODY_INTERACTIONS_ENABLED = true;
 
 export default function TechDexPms() {
+  usePmsSessionTracker();
   const railBodyLocked = !RAIL_BODY_INTERACTIONS_ENABLED;
   const railBodyLockShell = railBodyLocked ? { inert: true } : {};
 
@@ -28,6 +31,7 @@ export default function TechDexPms() {
               <EquipmentTree />
             </div>
             <div className={`dd-rail${railBodyLocked ? ' tdp-rail-locked' : ''}`} {...railBodyLockShell} />
+            <TechDexRailLogout />
           </aside>
           <TechDexMainArea />
         </div>

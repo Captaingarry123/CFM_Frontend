@@ -2,6 +2,11 @@ import { useCallback, useState } from 'react';
 import { createPortal } from 'react-dom';
 import toast from 'react-hot-toast';
 import { validateContractLogin } from '../../../../utils/contractAuth';
+import {
+  createPmsSession,
+  notifyPmsSessionUpdated,
+  saveActivePmsSession,
+} from '../../../../utils/pmsSessionService';
 import PmsLaunchLoginModal from './PmsLaunchLoginModal';
 import {
   contractIdsMatch,
@@ -63,6 +68,24 @@ export function usePmsLaunch(session) {
       if (!result.ok) {
         toast.error(result.reason || 'Invalid credentials');
         return;
+      }
+
+      const contract = result.contract || {};
+      const pmsSession = await createPmsSession({
+        contractId: userId,
+        crewMember: contract.crewMember || session?.crewMember || '',
+        crewMemberFull: contract.crewMemberFull || contract.crewMember || session?.fullName || '',
+        rank: contract.rank || session?.rank || '',
+        vessel: contract.vessel || session?.vessel || '',
+      });
+
+      if (pmsSession?.sessionToken) {
+        saveActivePmsSession({
+          sessionToken: pmsSession.sessionToken,
+          loginAt: pmsSession.loginAt,
+          status: 'online',
+        });
+        notifyPmsSessionUpdated();
       }
 
       setOpen(false);
