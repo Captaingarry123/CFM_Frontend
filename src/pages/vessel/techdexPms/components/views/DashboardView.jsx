@@ -4,7 +4,7 @@ import { KpiCard, SectionTitle } from '../shared';
 import { addDays, fmtDue } from '../../utils/dateUtils';
 
 export default function DashboardView() {
-  const { jobs, TODAY } = useTechDexPms();
+  const { jobs, TODAY, openJob } = useTechDexPms();
 
   const today = jobs.filter((j) => j.due === TODAY);
   const overdue = jobs.filter((j) => j.status === 'overdue');
@@ -70,7 +70,7 @@ export default function DashboardView() {
                     <span className="rank">{j.rank}</span>
                   </td>
                   <td>
-                    <button type="button" className="act-btn act-btn-locked" tabIndex={-1}>
+                    <button type="button" className="act-btn" onClick={() => openJob(j.uid)}>
                       Close out
                     </button>
                   </td>

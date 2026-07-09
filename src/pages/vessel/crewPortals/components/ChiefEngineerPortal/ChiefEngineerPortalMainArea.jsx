@@ -58,9 +58,7 @@ const SCREEN_MAP = {
   's-auditlog': AuditLogScreen,
 };
 
-const SCREENS_WITH_HANDLERS = new Set(
-  Object.keys(SCREEN_MAP).filter((id) => id !== 's-dash')
-);
+const SCREENS_WITH_HANDLERS = new Set(Object.keys(SCREEN_MAP));
 
 const ChiefEngineerPortalMainArea = ({
   portalHandlers,

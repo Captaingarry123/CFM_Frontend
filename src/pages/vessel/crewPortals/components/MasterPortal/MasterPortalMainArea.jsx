@@ -94,7 +94,7 @@ const SCREEN_MAP = {
   's-auditlog': AuditLogScreen,
 };
 
-const SCREENS_WITH_HANDLERS = new Set(Object.keys(SCREEN_MAP).filter((id) => id !== 's-dashboard'));
+const SCREENS_WITH_HANDLERS = new Set(Object.keys(SCREEN_MAP));
 
 const MasterPortalMainArea = ({
   portalHandlers,

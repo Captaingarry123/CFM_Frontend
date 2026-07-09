@@ -62,9 +62,8 @@ function JobRow({ job, onOpen }) {
       <td>
         <button
           type="button"
-          className={`act-btn${job.status !== 'done' ? ' act-btn-locked' : ''}`}
-          onClick={job.status === 'done' ? () => onOpen(job.uid) : undefined}
-          tabIndex={job.status !== 'done' ? -1 : 0}
+          className="act-btn"
+          onClick={() => onOpen(job.uid)}
         >
           {job.status === 'done' ? (
             'View'
@@ -142,8 +141,7 @@ export default function JobsView() {
                 key={dp.id}
                 type="button"
                 className={`chip dept-${dp.id}${filters.dept === dp.id ? ' on' : ''}`}
-                disabled
-                aria-disabled="true"
+                onClick={() => setDept(dp.id)}
               >
                 <span className={`dot dot-${dp.id}`} /> {dp.label}
               </button>
@@ -199,8 +197,7 @@ export default function JobsView() {
           <button
             type="button"
             className={`chip${filters.compOnly ? ' on' : ''}`}
-            disabled
-            aria-disabled="true"
+            onClick={toggleComp}
           >
             <i className="fa-solid fa-shield-halved" aria-hidden /> Compliance
           </button>

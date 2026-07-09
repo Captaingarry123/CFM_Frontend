@@ -112,7 +112,10 @@ const ETOPortalMainArea = ({
         {Object.entries(SCREEN_MAP).map(([screenId, ScreenComponent]) => (
           <PortalScreen key={screenId} id={screenId} screenId={screenId} activeScreen={activeScreen}>
             {SCREENS_WITH_HANDLERS.has(screenId) ? (
-              <ScreenComponent portalHandlers={portalHandlers} />
+              <ScreenComponent
+                portalHandlers={portalHandlers}
+                sessionInfo={screenId === 's-dailyreport' ? sessionInfo : undefined}
+              />
             ) : (
               <ScreenComponent />
             )}

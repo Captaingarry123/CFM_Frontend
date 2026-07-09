@@ -1,6 +1,7 @@
 import React from 'react';
+import { ETO_REPORT_DATE_DEFAULT } from '../data/etoPortalData';
 
-const DailyReportScreen = ({ portalHandlers }) => {
+const DailyReportScreen = ({ portalHandlers, sessionInfo }) => {
   const { activeTabs, activeScreen, activeModal, onTab, onOpenModal, onCloseModal, onNav } = portalHandlers;
 
   return (
