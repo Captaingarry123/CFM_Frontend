@@ -1,8 +1,7 @@
-import React, { useState } from 'react';
+import React from 'react';
 import PortalRestHoursScreen from '../PortalRestHoursScreen';
 import { PortalScreen } from '../shared';
 import MasterPortalModals from './MasterPortalModals';
-import PmsLoginHistoryModal from '../PmsLoginHistoryModal';
 import '../PmsLoginHistoryModal.css';
 import {
   DashboardScreen,
@@ -48,6 +47,7 @@ import {
   AiAssistScreen,
   SettingsScreen,
   AuditLogScreen,
+  PmsLoginHistoryScreen,
 } from './screens';
 
 const SCREEN_MAP = {
@@ -94,6 +94,7 @@ const SCREEN_MAP = {
   's-aiassist': AiAssistScreen,
   's-settings': SettingsScreen,
   's-auditlog': AuditLogScreen,
+  's-pmsloginhistory': PmsLoginHistoryScreen,
 };
 
 const SCREENS_WITH_HANDLERS = new Set(Object.keys(SCREEN_MAP));
@@ -105,8 +106,7 @@ const MasterPortalMainArea = ({
   sessionInfo,
   handleRootClick,
 }) => {
-  const { activeScreen, activeModal, onCloseModal } = portalHandlers;
-  const [pmsHistoryOpen, setPmsHistoryOpen] = useState(false);
+  const { activeScreen, activeModal, onCloseModal, onNav } = portalHandlers;
 
   return (
     <div className="main" onClick={handleRootClick}>
@@ -116,7 +116,7 @@ const MasterPortalMainArea = ({
           <button
             type="button"
             className="pms-history-topbar-btn"
-            onClick={() => setPmsHistoryOpen(true)}
+            onClick={() => onNav('s-pmsloginhistory')}
             title="View PMS login and logout history"
           >
             <span className="pms-history-topbar-btn-icon" aria-hidden>
@@ -147,7 +147,6 @@ const MasterPortalMainArea = ({
       </div>
 
       <MasterPortalModals activeModal={activeModal} onCloseModal={onCloseModal} />
-      <PmsLoginHistoryModal open={pmsHistoryOpen} onClose={() => setPmsHistoryOpen(false)} />
     </div>
   );
 };

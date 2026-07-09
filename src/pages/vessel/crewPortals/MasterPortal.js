@@ -63,7 +63,8 @@ const SCREEN_TITLES = {
   's-aialerts': 'AI Smart Alerts',
   's-aiassist': 'AI Assistant',
   's-settings': 'Settings',
-  's-auditlog': 'Audit Log'
+  's-auditlog': 'Audit Log',
+  's-pmsloginhistory': 'PMS Login History'
 };
 
 const SIDEBAR_SECTIONS = [
@@ -330,6 +331,12 @@ const SIDEBAR_SECTIONS = [
         "id": "s-auditlog",
         "icon": "fa-solid fa-clock-rotate-left",
         "label": "Audit Log",
+        "itemClass": "ni"
+      },
+      {
+        "id": "s-pmsloginhistory",
+        "icon": "fa-solid fa-right-to-bracket",
+        "label": "PMS Login History",
         "itemClass": "ni"
       }
     ]

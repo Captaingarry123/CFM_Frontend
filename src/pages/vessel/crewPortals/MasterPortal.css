@@ -80,6 +80,7 @@
 /* Info bars */
 .mp-shell .info-bar{padding:12px 16px;border-radius:8px;font-size:12.5px;display:flex;align-items:flex-start;gap:10px;margin-bottom:14px;border-left:4px solid}
 .mp-shell .info-bar i{margin-top:1px}
+.mp-shell .info-bar.bl{border-left-color:var(--bl);background:#E3F2FD;color:#334155}
 
 /* Screen system */
 .mp-shell .screen{display:none}.mp-shell .screen.active{display:block}

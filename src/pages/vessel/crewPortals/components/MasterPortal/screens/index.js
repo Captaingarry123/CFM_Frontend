@@ -41,3 +41,4 @@ export { default as AiAlertsScreen } from './AiAlertsScreen';
 export { default as AiAssistScreen } from './AiAssistScreen';
 export { default as SettingsScreen } from './SettingsScreen';
 export { default as AuditLogScreen } from './AuditLogScreen';
+export { default as PmsLoginHistoryScreen } from './PmsLoginHistoryScreen';

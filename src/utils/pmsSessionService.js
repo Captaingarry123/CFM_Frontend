@@ -166,13 +166,106 @@ export const fetchPmsSessionHistory = async (limit = 50) => {
     const apiRows = Array.isArray(res.data?.sessions) ? res.data.sessions : [];
     const merged = mergeSessions(apiRows, localRows).slice(0, limit);
     writeLocalHistory(merged);
-    return merged;
+    const stats = res.data?.stats || computeLocalStats(merged);
+    return { sessions: merged, stats };
   } catch (_) {
     if (localRows.length > 0) {
-      return sortSessions(localRows).slice(0, limit);
+      const merged = sortSessions(localRows).slice(0, limit);
+      return { sessions: merged, stats: computeLocalStats(merged) };
     }
     throw new Error('Unable to load PMS login history.');
   }
+};
+
+const computeLocalStats = (rows = []) => {
+  const vesselNames = new Set(rows.map((row) => row.vessel).filter(Boolean));
+  return {
+    totalLogins: rows.length,
+    activeSessions: rows.filter((row) => row.status === 'online').length,
+    totalVessels: vesselNames.size,
+  };
+};
+
+export const fetchPmsSessionDetail = async (sessionToken) => {
+  if (!sessionToken) throw new Error('Session token is required.');
+
+  try {
+    const res = await api.get(`/vessel/pms-sessions/${encodeURIComponent(sessionToken)}`);
+    return {
+      session: res.data?.session || null,
+      vesselProfile: res.data?.vesselProfile || null,
+      contract: res.data?.contract || null,
+    };
+  } catch (err) {
+    const localRow = readLocalHistory().find((row) => row.sessionToken === sessionToken);
+    if (!localRow) throw err;
+    return buildLocalSessionDetail(localRow);
+  }
+};
+
+const buildLocalSessionDetail = (row) => {
+  const activities = [
+    {
+      action: 'pms_login',
+      label: 'PMS Login',
+      details: 'Launched TechDex PMS via OPEN PMS',
+      at: row.loginAt,
+    },
+  ];
+  if (row.logoutAt) {
+    activities.push({
+      action: 'pms_logout',
+      label: 'PMS Logout',
+      details: 'PMS session ended',
+      at: row.logoutAt,
+    });
+  }
+
+  return {
+    session: { ...row, activities },
+    vesselProfile: row.vessel
+      ? {
+          name: row.vessel,
+          imo: '',
+          mmsi: '',
+          callSign: '',
+          flagState: '',
+          portOfRegistry: '',
+          vesselType: '',
+          classSociety: '',
+          yearBuilt: null,
+          status: 'Active',
+        }
+      : null,
+    contract: row.contractId
+      ? {
+          contractId: row.contractId,
+          crewMember: row.crewMember,
+          crewMemberFull: row.crewMemberFull || row.crewMember,
+          rank: row.rank,
+          vessel: row.vessel,
+          status: row.contractStatus || 'Active',
+          startDate: row.contractStartDate || null,
+          endDate: row.contractEndDate || null,
+        }
+      : null,
+  };
+};
+
+export const deletePmsSession = async (sessionToken) => {
+  if (!sessionToken) return false;
+
+  const rows = readLocalHistory().filter((row) => row.sessionToken !== sessionToken);
+  writeLocalHistory(rows);
+
+  try {
+    await api.delete(`/vessel/pms-sessions/${encodeURIComponent(sessionToken)}`);
+  } catch (_) {
+    if (sessionToken.startsWith('local-')) return true;
+    throw new Error('Unable to delete PMS session.');
+  }
+
+  return true;
 };
 
 export const notifyPmsSessionUpdated = () => {

@@ -26,7 +26,8 @@ const PmsLoginHistoryModal = ({ open, onClose }) => {
     setLoading(true);
     setError('');
     try {
-      const rows = await fetchPmsSessionHistory(50);
+      const result = await fetchPmsSessionHistory(50);
+      const rows = result.sessions || [];
       setSessions(rows);
       if (rows.length === 0) setError('');
     } catch (err) {
