@@ -945,54 +945,6 @@ const DailyCrewList = () => {
             </div>
           )}
 
-          {/* Vessel General Arrangement (GA) drawing — shown only after a
-              vessel user has logged in. The four image slices below stack
-              seamlessly to form one complete UT 731 CD blueprint. */}
-          {user && (
-            <div className="mt-8 mb-6">
-              <div className="flex items-center justify-between mb-3 px-1 flex-wrap gap-2">
-                <div>
-                  <h3 className="text-sm font-black text-white uppercase tracking-wider">
-                    Vessel General Arrangement
-                  </h3>
-                  <p className="text-xs text-slate-400 font-medium">
-                    UT 731 CD · Anchor Handling Tug Supply Vessel — Rolls-Royce UT-Design&trade;
-                  </p>
-                </div>
-                <span className="flex items-center gap-2 text-xs font-bold text-sky-400">
-                  <FileText className="h-3.5 w-3.5" />
-                  BLUEPRINT
-                </span>
-              </div>
-              <div className="bg-white rounded-2xl shadow-2xl border border-white/10 overflow-hidden">
-                <img
-                  src="/images/vessel-ga-ut731-1.png"
-                  alt="UT 731 CD AHTS — title & profile (port side)"
-                  className="block w-full h-auto select-none"
-                  draggable={false}
-                />
-                <img
-                  src="/images/vessel-ga-ut731-2.png"
-                  alt="UT 731 CD AHTS — wheelhouse, bridge deck & winch sections"
-                  className="block w-full h-auto select-none"
-                  draggable={false}
-                />
-                <img
-                  src="/images/vessel-ga-ut731-3.png"
-                  alt="UT 731 CD AHTS — accommodation, main deck & midship sections"
-                  className="block w-full h-auto select-none"
-                  draggable={false}
-                />
-                <img
-                  src="/images/vessel-ga-ut731-4.png"
-                  alt="UT 731 CD AHTS — tank top, 2nd deck & main particulars"
-                  className="block w-full h-auto select-none"
-                  draggable={false}
-                />
-              </div>
-            </div>
-          )}
-
       {/* Premium Add Crew Member Modal */}
       {showAddCrewModal && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-[100] p-4 overflow-y-auto">
