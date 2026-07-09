@@ -1,0 +1,98 @@
+import React from 'react';
+import PortalRestHoursScreen from '../PortalRestHoursScreen';
+import { PortalScreen } from '../shared';
+import ChiefEngineerPortalModals from './ChiefEngineerPortalModals';
+import {
+  DashboardScreen,
+  PmsScreen,
+  EmergencyScreen,
+  EngineRoomScreen,
+  ConditionScreen,
+  MainEngScreen,
+  AuxSysScreen,
+  MarpolScreen,
+  BunkerScreen,
+  PtwScreen,
+  SafetyScreen,
+  MeetingsScreen,
+  LogbookScreen,
+  ProcureScreen,
+  OpsReportScreen,
+  ShoreCommScreen,
+  SuptLinkScreen,
+  DpaChannelScreen,
+  CircularsScreen,
+  CompetencyScreen,
+  KpiScreen,
+  AiAssistScreen,
+  SettingsScreen,
+  MyProfileScreen,
+  AuditLogScreen,
+} from './screens';
+
+const SCREEN_MAP = {
+  's-dash': DashboardScreen,
+  's-pms': PmsScreen,
+  's-emergency': EmergencyScreen,
+  's-engine': EngineRoomScreen,
+  's-condition': ConditionScreen,
+  's-maineng': MainEngScreen,
+  's-auxsys': AuxSysScreen,
+  's-marpol': MarpolScreen,
+  's-bunker': BunkerScreen,
+  's-ptw': PtwScreen,
+  's-safety': SafetyScreen,
+  's-meetings': MeetingsScreen,
+  's-logbook': LogbookScreen,
+  's-procure': ProcureScreen,
+  's-opsreport': OpsReportScreen,
+  's-shorecomm': ShoreCommScreen,
+  's-suptlink': SuptLinkScreen,
+  's-dpachannel': DpaChannelScreen,
+  's-circulars': CircularsScreen,
+  's-competency': CompetencyScreen,
+  's-kpi': KpiScreen,
+  's-aiassist': AiAssistScreen,
+  's-settings': SettingsScreen,
+  's-myprofile': MyProfileScreen,
+  's-auditlog': AuditLogScreen,
+};
+
+const SCREENS_WITH_HANDLERS = new Set(
+  Object.keys(SCREEN_MAP).filter((id) => id !== 's-dash')
+);
+
+const ChiefEngineerPortalMainArea = ({
+  portalHandlers,
+  contentRef,
+  pageTitle,
+  handleRootClick,
+}) => {
+  const { activeScreen, onCloseModal } = portalHandlers;
+
+  return (
+    <div className="main" onClick={handleRootClick}>
+      <div className="topbar">
+        <h2 id="page-title">{pageTitle}</h2>
+      </div>
+
+      <div className="content" ref={contentRef}>
+        {Object.entries(SCREEN_MAP).map(([screenId, ScreenComponent]) => (
+          <PortalScreen key={screenId} id={screenId} screenId={screenId} activeScreen={activeScreen}>
+            {SCREENS_WITH_HANDLERS.has(screenId) ? (
+              <ScreenComponent portalHandlers={portalHandlers} />
+            ) : (
+              <ScreenComponent />
+            )}
+          </PortalScreen>
+        ))}
+
+        <PortalRestHoursScreen portalHandlers={portalHandlers} />
+      </div>
+
+      <ChiefEngineerPortalModals onCloseModal={onCloseModal} />
+    </div>
+  );
+};
+
+export default ChiefEngineerPortalMainArea;
