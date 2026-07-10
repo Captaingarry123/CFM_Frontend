@@ -438,6 +438,16 @@
   display: block !important;
 }
 
+.to-shell .modal.active .modal-overlay {
+  display: block !important;
+  position: absolute !important;
+  inset: 0 !important;
+  background: rgba(15, 23, 42, 0.45) !important;
+  backdrop-filter: blur(6px) !important;
+  -webkit-backdrop-filter: blur(6px) !important;
+  z-index: 0 !important;
+}
+
 .to-shell .modal {
   display: none;
   position: fixed;
@@ -452,6 +462,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.to-shell .modal .modal-content {
+  position: relative;
+  z-index: 1;
 }
 
 /* === Portal layout (main-host offset, CO-style) === */

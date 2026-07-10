@@ -12,7 +12,11 @@ const PermitsScreen = ({ portalHandlers }) => {
                       Permit to Work
                     </h3>
                     <div className="ca">
-                      <button className="btn btn-primary">
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        onClick={() => onOpenModal('m-newptw')}
+                      >
                         <i className="fa-solid fa-plus"></i>
                         Request Permit
                       </button>

@@ -1,6 +1,6 @@
 import React from 'react';
 
-const ThirdOfficerPortalModals = ({ activeModal }) => (
+const ThirdOfficerPortalModals = ({ activeModal, onCloseModal }) => (
   <>
         <div className={`modal${activeModal === 'm-confirm' ? ' active' : ''}`} id="m-confirm">
           <div className="modal-overlay"></div>
@@ -498,7 +498,7 @@ const ThirdOfficerPortalModals = ({ activeModal }) => (
           </div>
         </div>
         <div className={`modal${activeModal === 'm-newptw' ? ' active' : ''}`} id="m-newptw">
-          <div className="modal-overlay"></div>
+          <div className="modal-overlay" onClick={onCloseModal}></div>
           <div className="modal-content">
             <h3>
               <i className="fa-solid fa-file-shield" style={{ color: 'var(--brand)' }}></i>
@@ -566,11 +566,65 @@ const ThirdOfficerPortalModals = ({ activeModal }) => (
               </div>
             </div>
             <div className="form-actions">
-              <button className="btn btn-primary" data-close-modal="m-newptw" data-open-modal="m-success">
+              <button type="button" className="btn btn-primary" onClick={onCloseModal}>
                 <i className="fa-solid fa-paper-plane"></i>
                 Submit Request
               </button>
-              <button className="btn btn-outline">
+              <button type="button" className="btn btn-outline" onClick={onCloseModal}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+        <div className={`modal${activeModal === 'm-securityevent' ? ' active' : ''}`} id="m-securityevent">
+          <div className="modal-overlay" onClick={onCloseModal}></div>
+          <div className="modal-content">
+            <h3>
+              <i className="fa-solid fa-shield-halved" style={{ color: 'var(--brand)' }}></i>
+              Record Security Event
+            </h3>
+            <div className="form-grid">
+              <div className="form-group">
+                <label>Event Type</label>
+                <select defaultValue="Security Round">
+                  <option>Security Round</option>
+                  <option>Visitor Entry/Exit</option>
+                  <option>Security Breach Attempt</option>
+                  <option>Suspicious Activity</option>
+                  <option>DoS Exchange</option>
+                  <option>Security Level Change</option>
+                  <option>SSAS Test</option>
+                  <option>Security Drill</option>
+                  <option>Other</option>
+                </select>
+              </div>
+              <div className="form-group">
+                <label>Date/Time</label>
+                <input type="datetime-local" defaultValue="2026-06-19T12:00" />
+              </div>
+              <div className="form-group">
+                <label>Security Level</label>
+                <select defaultValue="Level 1">
+                  <option>Level 1</option>
+                  <option>Level 2</option>
+                  <option>Level 3</option>
+                </select>
+              </div>
+            </div>
+            <div className="form-group">
+              <label>Description</label>
+              <textarea placeholder="Describe the security event in detail..."></textarea>
+            </div>
+            <div className="form-actions">
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={onCloseModal}
+              >
+                <i className="fa-solid fa-save"></i>
+                Record Event
+              </button>
+              <button type="button" className="btn btn-outline" onClick={onCloseModal}>
                 Cancel
               </button>
             </div>

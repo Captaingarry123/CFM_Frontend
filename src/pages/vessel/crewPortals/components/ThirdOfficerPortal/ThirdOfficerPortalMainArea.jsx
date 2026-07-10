@@ -57,7 +57,7 @@ const SCREEN_MAP = {
 };
 
 const SCREENS_WITH_HANDLERS = new Set([
-  's-drills', 's-riskassess', 's-ppe', 's-permits', 's-isps',
+  's-drills', 's-riskassess', 's-ppe', 's-permits', 's-isps', 's-securitylog',
   's-watchsched', 's-bridgelog', 's-marpol', 's-enclosedspace',
   's-deficiency', 's-incidents', 's-dailyreport', 's-shorecomm', 's-emergency',
 ]);
@@ -68,7 +68,7 @@ const ThirdOfficerPortalMainArea = ({
   pageTitle,
   handleRootClick,
 }) => {
-  const { activeScreen, activeModal } = portalHandlers;
+  const { activeScreen, activeModal, onCloseModal } = portalHandlers;
 
   return (
     <div className="main" onClick={handleRootClick}>
@@ -107,7 +107,7 @@ const ThirdOfficerPortalMainArea = ({
         <PortalRestHoursScreen portalHandlers={portalHandlers} />
       </div>
 
-      <ThirdOfficerPortalModals activeModal={activeModal} />
+      <ThirdOfficerPortalModals activeModal={activeModal} onCloseModal={onCloseModal} />
     </div>
   );
 };

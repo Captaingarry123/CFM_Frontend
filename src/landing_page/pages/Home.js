@@ -1408,13 +1408,6 @@ function ContactSection() {
                 </div>
               </div>
               <div className="cd-item">
-                <div className="cd-icon"><AppIcon name="phone" /></div>
-                <div>
-                  <div className="cd-label">Call Us</div>
-                  <a href="tel:+6500000000" className="cd-val">+65 0000 0000</a>
-                </div>
-              </div>
-              <div className="cd-item">
                 <div className="cd-icon"><AppIcon name="globe" /></div>
                 <div>
                   <div className="cd-label">Address</div>
