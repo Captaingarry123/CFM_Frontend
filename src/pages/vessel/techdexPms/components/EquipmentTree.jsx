@@ -72,14 +72,19 @@ function getChildNodes(level, code, uid, name, sfiIndexes) {
   return [];
 }
 
-function TreeNode({ level, code, uid, name, hasKids, childKey, sfiIndexes }) {
+function isGroupOneToFive(code) {
+  const g = parseInt(String(code).charAt(0), 10);
+  return g >= 1 && g <= 5;
+}
+
+function TreeNode({ level, code, uid, name, hasKids, childKey, sfiIndexes, fullClickable = false }) {
   const { expandedNodes, toggleTreeNode, selectedTreeCode, selectEquip } = useTechDexPms();
   const nodeKey = childKey || `${level}-${code}`;
   const isOpen = expandedNodes[nodeKey];
   const isSelected = selectedTreeCode === code;
-  // Sub-components (S) and everything nested under them (I/U/P):
-  // keep visible, but no click / select / expand.
-  const lockedByDepth = level === 'S' || level === 'I' || level === 'U' || level === 'P';
+  // Sections 1–5: full tree clickable. Section 6+: only G/M clickable; S/I/U/P visible only.
+  const lockedByDepth =
+    !fullClickable && (level === 'S' || level === 'I' || level === 'U' || level === 'P');
   const isClickable = !lockedByDepth;
 
   const children = useMemo(() => {
@@ -132,7 +137,12 @@ function TreeNode({ level, code, uid, name, hasKids, childKey, sfiIndexes }) {
       {hasKids && isOpen ? (
         <div className="tn-kids open">
           {children.map((child) => (
-            <TreeNode key={child.childKey || `${child.level}-${child.code}`} {...child} sfiIndexes={sfiIndexes} />
+            <TreeNode
+              key={child.childKey || `${child.level}-${child.code}`}
+              {...child}
+              sfiIndexes={sfiIndexes}
+              fullClickable={fullClickable}
+            />
           ))}
         </div>
       ) : null}
@@ -141,12 +151,17 @@ function TreeNode({ level, code, uid, name, hasKids, childKey, sfiIndexes }) {
 }
 
 function SearchResultNode({ entry }) {
-  const { selectedTreeCode } = useTechDexPms();
+  const { selectedTreeCode, selectEquip } = useTechDexPms();
   const level = String(entry.code).includes('.') ? 'I' : 'S';
   const isSelected = selectedTreeCode === entry.code;
-  // Search hits at S/I are sub (or deeper) — show only, no click.
-  const locked = level === 'S' || level === 'I';
+  const inEarlySections = isGroupOneToFive(entry.code);
+  const locked = !inEarlySections && (level === 'S' || level === 'I');
   const isClickable = !locked;
+
+  const handleActivate = () => {
+    if (!isClickable) return;
+    selectEquip(entry.code, entry.name, entry.uid, level);
+  };
 
   return (
     <div className={`tn lvl-${level}`} data-level={level} data-code={entry.code}>
@@ -154,6 +169,17 @@ function SearchResultNode({ entry }) {
         className={`tn-row${isSelected ? ' sel' : ''}${locked ? ' locked' : ''}`}
         role={isClickable ? 'button' : 'presentation'}
         tabIndex={isClickable ? 0 : -1}
+        onClick={isClickable ? handleActivate : undefined}
+        onKeyDown={
+          isClickable
+            ? (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  handleActivate();
+                }
+              }
+            : undefined
+        }
       >
         <span className="tw" />
         <span className="ti">
@@ -222,6 +248,7 @@ export default function EquipmentTree() {
               hasKids
               childKey={`G-${g[1]}`}
               sfiIndexes={sfiIndexes}
+              fullClickable={parseInt(g[1], 10) <= 5}
             />
           ))
         )}
