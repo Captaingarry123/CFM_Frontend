@@ -1,0 +1,83 @@
+import React from 'react';
+import './TechDexPmsScreen.css';
+
+const STATUS_CLASS = {
+  Overdue: 'status-danger',
+  'Due Soon': 'status-warning',
+  Scheduled: 'status-info',
+  'Due Today': 'status-warning',
+  Upcoming: 'status-info',
+};
+
+/**
+ * Shared TechDex PMS UI — same layout as 3rd Officer Safety Module:
+ * header card → launch hero → My PMS Jobs Summary table.
+ */
+const TechDexPmsScreen = ({
+  title = 'TechDex PMS',
+  headerIcon = 'fa-solid fa-gears',
+  description = 'Access the Planned Maintenance System for jobs assigned to you',
+  jobs = [],
+}) => (
+  <div className="card techdex-pms-screen">
+    <div className="ch">
+      <h3>
+        <i className={headerIcon} />
+        {title}
+      </h3>
+      <div className="ca" />
+    </div>
+    <div style={{ padding: '20px 22px' }}>
+      <div className="pms-launch">
+        <i className="fa-solid fa-gears" />
+        <h3>{title}</h3>
+        <p>{description}</p>
+        <button type="button" className="pms-launch-btn" data-action="launchPms">
+          <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden />
+          Launch TechDex PMS
+        </button>
+      </div>
+      <div className="card" style={{ marginTop: '20px' }}>
+        <div className="ch">
+          <h3>My PMS Jobs Summary</h3>
+        </div>
+        <div style={{ padding: 0 }}>
+          <table>
+            <thead>
+              <tr>
+                <th>Job ID</th>
+                <th>Equipment</th>
+                <th>Task</th>
+                <th>Due Date</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {jobs.map((job) => (
+                <tr key={job.jobId}>
+                  <td>{job.jobId}</td>
+                  <td>{job.equipment}</td>
+                  <td>{job.task}</td>
+                  <td>{job.dueDate}</td>
+                  <td>
+                    <span className={`status ${STATUS_CLASS[job.status] || 'status-info'}`}>
+                      {job.status}
+                    </span>
+                  </td>
+                  <td>
+                    <button type="button" className="btn btn-sm btn-outline">
+                      View
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+);
+
+export default TechDexPmsScreen;

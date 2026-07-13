@@ -7,3 +7,5 @@ export { default as KpiGrid } from './KpiGrid';
 export { default as PortalTabPanel } from './PortalTabPanel';
 export { default as PortalSuccessModal } from './PortalSuccessModal';
 export { default as PortalModal } from './PortalModal';
+export { default as TechDexPmsScreen } from './TechDexPmsScreen';
+export * from './techDexPmsConfigs';

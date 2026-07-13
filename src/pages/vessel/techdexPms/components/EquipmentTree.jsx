@@ -72,9 +72,9 @@ function getChildNodes(level, code, uid, name, sfiIndexes) {
   return [];
 }
 
-function isGroupOneToFive(code) {
+function isGroupOneToSix(code) {
   const g = parseInt(String(code).charAt(0), 10);
-  return g >= 1 && g <= 5;
+  return g >= 1 && g <= 6;
 }
 
 function TreeNode({ level, code, uid, name, hasKids, childKey, sfiIndexes, fullClickable = false }) {
@@ -82,7 +82,7 @@ function TreeNode({ level, code, uid, name, hasKids, childKey, sfiIndexes, fullC
   const nodeKey = childKey || `${level}-${code}`;
   const isOpen = expandedNodes[nodeKey];
   const isSelected = selectedTreeCode === code;
-  // Sections 1–5: full tree clickable. Section 6+: only G/M clickable; S/I/U/P visible only.
+  // Sections 1–6: full tree clickable. Section 7+: only G/M clickable; S/I/U/P visible only.
   const lockedByDepth =
     !fullClickable && (level === 'S' || level === 'I' || level === 'U' || level === 'P');
   const isClickable = !lockedByDepth;
@@ -154,7 +154,7 @@ function SearchResultNode({ entry }) {
   const { selectedTreeCode, selectEquip } = useTechDexPms();
   const level = String(entry.code).includes('.') ? 'I' : 'S';
   const isSelected = selectedTreeCode === entry.code;
-  const inEarlySections = isGroupOneToFive(entry.code);
+  const inEarlySections = isGroupOneToSix(entry.code);
   const locked = !inEarlySections && (level === 'S' || level === 'I');
   const isClickable = !locked;
 
@@ -248,7 +248,7 @@ export default function EquipmentTree() {
               hasKids
               childKey={`G-${g[1]}`}
               sfiIndexes={sfiIndexes}
-              fullClickable={parseInt(g[1], 10) <= 5}
+              fullClickable={parseInt(g[1], 10) <= 6}
             />
           ))
         )}
