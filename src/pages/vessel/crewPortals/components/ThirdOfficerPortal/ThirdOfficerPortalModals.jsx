@@ -681,6 +681,64 @@ const ThirdOfficerPortalModals = ({ activeModal, onCloseModal }) => (
             </div>
           </div>
         </div>
+        <div className={`modal${activeModal === 'm-conductfam' ? ' active' : ''}`} id="m-conductfam">
+          <div className="modal-overlay" onClick={onCloseModal}></div>
+          <div className="modal-content">
+            <h3>
+              <i className="fa-solid fa-chalkboard-user" style={{ color: 'var(--brand)' }}></i>
+              Conduct Familiarization
+            </h3>
+            <div className="alert-box alert-info">
+              <i className="fa-solid fa-info-circle"></i>
+              <div>
+                Record familiarization conducted for new joiners. Cover all mandatory safety topics
+                before they take up duties.
+              </div>
+            </div>
+            <div className="form-grid">
+              <div className="form-group">
+                <label>Crew Member</label>
+                <select defaultValue="">
+                  <option value="">Select new joiner...</option>
+                  <option>AB Nguyen, Tuan (joining Busan)</option>
+                  <option>OS Garcia, Carlos (joining Busan)</option>
+                </select>
+              </div>
+              <div className="form-group">
+                <label>Topic</label>
+                <select defaultValue="">
+                  <option value="">Select...</option>
+                  <option>LSA Equipment Locations & Operation</option>
+                  <option>FFA Equipment & Fire Stations</option>
+                  <option>Emergency Duties & Muster Station</option>
+                  <option>EEBD & BA Set Operation</option>
+                  <option>Safety Equipment Locations</option>
+                </select>
+              </div>
+              <div className="form-group">
+                <label>Date</label>
+                <input type="date" defaultValue="2026-06-19" />
+              </div>
+              <div className="form-group">
+                <label>Conducted By</label>
+                <input type="text" defaultValue="3/O Park, Min-jun" readOnly />
+              </div>
+            </div>
+            <div className="form-group">
+              <label>Notes / Topics Covered</label>
+              <textarea placeholder="Details of familiarization conducted..."></textarea>
+            </div>
+            <div className="form-actions">
+              <button type="button" className="btn btn-primary" onClick={onCloseModal}>
+                <i className="fa-solid fa-save"></i>
+                Record Familiarization
+              </button>
+              <button type="button" className="btn btn-outline" onClick={onCloseModal}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
   </>
 );
 

@@ -16,8 +16,12 @@ const createCustomSelectEnhancer = (prefix) => {
 
   const getCompactMenuHeight = (menu) => {
     const optionCount = menu.querySelectorAll(`.${cls('option')}`).length;
-    const contentHeight = optionCount * ITEM_HEIGHT + MENU_PADDING;
-    return Math.min(contentHeight, MAX_VISIBLE_ITEMS * ITEM_HEIGHT + MENU_PADDING);
+    // 3/O options use taller padding — keep height calc in sync so the list isn't clipped short
+    const itemHeight = prefix === 'to' ? 44 : ITEM_HEIGHT;
+    const menuPadding = prefix === 'to' ? 16 : MENU_PADDING;
+    const maxVisible = prefix === 'to' ? 8 : MAX_VISIBLE_ITEMS;
+    const contentHeight = optionCount * itemHeight + menuPadding;
+    return Math.min(contentHeight, maxVisible * itemHeight + menuPadding);
   };
 
   const getMenu = (wrapper) => {
@@ -33,11 +37,13 @@ const createCustomSelectEnhancer = (prefix) => {
     const triggerRect = trigger.getBoundingClientRect();
     const compactHeight = getCompactMenuHeight(menu);
     const VIEWPORT_GUTTER = 12;
-    const spaceBelow = window.innerHeight - triggerRect.bottom - VIEWPORT_GUTTER;
-    const spaceAbove = triggerRect.top - VIEWPORT_GUTTER;
+    const MENU_GAP = prefix === 'to' ? 6 : 0;
+    const spaceBelow = window.innerHeight - triggerRect.bottom - VIEWPORT_GUTTER - MENU_GAP;
+    const spaceAbove = triggerRect.top - VIEWPORT_GUTTER - MENU_GAP;
     const openUp = spaceBelow < compactHeight && spaceAbove > spaceBelow;
     const availableSpace = openUp ? spaceAbove : spaceBelow;
-    const maxHeight = Math.min(compactHeight, Math.max(160, availableSpace));
+    const minMenuHeight = prefix === 'to' ? 200 : 160;
+    const maxHeight = Math.min(compactHeight, Math.max(minMenuHeight, availableSpace));
 
     menu.style.position = 'fixed';
     menu.style.left = `${triggerRect.left}px`;
@@ -45,8 +51,11 @@ const createCustomSelectEnhancer = (prefix) => {
     menu.style.maxHeight = `${maxHeight}px`;
     menu.style.zIndex = '10001';
     menu.style.top = openUp
-      ? `${Math.max(VIEWPORT_GUTTER, triggerRect.top - maxHeight)}px`
-      : `${triggerRect.bottom}px`;
+      ? `${Math.max(VIEWPORT_GUTTER, triggerRect.top - maxHeight - MENU_GAP)}px`
+      : `${triggerRect.bottom + MENU_GAP}px`;
+    if (prefix === 'to') {
+      menu.dataset.openDir = openUp ? 'up' : 'down';
+    }
 
     if (scrollSelectedIntoView) {
       const selected = menu.querySelector(`.${cls('option')}.selected`);
@@ -146,7 +155,7 @@ const createCustomSelectEnhancer = (prefix) => {
         select.selectedIndex = index;
         select.dispatchEvent(new Event('change', { bubbles: true }));
         syncValue();
-        closeMenu(wrapper);
+        closeMenu(menu[`_${prefix}Wrapper`]);
       });
       menu.appendChild(optionBtn);
     });
@@ -287,3 +296,4 @@ const createCustomSelectEnhancer = (prefix) => {
 
 export const enhanceSeCustomSelects = createCustomSelectEnhancer('se');
 export const enhanceSoCustomSelects = createCustomSelectEnhancer('so');
+export const enhanceToCustomSelects = createCustomSelectEnhancer('to');

@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import './ThirdOfficerPortal.css';
 import { useCrewPortalShell, useFontAwesomeCdn, buildSessionInfo } from './components/useCrewPortalShell';
 import { PortalShellLayout, PortalSidebarNav } from './components/PortalSidebar';
 import ThirdOfficerPortalMainArea from './components/ThirdOfficerPortal/ThirdOfficerPortalMainArea';
+import { enhanceToCustomSelects } from './seCustomSelects';
 
 /**
  * ThirdOfficerPortal — vessel portal (React components, no HTML template strings).
@@ -217,7 +218,11 @@ const SIDEBAR_SECTIONS = [
   }
 ];
 
-const CLICKABLE_NAV_IDS = ['s-dash', 's-pms', 's-drills', 's-riskassess', 's-ppe', 's-permits', 's-isps', 's-securitylog', 's-watchsched', 's-bridgelog', 's-nightorders', 's-marpol', 's-resthours', 's-enclosedspace', 's-certs'];
+const CLICKABLE_NAV_IDS = [
+  's-dash', 's-pms', 's-drills', 's-riskassess', 's-ppe', 's-permits', 's-isps', 's-securitylog',
+  's-watchsched', 's-bridgelog', 's-nightorders', 's-marpol', 's-resthours', 's-enclosedspace', 's-certs',
+  's-familiarization', 's-appraisal', 's-deficiency', 's-incidents', 's-dailyreport', 's-shorecomm',
+];
 
 const DISABLED_NAV_IDS = SIDEBAR_SECTIONS.flatMap((section) =>
   section.items.map((item) => item.id).filter((id) => !CLICKABLE_NAV_IDS.includes(id))
@@ -227,6 +232,7 @@ const PREFIX = 'to';
 
 const ThirdOfficerPortal = ({ onSignOut, session }) => {
   const [isMinimized, setIsMinimized] = useState(false);
+  const rootRef = useRef(null);
   const toggleSidebar = () => setIsMinimized((v) => !v);
 
   const sessionInfo = useMemo(
@@ -253,9 +259,16 @@ const ThirdOfficerPortal = ({ onSignOut, session }) => {
     session
   });
 
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return undefined;
+    return enhanceToCustomSelects(root);
+  }, [activeScreen, portalHandlers.activeModal]);
+
   return (
     <PortalShellLayout
       prefix={PREFIX}
+      shellRef={rootRef}
       isMinimized={isMinimized}
       toggleSidebar={toggleSidebar}
       sessionInfo={sessionInfo}

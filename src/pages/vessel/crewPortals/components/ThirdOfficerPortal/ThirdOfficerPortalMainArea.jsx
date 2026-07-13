@@ -58,7 +58,7 @@ const SCREEN_MAP = {
 
 const SCREENS_WITH_HANDLERS = new Set([
   's-dash', 's-drills', 's-riskassess', 's-ppe', 's-permits', 's-isps', 's-securitylog',
-  's-watchsched', 's-bridgelog', 's-marpol', 's-enclosedspace',
+  's-watchsched', 's-bridgelog', 's-marpol', 's-enclosedspace', 's-familiarization',
   's-deficiency', 's-incidents', 's-dailyreport', 's-shorecomm', 's-emergency',
 ]);
 
