@@ -1,6 +1,9 @@
 import React from 'react';
 
-const DashboardScreen = () => (
+const DashboardScreen = ({ portalHandlers }) => {
+  const { onOpenModal } = portalHandlers;
+
+  return (
   <>
 <div className="card">
                   <div className="ch">
@@ -9,7 +12,11 @@ const DashboardScreen = () => (
                       Dashboard — 3/O Safety Overview
                     </h3>
                     <div className="ca">
-                      <button className="btn btn-danger">
+                      <button
+                        type="button"
+                        className="btn btn-danger"
+                        onClick={() => onOpenModal('m-emergency')}
+                      >
                         <i className="fa-solid fa-exclamation-triangle"></i>
                         Emergency
                       </button>
@@ -284,6 +291,7 @@ const DashboardScreen = () => (
                   </div>
                 </div>
   </>
-);
+  );
+};
 
 export default DashboardScreen;

@@ -38,7 +38,7 @@ const ThirdOfficerPortalModals = ({ activeModal, onCloseModal }) => (
           </div>
         </div>
         <div className={`modal${activeModal === 'm-emergency' ? ' active' : ''}`} id="m-emergency">
-          <div className="modal-overlay"></div>
+          <div className="modal-overlay" onClick={onCloseModal}></div>
           <div className="modal-content">
             <h3>
               <i className="fa-solid fa-exclamation-triangle" style={{ color: 'var(--rd)' }}></i>
@@ -88,11 +88,11 @@ const ThirdOfficerPortalModals = ({ activeModal, onCloseModal }) => (
               <textarea placeholder="Describe the emergency..."></textarea>
             </div>
             <div className="form-actions" style={{ marginTop: '16px' }}>
-              <button className="btn btn-danger" data-close-modal="m-emergency" data-open-modal="m-success">
+              <button type="button" className="btn btn-danger" onClick={onCloseModal}>
                 <i className="fa-solid fa-exclamation-triangle"></i>
                 CONFIRM EMERGENCY
               </button>
-              <button className="btn btn-outline">
+              <button type="button" className="btn btn-outline" onClick={onCloseModal}>
                 Cancel
               </button>
             </div>
@@ -354,7 +354,7 @@ const ThirdOfficerPortalModals = ({ activeModal, onCloseModal }) => (
           </div>
         </div>
         <div className={`modal${activeModal === 'm-newdrill' ? ' active' : ''}`} id="m-newdrill">
-          <div className="modal-overlay"></div>
+          <div className="modal-overlay" onClick={onCloseModal}></div>
           <div className="modal-content">
             <h3>
               <i className="fa-solid fa-person-running" style={{ color: 'var(--brand)' }}></i>
@@ -437,11 +437,11 @@ const ThirdOfficerPortalModals = ({ activeModal, onCloseModal }) => (
               <textarea placeholder="Describe the drill scenario..."></textarea>
             </div>
             <div className="form-actions">
-              <button className="btn btn-primary" data-close-modal="m-newdrill" data-open-modal="m-success">
+              <button type="button" className="btn btn-primary" onClick={onCloseModal}>
                 <i className="fa-solid fa-paper-plane"></i>
                 Submit Proposal to C/O
               </button>
-              <button className="btn btn-outline">
+              <button type="button" className="btn btn-outline" onClick={onCloseModal}>
                 Cancel
               </button>
             </div>
@@ -623,6 +623,57 @@ const ThirdOfficerPortalModals = ({ activeModal, onCloseModal }) => (
               >
                 <i className="fa-solid fa-save"></i>
                 Record Event
+              </button>
+              <button type="button" className="btn btn-outline" onClick={onCloseModal}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+        <div className={`modal${activeModal === 'm-registervisitor' ? ' active' : ''}`} id="m-registervisitor">
+          <div className="modal-overlay" onClick={onCloseModal}></div>
+          <div className="modal-content">
+            <h3>
+              <i className="fa-solid fa-id-card" style={{ color: 'var(--brand)' }}></i>
+              Register Visitor
+            </h3>
+            <div className="form-grid">
+              <div className="form-group">
+                <label>Visitor Name</label>
+                <input type="text" placeholder="Full name" />
+              </div>
+              <div className="form-group">
+                <label>Company / Organization</label>
+                <input type="text" placeholder="Company name" />
+              </div>
+              <div className="form-group">
+                <label>ID Type & Number</label>
+                <input type="text" placeholder="e.g. Passport #KR123456" />
+              </div>
+              <div className="form-group">
+                <label>Purpose of Visit</label>
+                <input type="text" placeholder="e.g. Classification Survey" />
+              </div>
+              <div className="form-group">
+                <label>Time In</label>
+                <input type="time" defaultValue="09:00" />
+              </div>
+              <div className="form-group">
+                <label>Escorted By</label>
+                <select defaultValue="">
+                  <option value="">Select crew member...</option>
+                  <option>C/O Williams</option>
+                  <option>2/O Johnson</option>
+                  <option>3/O Park</option>
+                  <option>Bosun Tanaka</option>
+                  <option>AB Kim</option>
+                </select>
+              </div>
+            </div>
+            <div className="form-actions">
+              <button type="button" className="btn btn-primary" onClick={onCloseModal}>
+                <i className="fa-solid fa-save"></i>
+                Register Visitor
               </button>
               <button type="button" className="btn btn-outline" onClick={onCloseModal}>
                 Cancel

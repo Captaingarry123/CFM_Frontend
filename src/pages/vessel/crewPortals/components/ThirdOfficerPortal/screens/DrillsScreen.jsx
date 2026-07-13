@@ -12,7 +12,11 @@ const DrillsScreen = ({ portalHandlers }) => {
                       Safety Drills
                     </h3>
                     <div className="ca">
-                      <button className="btn btn-primary">
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        onClick={() => onOpenModal('m-newdrill')}
+                      >
                         <i className="fa-solid fa-plus"></i>
                         Propose Drill
                       </button>

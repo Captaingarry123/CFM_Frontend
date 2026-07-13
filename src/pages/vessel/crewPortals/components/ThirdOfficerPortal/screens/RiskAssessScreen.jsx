@@ -12,7 +12,11 @@ const RiskAssessScreen = ({ portalHandlers }) => {
                       Risk Assessment
                     </h3>
                     <div className="ca">
-                      <button className="btn btn-primary">
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        onClick={() => onTab('ra', 1)}
+                      >
                         <i className="fa-solid fa-plus"></i>
                         New Assessment
                       </button>

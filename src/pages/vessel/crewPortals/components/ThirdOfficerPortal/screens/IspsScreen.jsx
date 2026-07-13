@@ -11,7 +11,16 @@ const IspsScreen = ({ portalHandlers }) => {
                       <i className="fa-solid fa-shield-halved"></i>
                       ISPS Security
                     </h3>
-                    <div className="ca"></div>
+                    <div className="ca">
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        onClick={() => onOpenModal('m-registervisitor')}
+                      >
+                        <i className="fa-solid fa-plus"></i>
+                        Register Visitor
+                      </button>
+                    </div>
                   </div>
                   <div className="tabs">
                     <button type="button" className={`tb${(activeTabs['is'] ?? 0) === 0 ? ' active' : ''}`} data-tabindex="0" onClick={() => onTab('is', 0)}>
@@ -397,72 +406,6 @@ const IspsScreen = ({ portalHandlers }) => {
                         </tr>
                       </tbody>
                     </table>
-                    <h4 style={{ margin: '20px 0 10px', fontSize: '14px' }}>
-                      Register Visitor
-                    </h4>
-                    <div className="form-grid">
-                      <div className="form-group">
-                        <label>
-                          Visitor Name
-                        </label>
-                        <input type="text" placeholder="Full name" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Company / Organization
-                        </label>
-                        <input type="text" placeholder="Company name" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          ID Type & Number
-                        </label>
-                        <input type="text" placeholder="e.g. Passport #KR123456" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Purpose of Visit
-                        </label>
-                        <input type="text" placeholder="e.g. Classification Survey" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Time In
-                        </label>
-                        <input type="time" value="09:00" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Escorted By
-                        </label>
-                        <select>
-                          <option>
-                            Select crew member...
-                          </option>
-                          <option>
-                            C/O Williams
-                          </option>
-                          <option>
-                            2/O Johnson
-                          </option>
-                          <option>
-                            3/O Park
-                          </option>
-                          <option>
-                            Bosun Tanaka
-                          </option>
-                          <option>
-                            AB Kim
-                          </option>
-                        </select>
-                      </div>
-                    </div>
-                    <div className="form-actions">
-                      <button className="btn btn-primary">
-                        <i className="fa-solid fa-save"></i>
-                        Register Visitor
-                      </button>
-                    </div>
                   </div>
                 </div>
     </>
