@@ -4,7 +4,7 @@ import { runDexCentralScripts } from '../scripts'
 import { AppIcon } from '../icons'
 import '../landing.css'
 
-const LOGO = '/logo_dex.png?v=2'
+const LOGO = '/logo_dex.png?v=3'
 
 const PLATFORM_MODULES = [
   { num: '01', id: 'ch-hr', icon: 'users', label: 'HR & Crewing' },
@@ -39,13 +39,14 @@ function useDocumentMeta() {
     }
     desc.content = PAGE_DESCRIPTION
 
-    if (!document.querySelector('link[rel="icon"]')) {
-      const icon = document.createElement('link')
+    let icon = document.querySelector('link[rel="icon"]')
+    if (!icon) {
+      icon = document.createElement('link')
       icon.rel = 'icon'
-      icon.type = 'image/jpeg'
-      icon.href = LOGO
       document.head.appendChild(icon)
     }
+    icon.type = 'image/png'
+    icon.href = LOGO
   }, [])
 }
 

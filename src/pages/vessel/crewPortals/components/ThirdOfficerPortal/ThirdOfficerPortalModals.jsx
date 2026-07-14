@@ -99,91 +99,109 @@ const ThirdOfficerPortalModals = ({ activeModal, onCloseModal }) => (
           </div>
         </div>
         <div className={`modal${activeModal === 'm-raiseemergency' ? ' active' : ''}`} id="m-raiseemergency">
-          <div className="modal-overlay"></div>
-          <div className="modal-content">
+          <div className="modal-overlay" onClick={onCloseModal}></div>
+          <div className="modal-content" style={{ maxWidth: '920px' }}>
             <h3>
               <i className="fa-solid fa-exclamation-triangle" style={{ color: 'var(--rd)' }}></i>
               Raise Emergency Situation
             </h3>
             <div className="alert-box alert-danger">
-              <i className="fa-solid fa-bell"></i>
+              <i className="fa-solid fa-exclamation-triangle"></i>
               <div>
-                <strong>
-                  This will raise a formal emergency alert.
-                </strong>
-                Master, all officers, and DPA will be immediately notified.
+                <strong>EMERGENCY:</strong>{' '}
+                Use this form to raise an emergency situation. Master and all officers will be immediately notified. For immediate danger, sound the General Alarm first.
               </div>
             </div>
             <div className="form-grid">
               <div className="form-group">
-                <label>
-                  Emergency Type
-                </label>
-                <select>
-                  <option>
-                    Fire / Explosion
-                  </option>
-                  <option>
-                    Flooding / Water Ingress
-                  </option>
-                  <option>
-                    Collision
-                  </option>
-                  <option>
-                    Grounding
-                  </option>
-                  <option>
-                    Man Overboard
-                  </option>
-                  <option>
-                    Abandon Ship
-                  </option>
-                  <option>
-                    Medical Emergency
-                  </option>
-                  <option>
-                    Oil Spill / Pollution
-                  </option>
-                  <option>
-                    Security Threat
-                  </option>
+                <label>Emergency Type</label>
+                <select defaultValue="">
+                  <option value="" disabled>Select...</option>
+                  <option>Fire / Explosion</option>
+                  <option>Flooding / Water Ingress</option>
+                  <option>Collision</option>
+                  <option>Grounding</option>
+                  <option>Man Overboard</option>
+                  <option>Abandon Ship</option>
+                  <option>Cargo Emergency</option>
+                  <option>Oil Spill / Pollution</option>
+                  <option>Medical Emergency</option>
+                  <option>Piracy / Armed Robbery</option>
+                  <option>Security Threat (SSAS)</option>
+                  <option>Steering Failure</option>
+                  <option>Main Engine Failure</option>
+                  <option>Structural Failure</option>
+                  <option>Search &amp; Rescue</option>
+                  <option>Other</option>
                 </select>
               </div>
               <div className="form-group">
-                <label>
-                  Severity
-                </label>
-                <select>
-                  <option>
-                    Level 3 — Potential
-                  </option>
-                  <option>
-                    Level 2 — Developing
-                  </option>
-                  <option>
-                    Level 1 — Immediate
-                  </option>
+                <label>Severity Level</label>
+                <select defaultValue="Level 3 — Potential Threat">
+                  <option>Level 3 — Potential Threat</option>
+                  <option>Level 2 — Developing Situation</option>
+                  <option>Level 1 — Immediate Danger</option>
                 </select>
+              </div>
+              <div className="form-group">
+                <label>Location on Vessel</label>
+                <input type="text" placeholder="e.g. Engine Room, Cargo Hold 2" />
+              </div>
+              <div className="form-group">
+                <label>Date / Time</label>
+                <input type="datetime-local" defaultValue="2026-06-19T12:00" />
               </div>
             </div>
             <div className="form-group">
-              <label>
-                Location
-              </label>
-              <input type="text" placeholder="Where on the vessel?" />
+              <label>Description of Situation</label>
+              <textarea placeholder="Describe the emergency situation in detail..." style={{ minHeight: '100px' }}></textarea>
+            </div>
+            <div className="form-grid">
+              <div className="form-group">
+                <label>Injuries Reported</label>
+                <select defaultValue="No Injuries">
+                  <option>No Injuries</option>
+                  <option>Minor Injury</option>
+                  <option>Serious Injury</option>
+                  <option>Multiple Injuries</option>
+                  <option>Fatal</option>
+                </select>
+              </div>
+              <div className="form-group">
+                <label>Number of Persons Affected</label>
+                <input type="number" defaultValue="0" />
+              </div>
             </div>
             <div className="form-group">
-              <label>
-                Description
-              </label>
-              <textarea placeholder="Describe the situation..."></textarea>
+              <label>Immediate Actions Taken</label>
+              <textarea placeholder="What actions have been taken so far?"></textarea>
+            </div>
+            <div className="form-group">
+              <label>Assistance Required</label>
+              <textarea placeholder="What assistance is needed? (medical, tug, salvage, coast guard, etc.)"></textarea>
+            </div>
+            <div className="form-grid">
+              <div className="form-group">
+                <label>Master Notified</label>
+                <select defaultValue="Yes — Notified">
+                  <option>Yes — Notified</option>
+                  <option>No — Notify Now</option>
+                </select>
+              </div>
+              <div className="form-group">
+                <label>General Alarm Sounded</label>
+                <select defaultValue="No">
+                  <option>No</option>
+                  <option>Yes</option>
+                </select>
+              </div>
             </div>
             <div className="form-actions" style={{ marginTop: '16px' }}>
-              <button className="btn btn-danger" data-close-modal="m-raiseemergency" data-open-modal="m-success">
+              <button type="button" className="btn btn-danger" onClick={onCloseModal}>
                 <i className="fa-solid fa-exclamation-triangle"></i>
                 RAISE EMERGENCY
               </button>
-              <button className="btn btn-outline">
+              <button type="button" className="btn btn-outline" onClick={onCloseModal}>
                 Cancel
               </button>
             </div>
@@ -906,6 +924,78 @@ const ThirdOfficerPortalModals = ({ activeModal, onCloseModal }) => (
               <button type="button" className="btn btn-outline">
                 <i className="fa-solid fa-camera"></i>
                 Attach Photos
+              </button>
+              <button type="button" className="btn btn-outline" onClick={onCloseModal}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+        <div className={`modal${activeModal === 'm-newdef' ? ' active' : ''}`} id="m-newdef">
+          <div className="modal-overlay" onClick={onCloseModal}></div>
+          <div className="modal-content" style={{ maxWidth: '920px' }}>
+            <h3>
+              <i className="fa-solid fa-triangle-exclamation" style={{ color: 'var(--am)' }}></i>
+              Report Deficiency
+            </h3>
+            <div className="form-grid">
+              <div className="form-group">
+                <label>Deficiency No.</label>
+                <input type="text" defaultValue="DEF-2026-046" readOnly />
+              </div>
+              <div className="form-group">
+                <label>Category</label>
+                <select defaultValue="">
+                  <option value="" disabled>Select...</option>
+                  <option>LSA</option>
+                  <option>FFA</option>
+                  <option>Safety — General</option>
+                  <option>EEBD / BA</option>
+                  <option>Security</option>
+                  <option>Navigation</option>
+                  <option>Structural</option>
+                  <option>PPE</option>
+                  <option>Other</option>
+                </select>
+              </div>
+              <div className="form-group">
+                <label>Location</label>
+                <input type="text" placeholder="Exact location on vessel" />
+              </div>
+              <div className="form-group">
+                <label>Priority</label>
+                <select defaultValue="Medium">
+                  <option>Low</option>
+                  <option>Medium</option>
+                  <option>High</option>
+                  <option>Critical</option>
+                </select>
+              </div>
+              <div className="form-group">
+                <label>Date Found</label>
+                <input type="date" defaultValue="2026-06-19" />
+              </div>
+              <div className="form-group">
+                <label>Reported By</label>
+                <input type="text" defaultValue="3/O Park, Min-jun" />
+              </div>
+            </div>
+            <div className="form-group">
+              <label>Description</label>
+              <textarea placeholder="Describe the deficiency in detail..." style={{ minHeight: '80px' }}></textarea>
+            </div>
+            <div className="form-group">
+              <label>Immediate Action Taken</label>
+              <textarea placeholder="Any immediate corrective action..."></textarea>
+            </div>
+            <div className="form-actions">
+              <button type="button" className="btn btn-primary" onClick={onCloseModal}>
+                <i className="fa-solid fa-save"></i>
+                Submit Deficiency
+              </button>
+              <button type="button" className="btn btn-outline">
+                <i className="fa-solid fa-camera"></i>
+                Attach Photo
               </button>
               <button type="button" className="btn btn-outline" onClick={onCloseModal}>
                 Cancel

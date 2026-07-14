@@ -12,7 +12,11 @@ const DeficiencyScreen = ({ portalHandlers }) => {
                       Deficiency Log
                     </h3>
                     <div className="ca">
-                      <button className="btn btn-primary">
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        onClick={() => onOpenModal('m-newdef')}
+                      >
                         <i className="fa-solid fa-plus"></i>
                         Report Deficiency
                       </button>
@@ -26,9 +30,6 @@ const DeficiencyScreen = ({ portalHandlers }) => {
                       Closed
                     </button>
                     <button type="button" className={`tb${(activeTabs['df'] ?? 0) === 2 ? ' active' : ''}`} data-tabindex="2" onClick={() => onTab('df', 2)}>
-                      Report New
-                    </button>
-                    <button type="button" className={`tb${(activeTabs['df'] ?? 0) === 3 ? ' active' : ''}`} data-tabindex="3" onClick={() => onTab('df', 3)}>
                       Close Deficiency
                     </button>
                   </div>
@@ -278,112 +279,6 @@ const DeficiencyScreen = ({ portalHandlers }) => {
                     </table>
                   </div>
                   <div className={`tp${(activeTabs['df'] ?? 0) === 2 ? ' active' : ''}`} id="df-2">
-                    <div className="form-grid">
-                      <div className="form-group">
-                        <label>
-                          Deficiency No.
-                        </label>
-                        <input type="text" value="DEF-2026-046" readOnly />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Category
-                        </label>
-                        <select>
-                          <option>
-                            Select...
-                          </option>
-                          <option>
-                            LSA
-                          </option>
-                          <option>
-                            FFA
-                          </option>
-                          <option>
-                            Safety — General
-                          </option>
-                          <option>
-                            EEBD / BA
-                          </option>
-                          <option>
-                            Security
-                          </option>
-                          <option>
-                            Navigation
-                          </option>
-                          <option>
-                            Structural
-                          </option>
-                          <option>
-                            PPE
-                          </option>
-                          <option>
-                            Other
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Location
-                        </label>
-                        <input type="text" placeholder="Exact location on vessel" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Priority
-                        </label>
-                        <select>
-                          <option>
-                            Low
-                          </option>
-                          <option selected>
-                            Medium
-                          </option>
-                          <option>
-                            High
-                          </option>
-                          <option>
-                            Critical
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Date Found
-                        </label>
-                        <input type="date" value="2026-06-19" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Reported By
-                        </label>
-                        <input type="text" value="3/O Park, Min-jun" />
-                      </div>
-                    </div>
-                    <div className="form-group">
-                      <label>
-                        Description
-                      </label>
-                      <textarea placeholder="Describe the deficiency in detail..." style={{ minHeight: '80px' }}></textarea>
-                    </div>
-                    <div className="form-group">
-                      <label>
-                        Immediate Action Taken
-                      </label>
-                      <textarea placeholder="Any immediate corrective action..."></textarea>
-                    </div>
-                    <div className="form-actions">
-                      <button className="btn btn-primary">
-                        <i className="fa-solid fa-save"></i>
-                        Submit Deficiency
-                      </button>
-                      <button className="btn btn-outline">
-                        <i className="fa-solid fa-camera"></i>
-                        Attach Photo
-                      </button>
-                    </div>
-                  </div>
-                  <div className={`tp${(activeTabs['df'] ?? 0) === 3 ? ' active' : ''}`} id="df-3">
                     <div className="alert-box alert-info">
                       <i className="fa-solid fa-clipboard-check"></i>
                       <div>

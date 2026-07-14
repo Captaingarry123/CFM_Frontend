@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import './BosunPortal.css';
 import { useCrewPortalShell, useFontAwesomeCdn, buildSessionInfo } from './components/useCrewPortalShell';
 import { PortalShellLayout, PortalSidebarNav } from './components/PortalSidebar';
 import BosunPortalMainArea from './components/BosunPortal/BosunPortalMainArea';
+import { enhanceBosunCustomSelects } from './seCustomSelects';
 
 /**
  * BosunPortal — vessel portal (React components, no HTML template strings).
@@ -149,10 +150,17 @@ const SIDEBAR_SECTIONS = [
   }
 ];
 
+const CLICKABLE_NAV_IDS = ['s-dash', 's-pms'];
+
+const DISABLED_NAV_IDS = SIDEBAR_SECTIONS.flatMap((section) =>
+  section.items.map((item) => item.id).filter((id) => !CLICKABLE_NAV_IDS.includes(id))
+);
+
 const PREFIX = 'bosun';
 
 const BosunPortal = ({ onSignOut, session }) => {
   const [isMinimized, setIsMinimized] = useState(false);
+  const rootRef = useRef(null);
   const toggleSidebar = () => setIsMinimized((v) => !v);
 
   const sessionInfo = useMemo(
@@ -179,9 +187,16 @@ const BosunPortal = ({ onSignOut, session }) => {
     session
   });
 
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return undefined;
+    return enhanceBosunCustomSelects(root);
+  }, [activeScreen, portalHandlers.activeModal]);
+
   return (
     <PortalShellLayout
       prefix={PREFIX}
+      shellRef={rootRef}
       isMinimized={isMinimized}
       toggleSidebar={toggleSidebar}
       sessionInfo={sessionInfo}
@@ -194,6 +209,7 @@ const BosunPortal = ({ onSignOut, session }) => {
           sections={SIDEBAR_SECTIONS}
           activeScreen={activeScreen}
           onNav={onNav}
+          disabledIds={DISABLED_NAV_IDS}
         />
       }
     >

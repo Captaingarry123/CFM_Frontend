@@ -1,7 +1,10 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { api } from '../utils/api';
+import { withSanitizedProfileImage } from '../utils/profileImage';
 
 const AuthContext = createContext();
+
+const applyUser = (userData) => withSanitizedProfileImage(userData);
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
@@ -146,12 +149,13 @@ export const AuthProvider = ({ children }) => {
       console.log('[AUTH CONTEXT] Auth response:', response.data);
       
       if (response.data && response.data.user) {
-        console.log('[AUTH CONTEXT] Setting user:', response.data.user);
+        const userData = applyUser(response.data.user);
+        console.log('[AUTH CONTEXT] Setting user:', userData);
         console.log('[AUTH CONTEXT] Setting userType:', response.data.userType);
-        console.log('[AUTH CONTEXT] User vessel:', response.data.user.vessel);
-        setUser(response.data.user);
+        console.log('[AUTH CONTEXT] User vessel:', userData.vessel);
+        setUser(userData);
         setUserType(response.data.userType);
-        persistStaffPortalState(response.data.user);
+        persistStaffPortalState(userData);
       } else {
         throw new Error('Invalid response format');
       }
@@ -179,10 +183,11 @@ export const AuthProvider = ({ children }) => {
             // Retry the auth check with new token
             const retryResponse = await api.get('/auth/me');
             if (retryResponse.data && retryResponse.data.user) {
-              console.log('Token refresh successful, setting user:', retryResponse.data.user);
-              setUser(retryResponse.data.user);
+              const userData = applyUser(retryResponse.data.user);
+              console.log('Token refresh successful, setting user:', userData);
+              setUser(userData);
               setUserType(retryResponse.data.userType);
-              persistStaffPortalState(retryResponse.data.user);
+              persistStaffPortalState(userData);
               setLoading(false);
               return;
             }
@@ -218,7 +223,8 @@ export const AuthProvider = ({ children }) => {
       }
       const response = await api.post(`/auth/${type}/login`, payload);
 
-      const { token, user: userData } = response.data;
+      const { token, user: rawUser } = response.data;
+      const userData = applyUser(rawUser);
       
       localStorage.setItem('token', token);
       api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
@@ -240,7 +246,8 @@ export const AuthProvider = ({ children }) => {
   const refreshToken = async () => {
     try {
       const response = await api.post('/auth/refresh');
-      const { token, user: userData, userType: type } = response.data;
+      const { token, user: rawUser, userType: type } = response.data;
+      const userData = applyUser(rawUser);
       
       localStorage.setItem('token', token);
       api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
@@ -272,6 +279,12 @@ export const AuthProvider = ({ children }) => {
     setUserType(null);
   };
 
+  const setSanitizedUser = (next) => {
+    setUser(typeof next === 'function'
+      ? (prev) => applyUser(next(prev))
+      : applyUser(next));
+  };
+
   const value = {
     user,
     userType,
@@ -280,7 +293,7 @@ export const AuthProvider = ({ children }) => {
     logout,
     refreshToken,
     checkAuthStatus,
-    setUser,
+    setUser: setSanitizedUser,
     setUserType
   };
 
