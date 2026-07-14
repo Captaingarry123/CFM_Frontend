@@ -33,7 +33,7 @@ import ComplianceTracker from './maintenance/ComplianceTracker';
 const VesselEquipmentPMS = lazy(() => import('./vessel/VesselEquipmentPMS'));
 const JobManagement = lazy(() => import('./vessel/JobManagement'));
 
-const VESSEL_DISPLAY_NAME = 'MV Crewdex Voyager';
+const VESSEL_DISPLAY_NAME = 'MV DexCentral Voyager';
 
 const VesselDashboard = () => {
   const { user, logout } = useAuth();
@@ -150,8 +150,8 @@ const VesselDashboard = () => {
                 }}
               >
                 <img
-                  src="/Crewdex.png?v=1"
-                  alt="Crewdex"
+                  src="/logo_dex.png?v=2"
+                  alt="DexCentral"
                   className="h-8 w-8 object-contain"
                   onError={(e) => { e.currentTarget.style.display = 'none'; }}
                 />

@@ -53,7 +53,7 @@ const SettingsScreen = ({ portalHandlers }) => {
                           <label>
                             Email
                           </label>
-                          <input type="email" value="v.mehta@crewdex.com" />
+                          <input type="email" value="v.mehta@dexcentral.net" />
                         </div>
                       </div>
                       <div className="form-row">
@@ -61,7 +61,7 @@ const SettingsScreen = ({ portalHandlers }) => {
                           <label>
                             Vessel
                           </label>
-                          <input type="text" value="MV CrewDex Pioneer" readOnly />
+                          <input type="text" value="MV DexCentral Pioneer" readOnly />
                         </div>
                         <div className="fi">
                           <label>
@@ -395,7 +395,7 @@ const SettingsScreen = ({ portalHandlers }) => {
                             Portal Version
                           </td>
                           <td>
-                            CrewDex Vessel Master Portal v3.0
+                            DexCentral Vessel Master Portal v3.0
                           </td>
                         </tr>
                         <tr>
@@ -461,12 +461,12 @@ const SettingsScreen = ({ portalHandlers }) => {
                     </div>
                     <div className={`tp${(activeTabs['set'] ?? 0) === 3 ? ' active' : ''}`} id="set-3">
                       <h4 style={{ marginBottom: '12px' }}>
-                        About CrewDex
+                        About DexCentral
                       </h4>
                       <div style={{ padding: '16px', background: '#F5F7FA', borderRadius: '8px' }}>
                         <h3 style={{ color: 'var(--brand)' }}>
                           <i className="fa-solid fa-ship"></i>
-                          CrewDex Maritime Crew Management System
+                          DexCentral Maritime Crew Management System
                         </h3>
                         <p style={{ marginTop: '8px', fontSize: '13px', color: 'var(--text2)' }}>
                           Comprehensive maritime crew management platform connecting shore offices with vessel operations. RBAC-enabled with 10-level hierarchy from MD to Vessel Master.
@@ -493,7 +493,7 @@ const SettingsScreen = ({ portalHandlers }) => {
                               License
                             </td>
                             <td>
-                              CrewDex Maritime Pvt Ltd
+                              DexCentral Maritime Pvt Ltd
                             </td>
                           </tr>
                           <tr>

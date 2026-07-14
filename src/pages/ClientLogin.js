@@ -104,7 +104,7 @@ const ClientLogin = () => {
           <div className="bg-white rounded-xl shadow-2xl p-8 sm:p-10 border border-gray-100">
             <div className="mb-8 text-center">
               <div className="flex items-center justify-center mb-3">
-                <img src="/Crewdex.png?v=1" alt="Logo" className="h-12 w-auto" />
+                <img src="/logo_dex.png?v=2" alt="DexCentral" className="h-12 w-auto" />
               </div>
               <h1 className="text-2xl font-bold text-gray-900">Client Login</h1>
               <p className="text-sm text-gray-500 mt-2">
@@ -147,8 +147,8 @@ const ClientLogin = () => {
           <div className="mb-8 text-center">
             <div className="flex items-center justify-center space-x-3 mb-3">
               <img
-                src="/Crewdex.png?v=1"
-                alt="Logo"
+                src="/logo_dex.png?v=2"
+                alt="DexCentral"
                 className="h-12 w-auto"
               />
             </div>

@@ -84,10 +84,12 @@
   flex: 0 0 40px;
   border-radius: 10px;
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.12);
+  background: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 3px;
+  box-sizing: border-box;
 }
 
 [class$='-shell'] .sidebar .sb-logo .sb-logo-text {
@@ -106,6 +108,18 @@
 
 [class$='-shell'] .sidebar .sb-logo .sb-app-name span {
   color: #60a5fa;
+}
+
+[class$='-shell'] .sidebar .sb-logo--light .sb-app-name {
+  color: #0f2c5a;
+}
+
+[class$='-shell'] .sidebar .sb-logo--light .sb-app-name span {
+  color: #1e40af;
+}
+
+[class$='-shell'] .sidebar .sb-logo--light .sb-user-name {
+  color: rgba(15, 44, 90, 0.65);
 }
 
 [class$='-shell'] .sidebar .sb-logo .sb-user-name {

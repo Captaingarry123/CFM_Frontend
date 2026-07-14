@@ -2061,8 +2061,8 @@ const VesselCrewList = () => {
                   <ArrowLeft className="h-5 w-5 text-gray-600" />
                 </button>
                 <img
-                  src="/Crewdex.png?v=1"
-                  alt="Crewdex Logo"
+                  src="/logo_dex.png?v=2"
+                  alt="DexCentral Logo"
                   className="h-8 w-8 sm:h-10 sm:w-10 bg-white "
                 />
                 <div>
@@ -2141,8 +2141,8 @@ const VesselCrewList = () => {
             ) ? (
               <div className="text-center py-12 bg-white rounded-lg shadow mx-2 sm:mx-4">
                 <img
-                  src="/Crewdex.png?v=1"
-                  alt="Crewdex Logo"
+                  src="/logo_dex.png?v=2"
+                  alt="DexCentral Logo"
                   className="h-8 w-8 sm:h-10 sm:w-10 bg-white "
                 />
                 <p className="text-gray-600">

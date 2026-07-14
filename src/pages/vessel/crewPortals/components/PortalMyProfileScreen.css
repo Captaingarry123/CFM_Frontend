@@ -10,8 +10,8 @@
 }
 
 [class$='-shell'] .portal-profile-banner {
-  height: 120px;
-  padding: 24px 28px;
+  min-height: 128px;
+  padding: 22px 24px 58px;
   background: linear-gradient(
     125deg,
     var(--brand-dark, #0f2c5a) 0%,
@@ -20,6 +20,7 @@
   );
   color: #fff;
   position: relative;
+  box-sizing: border-box;
 }
 
 [class$='-shell'] .portal-profile-banner::before {
@@ -49,14 +50,23 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  line-height: 1.25;
+}
+
+[class$='-shell'] .portal-profile-banner h3 i {
+  width: 22px;
+  flex-shrink: 0;
+  text-align: center;
 }
 
 [class$='-shell'] .portal-profile-banner p {
   position: relative;
   z-index: 1;
-  margin: 6px 0 0;
+  margin: 8px 0 0;
+  padding-left: 32px;
   font-size: 13px;
-  opacity: 0.88;
+  line-height: 1.4;
+  opacity: 0.9;
 }
 
 [class$='-shell'] .portal-profile-shell {
@@ -64,7 +74,7 @@
   grid-template-columns: 240px 1fr;
   gap: 24px;
   padding: 0 24px 26px;
-  margin-top: -44px;
+  margin-top: -36px;
   position: relative;
   z-index: 2;
 }

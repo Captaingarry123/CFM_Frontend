@@ -1620,7 +1620,7 @@ const DailyCrewList = () => {
 
             <div className="crew-login-modal-header">
               <div className="crew-login-modal-logo">
-                <img src="/Crewdex.png?v=1" alt="Crewdex" />
+                <img src="/logo_dex.png?v=2" alt="DexCentral" />
               </div>
               <h2 className="crew-login-modal-title">Crew Sign In</h2>
               <p className="crew-login-modal-subtitle">Enter your credentials to continue</p>

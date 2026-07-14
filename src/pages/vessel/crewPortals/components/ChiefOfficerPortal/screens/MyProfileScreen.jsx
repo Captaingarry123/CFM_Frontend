@@ -63,7 +63,7 @@ const MyProfileScreen = ({ portalHandlers }) => {
                           <label>
                             Email
                           </label>
-                          <input type="email" value="s.raghavan@crewdex.com" />
+                          <input type="email" value="s.raghavan@dexcentral.net" />
                         </div>
                       </div>
                       <div className="form-row">
@@ -218,7 +218,7 @@ const MyProfileScreen = ({ portalHandlers }) => {
                             </strong>
                           </td>
                           <td>
-                            MV CrewDex Pioneer
+                            MV DexCentral Pioneer
                           </td>
                         </tr>
                         <tr>

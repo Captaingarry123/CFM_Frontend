@@ -42,7 +42,7 @@ const EmergencyScreen = ({ portalHandlers }) => {
                       EMERGENCY PLAN
                     </h2>
                     <p style={{ margin: '4px 0 0', fontSize: '14px', fontWeight: '600' }}>
-                      MV CrewDex Pioneer
+                      MV DexCentral Pioneer
                     </p>
                     <p style={{ margin: '2px 0 0', fontSize: '12px', opacity: '0.9' }}>
                       Call Sign: VRBT7 &nbsp;·&nbsp; IMO No.: 9876543

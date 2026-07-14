@@ -279,7 +279,7 @@ const FleetDirectorPortal = () => {
     try {
       const response = await fetch(
         `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&addressdetails=1`,
-        { headers: { 'User-Agent': 'CrewDex-Fleet-Director-Map' } }
+        { headers: { 'User-Agent': 'DexCentral-Fleet-Director-Map' } }
       );
 
       if (!response.ok) return 'Unknown Location';
@@ -1744,7 +1744,7 @@ const FleetDirectorPortal = () => {
                     <div className="fgroup"><label>CII Degradation Warning</label><select className="fc" defaultValue="Email (Weekly)"><option>Email (Weekly)</option><option>Dashboard Only</option></select></div>
                     <div className="fgroup"><label>Safety Incidents</label><select className="fc" defaultValue="SMS + Email (Immediate for High/Critical)"><option>SMS + Email (Immediate for High/Critical)</option><option>Email + Dashboard</option></select></div>
                     <div className="fgroup"><label>Weekly Fleet Summary</label><select className="fc" defaultValue="Monday 07:00 — Email"><option>Monday 07:00 — Email</option><option>Friday 17:00 — Email</option><option>Disabled</option></select></div>
-                    <div className="fgroup"><label>Email</label><input className="fc" type="email" defaultValue="j.henderson@crewdex-shipping.com" /></div>
+                    <div className="fgroup"><label>Email</label><input className="fc" type="email" defaultValue="j.henderson@DexCentral-shipping.com" /></div>
                     <div className="fgroup"><label>SMS</label><input className="fc" type="tel" defaultValue="+44 7700 123456" /></div>
                   </div>
                   <div style={{ marginTop: '14px' }}><button className="tbtn success"><i className="fa-solid fa-save"></i> Save Notifications</button></div>

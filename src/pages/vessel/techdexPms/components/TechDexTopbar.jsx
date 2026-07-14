@@ -10,7 +10,7 @@ export default function TechDexTopbar() {
       <div className="tb-left">
         <i className="fa-solid fa-anchor logo" aria-hidden />
         <div className="name">
-          CrewDex PMS
+          DexCentral PMS
           <small>Maintenance Workspace · v11.0</small>
         </div>
       </div>

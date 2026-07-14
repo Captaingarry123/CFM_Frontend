@@ -9,7 +9,7 @@ const DashboardScreen = ({ portalHandlers }) => {
                     <div>
                       <h2>
                         <i className="fa-solid fa-ship"></i>
-                        MV CrewDex Horizon
+                        MV DexCentral Horizon
                       </h2>
                       <p>
                         IMO 9887654 · Flag: Panama · Class: DNV · Built: 2019 · MR Tanker 49,999 DWT

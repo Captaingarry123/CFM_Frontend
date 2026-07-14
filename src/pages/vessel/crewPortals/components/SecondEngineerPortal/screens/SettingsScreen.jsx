@@ -53,7 +53,7 @@ const SettingsScreen = ({ portalHandlers }) => {
                     <label>
                       Email
                     </label>
-                    <input type="email" id="se-profile-email" placeholder="your.email@crewdex.com" />
+                    <input type="email" id="se-profile-email" placeholder="your.email@dexcentral.net" />
                   </div>
                   <div className="form-group">
                     <label>

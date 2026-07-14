@@ -2,7 +2,7 @@ import { Eye, EyeOff, User, Lock, Ship, Building, Briefcase, Mail, Phone, Calend
 import { PASSWORD_POLICY_DESCRIPTION } from '../utils/passwordPolicy';
 
 /**
- * Add / Edit Staff: requestor details + Crewdex login credential setup (admin UI).
+ * Add / Edit Staff: requestor details + DexCentral login credential setup (admin UI).
  */
 export default function StaffOnboardingFields({
   staffForm,
@@ -258,7 +258,7 @@ export default function StaffOnboardingFields({
           </div>
           <div>
             <h4 className="text-[15px] font-bold text-slate-900">
-              Crewdex Login Credentials Setup
+              DexCentral Login Credentials Setup
             </h4>
             <p className="text-xs font-medium text-slate-500">Configure account access, validity and security</p>
           </div>

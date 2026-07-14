@@ -269,7 +269,7 @@ const CrewProfileScreen = ({ portalHandlers }) => {
                             </tr>
                             <tr>
                               <td>
-                                MV CrewDex Pioneer
+                                MV DexCentral Pioneer
                               </td>
                               <td>
                                 Oil Tanker

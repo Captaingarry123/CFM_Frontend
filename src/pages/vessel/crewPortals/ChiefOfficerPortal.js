@@ -9,7 +9,7 @@ import './ChiefOfficerPortal.css';
 /**
  * ChiefOfficerPortal
  *
- * React wrapper around the static CrewDex Chief Officer Portal HTML mockup.
+ * React wrapper around the static DexCentral Chief Officer Portal HTML mockup.
  * The body of the mockup lives in CHIEF_OFFICER_PORTAL_HTML below; click
  * navigation, tab switching, modal open/close, sidebar toggle and the
  * sign-out action are handled by a single delegate inside useEffect.
@@ -599,7 +599,7 @@ const ChiefOfficerPortal = ({ onSignOut, session }) => {
   const sessionInfo = useMemo(() => {
     const rank = (session && session.rank) || 'Chief Officer';
     const name = (session && (session.fullName || session.crewMember || session.loginName)) || '';
-    const vessel = (session && session.vessel) || 'MV CrewDex Pioneer';
+    const vessel = (session && session.vessel) || 'MV DexCentral Pioneer';
     const portalTitle =
       name && name !== 'C/O'
         ? `Chief Officer Portal — ${name}`

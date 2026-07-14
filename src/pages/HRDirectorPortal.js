@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { api } from '../utils/api';
 import {
@@ -1136,7 +1136,7 @@ const HRDirectorPortal = () => {
       </div>
 
       <div className="ai-panel">
-        <div className="ai-label"><i className="fa-solid fa-robot"></i> CrewDex AI Insight</div>
+        <div className="ai-label"><i className="fa-solid fa-robot"></i> DexCentral AI Insight</div>
         <p>{fmtHr(HR_METRICS.certExpiring60d)} crew certificates expiring within 60 days require immediate attention. {HR_METRICS.vesselsBelowMin} vessels are below minimum manning levels. Recruitment pipeline has {HR_METRICS.openRequisitions} active requisitions with average time-to-fill at 28 days. Recommend prioritizing STCW refresher training batch for Q2.</p>
       </div>
 
@@ -3181,7 +3181,7 @@ const HRDirectorPortal = () => {
               <div className="card">
                 <div className="ch"><h3>General Settings</h3></div>
                 <div className="fg">
-                  <div className="fgroup"><label>Company Name</label><input className="fc" defaultValue="CrewDex Maritime Services" /></div>
+                  <div className="fgroup"><label>Company Name</label><input className="fc" defaultValue="DexCentral Maritime Services" /></div>
                   <div className="fgroup"><label>Currency</label><select className="fc"><option>USD ($)</option><option>EUR</option><option>GBP</option></select></div>
                   <div className="fgroup"><label>Time Zone</label><select className="fc"><option>UTC+0 (GMT)</option><option>UTC+5:30 (IST)</option><option>UTC+8 (SGT)</option></select></div>
                   <div className="fgroup"><label>Date Format</label><select className="fc"><option>DD/MM/YYYY</option><option>MM/DD/YYYY</option><option>YYYY-MM-DD</option></select></div>
@@ -3219,9 +3219,9 @@ const HRDirectorPortal = () => {
                   <table>
                     <thead><tr><th>User</th><th>Email</th><th>Role</th><th>Last Login</th><th>Status</th><th>Actions</th></tr></thead>
                     <tbody>
-                      <tr><td style={{ fontWeight: 600 }}>Rajesh Kumar</td><td>r.kumar@crewdex.com</td><td><span className="b b-brand">HR Director</span></td><td>Today</td><td><span className="b b-green">Online</span></td><td><button className="tbtn" style={{ padding: '4px 8px', fontSize: '10px' }}><i className="fa-solid fa-pen"></i></button></td></tr>
-                      <tr><td style={{ fontWeight: 600 }}>Sarah Johnson</td><td>s.johnson@crewdex.com</td><td><span className="b b-blue">Crewing Manager</span></td><td>Today</td><td><span className="b b-green">Online</span></td><td><button className="tbtn" style={{ padding: '4px 8px', fontSize: '10px' }}><i className="fa-solid fa-pen"></i></button></td></tr>
-                      <tr><td style={{ fontWeight: 600 }}>Michael Torres</td><td>m.torres@crewdex.com</td><td><span className="b b-teal">Crewing Officer</span></td><td>Yesterday</td><td><span className="b b-gray">Offline</span></td><td><button className="tbtn" style={{ padding: '4px 8px', fontSize: '10px' }}><i className="fa-solid fa-pen"></i></button></td></tr>
+                      <tr><td style={{ fontWeight: 600 }}>Rajesh Kumar</td><td>r.kumar@dexcentral.net</td><td><span className="b b-brand">HR Director</span></td><td>Today</td><td><span className="b b-green">Online</span></td><td><button className="tbtn" style={{ padding: '4px 8px', fontSize: '10px' }}><i className="fa-solid fa-pen"></i></button></td></tr>
+                      <tr><td style={{ fontWeight: 600 }}>Sarah Johnson</td><td>s.johnson@dexcentral.net</td><td><span className="b b-blue">Crewing Manager</span></td><td>Today</td><td><span className="b b-green">Online</span></td><td><button className="tbtn" style={{ padding: '4px 8px', fontSize: '10px' }}><i className="fa-solid fa-pen"></i></button></td></tr>
+                      <tr><td style={{ fontWeight: 600 }}>Michael Torres</td><td>m.torres@dexcentral.net</td><td><span className="b b-teal">Crewing Officer</span></td><td>Yesterday</td><td><span className="b b-gray">Offline</span></td><td><button className="tbtn" style={{ padding: '4px 8px', fontSize: '10px' }}><i className="fa-solid fa-pen"></i></button></td></tr>
                     </tbody>
                   </table>
                 </div>
@@ -3273,7 +3273,7 @@ const HRDirectorPortal = () => {
               <div className="card" style={{ marginTop: '14px' }}>
                 <div className="ch"><h3>Notification Channels</h3></div>
                 <div className="fg">
-                  <div className="fgroup"><label>Email</label><input className="fc" defaultValue="r.kumar@crewdex.com" /></div>
+                  <div className="fgroup"><label>Email</label><input className="fc" defaultValue="r.kumar@dexcentral.net" /></div>
                   <div className="fgroup"><label>SMS</label><input className="fc" defaultValue="+91 98765 43210" /></div>
                   <div className="fgroup"><label>Webhook URL</label><input className="fc" placeholder="https://hooks.slack.com/..." /></div>
                 </div>
@@ -3340,7 +3340,7 @@ const HRDirectorPortal = () => {
               <div className="card" style={{ marginTop: '14px' }}>
                 <div className="ch"><h3>API Configuration</h3></div>
                 <div className="fg">
-                  <div className="fgroup"><label>API Base URL</label><input className="fc" defaultValue="https://api.crewdex.com/v1" /></div>
+                  <div className="fgroup"><label>API Base URL</label><input className="fc" defaultValue="https://api.DexCentral.com/v1" /></div>
                   <div className="fgroup"><label>API Key</label><input className="fc" type="password" defaultValue="••••••••••••••••" /></div>
                   <div className="fgroup"><label>Webhook Secret</label><input className="fc" type="password" defaultValue="••••••••••••" /></div>
                   <div className="fgroup">
@@ -4196,7 +4196,7 @@ const HRDirectorPortal = () => {
                 <div className="fgroup"><label>Department</label><select className="fc"><option selected>All Departments</option><option>Deck</option><option>Engine</option><option>Catering</option><option>Officers</option></select></div>
                 <div className="fgroup"><label>Format *</label><select className="fc"><option>PDF</option><option>Excel (.xlsx)</option><option>CSV</option><option>Word (.docx)</option></select></div>
                 <div className="fgroup"><label>Schedule</label><select className="fc"><option selected>One-time (generate now)</option><option>Weekly (Monday)</option><option>Monthly (1st)</option><option>Quarterly</option></select></div>
-                <div className="fgroup"><label>Recipients (email)</label><input className="fc" placeholder="email@crewdex.com, ..." /></div>
+                <div className="fgroup"><label>Recipients (email)</label><input className="fc" placeholder="email@dexcentral.net, ..." /></div>
                 <div className="fgroup"><label>Include Charts</label><select className="fc"><option selected>Yes</option><option>No</option></select></div>
               </div>
               <div className="fgroup" style={{ marginTop: '14px' }}><label>Notes / Filters</label><textarea className="fc" placeholder="Additional filters or notes for this report..."></textarea></div>

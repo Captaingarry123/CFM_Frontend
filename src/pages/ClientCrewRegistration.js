@@ -1463,8 +1463,8 @@ const ClientCrewRegistration = () => {
                   <ArrowLeft className="h-5 w-5 text-gray-600" />
                 </button>
                 <img
-                  src="/Crewdex.png?v=1"
-                  alt="Crewdex Logo"
+                  src="/logo_dex.png?v=2"
+                  alt="DexCentral Logo"
                   className="h-8 w-8 sm:h-10 sm:w-10 bg-white"
                 />
                 <h1 className="text-xl font-bold text-gray-900">Add New Crew</h1>
@@ -2079,7 +2079,7 @@ const ClientCrewRegistration = () => {
                           <h2 className="text-lg font-semibold text-gray-800 flex items-center border-b-2 border-blue-200 pb-2 bg-white px-4 py-2 rounded-t-lg -mx-4">
                             <div className="flex items-center">
                               <img
-                                src="/Crewdex.png?v=1"
+                                src="/logo_dex.png?v=2"
                                 alt="CFM Logo"
                                 className="h-10"
                               />
@@ -2153,7 +2153,7 @@ const ClientCrewRegistration = () => {
                           <h2 className="text-lg font-semibold text-gray-800 flex items-center border-b-2 border-blue-200 pb-2 bg-white px-4 py-2 rounded-t-lg -mx-4">
                             <div className="flex items-center">
                               <img
-                                src="/Crewdex.png?v=1"
+                                src="/logo_dex.png?v=2"
                                 alt="CFM Logo"
                                 className="h-10"
                               />

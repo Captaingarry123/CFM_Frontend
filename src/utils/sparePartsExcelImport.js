@@ -89,7 +89,7 @@ function rowIncludedByVesselType(excelVesselType, userFleetType, importAllVessel
 }
 
 /**
- * Parse first worksheet of spare-parts Excel (Crewdex template).
+ * Parse first worksheet of spare-parts Excel (DexCentral template).
  * @param {ArrayBuffer} buf
  * @param {{ fleetVesselType?: string, importAllVesselTypes?: boolean }} options — fleet match, or admin: all type sections
  * @returns {{ parts: object[], skipped: number, rowErrors: { row: number, reason: string }[] }}
@@ -122,7 +122,7 @@ export function parseSparePartsExcelBuffer(buf, options = {}) {
 
     if (headerIdx < 0) {
         throw new Error(
-            'Could not find a header row with Vessel Type, SFI Code, Part Name, and Part No. Use the Crewdex spare parts Excel template.'
+            'Could not find a header row with Vessel Type, SFI Code, Part Name, and Part No. Use the DexCentral spare parts Excel template.'
         );
     }
 

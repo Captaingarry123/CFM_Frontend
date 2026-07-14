@@ -18,7 +18,7 @@ const VP_DEFAULT = {
   yearBuilt: '2018',
   placeBuilt: 'Hyundai Heavy Industries, Korea',
   registeredOwner: 'Atlantic Shipping Ltd',
-  technicalManager: 'CrewDex Maritime Management',
+  technicalManager: 'DexCentral Maritime Management',
   liveStatus: 'At Sea',
   positionAis: '24.8°N, 56.2°E — Arabian Sea',
   sog: '12.4 knots',

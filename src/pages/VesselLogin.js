@@ -90,8 +90,8 @@ const VesselLogin = () => {
           <div className="mb-8 text-center">
             <div className="flex items-center justify-center space-x-3 mb-3">
               <img 
-                src="/Crewdex.png?v=1" 
-                alt="Logo" 
+                src="/logo_dex.png?v=2" 
+                alt="DexCentral" 
                 className="h-12 w-auto"
               />
             </div>

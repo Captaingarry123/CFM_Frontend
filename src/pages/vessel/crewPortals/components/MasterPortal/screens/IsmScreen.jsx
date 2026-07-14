@@ -38,7 +38,7 @@ const IsmScreen = ({ portalHandlers }) => {
                         <strong>
                           ISM Code Compliance:
                         </strong>
-                        MV CrewDex Pioneer operates under the company SMS. DOC holder: CrewDex Maritime Pvt Ltd. SMC valid until Mar 2027.
+                        MV DexCentral Pioneer operates under the company SMS. DOC holder: DexCentral Maritime Pvt Ltd. SMC valid until Mar 2027.
                       </div>
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '14px', marginBottom: '16px' }}>
                         <div className="card" style={{ margin: '0', padding: '14px', textAlign: 'center' }}>

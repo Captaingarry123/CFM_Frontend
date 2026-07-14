@@ -448,50 +448,139 @@ const ThirdOfficerPortalModals = ({ activeModal, onCloseModal }) => (
           </div>
         </div>
         <div className={`modal${activeModal === 'm-newra' ? ' active' : ''}`} id="m-newra">
-          <div className="modal-overlay"></div>
-          <div className="modal-content">
+          <div className="modal-overlay" onClick={onCloseModal}></div>
+          <div className="modal-content" style={{ maxWidth: '860px' }}>
             <h3>
               <i className="fa-solid fa-clipboard-check" style={{ color: 'var(--brand)' }}></i>
               New Risk Assessment
             </h3>
+            <div className="alert-box alert-info">
+              <i className="fa-solid fa-info-circle"></i>
+              <div>
+                Complete risk assessment before commencing any non-routine or high-risk task. Use 5x5 risk matrix methodology.
+              </div>
+            </div>
             <div className="form-grid">
               <div className="form-group">
-                <label>
-                  Task / Activity
-                </label>
-                <input type="text" placeholder="What task requires assessment?" />
+                <label>RA Number</label>
+                <input type="text" defaultValue="RA-2026-046" readOnly />
               </div>
               <div className="form-group">
-                <label>
-                  Location
-                </label>
-                <input type="text" placeholder="Where on the vessel?" />
+                <label>Task / Activity</label>
+                <input type="text" placeholder="e.g. Lifeboat lowering & recovery" />
               </div>
               <div className="form-group">
-                <label>
-                  Date
-                </label>
-                <input type="date" />
+                <label>Location</label>
+                <input type="text" placeholder="e.g. Boat Deck, Port Side" />
               </div>
               <div className="form-group">
-                <label>
-                  Persons Involved
-                </label>
-                <input type="text" placeholder="Who will be doing the work?" />
+                <label>Date</label>
+                <input type="date" defaultValue="2026-06-19" />
+              </div>
+              <div className="form-group">
+                <label>Assessor</label>
+                <input type="text" defaultValue="3/O Park, Min-jun" />
+              </div>
+              <div className="form-group">
+                <label>Persons Involved</label>
+                <input type="text" placeholder="e.g. Bosun, AB x2, OS x1" />
+              </div>
+            </div>
+            <h4 style={{ margin: '14px 0 10px', fontSize: '14px' }}>Hazard Identification</h4>
+            <div className="form-grid">
+              <div className="form-group">
+                <label>Hazard 1</label>
+                <input type="text" placeholder="e.g. Fall from height" />
+              </div>
+              <div className="form-group">
+                <label>Likelihood (1-5)</label>
+                <select defaultValue="3 — Possible">
+                  <option>1 — Rare</option>
+                  <option>2 — Unlikely</option>
+                  <option>3 — Possible</option>
+                  <option>4 — Likely</option>
+                  <option>5 — Almost Certain</option>
+                </select>
+              </div>
+              <div className="form-group">
+                <label>Severity (1-5)</label>
+                <select defaultValue="4 — Major">
+                  <option>1 — Negligible</option>
+                  <option>2 — Minor</option>
+                  <option>3 — Moderate</option>
+                  <option>4 — Major</option>
+                  <option>5 — Catastrophic</option>
+                </select>
+              </div>
+              <div className="form-group">
+                <label>Control Measure</label>
+                <input type="text" placeholder="e.g. Safety harness, toolbox talk" />
+              </div>
+            </div>
+            <div className="form-grid">
+              <div className="form-group">
+                <label>Hazard 2</label>
+                <input type="text" placeholder="e.g. Mechanical failure of davit" />
+              </div>
+              <div className="form-group">
+                <label>Likelihood (1-5)</label>
+                <select defaultValue="2 — Unlikely">
+                  <option>1 — Rare</option>
+                  <option>2 — Unlikely</option>
+                  <option>3 — Possible</option>
+                  <option>4 — Likely</option>
+                  <option>5 — Almost Certain</option>
+                </select>
+              </div>
+              <div className="form-group">
+                <label>Severity (1-5)</label>
+                <select defaultValue="4 — Major">
+                  <option>1 — Negligible</option>
+                  <option>2 — Minor</option>
+                  <option>3 — Moderate</option>
+                  <option>4 — Major</option>
+                  <option>5 — Catastrophic</option>
+                </select>
+              </div>
+              <div className="form-group">
+                <label>Control Measure</label>
+                <input type="text" placeholder="e.g. PMS maintenance current, visual inspection" />
               </div>
             </div>
             <div className="form-group">
-              <label>
-                Main Hazards
-              </label>
-              <textarea placeholder="List the key hazards..."></textarea>
+              <label>Residual Risk Level</label>
+              <select defaultValue="Medium — Proceed with Caution">
+                <option>Low — Acceptable</option>
+                <option>Medium — Proceed with Caution</option>
+                <option>High — Additional Controls Required</option>
+                <option>Extreme — Stop Work, Escalate to Master</option>
+              </select>
+            </div>
+            <div className="form-group">
+              <label>Additional Comments</label>
+              <textarea placeholder="Additional safety considerations, PPE requirements, etc."></textarea>
+            </div>
+            <div className="form-group">
+              <label>Submit To (Review & Approval)</label>
+              <select defaultValue="C/O — Mr. Williams">
+                <option>C/O — Mr. Williams</option>
+                <option>Master — Capt. Anderson</option>
+              </select>
             </div>
             <div className="form-actions">
-              <button className="btn btn-primary" data-close-modal="m-newra" data-open-modal="m-success">
+              <button type="button" className="btn btn-primary" onClick={onCloseModal}>
                 <i className="fa-solid fa-paper-plane"></i>
                 Submit for C/O Review
               </button>
-              <button className="btn btn-outline">
+              <button type="button" className="btn btn-outline" onClick={onCloseModal}>
+                <i className="fa-solid fa-save"></i>
+                Save Draft
+              </button>
+              <button type="button" className="btn btn-outline">
+                <i className="fa-solid fa-print"></i>
+                Print for Toolbox Talk
+              </button>
+              <button type="button" className="btn btn-outline" onClick={onCloseModal}>
                 Cancel
               </button>
             </div>
@@ -732,6 +821,91 @@ const ThirdOfficerPortalModals = ({ activeModal, onCloseModal }) => (
               <button type="button" className="btn btn-primary" onClick={onCloseModal}>
                 <i className="fa-solid fa-save"></i>
                 Record Familiarization
+              </button>
+              <button type="button" className="btn btn-outline" onClick={onCloseModal}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+        <div className={`modal${activeModal === 'm-reportincident' ? ' active' : ''}`} id="m-reportincident">
+          <div className="modal-overlay" onClick={onCloseModal}></div>
+          <div className="modal-content" style={{ maxWidth: '780px' }}>
+            <h3>
+              <i className="fa-solid fa-triangle-exclamation" style={{ color: 'var(--rd)' }}></i>
+              Report Incident
+            </h3>
+            <div className="alert-box alert-danger">
+              <i className="fa-solid fa-triangle-exclamation"></i>
+              <div>
+                <strong>Report ALL incidents</strong>
+                {' '}including near misses. Early reporting prevents serious injuries. No blame culture — your safety matters.
+              </div>
+            </div>
+            <div className="form-grid">
+              <div className="form-group">
+                <label>Incident No.</label>
+                <input type="text" defaultValue="INC-2026-009" readOnly />
+              </div>
+              <div className="form-group">
+                <label>Date & Time</label>
+                <input type="datetime-local" defaultValue="2026-06-19T10:00" />
+              </div>
+              <div className="form-group">
+                <label>Type</label>
+                <select defaultValue="">
+                  <option value="">Select...</option>
+                  <option>Near Miss</option>
+                  <option>Minor Injury</option>
+                  <option>Serious Injury</option>
+                  <option>Property Damage</option>
+                  <option>Environmental</option>
+                  <option>Security</option>
+                  <option>Navigational</option>
+                </select>
+              </div>
+              <div className="form-group">
+                <label>Location</label>
+                <input type="text" placeholder="Where did it happen?" />
+              </div>
+              <div className="form-group">
+                <label>Person(s) Involved</label>
+                <input type="text" placeholder="Names and ranks" />
+              </div>
+              <div className="form-group">
+                <label>Severity</label>
+                <select defaultValue="Medium">
+                  <option>Low</option>
+                  <option>Medium</option>
+                  <option>High</option>
+                  <option>Critical</option>
+                </select>
+              </div>
+            </div>
+            <div className="form-group">
+              <label>Description</label>
+              <textarea placeholder="Describe what happened..." style={{ minHeight: '100px' }}></textarea>
+            </div>
+            <div className="form-group">
+              <label>Immediate Actions Taken</label>
+              <textarea placeholder="What was done immediately after the incident?"></textarea>
+            </div>
+            <div className="form-group">
+              <label>Root Cause (if known)</label>
+              <textarea placeholder="What caused the incident?"></textarea>
+            </div>
+            <div className="form-group">
+              <label>Corrective Actions Proposed</label>
+              <textarea placeholder="What should be done to prevent recurrence?"></textarea>
+            </div>
+            <div className="form-actions">
+              <button type="button" className="btn btn-danger" onClick={onCloseModal}>
+                <i className="fa-solid fa-save"></i>
+                Submit Report
+              </button>
+              <button type="button" className="btn btn-outline">
+                <i className="fa-solid fa-camera"></i>
+                Attach Photos
               </button>
               <button type="button" className="btn btn-outline" onClick={onCloseModal}>
                 Cancel

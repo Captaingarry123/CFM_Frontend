@@ -958,7 +958,7 @@ const DrillsScreen = ({ portalHandlers }) => {
                       </table>
                       <div className="info-bar" style={{ background: '#E8F5E9', borderColor: '#4CAF50', marginTop: '14px' }}>
                         <i className="fa-solid fa-check-circle" style={{ color: '#2E7D32' }}></i>
-                        All SOLAS drill requirements are current and compliant for MV CrewDex Pioneer.
+                        All SOLAS drill requirements are current and compliant for MV DexCentral Pioneer.
                       </div>
                     </div>
                   </div>

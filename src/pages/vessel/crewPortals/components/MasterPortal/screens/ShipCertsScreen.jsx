@@ -34,7 +34,7 @@ const ShipCertsScreen = ({ portalHandlers }) => {
                     </div>
                     <div className={`tp${(activeTabs['sc'] ?? 0) === 0 ? ' active' : ''}`} id="sc-0">
                       <h4 style={{ marginBottom: '12px' }}>
-                        Ship Certificate Register — MV CrewDex Pioneer
+                        Ship Certificate Register — MV DexCentral Pioneer
                       </h4>
                       <table className="tbl">
                         <tr>

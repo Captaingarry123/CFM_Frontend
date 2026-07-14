@@ -10,7 +10,7 @@ export function buildProfileEmail(name) {
     .split(/\s+/)
     .map((p) => p[0])
     .join('');
-  return slug ? `${slug}@crewdex.com` : '';
+  return slug ? `${slug}@dexcentral.net` : '';
 }
 
 export function buildProfileInitials(name, rank, fallback = '') {

@@ -164,7 +164,7 @@ const SuperintendentFleetMapPane = ({ isActive }) => {
     try {
       const response = await fetch(
         `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&addressdetails=1`,
-        { headers: { 'User-Agent': 'CrewDex-Superintendent-Map' } }
+        { headers: { 'User-Agent': 'DexCentral-Superintendent-Map' } }
       );
       if (!response.ok) return 'Unknown Location';
       const data = await response.json();

@@ -1,4 +1,4 @@
-/** Auto-extracted from CrewDex_Job_Manager_11.html */
+/** Auto-extracted from DexCentral_Job_Manager_11.html */
 export const DDITEMS = [
  {uid:'CDX/DWO/2028-0001',kind:'dwo',source:'Coating programme',equip:'Hull blasting & full repaint',sfi:'271',lane:'Dock floor',start:2,dur:8,cost:'€420,000',status:'Approved'},
  {uid:'CDX/DMO/2028-0001',kind:'dmo',source:'PM task',equip:'Hull anodes renewal',sfi:'278',lane:'Dock floor',start:3,dur:3,cost:'€38,000',status:'Scoped'},

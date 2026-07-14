@@ -1,4 +1,4 @@
-/* Auto-extracted from crewdex_equipment_tree_v34.html */
+/* Auto-extracted from DexCentral_equipment_tree_v34.html */
 export const SFI=[{c:"1",l:1,n:"SHIP GENERAL",p:null,vt:""}
 ,{c:"10",l:2,n:"SPECIFICATION, ESTIMATING, DRAWING, INSTRUCTION, COURSES",p:"1",vt:""}
 ,{c:"101",l:3,n:"CONTRACT/SPECIFIC. WORK, GENERAL DESIGN, MODEL TESTING",p:"10",vt:""}

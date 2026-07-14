@@ -33,7 +33,7 @@ function resultToneClass(positive, warning) {
 }
 
 /**
- * Admin ROI calculator — same logic as standalone crewdex-roi-calculator.html
+ * Admin ROI calculator — same logic as standalone DexCentral-roi-calculator.html
  */
 export default function RoiCalculatorModal({ open, onClose, sidebarOpen = true }) {
   const [numStaff, setNumStaff] = React.useState(15);
@@ -169,7 +169,7 @@ export default function RoiCalculatorModal({ open, onClose, sidebarOpen = true }
                 id="roi-calc-title"
                 className="text-lg sm:text-xl font-semibold text-white tracking-tight"
               >
-                Crewdex client ROI
+                DexCentral Client ROI
               </h2>
               <p className="text-xs sm:text-sm text-emerald-100/85 mt-1 max-w-md leading-snug">
                 Adjust inputs on the left — derived metrics and savings update live on the right.
@@ -245,7 +245,7 @@ export default function RoiCalculatorModal({ open, onClose, sidebarOpen = true }
                     </div>
                   </div>
                   <div className="roi-v2-field">
-                    <label htmlFor="roi-reductionPct">Reduction after Crewdex</label>
+                    <label htmlFor="roi-reductionPct">Reduction after DexCentral</label>
                     <div className="roi-v2-input-wrap has-suffix">
                       <input
                         id="roi-reductionPct"
@@ -286,7 +286,7 @@ export default function RoiCalculatorModal({ open, onClose, sidebarOpen = true }
                 </div>
                 <div className="roi-v2-inputs">
                   <div className="roi-v2-field">
-                    <label htmlFor="roi-subscription">Crewdex subscription / year</label>
+                    <label htmlFor="roi-subscription">DexCentral subscription / year</label>
                     <div className="roi-v2-input-wrap has-prefix">
                       <span className="roi-v2-prefix">$</span>
                       <input

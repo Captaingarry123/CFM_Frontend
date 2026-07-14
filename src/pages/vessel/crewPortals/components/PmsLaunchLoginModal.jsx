@@ -36,7 +36,7 @@ const PmsLaunchLoginModal = ({
 
         <div className="pms-launch-modal-header">
           <div className="pms-launch-modal-logo">
-            <img src="/Crewdex.png?v=1" alt="Crewdex" />
+            <img src="/logo_dex.png?v=2" alt="DexCentral" />
           </div>
           <h2 className="pms-launch-modal-title">Launch TechDex PMS</h2>
           <p className="pms-launch-modal-subtitle">

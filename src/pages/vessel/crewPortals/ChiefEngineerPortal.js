@@ -9,7 +9,7 @@ import './ChiefEngineerPortal.css';
 /**
  * ChiefEngineerPortal
  *
- * React wrapper around the static CrewDex Chief Engineer Portal HTML mockup.
+ * React wrapper around the static DexCentral Chief Engineer Portal HTML mockup.
  * The body of the mockup lives in CHIEF_ENGINEER_PORTAL_HTML below; click
  * navigation, tab switching, modal open/close and the sign-out action are
  * handled by a single delegate inside useEffect.
@@ -286,7 +286,7 @@ const DEX_QUICK_QUERIES = {
   overdue: {
     label: "What's overdue?",
     response:
-      '<strong>5 overdue tasks</strong> on MV CrewDex Horizon:<br>1. Fire Pump No.1 weekly test — 26h overdue (Critical)<br>2. Steering gear changeover test — due today<br>3. OWS 15ppm alarm calibration — due today<br>4. ER ventilation fan greasing — due today<br>5. Compressor #1 drain valves — due today<br><br>Recommend prioritising the fire pump test immediately.'
+      '<strong>5 overdue tasks</strong> on MV DexCentral Horizon:<br>1. Fire Pump No.1 weekly test — 26h overdue (Critical)<br>2. Steering gear changeover test — due today<br>3. OWS 15ppm alarm calibration — due today<br>4. ER ventilation fan greasing — due today<br>5. Compressor #1 drain valves — due today<br><br>Recommend prioritising the fire pump test immediately.'
   },
   defects: {
     label: 'Show active defects',
@@ -306,7 +306,7 @@ const DEX_QUICK_QUERIES = {
   vesselStatus: {
     label: 'Vessel status summary',
     response:
-      '<strong>MV CrewDex Horizon</strong> — Singapore Strait, ETA Fujairah 12 Jun.<br>ME RH: 14,872h · PMS: 96.2% · Open defects: 3 · Overdue: 5<br>FO Sep #1 running · Sep #2 under repair (PTW-087)<br>ME T/C vibration: 4.2 mm/s (advisory zone) · CII: B rating (5.42)'
+      '<strong>MV DexCentral Horizon</strong> — Singapore Strait, ETA Fujairah 12 Jun.<br>ME RH: 14,872h · PMS: 96.2% · Open defects: 3 · Overdue: 5<br>FO Sep #1 running · Sep #2 under repair (PTW-087)<br>ME T/C vibration: 4.2 mm/s (advisory zone) · CII: B rating (5.42)'
   },
   fuelRob: {
     label: 'Fuel ROB & range',
@@ -628,7 +628,7 @@ const ChiefEngineerPortal = ({ onSignOut, session }) => {
     () => ({
       rank: roleLabel,
       name: fullName,
-      vessel: (session && session.vessel) || 'MV CrewDex Horizon',
+      vessel: (session && session.vessel) || 'MV DexCentral Horizon',
       initials: avatarInitials
     }),
     [roleLabel, fullName, session]
@@ -665,7 +665,7 @@ const ChiefEngineerPortal = ({ onSignOut, session }) => {
             <div className="vessel-badge">
               <i className="fa-solid fa-anchor" />
               <div>
-                <strong>MV CrewDex Horizon</strong>
+                <strong>MV DexCentral Horizon</strong>
                 <br />
                 IMO 9887654 &bull; Flag: Panama
               </div>

@@ -2860,7 +2860,7 @@ const CrewingManagerPortalDashboard = () => {
                         <div className="ch"><h3>General Settings</h3><div className="ca"><button type="button" className="tbtn pri"><i className="fa-solid fa-save" /> Save</button></div></div>
                         <div className="row">
                           <div className="c2">
-                            <div className="fg"><label className="fl">Company Name</label><input type="text" className="fi" placeholder="CrewDex Maritime Corp" /></div>
+                            <div className="fg"><label className="fl">Company Name</label><input type="text" className="fi" placeholder="DexCentral Maritime Corp" /></div>
                             <div className="fg"><label className="fl">Default Currency</label><select className="fi"><option value="">— Select —</option><option>USD</option><option>EUR</option><option>GBP</option><option>SGD</option></select></div>
                             <div className="fg"><label className="fl">Default Contract Duration</label><select className="fi"><option value="">— Select —</option><option>4 months</option><option>5 months</option><option>6 months</option><option>8 months</option><option>9 months</option></select></div>
                             <div className="fg"><label className="fl">Certificate Alert Days</label><select className="fi"><option value="">— Select —</option><option>30</option><option>60</option><option>90</option><option>120</option><option>180</option></select></div>
@@ -2909,7 +2909,7 @@ const CrewingManagerPortalDashboard = () => {
                     )}
                     {activeTabs.settings === 'ai' && (
                       <div className="card"><h3>AI Configuration</h3><div className="tw" style={{ marginTop: 10 }}><CmTableWrap><table><thead><tr><th>AI Module</th><th>Model</th><th>Confidence</th><th>Last Trained</th><th>Status</th></tr></thead><tbody>
-                        <tr><td>Crew Matching</td><td>CrewDex ML v2.1</td><td>85%+</td><td>15-Apr-26</td><td><span className="b b-green">Active</span></td></tr>
+                        <tr><td>Crew Matching</td><td>DexCentral ML v2.1</td><td>85%+</td><td>15-Apr-26</td><td><span className="b b-green">Active</span></td></tr>
                         <tr><td>Cert Expiry Predictor</td><td>Time Series v1.4</td><td>80%+</td><td>01-Apr-26</td><td><span className="b b-green">Active</span></td></tr>
                         <tr><td>Rotation Optimizer</td><td>Constraint Solver v3.0</td><td>90%+</td><td>15-Apr-26</td><td><span className="b b-green">Active</span></td></tr>
                       </tbody></table></CmTableWrap></div></div>

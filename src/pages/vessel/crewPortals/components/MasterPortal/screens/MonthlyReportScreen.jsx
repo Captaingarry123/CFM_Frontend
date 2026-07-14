@@ -58,7 +58,7 @@ const MonthlyReportScreen = ({ portalHandlers }) => {
                           <label>
                             Vessel
                           </label>
-                          <input type="text" value="MV CrewDex Pioneer" readOnly />
+                          <input type="text" value="MV DexCentral Pioneer" readOnly />
                         </div>
                         <div className="fi">
                           <label>

@@ -1,8 +1,9 @@
 import React from 'react';
 
 /**
- * CrewDex sidebar logo — same markup/styling as MD Director portal.
- * Dark mode: /DarkML.jpeg · Light mode: /images/Logo.png
+ * DexCentral sidebar logo with light/dark theme support.
+ * Light: full-color logo on light surfaces
+ * Dark: same logo on a white tile (readable on navy sidebars)
  */
 export default function PortalSidebarLogo({
   isLightMode = false,
@@ -11,11 +12,19 @@ export default function PortalSidebarLogo({
   className = '',
 }) {
   return (
-    <div className={['sb-logo', className].filter(Boolean).join(' ')}>
+    <div
+      className={[
+        'sb-logo',
+        isLightMode ? 'sb-logo--light' : 'sb-logo--dark',
+        className,
+      ]
+        .filter(Boolean)
+        .join(' ')}
+    >
       <div className="li">
         <img
-          src={isLightMode ? '/images/Logo.png' : '/DarkML.jpeg'}
-          alt="CrewDex Logo"
+          src="/logo_dex.png"
+          alt="DexCentral Logo"
           className="sb-logo-image"
           style={{ width: '100%', height: '100%', objectFit: 'contain', borderRadius: 'inherit' }}
         />
@@ -23,7 +32,7 @@ export default function PortalSidebarLogo({
       {!collapsed && (
         <div className="sb-logo-text">
           <div className="sb-app-name">
-            Crew<span>Dex</span>
+            Dex<span>Central</span>
           </div>
           <div className="sb-user-name">{portalTitle}</div>
         </div>

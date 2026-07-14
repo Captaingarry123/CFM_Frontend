@@ -698,7 +698,7 @@ const VESSEL_TYPE_OPTIONS = [
 ];
 
 const VESSEL_TYPE_VALUES = new Set(VESSEL_TYPE_OPTIONS.map((o) => o.value));
-const VESSEL_TYPE_STORAGE_KEY = 'crewdex-vepms-vessel-type';
+const VESSEL_TYPE_STORAGE_KEY = 'DexCentral-vepms-vessel-type';
 
 function readStoredVesselType() {
   if (typeof window === 'undefined') return '';
@@ -728,7 +728,7 @@ const FILTER_BUTTONS = [
 const DEFAULT_SFI_SECTION = '1';
 const SFI_SECTION_TABS = FILTER_BUTTONS.filter((b) => b.id !== 'all');
 const SFI_SECTION_IDS = new Set(SFI_SECTION_TABS.map((t) => t.id));
-const SFI_SECTION_STORAGE_KEY = 'crewdex-vepms-sfi-section';
+const SFI_SECTION_STORAGE_KEY = 'DexCentral-vepms-sfi-section';
 
 function readStoredSfiSection() {
   if (typeof window === 'undefined') return DEFAULT_SFI_SECTION;
@@ -2242,7 +2242,7 @@ export default function VesselEquipmentPMS() {
   return (
     <div className="vepms-equipment">
       <div className="topbar">
-        <span className="brand">CREWDEX</span>
+        <span className="brand">DexCentral</span>
         <span className="brand-sub">PMS — EQUIPMENT TREE</span>
         <div
           className={`top-right${interactionLocked || topbarActionsLocked ? ' vepms-interaction-locked' : ''}`}

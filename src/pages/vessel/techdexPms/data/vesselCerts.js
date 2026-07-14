@@ -1,4 +1,4 @@
-/** Auto-extracted from CrewDex_Job_Manager_11.html */
+/** Auto-extracted from DexCentral_Job_Manager_11.html */
 export const VESSEL_CERTS = [
 {name:'Certificate of Class',cat:'Class',auth:'DNV',issue:'2023-11-05',expiry:'2028-11-04',survey:'2026-08-01 to 2026-11-04',status:'valid'},
 {name:'Interim Class Certificate',cat:'Class',auth:'DNV',issue:'2026-01-15',expiry:'2026-07-14',survey:'—',status:'valid'},

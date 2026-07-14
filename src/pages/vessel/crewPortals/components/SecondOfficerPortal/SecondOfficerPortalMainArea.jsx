@@ -78,6 +78,7 @@ const SecondOfficerPortalMainArea = ({
   portalHandlers,
   contentRef,
   pageTitle,
+  sessionInfo,
   handleRootClick,
 }) => {
   const { activeScreen, activeModal } = portalHandlers;
@@ -107,7 +108,10 @@ const SecondOfficerPortalMainArea = ({
         {Object.entries(SCREEN_MAP).map(([screenId, ScreenComponent]) => (
           <PortalScreen key={screenId} id={screenId} screenId={screenId} activeScreen={activeScreen}>
             {SCREENS_WITH_HANDLERS.has(screenId) ? (
-              <ScreenComponent portalHandlers={portalHandlers} />
+              <ScreenComponent
+                portalHandlers={portalHandlers}
+                sessionInfo={screenId === 's-myprofile' ? sessionInfo : undefined}
+              />
             ) : (
               <ScreenComponent />
             )}

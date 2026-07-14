@@ -1,4 +1,4 @@
-/** Auto-extracted from CrewDex_Job_Manager_11.html */
+/** Auto-extracted from DexCentral_Job_Manager_11.html */
 export const INSPECTIONS = [
 {id:'INS-001',date:'2026-05-12',type:'PSC',port:'Rotterdam',inspector:'PMSC Netherlands',result:'Clear',findingsCount:0,status:'closed',findings:[]},
 {id:'INS-002',date:'2026-04-18',type:'ISM Internal',port:'At Sea',inspector:'DPA — K. Hansen',result:'2 NCRs, 1 Obs',findingsCount:3,status:'open',findings:[

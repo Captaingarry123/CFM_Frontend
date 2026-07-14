@@ -202,7 +202,7 @@ const FamiliarizationScreen = ({ portalHandlers }) => {
                     </div>
                     <div className={`tp${(activeTabs['fam'] ?? 0) === 1 ? ' active' : ''}`} id="fam-1">
                       <h4 style={{ marginBottom: '12px' }}>
-                        Crew Training Matrix — MV CrewDex Pioneer
+                        Crew Training Matrix — MV DexCentral Pioneer
                       </h4>
                       <table className="tbl">
                         <tr>

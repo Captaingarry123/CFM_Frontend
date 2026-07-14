@@ -15,7 +15,8 @@ const IncidentsScreen = ({ portalHandlers }) => {
                       <button
                         type="button"
                         className="btn btn-danger"
-                        onClick={() => onTab('ir', 1)}
+                        data-action="open-modal"
+                        onClick={() => onOpenModal('m-reportincident')}
                       >
                         <i className="fa-solid fa-plus"></i>
                         Report Incident
@@ -27,9 +28,6 @@ const IncidentsScreen = ({ portalHandlers }) => {
                       Recent Incidents
                     </button>
                     <button type="button" className={`tb${(activeTabs['ir'] ?? 0) === 1 ? ' active' : ''}`} data-tabindex="1" onClick={() => onTab('ir', 1)}>
-                      Report New
-                    </button>
-                    <button type="button" className={`tb${(activeTabs['ir'] ?? 0) === 2 ? ' active' : ''}`} data-tabindex="2" onClick={() => onTab('ir', 2)}>
                       Close Incident
                     </button>
                   </div>
@@ -158,127 +156,6 @@ const IncidentsScreen = ({ portalHandlers }) => {
                     </table>
                   </div>
                   <div className={`tp${(activeTabs['ir'] ?? 0) === 1 ? ' active' : ''}`} id="ir-1">
-                    <div className="alert-box alert-danger">
-                      <i className="fa-solid fa-triangle-exclamation"></i>
-                      <div>
-                        <strong>
-                          Report ALL incidents
-                        </strong>
-                        including near misses. Early reporting prevents serious injuries. No blame culture — your safety matters.
-                      </div>
-                    </div>
-                    <div className="form-grid">
-                      <div className="form-group">
-                        <label>
-                          Incident No.
-                        </label>
-                        <input type="text" value="INC-2026-009" readOnly />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Date & Time
-                        </label>
-                        <input type="datetime-local" value="2026-06-19T10:00" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Type
-                        </label>
-                        <select>
-                          <option>
-                            Select...
-                          </option>
-                          <option>
-                            Near Miss
-                          </option>
-                          <option>
-                            Minor Injury
-                          </option>
-                          <option>
-                            Serious Injury
-                          </option>
-                          <option>
-                            Property Damage
-                          </option>
-                          <option>
-                            Environmental
-                          </option>
-                          <option>
-                            Security
-                          </option>
-                          <option>
-                            Navigational
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Location
-                        </label>
-                        <input type="text" placeholder="Where did it happen?" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Person(s) Involved
-                        </label>
-                        <input type="text" placeholder="Names and ranks" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Severity
-                        </label>
-                        <select>
-                          <option>
-                            Low
-                          </option>
-                          <option selected>
-                            Medium
-                          </option>
-                          <option>
-                            High
-                          </option>
-                          <option>
-                            Critical
-                          </option>
-                        </select>
-                      </div>
-                    </div>
-                    <div className="form-group">
-                      <label>
-                        Description
-                      </label>
-                      <textarea placeholder="Describe what happened..." style={{ minHeight: '100px' }}></textarea>
-                    </div>
-                    <div className="form-group">
-                      <label>
-                        Immediate Actions Taken
-                      </label>
-                      <textarea placeholder="What was done immediately after the incident?"></textarea>
-                    </div>
-                    <div className="form-group">
-                      <label>
-                        Root Cause (if known)
-                      </label>
-                      <textarea placeholder="What caused the incident?"></textarea>
-                    </div>
-                    <div className="form-group">
-                      <label>
-                        Corrective Actions Proposed
-                      </label>
-                      <textarea placeholder="What should be done to prevent recurrence?"></textarea>
-                    </div>
-                    <div className="form-actions">
-                      <button className="btn btn-danger">
-                        <i className="fa-solid fa-save"></i>
-                        Submit Report
-                      </button>
-                      <button className="btn btn-outline">
-                        <i className="fa-solid fa-camera"></i>
-                        Attach Photos
-                      </button>
-                    </div>
-                  </div>
-                  <div className={`tp${(activeTabs['ir'] ?? 0) === 2 ? ' active' : ''}`} id="ir-2">
                     <div className="alert-box alert-info">
                       <i className="fa-solid fa-clipboard-check"></i>
                       <div>

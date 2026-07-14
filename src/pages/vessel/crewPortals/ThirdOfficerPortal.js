@@ -30,11 +30,11 @@ const SCREEN_TITLES = {
   's-deficiency': 'Deficiency Log',
   's-incidents': 'Incident Reporting',
   's-dailyreport': 'Daily Report (3/O)',
-  's-shorecomm': 'Shore Communication',
   's-emergency': 'Emergency Situations',
   's-musterlist': 'Muster List',
   's-aialerts': 'AI Alerts',
   's-settings': 'Settings',
+  's-myprofile': 'My Profile',
 };
 
 const SIDEBAR_SECTIONS = [
@@ -190,12 +190,6 @@ const SIDEBAR_SECTIONS = [
         "icon": "fa-solid fa-file-lines",
         "label": "Daily Report (3/O)",
         "defaultActive": false
-      },
-      {
-        "id": "s-shorecomm",
-        "icon": "fa-solid fa-satellite",
-        "label": "Shore Communication",
-        "defaultActive": false
       }
     ]
   },
@@ -215,13 +209,25 @@ const SIDEBAR_SECTIONS = [
         "defaultActive": false
       }
     ]
+  },
+  {
+    "label": "Account",
+    "items": [
+      {
+        "id": "s-myprofile",
+        "icon": "fa-solid fa-user",
+        "label": "My Profile",
+        "defaultActive": false
+      }
+    ]
   }
 ];
 
 const CLICKABLE_NAV_IDS = [
   's-dash', 's-pms', 's-drills', 's-riskassess', 's-ppe', 's-permits', 's-isps', 's-securitylog',
   's-watchsched', 's-bridgelog', 's-nightorders', 's-marpol', 's-resthours', 's-enclosedspace', 's-certs',
-  's-familiarization', 's-appraisal', 's-deficiency', 's-incidents', 's-dailyreport', 's-shorecomm',
+  's-familiarization', 's-appraisal', 's-deficiency', 's-incidents', 's-dailyreport',
+  's-emergency', 's-musterlist', 's-myprofile',
 ];
 
 const DISABLED_NAV_IDS = SIDEBAR_SECTIONS.flatMap((section) =>
@@ -248,6 +254,7 @@ const ThirdOfficerPortal = ({ onSignOut, session }) => {
     pageTitle,
     portalHandlers,
     onNav,
+    onTab,
     handleSignOut,
     handleRootClick,
     pmsLaunchOverlay
@@ -258,6 +265,11 @@ const ThirdOfficerPortal = ({ onSignOut, session }) => {
     onSignOut,
     session
   });
+
+  const handleProfileClick = () => {
+    onNav('s-myprofile');
+    onTab('myp', 0);
+  };
 
   useEffect(() => {
     const root = rootRef.current;
@@ -275,6 +287,7 @@ const ThirdOfficerPortal = ({ onSignOut, session }) => {
       departmentLabel="Deck Department • 3rd Officer Portal"
       topbarUserId={`${PREFIX}-topbar-user`}
       onSignOut={handleSignOut}
+      onProfileClick={handleProfileClick}
       overlay={pmsLaunchOverlay}
       sidebarNav={
         <PortalSidebarNav

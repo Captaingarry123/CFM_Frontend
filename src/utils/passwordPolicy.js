@@ -1,4 +1,4 @@
-/** Crewdex password rules — keep in sync with backend `utils/passwordPolicy.js`. */
+/** DexCentral password rules — keep in sync with backend `utils/passwordPolicy.js`. */
 export const PASSWORD_POLICY_DESCRIPTION =
   'At least 8 characters, including uppercase, lowercase, a number, and a special character.';
 

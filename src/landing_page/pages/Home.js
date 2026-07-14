@@ -4,7 +4,7 @@ import { runDexCentralScripts } from '../scripts'
 import { AppIcon } from '../icons'
 import '../landing.css'
 
-const LOGO = '/logo_dex.png'
+const LOGO = '/logo_dex.png?v=2'
 
 const PLATFORM_MODULES = [
   { num: '01', id: 'ch-hr', icon: 'users', label: 'HR & Crewing' },

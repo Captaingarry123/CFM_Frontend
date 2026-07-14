@@ -1,4 +1,4 @@
-/** Auto-extracted from CrewDex_Job_Manager_11.html */
+/** Auto-extracted from DexCentral_Job_Manager_11.html */
 export const PERMITS = [
 {id:'PTW-2026-001',type:'Hot Work',location:'Engine Room — M/E exhaust manifold',requestedBy:'2/E',validFrom:'2026-06-25',validTo:'2026-06-25',status:'closed',risk:'high',assessment:'Fire risk due to fuel lines proximity. Fire watch required. CO2 system on standby. Hot work area cleared of combustibles within 5m radius.'},
 {id:'PTW-2026-002',type:'Enclosed Space',location:'Ballast Tank 3P',requestedBy:'C/O',validFrom:'2026-06-26',validTo:'2026-06-26',status:'active',risk:'high',assessment:'Atmosphere testing required before entry (O2, HC, H2S, CO). Rescue team on standby. Communication check every 15 min. EEBD at entry point.'},

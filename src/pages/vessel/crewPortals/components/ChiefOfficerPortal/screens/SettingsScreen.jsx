@@ -187,7 +187,7 @@ const SettingsScreen = ({ portalHandlers }) => {
                 </div>
                 <div className={`tp${(activeTabs['st'] ?? 0) === 2 ? ' active' : ''}`} id="st-2">
                   <h4 style={{ marginBottom: '10px' }}>
-                    About CrewDex
+                    About DexCentral
                   </h4>
                   <table className="tbl">
                     <tr>
@@ -197,7 +197,7 @@ const SettingsScreen = ({ portalHandlers }) => {
                         </strong>
                       </td>
                       <td>
-                        CrewDex Chief Officer Portal
+                        DexCentral Chief Officer Portal
                       </td>
                     </tr>
                     <tr>
@@ -217,7 +217,7 @@ const SettingsScreen = ({ portalHandlers }) => {
                         </strong>
                       </td>
                       <td>
-                        MV CrewDex Pioneer
+                        MV DexCentral Pioneer
                       </td>
                     </tr>
                     <tr>
@@ -237,7 +237,7 @@ const SettingsScreen = ({ portalHandlers }) => {
                         </strong>
                       </td>
                       <td>
-                        CrewDex Maritime Solutions
+                        DexCentral Maritime Solutions
                       </td>
                     </tr>
                   </table>

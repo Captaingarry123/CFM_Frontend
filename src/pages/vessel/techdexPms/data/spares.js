@@ -1,4 +1,4 @@
-/** Auto-extracted from CrewDex_Job_Manager_11.html */
+/** Auto-extracted from DexCentral_Job_Manager_11.html */
 export const SPARES = [
  {part:'SP-601-001',desc:'M/E Piston Ring Set',sfi:'601',uid:'CDX/MACH/601010',stock:4,min:6,unit:'sets',loc:'ER Store A-3'},
  {part:'SP-601-004',desc:'Turbocharger Bearing Kit',sfi:'601',uid:'CDX/MACH/601040',stock:2,min:2,unit:'kits',loc:'ER Store A-5'},

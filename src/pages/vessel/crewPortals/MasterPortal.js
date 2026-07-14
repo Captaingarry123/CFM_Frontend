@@ -521,7 +521,7 @@ const MasterPortal = ({ onSignOut, session }) => {
     () => ({
       rank: 'Master',
       name: (session && (session.fullName || session.crewMember)) || '',
-      vessel: (session && session.vessel) || 'MV CrewDex Pioneer',
+      vessel: (session && session.vessel) || 'MV DexCentral Pioneer',
       initials: 'M'
     }),
     [session]
@@ -565,7 +565,7 @@ const MasterPortal = ({ onSignOut, session }) => {
             <div className="vessel-badge">
               <i className="fa-solid fa-anchor" />
               <div>
-                <strong>MV CrewDex Pioneer</strong>
+                <strong>MV DexCentral Pioneer</strong>
                 <br />
                 IMO 9876543 &bull; Marshall Islands
               </div>

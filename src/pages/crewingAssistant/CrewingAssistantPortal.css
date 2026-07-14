@@ -1,5 +1,5 @@
 /* ===== Crewing Assistant Portal (Level 9 — Document Controller) =====
-   Styles converted from CrewDex_Crewing_Coordinator_Portal.html  */
+   Styles converted from DexCentral_Crewing_Coordinator_Portal.html  */
 
 .ca-portal {
   --ca-brand: #0E7490;
@@ -140,7 +140,7 @@
   line-height: 1.1;
   letter-spacing: -0.02em;
 }
-.ca-sb-app-name span { color: #CBD5E1; }
+.ca-sb-app-name span { color: #60A5FA; }
 .ca-sb-app-sub {
   margin-top: 3px;
   font-size: 11px;

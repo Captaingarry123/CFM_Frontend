@@ -387,7 +387,7 @@ const PortOpsScreen = ({ portalHandlers }) => {
                 </div>
                 <div className={`tp${(activeTabs['po'] ?? 0) === 3 ? ' active' : ''}`} id="po-3">
                   <h4 style={{ marginBottom: '10px' }}>
-                    Pilot Card — MV CrewDex Pioneer
+                    Pilot Card — MV DexCentral Pioneer
                   </h4>
                   <table className="tbl">
                     <tr>
@@ -397,7 +397,7 @@ const PortOpsScreen = ({ portalHandlers }) => {
                         </strong>
                       </td>
                       <td>
-                        MV CrewDex Pioneer
+                        MV DexCentral Pioneer
                       </td>
                       <td>
                         <strong>

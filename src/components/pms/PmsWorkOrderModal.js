@@ -6,7 +6,7 @@ import { getPmsWoDefaults, mapUiPriorityToApi } from './pmsWoTaskDefaults';
 
 const JOB_TYPES = ['Inspection', 'Maintenance', 'Repair', 'Review', 'Document Control'];
 
-/** Default RACI checkboxes — matches crewdex_wo_ui.html modal matrix */
+/** Default RACI checkboxes — matches DexCentral_wo_ui.html modal matrix */
 const DEFAULT_RACI_MATRIX = {
   master: { R: false, A: true, C: false, I: true },
   chiefOfficer: { R: true, A: false, C: true, I: false },
@@ -108,7 +108,7 @@ export default function PmsWorkOrderModal({
     setRemarks('');
     setResponsible('Chief Officer');
     // IMPORTANT: Accountable drives escalation routing (spec). Defaulting to shore would incorrectly
-    // escalate routine WOs. Use priority-based defaults that match CREWDEX-PMS-001.
+    // escalate routine WOs. Use priority-based defaults that match DexCentral-PMS-001.
     setAccountable(
       nextUiPriority === 'Critical'
         ? 'Shore Superintendent'

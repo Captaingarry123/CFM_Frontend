@@ -45,7 +45,7 @@ const DEFAULT_CATEGORIES = [
 // Admin-only delete confirmation passphrase. Kept here intentionally as a
 // soft "are you sure?" gate to prevent accidental clicks - it is not a
 // security boundary, just an extra confirmation step.
-const DELETE_PASSWORD = 'Crewdex@24';
+const DELETE_PASSWORD = 'DexCentral@24';
 
 // Format a Date instance as `YYYY-MM-DD` for the native date input. Uses
 // local time so the user picks the day they actually meant in their tz.
@@ -491,8 +491,8 @@ const AdminDocumentsContent = () => {
       header={
         <div className="flex items-center py-3">
           <img
-            src="/Crewdex.png?v=1"
-            alt="Crewdex Logo"
+            src="/logo_dex.png?v=2"
+            alt="DexCentral Logo"
             className="h-8 w-8 sm:h-10 sm:w-10 bg-white mr-2 sm:mr-3"
           />
           <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900">
@@ -685,7 +685,7 @@ const AdminDocumentsContent = () => {
             <p className="text-sm text-gray-500 mt-1 max-w-md">
               {search || activeCategory !== 'All' || hasDateFilter
                 ? 'Try adjusting your search, category, or date filter.'
-                : 'Upload the first Crewdex document to get started.'}
+                : 'Upload the first DexCentral document to get started.'}
             </p>
             <button
               onClick={openUploadModal}

@@ -79,8 +79,8 @@ const CrewFlightRequest = () => {
           <div className="px-3 sm:px-4 lg:px-6 xl:px-8">
             <div className="flex items-center py-3">
               <img 
-                src="/Crewdex.png?v=1" 
-                alt="Crewdex Logo" 
+                src="/logo_dex.png?v=2" 
+                alt="DexCentral Logo" 
                 className="h-8 w-8 sm:h-10 sm:w-10 bg-white mr-3"
               />
               <div className="flex items-center space-x-3">

@@ -65,7 +65,7 @@ export default function StaffChangePassword() {
         </div>
         <h1 className="text-xl font-bold text-center text-slate-900 mb-1">Set a new password</h1>
         <p className="text-sm text-center text-slate-600 mb-6">
-          Your administrator requires a new password before you can use Crewdex. Use a strong password that you have
+          Your administrator requires a new password before you can use DexCentral. Use a strong password that you have
           not used elsewhere.
         </p>
 

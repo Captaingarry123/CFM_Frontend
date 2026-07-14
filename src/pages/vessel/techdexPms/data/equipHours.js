@@ -1,4 +1,4 @@
-/** Auto-extracted from CrewDex_Job_Manager_11.html */
+/** Auto-extracted from DexCentral_Job_Manager_11.html */
 export const EQUIP_HOURS = {
  'CDX/MACH/601010':{current:49850,lastUpdate:'2026-06-25'},
  'CDX/MACH/601530':{current:49850,lastUpdate:'2026-06-25'},

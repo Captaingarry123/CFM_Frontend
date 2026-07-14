@@ -1,6 +1,6 @@
 import React from 'react';
 
-const MyProfileScreen = ({ portalHandlers }) => {
+const MyProfileScreen = ({ portalHandlers, sessionInfo = {} }) => {
   const { activeTabs, activeScreen, activeModal, onTab, onOpenModal, onCloseModal, onNav } = portalHandlers;
 
   return (
@@ -240,7 +240,7 @@ const MyProfileScreen = ({ portalHandlers }) => {
                                 </strong>
                               </td>
                               <td id="so-myp-vessel">
-                                MV CrewDex Voyager
+                                MV DexCentral Voyager
                               </td>
                             </tr>
                             <tr>

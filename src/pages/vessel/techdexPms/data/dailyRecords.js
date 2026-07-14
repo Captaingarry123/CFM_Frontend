@@ -1,4 +1,4 @@
-/** Auto-extracted from CrewDex_Job_Manager_11.html */
+/** Auto-extracted from DexCentral_Job_Manager_11.html */
 export const DAILY_RECORDS = [
  {id:1,equipUid:'CDX/ENG/IT-6011',equipName:'Main Engine Cylinder Unit',sfi:'601.1',type:'runhours',value:'12450',unit:'hrs',date:'2026-06-25',remarks:'Normal operation',by:'2/E'},
  {id:2,equipUid:'CDX/ENG/IT-6011',equipName:'Main Engine Cylinder Unit',sfi:'601.1',type:'temperature',value:'185',unit:'°C',date:'2026-06-25',remarks:'Exhaust gas temp cyl #1',by:'2/E'},

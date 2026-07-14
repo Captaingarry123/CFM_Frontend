@@ -429,7 +429,7 @@ const CrewChangeScreen = ({ portalHandlers }) => {
                     </div>
                     <div className={`tp${(activeTabs['cc'] ?? 0) === 3 ? ' active' : ''}`} id="cc-3">
                       <h4 style={{ marginBottom: '12px' }}>
-                        Crew Change History — MV CrewDex Pioneer
+                        Crew Change History — MV DexCentral Pioneer
                       </h4>
                       <table className="tbl">
                         <tr>

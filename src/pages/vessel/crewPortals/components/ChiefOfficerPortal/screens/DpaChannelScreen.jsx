@@ -54,7 +54,7 @@ const DpaChannelScreen = ({ portalHandlers }) => {
                         </strong>
                       </td>
                       <td>
-                        dpa@crewdex-shipping.com
+                        dpa@DexCentral-shipping.com
                       </td>
                     </tr>
                     <tr>

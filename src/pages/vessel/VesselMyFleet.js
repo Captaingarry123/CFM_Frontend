@@ -141,7 +141,7 @@ const INITIAL_FLEET = [
     portOfRegistry: 'Panama City',
     vesselClass: "Lloyd's Register",
     owner: 'Atlantic Shipping Ltd',
-    technicalManager: 'CrewDex Maritime Mgmt',
+    technicalManager: 'DexCentral Maritime Mgmt',
     tradingArea: 'Middle East — India',
     listFlag: '🇵🇦 Panama',
     complianceTone: 'o',

@@ -1166,8 +1166,8 @@ const ClientRequestsContent = () => {
                 <div className="flex flex-col gap-3 py-2 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex items-center">
                         <img
-                            src="/Crewdex.png?v=1"
-                            alt="Crewdex Logo"
+                            src="/logo_dex.png?v=2"
+                            alt="DexCentral Logo"
                             className="h-9 w-9 sm:h-10 sm:w-10 rounded-2xl bg-white p-1 shadow-sm ring-1 ring-slate-200 mr-3"
                         />
                         <div>
@@ -1185,7 +1185,7 @@ const ClientRequestsContent = () => {
                         </div>
                         <div>
                             <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Client</p>
-                            <p className="text-sm font-semibold text-slate-900">{user?.companyName || 'Crewdex Client'}</p>
+                            <p className="text-sm font-semibold text-slate-900">{user?.companyName || 'DexCentral Client'}</p>
                         </div>
                     </div>
                 </div>

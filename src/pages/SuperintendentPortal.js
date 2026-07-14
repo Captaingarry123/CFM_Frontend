@@ -526,8 +526,8 @@ const SuperintendentPortal = () => {
           {isSidebarCollapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
         </button>
         <div className="sb-h">
-          <img src="/Crewdex.png?v=1" alt="CrewDex" />
-          <span>CrewDex</span>
+          <img src="/logo_dex.png?v=2" alt="DexCentral" />
+          <span>DexCentral</span>
         </div>
         <div className="sb-menu">
           <div className="sb-cat">Main</div>

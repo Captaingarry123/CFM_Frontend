@@ -1221,7 +1221,7 @@ export default function AdminClientDetails() {
                   </div>
 
                   <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
-                    <h4 className="text-base font-bold text-slate-900 mb-4">Crewdex Login Credentials Setup</h4>
+                    <h4 className="text-base font-bold text-slate-900 mb-4">DexCentral Login Credentials Setup</h4>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-3">
                       <p className="flex justify-between gap-4"><span className="text-slate-500 font-medium">Login Type</span><span className="text-slate-900 font-semibold">{asText(selectedStaffForView?.loginType || 'standard')}</span></p>
                       <p className="flex justify-between gap-4"><span className="text-slate-500 font-medium">Password</span><span className="text-slate-500 italic font-semibold">Not shown</span></p>

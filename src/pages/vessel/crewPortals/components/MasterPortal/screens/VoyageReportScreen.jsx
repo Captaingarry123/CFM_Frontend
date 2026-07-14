@@ -283,7 +283,7 @@ const VoyageReportScreen = ({ portalHandlers }) => {
                             Vessel
                           </td>
                           <td>
-                            MV CrewDex Pioneer
+                            MV DexCentral Pioneer
                           </td>
                         </tr>
                         <tr>

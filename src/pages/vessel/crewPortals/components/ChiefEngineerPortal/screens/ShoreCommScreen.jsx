@@ -471,7 +471,7 @@ const ShoreCommScreen = ({ portalHandlers }) => {
                               Technical
                             </td>
                             <td>
-                              d.chen@crewdex-mgmt.com
+                              d.chen@DexCentral-mgmt.com
                             </td>
                             <td>
                               +65 9123 4567
@@ -488,7 +488,7 @@ const ShoreCommScreen = ({ portalHandlers }) => {
                               HSEQ
                             </td>
                             <td>
-                              m.santos@crewdex-mgmt.com
+                              m.santos@DexCentral-mgmt.com
                             </td>
                             <td>
                               +65 9234 5678
@@ -505,7 +505,7 @@ const ShoreCommScreen = ({ portalHandlers }) => {
                               Management
                             </td>
                             <td>
-                              a.popov@crewdex-mgmt.com
+                              a.popov@DexCentral-mgmt.com
                             </td>
                             <td>
                               +65 9345 6789
@@ -522,7 +522,7 @@ const ShoreCommScreen = ({ portalHandlers }) => {
                               Purchasing
                             </td>
                             <td>
-                              s.kim@crewdex-mgmt.com
+                              s.kim@DexCentral-mgmt.com
                             </td>
                             <td>
                               +65 9456 7890

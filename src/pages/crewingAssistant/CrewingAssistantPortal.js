@@ -74,7 +74,7 @@ const CLICKABLE_NAV_IDS = new Set([
 
 /* ============================================================================
  * Crewing Assistant Portal (Level 9 — Crewing Coordinator & Doc Controller)
- * Faithful React port of CrewDex_Crewing_Coordinator_Portal.html
+ * Faithful React port of DexCentral_Crewing_Coordinator_Portal.html
  * ============================================================================ */
 
 const SCREEN_TITLES = {
@@ -333,12 +333,12 @@ const Sidebar = ({ active, onSelect, user, onLogout, collapsed, onToggle, onOpen
       <div className="ca-sb-hdr">
         <div className="ca-sb-logo-block">
           <div className="ca-sb-logo-img">
-            <img src="/DarkML.jpeg" alt="CrewDex Logo" />
+            <img src="/logo_dex.png?v=2" alt="DexCentral Logo" />
           </div>
           {!collapsed && (
             <div className="ca-sb-logo-text">
               <div className="ca-sb-app-name">
-                Crew<span>Dex</span>
+                Dex<span>Central</span>
               </div>
               <div className="ca-sb-app-sub">Crewing Assistant Portal</div>
               <div className="ca-sb-app-rbac">RBAC Level 9</div>

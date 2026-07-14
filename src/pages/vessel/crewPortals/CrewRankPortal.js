@@ -286,8 +286,8 @@ const CrewRankPortal = () => {
         <div className="crp-sidebar-head">
           <div className="crp-sidebar-logo">
             <img
-              src="/Crewdex.png?v=1"
-              alt="Crewdex"
+              src="/logo_dex.png?v=2"
+              alt="DexCentral"
               onError={(e) => { e.currentTarget.style.display = 'none'; }}
             />
           </div>

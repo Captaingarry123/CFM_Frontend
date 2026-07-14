@@ -9,7 +9,7 @@ const CrewOnBoardScreen = ({ portalHandlers }) => {
                     <div className="ch">
                       <h3>
                         <i className="fa-solid fa-users" style={{ color: 'var(--bl)' }}></i>
-                        Crew On Board — MV CrewDex Pioneer
+                        Crew On Board — MV DexCentral Pioneer
                       </h3>
                       <div className="ca">
                         <button type="button" className="tbtn tbtn-p tbtn-sm">

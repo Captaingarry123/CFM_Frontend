@@ -1,4 +1,4 @@
-/** Auto-extracted from CrewDex_Job_Manager_11.html */
+/** Auto-extracted from DexCentral_Job_Manager_11.html */
 export const JOBS = [
  {uid:'CDX/JOB/26-0101',sfi:'601',equip:'Main Engine — Engine Room Rounds',desc:'Temps, pressures, levels, bilges & leaks',type:'daily',dept:'engine',rank:'2/E + Oiler',crit:'high',comp:true,reg:'ISM 10.1',due:'2026-06-25',rh:'',status:'due'},
  {uid:'CDX/JOB/26-0102',sfi:'411',equip:'Radar / Bridge Equipment Test',desc:'Gyro error, radar, AIS, ECDIS, echo sounder',type:'daily',dept:'bridge',rank:'2/O',crit:'critical',comp:true,reg:'SOLAS V/19',due:'2026-06-25',rh:'',status:'due'},

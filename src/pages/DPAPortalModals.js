@@ -47,7 +47,7 @@ export function CollapsibleNotice({ children, className = "al al-i", style }) {
 
 
 /**
- * DPA Portal modal bodies + chrome — aligned with CrewDex_DPA_Portal.html
+ * DPA Portal modal bodies + chrome — aligned with DexCentral_DPA_Portal.html
  * @param {{ activeModal: string, closeModal: () => void, openModal: (id: string) => void }} props
  */
 export function DPAPortalModalChrome({ activeModal, closeModal, openModal }) {
@@ -602,7 +602,7 @@ export function DPAPortalModalChrome({ activeModal, closeModal, openModal }) {
                 <div className="fgroup"><label>Period *</label><select className="fc" defaultValue="Current Month"><option>Current Month</option><option>Last Month</option><option>Current Quarter</option><option>Year to Date</option><option>Custom Range</option></select></div>
                 <div className="fgroup"><label>Vessel Scope</label><select className="fc" defaultValue="All Vessels"><option>All Vessels</option><option>MV Oceanic Pride</option><option>MT Pacific Star</option><option>MV Crystal Bay</option><option>MT Global Horizon</option><option>MV Sea Venture</option></select></div>
                 <div className="fgroup"><label>Format *</label><select className="fc" defaultValue="PDF"><option>PDF</option><option>Excel (.xlsx)</option><option>Word (.docx)</option></select></div>
-                <div className="fgroup"><label>Recipients</label><input className="fc" placeholder="email@crewdex-maritime.com, ..." /></div>
+                <div className="fgroup"><label>Recipients</label><input className="fc" placeholder="email@DexCentral-maritime.com, ..." /></div>
                 <div className="fgroup"><label>Schedule</label><select className="fc" defaultValue="One-time"><option>One-time</option><option>Weekly</option><option>Monthly</option><option>Quarterly</option></select></div>
               </div>
               <div className="fgroup" style={{ marginTop: 14 }}><label>Notes / Additional Filters</label><textarea className="fc" placeholder="Additional requirements for this report..." /></div>

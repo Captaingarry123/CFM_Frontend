@@ -21,7 +21,7 @@ import { computeAlertStatus as evalPartAlert } from '../../utils/sparePartAlert'
 import { parseSparePartsExcelBuffer } from '../../utils/sparePartsExcelImport';
 import { SFI } from '../../data/vesselPmsEquipmentData';
 
-/** PMS Spare Parts REST API v1 (Crewdex spec) */
+/** PMS Spare Parts REST API v1 (DexCentral spec) */
 const SPARE_PARTS_V1 = '/v1/spare-parts';
 
 /** Same hierarchy as PMS equipment tree — parent key `__ROOT__` for top-level sections 1–8 */
@@ -1317,7 +1317,7 @@ const SpareParts = () => {
                     {/* Topbar (placed under page title) */}
                     <div className="topbar">
                         <div className="logo"><Box className="h-4 w-4" style={{strokeWidth:"3px"}} /></div>
-                        <div className="brand">Crewdex <span className="brand-sub">PMS</span></div>
+                        <div className="brand">DexCentral<span className="brand-sub">PMS</span></div>
                         <div className="topbar-center">
                             <div className={`nav-pill ${currentView === 'inventory' ? 'active' : ''}`} style={{display: 'flex', alignItems: 'center'}} onClick={() => setCurrentView('inventory')}>
                                 <ClipboardList className="h-4 w-4 mr-2" /> Inventory

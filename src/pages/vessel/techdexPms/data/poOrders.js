@@ -1,4 +1,4 @@
-/** Auto-extracted from CrewDex_Job_Manager_11.html */
+/** Auto-extracted from DexCentral_Job_Manager_11.html */
 export const PO_ORDERS = [
 {po:'PO-2026-0041',vendor:'Wärtsilä Parts Dept',amount:18500,eta:'2026-06-20',status:'delivered',req:'REQ-2026-001'},
 {po:'PO-2026-0042',vendor:'Alfa Laval Marine',amount:4200,eta:'2026-07-05',status:'in transit',req:'REQ-2026-002'},

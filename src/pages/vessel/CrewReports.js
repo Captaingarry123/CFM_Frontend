@@ -87,7 +87,7 @@ const APPRAISAL_ASSESSMENT_ROWS = [
   { id: 'pq1', category: 'Personal Qualities', criteria: 'Personal hygiene and professional appearance' },
   { id: 'pq2', category: 'Personal Qualities', criteria: 'Attitude towards work and self-improvement' },
   { id: 'pq3', category: 'Personal Qualities', criteria: 'Adaptability to different sea conditions and environments' },
-  { id: 'pq4', category: 'Personal Qualities', criteria: 'Loyalty and commitment to CrewDex standards' }
+  { id: 'pq4', category: 'Personal Qualities', criteria: 'Loyalty and commitment to DexCentral standards' }
 ];
 
 const INJURY_NATURE_OPTIONS = [

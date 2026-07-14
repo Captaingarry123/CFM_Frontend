@@ -1860,8 +1860,8 @@ const ClientPortal = () => {
                 <div className={styles.pageHeader}>
                     <div className={styles.pageHeaderBrand}>
                         <img
-                            src="/Crewdex.png?v=1"
-                            alt="Crewdex Logo"
+                            src="/logo_dex.png?v=2"
+                            alt="DexCentral Logo"
                             className={styles.pageHeaderLogo}
                         />
                         <div>

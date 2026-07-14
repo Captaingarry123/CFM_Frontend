@@ -240,12 +240,12 @@ const CrewSuperintendentPortal = () => {
         <div className="sb-logo">
           <div className="li">
             <img
-              src={colorMode === 'light' ? '/images/Logo.png' : '/DarkML.jpeg'}
-              alt="CrewDex"
+              src="/logo_dex.png?v=2"
+              alt="DexCentral"
             />
           </div>
           <div className="lt">
-            Crew<span>Dex</span>
+            Dex<span>Central</span>
             <small>Crewing Superintendent Portal</small>
             <span className="sb-portal-tag">Fleet Command</span>
           </div>

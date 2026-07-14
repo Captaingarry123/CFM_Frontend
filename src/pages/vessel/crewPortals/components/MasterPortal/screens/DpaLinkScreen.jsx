@@ -403,7 +403,7 @@ const DpaLinkScreen = ({ portalHandlers }) => {
                               Email
                             </td>
                             <td>
-                              dpa@crewdex.com
+                              dpa@dexcentral.net
                             </td>
                           </tr>
                           <tr>

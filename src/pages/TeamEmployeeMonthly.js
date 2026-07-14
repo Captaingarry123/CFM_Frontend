@@ -285,7 +285,7 @@ const TeamEmployeeMonthly = () => {
       <header className="bg-white border-b border-gray-200 shadow-sm sticky top-0 z-10">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <img src="/Crewdex.png?v=1" alt="Logo" className="h-9 w-auto" />
+            <img src="/logo_dex.png?v=2" alt="DexCentral" className="h-9 w-auto" />
             <div className="flex items-center gap-2">
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary-50 text-primary-700 text-xs font-semibold">
                 <Users className="h-3.5 w-3.5" />
@@ -450,7 +450,7 @@ const TeamEmployeeMonthly = () => {
                 </>
               )}
             </button>
-            <p className="text-[10px] text-gray-400 mt-2 text-center">Professional report with Crewdex branding</p>
+            <p className="text-[10px] text-gray-400 mt-2 text-center">Professional report with DexCentral branding</p>
           </div>
         </div>
 

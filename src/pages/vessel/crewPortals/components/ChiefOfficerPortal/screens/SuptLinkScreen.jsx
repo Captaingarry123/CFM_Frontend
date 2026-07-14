@@ -45,7 +45,7 @@ const SuptLinkScreen = ({ portalHandlers }) => {
                         </strong>
                       </td>
                       <td>
-                        r.nakamura@crewdex-shipping.com
+                        r.nakamura@DexCentral-shipping.com
                       </td>
                     </tr>
                     <tr>

@@ -7,7 +7,7 @@ const alertColumns = ['Time', 'Level', 'Alert'];
 const AiAlertsScreen = () => (
   <PortalCard icon="fa-solid fa-robot" title="AI Alerts">
     <AlertBox variant="info" icon="fa-solid fa-robot">
-      <strong>CrewDex AI:</strong>
+      <strong>DexCentral AI:</strong>
       Safety reminders and notifications relevant to your assigned tasks.
     </AlertBox>
 

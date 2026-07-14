@@ -205,7 +205,7 @@ function readInitialDpaScreen() {
     if (q && DPA_ALLOWED_SCREENS.has(q)) return q;
   } catch (_) { /* ignore */ }
   try {
-    const s = sessionStorage.getItem('crewdex_dpa_screen');
+    const s = sessionStorage.getItem('DexCentral_dpa_screen');
     if (s && DPA_ALLOWED_SCREENS.has(s)) return s;
   } catch (_) { /* ignore */ }
   return 'dash';
@@ -213,7 +213,7 @@ function readInitialDpaScreen() {
 
 function readInitialDpaTabs() {
   try {
-    const raw = sessionStorage.getItem('crewdex_dpa_tabs');
+    const raw = sessionStorage.getItem('DexCentral_dpa_tabs');
     if (!raw) return { ...DPA_TABS_DEFAULT };
     const parsed = JSON.parse(raw);
     return { ...DPA_TABS_DEFAULT, ...parsed };
@@ -224,7 +224,7 @@ function readInitialDpaTabs() {
 
 function readInitialDpaSidebarOpen() {
   try {
-    const v = sessionStorage.getItem('crewdex_dpa_sidebar_open');
+    const v = sessionStorage.getItem('DexCentral_dpa_sidebar_open');
     if (v === '0') return false;
     if (v === '1') return true;
   } catch (_) { /* ignore */ }
@@ -234,7 +234,7 @@ function readInitialDpaSidebarOpen() {
 function readInitialDpaTheme() {
   if (typeof window === 'undefined') return 'dark';
   try {
-    const saved = localStorage.getItem('crewdex_dpa_theme');
+    const saved = localStorage.getItem('DexCentral_dpa_theme');
     if (saved === 'light' || saved === 'dark') return saved;
   } catch (_) { /* ignore */ }
   try {
@@ -275,7 +275,7 @@ const DPAPortal = () => {
 
   useEffect(() => {
     try {
-      localStorage.setItem('crewdex_dpa_theme', theme);
+      localStorage.setItem('DexCentral_dpa_theme', theme);
     } catch (_) { /* ignore */ }
   }, [theme]);
 
@@ -399,19 +399,19 @@ const DPAPortal = () => {
 
   useEffect(() => {
     try {
-      sessionStorage.setItem('crewdex_dpa_screen', activeScreen);
+      sessionStorage.setItem('DexCentral_dpa_screen', activeScreen);
     } catch (_) { /* ignore */ }
   }, [activeScreen]);
 
   useEffect(() => {
     try {
-      sessionStorage.setItem('crewdex_dpa_tabs', JSON.stringify(activeTabs));
+      sessionStorage.setItem('DexCentral_dpa_tabs', JSON.stringify(activeTabs));
     } catch (_) { /* ignore */ }
   }, [activeTabs]);
 
   useEffect(() => {
     try {
-      sessionStorage.setItem('crewdex_dpa_sidebar_open', sidebarOpen ? '1' : '0');
+      sessionStorage.setItem('DexCentral_dpa_sidebar_open', sidebarOpen ? '1' : '0');
     } catch (_) { /* ignore */ }
   }, [sidebarOpen]);
 
@@ -1180,7 +1180,7 @@ const DPAPortal = () => {
                 </div>
               </div>
               <div className="ai-panel">
-                <div className="ai-label"><i className="fa-solid fa-robot"></i> CrewDex AI Safety Insight</div>
+                <div className="ai-label"><i className="fa-solid fa-robot"></i> DexCentral AI Safety Insight</div>
                 <p>3 vessels have overdue drill schedules. 8 open NCRs require closure within 14 days — 2 are PSC-related. MV Oceanic Pride has 2 critical safety observations pending review. Environmental compliance score dropped 3% this month — recommend MARPOL refresher training.</p>
               </div>
               <div 
@@ -1311,7 +1311,7 @@ const DPAPortal = () => {
                     <table>
                       <thead><tr><th><div className="th-content"><span>Document</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Vessel / Company</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Issue Date</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Expiry</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Interim Audit</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Status</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Actions</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th></tr></thead>
                       <tbody>
-                        <tr><td style={{ fontWeight: 600 }}>Document of Compliance (DOC)</td><td>CrewDex Maritime Ltd</td><td>Dec 15, 2022</td><td>Dec 15, 2027</td><td>Dec 2024 <i className="fa-solid fa-check" aria-label="Completed"></i></td><td><span className="b b-green">Valid</span></td><td><button className="tbtn"><i className="fa-solid fa-eye" aria-hidden="true"></i> View</button></td></tr>
+                        <tr><td style={{ fontWeight: 600 }}>Document of Compliance (DOC)</td><td>DexCentral Maritime Ltd</td><td>Dec 15, 2022</td><td>Dec 15, 2027</td><td>Dec 2024 <i className="fa-solid fa-check" aria-label="Completed"></i></td><td><span className="b b-green">Valid</span></td><td><button className="tbtn"><i className="fa-solid fa-eye" aria-hidden="true"></i> View</button></td></tr>
                         <tr><td style={{ fontWeight: 600 }}>SMC — MV Oceanic Pride</td><td>MV Oceanic Pride</td><td>Mar 10, 2023</td><td>Mar 10, 2028</td><td>Mar 2025 <i className="fa-solid fa-check" aria-label="Completed"></i></td><td><span className="b b-green">Valid</span></td><td><button className="tbtn"><i className="fa-solid fa-eye" aria-hidden="true"></i> View</button></td></tr>
                         <tr><td style={{ fontWeight: 600 }}>SMC — MT Pacific Star</td><td>MT Pacific Star</td><td>Jun 05, 2023</td><td>Jun 05, 2028</td><td>Jun 2025 (due)</td><td><span className="b b-gold">Interim Due</span></td><td><button className="tbtn"><i className="fa-solid fa-eye" aria-hidden="true"></i> View</button></td></tr>
                         <tr><td style={{ fontWeight: 600 }}>SMC — MV Crystal Bay</td><td>MV Crystal Bay</td><td>Sep 20, 2022</td><td>Sep 20, 2027</td><td>Sep 2024 <i className="fa-solid fa-check" aria-label="Completed"></i></td><td><span className="b b-green">Valid</span></td><td><button className="tbtn"><i className="fa-solid fa-eye" aria-hidden="true"></i> View</button></td></tr>
@@ -2865,9 +2865,9 @@ const DPAPortal = () => {
                     <div className="card">
                       <h3 style={{ marginBottom: 14 }}>DPA Portal Settings</h3>
                       <div className="fg">
-                        <div className="fgroup"><label>Company Name</label><input className="fc" defaultValue="CrewDex Maritime Services Ltd" /></div>
+                        <div className="fgroup"><label>Company Name</label><input className="fc" defaultValue="DexCentral Maritime Services Ltd" /></div>
                         <div className="fgroup"><label>DPA Name</label><input className="fc" defaultValue={user?.contactPerson || 'Suresh Menon'} /></div>
-                        <div className="fgroup"><label>DPA Email</label><input className="fc" defaultValue={user?.email || 'dpa@crewdex-maritime.com'} /></div>
+                        <div className="fgroup"><label>DPA Email</label><input className="fc" defaultValue={user?.email || 'dpa@DexCentral-maritime.com'} /></div>
                         <div className="fgroup"><label>DPA Phone (24/7)</label><input className="fc" defaultValue="+65 9123 4567" /></div>
                         <div className="fgroup"><label>Alternate DPA</label><input className="fc" defaultValue="Priya Sharma" /></div>
                         <div className="fgroup"><label>ISM DOC Number</label><input className="fc" defaultValue="DOC-PMI-2022-4589" /></div>
@@ -2884,14 +2884,14 @@ const DPAPortal = () => {
                       <div className="ch"><h3>Role-Based Access Control (RBAC)</h3><button type="button" className="tbtn pri"><i className="fa-solid fa-plus"></i> Add User</button></div>
                       <table><thead><tr><th><div className="th-content"><span>Level</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Role</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Budget Auth.</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>User</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Email</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Status</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th></tr></thead>
                         <tbody>
-                          <tr><td>L6</td><td style={{ fontWeight: 600, color: 'var(--gold)' }}>MD Director</td><td>Unlimited</td><td>Antonio Russo</td><td>md@crewdex-maritime.com</td><td><span className="b b-green">Active</span></td></tr>
-                          <tr><td>L5</td><td style={{ fontWeight: 600, color: 'var(--brand)' }}>DPA</td><td>≤$50,000</td><td>Suresh Menon</td><td>dpa@crewdex-maritime.com</td><td><span className="b b-green">Active</span></td></tr>
-                          <tr><td>L4</td><td style={{ fontWeight: 600 }}>Safety Manager</td><td>≤$15,000</td><td>James Wilson</td><td>safety.mgr@crewdex-maritime.com</td><td><span className="b b-green">Active</span></td></tr>
-                          <tr><td>L4</td><td style={{ fontWeight: 600 }}>QHSE Manager</td><td>≤$15,000</td><td>Priya Sharma</td><td>qhse@crewdex-maritime.com</td><td><span className="b b-green">Active</span></td></tr>
-                          <tr><td>L3</td><td>Safety Superintendent</td><td>≤$5,000</td><td>David Chen</td><td>safety.supt@crewdex-maritime.com</td><td><span className="b b-green">Active</span></td></tr>
-                          <tr><td>L3</td><td>Technical Superintendent</td><td>≤$5,000</td><td>Mark Johnson</td><td>tech.supt@crewdex-maritime.com</td><td><span className="b b-green">Active</span></td></tr>
-                          <tr><td>L2</td><td>Safety Officer</td><td>≤$1,000</td><td>Ahmad Hassan</td><td>safety.off@crewdex-maritime.com</td><td><span className="b b-green">Active</span></td></tr>
-                          <tr><td>L1</td><td>Safety Assistant</td><td>$0 (view)</td><td>Maria Santos</td><td>safety.asst@crewdex-maritime.com</td><td><span className="b b-green">Active</span></td></tr>
+                          <tr><td>L6</td><td style={{ fontWeight: 600, color: 'var(--gold)' }}>MD Director</td><td>Unlimited</td><td>Antonio Russo</td><td>md@DexCentral-maritime.com</td><td><span className="b b-green">Active</span></td></tr>
+                          <tr><td>L5</td><td style={{ fontWeight: 600, color: 'var(--brand)' }}>DPA</td><td>≤$50,000</td><td>Suresh Menon</td><td>dpa@DexCentral-maritime.com</td><td><span className="b b-green">Active</span></td></tr>
+                          <tr><td>L4</td><td style={{ fontWeight: 600 }}>Safety Manager</td><td>≤$15,000</td><td>James Wilson</td><td>safety.mgr@DexCentral-maritime.com</td><td><span className="b b-green">Active</span></td></tr>
+                          <tr><td>L4</td><td style={{ fontWeight: 600 }}>QHSE Manager</td><td>≤$15,000</td><td>Priya Sharma</td><td>qhse@DexCentral-maritime.com</td><td><span className="b b-green">Active</span></td></tr>
+                          <tr><td>L3</td><td>Safety Superintendent</td><td>≤$5,000</td><td>David Chen</td><td>safety.supt@DexCentral-maritime.com</td><td><span className="b b-green">Active</span></td></tr>
+                          <tr><td>L3</td><td>Technical Superintendent</td><td>≤$5,000</td><td>Mark Johnson</td><td>tech.supt@DexCentral-maritime.com</td><td><span className="b b-green">Active</span></td></tr>
+                          <tr><td>L2</td><td>Safety Officer</td><td>≤$1,000</td><td>Ahmad Hassan</td><td>safety.off@DexCentral-maritime.com</td><td><span className="b b-green">Active</span></td></tr>
+                          <tr><td>L1</td><td>Safety Assistant</td><td>$0 (view)</td><td>Maria Santos</td><td>safety.asst@DexCentral-maritime.com</td><td><span className="b b-green">Active</span></td></tr>
                         </tbody></table>
 <div className="table-pagination">
   <span className="tp-info">Showing 1 to 5 of 24 entries</span>
@@ -2926,12 +2926,12 @@ const DPAPortal = () => {
                       <h3 style={{ marginBottom: 14 }}>Connected Portals & Systems</h3>
                       <table><thead><tr><th><div className="th-content"><span>System</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Type</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Status</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Last Sync</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Actions</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th></tr></thead>
                         <tbody>
-                          <tr><td style={{ fontWeight: 600 }}>Safety Portal</td><td>CrewDex Internal</td><td><span className="b b-green">Connected</span></td><td>Real-time</td><td><button type="button" className="tbtn">Configure</button></td></tr>
-                          <tr><td style={{ fontWeight: 600 }}>QHSE Portal</td><td>CrewDex Internal</td><td><span className="b b-green">Connected</span></td><td>Real-time</td><td><button type="button" className="tbtn">Configure</button></td></tr>
-                          <tr><td style={{ fontWeight: 600 }}>Technical Dept Portal</td><td>CrewDex Internal</td><td><span className="b b-green">Connected</span></td><td>Real-time</td><td><button type="button" className="tbtn">Configure</button></td></tr>
-                          <tr><td style={{ fontWeight: 600 }}>MD Director Portal</td><td>CrewDex Internal</td><td><span className="b b-green">Connected</span></td><td>Real-time</td><td><button type="button" className="tbtn">Configure</button></td></tr>
-                          <tr><td style={{ fontWeight: 600 }}>HR Director Portal</td><td>CrewDex Internal</td><td><span className="b b-green">Connected</span></td><td>Real-time</td><td><button type="button" className="tbtn">Configure</button></td></tr>
-                          <tr><td style={{ fontWeight: 600 }}>Fleet Director Portal</td><td>CrewDex Internal</td><td><span className="b b-green">Connected</span></td><td>Real-time</td><td><button type="button" className="tbtn">Configure</button></td></tr>
+                          <tr><td style={{ fontWeight: 600 }}>Safety Portal</td><td>DexCentral Internal</td><td><span className="b b-green">Connected</span></td><td>Real-time</td><td><button type="button" className="tbtn">Configure</button></td></tr>
+                          <tr><td style={{ fontWeight: 600 }}>QHSE Portal</td><td>DexCentral Internal</td><td><span className="b b-green">Connected</span></td><td>Real-time</td><td><button type="button" className="tbtn">Configure</button></td></tr>
+                          <tr><td style={{ fontWeight: 600 }}>Technical Dept Portal</td><td>DexCentral Internal</td><td><span className="b b-green">Connected</span></td><td>Real-time</td><td><button type="button" className="tbtn">Configure</button></td></tr>
+                          <tr><td style={{ fontWeight: 600 }}>MD Director Portal</td><td>DexCentral Internal</td><td><span className="b b-green">Connected</span></td><td>Real-time</td><td><button type="button" className="tbtn">Configure</button></td></tr>
+                          <tr><td style={{ fontWeight: 600 }}>HR Director Portal</td><td>DexCentral Internal</td><td><span className="b b-green">Connected</span></td><td>Real-time</td><td><button type="button" className="tbtn">Configure</button></td></tr>
+                          <tr><td style={{ fontWeight: 600 }}>Fleet Director Portal</td><td>DexCentral Internal</td><td><span className="b b-green">Connected</span></td><td>Real-time</td><td><button type="button" className="tbtn">Configure</button></td></tr>
                           <tr><td style={{ fontWeight: 600 }}>Vessel PMS (Planned Maintenance)</td><td>External API</td><td><span className="b b-green">Connected</span></td><td>Apr 27, 09:15</td><td><button type="button" className="tbtn">Configure</button></td></tr>
                           <tr><td style={{ fontWeight: 600 }}>AIS / Vessel Tracking</td><td>External API</td><td><span className="b b-green">Connected</span></td><td>Real-time</td><td><button type="button" className="tbtn">Configure</button></td></tr>
                           <tr><td style={{ fontWeight: 600 }}>DNV ShipManager</td><td>Class API</td><td><span className="b b-gold">Partial</span></td><td>Apr 25</td><td><button type="button" className="tbtn">Reconnect</button></td></tr>
@@ -2951,9 +2951,9 @@ const DPAPortal = () => {
                     <div className="card">
                       <h3 style={{ marginBottom: 14 }}>API Configuration</h3>
                       <div className="fg">
-                        <div className="fgroup"><label>API Base URL</label><input className="fc" defaultValue="https://api.crewdex-maritime.com/dpa/v2" /></div>
+                        <div className="fgroup"><label>API Base URL</label><input className="fc" defaultValue="https://api.DexCentral-maritime.com/dpa/v2" /></div>
                         <div className="fgroup"><label>API Key</label><input className="fc" type="password" defaultValue="cdx-dpa-key-xxxx-xxxx" /></div>
-                        <div className="fgroup"><label>Webhook URL</label><input className="fc" defaultValue="https://hooks.crewdex-maritime.com/dpa/events" /></div>
+                        <div className="fgroup"><label>Webhook URL</label><input className="fc" defaultValue="https://hooks.DexCentral-maritime.com/dpa/events" /></div>
                         <div className="fgroup"><label>Rate Limit</label><select className="fc" defaultValue="1000"><option value="1000">1000 req/min</option><option>500 req/min</option><option>2000 req/min</option></select></div>
                       </div>
                     </div>

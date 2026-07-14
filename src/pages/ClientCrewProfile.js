@@ -3732,7 +3732,7 @@ const ClientCrewProfile = () => {
       <div ref={printSheetRef} className="print-sheet">
         <div className="print-header">
           <div>
-            <img src="/Crewdex.png" alt="Crewdex Logo" className="print-logo" />
+            <img src="/logo_dex.png?v=2" alt="DexCentral Logo" className="print-logo" />
             <h1 className="print-title">Crew Profile Report</h1>
             <p className="print-subtitle">{profile.fullName || 'Crew Profile'}</p>
           </div>

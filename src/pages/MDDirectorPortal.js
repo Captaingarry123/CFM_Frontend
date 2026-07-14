@@ -131,7 +131,7 @@ const MDDirectorPortal = () => {
   const profileImageUrl = user?.profileImageUrl || user?.photoUrl || '';
   const profileEmail = user?.email || '—';
   const profilePhone = user?.phone || user?.phoneNumber || user?.mobile || user?.contactNumber || '—';
-  const profileCompany = user?.companyName || user?.company?.name || user?.department || 'CrewDex Shipping';
+  const profileCompany = user?.companyName || user?.company?.name || user?.department || 'DexCentral Shipping';
   const profileUsername = user?.username || user?.loginName || user?.staffId || '—';
   const profileStatus = user?.isActive !== false ? 'Active' : 'Inactive';
   const profileCreatedAt = user?.createdAt ? new Date(user.createdAt).toLocaleString() : '—';
@@ -627,7 +627,7 @@ const MDDirectorPortal = () => {
     try {
       const response = await fetch(
         `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&addressdetails=1`,
-        { headers: { 'User-Agent': 'CrewDex-MD-Director-Map' } }
+        { headers: { 'User-Agent': 'DexCentral-MD-Director-Map' } }
       );
       if (!response.ok) return 'Unknown Location';
       const data = await response.json();
@@ -2302,7 +2302,7 @@ const MDDirectorPortal = () => {
                 <div className="card" style={{ marginTop: '14px' }}>
                   <div className="ch"><h3>Notification Channels</h3></div>
                   <div className="fg">
-                    <div className="fgroup"><label>Email</label><input className="fc" type="email" defaultValue="md@crewdex-shipping.com" /></div>
+                    <div className="fgroup"><label>Email</label><input className="fc" type="email" defaultValue="md@DexCentral-shipping.com" /></div>
                     <div className="fgroup"><label>SMS</label><input className="fc" type="tel" defaultValue="+65 9123 4567" /></div>
                     <div className="fgroup"><label>Webhook URL</label><input className="fc" placeholder="https://hooks.slack.com/..." /></div>
                   </div>

@@ -1,4 +1,4 @@
-/** Auto-extracted from CrewDex_Job_Manager_11.html */
+/** Auto-extracted from DexCentral_Job_Manager_11.html */
 export const REQUISITIONS = [
 {req:'REQ-2026-001',raisedBy:'C/E',date:'2026-06-01',items:'M/E Piston Ring Set (×6)',sfi:'601',job:'CDX/JOB/26-0401',status:'delivered',amount:18500},
 {req:'REQ-2026-002',raisedBy:'2/E',date:'2026-06-05',items:'LO Purifier Disc-Stack Seal Kit (×3)',sfi:'635',job:'CDX/JOB/26-0406',status:'ordered',amount:4200},

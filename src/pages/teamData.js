@@ -7,11 +7,11 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { api } from '../utils/api';
 
-export const TEAM_AUTH_KEY = 'crewdex:teamAuth';
+export const TEAM_AUTH_KEY = 'DexCentral:teamAuth';
 // Legacy localStorage key (pre-backend). Kept so we can migrate any locally
 // captured entries the first time the dashboard loads with the new API.
-export const TEAM_RECORDS_KEY = 'crewdex:teamRecords';
-export const TEAM_MIGRATION_FLAG = 'crewdex:teamRecordsMigratedV1';
+export const TEAM_RECORDS_KEY = 'DexCentral:teamRecords';
+export const TEAM_MIGRATION_FLAG = 'DexCentral:teamRecordsMigratedV1';
 
 // Fixed list of 3 employees (per requirement).
 export const TEAM_EMPLOYEES = [
@@ -644,7 +644,7 @@ export const downloadMonthlyPdf = async (employee, monthKey, records) => {
 
   // Logo (left, white background pill)
   let logoEndX = margin;
-  const logo = await loadImageAsDataUrl('/Crewdex.png?v=1');
+  const logo = await loadImageAsDataUrl('/logo_dex.png?v=2');
   if (logo?.dataUrl) {
     const logoH = 40;
     const logoW = (logo.width / logo.height) * logoH;
@@ -674,7 +674,7 @@ export const downloadMonthlyPdf = async (employee, monthKey, records) => {
     doc.setTextColor(255, 255, 255);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(20);
-    doc.text('CREWDEX', margin, headerH / 2 + 7);
+    doc.text('DexCentral', margin, headerH / 2 + 7);
     logoEndX = margin + 110;
   }
 
@@ -899,7 +899,7 @@ export const downloadMonthlyPdf = async (employee, monthKey, records) => {
       doc.setDrawColor(...COLORS.line);
       doc.setLineWidth(0.5);
       doc.line(margin, footerY - 10, pageWidth - margin, footerY - 10);
-      doc.text('Crewdex Team Portal — Confidential', margin, footerY);
+      doc.text('DexCentral Team Portal — Confidential', margin, footerY);
       const pageText = `Page ${pageNumber} of ${totalPages}`;
       doc.text(
         pageText,

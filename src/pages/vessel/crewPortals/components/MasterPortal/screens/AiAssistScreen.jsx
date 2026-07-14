@@ -9,7 +9,7 @@ const AiAssistScreen = ({ portalHandlers }) => {
                     <div className="ch">
                       <h3>
                         <i className="fa-solid fa-wand-magic-sparkles" style={{ color: 'var(--vt)' }}></i>
-                        AI Assistant — CrewDex Copilot
+                        AI Assistant — DexCentral Copilot
                       </h3>
                     </div>
                     <div className="tabs">
@@ -30,7 +30,7 @@ const AiAssistScreen = ({ portalHandlers }) => {
                       <div className="info-bar" style={{ background: '#EDE7F6', borderColor: '#7E57C2' }}>
                         <i className="fa-solid fa-wand-magic-sparkles" style={{ color: '#4527A0' }}></i>
                         <strong>
-                          CrewDex AI Copilot
+                          DexCentral AI Copilot
                         </strong>
                         can help you draft reports, look up regulations, analyze vessel data, and answer maritime questions.
                       </div>
@@ -193,10 +193,10 @@ const AiAssistScreen = ({ portalHandlers }) => {
                           <strong>
                             Subject:
                           </strong>
-                          Pre-Arrival Notification — MV CrewDex Pioneer
+                          Pre-Arrival Notification — MV DexCentral Pioneer
                         </p>
                         <p style={{ marginTop: '8px' }}>
-                          Dear Sir, Please be advised that MV CrewDex Pioneer (IMO 9876543) expects to arrive at Fujairah OPL on Jun 4, 2026 at approximately 0600 LT for loading operations...
+                          Dear Sir, Please be advised that MV DexCentral Pioneer (IMO 9876543) expects to arrive at Fujairah OPL on Jun 4, 2026 at approximately 0600 LT for loading operations...
                         </p>
                       </div>
                     </div>

@@ -15,7 +15,8 @@ const RiskAssessScreen = ({ portalHandlers }) => {
                       <button
                         type="button"
                         className="btn btn-primary"
-                        onClick={() => onTab('ra', 1)}
+                        data-action="open-modal"
+                        onClick={() => onOpenModal('m-newra')}
                       >
                         <i className="fa-solid fa-plus"></i>
                         New Assessment
@@ -27,12 +28,9 @@ const RiskAssessScreen = ({ portalHandlers }) => {
                       Active Assessments
                     </button>
                     <button type="button" className={`tb${(activeTabs['ra'] ?? 0) === 1 ? ' active' : ''}`} data-tabindex="1" onClick={() => onTab('ra', 1)}>
-                      New Assessment
-                    </button>
-                    <button type="button" className={`tb${(activeTabs['ra'] ?? 0) === 2 ? ' active' : ''}`} data-tabindex="2" onClick={() => onTab('ra', 2)}>
                       Close Assessment
                     </button>
-                    <button type="button" className={`tb${(activeTabs['ra'] ?? 0) === 3 ? ' active' : ''}`} data-tabindex="3" onClick={() => onTab('ra', 3)}>
+                    <button type="button" className={`tb${(activeTabs['ra'] ?? 0) === 2 ? ' active' : ''}`} data-tabindex="2" onClick={() => onTab('ra', 2)}>
                       Closed
                     </button>
                   </div>
@@ -239,224 +237,8 @@ const RiskAssessScreen = ({ portalHandlers }) => {
                       </tbody>
                     </table>
                   </div>
+
                   <div className={`tp${(activeTabs['ra'] ?? 0) === 1 ? ' active' : ''}`} id="ra-1">
-                    <div className="alert-box alert-info">
-                      <i className="fa-solid fa-info-circle"></i>
-                      <div>
-                        Complete risk assessment before commencing any non-routine or high-risk task. Use 5x5 risk matrix methodology.
-                      </div>
-                    </div>
-                    <div className="form-grid">
-                      <div className="form-group">
-                        <label>
-                          RA Number
-                        </label>
-                        <input type="text" value="RA-2026-046" readOnly />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Task / Activity
-                        </label>
-                        <input type="text" placeholder="e.g. Lifeboat lowering & recovery" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Location
-                        </label>
-                        <input type="text" placeholder="e.g. Boat Deck, Port Side" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Date
-                        </label>
-                        <input type="date" value="2026-06-19" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Assessor
-                        </label>
-                        <input type="text" value="3/O Park, Min-jun" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Persons Involved
-                        </label>
-                        <input type="text" placeholder="e.g. Bosun, AB x2, OS x1" />
-                      </div>
-                    </div>
-                    <h4 style={{ margin: '14px 0 10px', fontSize: '14px' }}>
-                      Hazard Identification
-                    </h4>
-                    <div className="form-grid">
-                      <div className="form-group">
-                        <label>
-                          Hazard 1
-                        </label>
-                        <input type="text" placeholder="e.g. Fall from height" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Likelihood (1-5)
-                        </label>
-                        <select>
-                          <option>
-                            1 — Rare
-                          </option>
-                          <option>
-                            2 — Unlikely
-                          </option>
-                          <option selected>
-                            3 — Possible
-                          </option>
-                          <option>
-                            4 — Likely
-                          </option>
-                          <option>
-                            5 — Almost Certain
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Severity (1-5)
-                        </label>
-                        <select>
-                          <option>
-                            1 — Negligible
-                          </option>
-                          <option>
-                            2 — Minor
-                          </option>
-                          <option>
-                            3 — Moderate
-                          </option>
-                          <option selected>
-                            4 — Major
-                          </option>
-                          <option>
-                            5 — Catastrophic
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Control Measure
-                        </label>
-                        <input type="text" placeholder="e.g. Safety harness, toolbox talk" />
-                      </div>
-                    </div>
-                    <div className="form-grid">
-                      <div className="form-group">
-                        <label>
-                          Hazard 2
-                        </label>
-                        <input type="text" placeholder="e.g. Mechanical failure of davit" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Likelihood (1-5)
-                        </label>
-                        <select>
-                          <option>
-                            1 — Rare
-                          </option>
-                          <option selected>
-                            2 — Unlikely
-                          </option>
-                          <option>
-                            3 — Possible
-                          </option>
-                          <option>
-                            4 — Likely
-                          </option>
-                          <option>
-                            5 — Almost Certain
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Severity (1-5)
-                        </label>
-                        <select>
-                          <option>
-                            1 — Negligible
-                          </option>
-                          <option>
-                            2 — Minor
-                          </option>
-                          <option>
-                            3 — Moderate
-                          </option>
-                          <option selected>
-                            4 — Major
-                          </option>
-                          <option>
-                            5 — Catastrophic
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Control Measure
-                        </label>
-                        <input type="text" placeholder="e.g. PMS maintenance current, visual inspection" />
-                      </div>
-                    </div>
-                    <div className="form-group">
-                      <label>
-                        Residual Risk Level
-                      </label>
-                      <select>
-                        <option>
-                          Low — Acceptable
-                        </option>
-                        <option selected>
-                          Medium — Proceed with Caution
-                        </option>
-                        <option>
-                          High — Additional Controls Required
-                        </option>
-                        <option>
-                          Extreme — Stop Work, Escalate to Master
-                        </option>
-                      </select>
-                    </div>
-                    <div className="form-group">
-                      <label>
-                        Additional Comments
-                      </label>
-                      <textarea placeholder="Additional safety considerations, PPE requirements, etc."></textarea>
-                    </div>
-                    <div className="form-group">
-                      <label>
-                        Submit To (Review & Approval)
-                      </label>
-                      <select>
-                        <option>
-                          C/O — Mr. Williams
-                        </option>
-                        <option>
-                          Master — Capt. Anderson
-                        </option>
-                      </select>
-                    </div>
-                    <div className="form-actions">
-                      <button className="btn btn-primary">
-                        <i className="fa-solid fa-paper-plane"></i>
-                        Submit for C/O Review
-                      </button>
-                      <button className="btn btn-outline">
-                        <i className="fa-solid fa-save"></i>
-                        Save Draft
-                      </button>
-                      <button className="btn btn-outline">
-                        <i className="fa-solid fa-print"></i>
-                        Print for Toolbox Talk
-                      </button>
-                    </div>
-                  </div>
-                  <div className={`tp${(activeTabs['ra'] ?? 0) === 2 ? ' active' : ''}`} id="ra-2">
                     <div className="alert-box alert-info">
                       <i className="fa-solid fa-clipboard-check"></i>
                       <div>
@@ -596,7 +378,7 @@ const RiskAssessScreen = ({ portalHandlers }) => {
                       </button>
                     </div>
                   </div>
-                  <div className={`tp${(activeTabs['ra'] ?? 0) === 3 ? ' active' : ''}`} id="ra-3">
+                  <div className={`tp${(activeTabs['ra'] ?? 0) === 2 ? ' active' : ''}`} id="ra-2">
                     <table>
                       <thead>
                         <tr>

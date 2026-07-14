@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 
-const crewdexItems = [
+const DexCentralItems = [
     {
         to: "/client/login?force=1",
         label: "Client Login",
@@ -21,7 +21,7 @@ const crewdexItems = [
     },
 ];
 
-export default function CrewdexLogin() {
+export default function DexCentralLogin() {
     return (
         <main
             className="relative font-display text-slate-800 dark:text-slate-200 antialiased min-h-screen bg-cover bg-center bg-no-repeat"
@@ -34,7 +34,7 @@ export default function CrewdexLogin() {
                         <div className="w-full max-w-3xl">
                             <div className="text-center mb-7">
                                 <p className="text-[10px] font-black text-primary/70 uppercase tracking-[0.18em] mb-2">
-                                    Crewdex Login
+                                    DexCentral Login
                                 </p>
                                 <h2 className="text-2xl sm:text-[1.85rem] font-black text-slate-900 dark:text-white tracking-tight mb-2">
                                     Choose Your Portal
@@ -46,7 +46,7 @@ export default function CrewdexLogin() {
 
                             <div className="rounded-2xl border border-primary/10 dark:border-white/10 bg-white dark:bg-slate-900/40 shadow-xl shadow-primary/5 p-5 sm:p-6">
                                 <div className="grid sm:grid-cols-3 gap-2.5">
-                                    {crewdexItems.map((item) => (
+                                    {DexCentralItems.map((item) => (
                                         <Link
                                             key={item.to}
                                             to={item.to}

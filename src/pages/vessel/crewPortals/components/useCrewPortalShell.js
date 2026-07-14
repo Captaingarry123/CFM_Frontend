@@ -117,7 +117,7 @@ export function useCrewPortalShell({
 
       const saveBtn =
         e.target.closest &&
-        e.target.closest('.form-actions .btn-primary, .btn-danger');
+        e.target.closest('.form-actions .btn-primary, .form-actions .btn-danger');
       if (
         saveBtn &&
         !saveBtn.hasAttribute('data-action') &&

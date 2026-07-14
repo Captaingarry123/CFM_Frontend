@@ -16,7 +16,7 @@ import OperationSidebar from './components/OperationSidebar';
 
 // Lazy-loaded pages (code splitting for smaller initial bundle)
 const LandingHome = lazy(() => import('./landing_page/pages/Home'));
-const CrewdexLogin = lazy(() => import('./landing_page/pages/CrewdexLogin'));
+const DexCentralLogin = lazy(() => import('./landing_page/pages/DexCentralLogin'));
 const AdminLogin = lazy(() => import('./pages/AdminLogin'));
 const ClientLogin = lazy(() => import('./pages/ClientLogin'));
 const OperationLogin = lazy(() => import('./pages/OperationLogin'));
@@ -363,7 +363,7 @@ const PublicAuthRoute = ({ children }) => {
   return <Navigate to="/admin/dashboard" replace />;
 };
 
-const LAST_PORTAL_TAB_KEY = 'crewdex:lastPortalTab';
+const LAST_PORTAL_TAB_KEY = 'DexCentral:lastPortalTab';
 
 const isPortalPath = (pathname = '') =>
   pathname.startsWith('/admin') ||
@@ -465,7 +465,7 @@ function App() {
                 path="/login"
                 element={
                   <PublicAuthRoute>
-                    <CrewdexLogin />
+                    <DexCentralLogin />
                   </PublicAuthRoute>
                 }
               />

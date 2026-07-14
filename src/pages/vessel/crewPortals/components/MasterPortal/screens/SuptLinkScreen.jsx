@@ -35,7 +35,7 @@ const SuptLinkScreen = ({ portalHandlers }) => {
                         <strong>
                           Superintendent:
                         </strong>
-                        Capt. Arun Nair (L6) — Technical & Operational Oversight | Fleet: 6 vessels | Email: a.nair@crewdex.com
+                        Capt. Arun Nair (L6) — Technical & Operational Oversight | Fleet: 6 vessels | Email: a.nair@dexcentral.net
                       </div>
                       <table className="tbl">
                         <tr>

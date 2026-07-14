@@ -274,7 +274,7 @@ SCREEN_REGISTRY['s-travel'] = function TravelScreen({ getTab, setTab }) {
           }}
         >
           <div style={{ textAlign: 'center', marginBottom: 14 }}>
-            <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--ca-brand)' }}>🚢 CrewDex — Crew Travel Itinerary</div>
+            <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--ca-brand)' }}>🚢 DexCentral — Crew Travel Itinerary</div>
             <div style={{ fontSize: 12, color: 'var(--ca-text2)' }}>Issued by: Rajesh Kumar (Crewing Coordinator) | Date: May 28, 2026</div>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginBottom: 14, fontSize: 12.5 }}>
@@ -1010,7 +1010,7 @@ SCREEN_REGISTRY['s-hierarchy'] = function HierarchyScreen({ getTab, setTab }) {
       </TabPanel>
       <TabPanel active={t === 1}>
         <h4>Connected Portals</h4>
-        <InfoBar icon="fa-sitemap">Your position in the CrewDex RBAC hierarchy. You receive tasks from CO (L7) and Superintendent (L6) and coordinate with vessels and external parties.</InfoBar>
+        <InfoBar icon="fa-sitemap">Your position in the DexCentral RBAC hierarchy. You receive tasks from CO (L7) and Superintendent (L6) and coordinate with vessels and external parties.</InfoBar>
         <Table>
           <tbody>
             <tr><th>Portal</th><th>Level</th><th>Person</th><th>Relationship</th></tr>
@@ -1114,7 +1114,7 @@ SCREEN_REGISTRY['s-settings'] = function SettingsScreen({ getTab, setTab }) {
         <FormRow>
           <Field label="Full Name"><input type="text" defaultValue="Rajesh Kumar" /></Field>
           <Field label="Employee ID"><input type="text" defaultValue="CRD-CC-009" readOnly /></Field>
-          <Field label="Email"><input type="email" defaultValue="rajesh.kumar@crewdex.com" /></Field>
+          <Field label="Email"><input type="email" defaultValue="rajesh.kumar@dexcentral.net" /></Field>
         </FormRow>
         <FormRow>
           <Field label="Phone"><input type="tel" defaultValue="+91 99887 76655" /></Field>

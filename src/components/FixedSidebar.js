@@ -237,8 +237,8 @@ const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout, reminder
             {sidebarOpen && (
               <div className="flex items-center">
                 <img
-                  src="/Crewdex.png?v=1"
-                  alt="Crewdex Logo"
+                  src="/logo_dex.png?v=2"
+                  alt="DexCentral Logo"
                   className="h-8 w-auto"
                 />
                 <div className="ml-3">

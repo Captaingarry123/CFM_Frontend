@@ -1,4 +1,4 @@
-/** Auto-extracted from CrewDex_Job_Manager_11.html */
+/** Auto-extracted from DexCentral_Job_Manager_11.html */
 export const MAINT_PLANS = [
  {id:'MP001',equipUid:'CDX/MACH/601010',equipName:'ME bedplates, frames',sfi:'601.01',taskCode:'ME-BED-INSP',task:'M/E bedplate & frame bolt inspection',intType:'hours',intVal:8000,calUnit:'',lastDate:'2026-01-15',lastHours:44000,dept:'engine',rank:'C/E + 2/E',estHrs:8,priority:'A',classReq:true,parts:'Hydraulic jack, feeler gauges',procedure:'Check holding-down bolts, chock clearances, bearing keep bolts',status:'active'},
  {id:'MP002',equipUid:'CDX/MACH/601026',equipName:'ME HP fuel pumps',sfi:'601.026',taskCode:'ME-FP-OH',task:'M/E fuel pump overhaul (one unit)',intType:'hours',intVal:4000,calUnit:'',lastDate:'2026-04-10',lastHours:47200,dept:'engine',rank:'2/E + 4/E',estHrs:6,priority:'A',classReq:false,parts:'Plunger & barrel set, O-rings, delivery valve',procedure:'Overhaul HP fuel pump as per maker instruction',status:'active'},

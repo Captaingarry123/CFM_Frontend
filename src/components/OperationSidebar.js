@@ -130,7 +130,7 @@ const OperationSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
           <div className={`flex items-center ${sidebarOpen ? 'justify-between' : 'justify-center'}`}>
             {sidebarOpen && (
               <div className="flex items-center">
-                <img src="/Crewdex.png?v=1" alt="Crewdex Logo" className="h-8 w-auto" />
+                <img src="/logo_dex.png?v=2" alt="DexCentral Logo" className="h-8 w-auto" />
                 <div className="ml-3">
                   <h2 className="text-lg font-bold" style={{ color: '#1e293b' }}>Operation Portal</h2>
                   <p className="text-xs" style={{ color: '#64748b' }}>View only</p>

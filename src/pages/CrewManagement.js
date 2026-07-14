@@ -863,10 +863,10 @@ const CrewManagementContent = () => {
             }
           };
           img2.onerror = () => resolve(null);
-          img2.src = window.location.origin + '/Crewdex.png?v=1';
+          img2.src = window.location.origin + '/logo_dex.png?v=2';
         };
         // Try multiple paths
-        img.src = '/Crewdex.png?v=1';
+        img.src = '/logo_dex.png?v=2';
       });
     };
     
@@ -874,8 +874,8 @@ const CrewManagementContent = () => {
     const logoBase64 = await getLogoBase64();
     // Use base64 if available, otherwise try direct path
     const logoImg = logoBase64 
-      ? `<img src="${logoBase64}" alt="Crewdex Logo" style="height: 60px; width: auto; display: block; object-fit: contain; margin-bottom: 10px;" onerror="this.style.display='none';" />`
-      : `<img src="${window.location.origin}/Crewdex.png?v=1" alt="Crewdex Logo" style="height: 60px; width: auto; display: block; object-fit: contain; margin-bottom: 10px;" onerror="this.style.display='none'; console.error('Logo failed to load');" />`;
+      ? `<img src="${logoBase64}" alt="DexCentral Logo" style="height: 60px; width: auto; display: block; object-fit: contain; margin-bottom: 10px;" onerror="this.style.display='none';" />`
+      : `<img src="${window.location.origin}/logo_dex.png?v=2" alt="DexCentral Logo" style="height: 60px; width: auto; display: block; object-fit: contain; margin-bottom: 10px;" onerror="this.style.display='none'; console.error('Logo failed to load');" />`;
     
     const printWindow = window.open('', '_blank');
     const printContent = `
@@ -1141,8 +1141,8 @@ const CrewManagementContent = () => {
       header={
         <div className="flex items-center py-3">
           <img 
-            src="/Crewdex.png?v=1" 
-            alt="Crewdex Logo" 
+            src="/logo_dex.png?v=2" 
+            alt="DexCentral Logo" 
             className="h-8 w-8 sm:h-10 sm:w-10 bg-white mr-3"
           />
           <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900">Crew Management</h1>

@@ -123,7 +123,7 @@ const enhancePortalForms = (root, session) => {
         .split(/\s+/)
         .map((p) => p[0])
         .join('');
-      if (slug) emailEl.placeholder = slug + '@crewdex.com';
+      if (slug) emailEl.placeholder = slug + '@dexcentral.net';
     }
 
     const badge = root.querySelector('.badge-role');

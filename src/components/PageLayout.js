@@ -125,7 +125,7 @@ const PageLayout = ({
                       type="button"
                       onClick={() => setRoiCalculatorOpen(true)}
                       className="flex w-11 h-11 sm:w-12 sm:h-12 items-center justify-center rounded-full border-2 border-gray-200 bg-white text-emerald-800 flex-shrink-0 shadow-sm ring-2 ring-white hover:border-emerald-600/40 hover:bg-emerald-50/80 transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                      title="Crewdex Client ROI Calculator"
+                      title="DexCentral Client ROI Calculator"
                       aria-label="Open ROI calculator"
                     >
                       <Calculator className="h-5 w-5 sm:h-[22px] sm:w-[22px]" strokeWidth={2} />

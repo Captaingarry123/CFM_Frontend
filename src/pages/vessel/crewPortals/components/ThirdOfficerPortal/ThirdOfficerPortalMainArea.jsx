@@ -1,7 +1,9 @@
 import React from 'react';
 import PortalRestHoursScreen from '../PortalRestHoursScreen';
+import PortalMyProfileScreen from '../PortalMyProfileScreen';
 import { PortalScreen } from '../shared';
 import ThirdOfficerPortalModals from './ThirdOfficerPortalModals';
+import { TO_PROFILE_CERTIFICATES } from './data/thirdOfficerPortalData';
 import {
   DashboardScreen,
   PmsScreen,
@@ -22,7 +24,6 @@ import {
   DeficiencyScreen,
   IncidentsScreen,
   DailyReportScreen,
-  ShoreCommScreen,
   EmergencyScreen,
   MusterListScreen,
   AiAlertsScreen,
@@ -49,7 +50,6 @@ const SCREEN_MAP = {
   's-deficiency': DeficiencyScreen,
   's-incidents': IncidentsScreen,
   's-dailyreport': DailyReportScreen,
-  's-shorecomm': ShoreCommScreen,
   's-emergency': EmergencyScreen,
   's-musterlist': MusterListScreen,
   's-aialerts': AiAlertsScreen,
@@ -59,16 +59,17 @@ const SCREEN_MAP = {
 const SCREENS_WITH_HANDLERS = new Set([
   's-dash', 's-drills', 's-riskassess', 's-ppe', 's-permits', 's-isps', 's-securitylog',
   's-watchsched', 's-bridgelog', 's-marpol', 's-enclosedspace', 's-familiarization',
-  's-deficiency', 's-incidents', 's-dailyreport', 's-shorecomm', 's-emergency',
+  's-deficiency', 's-incidents', 's-dailyreport', 's-emergency',
 ]);
 
 const ThirdOfficerPortalMainArea = ({
   portalHandlers,
   contentRef,
   pageTitle,
+  sessionInfo,
   handleRootClick,
 }) => {
-  const { activeScreen, activeModal, onCloseModal } = portalHandlers;
+  const { activeScreen, activeModal, onCloseModal, onNav } = portalHandlers;
 
   return (
     <div className="main" onClick={handleRootClick}>
@@ -88,6 +89,8 @@ const ThirdOfficerPortalMainArea = ({
               className="fa-solid fa-circle-user"
               style={{ fontSize: '28px', color: 'var(--brand)', cursor: 'pointer' }}
               aria-hidden
+              onClick={() => onNav('s-myprofile')}
+              title="My Profile"
             />
           </div>
         </div>
@@ -105,6 +108,33 @@ const ThirdOfficerPortalMainArea = ({
         ))}
 
         <PortalRestHoursScreen portalHandlers={portalHandlers} />
+
+        <PortalMyProfileScreen
+          portalHandlers={portalHandlers}
+          sessionInfo={sessionInfo}
+          prefix="to"
+          screenId="s-myprofile"
+          title="My Profile"
+          defaultRank="3rd Officer"
+          defaultNationality="Korean"
+          employeeId="EMP-KR-2023-0914"
+          cdc="KR-NO-55210"
+          passport="P5521098"
+          seaman="SB-KR-2021-3310"
+          imo="9876543"
+          flag="Panama"
+          vesselClass="Lloyd's Register"
+          joinedVessel="01-Mar-2026"
+          contractEnd="01-Sep-2026"
+          monthsOnBoard="3.5"
+          dutyInfo={{
+            watchHours: '0800–1200 & 2000–2400',
+            responsibility: 'Bridge Watch / ISPS / Safety Equipment',
+            reportsTo: 'C/O — Mr. Williams',
+            joinedVessel: '01-Mar-2026',
+          }}
+          certificates={TO_PROFILE_CERTIFICATES}
+        />
       </div>
 
       <ThirdOfficerPortalModals activeModal={activeModal} onCloseModal={onCloseModal} />

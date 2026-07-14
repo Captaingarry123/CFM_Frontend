@@ -1,6 +1,6 @@
 /*
  * Third Engineer Portal styles
- * Auto-generated from CrewDex_3E_Portal.html mockup
+ * Auto-generated from DexCentral_3E_Portal.html mockup
  * (see scripts/generateThirdEngineerPortal.js).
  */
 .te-shell{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh;position:fixed;inset:0;overflow:hidden;z-index:50}

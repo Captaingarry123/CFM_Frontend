@@ -604,7 +604,7 @@ const ViewLogsModal = ({ onClose, savedLogsList, initialDate, userType, onReques
                                     Archive Intelligence
                                 </h2>
                                 <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] flex items-center gap-2">
-                                    Viewing Historical Log Data <span className="w-1 h-1 rounded-full bg-slate-300" /> Crewdex System
+                                    Viewing Historical Log Data <span className="w-1 h-1 rounded-full bg-slate-300" /> DexCentral System
                                 </p>
                             </div>
                         </div>

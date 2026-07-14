@@ -36,7 +36,7 @@ const AiAlertsScreen = ({ portalHandlers }) => {
                       <div className="info-bar" style={{ background: '#E3F2FD', borderColor: '#0F2C5A' }}>
                         <i className="fa-solid fa-robot" style={{ color: '#06122B' }}></i>
                         <strong>
-                          CrewDex AI
+                          DexCentral AI
                         </strong>
                         analyzes vessel data, crew patterns, and regulatory requirements to generate smart alerts and predictions.
                       </div>
