@@ -59,7 +59,7 @@ const PermitsScreen = ({ portalHandlers }) => {
       </div>
       <div className="form-group">
         <label>Crew Involved</label>
-        <select multiple defaultValue={[CREW_MEMBERS[0]]}>
+        <select defaultValue={CREW_MEMBERS[0]}>
           {CREW_MEMBERS.map((c) => <option key={c}>{c}</option>)}
         </select>
       </div>

@@ -150,11 +150,7 @@ const SIDEBAR_SECTIONS = [
   }
 ];
 
-const CLICKABLE_NAV_IDS = ['s-dash', 's-pms', 's-workplan', 's-crewassign', 's-toolbox'];
-
-const DISABLED_NAV_IDS = SIDEBAR_SECTIONS.flatMap((section) =>
-  section.items.map((item) => item.id).filter((id) => !CLICKABLE_NAV_IDS.includes(id))
-);
+const DISABLED_NAV_IDS = ['s-emergency', 's-aialerts', 's-settings'];
 
 const PREFIX = 'bosun';
 
