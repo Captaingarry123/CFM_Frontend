@@ -11,11 +11,11 @@ const PmsScreen = ({ portalHandlers }) => {
     <>
       <div className="pms-launch">
         <i className="fa-solid fa-gears" />
-        <h3>DeckDex PMS — Deck Maintenance System</h3>
+        <h3>TechDex PMS — Deck Maintenance System</h3>
         <p>Planned Maintenance for deck equipment, mooring, rigging, LSA, FFA, stores, and safety drills</p>
         <button type="button" className="btn btn-primary pms-launch-btn" data-action="launchPms">
           <i className="fa-solid fa-rocket" />
-          Launch DeckDex PMS
+          Launch TechDex PMS
         </button>
       </div>
       <div style={{ padding: '0 22px 20px' }}>
@@ -122,7 +122,7 @@ const PmsScreen = ({ portalHandlers }) => {
   );
 
   return (
-    <PortalCard icon="fa-solid fa-gears" title="DeckDex PMS" padding="0">
+    <PortalCard icon="fa-solid fa-gears" title="TechDex PMS" padding="0">
       <PortalTabPanel
         tabGroup="pm"
         tabPrefix="pm"

@@ -16,9 +16,7 @@ const SCREEN_TITLES = {
   's-incident': 'Incident / Near Miss',
   's-resthours': 'Hours of Rest',
   's-certs': 'My Certificates',
-  's-emergency': 'Emergency Procedures',
-  's-aialerts': 'AI Alerts',
-  's-settings': 'Settings'
+  's-emergency': 'Emergency Procedures'
 };
 
 const SIDEBAR_SECTIONS = [
@@ -86,23 +84,6 @@ const SIDEBAR_SECTIONS = [
         "id": "s-emergency",
         "icon": "fa-solid fa-bell",
         "label": "Emergency Procedures",
-        "defaultActive": false
-      }
-    ]
-  },
-  {
-    "label": "System",
-    "items": [
-      {
-        "id": "s-aialerts",
-        "icon": "fa-solid fa-robot",
-        "label": "AI Alerts",
-        "defaultActive": false
-      },
-      {
-        "id": "s-settings",
-        "icon": "fa-solid fa-cog",
-        "label": "Settings",
         "defaultActive": false
       }
     ]

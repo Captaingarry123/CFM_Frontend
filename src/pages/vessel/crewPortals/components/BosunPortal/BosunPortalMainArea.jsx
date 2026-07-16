@@ -16,7 +16,6 @@ import {
   IncidentsScreen,
   CertificatesScreen,
   EmergencyScreen,
-  AiAlertsScreen,
   SettingsScreen,
 } from './screens';
 
@@ -33,7 +32,6 @@ const SCREEN_MAP = {
   's-incidents': IncidentsScreen,
   's-certs': CertificatesScreen,
   's-emergency': EmergencyScreen,
-  's-aialerts': AiAlertsScreen,
   's-settings': SettingsScreen,
 };
 

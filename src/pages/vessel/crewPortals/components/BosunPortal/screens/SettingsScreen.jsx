@@ -52,7 +52,7 @@ const SettingsScreen = () => (
       </div>
       <div className="form-group">
         <label>Responsibility</label>
-        <input type="text" defaultValue="Deck Crew Supervision, DeckDex PMS" readOnly />
+        <input type="text" defaultValue="Deck Crew Supervision, TechDex PMS" readOnly />
       </div>
       <div className="form-group">
         <label>Reports To</label>

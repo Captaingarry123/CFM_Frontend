@@ -5,7 +5,7 @@ import { AI_ALERTS, AI_ALERT_KPIS } from '../data/bosunPortalData';
 const AiAlertsScreen = () => (
   <PortalCard icon="fa-solid fa-robot" title="AI Alerts">
     <AlertBox variant="info" icon="fa-solid fa-robot">
-      <strong>DeckDex AI:</strong>
+      <strong>TechDex AI:</strong>
       Monitoring deck equipment, maintenance schedules, and safety compliance.
     </AlertBox>
     <KpiGrid items={AI_ALERT_KPIS} />

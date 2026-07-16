@@ -23,7 +23,7 @@ export const CREW_MEMBERS = [
 export const DASHBOARD_KPIS = [
   { color: 'amber', title: "Today's Tasks", value: '6', subtitle: '2 priority, 4 routine' },
   { color: 'green', title: 'Crew Available', value: '6/7', subtitle: '1 on medical leave' },
-  { color: 'red', title: 'PMS Overdue', value: '3', subtitle: 'Launch DeckDex PMS' },
+  { color: 'red', title: 'PMS Overdue', value: '3', subtitle: 'Launch TechDex PMS' },
   { color: 'blue', title: 'Active Permits', value: '2', subtitle: 'Working aloft, hot work' },
   { color: 'teal', title: 'Next Port', value: 'Shanghai', subtitle: 'ETA 21-Jun-2026' },
   { color: 'purple', title: 'Weather', value: 'BF 4', subtitle: 'NE 15 kt, moderate sea' },
@@ -234,7 +234,7 @@ export const AI_ALERTS = [
 ];
 
 export const NOTIFICATION_SETTINGS = [
-  'DeckDex PMS job reminders',
+  'TechDex PMS job reminders',
   'Critical AI alerts',
   'Permit to Work updates',
   'Weather warnings',

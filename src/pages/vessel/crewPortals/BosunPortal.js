@@ -11,7 +11,7 @@ import { enhanceBosunCustomSelects } from './seCustomSelects';
 
 const SCREEN_TITLES = {
   's-dash': 'Dashboard',
-  's-pms': 'DeckDex PMS',
+  's-pms': 'TechDex PMS',
   's-workplan': 'Daily Work Plan',
   's-crewassign': 'AB/OS Work Assignment',
   's-toolbox': 'Toolbox Talks',
@@ -23,7 +23,6 @@ const SCREEN_TITLES = {
   's-incidents': 'Incident Reporting',
   's-certs': 'My Certificates',
   's-emergency': 'Emergency Procedures',
-  's-aialerts': 'AI Alerts',
   's-settings': 'Settings'
 };
 
@@ -40,7 +39,7 @@ const SIDEBAR_SECTIONS = [
       {
         "id": "s-pms",
         "icon": "fa-solid fa-gears",
-        "label": "DeckDex PMS",
+        "label": "TechDex PMS",
         "defaultActive": false
       }
     ]
@@ -135,12 +134,6 @@ const SIDEBAR_SECTIONS = [
     "label": "System",
     "items": [
       {
-        "id": "s-aialerts",
-        "icon": "fa-solid fa-robot",
-        "label": "AI Alerts",
-        "defaultActive": false
-      },
-      {
         "id": "s-settings",
         "icon": "fa-solid fa-cog",
         "label": "Settings",
@@ -149,8 +142,6 @@ const SIDEBAR_SECTIONS = [
     ]
   }
 ];
-
-const DISABLED_NAV_IDS = ['s-emergency', 's-aialerts', 's-settings'];
 
 const PREFIX = 'bosun';
 
@@ -205,7 +196,6 @@ const BosunPortal = ({ onSignOut, session }) => {
           sections={SIDEBAR_SECTIONS}
           activeScreen={activeScreen}
           onNav={onNav}
-          disabledIds={DISABLED_NAV_IDS}
         />
       }
     >

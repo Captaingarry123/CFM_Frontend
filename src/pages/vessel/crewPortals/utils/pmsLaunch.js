@@ -25,7 +25,7 @@ export function isPmsLaunchTrigger(target) {
   const text = (candidate.textContent || '').toLowerCase();
   const isLaunch =
     text.includes('launch') &&
-    (text.includes('pms') || text.includes('techdex') || text.includes('deckdex'));
+    (text.includes('pms') || text.includes('techdex'));
 
   if (isLaunch) return candidate;
 
