@@ -12,8 +12,6 @@ import {
   IncidentReportScreen,
   CertificatesScreen,
   EmergencyScreen,
-  AiAlertsScreen,
-  SettingsScreen,
 } from './screens';
 
 const SCREEN_MAP = {
@@ -26,8 +24,6 @@ const SCREEN_MAP = {
   's-incident': IncidentReportScreen,
   's-certs': CertificatesScreen,
   's-emergency': EmergencyScreen,
-  's-aialerts': AiAlertsScreen,
-  's-settings': SettingsScreen,
 };
 
 const SCREENS_WITH_HANDLERS = new Set([

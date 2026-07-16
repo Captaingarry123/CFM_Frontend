@@ -117,22 +117,6 @@ export const EMERGENCY_CONTACTS = [
   { contact: 'Bridge (OOW)', reach: 'Phone 101 / CH 1' },
 ];
 
-export const AI_ALERTS = [
-  { time: '19-Jun 08:00', level: 'warning', levelLabel: 'Warning', message: 'PMS Job Due Today:', detail: 'Stern tube bearing greasing (PMS-E-1204). Complete and report to 3/E before end of watch.' },
-  { time: '19-Jun 07:30', level: 'info', levelLabel: 'Reminder', message: 'Purifier room bilge cleaning:', detail: 'Assigned by 2/E. Use rubber gloves — check for oil traces in bilge water before pumping.' },
-  { time: '18-Jun 16:00', level: 'info', levelLabel: 'Info', message: 'DEF-E-045 acknowledged:', detail: 'Stern tube seal leak — 2/E will inspect during Shanghai alongside. Continue monitoring and report any increase.' },
-  { time: '18-Jun 08:00', level: 'warning', levelLabel: 'Warning', message: 'AFF certificate expiring:', detail: 'Advanced Fire Fighting expires 15-Mar-2026. Plan renewal at next crew change.' },
-  { time: '17-Jun 12:00', level: 'info', levelLabel: 'Info', message: 'Shanghai arrival 21-Jun:', detail: 'E/R stores delivery expected. Assist with receiving and storage as directed by 3/E.' },
-];
-
-export const NOTIFICATION_SETTINGS = [
-  'Task assignments from Engineers',
-  'PMS job due reminders',
-  'Safety alerts',
-  'Certificate expiry (90 days)',
-  'Emergency drill reminders',
-];
-
 export const WATCH_PERIODS = ['0800-1200', '1200-1600', '1600-2000', '2000-0000', '0000-0400', '0400-0800'];
 
 export const DEFICIENCY_LOCATIONS = [
