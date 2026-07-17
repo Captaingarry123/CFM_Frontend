@@ -197,6 +197,14 @@ export const CERTIFICATES = [
   { name: 'Panama Endorsement', number: 'PAN-R-2024-7701', issued: '01-May-2024', expires: '01-May-2029', authority: 'Panama Maritime Auth', status: 'good', statusLabel: 'Valid' },
 ];
 
+export const BOSUN_PROFILE_CERTIFICATES = CERTIFICATES.map(({ name, number, issued, expires, statusLabel }) => ({
+  name,
+  number,
+  issued,
+  expiry: expires,
+  status: statusLabel || 'Valid',
+}));
+
 export const EMERGENCY_KPIS = [
   { color: 'red', title: 'Fire — Deck', icon: 'fa-solid fa-fire', subtitle: 'Fire team, hose deployment, boundary cooling' },
   { color: 'amber', title: 'Abandon Ship', icon: 'fa-solid fa-life-ring', subtitle: 'Lifeboat No.1 — davit operation, head count' },

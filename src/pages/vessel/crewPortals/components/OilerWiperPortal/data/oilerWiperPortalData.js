@@ -61,19 +61,6 @@ export const RECENT_TASK_REPORTS = [
   { date: '17-Jun 1500', task: 'Grease aux engine turnings gear', reportedTo: '3/E Raj', condition: 'warning', conditionLabel: 'Needs attention', status: 'good', statusLabel: 'Acknowledged' },
 ];
 
-export const LATEST_ROUND_READINGS = [
-  { equipment: 'Main Engine', parameter: 'Exhaust temp (avg)', reading: '385°C', normalRange: '350-420°C', status: 'good', statusLabel: 'Normal' },
-  { equipment: 'Main Engine', parameter: 'LO pressure', reading: '4.2 bar', normalRange: '3.5-5.0 bar', status: 'good', statusLabel: 'Normal' },
-  { equipment: 'Main Engine', parameter: 'Coolant temp', reading: '78°C', normalRange: '70-85°C', status: 'good', statusLabel: 'Normal' },
-  { equipment: 'Aux Engine #1', parameter: 'Load', reading: '380 kW', normalRange: '200-500 kW', status: 'good', statusLabel: 'Normal' },
-  { equipment: 'Aux Engine #1', parameter: 'Exhaust temp', reading: '340°C', normalRange: '300-400°C', status: 'good', statusLabel: 'Normal' },
-  { equipment: 'Boiler', parameter: 'Steam pressure', reading: '6.5 bar', normalRange: '6.0-7.0 bar', status: 'good', statusLabel: 'Normal' },
-  { equipment: 'FO Purifier', parameter: 'Running', reading: 'Yes', normalRange: '—', status: 'good', statusLabel: 'OK' },
-  { equipment: 'Steering Gear', parameter: 'Oil level', reading: 'Sight glass OK', normalRange: 'Between marks', status: 'good', statusLabel: 'Normal' },
-  { equipment: 'Bilge Well', parameter: 'Level', reading: 'Low', normalRange: 'Below alarm', status: 'good', statusLabel: 'Normal' },
-  { equipment: 'E/R Temp', parameter: 'Ambient', reading: '42°C', normalRange: '35-45°C', status: 'good', statusLabel: 'Normal' },
-];
-
 export const DEFICIENCY_REPORTS = [
   { id: 'DEF-E-045', date: '17-Jun', location: 'Shaft Tunnel', description: 'Minor oil leak at stern tube seal — dripping slowly', reportedTo: '2/E Chen Wei', status: 'warning', statusLabel: 'Under Review' },
   { id: 'DEF-E-044', date: '14-Jun', location: 'Engine Room', description: 'Floor plate loose — section near purifier room entrance', reportedTo: '3/E Raj', status: 'good', statusLabel: 'Fixed' },
@@ -94,6 +81,14 @@ export const CERTIFICATES = [
   { name: 'Security Awareness (ISPS)', number: 'ISPS-IND-2021-1156', issued: '15-Apr-2021', expires: '15-Apr-2026', authority: 'DG Shipping, India', status: 'good', statusLabel: 'Valid' },
   { name: 'Panama Endorsement', number: 'PAN-R-2024-2267', issued: '01-Aug-2024', expires: '01-Aug-2029', authority: 'Panama Maritime Auth', status: 'good', statusLabel: 'Valid' },
 ];
+
+export const OW_PROFILE_CERTIFICATES = CERTIFICATES.map(({ name, number, issued, expires, statusLabel }) => ({
+  name,
+  number,
+  issued,
+  expiry: expires,
+  status: statusLabel || 'Valid',
+}));
 
 export const EMERGENCY_KPIS = [
   { color: 'red', title: 'Fire — E/R', icon: 'fa-solid fa-fire', subtitle: 'Evacuate, report to fire station' },
@@ -116,8 +111,6 @@ export const EMERGENCY_CONTACTS = [
   { contact: 'C/E — Mr. Petrov', reach: 'Phone 200 / Cabin 2-05' },
   { contact: 'Bridge (OOW)', reach: 'Phone 101 / CH 1' },
 ];
-
-export const WATCH_PERIODS = ['0800-1200', '1200-1600', '1600-2000', '2000-0000', '0000-0400', '0400-0800'];
 
 export const DEFICIENCY_LOCATIONS = [
   'Engine Room — Main', 'Engine Room — Lower Platform', 'Shaft Tunnel', 'Purifier Room',

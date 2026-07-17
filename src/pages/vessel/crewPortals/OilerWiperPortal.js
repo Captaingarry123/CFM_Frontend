@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import './OilerWiperPortal.css';
 import { useCrewPortalShell, useFontAwesomeCdn, buildSessionInfo } from './components/useCrewPortalShell';
 import { PortalShellLayout, PortalSidebarNav } from './components/PortalSidebar';
 import OilerWiperPortalMainArea from './components/OilerWiperPortal/OilerWiperPortalMainArea';
+import { enhanceOwCustomSelects } from './seCustomSelects';
 
 /**
  * OilerWiperPortal — vessel portal (React components, no HTML template strings).
@@ -13,12 +14,12 @@ const SCREEN_TITLES = {
   's-pms': 'TechDex PMS',
   's-mytasks': 'My Tasks Today',
   's-taskreport': 'Task Completion Report',
-  's-roundslog': 'Engine Room Rounds',
   's-defreport': 'Deficiency Report',
   's-incident': 'Incident / Near Miss',
   's-resthours': 'Hours of Rest',
   's-certs': 'My Certificates',
-  's-emergency': 'Emergency Procedures'
+  's-emergency': 'Emergency Procedures',
+  's-myprofile': 'My Profile'
 };
 
 const SIDEBAR_SECTIONS = [
@@ -52,12 +53,6 @@ const SIDEBAR_SECTIONS = [
         "id": "s-taskreport",
         "icon": "fa-solid fa-clipboard-check",
         "label": "Task Completion Report",
-        "defaultActive": false
-      },
-      {
-        "id": "s-roundslog",
-        "icon": "fa-solid fa-route",
-        "label": "Engine Room Rounds",
         "defaultActive": false
       }
     ]
@@ -101,6 +96,17 @@ const SIDEBAR_SECTIONS = [
         "defaultActive": false
       }
     ]
+  },
+  {
+    "label": "Account",
+    "items": [
+      {
+        "id": "s-myprofile",
+        "icon": "fa-solid fa-user",
+        "label": "My Profile",
+        "defaultActive": false
+      }
+    ]
   }
 ];
 
@@ -108,6 +114,7 @@ const PREFIX = 'ow';
 
 const OilerWiperPortal = ({ onSignOut, session }) => {
   const [isMinimized, setIsMinimized] = useState(false);
+  const rootRef = useRef(null);
   const toggleSidebar = () => setIsMinimized((v) => !v);
 
   const sessionInfo = useMemo(
@@ -123,6 +130,7 @@ const OilerWiperPortal = ({ onSignOut, session }) => {
     pageTitle,
     portalHandlers,
     onNav,
+    onTab,
     handleSignOut,
     handleRootClick,
     pmsLaunchOverlay
@@ -134,15 +142,28 @@ const OilerWiperPortal = ({ onSignOut, session }) => {
     session
   });
 
+  const handleProfileClick = () => {
+    onNav('s-myprofile');
+    onTab('myp', 0);
+  };
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return undefined;
+    return enhanceOwCustomSelects(root);
+  }, [activeScreen, portalHandlers.activeModal]);
+
   return (
     <PortalShellLayout
       prefix={PREFIX}
+      shellRef={rootRef}
       isMinimized={isMinimized}
       toggleSidebar={toggleSidebar}
       sessionInfo={sessionInfo}
       departmentLabel="Engine Department • Oiler/Wiper Portal"
       topbarUserId={`${PREFIX}-topbar-user`}
       onSignOut={handleSignOut}
+      onProfileClick={handleProfileClick}
       overlay={pmsLaunchOverlay}
       sidebarNav={
         <PortalSidebarNav
@@ -158,6 +179,7 @@ const OilerWiperPortal = ({ onSignOut, session }) => {
         pageTitle={pageTitle}
         sessionInfo={sessionInfo}
         handleRootClick={handleRootClick}
+        onProfileClick={handleProfileClick}
       />
     </PortalShellLayout>
   );

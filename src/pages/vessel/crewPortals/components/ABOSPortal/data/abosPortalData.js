@@ -127,6 +127,14 @@ export const CERTIFICATES = [
   { name: 'Panama Endorsement', number: 'PAN-R-2024-8812', issued: '15-Jun-2024', expires: '15-Jun-2029', authority: 'Panama Maritime Auth', status: 'good', statusLabel: 'Valid' },
 ];
 
+export const ABOS_PROFILE_CERTIFICATES = CERTIFICATES.map(({ name, number, issued, expires, statusLabel }) => ({
+  name,
+  number,
+  issued,
+  expiry: expires,
+  status: statusLabel || 'Valid',
+}));
+
 export const EMERGENCY_KPIS = [
   { color: 'red', title: 'Fire', icon: 'fa-solid fa-fire', subtitle: 'Fire team — hose No.1' },
   { color: 'amber', title: 'Abandon Ship', icon: 'fa-solid fa-life-ring', subtitle: 'Lifeboat No.1 — crew' },

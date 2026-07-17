@@ -227,7 +227,7 @@ export function PortalShellLayout({
   );
 }
 
-export function PortalTopbar({ pageTitle, topbarUserId, sessionInfo, routeLabel, rankPrefix }) {
+export function PortalTopbar({ pageTitle, topbarUserId, sessionInfo, routeLabel, rankPrefix, onProfileClick }) {
   return (
     <div className="topbar">
       <h2 id="page-title">{pageTitle}</h2>
@@ -236,7 +236,17 @@ export function PortalTopbar({ pageTitle, topbarUserId, sessionInfo, routeLabel,
           <span>
             {sessionInfo.vessel} — {routeLabel}
           </span>
-          <div className="avatar">{sessionInfo.initials}</div>
+          {onProfileClick ? (
+            <i
+              className="fa-solid fa-circle-user"
+              style={{ fontSize: '28px', color: 'var(--brand)', cursor: 'pointer' }}
+              aria-hidden
+              onClick={onProfileClick}
+              title="My Profile"
+            />
+          ) : (
+            <div className="avatar">{sessionInfo.initials}</div>
+          )}
           <span>
             {sessionInfo.name
               ? `${rankPrefix || sessionInfo.rank} ${sessionInfo.name}`

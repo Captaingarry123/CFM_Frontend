@@ -1441,10 +1441,10 @@
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   transform-origin: top center;
-  animation: toSelectMenuIn 0.18s ease-out;
+  animation: bosunSelectMenuIn 0.18s ease-out;
 }
 
-@keyframes toSelectMenuIn {
+@keyframes bosunSelectMenuIn {
   from {
     opacity: 0;
     transform: translateY(-6px) scale(0.98);
@@ -1516,7 +1516,7 @@
   outline-offset: -2px;
 }
 
-/* === My Profile (3rd Officer) === */
+/* === My Profile === */
 .bosun-shell .user-profile-trigger {
   display: flex;
   align-items: center;

@@ -23,7 +23,8 @@ const SCREEN_TITLES = {
   's-incidents': 'Incident Reporting',
   's-certs': 'My Certificates',
   's-emergency': 'Emergency Procedures',
-  's-settings': 'Settings'
+  's-settings': 'Settings',
+  's-myprofile': 'My Profile'
 };
 
 const SIDEBAR_SECTIONS = [
@@ -140,6 +141,17 @@ const SIDEBAR_SECTIONS = [
         "defaultActive": false
       }
     ]
+  },
+  {
+    "label": "Account",
+    "items": [
+      {
+        "id": "s-myprofile",
+        "icon": "fa-solid fa-user",
+        "label": "My Profile",
+        "defaultActive": false
+      }
+    ]
   }
 ];
 
@@ -163,6 +175,7 @@ const BosunPortal = ({ onSignOut, session }) => {
     pageTitle,
     portalHandlers,
     onNav,
+    onTab,
     handleSignOut,
     handleRootClick,
     pmsLaunchOverlay
@@ -173,6 +186,11 @@ const BosunPortal = ({ onSignOut, session }) => {
     onSignOut,
     session
   });
+
+  const handleProfileClick = () => {
+    onNav('s-myprofile');
+    onTab('myp', 0);
+  };
 
   useEffect(() => {
     const root = rootRef.current;
@@ -190,6 +208,7 @@ const BosunPortal = ({ onSignOut, session }) => {
       departmentLabel="Deck Department • Bosun Portal"
       topbarUserId={`${PREFIX}-topbar-user`}
       onSignOut={handleSignOut}
+      onProfileClick={handleProfileClick}
       overlay={pmsLaunchOverlay}
       sidebarNav={
         <PortalSidebarNav
@@ -205,6 +224,7 @@ const BosunPortal = ({ onSignOut, session }) => {
         pageTitle={pageTitle}
         sessionInfo={sessionInfo}
         handleRootClick={handleRootClick}
+        onProfileClick={handleProfileClick}
       />
     </PortalShellLayout>
   );
