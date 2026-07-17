@@ -18,8 +18,7 @@ const SCREEN_TITLES = {
   's-incident': 'Incident / Near Miss',
   's-resthours': 'Hours of Rest',
   's-certs': 'My Certificates',
-  's-emergency': 'Emergency Procedures',
-  's-myprofile': 'My Profile'
+  's-emergency': 'Emergency Procedures'
 };
 
 const SIDEBAR_SECTIONS = [
@@ -96,23 +95,12 @@ const SIDEBAR_SECTIONS = [
         "defaultActive": false
       }
     ]
-  },
-  {
-    "label": "Account",
-    "items": [
-      {
-        "id": "s-myprofile",
-        "icon": "fa-solid fa-user",
-        "label": "My Profile",
-        "defaultActive": false
-      }
-    ]
   }
 ];
 
 const PREFIX = 'ow';
 
-const DISABLED_NAV_IDS = ['s-certs', 's-emergency', 's-myprofile'];
+const DISABLED_NAV_IDS = ['s-certs', 's-emergency'];
 
 const OilerWiperPortal = ({ onSignOut, session }) => {
   const [isMinimized, setIsMinimized] = useState(false);
@@ -132,7 +120,6 @@ const OilerWiperPortal = ({ onSignOut, session }) => {
     pageTitle,
     portalHandlers,
     onNav,
-    onTab,
     handleSignOut,
     handleRootClick,
     pmsLaunchOverlay
@@ -143,11 +130,6 @@ const OilerWiperPortal = ({ onSignOut, session }) => {
     onSignOut,
     session
   });
-
-  const handleProfileClick = () => {
-    onNav('s-myprofile');
-    onTab('myp', 0);
-  };
 
   useEffect(() => {
     const root = rootRef.current;
@@ -165,7 +147,6 @@ const OilerWiperPortal = ({ onSignOut, session }) => {
       departmentLabel="Engine Department • Oiler/Wiper Portal"
       topbarUserId={`${PREFIX}-topbar-user`}
       onSignOut={handleSignOut}
-      onProfileClick={handleProfileClick}
       overlay={pmsLaunchOverlay}
       sidebarNav={
         <PortalSidebarNav
@@ -182,7 +163,6 @@ const OilerWiperPortal = ({ onSignOut, session }) => {
         pageTitle={pageTitle}
         sessionInfo={sessionInfo}
         handleRootClick={handleRootClick}
-        onProfileClick={handleProfileClick}
       />
     </PortalShellLayout>
   );
