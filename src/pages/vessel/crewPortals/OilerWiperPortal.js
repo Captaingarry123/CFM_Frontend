@@ -112,6 +112,8 @@ const SIDEBAR_SECTIONS = [
 
 const PREFIX = 'ow';
 
+const DISABLED_NAV_IDS = ['s-certs', 's-emergency', 's-myprofile'];
+
 const OilerWiperPortal = ({ onSignOut, session }) => {
   const [isMinimized, setIsMinimized] = useState(false);
   const rootRef = useRef(null);
@@ -170,6 +172,7 @@ const OilerWiperPortal = ({ onSignOut, session }) => {
           sections={SIDEBAR_SECTIONS}
           activeScreen={activeScreen}
           onNav={onNav}
+          disabledIds={DISABLED_NAV_IDS}
         />
       }
     >
