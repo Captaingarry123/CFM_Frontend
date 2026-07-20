@@ -31,64 +31,107 @@ const ProvisionRequestScreen = ({ portalHandlers }) => {
   );
 
   const newOrderTab = (
-    <>
+    <div className="provision-order-form">
       <AlertBox variant="info" icon="fa-solid fa-pen">
         <strong>Create provision order for next port.</strong>
+        {' '}
         Based on current stock levels and menu plan. Submit to Master for approval.
       </AlertBox>
-      <div className="form-grid">
+
+      <div className="form-section">
+        <h4 className="form-section-title">
+          <i className="fa-solid fa-ship" />
+          Order Details
+        </h4>
+        <div className="form-grid form-grid--4">
+          <div className="form-group">
+            <label>Port of Supply</label>
+            <select defaultValue="Shanghai — ETA 21-Jun-2026">
+              <option>Shanghai — ETA 21-Jun-2026</option>
+              <option>Ningbo — ETA 28-Jun-2026</option>
+            </select>
+          </div>
+          <div className="form-group">
+            <label>Days to Cover</label>
+            <input type="number" min={7} max={30} placeholder="Enter days" />
+          </div>
+          <div className="form-group">
+            <label>Crew Count</label>
+            <input type="number" min={1} placeholder="Enter crew count" />
+          </div>
+          <div className="form-group">
+            <label>Budget Limit (USD)</label>
+            <input type="number" min={0} placeholder="Enter budget" />
+          </div>
+        </div>
+      </div>
+
+      <div className="form-section">
+        <h4 className="form-section-title">
+          <i className="fa-solid fa-carrot" />
+          Fresh Provisions (Perishable)
+        </h4>
+        <div className="form-grid">
+          <div className="form-group"><label>Fresh Vegetables (kg)</label><input type="number" min={0} placeholder="0" /></div>
+          <div className="form-group"><label>Fresh Fruit (kg)</label><input type="number" min={0} placeholder="0" /></div>
+          <div className="form-group"><label>Eggs (pcs)</label><input type="number" min={0} placeholder="0" /></div>
+          <div className="form-group"><label>Milk — UHT (ltr)</label><input type="number" min={0} placeholder="0" /></div>
+          <div className="form-group"><label>Bread / Baked Goods</label><input type="number" min={0} placeholder="0" /></div>
+          <div className="form-group"><label>Cheese (kg)</label><input type="number" min={0} placeholder="0" /></div>
+        </div>
+      </div>
+
+      <div className="form-section">
+        <h4 className="form-section-title">
+          <i className="fa-solid fa-drumstick-bite" />
+          Meat & Protein (Frozen)
+        </h4>
+        <div className="form-grid">
+          <div className="form-group"><label>Chicken (kg)</label><input type="number" min={0} placeholder="0" /></div>
+          <div className="form-group"><label>Beef (kg)</label><input type="number" min={0} placeholder="0" /></div>
+          <div className="form-group"><label>Pork (kg)</label><input type="number" min={0} placeholder="0" /></div>
+          <div className="form-group"><label>Fish / Seafood (kg)</label><input type="number" min={0} placeholder="0" /></div>
+          <div className="form-group"><label>Halal Meat (kg)</label><input type="number" min={0} placeholder="0" /></div>
+        </div>
+      </div>
+
+      <div className="form-section">
+        <h4 className="form-section-title">
+          <i className="fa-solid fa-wheat-awn" />
+          Dry Goods & Staples
+        </h4>
+        <div className="form-grid">
+          <div className="form-group"><label>Rice (kg)</label><input type="number" min={0} placeholder="0" /></div>
+          <div className="form-group"><label>Flour (kg)</label><input type="number" min={0} placeholder="0" /></div>
+          <div className="form-group"><label>Pasta (kg)</label><input type="number" min={0} placeholder="0" /></div>
+          <div className="form-group"><label>Cooking Oil (ltr)</label><input type="number" min={0} placeholder="0" /></div>
+          <div className="form-group"><label>Sugar (kg)</label><input type="number" min={0} placeholder="0" /></div>
+          <div className="form-group"><label>Canned Goods (tins)</label><input type="number" min={0} placeholder="0" /></div>
+        </div>
+      </div>
+
+      <div className="form-section">
+        <h4 className="form-section-title">
+          <i className="fa-solid fa-note-sticky" />
+          Additional & Submit
+        </h4>
         <div className="form-group">
-          <label>Port of Supply</label>
-          <select defaultValue="Shanghai — ETA 21-Jun-2026">
-            <option>Shanghai — ETA 21-Jun-2026</option>
-            <option>Ningbo — ETA 28-Jun-2026</option>
+          <label>Additional Items / Special Requests</label>
+          <textarea placeholder="e.g. Spices (cumin, turmeric, paprika), soy sauce, fish sauce, kimchi..." />
+        </div>
+        <div className="form-group">
+          <label>Submit To</label>
+          <select defaultValue="Master — Capt. Anderson (for approval)">
+            <option>Master — Capt. Anderson (for approval)</option>
           </select>
         </div>
-        <div className="form-group"><label>Days to Cover</label><input type="number" defaultValue={14} min={7} max={30} /></div>
-        <div className="form-group"><label>Crew Count</label><input type="number" defaultValue={22} /></div>
-        <div className="form-group"><label>Budget Limit (USD)</label><input type="number" defaultValue={4000} /></div>
       </div>
-      <h4 style={{ margin: '14px 0 10px', fontSize: '13px', fontWeight: '600' }}>Fresh Provisions (Perishable)</h4>
-      <div className="form-grid">
-        <div className="form-group"><label>Fresh Vegetables (kg)</label><input type="number" defaultValue={80} /></div>
-        <div className="form-group"><label>Fresh Fruit (kg)</label><input type="number" defaultValue={40} /></div>
-        <div className="form-group"><label>Eggs (pcs)</label><input type="number" defaultValue={300} /></div>
-        <div className="form-group"><label>Milk — UHT (ltr)</label><input type="number" defaultValue={30} /></div>
-        <div className="form-group"><label>Bread / Baked Goods</label><input type="number" defaultValue={20} /></div>
-        <div className="form-group"><label>Cheese (kg)</label><input type="number" defaultValue={5} /></div>
-      </div>
-      <h4 style={{ margin: '14px 0 10px', fontSize: '13px', fontWeight: '600' }}>Meat & Protein (Frozen)</h4>
-      <div className="form-grid">
-        <div className="form-group"><label>Chicken (kg)</label><input type="number" defaultValue={30} /></div>
-        <div className="form-group"><label>Beef (kg)</label><input type="number" defaultValue={20} /></div>
-        <div className="form-group"><label>Pork (kg)</label><input type="number" defaultValue={15} /></div>
-        <div className="form-group"><label>Fish / Seafood (kg)</label><input type="number" defaultValue={15} /></div>
-        <div className="form-group"><label>Halal Meat (kg)</label><input type="number" defaultValue={8} /></div>
-      </div>
-      <h4 style={{ margin: '14px 0 10px', fontSize: '13px', fontWeight: '600' }}>Dry Goods & Staples</h4>
-      <div className="form-grid">
-        <div className="form-group"><label>Rice (kg)</label><input type="number" defaultValue={50} /></div>
-        <div className="form-group"><label>Flour (kg)</label><input type="number" defaultValue={20} /></div>
-        <div className="form-group"><label>Pasta (kg)</label><input type="number" defaultValue={10} /></div>
-        <div className="form-group"><label>Cooking Oil (ltr)</label><input type="number" defaultValue={15} /></div>
-        <div className="form-group"><label>Sugar (kg)</label><input type="number" defaultValue={8} /></div>
-        <div className="form-group"><label>Canned Goods (tins)</label><input type="number" defaultValue={30} /></div>
-      </div>
-      <div className="form-group">
-        <label>Additional Items / Special Requests</label>
-        <textarea placeholder="e.g. Spices (cumin, turmeric, paprika), soy sauce, fish sauce, kimchi..." />
-      </div>
-      <div className="form-group">
-        <label>Submit To</label>
-        <select defaultValue="Master — Capt. Anderson (for approval)">
-          <option>Master — Capt. Anderson (for approval)</option>
-        </select>
-      </div>
-      <div className="form-actions">
+
+      <div className="form-actions provision-order-actions">
         <button type="button" className="btn btn-primary"><i className="fa-solid fa-paper-plane" /> Submit Provision Request</button>
         <button type="button" className="btn btn-outline"><i className="fa-solid fa-save" /> Save Draft</button>
       </div>
-    </>
+    </div>
   );
 
   return (

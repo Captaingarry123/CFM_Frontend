@@ -42,23 +42,6 @@ export const MEAL_LOG_HISTORY = [
   { date: '17-Jun', meal: 'Dinner', headcount: '22/22', served: 'Pork chops, potatoes, soup', leftover: '0.3 kg', feedback: 'good', feedbackLabel: 'Good', loggedBy: 'C/Cook Santos' },
 ];
 
-export const DIETARY_PROFILES = [
-  { crewMember: 'Ahmed, Hassan', rank: 'AB', nationality: 'Egyptian', dietType: 'warning', dietLabel: 'Halal', allergies: 'None', religiousCultural: 'Halal meat required', notes: 'No pork, no alcohol in cooking' },
-  { crewMember: 'Ali, Mohammed', rank: 'Oiler', nationality: 'Bangladeshi', dietType: 'warning', dietLabel: 'Halal', allergies: 'None', religiousCultural: 'Halal meat required', notes: 'Prefers spicy food' },
-  { crewMember: 'Kowalski, Piotr', rank: 'ETO', nationality: 'Polish', dietType: 'good', dietLabel: 'Vegetarian', allergies: 'None', religiousCultural: '—', notes: 'Lacto-ovo vegetarian' },
-  { crewMember: 'Yamamoto, Kenji', rank: '3/O', nationality: 'Japanese', dietType: 'Regular', allergies: 'danger', allergyLabel: 'Shellfish', religiousCultural: '—', notes: 'Severe allergy — no cross-contamination' },
-  { crewMember: 'Petrov, Alexei', rank: 'C/E', nationality: 'Russian', dietType: 'Regular', allergies: 'Lactose intolerant', religiousCultural: '—', notes: 'No milk-based sauces, use alternatives' },
-  { crewMember: 'Garcia, Jose', rank: 'Steward', nationality: 'Filipino', dietType: 'Regular', allergies: 'None', religiousCultural: '—', notes: '—' },
-  { crewMember: 'Reyes, Marco', rank: 'Messman', nationality: 'Filipino', dietType: 'Regular', allergies: 'None', religiousCultural: '—', notes: '—' },
-];
-
-export const DIETARY_SUMMARY_KPIS = [
-  { color: 'amber', title: 'Halal Required', value: '2', subtitle: 'Ahmed (AB), Ali (Oiler)' },
-  { color: 'green', title: 'Vegetarian', value: '1', subtitle: 'Kowalski (ETO)' },
-  { color: 'red', title: 'Allergies', value: '2', subtitle: 'Shellfish (1), Lactose (1)' },
-  { color: 'blue', title: 'Regular Diet', value: '17', subtitle: 'No restrictions' },
-];
-
 export const INVENTORY_DRY_STORE = [
   { item: 'Rice (long grain)', currentStock: 120, unit: 'kg', minLevel: 50, daysLeft: 28, status: 'good', statusLabel: 'OK' },
   { item: 'Flour (bread)', currentStock: 8, unit: 'kg', minLevel: 15, daysLeft: 4, status: 'danger', statusLabel: 'Low' },
@@ -162,11 +145,6 @@ export const STAFF_ROSTER = [
   { name: 'Reyes, Marco', rank: 'Messman', nationality: 'Filipino', dutyHours: '0600-1800', todaysTask: 'Dish washing, galley cleaning, stores assist', status: 'good', statusLabel: 'On Duty' },
 ];
 
-export const OPEN_DEFICIENCIES = [
-  { id: 'DEF-G-012', date: '17-Jun', location: 'Scullery', description: 'Dishwasher making unusual noise — vibration when running', severity: 'warning', severityLabel: 'Medium', status: 'warning', statusLabel: 'Reported' },
-  { id: 'DEF-G-011', date: '10-Jun', location: 'Mess Room', description: 'Air conditioning vent — weak airflow, possible filter block', severity: 'info', severityLabel: 'Low', status: 'good', statusLabel: 'Fixed' },
-];
-
 export const RECENT_INCIDENTS = [
   { id: 'INC-G-003', date: '12-Jun', type: 'warning', typeLabel: 'Near Miss', description: 'Oil splash from deep fryer — no injury, grease guard was in place', injury: 'None', status: 'good', statusLabel: 'Closed' },
   { id: 'INC-G-002', date: '28-May', type: 'danger', typeLabel: 'Minor Injury', description: 'Messman Reyes — small cut on left hand while slicing vegetables', injury: 'Minor cut', status: 'good', statusLabel: 'Closed' },
@@ -209,25 +187,6 @@ export const EMERGENCY_CONTACTS = [
   { contact: 'Master — Capt. Anderson', howToReach: 'Phone 100 / Cabin 1-01' },
   { contact: 'C/O — Chief Officer', howToReach: 'Phone 301 / Cabin 2-01' },
   { contact: 'C/E — Chief Engineer', howToReach: 'Phone 200 / Cabin 2-05' },
-];
-
-export const AI_ALERTS = [
-  { time: '19-Jun 06:00', level: 'danger', levelLabel: 'Critical', message: '5 STCW certificates expired:', detail: 'BST, PSC, AFF, MFA, ISPS all expired early 2025. Flag to Master and company HR for renewal at next crew change.' },
-  { time: '19-Jun 05:30', level: 'warning', levelLabel: 'Warning', message: 'Low stock alert:', detail: 'Fresh vegetables (2 days), eggs (2 days), milk (3 days), bread flour (4 days). Submit provision order to Master before 20-Jun 1200.' },
-  { time: '19-Jun 05:00', level: 'info', levelLabel: 'Reminder', message: 'Shanghai arrival 21-Jun:', detail: 'Prepare detailed provision order. Coordinate with agent for Halal meat supplier. Check if fresh produce market available near port.' },
-  { time: '18-Jun 18:00', level: 'info', levelLabel: 'Info', message: 'Weekly food waste:', detail: '2.4 kg/day average — within MARPOL target (3 kg). Good job on waste reduction.' },
-  { time: '18-Jun 06:00', level: 'warning', levelLabel: 'Warning', message: 'Dishwasher DEF-G-012:', detail: 'Reported unusual noise. C/E team scheduled repair for Shanghai alongside. Use manual washing until fixed.' },
-  { time: '17-Jun 12:00', level: 'info', levelLabel: 'Info', message: 'Crew feedback:', detail: 'BBQ ribs dinner rated "Excellent" by crew. Consider adding to regular rotation.' },
-];
-
-export const NOTIFICATION_SETTINGS = [
-  'Provision low stock alerts',
-  'Temperature exceedance alarms',
-  'HACCP inspection reminders',
-  'Certificate expiry warnings (90 days)',
-  'Menu approval notifications',
-  'Food waste target alerts',
-  'MARPOL zone change alerts',
 ];
 
 export const VIEW_ORDER_ITEMS = [

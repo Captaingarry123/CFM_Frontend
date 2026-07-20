@@ -2,6 +2,8 @@ const MAX_VISIBLE_ITEMS = 13;
 const ITEM_HEIGHT = 34;
 const MENU_PADDING = 8;
 const TO_STYLE_PREFIXES = new Set(['to', 'bosun', 'ow', 'abos']);
+const MENU_GAP_PREFIXES = new Set(['to', 'bosun', 'ow', 'abos', 'cook']);
+const TALL_OPTION_PREFIXES = new Set(['to', 'bosun', 'ow', 'abos', 'cook']);
 
 const createCustomSelectEnhancer = (prefix) => {
   const cls = (part) => `${prefix}-custom-select${part ? `-${part}` : ''}`;
@@ -19,8 +21,8 @@ const createCustomSelectEnhancer = (prefix) => {
   const getCompactMenuHeight = (menu) => {
     const optionCount = menu.querySelectorAll(`.${cls('option')}`).length;
     // 3/O options use taller padding — keep height calc in sync so the list isn't clipped short
-    const itemHeight = isToStyle ? 44 : ITEM_HEIGHT;
-    const menuPadding = isToStyle ? 16 : MENU_PADDING;
+    const itemHeight = TALL_OPTION_PREFIXES.has(prefix) ? 42 : ITEM_HEIGHT;
+    const menuPadding = TALL_OPTION_PREFIXES.has(prefix) ? 16 : MENU_PADDING;
     const maxVisible = isToStyle ? 8 : MAX_VISIBLE_ITEMS;
     const contentHeight = optionCount * itemHeight + menuPadding;
     return Math.min(contentHeight, maxVisible * itemHeight + menuPadding);
@@ -39,7 +41,7 @@ const createCustomSelectEnhancer = (prefix) => {
     const triggerRect = trigger.getBoundingClientRect();
     const compactHeight = getCompactMenuHeight(menu);
     const VIEWPORT_GUTTER = 12;
-    const MENU_GAP = isToStyle ? 6 : 0;
+    const MENU_GAP = MENU_GAP_PREFIXES.has(prefix) ? 6 : 0;
     const spaceBelow = window.innerHeight - triggerRect.bottom - VIEWPORT_GUTTER - MENU_GAP;
     const spaceAbove = triggerRect.top - VIEWPORT_GUTTER - MENU_GAP;
     const openUp = spaceBelow < compactHeight && spaceAbove > spaceBelow;
@@ -51,7 +53,7 @@ const createCustomSelectEnhancer = (prefix) => {
     menu.style.left = `${triggerRect.left}px`;
     menu.style.width = `${triggerRect.width}px`;
     menu.style.maxHeight = `${maxHeight}px`;
-    menu.style.zIndex = '10001';
+    menu.style.zIndex = '50000';
     menu.style.top = openUp
       ? `${Math.max(VIEWPORT_GUTTER, triggerRect.top - maxHeight - MENU_GAP)}px`
       : `${triggerRect.bottom + MENU_GAP}px`;
@@ -302,3 +304,4 @@ export const enhanceToCustomSelects = createCustomSelectEnhancer('to');
 export const enhanceBosunCustomSelects = createCustomSelectEnhancer('bosun');
 export const enhanceOwCustomSelects = createCustomSelectEnhancer('ow');
 export const enhanceAbosCustomSelects = createCustomSelectEnhancer('abos');
+export const enhanceCookCustomSelects = createCustomSelectEnhancer('cook');

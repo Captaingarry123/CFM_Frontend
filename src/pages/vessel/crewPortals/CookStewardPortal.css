@@ -2,7 +2,11 @@
 .cook-shell *{margin:0;padding:0;box-sizing:border-box}
 .cook-shell{
   --cook-sw: 260px;
-  --cook-sw-min: 64px;--brand:#E64A19;--brand-light:#FF7043;--brand-dark:#BF360C;--bg:#F5F5F5;--card:#FFFFFF;--text:#212121;--text2:#757575;--border:#E0E0E0;--am:#E65100;--bl:#1565C0;--gn:#2E7D32;--rd:#C62828;--tl:#00796B;--gy:#757575;--purple:#6A1B9A}.cook-shell *{margin:0;padding:0;box-sizing:border-box}.cook-shell{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh;position:fixed;inset:0;overflow:hidden;z-index:50}.cook-shell .sidebar{width:260px;background:linear-gradient(180deg,var(--brand-dark) 0%,var(--brand) 100%);color:#fff;display:flex;flex-direction:column;overflow-y:auto;flex-shrink:0}.cook-shell .sb-logo{padding:20px 18px;border-bottom:1px solid rgba(255,255,255,.15);display:flex;align-items:center;gap:12px}.cook-shell .sb-logo i{font-size:24px;color:var(--brand-light)}.cook-shell .sb-logo span{font-size:17px;font-weight:700;letter-spacing:-.3px}.cook-shell .sb-logo small{display:block;font-size:11px;opacity:.7;font-weight:400;margin-top:2px}.cook-shell .sb-section{padding:14px 0 4px}.cook-shell .sb-label{font-size:10px;text-transform:uppercase;letter-spacing:1.2px;padding:0 18px 6px;opacity:.5;font-weight:600}.cook-shell .sb-item{padding:9px 18px;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:10px;transition:background .15s,opacity .15s;opacity:.85;border-left:3px solid transparent}.cook-shell .sb-item:hover{background:rgba(255,255,255,.1);opacity:1}.cook-shell .sb-item.active{background:rgba(255,255,255,.15);opacity:1;border-left-color:var(--brand-light);font-weight:600}.cook-shell .sb-item i{width:20px;text-align:center;font-size:14px}.cook-shell .main{flex:1;display:flex;flex-direction:column;overflow:hidden}.cook-shell .topbar{height:56px;background:var(--card);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 24px;flex-shrink:0}.cook-shell .topbar h2{font-size:16px;font-weight:600;color:var(--text)}.cook-shell .topbar .user-info{display:flex;align-items:center;gap:12px;font-size:13px}.cook-shell .topbar .avatar{width:34px;height:34px;border-radius:50%;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px}.cook-shell .content{flex:1;overflow-y:auto;padding:20px 24px}.cook-shell .screen{display:none}.cook-shell .screen.active{display:block}.cook-shell .card{background:var(--card);border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.06);margin-bottom:18px;overflow:hidden}.cook-shell .ch{padding:16px 22px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border)}.cook-shell .ch h3{font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px}.cook-shell .ca{display:flex;gap:8px;align-items:center}.cook-shell .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;padding:18px 22px}.cook-shell .kpi-card{padding:18px;border-radius:8px;border-left:4px solid var(--brand)}.cook-shell .kpi-card h4{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--text2);margin-bottom:6px}.cook-shell .kpi-card .value{font-size:26px;font-weight:700}.cook-shell .kpi-card .sub{font-size:12px;color:var(--text2);margin-top:4px}.cook-shell .kpi-card.green{border-color:var(--gn);background:#E8F5E9}.cook-shell .kpi-card.green .value{color:var(--gn)}.cook-shell .kpi-card.red{border-color:var(--rd);background:#FFEBEE}.cook-shell .kpi-card.red .value{color:var(--rd)}.cook-shell .kpi-card.blue{border-color:var(--bl);background:#E3F2FD}.cook-shell .kpi-card.blue .value{color:var(--bl)}.cook-shell .kpi-card.amber{border-color:var(--am);background:#FFF3E0}.cook-shell .kpi-card.amber .value{color:var(--am)}.cook-shell .kpi-card.teal{border-color:var(--tl);background:#E0F2F1}.cook-shell .kpi-card.teal .value{color:var(--tl)}.cook-shell .kpi-card.purple{border-color:var(--purple);background:#F3E5F5}.cook-shell .kpi-card.purple .value{color:var(--purple)}.cook-shell table{width:100%;border-collapse:collapse;font-size:13px}.cook-shell thead{background:#FAFAFA}.cook-shell th{padding:10px 14px;text-align:left;font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--text2);border-bottom:2px solid var(--border)}.cook-shell td{padding:10px 14px;border-bottom:1px solid var(--border)}.cook-shell tr:hover{background:#FAFAFA}.cook-shell .status{display:inline-block;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600}.cook-shell .status-good{background:#E8F5E9;color:var(--gn)}.cook-shell .status-warning{background:#FFF3E0;color:var(--am)}.cook-shell .status-danger{background:#FFEBEE;color:var(--rd)}.cook-shell .status-info{background:#E3F2FD;color:var(--bl)}.cook-shell .status-active{background:#FBE9E7;color:var(--brand)}.cook-shell .status-purple{background:#F3E5F5;color:var(--purple)}.cook-shell .btn{padding:7px 16px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;border:none;transition:all .15s;display:inline-flex;align-items:center;gap:6px}.cook-shell .btn-primary{background:var(--brand);color:#fff}.cook-shell .btn-primary:hover{background:var(--brand-dark)}.cook-shell .btn-danger{background:var(--rd);color:#fff}.cook-shell .btn-danger:hover{background:#B71C1C}.cook-shell .btn-outline{background:transparent;border:1px solid var(--border);color:var(--text)}.cook-shell .btn-outline:hover{border-color:var(--brand);color:var(--brand)}.cook-shell .btn-sm{padding:4px 10px;font-size:11px}.cook-shell .tabs{display:flex;gap:0;border-bottom:2px solid var(--border);padding:0 22px}.cook-shell .tb{padding:10px 18px;font-size:13px;font-weight:500;cursor:pointer;border:none;background:none;color:var(--text2);border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .15s}.cook-shell .tb:hover{color:var(--text)}.cook-shell .tb.active{color:var(--brand);border-bottom-color:var(--brand);font-weight:600}.cook-shell .tp{display:none;padding:20px 22px}.cook-shell .tp.active{display:block}.cook-shell .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-bottom:14px}.cook-shell .form-group{display:flex;flex-direction:column;gap:4px}.cook-shell .form-group label{font-size:12px;font-weight:600;color:var(--text2)}.cook-shell .form-group input, .cook-shell .form-group select, .cook-shell .form-group textarea{padding:8px 12px;border:1px solid var(--border);border-radius:6px;font-size:13px;font-family:inherit;background:var(--card);transition:border .15s}.cook-shell .form-group input:focus, .cook-shell .form-group select:focus, .cook-shell .form-group textarea:focus{outline:none;border-color:var(--brand)}.cook-shell .form-group textarea{resize:vertical;min-height:60px}.cook-shell .form-actions{display:flex;gap:10px;margin-top:16px;padding-top:16px;border-top:1px solid var(--border)}.cook-shell .alert-box{display:flex;gap:12px;padding:14px 18px;border-radius:8px;font-size:13px;margin-bottom:16px;align-items:flex-start}.cook-shell .alert-box i{margin-top:2px;font-size:16px;flex-shrink:0}.cook-shell .alert-box.alert-info{background:#E3F2FD;color:#1565C0}.cook-shell .alert-box.alert-warning{background:#FFF3E0;color:#E65100}.cook-shell .alert-box.alert-danger{background:#FFEBEE;color:#C62828}.cook-shell .alert-box.alert-success{background:#E8F5E9;color:#2E7D32}.cook-shell .checklist-item{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:13px}.cook-shell .checklist-item input[type="checkbox"]{width:16px;height:16px;accent-color:var(--brand)}.cook-shell .modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;z-index:1000;align-items:center;justify-content:center}.cook-shell .modal.active{display:flex}.cook-shell .modal-overlay{position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.5)}.cook-shell .modal-content{position:relative;background:var(--card);border-radius:12px;padding:28px;max-width:600px;width:90%;max-height:85vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}.cook-shell .modal-content h3{font-size:16px;font-weight:600;margin-bottom:16px;display:flex;align-items:center;gap:8px}.cook-shell .temp-log{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:10px 0}.cook-shell .temp-item{text-align:center;padding:12px;border-radius:8px;border:1px solid var(--border)}.cook-shell .temp-item .temp-val{font-size:20px;font-weight:700}.cook-shell .temp-item .temp-lbl{font-size:11px;color:var(--text2);margin-top:4px}.cook-shell .temp-item.ok{border-color:var(--gn);background:#E8F5E9}.cook-shell .temp-item.ok .temp-val{color:var(--gn)}.cook-shell .temp-item.warn{border-color:var(--am);background:#FFF3E0}.cook-shell .temp-item.warn .temp-val{color:var(--am)}.cook-shell .temp-item.bad{border-color:var(--rd);background:#FFEBEE}.cook-shell .temp-item.bad .temp-val{color:var(--rd)}
+  --cook-sw-min: 64px;
+  --sidebar-brand: #0F2C5A;
+  --sidebar-brand-light: #60A5FA;
+  --sidebar-brand-dark: #06122B;
+  --brand:#E64A19;--brand-light:#FF7043;--brand-dark:#BF360C;--bg:#F5F5F5;--card:#FFFFFF;--text:#212121;--text2:#757575;--border:#E0E0E0;--am:#E65100;--bl:#1565C0;--gn:#2E7D32;--rd:#C62828;--tl:#00796B;--gy:#757575;--purple:#6A1B9A}.cook-shell *{margin:0;padding:0;box-sizing:border-box}.cook-shell{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh;position:fixed;inset:0;overflow:hidden;z-index:50}.cook-shell .sidebar{width:260px;background:linear-gradient(180deg,var(--brand-dark) 0%,var(--brand) 100%);color:#fff;display:flex;flex-direction:column;overflow-y:auto;flex-shrink:0}.cook-shell .sb-logo{padding:20px 18px;border-bottom:1px solid rgba(255,255,255,.15);display:flex;align-items:center;gap:12px}.cook-shell .sb-logo i{font-size:24px;color:var(--brand-light)}.cook-shell .sb-logo span{font-size:17px;font-weight:700;letter-spacing:-.3px}.cook-shell .sb-logo small{display:block;font-size:11px;opacity:.7;font-weight:400;margin-top:2px}.cook-shell .sb-section{padding:14px 0 4px}.cook-shell .sb-label{font-size:10px;text-transform:uppercase;letter-spacing:1.2px;padding:0 18px 6px;opacity:.5;font-weight:600}.cook-shell .sb-item{padding:9px 18px;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:10px;transition:background .15s,opacity .15s;opacity:.85;border-left:3px solid transparent}.cook-shell .sb-item:hover{background:rgba(255,255,255,.1);opacity:1}.cook-shell .sb-item.active{background:rgba(255,255,255,.15);opacity:1;border-left-color:var(--brand-light);font-weight:600}.cook-shell .sb-item i{width:20px;text-align:center;font-size:14px}.cook-shell .main{flex:1;display:flex;flex-direction:column;overflow:hidden}.cook-shell .topbar{height:56px;background:var(--card);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 24px;flex-shrink:0}.cook-shell .topbar h2{font-size:16px;font-weight:600;color:var(--text)}.cook-shell .topbar .user-info{display:flex;align-items:center;gap:12px;font-size:13px}.cook-shell .topbar .avatar{width:34px;height:34px;border-radius:50%;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px}.cook-shell .content{flex:1;overflow-y:auto;padding:20px 24px}.cook-shell .screen{display:none}.cook-shell .screen.active{display:block}.cook-shell .card{background:var(--card);border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.06);margin-bottom:18px;overflow:hidden}.cook-shell .ch{padding:16px 22px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border)}.cook-shell .ch h3{font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px}.cook-shell .ca{display:flex;gap:8px;align-items:center}.cook-shell .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;padding:18px 22px}.cook-shell .kpi-card{padding:18px;border-radius:8px;border-left:4px solid var(--brand)}.cook-shell .kpi-card h4{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--text2);margin-bottom:6px}.cook-shell .kpi-card .value{font-size:26px;font-weight:700}.cook-shell .kpi-card .sub{font-size:12px;color:var(--text2);margin-top:4px}.cook-shell .kpi-card.green{border-color:var(--gn);background:#E8F5E9}.cook-shell .kpi-card.green .value{color:var(--gn)}.cook-shell .kpi-card.red{border-color:var(--rd);background:#FFEBEE}.cook-shell .kpi-card.red .value{color:var(--rd)}.cook-shell .kpi-card.blue{border-color:var(--bl);background:#E3F2FD}.cook-shell .kpi-card.blue .value{color:var(--bl)}.cook-shell .kpi-card.amber{border-color:var(--am);background:#FFF3E0}.cook-shell .kpi-card.amber .value{color:var(--am)}.cook-shell .kpi-card.teal{border-color:var(--tl);background:#E0F2F1}.cook-shell .kpi-card.teal .value{color:var(--tl)}.cook-shell .kpi-card.purple{border-color:var(--purple);background:#F3E5F5}.cook-shell .kpi-card.purple .value{color:var(--purple)}.cook-shell table{width:100%;border-collapse:collapse;font-size:13px}.cook-shell thead{background:#FAFAFA}.cook-shell th{padding:10px 14px;text-align:left;font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--text2);border-bottom:2px solid var(--border)}.cook-shell td{padding:10px 14px;border-bottom:1px solid var(--border)}.cook-shell tr:hover{background:#FAFAFA}.cook-shell .status{display:inline-block;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600}.cook-shell .status-good{background:#E8F5E9;color:var(--gn)}.cook-shell .status-warning{background:#FFF3E0;color:var(--am)}.cook-shell .status-danger{background:#FFEBEE;color:var(--rd)}.cook-shell .status-info{background:#E3F2FD;color:var(--bl)}.cook-shell .status-active{background:#FBE9E7;color:var(--brand)}.cook-shell .status-purple{background:#F3E5F5;color:var(--purple)}.cook-shell .btn{padding:7px 16px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;border:none;transition:all .15s;display:inline-flex;align-items:center;gap:6px}.cook-shell .btn-primary{background:var(--brand);color:#fff}.cook-shell .btn-primary:hover{background:var(--brand-dark)}.cook-shell .btn-danger{background:var(--rd);color:#fff}.cook-shell .btn-danger:hover{background:#B71C1C}.cook-shell .btn-outline{background:transparent;border:1px solid var(--border);color:var(--text)}.cook-shell .btn-outline:hover{border-color:var(--brand);color:var(--brand)}.cook-shell .btn-sm{padding:4px 10px;font-size:11px}.cook-shell .tabs{display:flex;gap:0;border-bottom:2px solid var(--border);padding:0 22px}.cook-shell .tb{padding:10px 18px;font-size:13px;font-weight:500;cursor:pointer;border:none;background:none;color:var(--text2);border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .15s}.cook-shell .tb:hover{color:var(--text)}.cook-shell .tb.active{color:var(--brand);border-bottom-color:var(--brand);font-weight:600}.cook-shell .tp{display:none;padding:20px 22px}.cook-shell .tp.active{display:block}.cook-shell .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-bottom:14px}.cook-shell .form-group{display:flex;flex-direction:column;gap:4px}.cook-shell .form-group label{font-size:12px;font-weight:600;color:var(--text2)}.cook-shell .form-group input, .cook-shell .form-group select, .cook-shell .form-group textarea{padding:8px 12px;border:1px solid var(--border);border-radius:6px;font-size:13px;font-family:inherit;background:var(--card);transition:border .15s}.cook-shell .form-group input:focus, .cook-shell .form-group select:focus, .cook-shell .form-group textarea:focus{outline:none;border-color:var(--brand)}.cook-shell .form-group textarea{resize:vertical;min-height:60px}.cook-shell .form-actions{display:flex;gap:10px;margin-top:16px;padding-top:16px;border-top:1px solid var(--border)}.cook-shell .alert-box{display:flex;gap:12px;padding:14px 18px;border-radius:8px;font-size:13px;margin-bottom:16px;align-items:flex-start}.cook-shell .alert-box i{margin-top:2px;font-size:16px;flex-shrink:0}.cook-shell .alert-box.alert-info{background:#E3F2FD;color:#1565C0}.cook-shell .alert-box.alert-warning{background:#FFF3E0;color:#E65100}.cook-shell .alert-box.alert-danger{background:#FFEBEE;color:#C62828}.cook-shell .alert-box.alert-success{background:#E8F5E9;color:#2E7D32}.cook-shell .checklist-item{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:13px}.cook-shell .checklist-item input[type="checkbox"]{width:16px;height:16px;accent-color:var(--brand)}.cook-shell .modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;z-index:1000;align-items:center;justify-content:center}.cook-shell .modal.active{display:flex}.cook-shell .modal-overlay{position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.5)}.cook-shell .modal-content{position:relative;background:var(--card);border-radius:12px;padding:28px;max-width:600px;width:90%;max-height:85vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}.cook-shell .modal-content h3{font-size:16px;font-weight:600;margin-bottom:16px;display:flex;align-items:center;gap:8px}.cook-shell .temp-log{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:10px 0}.cook-shell .temp-item{text-align:center;padding:12px;border-radius:8px;border:1px solid var(--border)}.cook-shell .temp-item .temp-val{font-size:20px;font-weight:700}.cook-shell .temp-item .temp-lbl{font-size:11px;color:var(--text2);margin-top:4px}.cook-shell .temp-item.ok{border-color:var(--gn);background:#E8F5E9}.cook-shell .temp-item.ok .temp-val{color:var(--gn)}.cook-shell .temp-item.warn{border-color:var(--am);background:#FFF3E0}.cook-shell .temp-item.warn .temp-val{color:var(--am)}.cook-shell .temp-item.bad{border-color:var(--rd);background:#FFEBEE}.cook-shell .temp-item.bad .temp-val{color:var(--rd)}
 
 /* === Sidebar layout === */
 .cook-shell .sidebar {
@@ -17,7 +21,7 @@
   display: flex;
   flex-direction: column;
   overflow: visible;
-  background: linear-gradient(180deg, var(--brand-dark) 0%, var(--brand) 100%);
+  background: linear-gradient(180deg, var(--sidebar-brand-dark) 0%, var(--sidebar-brand) 100%);
   color: #fff;
   transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1),
     min-width 0.3s cubic-bezier(0.4, 0, 0.2, 1),
@@ -45,7 +49,7 @@
 
 .cook-shell .vessel-badge > i {
   font-size: 16px;
-  color: var(--brand-light);
+  color: var(--sidebar-brand-light);
   margin-top: 2px;
   flex-shrink: 0;
 }
@@ -71,7 +75,7 @@
   margin-top: 3px;
   font-size: 11px;
   font-weight: 500;
-  color: #FFAB91;
+  color: #93C5FD;
   line-height: 1.35;
 }
 
@@ -93,7 +97,7 @@
   height: 24px;
   border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, 0.3);
-  background: var(--brand-dark);
+  background: var(--sidebar-brand);
   color: #fff;
   cursor: pointer;
   display: flex;
@@ -106,7 +110,7 @@
 }
 
 .cook-shell .sb-toggle:hover {
-  background: #BF360C;
+  background: #1E40AF;
   transform: scale(1.06);
 }
 
@@ -165,7 +169,7 @@
 .cook-shell .sb-item.active {
   background: rgba(255, 255, 255, 0.15);
   opacity: 1;
-  border-left-color: var(--brand-light);
+  border-left-color: var(--sidebar-brand-light);
   font-weight: 600;
 }
 
@@ -446,4 +450,533 @@
 }
 .cook-shell .card .tp.active {
   display: block;
+}
+
+/* === Enhanced form controls === */
+.cook-shell {
+  --hover: rgba(230, 74, 25, 0.06);
+  --input-bg: #FAFAFA;
+  --input-border: #D1D5DB;
+  --input-border-hover: #9CA3AF;
+}
+
+.cook-shell .card .tp.active {
+  padding: 4px 22px 22px;
+}
+
+.cook-shell .form-grid {
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px 18px;
+  margin-bottom: 18px;
+}
+
+.cook-shell .form-grid--4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 960px) {
+  .cook-shell .form-grid--4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .cook-shell .form-grid--4 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.cook-shell .form-group {
+  gap: 6px;
+}
+
+.cook-shell .form-group label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #424242;
+  letter-spacing: 0.01em;
+}
+
+.cook-shell .form-group input:not([type="checkbox"]),
+.cook-shell .form-group textarea {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--input-border);
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  font-family: inherit;
+  color: var(--text);
+  background: var(--input-bg);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.cook-shell .form-group input:not([type="checkbox"])::placeholder,
+.cook-shell .form-group textarea::placeholder {
+  color: #9CA3AF;
+  font-weight: 400;
+  opacity: 1;
+}
+
+.cook-shell .form-group input:not([type="checkbox"]):hover:not(:read-only):not([readonly]):not(:disabled),
+.cook-shell .form-group textarea:hover:not(:disabled) {
+  border-color: var(--input-border-hover);
+  background: #FFFFFF;
+  box-shadow: 0 2px 6px rgba(230, 74, 25, 0.06);
+}
+
+.cook-shell .form-group input:not([type="checkbox"]):focus,
+.cook-shell .form-group textarea:focus {
+  outline: none;
+  border-color: var(--brand);
+  background: #FFFFFF;
+  box-shadow: 0 0 0 3px rgba(230, 74, 25, 0.14), 0 2px 8px rgba(230, 74, 25, 0.08);
+}
+
+.cook-shell .form-group input[type="number"] {
+  -moz-appearance: textfield;
+}
+
+.cook-shell .form-group input[type="number"]::-webkit-outer-spin-button,
+.cook-shell .form-group input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.cook-shell .form-group input[type="date"],
+.cook-shell .form-group input[type="time"],
+.cook-shell .form-group input[type="datetime-local"] {
+  color-scheme: light;
+}
+
+.cook-shell .form-group textarea {
+  min-height: 96px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.cook-shell .form-section {
+  margin-bottom: 22px;
+  padding: 20px 22px;
+  background: #FFFFFF;
+  border: 1px solid #ECECEC;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  overflow: visible;
+  position: relative;
+}
+
+.cook-shell .form-section:has(.cook-custom-select.open) {
+  z-index: 20;
+}
+
+.cook-shell .form-group:has(.cook-custom-select.open) {
+  position: relative;
+  z-index: 30;
+}
+
+.cook-shell .form-section-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 18px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #F0E4DE;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--brand-dark);
+  letter-spacing: 0;
+}
+
+.cook-shell .form-section-title i {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: rgba(230, 74, 25, 0.1);
+  color: var(--brand);
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.cook-shell .form-section .form-grid {
+  margin-bottom: 0;
+}
+
+.cook-shell .form-section .form-actions {
+  margin-top: 16px;
+  padding-top: 0;
+  border-top: none;
+}
+
+.cook-shell .form-section--spaced {
+  margin-top: 20px;
+}
+
+.cook-shell .form-actions {
+  margin-top: 20px;
+  padding-top: 18px;
+  gap: 12px;
+}
+
+.cook-shell .store-section {
+  margin-bottom: 20px;
+}
+
+.cook-shell .store-section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--brand-dark);
+}
+
+.cook-shell .store-section-title i {
+  color: var(--brand);
+  font-size: 14px;
+}
+
+.cook-shell .store-section table {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.cook-shell .store-section thead {
+  background: #FFF8F5;
+}
+
+.cook-shell .store-section th {
+  border-bottom: 1px solid #F0E4DE;
+}
+
+.cook-shell .store-section tr:last-child td {
+  border-bottom: none;
+}
+
+/* === Native dropdown design === */
+.cook-shell select:not(.cook-custom-select-native),
+.cook-shell .form-group select,
+.cook-shell .content select:not(.cook-custom-select-native),
+.cook-shell .modal select:not(.cook-custom-select-native) {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 40px 10px 14px;
+  border: 1.5px solid var(--input-border);
+  border-radius: 10px;
+  background-color: var(--input-bg);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14' fill='none'%3E%3Cpath d='M3.2 5.2L7 9l3.8-3.8' stroke='%23E64A19' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 14px 14px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+  font-family: inherit;
+  line-height: 1.35;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+.cook-shell select:not(.cook-custom-select-native):hover:not(:disabled),
+.cook-shell .form-group select:hover:not(:disabled),
+.cook-shell .content select:not(.cook-custom-select-native):hover:not(:disabled),
+.cook-shell .modal select:not(.cook-custom-select-native):hover:not(:disabled) {
+  border-color: var(--input-border-hover);
+  background-color: #FFFFFF;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14' fill='none'%3E%3Cpath d='M3.2 5.2L7 9l3.8-3.8' stroke='%23BF360C' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  box-shadow: 0 2px 6px rgba(230, 74, 25, 0.08);
+}
+
+.cook-shell select:not(.cook-custom-select-native):focus,
+.cook-shell .form-group select:focus,
+.cook-shell .content select:not(.cook-custom-select-native):focus,
+.cook-shell .modal select:not(.cook-custom-select-native):focus {
+  outline: none;
+  border-color: var(--brand);
+  background-color: #FFFFFF;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14' fill='none'%3E%3Cpath d='M3.2 5.2L7 9l3.8-3.8' stroke='%23BF360C' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  box-shadow: 0 0 0 3px rgba(230, 74, 25, 0.14), 0 2px 8px rgba(230, 74, 25, 0.08);
+}
+
+.cook-shell select:not(.cook-custom-select-native):disabled,
+.cook-shell .form-group select:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+  background-color: #F3F4F6;
+  color: var(--text2);
+  box-shadow: none;
+}
+
+.cook-shell select:not(.cook-custom-select-native) option,
+.cook-shell .form-group select option {
+  padding: 10px 12px;
+  font-weight: 500;
+  color: var(--text);
+  background: #FFFFFF;
+}
+
+/* === Custom dropdown (enhanced UI) === */
+.cook-shell .alert-box.alert-info {
+  background: linear-gradient(135deg, #FFF8F5 0%, #FFF3E0 100%);
+  color: #BF360C;
+  border: 1px solid #FFCCBC;
+}
+
+.cook-shell .provision-order-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.cook-shell .provision-order-form > .alert-box {
+  margin-bottom: 0;
+  border-radius: 10px;
+}
+
+.cook-shell .provision-order-form .form-section {
+  margin-bottom: 0;
+}
+
+.cook-shell .provision-order-actions {
+  margin-top: 4px;
+  padding: 18px 20px;
+  background: #FAFAFA;
+  border: 1px solid #ECECEC;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.cook-shell #s-request .card,
+.cook-shell #s-request .card .tp.active {
+  overflow: visible;
+}
+
+.cook-shell .cook-custom-select {
+  position: relative;
+  width: 100%;
+  z-index: 1;
+}
+
+.cook-shell .cook-custom-select.open {
+  z-index: 40;
+}
+
+.cook-shell .cook-custom-select-native {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+  min-height: 0 !important;
+  box-shadow: none !important;
+  background: none !important;
+}
+
+.cook-shell .cook-custom-select-trigger {
+  width: 100%;
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--input-bg);
+  border: 1.5px solid var(--input-border);
+  border-radius: 10px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.cook-shell .cook-custom-select-trigger:hover {
+  border-color: var(--input-border-hover);
+  background: #FFFFFF;
+  box-shadow: 0 2px 6px rgba(230, 74, 25, 0.08);
+}
+
+.cook-shell .cook-custom-select-value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cook-shell .cook-custom-select-chevron {
+  width: auto;
+  height: auto;
+  min-width: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0;
+  background: transparent;
+  font-size: 11px;
+  color: #757575;
+  flex-shrink: 0;
+  transition: transform 0.2s ease, color 0.18s ease;
+}
+
+.cook-shell .cook-custom-select.open .cook-custom-select-trigger {
+  border-color: var(--brand);
+  background: #FFFFFF;
+  box-shadow: 0 0 0 3px rgba(230, 74, 25, 0.14), 0 2px 8px rgba(230, 74, 25, 0.08);
+}
+
+.cook-shell .cook-custom-select.open .cook-custom-select-chevron {
+  transform: rotate(180deg);
+  color: var(--brand);
+  background: transparent;
+}
+
+.cook-custom-select-menu {
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: #FFFFFF;
+  border: 1px solid #E0E0E0;
+  border-radius: 10px;
+  box-shadow:
+    0 4px 6px rgba(0, 0, 0, 0.04),
+    0 20px 40px rgba(0, 0, 0, 0.12),
+    0 0 0 1px rgba(230, 74, 25, 0.06);
+  padding: 6px;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  transform-origin: top center;
+  animation: cookSelectMenuIn 0.16s ease-out;
+  z-index: 50000;
+}
+
+@keyframes cookSelectMenuIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.cook-custom-select-menu::-webkit-scrollbar {
+  width: 8px;
+}
+
+.cook-custom-select-menu::-webkit-scrollbar-track {
+  background: #F9FAFB;
+  border-radius: 8px;
+}
+
+.cook-custom-select-menu::-webkit-scrollbar-thumb {
+  background: rgba(230, 74, 25, 0.35);
+  border-radius: 8px;
+  border: 2px solid #F9FAFB;
+}
+
+.cook-custom-select-option {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 11px 14px;
+  margin: 1px 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text, #212121);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  cursor: pointer;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  position: relative;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.cook-custom-select-option:hover {
+  background: #F5F5F5;
+  color: var(--text, #212121);
+}
+
+.cook-custom-select-option.selected {
+  background: rgba(230, 74, 25, 0.08);
+  color: var(--brand-dark, #BF360C);
+  font-weight: 600;
+}
+
+.cook-custom-select-option.selected::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--brand, #E64A19);
+}
+
+.cook-custom-select-option:focus-visible {
+  outline: 2px solid var(--brand, #E64A19);
+  outline-offset: -2px;
+}
+
+/* === Cook sidebar — Master Portal blue theme === */
+.cook-shell .sidebar {
+  background: linear-gradient(180deg, var(--sidebar-brand-dark) 0%, var(--sidebar-brand) 100%) !important;
+}
+
+.cook-shell .sidebar .sb-toggle {
+  background: var(--sidebar-brand) !important;
+}
+
+.cook-shell .sidebar .sb-toggle:hover {
+  background: #1E40AF !important;
+}
+
+.cook-shell .sidebar .vessel-badge-wrap .vessel-badge i,
+.cook-shell .sidebar .sb-logo .sb-app-name span {
+  color: var(--sidebar-brand-light) !important;
+}
+
+.cook-shell .sidebar .vessel-badge-wrap .vessel-sub {
+  color: rgba(255, 255, 255, 0.65) !important;
+}
+
+.cook-shell .sidebar .user-ava {
+  background: linear-gradient(135deg, #1E40AF 0%, var(--sidebar-brand-dark) 100%) !important;
+}
+
+.cook-shell .sidebar .sb-item.active {
+  border-left-color: var(--sidebar-brand-light) !important;
+}
+
+.cook-shell .sidebar .sb-item.sb-no-nav {
+  cursor: default;
+  pointer-events: none;
+}
+
+.cook-shell .sidebar .sb-item.sb-no-nav:hover {
+  background: transparent;
+  border-left-color: transparent;
+  font-weight: inherit;
+  opacity: 0.88;
 }

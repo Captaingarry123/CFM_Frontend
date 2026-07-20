@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import './CookStewardPortal.css';
+import { enhanceCookCustomSelects } from './seCustomSelects';
 import { useCrewPortalShell, useFontAwesomeCdn, buildSessionInfo } from './components/useCrewPortalShell';
 import { PortalShellLayout, PortalSidebarNav } from './components/PortalSidebar';
 import CookStewardPortalMainArea from './components/CookStewardPortal/CookStewardPortalMainArea';
@@ -12,19 +13,15 @@ const SCREEN_TITLES = {
   's-dash': 'Dashboard',
   's-menu': 'Menu Planning',
   's-meallog': 'Meal Service Log',
-  's-dietary': 'Crew Dietary Profile',
   's-inventory': 'Provisions Inventory',
   's-request': 'Provisions Request',
   's-haccp': 'Galley Hygiene / HACCP',
   's-waste': 'Food Waste / MARPOL',
   's-staff': 'Messman Assignment',
-  's-defreport': 'Deficiency Report',
   's-incident': 'Incident Report',
   's-resthours': 'Hours of Rest',
   's-certs': 'My Certificates',
-  's-emergency': 'Emergency Procedures',
-  's-aialerts': 'AI Alerts',
-  's-settings': 'Settings'
+  's-emergency': 'Emergency Procedures'
 };
 
 const SIDEBAR_SECTIONS = [
@@ -52,12 +49,6 @@ const SIDEBAR_SECTIONS = [
         "id": "s-meallog",
         "icon": "fa-solid fa-clipboard-list",
         "label": "Meal Service Log",
-        "defaultActive": false
-      },
-      {
-        "id": "s-dietary",
-        "icon": "fa-solid fa-heart-pulse",
-        "label": "Crew Dietary Profile",
         "defaultActive": false
       }
     ]
@@ -106,12 +97,6 @@ const SIDEBAR_SECTIONS = [
         "defaultActive": false
       },
       {
-        "id": "s-defreport",
-        "icon": "fa-solid fa-triangle-exclamation",
-        "label": "Deficiency Report",
-        "defaultActive": false
-      },
-      {
         "id": "s-incident",
         "icon": "fa-solid fa-burst",
         "label": "Incident Report",
@@ -141,29 +126,24 @@ const SIDEBAR_SECTIONS = [
         "defaultActive": false
       }
     ]
-  },
-  {
-    "label": "System",
-    "items": [
-      {
-        "id": "s-aialerts",
-        "icon": "fa-solid fa-robot",
-        "label": "AI Alerts",
-        "defaultActive": false
-      },
-      {
-        "id": "s-settings",
-        "icon": "fa-solid fa-cog",
-        "label": "Settings",
-        "defaultActive": false
-      }
-    ]
   }
+];
+
+const DISABLED_NAV_IDS = [
+  's-request',
+  's-haccp',
+  's-waste',
+  's-staff',
+  's-incident',
+  's-resthours',
+  's-certs',
+  's-emergency',
 ];
 
 const PREFIX = 'cook';
 
 const CookStewardPortal = ({ onSignOut, session }) => {
+  const rootRef = useRef(null);
   const [isMinimized, setIsMinimized] = useState(false);
   const toggleSidebar = () => setIsMinimized((v) => !v);
 
@@ -191,9 +171,16 @@ const CookStewardPortal = ({ onSignOut, session }) => {
     session
   });
 
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return undefined;
+    return enhanceCookCustomSelects(root);
+  }, [activeScreen, portalHandlers.activeModal, portalHandlers.activeTabs]);
+
   return (
     <PortalShellLayout
       prefix={PREFIX}
+      shellRef={rootRef}
       isMinimized={isMinimized}
       toggleSidebar={toggleSidebar}
       sessionInfo={sessionInfo}
@@ -206,6 +193,7 @@ const CookStewardPortal = ({ onSignOut, session }) => {
           sections={SIDEBAR_SECTIONS}
           activeScreen={activeScreen}
           onNav={onNav}
+          disabledIds={DISABLED_NAV_IDS}
         />
       }
     >

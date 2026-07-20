@@ -7,41 +7,33 @@ import {
   DashboardScreen,
   MenuScreen,
   MealLogScreen,
-  DietaryScreen,
   InventoryScreen,
   ProvisionRequestScreen,
   HaccpScreen,
   WasteScreen,
   StaffScreen,
-  DeficiencyScreen,
   IncidentScreen,
   CertificatesScreen,
   EmergencyScreen,
-  AiAlertsScreen,
-  SettingsScreen,
 } from './screens';
 
 const SCREEN_MAP = {
   's-dash': DashboardScreen,
   's-menu': MenuScreen,
   's-meallog': MealLogScreen,
-  's-dietary': DietaryScreen,
   's-inventory': InventoryScreen,
   's-request': ProvisionRequestScreen,
   's-haccp': HaccpScreen,
   's-waste': WasteScreen,
   's-staff': StaffScreen,
-  's-defreport': DeficiencyScreen,
   's-incident': IncidentScreen,
   's-certs': CertificatesScreen,
   's-emergency': EmergencyScreen,
-  's-aialerts': AiAlertsScreen,
-  's-settings': SettingsScreen,
 };
 
 const SCREENS_WITH_HANDLERS = new Set([
   's-menu', 's-meallog', 's-inventory', 's-request', 's-haccp', 's-waste',
-  's-staff', 's-defreport', 's-incident',
+  's-staff', 's-incident',
 ]);
 
 const CookStewardPortalMainArea = ({
