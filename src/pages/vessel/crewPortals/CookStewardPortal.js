@@ -129,16 +129,7 @@ const SIDEBAR_SECTIONS = [
   }
 ];
 
-const DISABLED_NAV_IDS = [
-  's-request',
-  's-haccp',
-  's-waste',
-  's-staff',
-  's-incident',
-  's-resthours',
-  's-certs',
-  's-emergency',
-];
+const DISABLED_NAV_IDS = ['s-resthours', 's-certs', 's-emergency'];
 
 const PREFIX = 'cook';
 
