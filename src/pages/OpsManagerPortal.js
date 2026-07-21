@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import {
-  ChevronLeft, ChevronRight, Search, Bell, Settings, Sun, Moon,
+  ChevronLeft, ChevronRight, Search, Bell, Settings, Sun,
   Anchor, Ship, Fuel, BarChart2, FileText, Eye, ShoppingCart,
   DollarSign, BookOpen, ClipboardCheck, AlertOctagon, Flag,
   Layers, Activity, Wrench, AlertTriangle
@@ -1048,7 +1048,7 @@ const AppearanceTab = () => (
     <div className="card">
       <div className="card-h"><h3>Appearance Settings</h3></div>
       <div className="form-grid">
-        <div className="fg"><label>Theme</label><select><option>Light</option><option>Dark</option><option>System Default</option></select></div>
+        <div className="fg"><label>Theme</label><select><option>Light</option></select></div>
         <div className="fg"><label>Dashboard Density</label><select><option>Comfortable</option><option>Compact</option><option>Spacious</option></select></div>
         <div className="fg"><label>Date Format</label><select><option>DD-MMM-YYYY</option><option>MM/DD/YYYY</option><option>YYYY-MM-DD</option></select></div>
         <div className="fg"><label>Time Format</label><select><option>UTC (24-hr)</option><option>Local Time (24-hr)</option><option>Local Time (12-hr)</option></select></div>
@@ -1441,7 +1441,6 @@ const OpsManagerPortal = () => {
   const [moduleIdx, setModuleIdx] = useState(0);
   const [tabIdx, setTabIdx] = useState(0);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [theme, setTheme] = useState(() => localStorage.getItem('om_portal_theme') || 'light');
 
   const displayName = user?.staffName || user?.contactPerson || user?.fullName || user?.email || 'Ops Manager';
   const displayRole = user?.staffDesignation || user?.designation || 'Operations Manager';
@@ -1458,10 +1457,6 @@ const OpsManagerPortal = () => {
     logout();
     navigate('/operation/login', { replace: true });
   };
-
-  useEffect(() => {
-    localStorage.setItem('om_portal_theme', theme);
-  }, [theme]);
 
   const mod = MODULES[moduleIdx];
   const activeTab = mod.tabs[tabIdx];
@@ -1488,7 +1483,7 @@ const OpsManagerPortal = () => {
     : 'View Only — Read access for coordination';
 
   return (
-    <div className={`om-portal-wrapper portal-shell ${theme === 'dark' ? 'dark-theme' : 'light-theme'}`}>
+    <div className="om-portal-wrapper portal-shell light-theme">
       {/* ── SIDEBAR ── */}
       <nav id="sb" className={sidebarCollapsed ? 'collapsed' : ''}>
         <button
@@ -1503,7 +1498,7 @@ const OpsManagerPortal = () => {
         </button>
 
         <PortalSidebarLogo
-          isLightMode={theme === 'light'}
+          isLightMode
           portalTitle="Ops Manager Portal"
           collapsed={sidebarCollapsed}
         />
@@ -1559,14 +1554,6 @@ const OpsManagerPortal = () => {
           <span className="topbar-badge">OPERATIONS MANAGER</span>
           <button className="topbar-ic" title="Search"><Search size={15}/></button>
           <button className="topbar-ic" title="Notifications"><Bell size={15}/></button>
-          <button
-            className="topbar-ic topbar-ic-disabled"
-            title="Dark mode (coming soon)"
-            disabled
-            aria-disabled="true"
-          >
-            <Moon size={14}/>
-          </button>
           <div className="topbar-avatar" title="Operations Manager">{displayInitials}</div>
         </div>
 

@@ -147,6 +147,22 @@
   text-overflow: ellipsis;
 }
 
+/* Light sidebar surfaces — dark readable text */
+.portal-shell.light-theme .sb-app-name,
+.portal-shell .sb-logo--light .sb-app-name {
+  color: var(--txt, var(--text, #1e293b));
+}
+
+.portal-shell.light-theme .sb-app-name span,
+.portal-shell .sb-logo--light .sb-app-name span {
+  color: var(--ops, var(--brand, #16a34a));
+}
+
+.portal-shell.light-theme .sb-user-name,
+.portal-shell .sb-logo--light .sb-user-name {
+  color: var(--txt-l, var(--text2, #64748b));
+}
+
 .portal-shell.dark-theme .sb-logo-text .sb-app-name,
 .portal-shell.dark-mode .sb-logo-text .sb-app-name,
 .portal-shell[data-theme='dark'] .sb-logo-text .sb-app-name {

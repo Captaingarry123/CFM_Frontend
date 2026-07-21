@@ -53,28 +53,6 @@
   box-sizing: border-box;
 }
 
-/* ─── DARK THEME ─── */
-.om-portal-wrapper.dark-theme {
-  --pri: #0d1b2a;
-  --pri-l: #112236;
-  --bg: #0d1b2a;
-  --wh: #13253d;
-  --txt: #e2eaf4;
-  --txt-l: #98afc7;
-  --txt-m: #64748b;
-  --bdr: #1e3a58;
-  --bdr-light: #243b55;
-  --acc-s: rgba(14,165,233,.12);
-  --ok-bg: rgba(16,185,129,.12);
-  --warn-bg: rgba(245,158,11,.12);
-  --err-bg: rgba(239,68,68,.12);
-  --info-bg: rgba(99,102,241,.12);
-  --view-bg: rgba(6,182,212,.12);
-  --appr-bg: rgba(139,92,246,.12);
-  --ops-bg: rgba(249,115,22,.12);
-  --lim-bg: rgba(217,70,239,.12);
-}
-
 /* ─── SIDEBAR ─── */
 .om-portal-wrapper #sb {
   width: var(--sw);
@@ -99,6 +77,9 @@
 .om-portal-wrapper .sb-logo .lt { font-size: 15px; font-weight: 800; color: var(--txt); white-space: nowrap; overflow: hidden; }
 .om-portal-wrapper .sb-logo .lt span { color: var(--ops); }
 .om-portal-wrapper .sb-logo .lt small { display: block; font-size: 10px; color: var(--txt-l); font-weight: 500; }
+.om-portal-wrapper .sb-app-name { color: var(--txt); }
+.om-portal-wrapper .sb-app-name span { color: var(--ops); }
+.om-portal-wrapper .sb-user-name { color: var(--txt-l); }
 
 .om-portal-wrapper .sbl {
   font-size: 9px;
@@ -212,14 +193,6 @@
   border: none; transition: background .12s;
 }
 .om-portal-wrapper .topbar-ic:hover { background: #334155; }
-.om-portal-wrapper .topbar-ic.topbar-ic-disabled,
-.om-portal-wrapper .topbar-ic:disabled {
-  cursor: default;
-  opacity: 0.55;
-  pointer-events: none;
-}
-.om-portal-wrapper .topbar-ic.topbar-ic-disabled:hover,
-.om-portal-wrapper .topbar-ic:disabled:hover { background: var(--pri-l); }
 .om-portal-wrapper .topbar-avatar {
   width: 34px; height: 34px; border-radius: 50%;
   background: linear-gradient(135deg, var(--ops), var(--err));
@@ -764,32 +737,3 @@
   .om-portal-wrapper .g2 { grid-template-columns: 1fr; }
   .om-portal-wrapper .form-grid { grid-template-columns: 1fr; }
 }
-
-/* ─── DARK THEME OVERRIDES ─── */
-.om-portal-wrapper.dark-theme #sb { background: #112236; border-right-color: #1e3a58; }
-.om-portal-wrapper.dark-theme .ni { color: #98afc7; }
-.om-portal-wrapper.dark-theme .ni:hover { background: #162d47; color: #e2eaf4; border-left-color: var(--ops); }
-.om-portal-wrapper.dark-theme .ni.active { background: rgba(249,115,22,.12); color: var(--ops); border-left-color: var(--ops); }
-.om-portal-wrapper.dark-theme .sbl { color: #64748b; }
-.om-portal-wrapper.dark-theme .user-block { border-top-color: #1e3a58; }
-.om-portal-wrapper.dark-theme .user-info .un { color: #e2eaf4; }
-.om-portal-wrapper.dark-theme #topbar { background: #0d1b2a; border-bottom-color: #1e3a58; }
-.om-portal-wrapper.dark-theme #content { background: #0d1b2a; }
-.om-portal-wrapper.dark-theme .card { background: #13253d; border-color: #1e3a58; }
-.om-portal-wrapper.dark-theme .kpi { background: #13253d; border-color: #1e3a58; }
-.om-portal-wrapper.dark-theme th { background: #182f4a; color: #98afc7; border-bottom-color: #1e3a58; }
-.om-portal-wrapper.dark-theme td { border-bottom-color: #1e3a58; color: #e2eaf4; }
-.om-portal-wrapper.dark-theme tr:hover td { background: #182f4a; }
-.om-portal-wrapper.dark-theme .tabs { border-bottom-color: #1e3a58; }
-.om-portal-wrapper.dark-theme .tab { color: #98afc7; }
-.om-portal-wrapper.dark-theme .tab:hover { color: #e2eaf4; }
-.om-portal-wrapper.dark-theme .filter-bar input,
-.om-portal-wrapper.dark-theme .filter-bar select { background: #13253d; border-color: #1e3a58; color: #e2eaf4; }
-.om-portal-wrapper.dark-theme .fg input,
-.om-portal-wrapper.dark-theme .fg select,
-.om-portal-wrapper.dark-theme .fg textarea { background: #13253d; border-color: #1e3a58; color: #e2eaf4; }
-.om-portal-wrapper.dark-theme .btn-o { background: #13253d; border-color: #1e3a58; color: #e2eaf4; }
-.om-portal-wrapper.dark-theme .chart-ph { background: linear-gradient(135deg,#13253d,#162d47); }
-.om-portal-wrapper.dark-theme .sb-logo { border-bottom-color: #1e3a58; }
-.om-portal-wrapper.dark-theme .cal-dt { background: rgba(249,115,22,.15); }
-.om-portal-wrapper.dark-theme .prog { background: #1e3a58; }
