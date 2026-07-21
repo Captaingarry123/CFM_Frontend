@@ -129,8 +129,6 @@ const SIDEBAR_SECTIONS = [
   }
 ];
 
-const DISABLED_NAV_IDS = ['s-resthours', 's-certs', 's-emergency'];
-
 const PREFIX = 'cook';
 
 const CookStewardPortal = ({ onSignOut, session }) => {
@@ -184,7 +182,6 @@ const CookStewardPortal = ({ onSignOut, session }) => {
           sections={SIDEBAR_SECTIONS}
           activeScreen={activeScreen}
           onNav={onNav}
-          disabledIds={DISABLED_NAV_IDS}
         />
       }
     >
