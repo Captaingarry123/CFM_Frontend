@@ -98,6 +98,7 @@ const TeamDashboard = lazy(() => import('./pages/TeamDashboard'));
 const TeamEmployeeMonthly = lazy(() => import('./pages/TeamEmployeeMonthly'));
 const AdminTeamManagement = lazy(() => import('./pages/AdminTeamManagement'));
 const AdminTeamApprovedDetails = lazy(() => import('./pages/AdminTeamApprovedDetails'));
+const OpsManagerPortal = lazy(() => import('./pages/OpsManagerPortal'));
 
 // Admin Routes Component
 const AdminRoutes = () => {
@@ -613,6 +614,18 @@ function App() {
                         </SidebarProvider>
                       </NotificationProvider>
                     </PortalProvider>
+                  </ProtectedRoute>
+                }
+              />
+
+              {/* Operations Manager Portal — standalone self-contained portal */}
+              <Route
+                path="/operation/ops-manager-portal"
+                element={
+                  <ProtectedRoute userType="operation">
+                    <Suspense fallback={null}>
+                      <OpsManagerPortal />
+                    </Suspense>
                   </ProtectedRoute>
                 }
               />
