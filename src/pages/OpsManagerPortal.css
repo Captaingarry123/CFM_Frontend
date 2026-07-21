@@ -125,6 +125,16 @@
 .om-portal-wrapper .ni:hover { background: var(--bg); color: var(--txt); }
 .om-portal-wrapper .ni.active { background: var(--acc-s); color: var(--acc); border-left-color: var(--acc); font-weight: 600; }
 
+/* Visible preview items — no navigation, normal appearance (not greyed out) */
+.om-portal-wrapper .ni.ni-locked {
+  pointer-events: none;
+  cursor: default;
+}
+.om-portal-wrapper .ni.ni-locked:hover {
+  background: transparent;
+  color: var(--txt-l);
+}
+
 .om-portal-wrapper #sb.collapsed .ni { padding: 12px 0; justify-content: center; gap: 0; }
 .om-portal-wrapper #sb.collapsed .ni-label { display: none; }
 .om-portal-wrapper #sb.collapsed .ni-badge { display: none; }

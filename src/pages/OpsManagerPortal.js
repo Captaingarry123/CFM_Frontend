@@ -70,6 +70,17 @@ const MODULES = [
     tabs: ['Notifications','Appearance'] },
 ];
 
+/* Only these sidebar items are clickable for now. All other modules render
+ * normally but clicks are ignored (no page open). */
+const CLICKABLE_NAV_IDS = new Set([
+  'ops-portal',
+  'voyage-mgmt',
+  'bunker-mgmt',
+  'port-ops',
+]);
+
+const isNavClickable = (id) => CLICKABLE_NAV_IDS.has(id);
+
 // ────────────────────────────────────────────────
 // TINY HELPERS
 // ────────────────────────────────────────────────
@@ -1370,6 +1381,8 @@ const OpsManagerPortal = () => {
   const displayInitials = displayName.split(/\s+/).filter(Boolean).slice(0,2).map(p=>p.charAt(0).toUpperCase()).join('') || 'OM';
 
   const handleNavigate = useCallback((idx) => {
+    const target = MODULES[idx];
+    if (!target || !isNavClickable(target.id)) return;
     setModuleIdx(idx);
     setTabIdx(0);
   }, []);
@@ -1432,11 +1445,14 @@ const OpsManagerPortal = () => {
           {sections.map(sec => (
             <React.Fragment key={sec.section}>
               {!sidebarCollapsed && <div className="sbl">{sec.section}</div>}
-              {sec.items.map(item => (
+              {sec.items.map(item => {
+                const navLocked = !isNavClickable(item.id);
+                return (
                 <div
                   key={item.idx}
-                  className={`ni ${item.idx === moduleIdx ? 'active' : ''}`}
-                  onClick={() => handleNavigate(item.idx)}
+                  className={`ni${navLocked ? ' ni-locked' : ''}${item.idx === moduleIdx ? ' active' : ''}`}
+                  onClick={navLocked ? undefined : () => handleNavigate(item.idx)}
+                  aria-disabled={navLocked || undefined}
                   title={sidebarCollapsed ? item.name : ''}
                 >
                   <span className="ni-icon">{item.icon}</span>
@@ -1445,7 +1461,8 @@ const OpsManagerPortal = () => {
                     <span className={`ni-badge ${badgeCls(item.access)}`}>{badgeLabel(item.access)}</span>
                   )}
                 </div>
-              ))}
+                );
+              })}
             </React.Fragment>
           ))}
         </div>
