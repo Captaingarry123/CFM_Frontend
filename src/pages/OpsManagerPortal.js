@@ -24,7 +24,7 @@ const VESSELS = [
 
 const MODULES = [
   { section: 'Operations Management', id: 'ops-portal',     name: 'Operations Manager Portal', icon: <Anchor size={14}/>,      access: 'FULL',
-    tabs: ['Voyage Overview','Port Calls','Bunker Summary','Ops KPIs','Escalation Matrix'] },
+    tabs: ['Voyage Overview','Port Calls','Bunker Summary','Ops KPIs'] },
   { section: 'Operations Management', id: 'voyage-mgmt',    name: 'Voyage Management',          icon: <Ship size={14}/>,        access: 'FULL',
     tabs: ['Voyage Orders','Charter Party','Port Schedule','Stowage Plan'] },
   { section: 'Operations Management', id: 'bunker-mgmt',    name: 'Bunker Management',          icon: <Fuel size={14}/>,        access: 'FULL',
@@ -332,10 +332,6 @@ const OpsPortalVoyageOverview = () => (
         ))}
       </div>
     </div>
-    <div className="g2">
-      <div className="card"><div className="card-h"><h3>Fleet Fuel Consumption Trend</h3></div><ChartPh label="Line chart — Daily FOC by vessel (MT/day)"/></div>
-      <div className="card"><div className="card-h"><h3>Voyage Revenue vs OPEX</h3></div><ChartPh label="Bar chart — Revenue vs Running Costs per voyage"/></div>
-    </div>
   </>
 );
 
@@ -378,10 +374,6 @@ const OpsPortalBunkerSummary = () => (
         <tr><td><strong>MV Gulf Pioneer</strong></td><td>820</td><td>232</td><td>0</td><td>20</td><td>Fujairah Jul 18</td><td><St cls="st-warn">Plan Bunker</St></td></tr>
       </tbody></table></div>
     </div>
-    <div className="g2">
-      <div className="card"><div className="card-h"><h3>Bunker Price Trend (6M)</h3></div><ChartPh label="Line chart — VLSFO & MGO prices per MT"/></div>
-      <div className="card"><div className="card-h"><h3>Bunker Spend by Vessel</h3></div><ChartPh label="Doughnut chart — Spend distribution by vessel"/></div>
-    </div>
   </>
 );
 
@@ -412,53 +404,6 @@ const OpsPortalKPIs = () => (
         <tr><td><strong>MV Atlantic Star</strong></td><td>7</td><td>93%</td><td>85.7%</td><td>74%</td><td>31.2</td><td><St cls="st-ok">B</St></td></tr>
         <tr><td><strong>MV Nordic Spirit</strong></td><td>5</td><td>91%</td><td>90.0%</td><td>79%</td><td>58.6</td><td><St cls="st-warn">C</St></td></tr>
         <tr><td><strong>MV Gulf Pioneer</strong></td><td>6</td><td>97%</td><td>88.0%</td><td>76%</td><td>55.8</td><td><St cls="st-ok">B</St></td></tr>
-      </tbody></table></div>
-    </div>
-    <div className="g2">
-      <div className="card"><div className="card-h"><h3>Voyage Performance Trend</h3></div><ChartPh label="Line chart — Monthly utilization & on-time delivery rates"/></div>
-      <div className="card"><div className="card-h"><h3>FOC vs Speed Correlation</h3></div><ChartPh label="Scatter plot — Speed (kts) vs Fuel Oil Consumption (MT/day)"/></div>
-    </div>
-  </>
-);
-
-const OpsPortalEscalation = () => (
-  <>
-    <div className="card">
-      <div className="card-h"><h3>Operations Wing — Escalation Hierarchy</h3></div>
-      <div style={{background:'var(--bg)',borderRadius:8,padding:20,textAlign:'center'}}>
-        <div style={{display:'flex',flexDirection:'column',alignItems:'center',gap:0}}>
-          <div style={{background:'var(--err)',color:'#fff',padding:'12px 24px',borderRadius:8,fontWeight:700,fontSize:13,minWidth:280}}>MD / Fleet Director<br/><span style={{fontSize:10,fontWeight:400}}>Final authority · Budget &gt;$50K · Crisis decisions</span></div>
-          <div style={{width:2,height:20,background:'var(--bdr)'}}></div>
-          <div style={{fontSize:10,color:'var(--err)',fontWeight:600,padding:'4px 12px',background:'var(--err-bg)',borderRadius:4}}>OM escalates UP when: Vessel distress, Demurrage &gt;$50K, Charter dispute, CII D/E</div>
-          <div style={{width:2,height:20,background:'var(--bdr)'}}></div>
-          <div style={{background:'var(--ops)',color:'#fff',padding:'12px 24px',borderRadius:8,fontWeight:700,fontSize:13,minWidth:280}}>OPERATIONS MANAGER (Level 2) — YOU<br/><span style={{fontSize:10,fontWeight:400}}>Voyage · Bunker · Port Ops · Environmental Records</span></div>
-          <div style={{width:2,height:20,background:'var(--bdr)'}}></div>
-          <div style={{display:'flex',gap:20,justifyContent:'center',flexWrap:'wrap'}}>
-            {[
-              {label:'Lateral (L2)',bg:'var(--warn-bg)',col:'var(--warn)',brd:'1px dashed var(--warn)',name:'Port Captain (L2-Ops)',sub:'Port coordination · Cargo ops'},
-              {label:'Reports TO you',bg:'var(--info)',col:'#fff',brd:'none',name:'Ops Officer (L3)',sub:'Voyage docs · Charter docs'},
-              {label:'Lateral (L1-Tech)',bg:'var(--acc-s)',col:'var(--acc)',brd:'1px dashed var(--acc)',name:'Tech Director (L1-Tech)',sub:'Technical decisions · PMS · Class'},
-              {label:'Vessel (via Master)',bg:'var(--appr-bg)',col:'var(--appr)',brd:'none',name:'Master (Vessel L1)',sub:'Creates: Noon, ORB, GRB, Stowage'},
-            ].map((b,i) => (
-              <div key={i} style={{textAlign:'center'}}>
-                <div style={{fontSize:10,color:'var(--ok)',fontWeight:600,marginBottom:6}}>{b.label}</div>
-                <div style={{background:b.bg,color:b.col,padding:'10px 16px',borderRadius:8,fontWeight:600,fontSize:11,border:b.brd}}>{b.name}<br/><span style={{fontSize:9}}>{b.sub}</span></div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    </div>
-    <div className="card">
-      <div className="card-h"><h3>Escalation Thresholds &amp; Triggers</h3></div>
-      <div className="tbl-w"><table><thead><tr><th>Trigger</th><th>Condition</th><th>Escalate From</th><th>Escalate To</th><th>Response Time</th></tr></thead><tbody>
-        <tr><td style={{color:'var(--err)',fontWeight:600}}>Vessel Emergency / Distress</td><td>Any SOLAS emergency, grounding, collision, fire</td><td>Master → OM (L2)</td><td>OM → MD + DPA immediately</td><td>Immediate (0 hrs)</td></tr>
-        <tr><td style={{color:'var(--err)',fontWeight:600}}>Demurrage Risk &gt;$50K</td><td>Laytime exceeded or charter dispute</td><td>Port Captain → OM</td><td>OM → MD + Legal</td><td>4 hours</td></tr>
-        <tr><td style={{color:'var(--err)',fontWeight:600}}>MARPOL Violation</td><td>Unauthorized discharge, ORB discrepancy</td><td>Master → OM</td><td>OM → DPA + TD immediately</td><td>Immediate</td></tr>
-        <tr><td style={{color:'var(--warn)',fontWeight:600}}>ETA Deviation &gt;12 hours</td><td>Voyage schedule significantly disrupted</td><td>Ops Officer → OM</td><td>OM → Charterer + MD if commercial impact</td><td>6 hours</td></tr>
-        <tr><td style={{color:'var(--warn)',fontWeight:600}}>CII Rating D or E</td><td>Vessel CII falling to unacceptable level</td><td>Ops Officer → OM</td><td>OM → TD + MD (SEEMP revision)</td><td>1 week</td></tr>
-        <tr><td style={{color:'var(--info)',fontWeight:600}}>Cargo Quality Dispute</td><td>B/L mismatch or cargo condition claim</td><td>Port Captain → OM</td><td>OM → Legal + MD</td><td>24 hours</td></tr>
-        <tr><td style={{color:'var(--info)',fontWeight:600}}>Bunker Spend &gt;$50K</td><td>Single bunker order above threshold</td><td>Ops Officer → OM</td><td>OM → MD for approval</td><td>48 hours</td></tr>
       </tbody></table></div>
     </div>
   </>
@@ -622,10 +567,6 @@ const BunkerROB = () => (
         <tr><td><strong>MV Gulf Pioneer</strong></td><td>820</td><td>0</td><td>232</td><td>18</td><td>2026-06-27 12:00</td><td style={{color:'var(--warn)',fontWeight:600}}>20</td><td><St cls="st-warn">Plan Bunker</St></td></tr>
       </tbody></table></div>
     </div>
-    <div className="g2">
-      <div className="card"><div className="card-h"><h3>ROB Trend (30 Days)</h3></div><ChartPh label="Multi-line chart — VLSFO ROB per vessel over 30 days"/></div>
-      <div className="card"><div className="card-h"><h3>Consumption vs Plan</h3></div><ChartPh label="Bar chart — Actual vs planned fuel consumption by vessel"/></div>
-    </div>
   </>
 );
 
@@ -701,10 +642,6 @@ const Consumption = () => (
         <tr><td><strong>MV Gulf Pioneer</strong></td><td>1,320</td><td>52</td><td>1,372</td><td>13.5</td><td>6,180</td><td>0.222</td></tr>
       </tbody></table></div>
     </div>
-    <div className="g2">
-      <div className="card"><div className="card-h"><h3>Daily FOC Trend</h3></div><ChartPh label="Line chart — Daily fuel oil consumption per vessel (MT/day)"/></div>
-      <div className="card"><div className="card-h"><h3>Speed vs Consumption</h3></div><ChartPh label="Scatter chart — Speed vs FOC with speed-economy curve"/></div>
-    </div>
   </>
 );
 
@@ -732,14 +669,12 @@ const PreArrival = () => (
     </FilterBar>
     <div className="card">
       <div className="card-h"><h3>Pre-Arrival Status — Upcoming Port Calls</h3></div>
-      <div className="tbl-w"><table><thead><tr><th>Vessel</th><th>Port</th><th>ETA</th><th>NOA Sent</th><th>Docs Submitted</th><th>Checklist</th><th>Status</th></tr></thead><tbody>
-        <tr><td><strong>MV Pacific Dawn</strong></td><td>Rotterdam</td><td>Jul 02</td><td><St cls="st-ok">Yes</St></td><td>7/8</td><td><div className="prog" style={{width:80}}><div className="prog-f" style={{width:'87%',background:'var(--warn)'}}></div></div></td><td><St cls="st-warn">In Progress</St></td></tr>
-        <tr><td><strong>MV Atlantic Star</strong></td><td>Fujairah</td><td>Jul 03</td><td><St cls="st-ok">Yes</St></td><td>8/8</td><td><div className="prog" style={{width:80}}><div className="prog-f" style={{width:'100%',background:'var(--ok)'}}></div></div></td><td><St cls="st-ok">Complete</St></td></tr>
-        <tr><td><strong>MV Nordic Spirit</strong></td><td>Port Said</td><td>Jul 07</td><td><St cls="st-warn">Pending</St></td><td>4/8</td><td><div className="prog" style={{width:80}}><div className="prog-f" style={{width:'50%',background:'var(--err)'}}></div></div></td><td><St cls="st-err">Action Needed</St></td></tr>
+      <div className="tbl-w"><table className="tbl-compact"><thead><tr><th>Vessel</th><th>Port</th><th>ETA</th><th>NOA Sent</th><th>Docs</th><th className="col-checklist">Checklist</th><th>Status</th><th className="col-action">Action</th></tr></thead><tbody>
+        <tr><td><strong>MV Pacific Dawn</strong></td><td>Rotterdam</td><td>Jul 02</td><td><St cls="st-ok">Yes</St></td><td>7/8</td><td className="col-checklist"><div className="prog"><div className="prog-f" style={{width:'87%',background:'var(--warn)'}}></div></div></td><td><St cls="st-warn">In Progress</St></td><td className="col-action"><ReviewPanel ref_="PA-Pacific-Dawn" title="MV Pacific Dawn — Rotterdam Pre-Arrival 87% complete" reportedBy="Ops Officer Chen" level="L3" canClose={true} notes={[{by:'Ops Officer Chen',date:'Jun 26',text:'7/8 documents submitted. Crew list revision outstanding — Master informed. Port health declaration signed. Inchcape Rotterdam confirmed berth availability Jul 02 PM.'},{by:'Ops Manager',date:'Jun 27',text:'Follow up with Master Andersen on crew list. Deadline 48h before arrival.'}]}/></td></tr>
+        <tr><td><strong>MV Atlantic Star</strong></td><td>Fujairah</td><td>Jul 03</td><td><St cls="st-ok">Yes</St></td><td>8/8</td><td className="col-checklist"><div className="prog"><div className="prog-f" style={{width:'100%',background:'var(--ok)'}}></div></div></td><td><St cls="st-ok">Complete</St></td><td className="col-action">—</td></tr>
+        <tr><td><strong>MV Nordic Spirit</strong></td><td>Port Said</td><td>Jul 07</td><td><St cls="st-warn">Pending</St></td><td>4/8</td><td className="col-checklist"><div className="prog"><div className="prog-f" style={{width:'50%',background:'var(--err)'}}></div></div></td><td><St cls="st-err">Action Needed</St></td><td className="col-action"><ReviewPanel ref_="PA-Nordic-Spirit" title="MV Nordic Spirit — Port Said Pre-Arrival 50% incomplete" reportedBy="Ops Officer Patel" level="L3" canClose={true} notes={[{by:'Ops Officer Patel',date:'Jun 26',text:'NOA not yet sent to SCA. Health declaration pending. Master requested to submit. Agent GAC Egypt awaiting documents.'}]}/></td></tr>
       </tbody></table></div>
     </div>
-    <ReviewPanel ref_="PA-Nordic-Spirit" title="MV Nordic Spirit — Port Said Pre-Arrival 50% incomplete" reportedBy="Ops Officer Patel" level="L3" canClose={true} notes={[{by:'Ops Officer Patel',date:'Jun 26',text:'NOA not yet sent to SCA. Health declaration pending. Master requested to submit. Agent GAC Egypt awaiting documents.'}]}/>
-    <ReviewPanel ref_="PA-Pacific-Dawn" title="MV Pacific Dawn — Rotterdam Pre-Arrival 87% complete" reportedBy="Ops Officer Chen" level="L3" canClose={true} notes={[{by:'Ops Officer Chen',date:'Jun 26',text:'7/8 documents submitted. Crew list revision outstanding — Master informed. Port health declaration signed. Inchcape Rotterdam confirmed berth availability Jul 02 PM.'},{by:'Ops Manager',date:'Jun 27',text:'Follow up with Master Andersen on crew list. Deadline 48h before arrival.'}]}/>
   </>
 );
 
@@ -1076,7 +1011,6 @@ const CONTENT_MAP = {
     'Port Calls': OpsPortalPortCalls,
     'Bunker Summary': OpsPortalBunkerSummary,
     'Ops KPIs': OpsPortalKPIs,
-    'Escalation Matrix': OpsPortalEscalation,
   },
   'voyage-mgmt': {
     'Voyage Orders': VoyageOrders,

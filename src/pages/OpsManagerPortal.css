@@ -284,6 +284,14 @@
 .om-portal-wrapper table { width: 100%; border-collapse: collapse; }
 .om-portal-wrapper th { text-align: left; padding: 9px 12px; font-size: 10px; font-weight: 600; color: var(--txt-m); text-transform: uppercase; letter-spacing: .5px; background: var(--bg); border-bottom: 1px solid var(--bdr); }
 .om-portal-wrapper td { padding: 10px 12px; font-size: 12.5px; border-bottom: 1px solid var(--bdr); }
+.om-portal-wrapper table.tbl-compact { width: 100%; table-layout: fixed; }
+.om-portal-wrapper table.tbl-compact th,
+.om-portal-wrapper table.tbl-compact td { padding: 8px 10px; vertical-align: middle; }
+.om-portal-wrapper table.tbl-compact th:first-child,
+.om-portal-wrapper table.tbl-compact td:first-child { width: 16%; }
+.om-portal-wrapper table.tbl-compact .col-checklist { width: 12%; }
+.om-portal-wrapper table.tbl-compact .col-action { width: 14%; white-space: nowrap; }
+.om-portal-wrapper table.tbl-compact .prog { width: 100%; max-width: 100px; }
 .om-portal-wrapper tr:hover td { background: #f1f5f9; }
 
 /* ─── STATUS BADGES ─── */
@@ -736,4 +744,8 @@
   .om-portal-wrapper .kpi-g { grid-template-columns: 1fr 1fr; }
   .om-portal-wrapper .g2 { grid-template-columns: 1fr; }
   .om-portal-wrapper .form-grid { grid-template-columns: 1fr; }
+  .om-portal-wrapper table.tbl-compact { table-layout: auto; min-width: 680px; }
+  .om-portal-wrapper table.tbl-compact th,
+  .om-portal-wrapper table.tbl-compact td { padding: 8px 8px; font-size: 11.5px; }
+  .om-portal-wrapper .tbl-w { -webkit-overflow-scrolling: touch; }
 }
