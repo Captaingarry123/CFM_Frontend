@@ -1,4 +1,5 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -103,78 +104,120 @@ const VesselSelect = () => (
 // ────────────────────────────────────────────────
 const ReviewPanel = ({ ref_, title, reportedBy, level, canClose = true, escalateTo = 'MD / Fleet Director', notes = [] }) => {
   const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('keydown', onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [open]);
+
   return (
     <>
-      <button className="btn-review" onClick={() => setOpen(o => !o)}>📄 Review &amp; Action</button>
-      {open && (
-        <div className="rv-panel open">
-          <h4>📄 Review: {ref_} — {title}</h4>
-          <div className="rv-flow">
-            <span className="rv-step rv-step-active">1. Review</span>
-            <span className="rv-arrow">→</span>
-            <span className="rv-step rv-step-next">2. Add Note</span>
-            <span className="rv-arrow">→</span>
-            <span className="rv-step rv-step-next">3. {canClose ? 'Close / Instruct / Escalate' : 'Instruct / Escalate'}</span>
-          </div>
-          <div className="rv-info-box">
-            <strong>Reported by:</strong> {reportedBy} ({level}) &bull; <strong>Your authority:</strong> {canClose ? 'Can close within OM frame' : `Requires escalation to ${escalateTo}`}
-          </div>
-          {notes.length > 0 && (
-            <div className="rv-history">
-              <div className="rv-history-title">Previous Notes &amp; Actions</div>
-              {notes.map((n, i) => (
-                <div className="rv-history-item" key={i}><strong>{n.by}</strong> ({n.date}): {n.text}</div>
-              ))}
+      <button type="button" className="btn-review" onClick={() => setOpen(true)}>📄 Review &amp; Action</button>
+      {open && createPortal(
+        <div
+          className="rv-modal-overlay"
+          role="presentation"
+          onClick={() => setOpen(false)}
+        >
+          <div
+            className="rv-panel rv-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Review ${ref_}`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="rv-modal-head">
+              <h4>📄 Review: {ref_} — {title}</h4>
+              <button type="button" className="rv-modal-close" onClick={() => setOpen(false)} aria-label="Close">×</button>
             </div>
-          )}
-          <div className="rv-note-label">OM Review Note (Required) *</div>
-          <textarea className="rv-note" placeholder="Enter your review observations, instructions, or decision rationale..." />
-          <div className="rv-note-label">Action Decision</div>
-          <select className="rv-select">
-            <option value="">Select action...</option>
-            {canClose && <option value="close">Close — Issue resolved within OM authority</option>}
-            <option value="instruct-pc">Instruct Port Captain (L2) — Direct port action</option>
-            <option value="instruct-oo">Instruct Ops Officer (L3) — Assign task</option>
-            <option value="instruct-master">Instruct Master (Vessel) — Direct vessel instruction</option>
-            <option value="instruct-ce">Instruct Chief Engineer (Vessel) — Technical vessel action</option>
-            <option value="escalate-md">Escalate to MD / Fleet Director</option>
-            <option value="coord-td">Coordinate with Tech Director (L1-Tech)</option>
-            <option value="coord-dpa">Coordinate with DPA — Compliance matter</option>
-            <option value="hold">Put on Hold — Awaiting information</option>
-            <option value="return">Return to Submitter — Insufficient information</option>
-          </select>
-          <div className="rv-note-label" style={{ marginTop: 6 }}>Assign Follow-up To</div>
-          <select className="rv-select">
-            <option value="">No follow-up assignment</option>
-            <option>Port Captain Ramos (L2-Ops) — MV Pacific Dawn</option>
-            <option>Port Captain Singh (L2-Ops) — MV Nordic Spirit</option>
-            <option>Ops Officer Chen (L3) — Voyage docs</option>
-            <option>Ops Officer Patel (L3) — Port coordination</option>
-            <option>Master Andersen — MV Pacific Dawn</option>
-            <option>Master Johansson — MV Atlantic Star</option>
-            <option>Master Kim — MV Nordic Spirit</option>
-            <option>Master Al-Rashid — MV Gulf Pioneer</option>
-            <option>Tech Director (L1) — Technical matters</option>
-            <option>DPA — Compliance matters</option>
-          </select>
-          <div className="rv-actions">
-            <button className="rv-btn rv-save" onClick={() => alert('Note saved. Action recorded in audit trail.')}>Save Note &amp; Execute Action</button>
-            {canClose && <button className="rv-btn rv-close" onClick={() => alert('Item closed with OM note.')}>Close with Note</button>}
-            <button className="rv-btn rv-esc" onClick={() => alert(`Escalated to ${escalateTo} with your note.`)}>Escalate to {escalateTo}</button>
-            <button className="rv-btn rv-instruct" onClick={() => alert('Instructions sent with your note.')}>Send Instructions</button>
-            <button className="rv-btn rv-cancel" onClick={() => setOpen(false)}>Cancel</button>
+            <div className="rv-flow">
+              <span className="rv-step rv-step-active">1. Review</span>
+              <span className="rv-arrow">→</span>
+              <span className="rv-step rv-step-next">2. Add Note</span>
+              <span className="rv-arrow">→</span>
+              <span className="rv-step rv-step-next">3. {canClose ? 'Close / Instruct / Escalate' : 'Instruct / Escalate'}</span>
+            </div>
+            <div className="rv-info-box">
+              <strong>Reported by:</strong> {reportedBy} ({level}) &bull; <strong>Your authority:</strong> {canClose ? 'Can close within OM frame' : `Requires escalation to ${escalateTo}`}
+            </div>
+            {notes.length > 0 && (
+              <div className="rv-history">
+                <div className="rv-history-title">Previous Notes &amp; Actions</div>
+                {notes.map((n, i) => (
+                  <div className="rv-history-item" key={i}><strong>{n.by}</strong> ({n.date}): {n.text}</div>
+                ))}
+              </div>
+            )}
+            <div className="rv-note-label">OM Review Note (Required) *</div>
+            <textarea className="rv-note" placeholder="Enter your review observations, instructions, or decision rationale..." />
+            <div className="rv-note-label">Action Decision</div>
+            <select className="rv-select">
+              <option value="">Select action...</option>
+              {canClose && <option value="close">Close — Issue resolved within OM authority</option>}
+              <option value="instruct-pc">Instruct Port Captain (L2) — Direct port action</option>
+              <option value="instruct-oo">Instruct Ops Officer (L3) — Assign task</option>
+              <option value="instruct-master">Instruct Master (Vessel) — Direct vessel instruction</option>
+              <option value="instruct-ce">Instruct Chief Engineer (Vessel) — Technical vessel action</option>
+              <option value="escalate-md">Escalate to MD / Fleet Director</option>
+              <option value="coord-td">Coordinate with Tech Director (L1-Tech)</option>
+              <option value="coord-dpa">Coordinate with DPA — Compliance matter</option>
+              <option value="hold">Put on Hold — Awaiting information</option>
+              <option value="return">Return to Submitter — Insufficient information</option>
+            </select>
+            <div className="rv-note-label" style={{ marginTop: 6 }}>Assign Follow-up To</div>
+            <select className="rv-select">
+              <option value="">No follow-up assignment</option>
+              <option>Port Captain Ramos (L2-Ops) — MV Pacific Dawn</option>
+              <option>Port Captain Singh (L2-Ops) — MV Nordic Spirit</option>
+              <option>Ops Officer Chen (L3) — Voyage docs</option>
+              <option>Ops Officer Patel (L3) — Port coordination</option>
+              <option>Master Andersen — MV Pacific Dawn</option>
+              <option>Master Johansson — MV Atlantic Star</option>
+              <option>Master Kim — MV Nordic Spirit</option>
+              <option>Master Al-Rashid — MV Gulf Pioneer</option>
+              <option>Tech Director (L1) — Technical matters</option>
+              <option>DPA — Compliance matters</option>
+            </select>
+            <div className="rv-actions">
+              <button type="button" className="rv-btn rv-save" onClick={() => { alert('Note saved. Action recorded in audit trail.'); setOpen(false); }}>Save Note &amp; Execute Action</button>
+              {canClose && <button type="button" className="rv-btn rv-close" onClick={() => { alert('Item closed with OM note.'); setOpen(false); }}>Close with Note</button>}
+              <button type="button" className="rv-btn rv-esc" onClick={() => { alert(`Escalated to ${escalateTo} with your note.`); setOpen(false); }}>Escalate to {escalateTo}</button>
+              <button type="button" className="rv-btn rv-instruct" onClick={() => { alert('Instructions sent with your note.'); setOpen(false); }}>Send Instructions</button>
+              <button type="button" className="rv-btn rv-cancel" onClick={() => setOpen(false)}>Cancel</button>
+            </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );
 };
 
 // ────────────────────────────────────────────────
-// TOGGLE FORM WRAPPER
+// TOGGLE FORM WRAPPER (opens as popup modal)
 // ────────────────────────────────────────────────
 const ToggleForm = ({ label, formId, onSubmit, children }) => {
   const [show, setShow] = useState(false);
+
+  useEffect(() => {
+    if (!show) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setShow(false); };
+    document.addEventListener('keydown', onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [show]);
+
   const handleSubmit = () => {
     const form = document.getElementById(formId);
     let valid = true;
@@ -189,22 +232,46 @@ const ToggleForm = ({ label, formId, onSubmit, children }) => {
         }
       });
     }
-    if (!valid) alert('Please fill in all required fields marked with *');
-    else alert('Form submitted successfully! Record saved to DexCentral.');
+    if (!valid) {
+      alert('Please fill in all required fields marked with *');
+      return;
+    }
+    alert('Form submitted successfully! Record saved to DexCentral.');
+    setShow(false);
   };
+
+  const title = typeof label === 'string' ? label.replace(/^\+\s*/, '') : 'New Form';
+
   return (
     <>
-      <button className="btn btn-ops btn-sm" onClick={() => setShow(s => !s)}>{label}</button>
-      {show && (
-        <div className="card" style={{ marginTop: 12 }}>
-          <form id={formId}>
-            {children}
-            <div style={{ display: 'flex', gap: 10, marginTop: 10 }}>
-              <button type="button" className="btn btn-ops" onClick={handleSubmit}>{onSubmit || 'Submit'}</button>
-              <button type="button" className="btn btn-o" onClick={() => setShow(false)}>Cancel</button>
+      <button type="button" className="btn btn-ops btn-sm" onClick={() => setShow(true)}>{label}</button>
+      {show && createPortal(
+        <div
+          className="rv-modal-overlay"
+          role="presentation"
+          onClick={() => setShow(false)}
+        >
+          <div
+            className="om-form-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label={title}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="rv-modal-head">
+              <h4>{title}</h4>
+              <button type="button" className="rv-modal-close" onClick={() => setShow(false)} aria-label="Close">×</button>
             </div>
-          </form>
-        </div>
+            <form id={formId} className="om-form-modal-body" onSubmit={(e) => { e.preventDefault(); handleSubmit(); }}>
+              {children}
+              <div className="om-form-modal-actions">
+                <button type="button" className="btn btn-ops" onClick={handleSubmit}>{onSubmit || 'Submit'}</button>
+                <button type="button" className="btn btn-o" onClick={() => setShow(false)}>Cancel</button>
+              </div>
+            </form>
+          </div>
+        </div>,
+        document.body
       )}
     </>
   );
@@ -1392,7 +1459,7 @@ const OpsManagerPortal = () => {
     navigate('/operation/login', { replace: true });
   };
 
-  React.useEffect(() => {
+  useEffect(() => {
     localStorage.setItem('om_portal_theme', theme);
   }, [theme]);
 
