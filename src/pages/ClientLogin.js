@@ -19,6 +19,13 @@ const HR_CREWING_ROLE_LOGINS = [
   { value: 'crewing-asst', label: 'Crewing Asst Login' }
 ];
 const VALID_HR_CREWING_ROLE_VALUES = new Set(HR_CREWING_ROLE_LOGINS.map((r) => r.value));
+const TECHNICAL_ROLE_LOGINS = [
+  { value: 'ops-manager', label: 'Ops Manager Portal' },
+  { value: 'tech-director', label: 'Tech Director Portal' },
+  { value: 'tech-superintendent', label: 'Tech Superintendent Portal' },
+  { value: 'dexcentral-rbac', label: 'DexCentral RBAC Portal' }
+];
+const VALID_TECHNICAL_ROLE_VALUES = new Set(TECHNICAL_ROLE_LOGINS.map((r) => r.value));
 
 const ClientLogin = () => {
   const navigate = useNavigate();
@@ -34,11 +41,14 @@ const ClientLogin = () => {
   const portal = normalizedPortal && VALID_PORTAL_IDS.has(normalizedPortal) ? normalizedPortal : null;
   const initialHrCrewingRole =
     normalizedRole && VALID_HR_CREWING_ROLE_VALUES.has(normalizedRole) ? normalizedRole : '';
+  const initialTechnicalRole =
+    normalizedRole && VALID_TECHNICAL_ROLE_VALUES.has(normalizedRole) ? normalizedRole : '';
 
   const { login } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [selectedHrCrewingRole, setSelectedHrCrewingRole] = useState(initialHrCrewingRole);
+  const [selectedTechnicalRole, setSelectedTechnicalRole] = useState(initialTechnicalRole);
 
   const { register, handleSubmit, formState: { errors } } = useForm();
   const smoothNavigate = (to, options) => {
@@ -54,11 +64,18 @@ const ClientLogin = () => {
       toast.error('Please select HR / Crewing login type.');
       return;
     }
+    if (portal === 'technical' && !selectedTechnicalRole) {
+      toast.error('Please select Operational / Technical login type.');
+      return;
+    }
 
     setIsLoading(true);
     const extras = portal ? { portal } : {};
     if (portal === 'hr-crewing' && selectedHrCrewingRole) {
       extras.role = selectedHrCrewingRole;
+    }
+    if (portal === 'technical' && selectedTechnicalRole) {
+      extras.role = selectedTechnicalRole;
     }
     const result = await login(data.email, data.password, 'client', extras);
 
@@ -74,8 +91,14 @@ const ClientLogin = () => {
   const portalTitle = portal ? getPortalLabel(portal) : (isMainLogin ? 'Main Client Login' : null);
   const selectedHrCrewingRoleLabel =
     HR_CREWING_ROLE_LOGINS.find((role) => role.value === selectedHrCrewingRole)?.label || '';
+  const selectedTechnicalRoleLabel =
+    TECHNICAL_ROLE_LOGINS.find((role) => role.value === selectedTechnicalRole)?.label || '';
   const visiblePortalTitle =
-    portal === 'hr-crewing' && selectedHrCrewingRoleLabel ? selectedHrCrewingRoleLabel : portalTitle;
+    portal === 'hr-crewing' && selectedHrCrewingRoleLabel
+      ? selectedHrCrewingRoleLabel
+      : portal === 'technical' && selectedTechnicalRoleLabel
+      ? selectedTechnicalRoleLabel
+      : portalTitle;
   const pageBackgroundStyle = {
     backgroundImage:
       'linear-gradient(rgba(248, 250, 252, 0.45), rgba(239, 246, 255, 0.35)), url("/images/login-portal-bg.png")',
@@ -181,6 +204,37 @@ const ClientLogin = () => {
                   >
                     <option value="">Select login type</option>
                     {HR_CREWING_ROLE_LOGINS.map((role) => (
+                      <option key={role.value} value={role.value}>
+                        {role.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            )}
+            {portal === 'technical' && (
+              <div>
+                <label htmlFor="technicalRole" className="block text-xs font-medium text-gray-500 mb-1.5 uppercase tracking-wide">
+                  OPERATIONAL / TECHNICAL LOGIN TYPE
+                </label>
+                <div className="relative">
+                  <select
+                    id="technicalRole"
+                    value={selectedTechnicalRole}
+                    onChange={(e) => {
+                      const nextRole = e.target.value;
+                      setSelectedTechnicalRole(nextRole);
+                      if (portal === 'technical') {
+                        const next = nextRole
+                          ? `/client/login?portal=technical&role=${encodeURIComponent(nextRole)}`
+                          : '/client/login?portal=technical';
+                        smoothNavigate(next, { replace: true });
+                      }
+                    }}
+                    className="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm font-medium text-gray-700 shadow-sm focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-100"
+                  >
+                    <option value="">Select login type</option>
+                    {TECHNICAL_ROLE_LOGINS.map((role) => (
                       <option key={role.value} value={role.value}>
                         {role.label}
                       </option>

@@ -474,16 +474,29 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
   const isCrewingOfficerCustomRole = !isCrewingAssistantRole && (currentRole === 'crewing officer' || currentRole.includes('crewing officer') || currentRole.includes('crew officer'));
   const isCrewingManagerRole = !isCrewingAssistantRole && !isCrewingOfficerCustomRole && (currentRole === 'crewing manager' || currentRole.includes('crewing manager'));
   const isCrewSuperintendentRole = !isCrewingAssistantRole && !isCrewingOfficerCustomRole && !isCrewingManagerRole && (currentRole === 'crew superintendent' || currentRole.includes('crew superintendent') || currentRole.includes('crew supt'));
+  const isTechSuperintendentRole =
+    user?.loginRole === 'tech-superintendent' || currentRole.includes('tech superintendent');
   const isDpaRole = !isCrewingAssistantRole && !isCrewingOfficerCustomRole && !isCrewingManagerRole && !isCrewSuperintendentRole && (currentRole === 'dpa' || currentRole.includes('designated person ashore') || currentRole.includes('dpa'));
   const isHrDirectorRole = !isCrewingAssistantRole && !isCrewingOfficerCustomRole && !isCrewingManagerRole && !isCrewSuperintendentRole && !isDpaRole && (currentRole === 'hr director' || currentRole.includes('hr director'));
   const isFleetDirectorRole = !isCrewingAssistantRole && !isCrewingOfficerCustomRole && !isCrewingManagerRole && !isCrewSuperintendentRole && !isDpaRole && !isHrDirectorRole && (currentRole === 'fleet director' || currentRole.includes('fleet director'));
   const isMdOrDirectorRole = !isCrewingAssistantRole && !isCrewingOfficerCustomRole && !isCrewingManagerRole && !isCrewSuperintendentRole && !isDpaRole && !isHrDirectorRole && !isFleetDirectorRole && (currentRole === 'md' || currentRole.includes('managing director') || currentRole.includes('director') || currentRole === 'ceo');
+  const isTechnicalPortalStaff =
+    user?.loginPortal === 'technical' ||
+    ['ops-manager', 'tech-director', 'tech-superintendent', 'dexcentral-rbac'].includes(user?.loginRole) ||
+    currentRole.includes('ops manager') ||
+    currentRole.includes('tech director') ||
+    currentRole.includes('tech superintendent') ||
+    currentRole.includes('dexcentral rbac');
 
   let menuItems = isStaffPortal ? staffMenuByDesignation() : clientMenuItems;
 
   if (isCrewingAssistantRole) {
     menuItems = [];
   } else if (isCrewingOfficerCustomRole) {
+    menuItems = [];
+  } else if (isTechSuperintendentRole) {
+    menuItems = [];
+  } else if (isTechnicalPortalStaff) {
     menuItems = [];
   } else if (isCrewingManagerRole) {
     menuItems = [
@@ -717,7 +730,7 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
         </div>
 
         {/* Sidebar Navigation */}
-        {!isCrewSuperintendentRole && (
+        {!isCrewSuperintendentRole && !isTechSuperintendentRole && (
         <nav className="flex-1 p-4 space-y-2 overflow-y-auto">
           {menuItems.map((item) => {
             if (item.type === 'divider') {
@@ -907,7 +920,7 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
         </nav>
         )}
 
-        {!isCrewSuperintendentRole && (
+        {!isCrewSuperintendentRole && !isTechSuperintendentRole && (
         <div className="p-4" style={{ borderTop: '1px solid rgba(255,255,255,0.1)' }}>
           <div className={`flex items-center ${sidebarOpen ? '' : 'justify-center'}`}>
             <button

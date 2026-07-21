@@ -45,6 +45,13 @@ const HR_CREWING_LOGIN_CARDS = [
   'Crewing Asst Login'
 ];
 
+const TECHNICAL_LOGIN_CARDS = [
+  'Ops Manager Portal',
+  'Tech Director Portal',
+  'Tech Superintendent Portal',
+  'DexCentral RBAC Portal'
+];
+
 const normalizeText = (value) =>
   String(value || '')
     .toLowerCase()
@@ -56,6 +63,16 @@ const normalizeHrRoleLabel = (roleLabel) => normalizeText(String(roleLabel || ''
 
 const matchesHrRoleDesignation = (designation, roleLabel) => {
   const roleKey = normalizeHrRoleLabel(roleLabel);
+  const designationKey = normalizeText(designation);
+  if (!roleKey || !designationKey) return false;
+  return designationKey === roleKey || designationKey.includes(roleKey) || roleKey.includes(designationKey);
+};
+
+const normalizeTechnicalRoleLabel = (roleLabel) =>
+  normalizeText(String(roleLabel || '').replace(/\s+portal$/i, ''));
+
+const matchesTechnicalRoleDesignation = (designation, roleLabel) => {
+  const roleKey = normalizeTechnicalRoleLabel(roleLabel);
   const designationKey = normalizeText(designation);
   if (!roleKey || !designationKey) return false;
   return designationKey === roleKey || designationKey.includes(roleKey) || roleKey.includes(designationKey);
@@ -126,6 +143,7 @@ export default function AdminClientDetails() {
   const [showVesselDeleteModal, setShowVesselDeleteModal] = useState(false);
   const [activeDepartment, setActiveDepartment] = useState('');
   const [selectedHrLoginRole, setSelectedHrLoginRole] = useState('');
+  const [selectedTechnicalLoginRole, setSelectedTechnicalLoginRole] = useState('');
   const [selectedStaffForView, setSelectedStaffForView] = useState(null);
   const [showStaffViewModal, setShowStaffViewModal] = useState(false);
   const [selectedStaffForEdit, setSelectedStaffForEdit] = useState(null);
@@ -418,7 +436,12 @@ export default function AdminClientDetails() {
       password: '',
       phone: '',
       designation,
-      department: departmentCategory === 'HR_Crewing' ? 'HR / Crewing' : '',
+      department:
+        departmentCategory === 'HR_Crewing'
+          ? 'HR / Crewing'
+          : departmentCategory === 'Technical'
+          ? 'Operational / Technical'
+          : '',
       departmentCategory,
       responsibilityVessel: [],
       employeeId: '',
@@ -445,6 +468,18 @@ export default function AdminClientDetails() {
   const selectedHrRoleMembers = useMemo(
     () => (grouped.HR_Crewing || []).filter((member) => matchesHrRoleDesignation(member?.designation, selectedHrLoginRole)),
     [grouped.HR_Crewing, selectedHrLoginRole]
+  );
+
+  const getTechnicalRoleMemberCount = (roleLabel) => {
+    return (grouped.Technical || []).filter((member) => matchesTechnicalRoleDesignation(member?.designation, roleLabel)).length;
+  };
+
+  const selectedTechnicalRoleMembers = useMemo(
+    () =>
+      (grouped.Technical || []).filter((member) =>
+        matchesTechnicalRoleDesignation(member?.designation, selectedTechnicalLoginRole)
+      ),
+    [grouped.Technical, selectedTechnicalLoginRole]
   );
 
   const handleCreateStaff = async () => {
@@ -772,12 +807,14 @@ export default function AdminClientDetails() {
                       onClick={() => {
                         setActiveDepartment('HR_Crewing');
                         setSelectedHrLoginRole('');
+                        setSelectedTechnicalLoginRole('');
                       }}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') {
                           e.preventDefault();
                           setActiveDepartment('HR_Crewing');
                           setSelectedHrLoginRole('');
+                        setSelectedTechnicalLoginRole('');
                         }
                       }}
                       className={`rounded-xl border border-[#534ab7]/35 bg-[#eeedfe] p-3 flex flex-col cursor-pointer ${activeDepartment === 'HR_Crewing' ? 'ring-2 ring-[#534ab7]/50' : ''}`}
@@ -798,12 +835,14 @@ export default function AdminClientDetails() {
                       onClick={() => {
                         setActiveDepartment('Technical');
                         setSelectedHrLoginRole('');
+                        setSelectedTechnicalLoginRole('');
                       }}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') {
                           e.preventDefault();
                           setActiveDepartment('Technical');
                           setSelectedHrLoginRole('');
+                        setSelectedTechnicalLoginRole('');
                         }
                       }}
                       className={`rounded-xl border border-[#993c1d]/35 p-3 flex flex-col cursor-pointer ${activeDepartment === 'Technical' ? 'ring-2 ring-[#993c1d]/50' : ''}`}
@@ -825,12 +864,14 @@ export default function AdminClientDetails() {
                       onClick={() => {
                         setActiveDepartment('Finance');
                         setSelectedHrLoginRole('');
+                        setSelectedTechnicalLoginRole('');
                       }}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') {
                           e.preventDefault();
                           setActiveDepartment('Finance');
                           setSelectedHrLoginRole('');
+                        setSelectedTechnicalLoginRole('');
                         }
                       }}
                       className={`rounded-xl border border-amber-300/60 bg-amber-50/90 p-3 flex flex-col cursor-pointer ${activeDepartment === 'Finance' ? 'ring-2 ring-amber-400/60' : ''}`}
@@ -851,12 +892,14 @@ export default function AdminClientDetails() {
                       onClick={() => {
                         setActiveDepartment('Administration');
                         setSelectedHrLoginRole('');
+                        setSelectedTechnicalLoginRole('');
                       }}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') {
                           e.preventDefault();
                           setActiveDepartment('Administration');
                           setSelectedHrLoginRole('');
+                        setSelectedTechnicalLoginRole('');
                         }
                       }}
                       className={`rounded-xl border border-slate-300 bg-slate-50 p-3 flex flex-col cursor-pointer ${activeDepartment === 'Administration' ? 'ring-2 ring-slate-400/50' : ''}`}
@@ -877,12 +920,14 @@ export default function AdminClientDetails() {
                       onClick={() => {
                         setActiveDepartment('Purchasing');
                         setSelectedHrLoginRole('');
+                        setSelectedTechnicalLoginRole('');
                       }}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') {
                           e.preventDefault();
                           setActiveDepartment('Purchasing');
                           setSelectedHrLoginRole('');
+                        setSelectedTechnicalLoginRole('');
                         }
                       }}
                       className={`rounded-xl border border-cyan-300/70 bg-cyan-50/90 p-3 flex flex-col cursor-pointer ${activeDepartment === 'Purchasing' ? 'ring-2 ring-cyan-400/60' : ''}`}
@@ -903,12 +948,14 @@ export default function AdminClientDetails() {
                       onClick={() => {
                         setActiveDepartment('Warehouse');
                         setSelectedHrLoginRole('');
+                        setSelectedTechnicalLoginRole('');
                       }}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') {
                           e.preventDefault();
                           setActiveDepartment('Warehouse');
                           setSelectedHrLoginRole('');
+                        setSelectedTechnicalLoginRole('');
                         }
                       }}
                       className={`rounded-xl border border-sky-300/70 bg-sky-50/90 p-3 flex flex-col cursor-pointer ${activeDepartment === 'Warehouse' ? 'ring-2 ring-sky-400/60' : ''}`}
@@ -931,7 +978,11 @@ export default function AdminClientDetails() {
                 <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-4">
                   <div className="flex items-center justify-between mb-3">
                     <h3 className="text-sm font-bold text-slate-800">
-                      {activeDepartment === 'HR_Crewing' ? 'HR / Crewing login cards' : `${deptLabel(activeDepartment)} staff details`}
+                      {activeDepartment === 'HR_Crewing'
+                        ? 'HR / Crewing login cards'
+                        : activeDepartment === 'Technical'
+                        ? 'Operational / Technical login cards'
+                        : `${deptLabel(activeDepartment)} staff details`}
                     </h3>
                     <span className="text-xs text-slate-500">
                       {(grouped[activeDepartment] || []).length} members
@@ -1007,6 +1058,126 @@ export default function AdminClientDetails() {
                               </thead>
                               <tbody>
                                 {selectedHrRoleMembers.map((s) => {
+                                  const names = assignedVesselNames(s);
+                                  return (
+                                    <tr key={s._id} className="border-t border-slate-200">
+                                      <td className="px-3 py-2 text-slate-900 font-medium">{s.fullName || '—'}</td>
+                                      <td className="px-3 py-2 text-slate-700">{s.designation || '—'}</td>
+                                      <td className="px-3 py-2 text-slate-700">{s.email || '—'}</td>
+                                      <td className="px-3 py-2 text-slate-700">{names.length > 0 ? names.join(', ') : '—'}</td>
+                                      <td className="px-3 py-2 text-slate-700">{assignedVesselCount(s)}</td>
+                                      <td className="px-3 py-2 text-right">
+                                        <div className="flex items-center justify-end gap-2">
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              setSelectedStaffForView(s);
+                                              setShowStaffViewModal(true);
+                                            }}
+                                            className="rounded-md border border-emerald-200 bg-white px-2 py-1 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-50"
+                                          >
+                                            View
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => openEditStaff(s)}
+                                            className="rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-blue-700 hover:bg-blue-50"
+                                          >
+                                            Edit
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => openDeleteStaff(s)}
+                                            className="rounded-md border border-rose-200 bg-white px-2 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-50"
+                                          >
+                                            Delete
+                                          </button>
+                                        </div>
+                                      </td>
+                                    </tr>
+                                  );
+                                })}
+                              </tbody>
+                            </table>
+                          )}
+                        </div>
+                      ) : null}
+                    </>
+                  ) : activeDepartment === 'Technical' ? (
+                    <>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        {TECHNICAL_LOGIN_CARDS.map((roleLabel) => {
+                          const isClickableRole = true;
+                          return (
+                            <div
+                              key={roleLabel}
+                              role={isClickableRole ? 'button' : undefined}
+                              tabIndex={isClickableRole ? 0 : -1}
+                              onClick={isClickableRole ? () => setSelectedTechnicalLoginRole(roleLabel) : undefined}
+                              onKeyDown={
+                                isClickableRole
+                                  ? (e) => {
+                                      if (e.key === 'Enter' || e.key === ' ') {
+                                        e.preventDefault();
+                                        setSelectedTechnicalLoginRole(roleLabel);
+                                      }
+                                    }
+                                  : undefined
+                              }
+                              className={`rounded-xl border px-3 py-2.5 flex items-center justify-between gap-2 transition-colors ${
+                                selectedTechnicalLoginRole === roleLabel
+                                  ? 'border-[#993c1d] bg-[#faecE7] ring-1 ring-[#993c1d]/35'
+                                  : 'border-[#993c1d]/25 bg-[#fdf5f2]'
+                              } ${isClickableRole ? 'cursor-pointer hover:bg-[#faecE7]' : 'cursor-default'}`}
+                            >
+                              <div className="min-w-0">
+                                <p className="text-sm font-semibold text-[#712b13]">{roleLabel}</p>
+                                <p className="text-xs text-[#993c1d] mt-0.5">
+                                  {getTechnicalRoleMemberCount(roleLabel)} member
+                                  {getTechnicalRoleMemberCount(roleLabel) === 1 ? '' : 's'}
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  if (isClickableRole) {
+                                    openAddStaff('Technical', roleLabel.replace(/\s+Portal$/i, '').trim());
+                                  }
+                                }}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white text-[#712b13] text-xs font-semibold border border-[#993c1d]/35 hover:bg-[#faecE7]"
+                              >
+                                <Plus className="h-3 w-3" />
+                                Add
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {selectedTechnicalLoginRole ? (
+                        <div className="mt-4 overflow-auto rounded-xl border border-slate-200">
+                          <div className="px-3 py-2 border-b border-slate-200 bg-slate-50 text-sm font-semibold text-slate-700">
+                            {selectedTechnicalLoginRole} details ({selectedTechnicalRoleMembers.length})
+                          </div>
+                          {selectedTechnicalRoleMembers.length === 0 ? (
+                            <div className="px-3 py-5 text-sm text-slate-500">
+                              No staff added for this login card yet.
+                            </div>
+                          ) : (
+                            <table className="w-full text-sm">
+                              <thead className="bg-slate-100 text-slate-700">
+                                <tr>
+                                  <th className="text-left px-3 py-2 font-semibold">Name</th>
+                                  <th className="text-left px-3 py-2 font-semibold">Designation</th>
+                                  <th className="text-left px-3 py-2 font-semibold">Email</th>
+                                  <th className="text-left px-3 py-2 font-semibold">Assigned vessels</th>
+                                  <th className="text-left px-3 py-2 font-semibold">Count</th>
+                                  <th className="text-right px-3 py-2 font-semibold">Action</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {selectedTechnicalRoleMembers.map((s) => {
                                   const names = assignedVesselNames(s);
                                   return (
                                     <tr key={s._id} className="border-t border-slate-200">
