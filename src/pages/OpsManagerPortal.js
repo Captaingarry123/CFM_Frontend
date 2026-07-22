@@ -92,7 +92,6 @@ const CLICKABLE_NAV_IDS = new Set([
   'drydock',
   'repair-orders',
   'class-surveys',
-  'settings',
 ]);
 
 const isNavClickable = (id) => CLICKABLE_NAV_IDS.has(id);
@@ -1161,25 +1160,25 @@ const CONTENT_MAP = {
   // VIEW-ONLY modules — simple tables with banners
   'pms-dash': {
     'Due Jobs': () => <><ViewBanner name="PMS Dashboard"/><FilterBar><input type="text" placeholder="Search jobs..."/><VesselSelect/></FilterBar><div className="tbl-w"><table><thead><tr><th>Job Code</th><th>Description</th><th>Vessel</th><th>Component</th><th>Due Date</th><th>Priority</th><th>Ops Impact</th></tr></thead><tbody>
-      <tr><td>PMS-ME-001</td><td>ME Cylinder Liner Gauging</td><td>MV Pacific Dawn</td><td>Main Engine</td><td>Jun 30</td><td><St cls="st-err">High</St></td><td>None if completed on schedule</td></tr>
-      <tr><td>PMS-NS-014</td><td>Aux Blower Overhaul</td><td>MV Nordic Spirit</td><td>Aux System</td><td>Jun 28</td><td><St cls="st-err">Critical</St></td><td>Speed reduction -0.5 kts if delayed</td></tr>
-      <tr><td>PMS-LS-042</td><td>Lifeboat Davit Load Test</td><td>MV Atlantic Star</td><td>LSA</td><td>Jul 05</td><td><St cls="st-warn">Medium</St></td><td>None</td></tr>
-      <tr><td>PMS-GP-008</td><td>Steering Gear Annual Service</td><td>MV Gulf Pioneer</td><td>Steering</td><td>Jul 10</td><td><St cls="st-warn">Medium</St></td><td>None</td></tr>
+      <tr><td className="om-code">PMS-ME-001</td><td>ME Cylinder Liner Gauging</td><td>MV Pacific Dawn</td><td>Main Engine</td><td>Jun 30</td><td><St cls="st-err">High</St></td><td>None if completed on schedule</td></tr>
+      <tr><td className="om-code">PMS-NS-014</td><td>Aux Blower Overhaul</td><td>MV Nordic Spirit</td><td>Aux System</td><td>Jun 28</td><td><St cls="st-err">Critical</St></td><td>Speed reduction -0.5 kts if delayed</td></tr>
+      <tr><td className="om-code">PMS-LS-042</td><td>Lifeboat Davit Load Test</td><td>MV Atlantic Star</td><td>LSA</td><td>Jul 05</td><td><St cls="st-warn">Medium</St></td><td>None</td></tr>
+      <tr><td className="om-code">PMS-GP-008</td><td>Steering Gear Annual Service</td><td>MV Gulf Pioneer</td><td>Steering</td><td>Jul 10</td><td><St cls="st-warn">Medium</St></td><td>None</td></tr>
     </tbody></table></div></>,
-    'Overdue': () => <><ViewBanner name="PMS Dashboard"/><div className="tbl-w"><table><thead><tr><th>Job</th><th>Vessel</th><th>Days Overdue</th><th>Reason</th><th>Ops Impact</th></tr></thead><tbody>
-      <tr><td>PMS-NS-003 Aux Engine</td><td>MV Nordic Spirit</td><td style={{color:'var(--err)',fontWeight:600}}>26</td><td>Awaiting spares</td><td><St cls="st-warn">Speed reduction</St></td></tr>
-      <tr><td>PMS-PD-017 Crane Wire</td><td>MV Pacific Dawn</td><td style={{color:'var(--warn)',fontWeight:600}}>14</td><td>Parts on order</td><td>None at present</td></tr>
-      <tr><td>PMS-AS-009 BWTS UV</td><td>MV Atlantic Star</td><td style={{color:'var(--warn)',fontWeight:600}}>8</td><td>Vendor scheduling</td><td>Compliance risk — BWTS required for next port</td></tr>
+    'Overdue': () => <><ViewBanner name="PMS Dashboard"/><FilterBar><input type="text" placeholder="Search overdue jobs..."/><VesselSelect/></FilterBar><div className="tbl-w"><table><thead><tr><th>Job Code</th><th>Description</th><th>Vessel</th><th>Days Overdue</th><th>Reason</th><th>Priority</th><th>Ops Impact</th></tr></thead><tbody>
+      <tr><td className="om-code">PMS-NS-003</td><td>Aux Engine Overhaul</td><td>MV Nordic Spirit</td><td style={{color:'var(--err)',fontWeight:600}}>26</td><td>Awaiting spares</td><td><St cls="st-err">Critical</St></td><td><St cls="st-warn">Speed reduction</St></td></tr>
+      <tr><td className="om-code">PMS-PD-017</td><td>Crane Wire Replacement</td><td>MV Pacific Dawn</td><td style={{color:'var(--warn)',fontWeight:600}}>14</td><td>Parts on order</td><td><St cls="st-warn">High</St></td><td>None at present</td></tr>
+      <tr><td className="om-code">PMS-AS-009</td><td>BWTS UV Lamp Service</td><td>MV Atlantic Star</td><td style={{color:'var(--warn)',fontWeight:600}}>8</td><td>Vendor scheduling</td><td><St cls="st-err">Critical</St></td><td>Compliance risk — BWTS required for next port</td></tr>
     </tbody></table></div></>,
-    'Completed': () => <><ViewBanner name="PMS Dashboard"/><div className="tbl-w"><table><thead><tr><th>Job</th><th>Vessel</th><th>Completed</th><th>By</th><th>Next Due</th></tr></thead><tbody>
-      <tr><td>PMS-ME-022 Fuel Injector</td><td>MV Gulf Pioneer</td><td>Jun 20</td><td>C/E Hassan</td><td>Dec 20</td></tr>
-      <tr><td>PMS-DK-011 Mooring Winch</td><td>MV Atlantic Star</td><td>Jun 08</td><td>Bosun Garcia</td><td>Jun 2027</td></tr>
-      <tr><td>PMS-EL-005 Emergency Gen</td><td>MV Pacific Dawn</td><td>Jun 03</td><td>ETO Park</td><td>Sep 03</td></tr>
+    'Completed': () => <><ViewBanner name="PMS Dashboard"/><FilterBar><input type="text" placeholder="Search completed jobs..."/><VesselSelect/></FilterBar><div className="tbl-w"><table><thead><tr><th>Job Code</th><th>Description</th><th>Vessel</th><th>Completed</th><th>By</th><th>Priority</th><th>Next Due</th></tr></thead><tbody>
+      <tr><td className="om-code">PMS-ME-022</td><td>Fuel Injector Overhaul</td><td>MV Gulf Pioneer</td><td>Jun 20</td><td>C/E Hassan</td><td><St cls="st-ok">Done</St></td><td>Dec 20</td></tr>
+      <tr><td className="om-code">PMS-DK-011</td><td>Mooring Winch Service</td><td>MV Atlantic Star</td><td>Jun 08</td><td>Bosun Garcia</td><td><St cls="st-ok">Done</St></td><td>Jun 2027</td></tr>
+      <tr><td className="om-code">PMS-EL-005</td><td>Emergency Gen Test</td><td>MV Pacific Dawn</td><td>Jun 03</td><td>ETO Park</td><td><St cls="st-ok">Done</St></td><td>Sep 03</td></tr>
     </tbody></table></div></>,
-    'Class Items': () => <><ViewBanner name="PMS Dashboard"/><div className="tbl-w"><table><thead><tr><th>Survey Item</th><th>Vessel</th><th>Class</th><th>Window</th><th>Expiry</th><th>Status</th></tr></thead><tbody>
-      <tr><td>Annual Survey H&amp;M</td><td>MV Pacific Dawn</td><td>Lloyd's</td><td>Apr-Jul 2026</td><td>Jul 18</td><td><St cls="st-warn">Due</St></td></tr>
-      <tr><td>Bottom Survey</td><td>MV Atlantic Star</td><td>BV</td><td>Jun-Sep 2026</td><td>Sep 01</td><td><St cls="st-ok">Scheduled</St></td></tr>
-      <tr><td>IOPP Annual</td><td>MV Nordic Spirit</td><td>DNV</td><td>Jun-Jul 2026</td><td>Jul 20</td><td><St cls="st-warn">Pending</St></td></tr>
+    'Class Items': () => <><ViewBanner name="PMS Dashboard"/><FilterBar><input type="text" placeholder="Search class items..."/><VesselSelect/></FilterBar><div className="tbl-w"><table><thead><tr><th>Item Code</th><th>Survey Item</th><th>Vessel</th><th>Class</th><th>Window</th><th>Expiry</th><th>Status</th></tr></thead><tbody>
+      <tr><td className="om-code">CLS-PD-01</td><td>Annual Survey H&amp;M</td><td>MV Pacific Dawn</td><td>Lloyd's</td><td>Apr-Jul 2026</td><td>Jul 18</td><td><St cls="st-warn">Due</St></td></tr>
+      <tr><td className="om-code">CLS-AS-02</td><td>Bottom Survey</td><td>MV Atlantic Star</td><td>BV</td><td>Jun-Sep 2026</td><td>Sep 01</td><td><St cls="st-ok">Scheduled</St></td></tr>
+      <tr><td className="om-code">CLS-NS-03</td><td>IOPP Annual</td><td>MV Nordic Spirit</td><td>DNV</td><td>Jun-Jul 2026</td><td>Jul 20</td><td><St cls="st-warn">Pending</St></td></tr>
     </tbody></table></div></>,
   },
   'job-orders': {
@@ -1697,7 +1696,7 @@ const OpsManagerPortal = () => {
     : 'View Only — Read access for coordination';
 
   return (
-    <div className="om-portal-wrapper portal-shell light-theme">
+    <div className="om-portal-wrapper portal-shell">
       {/* ── SIDEBAR ── */}
       <nav id="sb" className={sidebarCollapsed ? 'collapsed' : ''}>
         <button
@@ -1712,7 +1711,7 @@ const OpsManagerPortal = () => {
         </button>
 
         <PortalSidebarLogo
-          isLightMode
+          isLightMode={false}
           portalTitle="Ops Manager Portal"
           collapsed={sidebarCollapsed}
         />
@@ -1726,10 +1725,14 @@ const OpsManagerPortal = () => {
                 return (
                 <div
                   key={item.idx}
-                  className={`ni${navLocked ? ' ni-locked' : ''}${item.idx === moduleIdx ? ' active' : ''}`}
+                  className={`ni${navLocked ? ' ni-locked' : ''}${!navLocked && item.idx === moduleIdx ? ' active' : ''}`}
                   onClick={navLocked ? undefined : () => handleNavigate(item.idx)}
                   aria-disabled={navLocked || undefined}
-                  title={sidebarCollapsed ? item.name : ''}
+                  title={
+                    navLocked
+                      ? `${item.name} (preview only — not clickable)`
+                      : (sidebarCollapsed ? item.name : '')
+                  }
                 >
                   <span className="ni-icon">{item.icon}</span>
                   <span className="ni-label">{item.name}</span>
@@ -1766,7 +1769,7 @@ const OpsManagerPortal = () => {
         {/* Topbar */}
         <div id="topbar">
           <div id="pg-title">
-            <Anchor size={16} style={{color:'var(--ops)'}}/>
+            <Anchor size={16} style={{color:'var(--brand-light)'}}/>
             <span>DexCentral — Operations Manager Portal</span>
           </div>
           <span className="topbar-badge">OPERATIONS MANAGER</span>
