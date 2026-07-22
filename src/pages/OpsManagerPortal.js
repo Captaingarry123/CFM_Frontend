@@ -1,16 +1,19 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import {
   ChevronLeft, ChevronRight, Search, Bell, Settings, Sun,
   Anchor, Ship, Fuel, BarChart2, FileText, Eye, ShoppingCart,
   DollarSign, BookOpen, ClipboardCheck, AlertOctagon, Flag,
-  Layers, Activity, Wrench, AlertTriangle
+  Layers, Activity, Wrench, AlertTriangle, X
 } from 'lucide-react';
 import './OpsManagerPortal.css';
 import PortalLogoutButton from '../components/PortalLogoutButton';
 import PortalSidebarLogo from '../components/PortalSidebarLogo';
+import UnifiedProfileCard from '../components/UnifiedProfileCard';
+import { api } from '../utils/api';
 
 // ────────────────────────────────────────────────
 // STATIC DATA
@@ -78,9 +81,30 @@ const CLICKABLE_NAV_IDS = new Set([
   'voyage-mgmt',
   'bunker-mgmt',
   'port-ops',
+  'noon-reports',
+  'vsl-part',
+  'env-rec',
+  'tech-reports',
+  'analytics',
+  'pms-dash',
+  'job-orders',
+  'defect-reports',
+  'drydock',
+  'repair-orders',
+  'class-surveys',
+  'settings',
 ]);
 
 const isNavClickable = (id) => CLICKABLE_NAV_IDS.has(id);
+
+const OM_NOTIFICATIONS_SEED = [
+  { id: 1, title: 'Noon Report overdue — MV Pacific Dawn', desc: 'Daily noon not received by 14:00 UTC. Master to be followed up.', time: '12 min ago', tone: 'warn', read: false },
+  { id: 2, title: 'ETA deviation +12 hrs — Rotterdam', desc: 'MV Pacific Dawn ETA revised. Charterer Cargill notified.', time: '1 hr ago', tone: 'warn', read: false },
+  { id: 3, title: 'Bunker order pending MD approval', desc: 'BKR-0893 VLSFO 800 MT ($492K) exceeds OM threshold.', time: '3 hrs ago', tone: 'err', read: false },
+  { id: 4, title: 'Pre-arrival checklist incomplete', desc: 'MV Nordic Spirit Port Said — 4/8 docs pending.', time: '5 hrs ago', tone: 'err', read: false },
+  { id: 5, title: 'All noon reports received', desc: '4/4 vessels reported for Jun 27, 2026.', time: 'Yesterday', tone: 'ok', read: true },
+  { id: 6, title: 'CII watch — MV Nordic Spirit', desc: 'Vessel tracking C rating. SEEMP action plan active.', time: '2 days ago', tone: 'info', read: true },
+];
 
 // ────────────────────────────────────────────────
 // TINY HELPERS
@@ -438,15 +462,15 @@ const VoyageOrders = () => {
       </FilterBar>
       <div className="card">
         <div className="card-h"><h3>Active Voyage Orders</h3></div>
-        <div className="tbl-w"><table><thead><tr><th>Voyage #</th><th>Vessel</th><th>Route</th><th>Charterer</th><th>Cargo</th><th>Qty (MT)</th><th>ETD</th><th>ETA</th><th>Status</th><th>Action</th></tr></thead><tbody>
-          <tr><td>VOY-2026-148</td><td><strong>MV Pacific Dawn</strong></td><td>Singapore → Rotterdam</td><td>Cargill</td><td>Iron Ore</td><td>72,000</td><td>Jun 01</td><td>Jul 02</td><td><St cls="st-ok">En Route</St></td><td>
+        <div className="tbl-w"><table><thead><tr><th>Voyage #</th><th>Vessel</th><th>Route</th><th>Charterer</th><th>Cargo</th><th>Qty (MT)</th><th>ETD</th><th>ETA</th><th>Status</th><th className="col-action">Action</th></tr></thead><tbody>
+          <tr><td>VOY-2026-148</td><td><strong>MV Pacific Dawn</strong></td><td>Singapore → Rotterdam</td><td>Cargill</td><td>Iron Ore</td><td>72,000</td><td>Jun 01</td><td>Jul 02</td><td><St cls="st-ok">En Route</St></td><td className="col-action">
             <ReviewPanel ref_="VOY-2026-148" title="MV Pacific Dawn Singapore→Rotterdam" reportedBy="Ops Officer Chen" level="L3" canClose={true} notes={[{by:'Ops Officer Chen',date:'Jun 01',text:'Vessel departed Singapore 14:30 UTC. All cargo loaded satisfactorily. SOF signed.'}]}/>
           </td></tr>
-          <tr><td>VOY-2026-149</td><td><strong>MV Atlantic Star</strong></td><td>Fujairah → Antwerp</td><td>Total Energies</td><td>Diesel (ULSD)</td><td>48,000</td><td>Jun 08</td><td>Jul 08</td><td><St cls="st-ok">En Route</St></td><td>
+          <tr><td>VOY-2026-149</td><td><strong>MV Atlantic Star</strong></td><td>Fujairah → Antwerp</td><td>Total Energies</td><td>Diesel (ULSD)</td><td>48,000</td><td>Jun 08</td><td>Jul 08</td><td><St cls="st-ok">En Route</St></td><td className="col-action">
             <ReviewPanel ref_="VOY-2026-149" title="MV Atlantic Star Fujairah→Antwerp" reportedBy="Port Captain Ramos" level="L2-Ops" canClose={true} notes={[{by:'Port Captain Ramos',date:'Jun 08',text:'Cargo loaded 48,200 MT ULSD. Minor ullage discrepancy resolved with terminal. B/L signed.'}]}/>
           </td></tr>
-          <tr><td>VOY-2026-150</td><td><strong>MV Nordic Spirit</strong></td><td>Ras Tanura → Rotterdam</td><td>BP</td><td>Crude Oil</td><td>108,000</td><td>Jun 12</td><td>Jul 10</td><td><St cls="st-ok">En Route</St></td><td><button className="btn btn-o btn-sm">View</button></td></tr>
-          <tr><td>VOY-2026-151</td><td><strong>MV Gulf Pioneer</strong></td><td>Basra → Busan</td><td>S-Oil</td><td>Crude Oil</td><td>100,000</td><td>Jun 15</td><td>Jul 15</td><td><St cls="st-ok">En Route</St></td><td><button className="btn btn-o btn-sm">View</button></td></tr>
+          <tr><td>VOY-2026-150</td><td><strong>MV Nordic Spirit</strong></td><td>Ras Tanura → Rotterdam</td><td>BP</td><td>Crude Oil</td><td>108,000</td><td>Jun 12</td><td>Jul 10</td><td><St cls="st-ok">En Route</St></td><td className="col-action"><ReviewPanel ref_="VOY-2026-150" title="MV Nordic Spirit Ras Tanura→Rotterdam" reportedBy="Ops Officer Patel" level="L3" canClose={true} notes={[{by:'Ops Officer Patel',date:'Jun 12',text:'Vessel departed Ras Tanura with 108,000 MT crude. Voyage proceeding normally. Red Sea transit security protocols active.'}]}/></td></tr>
+          <tr><td>VOY-2026-151</td><td><strong>MV Gulf Pioneer</strong></td><td>Basra → Busan</td><td>S-Oil</td><td>Crude Oil</td><td>100,000</td><td>Jun 15</td><td>Jul 15</td><td><St cls="st-ok">En Route</St></td><td className="col-action"><ReviewPanel ref_="VOY-2026-151" title="MV Gulf Pioneer Basra→Busan" reportedBy="Ops Officer Hassan" level="L3" canClose={true} notes={[{by:'Ops Officer Hassan',date:'Jun 15',text:'Vessel departed Basra with 100,000 MT crude oil. ETA Busan Jul 15. All cargo documentation complete.'}]}/></td></tr>
         </tbody></table></div>
       </div>
     </>
@@ -596,15 +620,13 @@ const BunkerOrders = () => {
       </FilterBar>
       <div className="card">
         <div className="card-h"><h3>Bunker Orders</h3></div>
-        <div className="tbl-w"><table><thead><tr><th>Order #</th><th>Vessel</th><th>Port</th><th>Grade</th><th>Qty (MT)</th><th>Supplier</th><th>Price/MT</th><th>Total</th><th>ETA</th><th>Status</th></tr></thead><tbody>
-          <tr><td>BKR-0891</td><td><strong>MV Atlantic Star</strong></td><td>Fujairah</td><td>VLSFO</td><td>600</td><td>Shell UAE</td><td>$628</td><td>$376,800</td><td>Jul 03</td><td><St cls="st-ok">Confirmed</St></td></tr>
-          <tr><td>BKR-0892</td><td><strong>MV Atlantic Star</strong></td><td>Fujairah</td><td>MGO</td><td>80</td><td>Shell UAE</td><td>$725</td><td>$58,000</td><td>Jul 03</td><td><St cls="st-ok">Confirmed</St></td></tr>
-          <tr><td>BKR-0893</td><td><strong>MV Pacific Dawn</strong></td><td>Rotterdam</td><td>VLSFO</td><td>800</td><td>Vitol NL</td><td>$615</td><td>$492,000</td><td>Jul 02</td><td><St cls="st-warn">Pending</St></td></tr>
-          <tr><td>BKR-0887</td><td><strong>MV Nordic Spirit</strong></td><td>Fujairah</td><td>VLSFO</td><td>900</td><td>Bunker One</td><td>$622</td><td>$559,800</td><td>Jun 15</td><td><St cls="st-info">Completed</St></td></tr>
+        <div className="tbl-w"><table><thead><tr><th>Order #</th><th>Vessel</th><th>Port</th><th>Grade</th><th>Qty (MT)</th><th>Supplier</th><th>Price/MT</th><th>Total</th><th>ETA</th><th>Status</th><th className="col-action">Action</th></tr></thead><tbody>
+          <tr><td>BKR-0891</td><td><strong>MV Atlantic Star</strong></td><td>Fujairah</td><td>VLSFO</td><td>600</td><td>Shell UAE</td><td>$628</td><td>$376,800</td><td>Jul 03</td><td><St cls="st-ok">Confirmed</St></td><td className="col-action"><ReviewPanel ref_="BKR-0891" title="MV Atlantic Star — Fujairah VLSFO 600 MT" reportedBy="Ops Officer Chen" level="L3" canClose={true} notes={[{by:'Ops Officer Chen',date:'Jun 20',text:'VLSFO stem confirmed with Shell UAE at $628/MT. Delivery scheduled Jul 03 alongside MGO order. Quality sample to be taken per MARPOL requirements.'}]}/></td></tr>
+          <tr><td>BKR-0892</td><td><strong>MV Atlantic Star</strong></td><td>Fujairah</td><td>MGO</td><td>80</td><td>Shell UAE</td><td>$725</td><td>$58,000</td><td>Jul 03</td><td><St cls="st-ok">Confirmed</St></td><td className="col-action"><ReviewPanel ref_="BKR-0892" title="MV Atlantic Star — Fujairah MGO 80 MT Quality Concern" reportedBy="Port Captain Ramos" level="L2-Ops" canClose={true} notes={[{by:'Port Captain Ramos',date:'Jun 22',text:'Shell UAE confirmed delivery Jul 03. However BQR-4518 shows viscosity 180.4 cSt on previous VLSFO stem — under review by Veritas. Recommend hold on MGO until VLSFO quality confirmed.'},{by:'Ops Manager',date:'Jun 23',text:'Agreed. Instructed C/E to monitor fuel performance. Quality report expected from Veritas by Jun 28.'}]}/></td></tr>
+          <tr><td>BKR-0893</td><td><strong>MV Pacific Dawn</strong></td><td>Rotterdam</td><td>VLSFO</td><td>800</td><td>Vitol NL</td><td>$615</td><td>$492,000</td><td>Jul 02</td><td><St cls="st-warn">Pending</St></td><td className="col-action"><ReviewPanel ref_="BKR-0893" title="MV Pacific Dawn — Rotterdam VLSFO 800 MT ($492,000)" reportedBy="Ops Officer Chen" level="L3" canClose={false} escalateTo="MD / Fleet Director (>$50K)" notes={[{by:'Ops Officer Chen',date:'Jun 25',text:'Bunker required for Rotterdam call Jul 02. Vitol quote $615/MT is competitive. Recommend approval. Budget $492K exceeds threshold.'}]}/></td></tr>
+          <tr><td>BKR-0887</td><td><strong>MV Nordic Spirit</strong></td><td>Fujairah</td><td>VLSFO</td><td>900</td><td>Bunker One</td><td>$622</td><td>$559,800</td><td>Jun 15</td><td><St cls="st-info">Completed</St></td><td className="col-action"><ReviewPanel ref_="BKR-0887" title="MV Nordic Spirit — Fujairah VLSFO 900 MT Completed" reportedBy="Ops Officer Patel" level="L3" canClose={true} notes={[{by:'Ops Officer Patel',date:'Jun 15',text:'Bunkering completed satisfactorily. BDN signed by C/E Kim. Quality report BQR-4517 on spec. ROB updated in noon report.'}]}/></td></tr>
         </tbody></table></div>
       </div>
-      <ReviewPanel ref_="BKR-0893" title="MV Pacific Dawn — Rotterdam VLSFO 800 MT ($492,000)" reportedBy="Ops Officer Chen" level="L3" canClose={false} escalateTo="MD / Fleet Director (>$50K)" notes={[{by:'Ops Officer Chen',date:'Jun 25',text:'Bunker required for Rotterdam call Jul 02. Vitol quote $615/MT is competitive. Recommend approval. Budget $492K exceeds threshold.'}]}/>
-      <ReviewPanel ref_="BKR-0892" title="MV Atlantic Star — Fujairah MGO 80 MT Quality Concern" reportedBy="Port Captain Ramos" level="L2-Ops" canClose={true} notes={[{by:'Port Captain Ramos',date:'Jun 22',text:'Shell UAE confirmed delivery Jul 03. However BQR-4518 shows viscosity 180.4 cSt on previous VLSFO stem — under review by Veritas. Recommend hold on MGO until VLSFO quality confirmed.'},{by:'Ops Manager',date:'Jun 23',text:'Agreed. Instructed C/E to monitor fuel performance. Quality report expected from Veritas by Jun 28.'}]}/>
     </>
   );
 };
@@ -688,7 +710,7 @@ const PreArrival = () => (
       <div className="card-h"><h3>Pre-Arrival Status — Upcoming Port Calls</h3></div>
       <div className="tbl-w"><table className="tbl-compact"><thead><tr><th>Vessel</th><th>Port</th><th>ETA</th><th>NOA Sent</th><th>Docs</th><th className="col-checklist">Checklist</th><th>Status</th><th className="col-action">Action</th></tr></thead><tbody>
         <tr><td><strong>MV Pacific Dawn</strong></td><td>Rotterdam</td><td>Jul 02</td><td><St cls="st-ok">Yes</St></td><td>7/8</td><td className="col-checklist"><div className="prog"><div className="prog-f" style={{width:'87%',background:'var(--warn)'}}></div></div></td><td><St cls="st-warn">In Progress</St></td><td className="col-action"><ReviewPanel ref_="PA-Pacific-Dawn" title="MV Pacific Dawn — Rotterdam Pre-Arrival 87% complete" reportedBy="Ops Officer Chen" level="L3" canClose={true} notes={[{by:'Ops Officer Chen',date:'Jun 26',text:'7/8 documents submitted. Crew list revision outstanding — Master informed. Port health declaration signed. Inchcape Rotterdam confirmed berth availability Jul 02 PM.'},{by:'Ops Manager',date:'Jun 27',text:'Follow up with Master Andersen on crew list. Deadline 48h before arrival.'}]}/></td></tr>
-        <tr><td><strong>MV Atlantic Star</strong></td><td>Fujairah</td><td>Jul 03</td><td><St cls="st-ok">Yes</St></td><td>8/8</td><td className="col-checklist"><div className="prog"><div className="prog-f" style={{width:'100%',background:'var(--ok)'}}></div></div></td><td><St cls="st-ok">Complete</St></td><td className="col-action">—</td></tr>
+        <tr><td><strong>MV Atlantic Star</strong></td><td>Fujairah</td><td>Jul 03</td><td><St cls="st-ok">Yes</St></td><td>8/8</td><td className="col-checklist"><div className="prog"><div className="prog-f" style={{width:'100%',background:'var(--ok)'}}></div></div></td><td><St cls="st-ok">Complete</St></td><td className="col-action"><ReviewPanel ref_="PA-Atlantic-Star" title="MV Atlantic Star — Fujairah Pre-Arrival 100% complete" reportedBy="Port Captain Ramos" level="L2-Ops" canClose={true} notes={[{by:'Port Captain Ramos',date:'Jun 27',text:'All 8/8 pre-arrival documents submitted. NOA sent to port agent. Berth confirmed for Jul 03. Ready for arrival.'}]}/></td></tr>
         <tr><td><strong>MV Nordic Spirit</strong></td><td>Port Said</td><td>Jul 07</td><td><St cls="st-warn">Pending</St></td><td>4/8</td><td className="col-checklist"><div className="prog"><div className="prog-f" style={{width:'50%',background:'var(--err)'}}></div></div></td><td><St cls="st-err">Action Needed</St></td><td className="col-action"><ReviewPanel ref_="PA-Nordic-Spirit" title="MV Nordic Spirit — Port Said Pre-Arrival 50% incomplete" reportedBy="Ops Officer Patel" level="L3" canClose={true} notes={[{by:'Ops Officer Patel',date:'Jun 26',text:'NOA not yet sent to SCA. Health declaration pending. Master requested to submit. Agent GAC Egypt awaiting documents.'}]}/></td></tr>
       </tbody></table></div>
     </div>
@@ -760,10 +782,10 @@ const CargoOperations = () => (
     <div className="card">
       <div className="card-h"><h3>Cargo Operations Log</h3></div>
       <div className="tbl-w"><table><thead><tr><th>Vessel</th><th>Port</th><th>Operation</th><th>Cargo</th><th>Qty (MT)</th><th>B/L Ref</th><th>Rate (MT/hr)</th><th>Status</th><th className="col-action">Action</th></tr></thead><tbody>
-        <tr><td><strong>MV Pacific Dawn</strong></td><td>Singapore</td><td>Loading</td><td>Iron Ore</td><td>72,000</td><td>SG2026-06-001</td><td>2,200</td><td><St cls="st-ok">Completed</St></td><td className="col-action">—</td></tr>
+        <tr><td><strong>MV Pacific Dawn</strong></td><td>Singapore</td><td>Loading</td><td>Iron Ore</td><td>72,000</td><td>SG2026-06-001</td><td>2,200</td><td><St cls="st-ok">Completed</St></td><td className="col-action"><ReviewPanel ref_="CO-Pacific-Dawn" title="MV Pacific Dawn Singapore Loading — Iron Ore 72,000 MT" reportedBy="Ops Officer Chen" level="L3" canClose={true} notes={[{by:'Ops Officer Chen',date:'Jun 03',text:'Loading completed without incident. B/L SG2026-06-001 issued for 72,000 MT iron ore. SOF signed. Vessel departed on schedule.'}]}/></td></tr>
         <tr><td><strong>MV Atlantic Star</strong></td><td>Fujairah</td><td>Loading</td><td>Diesel ULSD</td><td>48,000</td><td>FJ2026-06-015</td><td>1,800</td><td><St cls="st-ok">Completed</St></td><td className="col-action"><ReviewPanel ref_="CO-Atlantic-Star" title="MV Atlantic Star Fujairah Loading — Ullage Discrepancy" reportedBy="Port Captain Ramos" level="L2-Ops" canClose={true} notes={[{by:'Port Captain Ramos',date:'Jun 08',text:'Loading completed. Shore figure 48,200 MT vs ship figure 48,100 MT. 100 MT discrepancy within acceptable LOI tolerance. B/L signed for 48,200 MT.'}]}/></td></tr>
-        <tr><td><strong>MV Nordic Spirit</strong></td><td>Ras Tanura</td><td>Loading</td><td>Crude Oil</td><td>108,000</td><td>RT2026-06-008</td><td>3,500</td><td><St cls="st-ok">Completed</St></td><td className="col-action">—</td></tr>
-        <tr><td><strong>MV Gulf Pioneer</strong></td><td>Basra</td><td>Loading</td><td>Crude Oil</td><td>100,000</td><td>BS2026-06-012</td><td>3,200</td><td><St cls="st-ok">Completed</St></td><td className="col-action">—</td></tr>
+        <tr><td><strong>MV Nordic Spirit</strong></td><td>Ras Tanura</td><td>Loading</td><td>Crude Oil</td><td>108,000</td><td>RT2026-06-008</td><td>3,500</td><td><St cls="st-ok">Completed</St></td><td className="col-action"><ReviewPanel ref_="CO-Nordic-Spirit" title="MV Nordic Spirit Ras Tanura Loading — Crude Oil 108,000 MT" reportedBy="Ops Officer Patel" level="L3" canClose={true} notes={[{by:'Ops Officer Patel',date:'Jun 14',text:'Crude oil loading completed. B/L RT2026-06-008 issued. All cargo tanks sealed and certified. Vessel departed Ras Tanura on schedule.'}]}/></td></tr>
+        <tr><td><strong>MV Gulf Pioneer</strong></td><td>Basra</td><td>Loading</td><td>Crude Oil</td><td>100,000</td><td>BS2026-06-012</td><td>3,200</td><td><St cls="st-ok">Completed</St></td><td className="col-action"><ReviewPanel ref_="CO-Gulf-Pioneer" title="MV Gulf Pioneer Basra Loading — Crude Oil 100,000 MT" reportedBy="Ops Officer Hassan" level="L3" canClose={true} notes={[{by:'Ops Officer Hassan',date:'Jun 16',text:'Loading completed satisfactorily. B/L BS2026-06-012 issued for 100,000 MT crude. Vessel departed Basra for Busan voyage.'}]}/></td></tr>
       </tbody></table></div>
     </div>
   </>
@@ -805,15 +827,13 @@ const DailyNoon = () => (
     <FilterBar><input type="text" placeholder="Search reports..."/><VesselSelect/><input type="date" defaultValue="2026-06-27"/><button className="btn btn-o btn-sm">Export</button></FilterBar>
     <div className="card">
       <div className="card-h"><h3>Noon Reports — June 27, 2026</h3><St cls="st-ok">4/4 Received</St></div>
-      <div className="tbl-w"><table><thead><tr><th>Vessel</th><th>Position</th><th>Course</th><th>Speed (kts)</th><th>Distance (NM)</th><th>FOC (MT)</th><th>VLSFO ROB</th><th>MGO ROB</th><th>ETA</th><th>Sea State</th></tr></thead><tbody>
-        <tr><td><strong>MV Pacific Dawn</strong></td><td>05°12'N 098°45'E</td><td>295°</td><td>12.4</td><td>298</td><td>32.5</td><td>840 MT</td><td>120 MT</td><td>Jul 02 +6h</td><td>Moderate</td></tr>
-        <tr><td><strong>MV Atlantic Star</strong></td><td>24°30'N 057°10'E</td><td>322°</td><td>13.8</td><td>331</td><td>35.2</td><td>1,200 MT</td><td>280 MT</td><td>Jul 08 On Time</td><td>Slight</td></tr>
-        <tr><td><strong>MV Nordic Spirit</strong></td><td>12°45'N 044°22'E</td><td>340°</td><td>14.2</td><td>340</td><td>58.6</td><td>980 MT</td><td>210 MT</td><td>Jul 10 On Time</td><td>Calm</td></tr>
-        <tr><td><strong>MV Gulf Pioneer</strong></td><td>22°18'N 059°42'E</td><td>085°</td><td>13.5</td><td>324</td><td>55.8</td><td>820 MT</td><td>232 MT</td><td>Jul 15 On Time</td><td>Slight</td></tr>
+      <div className="tbl-w"><table><thead><tr><th>Vessel</th><th>Position</th><th>Course</th><th>Speed (kts)</th><th>Distance (NM)</th><th>FOC (MT)</th><th>VLSFO ROB</th><th>MGO ROB</th><th>ETA</th><th>Sea State</th><th className="col-action">Action</th></tr></thead><tbody>
+        <tr><td><strong>MV Pacific Dawn</strong></td><td>05°12'N 098°45'E</td><td>295°</td><td>12.4</td><td>298</td><td>32.5</td><td>840 MT</td><td>120 MT</td><td>Jul 02 +6h</td><td>Moderate</td><td className="col-action"><ReviewPanel ref_="NOON-PD-Jun27" title="MV Pacific Dawn ETA Deviation +6 hours" reportedBy="Master Andersen" level="Vessel L1" canClose={true} notes={[{by:'Master Andersen',date:'Jun 27',text:'ETA Rotterdam revised to Jul 02 20:00 UTC. Encountered headwinds Beaufort 5-6 Bay of Biscay. Reduced speed to 11.8 kts for fuel optimization. Charterer advised.'}]}/></td></tr>
+        <tr><td><strong>MV Atlantic Star</strong></td><td>24°30'N 057°10'E</td><td>322°</td><td>13.8</td><td>331</td><td>35.2</td><td>1,200 MT</td><td>280 MT</td><td>Jul 08 On Time</td><td>Slight</td><td className="col-action"><ReviewPanel ref_="NOON-AS-Jun27" title="MV Atlantic Star — Daily Noon Report Jun 27" reportedBy="Master Garcia" level="Vessel L1" canClose={true} notes={[{by:'Master Garcia',date:'Jun 27',text:'Voyage proceeding normally. Good weather in Gulf of Oman. Speed 13.8 kts. ETA Antwerp on schedule Jul 08. All systems satisfactory.'}]}/></td></tr>
+        <tr><td><strong>MV Nordic Spirit</strong></td><td>12°45'N 044°22'E</td><td>340°</td><td>14.2</td><td>340</td><td>58.6</td><td>980 MT</td><td>210 MT</td><td>Jul 10 On Time</td><td>Calm</td><td className="col-action"><ReviewPanel ref_="NOON-NS-Jun27" title="MV Nordic Spirit Red Sea — Security Situation Update" reportedBy="Master Kim" level="Vessel L1" canClose={false} escalateTo="MD / Fleet Director" notes={[{by:'Master Kim',date:'Jun 27',text:'Transiting Red Sea. AIS off per company instructions. Naval escort requested. All crew at heightened vigilance. No incidents reported.'}]}/></td></tr>
+        <tr><td><strong>MV Gulf Pioneer</strong></td><td>22°18'N 059°42'E</td><td>085°</td><td>13.5</td><td>324</td><td>55.8</td><td>820 MT</td><td>232 MT</td><td>Jul 15 On Time</td><td>Slight</td><td className="col-action"><ReviewPanel ref_="NOON-GP-Jun27" title="MV Gulf Pioneer — Daily Noon Report Jun 27" reportedBy="Master Hassan" level="Vessel L1" canClose={true} notes={[{by:'Master Hassan',date:'Jun 27',text:'Arabian Sea transit normal. Speed 13.5 kts. ETA Busan Jul 15 on schedule. Cargo temp maintained at 42°C. No issues reported.'}]}/></td></tr>
       </tbody></table></div>
     </div>
-    <ReviewPanel ref_="NOON-PD-Jun27" title="MV Pacific Dawn ETA Deviation +6 hours" reportedBy="Master Andersen" level="Vessel L1" canClose={true} notes={[{by:'Master Andersen',date:'Jun 27',text:'ETA Rotterdam revised to Jul 02 20:00 UTC. Encountered headwinds Beaufort 5-6 Bay of Biscay. Reduced speed to 11.8 kts for fuel optimization. Charterer advised.'}]}/>
-    <ReviewPanel ref_="NOON-NS-Jun27" title="MV Nordic Spirit Red Sea — Security Situation Update" reportedBy="Master Kim" level="Vessel L1" canClose={false} escalateTo="MD / Fleet Director" notes={[{by:'Master Kim',date:'Jun 27',text:'Transiting Red Sea. AIS off per company instructions. Naval escort requested. All crew at heightened vigilance. No incidents reported.'}]}/>
   </>
 );
 
@@ -837,14 +857,13 @@ const ETATracking = () => (
   <>
     <div className="card">
       <div className="card-h"><h3>ETA Tracking — All Vessels</h3></div>
-      <div className="tbl-w"><table><thead><tr><th>Vessel</th><th>Destination</th><th>Original ETA</th><th>Current ETA</th><th>Variance</th><th>Reason</th><th>Charterer Notified</th></tr></thead><tbody>
-        <tr><td><strong>MV Pacific Dawn</strong></td><td>Rotterdam</td><td>Jul 02 08:00</td><td>Jul 02 20:00</td><td style={{color:'var(--warn)',fontWeight:600}}>+12 hrs</td><td>Headwinds BF 5-6 Bay of Biscay</td><td><St cls="st-ok">Yes</St></td></tr>
-        <tr><td><strong>MV Atlantic Star</strong></td><td>Antwerp</td><td>Jul 10 10:00</td><td>Jul 10 08:00</td><td style={{color:'var(--ok)',fontWeight:600}}>-2 hrs</td><td>Good weather, slight current advantage</td><td><St cls="st-ok">Yes</St></td></tr>
-        <tr><td><strong>MV Nordic Spirit</strong></td><td>Rotterdam</td><td>Jul 10 12:00</td><td>Jul 10 12:00</td><td style={{color:'var(--ok)'}}>On Time</td><td>—</td><td><St cls="st-ok">Yes</St></td></tr>
-        <tr><td><strong>MV Gulf Pioneer</strong></td><td>Busan</td><td>Jul 15 08:00</td><td>Jul 15 08:00</td><td style={{color:'var(--ok)'}}>On Time</td><td>—</td><td><St cls="st-ok">Yes</St></td></tr>
+      <div className="tbl-w"><table><thead><tr><th>Vessel</th><th>Destination</th><th>Original ETA</th><th>Current ETA</th><th>Variance</th><th>Reason</th><th>Charterer Notified</th><th className="col-action">Action</th></tr></thead><tbody>
+        <tr><td><strong>MV Pacific Dawn</strong></td><td>Rotterdam</td><td>Jul 02 08:00</td><td>Jul 02 20:00</td><td style={{color:'var(--warn)',fontWeight:600}}>+12 hrs</td><td>Headwinds BF 5-6 Bay of Biscay</td><td><St cls="st-ok">Yes</St></td><td className="col-action"><ReviewPanel ref_="ETA-PD-0627" title="MV Pacific Dawn Rotterdam ETA Deviation +12 hours" reportedBy="Ops Officer Chen" level="L3" canClose={true} notes={[{by:'Ops Officer Chen',date:'Jun 27',text:'ETA updated from Jul 02 08:00 to Jul 02 20:00. Cargill charterer advised. Inchcape Rotterdam notified. Berth window adjusted by port. No demurrage risk at this stage.'}]}/></td></tr>
+        <tr><td><strong>MV Atlantic Star</strong></td><td>Antwerp</td><td>Jul 10 10:00</td><td>Jul 10 08:00</td><td style={{color:'var(--ok)',fontWeight:600}}>-2 hrs</td><td>Good weather, slight current advantage</td><td><St cls="st-ok">Yes</St></td><td className="col-action"><ReviewPanel ref_="ETA-AS-0627" title="MV Atlantic Star Antwerp ETA — 2 Hours Early" reportedBy="Ops Officer Chen" level="L3" canClose={true} notes={[{by:'Ops Officer Chen',date:'Jun 27',text:'ETA advanced by 2 hours due to favorable currents. Total Energies charterer notified. Agent Antwerp confirmed berth availability.'}]}/></td></tr>
+        <tr><td><strong>MV Nordic Spirit</strong></td><td>Rotterdam</td><td>Jul 10 12:00</td><td>Jul 10 12:00</td><td style={{color:'var(--ok)'}}>On Time</td><td>—</td><td><St cls="st-ok">Yes</St></td><td className="col-action"><ReviewPanel ref_="ETA-NS-0627" title="MV Nordic Spirit Rotterdam ETA — On Time" reportedBy="Ops Officer Patel" level="L3" canClose={true} notes={[{by:'Ops Officer Patel',date:'Jun 27',text:'Vessel on schedule for Rotterdam Jul 10. BP charterer notified. Port agent Inchcape confirmed berth window.'}]}/></td></tr>
+        <tr><td><strong>MV Gulf Pioneer</strong></td><td>Busan</td><td>Jul 15 08:00</td><td>Jul 15 08:00</td><td style={{color:'var(--ok)'}}>On Time</td><td>—</td><td><St cls="st-ok">Yes</St></td><td className="col-action"><ReviewPanel ref_="ETA-GP-0627" title="MV Gulf Pioneer Busan ETA — On Time" reportedBy="Ops Officer Hassan" level="L3" canClose={true} notes={[{by:'Ops Officer Hassan',date:'Jun 27',text:'Voyage proceeding on schedule. S-Oil charterer notified. ETA Busan Jul 15 maintained.'}]}/></td></tr>
       </tbody></table></div>
     </div>
-    <ReviewPanel ref_="ETA-PD-0627" title="MV Pacific Dawn Rotterdam ETA Deviation +12 hours" reportedBy="Ops Officer Chen" level="L3" canClose={true} notes={[{by:'Ops Officer Chen',date:'Jun 27',text:'ETA updated from Jul 02 08:00 to Jul 02 20:00. Cargill charterer advised. Inchcape Rotterdam notified. Berth window adjusted by port. No demurrage risk at this stage.'}]}/>
   </>
 );
 
@@ -908,14 +927,13 @@ const ORBTab = () => (
     </FilterBar>
     <div className="card">
       <div className="card-h"><h3>Oil Record Book — Recent Entries</h3></div>
-      <div className="tbl-w"><table><thead><tr><th>Vessel</th><th>Date</th><th>Operation</th><th>Quantity (m3)</th><th>Position</th><th>Compliance</th><th>Signed By</th></tr></thead><tbody>
-        <tr><td>MV Pacific Dawn</td><td>Jun 27</td><td>Ballasting</td><td>12,500</td><td>05°12'N 098°45'E</td><td><St cls="st-ok">MARPOL Compliant</St></td><td>C/E Park</td></tr>
-        <tr><td>MV Atlantic Star</td><td>Jun 26</td><td>Deballasting</td><td>8,200</td><td>24°30'N 057°10'E</td><td><St cls="st-ok">MARPOL Compliant</St></td><td>C/E Santos</td></tr>
-        <tr><td>MV Nordic Spirit</td><td>Jun 25</td><td>Bunkering</td><td>1,100</td><td>12°45'N 044°22'E</td><td><St cls="st-ok">MARPOL Compliant</St></td><td>C/E Kim</td></tr>
-        <tr><td>MV Gulf Pioneer</td><td>Jun 24</td><td>Oil Residue Collection</td><td>4.8</td><td>22°18'N 059°42'E</td><td><St cls="st-ok">MARPOL Compliant</St></td><td>C/E Hassan</td></tr>
+      <div className="tbl-w"><table><thead><tr><th>Vessel</th><th>Date</th><th>Operation</th><th>Quantity (m3)</th><th>Position</th><th>Compliance</th><th>Signed By</th><th className="col-action">Action</th></tr></thead><tbody>
+        <tr><td>MV Pacific Dawn</td><td>Jun 27</td><td>Ballasting</td><td>12,500</td><td>05°12'N 098°45'E</td><td><St cls="st-ok">MARPOL Compliant</St></td><td>C/E Park</td><td className="col-action"><ReviewPanel ref_="ORB-PD-Jun27" title="MV Pacific Dawn — Ballasting ORB Entry" reportedBy="C/E Park" level="Vessel L1" canClose={true} notes={[{by:'C/E Park',date:'Jun 27',text:'Ballasting operation completed per approved plan. 12,500 m3 seawater taken. ORB entry signed. MARPOL Annex I compliant.'}]}/></td></tr>
+        <tr><td>MV Atlantic Star</td><td>Jun 26</td><td>Deballasting</td><td>8,200</td><td>24°30'N 057°10'E</td><td><St cls="st-ok">MARPOL Compliant</St></td><td>C/E Santos</td><td className="col-action"><ReviewPanel ref_="ORB-AS-Jun26" title="MV Atlantic Star — Deballasting ORB Entry" reportedBy="C/E Santos" level="Vessel L1" canClose={true} notes={[{by:'C/E Santos',date:'Jun 26',text:'Deballasting 8,200 m3 at sea position. Water quality tested before discharge. ORB entry completed and signed.'}]}/></td></tr>
+        <tr><td>MV Nordic Spirit</td><td>Jun 25</td><td>Bunkering</td><td>1,100</td><td>12°45'N 044°22'E</td><td><St cls="st-ok">MARPOL Compliant</St></td><td>C/E Kim</td><td className="col-action"><ReviewPanel ref_="ORB-NS-Jun25" title="MV Nordic Spirit — Bunkering Record Position Discrepancy" reportedBy="C/E Kim" level="Vessel L1" canClose={true} notes={[{by:'C/E Kim',date:'Jun 25',text:'Bunkering 1,100 m3 VLSFO at Red Sea anchorage. Position recorded per GPS. STS operation completed safely. All MARPOL Annex I requirements met. OWS test satisfactory.'},{by:'Ops Officer Patel',date:'Jun 26',text:'Verified ORB entry against bunker delivery note. Quantity matches BDN. Position confirmed via AIS track. Compliant.'}]}/></td></tr>
+        <tr><td>MV Gulf Pioneer</td><td>Jun 24</td><td>Oil Residue Collection</td><td>4.8</td><td>22°18'N 059°42'E</td><td><St cls="st-ok">MARPOL Compliant</St></td><td>C/E Hassan</td><td className="col-action"><ReviewPanel ref_="ORB-GP-Jun24" title="MV Gulf Pioneer — Oil Residue Collection ORB Entry" reportedBy="C/E Hassan" level="Vessel L1" canClose={true} notes={[{by:'C/E Hassan',date:'Jun 24',text:'Collected 4.8 m3 oil residue from slop tank. Stored for shore disposal at next port. ORB entry signed. MARPOL compliant.'}]}/></td></tr>
       </tbody></table></div>
     </div>
-    <ReviewPanel ref_="ORB-NS-Jun25" title="MV Nordic Spirit — Bunkering Record Position Discrepancy" reportedBy="C/E Kim" level="Vessel L1" canClose={true} notes={[{by:'C/E Kim',date:'Jun 25',text:'Bunkering 1,100 m3 VLSFO at Red Sea anchorage. Position recorded per GPS. STS operation completed safely. All MARPOL Annex I requirements met. OWS test satisfactory.'},{by:'Ops Officer Patel',date:'Jun 26',text:'Verified ORB entry against bunker delivery note. Quantity matches BDN. Position confirmed via AIS track. Compliant.'}]}/>
   </>
 );
 
@@ -937,14 +955,13 @@ const GRBTab = () => (
     </FilterBar>
     <div className="card">
       <div className="card-h"><h3>Garbage Record Book — Recent Entries</h3></div>
-      <div className="tbl-w"><table><thead><tr><th>Vessel</th><th>Date</th><th>Category</th><th>Quantity (m3)</th><th>Disposal Method</th><th>Port / Position</th></tr></thead><tbody>
-        <tr><td>MV Pacific Dawn</td><td>Jun 03</td><td>B — Food Waste</td><td>0.8</td><td>Discharge to Port Reception</td><td>Singapore</td></tr>
-        <tr><td>MV Pacific Dawn</td><td>Jun 02</td><td>C — Domestic Waste</td><td>1.2</td><td>Discharge to Port Reception</td><td>Singapore</td></tr>
-        <tr><td>MV Atlantic Star</td><td>Jun 08</td><td>F — Operational Waste</td><td>0.5</td><td>Incinerated</td><td>At Sea</td></tr>
-        <tr><td>MV Nordic Spirit</td><td>Jun 14</td><td>B — Food Waste</td><td>1.0</td><td>Discharge to Port Reception</td><td>Ras Tanura</td></tr>
+      <div className="tbl-w"><table><thead><tr><th>Vessel</th><th>Date</th><th>Category</th><th>Quantity (m3)</th><th>Disposal Method</th><th>Port / Position</th><th className="col-action">Action</th></tr></thead><tbody>
+        <tr><td>MV Pacific Dawn</td><td>Jun 03</td><td>B — Food Waste</td><td>0.8</td><td>Discharge to Port Reception</td><td>Singapore</td><td className="col-action"><ReviewPanel ref_="GRB-PD-Jun03" title="MV Pacific Dawn — Food Waste Disposal Singapore" reportedBy="C/E Park" level="Vessel L1" canClose={true} notes={[{by:'C/E Park',date:'Jun 03',text:'0.8 m3 food waste discharged to port reception facility Singapore. Receipt obtained. GRB entry signed.'}]}/></td></tr>
+        <tr><td>MV Pacific Dawn</td><td>Jun 02</td><td>C — Domestic Waste</td><td>1.2</td><td>Discharge to Port Reception</td><td>Singapore</td><td className="col-action"><ReviewPanel ref_="GRB-PD-Jun02" title="MV Pacific Dawn — Domestic Waste Disposal Singapore" reportedBy="C/E Park" level="Vessel L1" canClose={true} notes={[{by:'C/E Park',date:'Jun 02',text:'1.2 m3 domestic waste discharged to port reception. Certificate of disposal obtained. GRB updated.'}]}/></td></tr>
+        <tr><td>MV Atlantic Star</td><td>Jun 08</td><td>F — Operational Waste</td><td>0.5</td><td>Incinerated</td><td>At Sea</td><td className="col-action"><ReviewPanel ref_="GRB-AS-Jun08" title="MV Atlantic Star — Operational Waste Incineration at Sea" reportedBy="C/E Santos" level="Vessel L1" canClose={true} notes={[{by:'C/E Santos',date:'Jun 08',text:'Incinerated 0.5 m3 operational waste (Category F) at sea position 24°30N 057°10E. Incinerator temperature maintained above 850°C per MARPOL Annex VI. Ash residue retained for shore disposal.'},{by:'Ops Manager',date:'Jun 09',text:'Reviewed GRB entry. Compliant with MARPOL Annex V. Incinerator log cross-referenced. Closed.'}]}/></td></tr>
+        <tr><td>MV Nordic Spirit</td><td>Jun 14</td><td>B — Food Waste</td><td>1.0</td><td>Discharge to Port Reception</td><td>Ras Tanura</td><td className="col-action"><ReviewPanel ref_="GRB-NS-Jun14" title="MV Nordic Spirit — Food Waste Disposal Ras Tanura" reportedBy="C/E Kim" level="Vessel L1" canClose={true} notes={[{by:'C/E Kim',date:'Jun 14',text:'1.0 m3 food waste discharged to port reception at Ras Tanura. Receipt filed. GRB entry completed.'}]}/></td></tr>
       </tbody></table></div>
     </div>
-    <ReviewPanel ref_="GRB-AS-Jun08" title="MV Atlantic Star — Operational Waste Incineration at Sea" reportedBy="C/E Santos" level="Vessel L1" canClose={true} notes={[{by:'C/E Santos',date:'Jun 08',text:'Incinerated 0.5 m3 operational waste (Category F) at sea position 24°30N 057°10E. Incinerator temperature maintained above 850°C per MARPOL Annex VI. Ash residue retained for shore disposal.'},{by:'Ops Manager',date:'Jun 09',text:'Reviewed GRB entry. Compliant with MARPOL Annex V. Incinerator log cross-referenced. Closed.'}]}/>
   </>
 );
 
@@ -1390,27 +1407,270 @@ const CONTENT_MAP = {
 // MAIN COMPONENT
 // ────────────────────────────────────────────────
 const OpsManagerPortal = () => {
-  const { user, logout } = useAuth();
+  const { user, logout, setUser, checkAuthStatus } = useAuth();
   const navigate = useNavigate();
   const [moduleIdx, setModuleIdx] = useState(0);
   const [tabIdx, setTabIdx] = useState(0);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [showProfile, setShowProfile] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifications, setNotifications] = useState(OM_NOTIFICATIONS_SEED);
+  const [avatarUploading, setAvatarUploading] = useState(false);
+  const [bannerUploading, setBannerUploading] = useState(false);
+  const notifWrapRef = useRef(null);
+  const searchInputRef = useRef(null);
 
   const displayName = user?.staffName || user?.contactPerson || user?.fullName || user?.email || 'Ops Manager';
   const displayRole = user?.staffDesignation || user?.designation || 'Operations Manager';
   const displayInitials = displayName.split(/\s+/).filter(Boolean).slice(0,2).map(p=>p.charAt(0).toUpperCase()).join('') || 'OM';
+  const statusActive = user?.isActive !== false;
+  const profileImageUrl = user?.profileImageUrl || '';
+  const profileBannerUrl = user?.profileBannerUrl || '';
+  const notifUnread = notifications.filter((n) => !n.read).length;
 
   const handleNavigate = useCallback((idx) => {
     const target = MODULES[idx];
     if (!target || !isNavClickable(target.id)) return;
+    setShowProfile(false);
+    setSearchOpen(false);
+    setNotifOpen(false);
     setModuleIdx(idx);
     setTabIdx(0);
+  }, []);
+
+  const openProfile = useCallback(() => {
+    setShowProfile(true);
+    setSearchOpen(false);
+    setNotifOpen(false);
   }, []);
 
   const handleLogout = () => {
     logout();
     navigate('/operation/login', { replace: true });
   };
+
+  const formatDate = (value) => {
+    if (!value) return '—';
+    try {
+      return new Date(value).toLocaleString();
+    } catch {
+      return '—';
+    }
+  };
+
+  const validateImageFile = (file) => {
+    const allowed = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+    if (!allowed.includes(file.type)) {
+      toast.error('Please select a valid image (JPEG, PNG, GIF or WebP)');
+      return false;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Image must be less than 5MB');
+      return false;
+    }
+    return true;
+  };
+
+  const uploadAsset = async (endpoint, fieldName, file, successMessage, setUploading) => {
+    if (!file || !validateImageFile(file)) return;
+    try {
+      setUploading(true);
+      const formData = new FormData();
+      formData.append(fieldName, file);
+      const resp = await api.post(endpoint, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      const data = resp?.data?.data || resp?.data || {};
+      if (data.profileImageUrl || data.profileBannerUrl) {
+        setUser?.((prev) => ({
+          ...(prev || {}),
+          ...(data.profileImageUrl ? { profileImageUrl: data.profileImageUrl } : {}),
+          ...(data.profileBannerUrl ? { profileBannerUrl: data.profileBannerUrl } : {}),
+        }));
+      }
+      toast.success(successMessage);
+      if (typeof checkAuthStatus === 'function') await checkAuthStatus();
+    } catch (err) {
+      toast.error(err.response?.data?.message || `Failed to upload ${fieldName}`);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const profileStats = useMemo(() => ([
+    { value: '4', label: 'Fleet Vessels', icon: 'fa-solid fa-ship' },
+    { value: displayRole, label: 'Account Role', icon: 'fa-solid fa-user-tie' },
+    { value: profileImageUrl ? 'Set' : 'Add', label: 'Profile Photo', icon: 'fa-solid fa-camera' },
+    { value: statusActive ? 'Active' : 'Inactive', label: 'Account Status', icon: 'fa-solid fa-circle-check' },
+  ]), [displayRole, profileImageUrl, statusActive]);
+
+  const profileInfoCards = useMemo(() => ([
+    { label: 'Full Name', value: displayName, icon: 'fa-solid fa-user' },
+    { label: 'Username / Staff ID', value: user?.loginName || user?.email || '—', icon: 'fa-solid fa-at' },
+    { label: 'Email', value: user?.email || 'opsmanager@dexcentral.com', icon: 'fa-solid fa-envelope' },
+    { label: 'Phone', value: user?.phoneNumber || user?.phone || 'N/A', icon: 'fa-solid fa-phone' },
+    { label: 'Company / Department', value: 'DexCentral / Fleet Operations', icon: 'fa-solid fa-building' },
+    { label: 'Designation', value: displayRole, icon: 'fa-solid fa-crown' },
+    { label: 'Member Since', value: formatDate(user?.createdAt), icon: 'fa-solid fa-calendar' },
+    { label: 'Last Login', value: formatDate(user?.lastLogin), icon: 'fa-solid fa-clock-rotate-left' },
+  ]), [displayName, displayRole, user?.createdAt, user?.email, user?.lastLogin, user?.loginName, user?.phone, user?.phoneNumber]);
+
+  const searchResults = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const modules = MODULES
+      .map((m, idx) => ({ ...m, idx }))
+      .filter((m) => isNavClickable(m.id))
+      .filter((m) => !q || m.name.toLowerCase().includes(q) || m.section.toLowerCase().includes(q) || m.tabs.some((t) => t.toLowerCase().includes(q)));
+    const vessels = VESSELS.filter((v) =>
+      !q || v.name.toLowerCase().includes(q) || v.type.toLowerCase().includes(q) || v.imo.includes(q) || v.route.toLowerCase().includes(q)
+    );
+    return { modules, vessels };
+  }, [searchQuery]);
+
+  useEffect(() => {
+    if (!searchOpen) return undefined;
+    const t = setTimeout(() => searchInputRef.current?.focus(), 50);
+    const onKey = (e) => { if (e.key === 'Escape') setSearchOpen(false); };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      clearTimeout(t);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [searchOpen]);
+
+  useEffect(() => {
+    if (!notifOpen) return undefined;
+    const onDoc = (e) => {
+      if (notifWrapRef.current?.contains(e.target)) return;
+      setNotifOpen(false);
+    };
+    const onKey = (e) => { if (e.key === 'Escape') setNotifOpen(false); };
+    document.addEventListener('mousedown', onDoc);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDoc);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [notifOpen]);
+
+  /* Custom dropdown list UI — same pattern as Fleet/HR/DPA portals */
+  useEffect(() => {
+    const createdShells = [];
+
+    const closeAllSelectMenus = () => {
+      document.querySelectorAll('.om-portal-select-shell.open').forEach((shell) => {
+        shell.classList.remove('open');
+      });
+    };
+
+    const enhanceSelect = (select) => {
+      if (!select || select.multiple || select.dataset.omSelectEnhanced === 'true') return;
+
+      const existingShell = select.nextElementSibling;
+      if (existingShell?.classList?.contains('om-portal-select-shell')) {
+        existingShell.remove();
+      }
+
+      select.dataset.omSelectEnhanced = 'true';
+      select.classList.add('native-select-hidden');
+
+      const inFilterBar = !!select.closest('.filter-bar');
+      const shell = document.createElement('div');
+      shell.className = `om-portal-select-shell ${inFilterBar ? 'compact' : 'field'}`;
+
+      const trigger = document.createElement('button');
+      trigger.type = 'button';
+      trigger.className = 'om-portal-select-trigger';
+
+      const triggerLabel = document.createElement('span');
+      triggerLabel.className = 'om-portal-select-trigger-label';
+      triggerLabel.textContent = select.options[select.selectedIndex]?.text || select.options[0]?.text || 'Select';
+
+      const triggerIcon = document.createElement('span');
+      triggerIcon.className = 'om-portal-select-trigger-icon';
+      triggerIcon.textContent = '▾';
+
+      trigger.appendChild(triggerLabel);
+      trigger.appendChild(triggerIcon);
+      shell.appendChild(trigger);
+
+      const menu = document.createElement('div');
+      menu.className = 'om-portal-select-menu';
+
+      Array.from(select.options).forEach((option) => {
+        const optionButton = document.createElement('button');
+        optionButton.type = 'button';
+        optionButton.className = `om-portal-select-option${option.selected ? ' selected' : ''}`;
+        optionButton.textContent = option.text;
+        optionButton.disabled = option.disabled;
+
+        optionButton.addEventListener('click', () => {
+          select.value = option.value;
+          Array.from(select.options).forEach((nativeOption) => {
+            nativeOption.selected = nativeOption.value === option.value;
+          });
+          triggerLabel.textContent = option.text;
+          menu.querySelectorAll('.om-portal-select-option').forEach((item) => item.classList.remove('selected'));
+          optionButton.classList.add('selected');
+          shell.classList.remove('open');
+          select.dispatchEvent(new Event('change', { bubbles: true }));
+          select.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+
+        menu.appendChild(optionButton);
+      });
+
+      shell.appendChild(menu);
+      trigger.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = shell.classList.contains('open');
+        closeAllSelectMenus();
+        if (!isOpen) shell.classList.add('open');
+      });
+
+      select.insertAdjacentElement('afterend', shell);
+      createdShells.push(shell);
+    };
+
+    const enhanceAll = () => {
+      const scopes = [
+        document.querySelector('.om-portal-wrapper'),
+        ...document.querySelectorAll('.om-form-modal, .rv-panel'),
+      ].filter(Boolean);
+      scopes.forEach((root) => {
+        root.querySelectorAll('select').forEach(enhanceSelect);
+      });
+    };
+
+    enhanceAll();
+
+    let enhanceTimer = null;
+    const observer = new MutationObserver(() => {
+      clearTimeout(enhanceTimer);
+      enhanceTimer = setTimeout(enhanceAll, 40);
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+
+    const handleDocumentClick = (event) => {
+      if (!event.target.closest('.om-portal-select-shell')) closeAllSelectMenus();
+    };
+    document.addEventListener('mousedown', handleDocumentClick);
+
+    return () => {
+      clearTimeout(enhanceTimer);
+      observer.disconnect();
+      document.removeEventListener('mousedown', handleDocumentClick);
+      createdShells.forEach((shell) => shell.remove());
+      document.querySelectorAll(
+        '.om-portal-wrapper select.native-select-hidden, .om-form-modal select.native-select-hidden, .rv-panel select.native-select-hidden'
+      ).forEach((select) => {
+        select.classList.remove('native-select-hidden');
+        delete select.dataset.omSelectEnhanced;
+      });
+    };
+  }, [moduleIdx, tabIdx]);
 
   const mod = MODULES[moduleIdx];
   const activeTab = mod.tabs[tabIdx];
@@ -1484,8 +1744,12 @@ const OpsManagerPortal = () => {
         </div>
 
         <div className="user-block">
-          <button className="user-profile-trigger" type="button" title="Profile">
-            <div className="user-ava">{displayInitials}</div>
+          <button className="user-profile-trigger" type="button" title="Open profile" onClick={openProfile}>
+            <div className="user-ava">
+              {profileImageUrl
+                ? <img src={profileImageUrl} alt="" style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} />
+                : displayInitials}
+            </div>
             {!sidebarCollapsed && (
               <div className="user-info">
                 <div className="un">{displayName}</div>
@@ -1506,49 +1770,248 @@ const OpsManagerPortal = () => {
             <span>DexCentral — Operations Manager Portal</span>
           </div>
           <span className="topbar-badge">OPERATIONS MANAGER</span>
-          <button className="topbar-ic" title="Search"><Search size={15}/></button>
-          <button className="topbar-ic" title="Notifications"><Bell size={15}/></button>
-          <div className="topbar-avatar" title="Operations Manager">{displayInitials}</div>
+
+          <button
+            type="button"
+            className={`topbar-ic${searchOpen ? ' active' : ''}`}
+            title="Search"
+            aria-label="Search"
+            onClick={() => { setNotifOpen(false); setSearchOpen(true); }}
+          >
+            <Search size={15}/>
+          </button>
+
+          <div className="om-notif-wrap" ref={notifWrapRef}>
+            <button
+              type="button"
+              className={`topbar-ic${notifOpen ? ' active' : ''}`}
+              title="Notifications"
+              aria-label="Notifications"
+              aria-expanded={notifOpen}
+              onClick={() => { setSearchOpen(false); setNotifOpen((p) => !p); }}
+            >
+              <Bell size={15}/>
+              {notifUnread > 0 && (
+                <span className="om-notif-badge">{notifUnread > 99 ? '99+' : notifUnread}</span>
+              )}
+            </button>
+            {notifOpen && (
+              <div className="om-notif-panel" role="dialog" aria-label="Notifications">
+                <div className="om-notif-panel__head">
+                  <div className="om-notif-panel__head-title">
+                    <Bell size={14} />
+                    <span>Notifications</span>
+                    {notifUnread > 0 && <span className="om-notif-panel__count">{notifUnread} new</span>}
+                  </div>
+                  <button type="button" className="om-notif-panel__close" aria-label="Close" onClick={() => setNotifOpen(false)}>×</button>
+                </div>
+                <div className="om-notif-panel__body">
+                  {notifications.map((n) => (
+                    <button
+                      key={n.id}
+                      type="button"
+                      className={`om-notif-item om-notif-item--${n.tone}${n.read ? ' is-read' : ''}`}
+                      onClick={() => setNotifications((prev) => prev.map((x) => x.id === n.id ? { ...x, read: true } : x))}
+                    >
+                      <span className={`om-notif-item__dot om-notif-item__dot--${n.tone}`} />
+                      <span className="om-notif-item__text">
+                        <span className="om-notif-item__title">{n.title}</span>
+                        <span className="om-notif-item__desc">{n.desc}</span>
+                        <span className="om-notif-item__time">{n.time}</span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                <div className="om-notif-panel__foot">
+                  <button
+                    type="button"
+                    className="om-notif-panel__btn om-notif-panel__btn--secondary"
+                    onClick={() => setNotifications((prev) => prev.map((n) => ({ ...n, read: true })))}
+                  >
+                    Mark all read
+                  </button>
+                  <button
+                    type="button"
+                    className="om-notif-panel__btn om-notif-panel__btn--primary"
+                    onClick={() => {
+                      setNotifOpen(false);
+                      const settingsIdx = MODULES.findIndex((m) => m.id === 'settings');
+                      if (settingsIdx >= 0) handleNavigate(settingsIdx);
+                    }}
+                  >
+                    Preferences
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <button
+            type="button"
+            className="topbar-avatar"
+            title="Open profile"
+            aria-label="Open profile"
+            onClick={openProfile}
+          >
+            {profileImageUrl
+              ? <img src={profileImageUrl} alt="" style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} />
+              : displayInitials}
+          </button>
         </div>
 
         {/* Content */}
         <div id="content">
-          {/* Breadcrumb */}
-          <div className="bc">
-            <a onClick={() => handleNavigate(0)}>Operations Manager</a>
-            <span>›</span>
-            {mod.name}
-          </div>
-
-          {/* Page header */}
-          <div className="ph">
-            <div>
-              <h1>{mod.name}</h1>
-              <p>{accessLabel}</p>
+          {showProfile ? (
+            <div className="om-profile-view">
+              <div className="bc">
+                <a onClick={() => handleNavigate(0)}>Operations Manager</a>
+                <span>›</span>
+                My Profile
+              </div>
+              <UnifiedProfileCard
+                displayName={displayName}
+                roleLabel={displayRole}
+                subtitle="Manage your account details and profile settings"
+                statusActive={statusActive}
+                profileImageUrl={profileImageUrl}
+                profileBannerUrl={profileBannerUrl}
+                stats={profileStats}
+                infoCards={profileInfoCards}
+                avatarUploading={avatarUploading}
+                bannerUploading={bannerUploading}
+                onAvatarFileSelect={(file) => uploadAsset('/client/profile/avatar', 'avatar', file, 'Profile image updated', setAvatarUploading)}
+                onBannerFileSelect={(file) => uploadAsset('/client/profile/banner', 'banner', file, 'Profile banner updated', setBannerUploading)}
+                onPredefinedBannerSelect={async (bannerUrl) => {
+                  try {
+                    setBannerUploading(true);
+                    await api.post('/client/profile/banner-predefined', { bannerUrl });
+                    setUser?.((prev) => ({ ...(prev || {}), profileBannerUrl: bannerUrl }));
+                    toast.success('Profile banner updated');
+                    if (typeof checkAuthStatus === 'function') await checkAuthStatus();
+                  } catch (err) {
+                    toast.error(err.response?.data?.message || 'Failed to update banner');
+                  } finally {
+                    setBannerUploading(false);
+                  }
+                }}
+                secondaryActionLabel="Back to Portal"
+                onSecondaryAction={() => handleNavigate(0)}
+              />
             </div>
-          </div>
+          ) : (
+            <>
+              {/* Breadcrumb */}
+              <div className="bc">
+                <a onClick={() => handleNavigate(0)}>Operations Manager</a>
+                <span>›</span>
+                {mod.name}
+              </div>
 
-          {/* Tabs */}
-          <div className="tabs">
-            {mod.tabs.map((t, i) => (
-              <button
-                key={t}
-                className={`tab ${i === tabIdx ? 'active' : ''}`}
-                onClick={() => setTabIdx(i)}
-              >
-                {t}
-              </button>
-            ))}
-          </div>
+              {/* Page header */}
+              <div className="ph">
+                <div>
+                  <h1>{mod.name}</h1>
+                  <p>{accessLabel}</p>
+                </div>
+              </div>
 
-          {/* Tab content */}
-          <div>
-            {TabContent ? <TabContent /> : (
-              <div className="card"><p style={{color:'var(--txt-m)',textAlign:'center',padding:20}}>Content coming soon: {activeTab}</p></div>
-            )}
-          </div>
+              {/* Tabs */}
+              <div className="tabs">
+                {mod.tabs.map((t, i) => (
+                  <button
+                    key={t}
+                    className={`tab ${i === tabIdx ? 'active' : ''}`}
+                    onClick={() => setTabIdx(i)}
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
+
+              {/* Tab content */}
+              <div>
+                {TabContent ? <TabContent /> : (
+                  <div className="card"><p style={{color:'var(--txt-m)',textAlign:'center',padding:20}}>Content coming soon: {activeTab}</p></div>
+                )}
+              </div>
+            </>
+          )}
         </div>
       </div>
+
+      {searchOpen && createPortal(
+        <div className="om-search-overlay" role="presentation" onClick={() => setSearchOpen(false)}>
+          <div
+            className="om-search-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Search portal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="om-search-modal__head">
+              <Search size={18} className="om-search-modal__icon" />
+              <input
+                ref={searchInputRef}
+                type="search"
+                placeholder="Search modules, vessels, tabs..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                aria-label="Search modules and vessels"
+              />
+              <button type="button" className="om-search-modal__close" aria-label="Close search" onClick={() => setSearchOpen(false)}>
+                <X size={16} />
+              </button>
+            </div>
+            <div className="om-search-modal__body">
+              <div className="om-search-group">
+                <div className="om-search-group__label">Modules</div>
+                {searchResults.modules.length === 0 ? (
+                  <div className="om-search-empty">No modules match</div>
+                ) : searchResults.modules.map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    className="om-search-item"
+                    onClick={() => { setSearchQuery(''); handleNavigate(m.idx); }}
+                  >
+                    <span className="om-search-item__icon">{m.icon}</span>
+                    <span className="om-search-item__text">
+                      <span className="om-search-item__title">{m.name}</span>
+                      <span className="om-search-item__meta">{m.section} · {m.access}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <div className="om-search-group">
+                <div className="om-search-group__label">Vessels</div>
+                {searchResults.vessels.length === 0 ? (
+                  <div className="om-search-empty">No vessels match</div>
+                ) : searchResults.vessels.map((v) => (
+                  <button
+                    key={v.imo}
+                    type="button"
+                    className="om-search-item"
+                    onClick={() => {
+                      setSearchQuery('');
+                      setSearchOpen(false);
+                      const vslIdx = MODULES.findIndex((m) => m.id === 'vsl-part');
+                      if (vslIdx >= 0) handleNavigate(vslIdx);
+                    }}
+                  >
+                    <span className="om-search-item__icon"><Ship size={14} /></span>
+                    <span className="om-search-item__text">
+                      <span className="om-search-item__title">{v.name}</span>
+                      <span className="om-search-item__meta">{v.type} · IMO {v.imo} · {v.route}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="om-search-modal__foot">Press Esc to close · Enter a name or IMO to filter</div>
+          </div>
+        </div>,
+        document.body
+      )}
     </div>
   );
 };
