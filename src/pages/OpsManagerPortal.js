@@ -651,20 +651,37 @@ const PreArrival = () => (
     <FilterBar><VesselSelect/><select><option>All Ports</option></select>
       <ToggleForm label="+ Pre-Arrival Notification" formId="form-pa" onSubmit="Confirm Pre-Arrival Complete">
         <div className="info-banner">ℹ Pre-arrival notifications are prepared by Ops Officer (L3) and reviewed by OM (you) before transmission to port agent.</div>
-        <div className="tbl-w"><table><thead><tr><th>Checklist Item</th><th>Responsible</th><th>Status</th><th>Notes</th></tr></thead><tbody>
-          {[
-            ['NOA (Notice of Arrival) sent','Ops Officer',true,'Sent to port authority 96 hrs prior'],
-            ['Crew list submitted','Ops Officer',true,'Via FAL form 5'],
-            ['Cargo manifest submitted','Ops Officer',true,'B/L copies to agent'],
-            ['Ship security notification','Master',true,'ISPS form submitted'],
-            ['SSSP (Ship-to-Ship Security Plan)','Ops Officer',false,'Pending agent confirmation'],
-            ['Dangerous goods declaration','C/O',true,'No DG cargo this voyage'],
-            ['Health declaration','Master',false,'To be submitted 24 hrs prior'],
-            ['Bunker declaration','C/E',true,'ROB confirmed'],
-          ].map(([item,resp,done,note],i)=>(
-            <tr key={i}><td>{item}</td><td>{resp}</td><td><input type="checkbox" defaultChecked={done}/></td><td>{note}</td></tr>
-          ))}
-        </tbody></table></div>
+        <div className="tbl-w">
+          <table className="tbl-checklist">
+            <thead>
+              <tr>
+                <th>Checklist Item</th>
+                <th>Responsible</th>
+                <th>Status</th>
+                <th>Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[
+                ['NOA (Notice of Arrival) sent','Ops Officer',true,'Sent to port authority 96 hrs prior'],
+                ['Crew list submitted','Ops Officer',true,'Via FAL form 5'],
+                ['Cargo manifest submitted','Ops Officer',true,'B/L copies to agent'],
+                ['Ship security notification','Master',true,'ISPS form submitted'],
+                ['SSSP (Ship-to-Ship Security Plan)','Ops Officer',false,'Pending agent confirmation'],
+                ['Dangerous goods declaration','C/O',true,'No DG cargo this voyage'],
+                ['Health declaration','Master',false,'To be submitted 24 hrs prior'],
+                ['Bunker declaration','C/E',true,'ROB confirmed'],
+              ].map(([item, resp, done, note], i) => (
+                <tr key={i}>
+                  <td>{item}</td>
+                  <td><span className="role-badge">{resp}</span></td>
+                  <td><input type="checkbox" defaultChecked={done} aria-label={`Mark ${item} complete`}/></td>
+                  <td>{note}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </ToggleForm>
     </FilterBar>
     <div className="card">
@@ -692,10 +709,14 @@ const AgentInstructions = () => (
           <div className="fg"><label>ETA</label><input type="datetime-local"/></div>
           <div className="fg"><label>ETD</label><input type="datetime-local"/></div>
         </div>
-        <div className="fg"><label>Services Required</label>
-          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:8,marginTop:6}}>
-            {['Pilotage','Tugs','Mooring','Fresh Water','Provisions','Crew Change','Bunker Attendance','Medical','Garbage Disposal','Customs Clearance'].map(s=>(
-              <label key={s} style={{display:'flex',alignItems:'center',gap:5,fontSize:11,fontWeight:400}}><input type="checkbox"/> {s}</label>
+        <div className="fg">
+          <label>Services Required</label>
+          <div className="chk-grid">
+            {['Pilotage','Tugs','Mooring','Fresh Water','Provisions','Crew Change','Bunker Attendance','Medical','Garbage Disposal','Customs Clearance'].map(s => (
+              <label key={s} className="chk-item">
+                <input type="checkbox"/>
+                <span>{s}</span>
+              </label>
             ))}
           </div>
         </div>
@@ -738,14 +759,13 @@ const CargoOperations = () => (
     </FilterBar>
     <div className="card">
       <div className="card-h"><h3>Cargo Operations Log</h3></div>
-      <div className="tbl-w"><table><thead><tr><th>Vessel</th><th>Port</th><th>Operation</th><th>Cargo</th><th>Qty (MT)</th><th>B/L Ref</th><th>Rate (MT/hr)</th><th>Status</th></tr></thead><tbody>
-        <tr><td><strong>MV Pacific Dawn</strong></td><td>Singapore</td><td>Loading</td><td>Iron Ore</td><td>72,000</td><td>SG2026-06-001</td><td>2,200</td><td><St cls="st-ok">Completed</St></td></tr>
-        <tr><td><strong>MV Atlantic Star</strong></td><td>Fujairah</td><td>Loading</td><td>Diesel ULSD</td><td>48,000</td><td>FJ2026-06-015</td><td>1,800</td><td><St cls="st-ok">Completed</St></td></tr>
-        <tr><td><strong>MV Nordic Spirit</strong></td><td>Ras Tanura</td><td>Loading</td><td>Crude Oil</td><td>108,000</td><td>RT2026-06-008</td><td>3,500</td><td><St cls="st-ok">Completed</St></td></tr>
-        <tr><td><strong>MV Gulf Pioneer</strong></td><td>Basra</td><td>Loading</td><td>Crude Oil</td><td>100,000</td><td>BS2026-06-012</td><td>3,200</td><td><St cls="st-ok">Completed</St></td></tr>
+      <div className="tbl-w"><table><thead><tr><th>Vessel</th><th>Port</th><th>Operation</th><th>Cargo</th><th>Qty (MT)</th><th>B/L Ref</th><th>Rate (MT/hr)</th><th>Status</th><th className="col-action">Action</th></tr></thead><tbody>
+        <tr><td><strong>MV Pacific Dawn</strong></td><td>Singapore</td><td>Loading</td><td>Iron Ore</td><td>72,000</td><td>SG2026-06-001</td><td>2,200</td><td><St cls="st-ok">Completed</St></td><td className="col-action">—</td></tr>
+        <tr><td><strong>MV Atlantic Star</strong></td><td>Fujairah</td><td>Loading</td><td>Diesel ULSD</td><td>48,000</td><td>FJ2026-06-015</td><td>1,800</td><td><St cls="st-ok">Completed</St></td><td className="col-action"><ReviewPanel ref_="CO-Atlantic-Star" title="MV Atlantic Star Fujairah Loading — Ullage Discrepancy" reportedBy="Port Captain Ramos" level="L2-Ops" canClose={true} notes={[{by:'Port Captain Ramos',date:'Jun 08',text:'Loading completed. Shore figure 48,200 MT vs ship figure 48,100 MT. 100 MT discrepancy within acceptable LOI tolerance. B/L signed for 48,200 MT.'}]}/></td></tr>
+        <tr><td><strong>MV Nordic Spirit</strong></td><td>Ras Tanura</td><td>Loading</td><td>Crude Oil</td><td>108,000</td><td>RT2026-06-008</td><td>3,500</td><td><St cls="st-ok">Completed</St></td><td className="col-action">—</td></tr>
+        <tr><td><strong>MV Gulf Pioneer</strong></td><td>Basra</td><td>Loading</td><td>Crude Oil</td><td>100,000</td><td>BS2026-06-012</td><td>3,200</td><td><St cls="st-ok">Completed</St></td><td className="col-action">—</td></tr>
       </tbody></table></div>
     </div>
-    <ReviewPanel ref_="CO-Atlantic-Star" title="MV Atlantic Star Fujairah Loading — Ullage Discrepancy" reportedBy="Port Captain Ramos" level="L2-Ops" canClose={true} notes={[{by:'Port Captain Ramos',date:'Jun 08',text:'Loading completed. Shore figure 48,200 MT vs ship figure 48,100 MT. 100 MT discrepancy within acceptable LOI tolerance. B/L signed for 48,200 MT.'}]}/>
   </>
 );
 
