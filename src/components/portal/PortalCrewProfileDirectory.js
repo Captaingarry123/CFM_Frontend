@@ -1,5 +1,5 @@
 import React from 'react';
-import './PortalCrewProfileDetail.css';
+/* CSS loaded once via App.js (fixed order) to avoid mini-css-extract conflicts */
 
 const VESSEL_OPTIONS = [
   'All Vessels',

@@ -14,8 +14,7 @@ import CrewingOfficerProfileDetail from '../crewingOfficer/CrewingOfficerProfile
 import coPortalScreensStructured from '../crewingOfficer/portalScreensStructured.json';
 import { enhanceCoModalSelects } from '../crewingOfficer/coModalSelects';
 import { enhanceTables } from '../crewingOfficer/coTableEnhance';
-import '../crewingOfficer/CrewingOfficerPortal.css';
-import '../crewingOfficer/CrewingOfficerPortal.light.css';
+/* CrewingOfficerPortal CSS loaded once via App.js (fixed order) */
 import './CrewingAssistantPortal.css';
 // Side-effect imports populate SCREEN_REGISTRY with the remaining screens.
 import './CrewingAssistantPortalScreens';

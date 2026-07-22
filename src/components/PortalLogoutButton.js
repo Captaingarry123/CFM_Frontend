@@ -1,6 +1,6 @@
 import React from 'react';
 import { LogOut } from 'lucide-react';
-import './PortalLogoutButton.css';
+/* CSS loaded once via App.js (fixed order) to avoid mini-css-extract conflicts */
 
 const PortalLogoutButton = ({ onClick, className = '', ...rest }) => (
   <button

@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import './CmFleetVesselsDatabaseScreen.css';
+/* CSS loaded once via App.js (fixed order) to avoid mini-css-extract conflicts */
 
 export const CM_TOPBAR_VESSELS = [
   { id: 'v1', name: 'MV Pacific Star', isLive: true },

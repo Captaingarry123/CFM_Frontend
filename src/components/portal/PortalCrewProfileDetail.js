@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import profileStructure from './portalCrewProfileStructure.json';
 import { getPortalCrewProfile, personalizeProfileHtml } from './portalCrewProfiles';
-import './PortalCrewProfileDetail.css';
+/* CSS loaded once via App.js (fixed order) to avoid mini-css-extract conflicts */
 
 const decodeHtml = (value = '') =>
   String(value)

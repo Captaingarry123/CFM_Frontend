@@ -14,8 +14,7 @@ import { CmGanttPlannerScreen } from '../CmGanttPlannerScreen';
 import CoCrewActionRequestForm from './CoCrewActionRequestForm';
 import CoGanttLegendPanel from './CoGanttLegendPanel';
 import CrewContractsScreen from './CrewContractsScreen';
-import './CrewingOfficerPortal.css';
-import './CrewingOfficerPortal.light.css';
+/* CrewingOfficerPortal CSS loaded once via App.js (fixed order) */
 import '../../components/PortalSidebar.css';
 import PortalLogoutButton from '../../components/PortalLogoutButton';
 import PortalSidebarLogo from '../../components/PortalSidebarLogo';
