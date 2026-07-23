@@ -4,7 +4,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
-  ChevronLeft, ChevronRight, Search, Bell, Settings, Sun,
+  ChevronLeft, ChevronRight, Search, Bell, Sun,
   Anchor, Ship, Fuel, BarChart2, FileText, Eye, ShoppingCart,
   DollarSign, BookOpen, ClipboardCheck, AlertOctagon, Flag,
   Layers, Activity, Wrench, AlertTriangle, X
@@ -70,31 +70,7 @@ const MODULES = [
     tabs: ['ISM Audits','Findings','CAP','Close-Out'] },
   { section: 'Compliance (View Only)',id: 'ncrs',            name: 'Non-Conformities/NCRs',      icon: <AlertOctagon size={14}/>, access: 'VIEW',
     tabs: ['Open NCRs','Closed NCRs','Root Cause','Corrective Actions'] },
-  { section: 'Admin',                 id: 'settings',        name: 'Settings',                   icon: <Settings size={14}/>,    access: 'LIM',
-    tabs: ['Notifications','Appearance'] },
 ];
-
-/* Only these sidebar items are clickable for now. All other modules render
- * normally but clicks are ignored (no page open). */
-const CLICKABLE_NAV_IDS = new Set([
-  'ops-portal',
-  'voyage-mgmt',
-  'bunker-mgmt',
-  'port-ops',
-  'noon-reports',
-  'vsl-part',
-  'env-rec',
-  'tech-reports',
-  'analytics',
-  'pms-dash',
-  'job-orders',
-  'defect-reports',
-  'drydock',
-  'repair-orders',
-  'class-surveys',
-]);
-
-const isNavClickable = (id) => CLICKABLE_NAV_IDS.has(id);
 
 const OM_NOTIFICATIONS_SEED = [
   { id: 1, title: 'Noon Report overdue — MV Pacific Dawn', desc: 'Daily noon not received by 14:00 UTC. Master to be followed up.', time: '12 min ago', tone: 'warn', read: false },
@@ -306,12 +282,9 @@ const ToggleForm = ({ label, formId, onSubmit, children }) => {
 const ViewBanner = ({ name }) => (
   <div className="view-banner">👁 VIEW ONLY — {name} is managed by Tech Director (L1). Ops Manager has read-only access.</div>
 );
-const LimBanner = ({ msg }) => (
-  <div className="lim-banner">⚙ LIMITED ACCESS — {msg || 'You can update your personal preferences only.'}</div>
-);
 
 // ────────────────────────────────────────────────
-// TAB CONTENT MAP — All 23 modules
+// TAB CONTENT MAP — All modules
 // ────────────────────────────────────────────────
 
 // ── OPS PORTAL ──
@@ -984,53 +957,6 @@ const CIIRecords = () => (
   </>
 );
 
-// ── SETTINGS ──
-const NotificationsTab = () => (
-  <>
-    <LimBanner msg="You can update your personal notification preferences only." />
-    <div className="card">
-      <div className="card-h"><h3>Notification Settings</h3></div>
-      <div className="tbl-w"><table><thead><tr><th>Alert Type</th><th>Email</th><th>In-App</th><th>SMS</th></tr></thead><tbody>
-        {[
-          ['Voyage ETA Deviation (>6 hrs)',true,true,true],
-          ['Noon Report Not Received by 1400',true,true,false],
-          ['Bunker Order Requires MD Approval',true,true,true],
-          ['Port Call Pre-Arrival Checklist Incomplete',true,true,false],
-          ['ORB / GRB Entry Overdue',true,true,false],
-          ['Emergency Alert (All Vessels)',true,true,true],
-          ['CII Rating Alert (Vessel reaches C)',true,true,false],
-          ['Cargo Discharge Complete',true,true,false],
-          ['Charter Party Expiry (30 days)',true,true,false],
-          ['Daily Bunker Summary Digest (0800)',true,false,false],
-        ].map(([label,email,inapp,sms])=>(
-          <tr key={label}><td><strong>{label}</strong></td><td><input type="checkbox" defaultChecked={email}/></td><td><input type="checkbox" defaultChecked={inapp}/></td><td><input type="checkbox" defaultChecked={sms}/></td></tr>
-        ))}
-      </tbody></table></div>
-      <div className="fg" style={{marginTop:14}}><label>Notification Email</label><input type="email" defaultValue="opsmanager@dexcentral.com"/></div>
-      <div className="fg"><label>SMS Number</label><input type="tel" placeholder="+1 (555) 000-0000"/></div>
-      <button className="btn btn-ops" onClick={() => alert('Notification preferences saved successfully.')}>Save Preferences</button>
-    </div>
-  </>
-);
-
-const AppearanceTab = () => (
-  <>
-    <LimBanner msg="You can update your personal appearance preferences only." />
-    <div className="card">
-      <div className="card-h"><h3>Appearance Settings</h3></div>
-      <div className="form-grid">
-        <div className="fg"><label>Theme</label><select><option>Light</option></select></div>
-        <div className="fg"><label>Dashboard Density</label><select><option>Comfortable</option><option>Compact</option><option>Spacious</option></select></div>
-        <div className="fg"><label>Date Format</label><select><option>DD-MMM-YYYY</option><option>MM/DD/YYYY</option><option>YYYY-MM-DD</option></select></div>
-        <div className="fg"><label>Time Format</label><select><option>UTC (24-hr)</option><option>Local Time (24-hr)</option><option>Local Time (12-hr)</option></select></div>
-        <div className="fg"><label>Default Timezone</label><select><option>UTC</option><option>UTC+4 (Dubai)</option><option>UTC+8 (Singapore)</option><option>UTC+1 (Rotterdam)</option></select></div>
-        <div className="fg"><label>Sidebar Style</label><select><option>Full</option><option>Compact</option><option>Icons Only</option></select></div>
-      </div>
-      <button className="btn btn-ops" onClick={() => alert('Appearance settings saved.')}>Apply Changes</button>
-    </div>
-  </>
-);
-
 // Simple read-only table wrapper
 const ViewTable = ({ cols, rows }) => (
   <div className="tbl-w"><table><thead><tr>{cols.map(c=><th key={c}>{c}</th>)}</tr></thead><tbody>
@@ -1396,10 +1322,6 @@ const CONTENT_MAP = {
       <tr><td>NCR-2026-007</td><td>Update drill record template fleet-wide. Issue circular.</td><td>Tech Officer Park</td><td>Jun 30</td><td><St cls="st-info">Implementing</St></td></tr>
     </tbody></table></div></>,
   },
-  'settings': {
-    'Notifications': NotificationsTab,
-    'Appearance': AppearanceTab,
-  },
 };
 
 // ────────────────────────────────────────────────
@@ -1431,7 +1353,7 @@ const OpsManagerPortal = () => {
 
   const handleNavigate = useCallback((idx) => {
     const target = MODULES[idx];
-    if (!target || !isNavClickable(target.id)) return;
+    if (!target) return;
     setShowProfile(false);
     setSearchOpen(false);
     setNotifOpen(false);
@@ -1520,7 +1442,6 @@ const OpsManagerPortal = () => {
     const q = searchQuery.trim().toLowerCase();
     const modules = MODULES
       .map((m, idx) => ({ ...m, idx }))
-      .filter((m) => isNavClickable(m.id))
       .filter((m) => !q || m.name.toLowerCase().includes(q) || m.section.toLowerCase().includes(q) || m.tabs.some((t) => t.toLowerCase().includes(q)));
     const vessels = VESSELS.filter((v) =>
       !q || v.name.toLowerCase().includes(q) || v.type.toLowerCase().includes(q) || v.imo.includes(q) || v.route.toLowerCase().includes(q)
@@ -1720,19 +1641,12 @@ const OpsManagerPortal = () => {
           {sections.map(sec => (
             <React.Fragment key={sec.section}>
               {!sidebarCollapsed && <div className="sbl">{sec.section}</div>}
-              {sec.items.map(item => {
-                const navLocked = !isNavClickable(item.id);
-                return (
+              {sec.items.map(item => (
                 <div
                   key={item.idx}
-                  className={`ni${navLocked ? ' ni-locked' : ''}${!navLocked && item.idx === moduleIdx ? ' active' : ''}`}
-                  onClick={navLocked ? undefined : () => handleNavigate(item.idx)}
-                  aria-disabled={navLocked || undefined}
-                  title={
-                    navLocked
-                      ? `${item.name} (preview only — not clickable)`
-                      : (sidebarCollapsed ? item.name : '')
-                  }
+                  className={`ni${item.idx === moduleIdx ? ' active' : ''}`}
+                  onClick={() => handleNavigate(item.idx)}
+                  title={sidebarCollapsed ? item.name : ''}
                 >
                   <span className="ni-icon">{item.icon}</span>
                   <span className="ni-label">{item.name}</span>
@@ -1740,8 +1654,7 @@ const OpsManagerPortal = () => {
                     <span className={`ni-badge ${badgeCls(item.access)}`}>{badgeLabel(item.access)}</span>
                   )}
                 </div>
-                );
-              })}
+              ))}
             </React.Fragment>
           ))}
         </div>
@@ -1832,17 +1745,6 @@ const OpsManagerPortal = () => {
                     onClick={() => setNotifications((prev) => prev.map((n) => ({ ...n, read: true })))}
                   >
                     Mark all read
-                  </button>
-                  <button
-                    type="button"
-                    className="om-notif-panel__btn om-notif-panel__btn--primary"
-                    onClick={() => {
-                      setNotifOpen(false);
-                      const settingsIdx = MODULES.findIndex((m) => m.id === 'settings');
-                      if (settingsIdx >= 0) handleNavigate(settingsIdx);
-                    }}
-                  >
-                    Preferences
                   </button>
                 </div>
               </div>
