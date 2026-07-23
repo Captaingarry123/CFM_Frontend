@@ -6,6 +6,8 @@ import { api } from '../utils/api';
 import { AddModal, EditModal, ViewModal, DeleteModal } from '../components/common';
 import StaffOnboardingFields from '../components/StaffOnboardingFields';
 import { isPasswordCompliant, PASSWORD_POLICY_DESCRIPTION } from '../utils/passwordPolicy';
+import { TECHNICAL_LOGIN_CARD_LABELS } from '../constants/technicalRoleLogins';
+import './AdminClientDetails.css';
 
 const defaultVesselFormState = {
   fleet: '',
@@ -45,12 +47,7 @@ const HR_CREWING_LOGIN_CARDS = [
   'Crewing Asst Login'
 ];
 
-const TECHNICAL_LOGIN_CARDS = [
-  'Ops Manager Portal',
-  'Tech Director Portal',
-  'Tech Superintendent Portal',
-  'DexCentral RBAC Portal'
-];
+const TECHNICAL_LOGIN_CARDS = TECHNICAL_LOGIN_CARD_LABELS;
 
 const normalizeText = (value) =>
   String(value || '')
@@ -1045,22 +1042,22 @@ export default function AdminClientDetails() {
                               No staff added for this login card yet.
                             </div>
                           ) : (
-                            <table className="w-full text-sm">
+                            <table className="admin-staff-details-table w-full text-sm">
                               <thead className="bg-slate-100 text-slate-700">
                                 <tr>
-                                  <th className="text-left px-3 py-2 font-semibold">Name</th>
-                                  <th className="text-left px-3 py-2 font-semibold">Designation</th>
-                                  <th className="text-left px-3 py-2 font-semibold">Email</th>
-                                  <th className="text-left px-3 py-2 font-semibold">Assigned vessels</th>
-                                  <th className="text-left px-3 py-2 font-semibold">Count</th>
-                                  <th className="text-right px-3 py-2 font-semibold">Action</th>
+                                  <th className="text-left px-3 py-2 font-semibold normal-case tracking-normal">Name</th>
+                                  <th className="text-left px-3 py-2 font-semibold normal-case tracking-normal">Designation</th>
+                                  <th className="text-left px-3 py-2 font-semibold normal-case tracking-normal">Email</th>
+                                  <th className="text-left px-3 py-2 font-semibold normal-case tracking-normal">Assigned vessels</th>
+                                  <th className="text-left px-3 py-2 font-semibold normal-case tracking-normal">Count</th>
+                                  <th className="text-right px-3 py-2 font-semibold normal-case tracking-normal">Action</th>
                                 </tr>
                               </thead>
                               <tbody>
                                 {selectedHrRoleMembers.map((s) => {
                                   const names = assignedVesselNames(s);
                                   return (
-                                    <tr key={s._id} className="border-t border-slate-200">
+                                    <tr key={s._id} className="border-t border-slate-200 bg-white transition-colors duration-200 hover:bg-slate-50">
                                       <td className="px-3 py-2 text-slate-900 font-medium">{s.fullName || '—'}</td>
                                       <td className="px-3 py-2 text-slate-700">{s.designation || '—'}</td>
                                       <td className="px-3 py-2 text-slate-700">{s.email || '—'}</td>
@@ -1165,22 +1162,22 @@ export default function AdminClientDetails() {
                               No staff added for this login card yet.
                             </div>
                           ) : (
-                            <table className="w-full text-sm">
+                            <table className="admin-staff-details-table w-full text-sm">
                               <thead className="bg-slate-100 text-slate-700">
                                 <tr>
-                                  <th className="text-left px-3 py-2 font-semibold">Name</th>
-                                  <th className="text-left px-3 py-2 font-semibold">Designation</th>
-                                  <th className="text-left px-3 py-2 font-semibold">Email</th>
-                                  <th className="text-left px-3 py-2 font-semibold">Assigned vessels</th>
-                                  <th className="text-left px-3 py-2 font-semibold">Count</th>
-                                  <th className="text-right px-3 py-2 font-semibold">Action</th>
+                                  <th className="text-left px-3 py-2 font-semibold normal-case tracking-normal">Name</th>
+                                  <th className="text-left px-3 py-2 font-semibold normal-case tracking-normal">Designation</th>
+                                  <th className="text-left px-3 py-2 font-semibold normal-case tracking-normal">Email</th>
+                                  <th className="text-left px-3 py-2 font-semibold normal-case tracking-normal">Assigned vessels</th>
+                                  <th className="text-left px-3 py-2 font-semibold normal-case tracking-normal">Count</th>
+                                  <th className="text-right px-3 py-2 font-semibold normal-case tracking-normal">Action</th>
                                 </tr>
                               </thead>
                               <tbody>
                                 {selectedTechnicalRoleMembers.map((s) => {
                                   const names = assignedVesselNames(s);
                                   return (
-                                    <tr key={s._id} className="border-t border-slate-200">
+                                    <tr key={s._id} className="border-t border-slate-200 bg-white transition-colors duration-200 hover:bg-slate-50">
                                       <td className="px-3 py-2 text-slate-900 font-medium">{s.fullName || '—'}</td>
                                       <td className="px-3 py-2 text-slate-700">{s.designation || '—'}</td>
                                       <td className="px-3 py-2 text-slate-700">{s.email || '—'}</td>
@@ -1225,22 +1222,22 @@ export default function AdminClientDetails() {
                     </>
                   ) : (grouped[activeDepartment] || []).length === 0 ? null : (
                     <div className="overflow-auto rounded-xl border border-slate-200">
-                      <table className="w-full text-sm">
+                      <table className="admin-staff-details-table w-full text-sm">
                         <thead className="bg-slate-100 text-slate-700">
                           <tr>
-                            <th className="text-left px-3 py-2 font-semibold">Name</th>
-                            <th className="text-left px-3 py-2 font-semibold">Designation</th>
-                            <th className="text-left px-3 py-2 font-semibold">Email</th>
-                            <th className="text-left px-3 py-2 font-semibold">Assigned vessels</th>
-                            <th className="text-left px-3 py-2 font-semibold">Count</th>
-                            <th className="text-right px-3 py-2 font-semibold">Action</th>
+                            <th className="text-left px-3 py-2 font-semibold normal-case tracking-normal">Name</th>
+                            <th className="text-left px-3 py-2 font-semibold normal-case tracking-normal">Designation</th>
+                            <th className="text-left px-3 py-2 font-semibold normal-case tracking-normal">Email</th>
+                            <th className="text-left px-3 py-2 font-semibold normal-case tracking-normal">Assigned vessels</th>
+                            <th className="text-left px-3 py-2 font-semibold normal-case tracking-normal">Count</th>
+                            <th className="text-right px-3 py-2 font-semibold normal-case tracking-normal">Action</th>
                           </tr>
                         </thead>
                         <tbody>
                           {(grouped[activeDepartment] || []).map((s) => {
                             const names = assignedVesselNames(s);
                             return (
-                              <tr key={s._id} className="border-t border-slate-200">
+                              <tr key={s._id} className="border-t border-slate-200 bg-white transition-colors duration-200 hover:bg-slate-50">
                                 <td className="px-3 py-2 text-slate-900 font-medium">{s.fullName || '—'}</td>
                                 <td className="px-3 py-2 text-slate-700">{s.designation || '—'}</td>
                                 <td className="px-3 py-2 text-slate-700">{s.email || '—'}</td>

@@ -129,6 +129,9 @@ api.interceptors.response.use(
             ];
 
             if (authErrorMessages.includes(error.response?.data?.message)) {
+                const currentPath = window.location.pathname;
+                const isTechnicalHubRoute = currentPath.startsWith('/technical/');
+
                 // Clear token and auth headers
                 localStorage.removeItem('token');
                 delete api.defaults.headers.common['Authorization'];
@@ -138,17 +141,22 @@ api.interceptors.response.use(
                     detail: { reason: 'token_expired' }
                 }));
 
+                // Technical hub can run on a local session without JWT — never hard-redirect away.
+                if (isTechnicalHubRoute) {
+                    return Promise.reject(error);
+                }
+
                 // Only redirect if not already on login page
-                const currentPath = window.location.pathname;
                 if (!currentPath.includes('/login') && !currentPath.includes('/register')) {
                     // Determine correct login page based on current route
                     const isClientRoute = currentPath.startsWith('/client/');
                     const isVesselRoute = currentPath.startsWith('/vessel/');
                     const isOperationRoute = currentPath.startsWith('/operation/');
+                    const isTechnicalRoute = currentPath.startsWith('/technical/');
                     let loginPath = '/admin/login';
-                    if (isClientRoute) loginPath = '/client/login';
+                    if (isClientRoute || isTechnicalRoute) loginPath = '/client/login';
                     else if (isVesselRoute) loginPath = '/vessel/login';
-                    else if (isOperationRoute) loginPath = '/operation/login';
+                    else if (isOperationRoute) loginPath = '/client/login';
 
                     // Small delay to allow AuthContext to handle the logout
                     setTimeout(() => {

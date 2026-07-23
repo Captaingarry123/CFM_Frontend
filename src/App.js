@@ -18,6 +18,8 @@ import ScrollToTop from './components/common/ScrollToTop';
 import ClientMaintenanceGuard from './components/ClientMaintenanceGuard';
 import { PortalProvider } from './contexts/PortalContext';
 import OperationSidebar from './components/OperationSidebar';
+import { canAccessTechnicalHub } from './pages/technical/TechnicalHubDashboard';
+import { hasTechnicalHubSession, isTechnicalHubUser } from './utils/technicalHubAuth';
 
 // Lazy-loaded pages (code splitting for smaller initial bundle)
 const LandingHome = lazy(() => import('./landing_page/pages/Home'));
@@ -104,6 +106,7 @@ const TeamEmployeeMonthly = lazy(() => import('./pages/TeamEmployeeMonthly'));
 const AdminTeamManagement = lazy(() => import('./pages/AdminTeamManagement'));
 const AdminTeamApprovedDetails = lazy(() => import('./pages/AdminTeamApprovedDetails'));
 const OpsManagerPortal = lazy(() => import('./pages/OpsManagerPortal'));
+const TechnicalHubDashboard = lazy(() => import('./pages/technical/TechnicalHubDashboard'));
 
 // Admin Routes Component
 const AdminRoutes = () => {
@@ -374,6 +377,27 @@ const ProtectedRoute = ({ children, userType }) => {
   return children;
 };
 
+const TechnicalHubRoute = ({ children }) => {
+  const { user, userType, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto"></div>
+          <p className="mt-4 text-gray-600">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (canAccessTechnicalHub({ user, userType })) {
+    return children;
+  }
+
+  return <Navigate to="/client/login" replace />;
+};
+
 // Redirect authenticated users away from auth pages,
 // unless explicitly forcing a fresh login with ?force=1.
 const PublicAuthRoute = ({ children }) => {
@@ -395,9 +419,12 @@ const PublicAuthRoute = ({ children }) => {
   const forceFreshLogin = params.get('force') === '1';
   if (!user || forceFreshLogin) return children;
 
+  if (userType === 'client' && (isTechnicalHubUser(user) || hasTechnicalHubSession())) {
+    return <Navigate to="/technical/hub" replace />;
+  }
   if (userType === 'client') return <Navigate to="/client/dashboard" replace />;
   if (userType === 'vessel') return <Navigate to="/vessel/dashboard" replace />;
-  if (userType === 'operation') return <Navigate to="/operation/dashboard" replace />;
+  if (userType === 'operation') return <Navigate to="/technical/hub" replace />;
   return <Navigate to="/admin/dashboard" replace />;
 };
 
@@ -407,6 +434,7 @@ const isPortalPath = (pathname = '') =>
   pathname.startsWith('/admin') ||
   pathname.startsWith('/client') ||
   pathname.startsWith('/operation') ||
+  pathname.startsWith('/technical') ||
   pathname.startsWith('/vessel');
 
 const BackToLastPortalTabGuard = () => {
@@ -604,6 +632,18 @@ function App() {
                       <VesselDashboard />
                     </SidebarProvider>
                   </ProtectedRoute>
+                }
+              />
+
+              {/* Operations & Technical Hub — separate vessel-like landing */}
+              <Route
+                path="/technical/hub"
+                element={
+                  <TechnicalHubRoute>
+                    <Suspense fallback={null}>
+                      <TechnicalHubDashboard />
+                    </Suspense>
+                  </TechnicalHubRoute>
                 }
               />
 

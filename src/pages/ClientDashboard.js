@@ -1,6 +1,8 @@
 import React, { Suspense, lazy } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { Loading } from '../components/common';
+import { Navigate } from 'react-router-dom';
+import { hasTechnicalHubSession, isTechnicalHubUser } from '../utils/technicalHubAuth';
 
 const MDDirectorPortal = lazy(() => import('./MDDirectorPortal'));
 const FleetDirectorPortal = lazy(() => import('./FleetDirectorPortal'));
@@ -20,6 +22,11 @@ const normalizeRoleText = (text = '') =>
 
 const ClientDashboard = () => {
   const { user } = useAuth();
+
+  if (isTechnicalHubUser(user) || hasTechnicalHubSession()) {
+    return <Navigate to="/technical/hub" replace />;
+  }
+
   const currentRole = normalizeRoleText(user?.staffDesignation || user?.designation);
   const isOpsManagerRole =
     user?.loginRole === 'ops-manager' || currentRole.includes('ops manager');
@@ -94,7 +101,7 @@ const ClientDashboard = () => {
   }
 
   if (!PortalComponent) {
-    return null;
+    return <Navigate to="/client/portal" replace />;
   }
 
   return (

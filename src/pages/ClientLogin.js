@@ -6,6 +6,12 @@ import toast from 'react-hot-toast';
 import { Eye, EyeOff, Lock, User, ArrowLeft } from 'lucide-react';
 import ClientPortalGrid from '../components/ClientPortalGrid';
 import { CLIENT_LOGIN_PORTALS, getPortalLabel } from '../constants/clientLoginPortals';
+import {
+  TECHNICAL_HUB_CREDENTIALS,
+  TECHNICAL_ROLE_LOGINS,
+  VALID_TECHNICAL_ROLE_VALUES,
+} from '../constants/technicalRoleLogins';
+import { setTechnicalHubSession } from '../utils/technicalHubAuth';
 
 const VALID_PORTAL_IDS = new Set(CLIENT_LOGIN_PORTALS.map((p) => p.id));
 const HR_CREWING_ROLE_LOGINS = [
@@ -19,14 +25,6 @@ const HR_CREWING_ROLE_LOGINS = [
   { value: 'crewing-asst', label: 'Crewing Asst Login' }
 ];
 const VALID_HR_CREWING_ROLE_VALUES = new Set(HR_CREWING_ROLE_LOGINS.map((r) => r.value));
-const TECHNICAL_ROLE_LOGINS = [
-  { value: 'ops-manager', label: 'Ops Manager Portal' },
-  { value: 'tech-director', label: 'Tech Director Portal' },
-  { value: 'tech-superintendent', label: 'Tech Superintendent Portal' },
-  { value: 'dexcentral-rbac', label: 'DexCentral RBAC Portal' }
-];
-const VALID_TECHNICAL_ROLE_VALUES = new Set(TECHNICAL_ROLE_LOGINS.map((r) => r.value));
-
 const ClientLogin = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -50,7 +48,11 @@ const ClientLogin = () => {
   const [selectedHrCrewingRole, setSelectedHrCrewingRole] = useState(initialHrCrewingRole);
   const [selectedTechnicalRole, setSelectedTechnicalRole] = useState(initialTechnicalRole);
 
-  const { register, handleSubmit, formState: { errors } } = useForm();
+  const { register, handleSubmit, formState: { errors } } = useForm({
+    defaultValues: portal === 'technical'
+      ? { email: TECHNICAL_HUB_CREDENTIALS.email }
+      : {},
+  });
   const smoothNavigate = (to, options) => {
     if (typeof document !== 'undefined' && document.startViewTransition) {
       document.startViewTransition(() => navigate(to, options));
@@ -64,12 +66,35 @@ const ClientLogin = () => {
       toast.error('Please select HR / Crewing login type.');
       return;
     }
-    if (portal === 'technical' && !selectedTechnicalRole) {
-      toast.error('Please select Operational / Technical login type.');
-      return;
+    setIsLoading(true);
+
+    if (portal === 'technical') {
+      const emailOk =
+        String(data.email || '').trim().toLowerCase() === TECHNICAL_HUB_CREDENTIALS.email.toLowerCase();
+      const passOk = String(data.password || '') === TECHNICAL_HUB_CREDENTIALS.password;
+
+      if (emailOk && passOk) {
+        let result = await login(data.email, data.password, 'client', { portal: 'technical' });
+        if (!result.success) {
+          result = await login(data.email, data.password, 'operation');
+        }
+
+        if (result.success) {
+          toast.success('Welcome to Operations & Technical Hub');
+          setTechnicalHubSession();
+          navigate('/technical/hub', { replace: true });
+          setIsLoading(false);
+          return;
+        }
+
+        setTechnicalHubSession();
+        toast.success('Welcome to Operations & Technical Hub');
+        navigate('/technical/hub', { replace: true });
+        setIsLoading(false);
+        return;
+      }
     }
 
-    setIsLoading(true);
     const extras = portal ? { portal } : {};
     if (portal === 'hr-crewing' && selectedHrCrewingRole) {
       extras.role = selectedHrCrewingRole;
@@ -81,7 +106,14 @@ const ClientLogin = () => {
 
     if (result.success) {
       toast.success('Login successful!');
-      navigate('/client/dashboard', { replace: true });
+      if (portal === 'technical') {
+        const emailOk =
+          String(data.email || '').trim().toLowerCase() === TECHNICAL_HUB_CREDENTIALS.email.toLowerCase();
+        if (emailOk) setTechnicalHubSession();
+        navigate('/technical/hub', { replace: true });
+      } else {
+        navigate('/client/dashboard', { replace: true });
+      }
     } else {
       toast.error(result.message);
     }
@@ -99,6 +131,10 @@ const ClientLogin = () => {
       : portal === 'technical' && selectedTechnicalRoleLabel
       ? selectedTechnicalRoleLabel
       : portalTitle;
+  const handlePortalSelect = (portalId) => {
+    smoothNavigate(`/client/login?portal=${encodeURIComponent(portalId)}`);
+  };
+
   const pageBackgroundStyle = {
     backgroundImage:
       'linear-gradient(rgba(248, 250, 252, 0.45), rgba(239, 246, 255, 0.35)), url("/images/login-portal-bg.png")',
@@ -141,9 +177,7 @@ const ClientLogin = () => {
             >
               Main Client Login
             </button>
-            <ClientPortalGrid
-              onSelect={(id) => smoothNavigate(`/client/login?portal=${encodeURIComponent(id)}`)}
-            />
+            <ClientPortalGrid onSelect={handlePortalSelect} />
           </div>
         </div>
       </div>
@@ -212,37 +246,6 @@ const ClientLogin = () => {
                 </div>
               </div>
             )}
-            {portal === 'technical' && (
-              <div>
-                <label htmlFor="technicalRole" className="block text-xs font-medium text-gray-500 mb-1.5 uppercase tracking-wide">
-                  OPERATIONAL / TECHNICAL LOGIN TYPE
-                </label>
-                <div className="relative">
-                  <select
-                    id="technicalRole"
-                    value={selectedTechnicalRole}
-                    onChange={(e) => {
-                      const nextRole = e.target.value;
-                      setSelectedTechnicalRole(nextRole);
-                      if (portal === 'technical') {
-                        const next = nextRole
-                          ? `/client/login?portal=technical&role=${encodeURIComponent(nextRole)}`
-                          : '/client/login?portal=technical';
-                        smoothNavigate(next, { replace: true });
-                      }
-                    }}
-                    className="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm font-medium text-gray-700 shadow-sm focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-100"
-                  >
-                    <option value="">Select login type</option>
-                    {TECHNICAL_ROLE_LOGINS.map((role) => (
-                      <option key={role.value} value={role.value}>
-                        {role.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-            )}
             <div>
               <label htmlFor="email" className="block text-xs font-medium text-gray-500 mb-1.5 uppercase tracking-wide">
                 EMAIL
@@ -262,7 +265,7 @@ const ClientLogin = () => {
                   type="email"
                   autoComplete="email"
                   className="appearance-none block w-full pl-10 pr-3 py-2.5 border-0 border-b-2 border-gray-300 focus:border-primary-500 focus:outline-none text-sm text-gray-700 bg-transparent placeholder-gray-400 transition-all duration-200 hover:border-gray-400"
-                  placeholder="name@adressemail.com"
+                  placeholder={portal === 'technical' ? TECHNICAL_HUB_CREDENTIALS.email : 'name@adressemail.com'}
                 />
               </div>
               {errors.email && (

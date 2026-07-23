@@ -473,11 +473,11 @@
 .sc .ss{font-size:10px;color:var(--text2)}
 .sc p{font-size:10px;color:var(--text2)}
 .crewing-co-portal .fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:16px}
-table,.tbl{width:100%;border-collapse:collapse}
-thead th{background:var(--card2);color:var(--text2);font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;padding:9px 12px;text-align:left;white-space:nowrap;border-bottom:1px solid var(--border)}
-tbody tr{border-bottom:1px solid rgba(30,58,88,.45);transition:background .1s}
-tbody tr:hover{background:var(--card2)}
-tbody td{padding:10px 12px;vertical-align:middle}
+.crewing-co-portal table,.crewing-co-portal .tbl,.co-modal-overlay table,.co-modal-overlay .tbl{width:100%;border-collapse:collapse}
+.crewing-co-portal thead th,.co-modal-overlay thead th{background:var(--card2);color:var(--text2);font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;padding:9px 12px;text-align:left;white-space:nowrap;border-bottom:1px solid var(--border)}
+.crewing-co-portal tbody tr,.co-modal-overlay tbody tr{border-bottom:1px solid rgba(30,58,88,.45);transition:background .1s}
+.crewing-co-portal tbody tr:hover,.co-modal-overlay tbody tr:hover{background:var(--card2)}
+.crewing-co-portal tbody td,.co-modal-overlay tbody td{padding:10px 12px;vertical-align:middle}
 .b{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:20px;font-size:10.5px;font-weight:600;white-space:nowrap}
 .b-green,.b.green{background:rgba(46,204,113,.14);color:#2ecc71;border:1px solid rgba(46,204,113,.28)}
 .b-red,.b.danger{background:rgba(232,69,69,.14);color:#e84545;border:1px solid rgba(232,69,69,.28)}
