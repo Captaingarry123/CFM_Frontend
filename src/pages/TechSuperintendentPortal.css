@@ -146,10 +146,11 @@
   font-weight: 600;
 }
 
-/* Locked preview items — look like normal nav, but do not navigate */
+/* Locked preview items — look like normal nav, but do not navigate (no blur/grey) */
 .ts-portal-wrapper .ni.ni-locked {
   cursor: default;
   opacity: 1;
+  filter: none;
 }
 .ts-portal-wrapper .ni.ni-locked:hover {
   background: rgba(255, 255, 255, 0.1);

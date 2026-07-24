@@ -24,7 +24,7 @@ import {
 // ────────────────────────────────────────────────
 const MODULES = [
   { section: 'Management Hierarchy', id: 'ts-portal', name: 'Tech Superintendent Portal', icon: <Anchor size={14} />, access: 'FULL',
-    tabs: ['Vessel Group', 'PMS Summary', 'Defect Tracker', 'Dry Dock Planner', 'Escalation Matrix'] },
+    tabs: ['Vessel Group', 'PMS Summary', 'Defect Tracker', 'Dry Dock Planner'] },
   { section: 'Management Hierarchy', id: 'ce-portal', name: 'Chief Engineer Portal', icon: <Eye size={14} />, access: 'VIEW',
     tabs: ['Engine Room PMS', 'Lube Oil Records', 'Bunker ROB', 'Machinery Defects'] },
 
@@ -90,6 +90,21 @@ const MODULES = [
     tabs: ['Notifications', 'Appearance'] },
 ];
 
+/* Only these sidebar items navigate. All others look normal (no blur/grey)
+ * but clicks are ignored — preview-only for now. */
+const CLICKABLE_NAV_IDS = new Set([
+  'ts-portal',
+  'ce-portal',
+  'pms-dash',
+  'job-orders',
+  'defect-reports',
+  'comp-lib',
+  'drydock',
+  'repair-orders',
+]);
+
+const isNavClickable = (id) => CLICKABLE_NAV_IDS.has(id);
+
 const TS_NOTIFICATIONS_SEED = [
   { id: 1, title: 'Overdue PMS — MV Pacific Dawn', desc: '4 overdue jobs including Unit #1 cylinder head inspection.', time: '15 min ago', tone: 'err', read: false },
   { id: 2, title: 'PR-3301 pending approval', desc: 'ME Cylinder Liner $28,500 — within TS authority.', time: '1 hr ago', tone: 'warn', read: false },
@@ -128,7 +143,7 @@ const TechSuperintendentPortal = () => {
 
   const handleNavigate = useCallback((idx) => {
     const target = MODULES[idx];
-    if (!target) return;
+    if (!target || !isNavClickable(target.id)) return;
     setShowProfile(false);
     setSearchOpen(false);
     setNotifOpen(false);
@@ -329,16 +344,16 @@ const TechSuperintendentPortal = () => {
   }, [moduleIdx, tabIdx]);
 
   const searchResults = useMemo(() => {
+    const clickable = MODULES.map((m, idx) => ({ ...m, idx })).filter((m) => isNavClickable(m.id));
     const q = searchQuery.trim().toLowerCase();
     if (!q) {
       return {
-        modules: MODULES.map((m, idx) => ({ ...m, idx })).slice(0, 8),
+        modules: clickable.slice(0, 8),
         vessels: VESSELS.slice(0, 4),
       };
     }
     return {
-      modules: MODULES
-        .map((m, idx) => ({ ...m, idx }))
+      modules: clickable
         .filter((m) => m.name.toLowerCase().includes(q) || m.section.toLowerCase().includes(q) || m.tabs.some((t) => t.toLowerCase().includes(q)))
         .slice(0, 12),
       vessels: VESSELS.filter((v) =>
@@ -418,20 +433,24 @@ const TechSuperintendentPortal = () => {
           {sections.map((sec) => (
             <React.Fragment key={sec.section}>
               {!sidebarCollapsed && <div className="sbl">{sec.section}</div>}
-              {sec.items.map((item) => (
-                <div
-                  key={item.idx}
-                  className={`ni${item.idx === moduleIdx ? ' active' : ''}`}
-                  onClick={() => handleNavigate(item.idx)}
-                  title={sidebarCollapsed ? item.name : ''}
-                >
-                  <span className="ni-icon">{item.icon}</span>
-                  <span className="ni-label">{item.name}</span>
-                  {!sidebarCollapsed && (
-                    <span className={`ni-badge ${badgeCls(item.access)}`}>{badgeLabel(item.access)}</span>
-                  )}
-                </div>
-              ))}
+              {sec.items.map((item) => {
+                const navLocked = !isNavClickable(item.id);
+                return (
+                  <div
+                    key={item.idx}
+                    className={`ni${navLocked ? ' ni-locked' : ''}${!navLocked && item.idx === moduleIdx ? ' active' : ''}`}
+                    onClick={navLocked ? undefined : () => handleNavigate(item.idx)}
+                    title={sidebarCollapsed ? item.name : ''}
+                    aria-disabled={navLocked || undefined}
+                  >
+                    <span className="ni-icon">{item.icon}</span>
+                    <span className="ni-label">{item.name}</span>
+                    {!sidebarCollapsed && (
+                      <span className={`ni-badge ${badgeCls(item.access)}`}>{badgeLabel(item.access)}</span>
+                    )}
+                  </div>
+                );
+              })}
             </React.Fragment>
           ))}
         </div>
@@ -526,15 +545,17 @@ const TechSuperintendentPortal = () => {
             )}
           </div>
 
-          <button
-            type="button"
-            className="topbar-ic"
-            title="Settings"
-            aria-label="Settings"
-            onClick={() => handleNavigate(MODULES.findIndex((m) => m.id === 'settings'))}
-          >
-            <Settings size={15} />
-          </button>
+          {isNavClickable('settings') && (
+            <button
+              type="button"
+              className="topbar-ic"
+              title="Settings"
+              aria-label="Settings"
+              onClick={() => handleNavigate(MODULES.findIndex((m) => m.id === 'settings'))}
+            >
+              <Settings size={15} />
+            </button>
+          )}
 
           <button
             type="button"
