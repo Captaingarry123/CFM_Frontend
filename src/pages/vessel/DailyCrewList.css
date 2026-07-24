@@ -1422,11 +1422,13 @@
 .crew-login-cancel,
 .crew-login-submit {
     flex: 1;
-    height: 42px;
-    border-radius: 11px;
-    font-size: 12.5px;
+    min-height: 48px;
+    height: 48px;
+    padding: 12px 18px;
+    border-radius: 12px;
+    font-size: 13.5px;
     font-weight: 700;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.06em;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1434,6 +1436,8 @@
     cursor: pointer;
     transition: transform 0.12s ease, box-shadow 0.15s ease, background 0.15s ease;
     border: 1.5px solid transparent;
+    box-sizing: border-box;
+    line-height: 1.2;
 }
 
 .crew-login-cancel {

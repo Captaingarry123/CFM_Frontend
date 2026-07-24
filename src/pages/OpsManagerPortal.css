@@ -720,7 +720,12 @@
 /* ─── FORM ─── */
 .om-portal-wrapper .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .om-portal-wrapper .form-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
-.om-portal-wrapper .fg { margin-bottom: 14px; }
+.om-portal-wrapper .fg {
+  display: block !important;
+  margin-bottom: 14px;
+  min-width: 0;
+  width: 100%;
+}
 .om-portal-wrapper .fg label { display: block; font-size: 11px; font-weight: 600; color: var(--txt-l); margin-bottom: 5px; text-transform: uppercase; letter-spacing: .3px; }
 .om-portal-wrapper .fg input, .om-portal-wrapper .fg select, .om-portal-wrapper .fg textarea {
   width: 100%;

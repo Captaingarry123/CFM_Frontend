@@ -1,4 +1,7 @@
-*{margin:0;padding:0;box-sizing:border-box}
+.crewing-co-portal,
+.crewing-co-portal *,
+.co-modal-overlay,
+.co-modal-overlay *{margin:0;padding:0;box-sizing:border-box}
 :root{
   --navy:#0d1b2a;--navy2:#112236;--navy3:#162d47;--accent:#2E7D32;--accent2:#43A047;
   --gold:#f4b942;--danger:#e84545;--success:#2ecc71;--warn:#f39c12;--purple:#8e44ad;
@@ -498,15 +501,15 @@
 }
 .crewing-co-portal .tb:hover:not(.active){background:rgba(46,125,50,.12);color:var(--text)}
 .crewing-co-portal .tb.active{background:var(--brand);color:#fff;box-shadow:0 4px 14px rgba(46,125,50,.35)}
-.tabs{display:flex;gap:2px;background:var(--card2);border-radius:8px;padding:3px;margin-bottom:16px;width:fit-content;flex-wrap:wrap}
-.tb{padding:6px 14px;border-radius:6px;font-size:11.5px;font-weight:600;cursor:pointer;color:var(--text2);border:none;background:transparent;transition:all .12s;white-space:nowrap}
+.crewing-co-portal .tabs{display:flex;gap:2px;background:var(--card2);border-radius:8px;padding:3px;margin-bottom:16px;width:fit-content;flex-wrap:wrap}
+.crewing-co-portal .tb{padding:6px 14px;border-radius:6px;font-size:11.5px;font-weight:600;cursor:pointer;color:var(--text2);border:none;background:transparent;transition:all .12s;white-space:nowrap}
 .tb:hover{color:var(--text)}
-.tb.active{background:var(--brand);color:#fff}
-.tp{display:none}.tp.active{display:block}
-.form-row{display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap}
-.form-row .fi{flex:1;min-width:180px}
-.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:14px}
-.fi{flex:1;min-width:180px}
+.crewing-co-portal .tb.active{background:var(--brand);color:#fff}
+.crewing-co-portal .tp{display:none}.crewing-co-portal .tp.active{display:block}
+.crewing-co-portal .form-row{display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.crewing-co-portal .form-row .fi{flex:1;min-width:180px}
+.crewing-co-portal .fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:14px}
+.crewing-co-portal .fi{flex:1;min-width:180px}
 .fi label{display:block;font-size:10.5px;font-weight:600;color:var(--text2);margin-bottom:4px;text-transform:uppercase;letter-spacing:.3px}
 .fi input,.fi select,.fi textarea{width:100%;padding:8px 12px;background:var(--navy3);border:1px solid var(--border);border-radius:7px;color:var(--text);font-size:12px;transition:border-color .12s;font-family:inherit}
 .fi input:focus,.fi select:focus,.fi textarea:focus{outline:none;border-color:var(--brand)}

@@ -738,8 +738,18 @@
 }
 
 /* Modal */
+.technical-portal-login-modal .crew-login-submit.technical-portal-login-submit,
 .technical-portal-login-modal .technical-portal-login-submit {
+  width: 100%;
+  min-height: 50px;
+  height: 50px;
+  padding: 14px 20px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
   background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+  box-sizing: border-box;
 }
 
 .technical-portal-login-modal .technical-portal-login-submit:hover:not(:disabled) {
