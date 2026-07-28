@@ -47,6 +47,43 @@ const ROLE_ICONS = {
   'assist-technical-manager': UserCog,
 };
 
+const normalizeText = (value) =>
+  String(value || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+
+const resolvePortalLabel = (designation) => {
+  const designationKey = normalizeText(String(designation || '').replace(/\s+portal$/i, ''));
+  if (!designationKey) return 'Technical Portal';
+  const match = TECHNICAL_ROLE_LOGINS.find((role) => {
+    const roleKey = normalizeText(String(role.label || '').replace(/\s+portal$/i, ''));
+    return designationKey === roleKey || designationKey.includes(roleKey) || roleKey.includes(designationKey);
+  });
+  return match?.label || designation || 'Technical Portal';
+};
+
+const resolvePortalIconKey = (designation) => {
+  const designationKey = normalizeText(String(designation || '').replace(/\s+portal$/i, ''));
+  const match = TECHNICAL_ROLE_LOGINS.find((role) => {
+    const roleKey = normalizeText(String(role.label || '').replace(/\s+portal$/i, ''));
+    return designationKey === roleKey || designationKey.includes(roleKey) || roleKey.includes(designationKey);
+  });
+  return match?.value || 'ops-manager';
+};
+
+const fmtDate = (value) => {
+  if (!value) return '—';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleDateString('en-GB');
+};
+
+const asText = (value) => {
+  if (value === undefined || value === null || value === '') return '—';
+  return String(value);
+};
+
 const TechnicalHubDashboard = () => {
   const { user, login, logout } = useAuth();
   const navigate = useNavigate();
@@ -56,6 +93,9 @@ const TechnicalHubDashboard = () => {
   const [showPortalPassword, setShowPortalPassword] = useState(false);
   const [portalLoginSubmitting, setPortalLoginSubmitting] = useState(false);
   const [activeSessions, setActiveSessions] = useState([]);
+  const [portalLogins, setPortalLogins] = useState([]);
+  const [portalLoginsLoading, setPortalLoginsLoading] = useState(false);
+  const [selectedPortalLogin, setSelectedPortalLogin] = useState(null);
   const [showPortalLoginDropdown, setShowPortalLoginDropdown] = useState(false);
   const portalLoginDropdownRef = useRef(null);
 
@@ -114,6 +154,26 @@ const TechnicalHubDashboard = () => {
       clearInterval(id);
     };
   }, [user?.vessel]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadPortalLogins = async () => {
+      setPortalLoginsLoading(true);
+      try {
+        const res = await api.get('/client/technical-portal-logins');
+        if (cancelled) return;
+        setPortalLogins(Array.isArray(res.data?.logins) ? res.data.logins : []);
+      } catch {
+        if (!cancelled) setPortalLogins([]);
+      } finally {
+        if (!cancelled) setPortalLoginsLoading(false);
+      }
+    };
+    loadPortalLogins();
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id, user?._id]);
 
   const formatDateTime = (date) =>
     new Intl.DateTimeFormat('en-GB', {
@@ -326,7 +386,143 @@ const TechnicalHubDashboard = () => {
             </div>
           </div>
         </section>
+
+        <section className="th-panel th-panel--full">
+          <div className="th-panel-head">
+            <div>
+              <h3>Portal Logins</h3>
+              <p>Admin-created Operational / Technical portal login records</p>
+            </div>
+            <UserCog className="h-4 w-4 text-sky-500" />
+          </div>
+          <div className="th-panel-body">
+            {portalLoginsLoading ? (
+              <p className="th-portal-logins-empty">Loading portal logins...</p>
+            ) : portalLogins.length === 0 ? (
+              <p className="th-portal-logins-empty">
+                No portal logins yet. Admin can create them under Client → Technical login cards.
+              </p>
+            ) : (
+              <div className="th-loc-scroll">
+                {portalLogins.map((loginItem) => {
+                  const portalLabel = resolvePortalLabel(loginItem.designation);
+                  const IconKey = resolvePortalIconKey(loginItem.designation);
+                  const RoleIcon = ROLE_ICONS[IconKey] || UserCog;
+                  const vesselNames = Array.isArray(loginItem.assignedVessels)
+                    ? loginItem.assignedVessels.map((v) => v.name).filter(Boolean)
+                    : [];
+                  return (
+                    <button
+                      key={loginItem._id}
+                      type="button"
+                      className="th-loc-card th-portal-login-card"
+                      onClick={() => setSelectedPortalLogin(loginItem)}
+                    >
+                      <span className="th-loc-icon">
+                        <RoleIcon className="h-5 w-5" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="th-loc-name">{loginItem.fullName || 'Staff'}</p>
+                        <p className="th-loc-place">{portalLabel}</p>
+                        <p className="th-loc-coords">{loginItem.email || '—'}</p>
+                        <p className="th-portal-login-meta">
+                          {vesselNames.length > 0
+                            ? `${vesselNames.length} vessel${vesselNames.length === 1 ? '' : 's'}`
+                            : 'No vessels'}
+                          {' · '}
+                          {loginItem.isActive ? 'Active' : 'Inactive'}
+                        </p>
+                      </div>
+                      <span className="th-portal-login-view">
+                        <Eye className="h-4 w-4" />
+                        View
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </section>
       </div>
+
+      {selectedPortalLogin &&
+        createPortal(
+          <div
+            className="th-detail-overlay"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setSelectedPortalLogin(null);
+            }}
+          >
+            <div className="th-detail-modal" role="dialog" aria-modal="true">
+              <div className="th-detail-modal-head">
+                <div>
+                  <h3>{selectedPortalLogin.fullName || 'Portal login'} — details</h3>
+                  <p>{resolvePortalLabel(selectedPortalLogin.designation)}</p>
+                </div>
+                <button
+                  type="button"
+                  className="th-detail-close"
+                  onClick={() => setSelectedPortalLogin(null)}
+                  aria-label="Close"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="th-detail-modal-body">
+                <div className="th-detail-block">
+                  <h4>Staff / Requestor Details</h4>
+                  <div className="th-detail-grid">
+                    <p><span>Full Name</span><strong>{asText(selectedPortalLogin.fullName)}</strong></p>
+                    <p><span>Employee ID</span><strong>{asText(selectedPortalLogin.employeeId)}</strong></p>
+                    <p><span>Department</span><strong>{asText(selectedPortalLogin.department)}</strong></p>
+                    <p><span>Designation / Role</span><strong>{asText(selectedPortalLogin.designation)}</strong></p>
+                    <p><span>Direct Supervisor</span><strong>{asText(selectedPortalLogin.directSupervisor)}</strong></p>
+                    <p><span>Supervisor Email</span><strong>{asText(selectedPortalLogin.supervisorEmail)}</strong></p>
+                    <p><span>Date of Request</span><strong>{fmtDate(selectedPortalLogin.dateOfRequest)}</strong></p>
+                    <p><span>Expected Go-Live</span><strong>{fmtDate(selectedPortalLogin.expectedGoLiveDate)}</strong></p>
+                    <p><span>Official Email (login)</span><strong>{asText(selectedPortalLogin.email)}</strong></p>
+                    <p><span>Phone</span><strong>{asText(selectedPortalLogin.phone)}</strong></p>
+                  </div>
+                </div>
+
+                <div className="th-detail-block">
+                  <h4>DexCentral Login Credentials Setup</h4>
+                  <div className="th-detail-grid">
+                    <p><span>Login Type</span><strong>{asText(selectedPortalLogin.loginType || 'standard')}</strong></p>
+                    <p><span>Password</span><strong className="th-detail-muted">Not shown</strong></p>
+                    <p><span>Temporary Password Set By</span><strong>{asText(selectedPortalLogin.temporaryPasswordSetBy)}</strong></p>
+                    <p><span>Password Communicated Via</span><strong>{asText(selectedPortalLogin.passwordCommunicatedVia)}</strong></p>
+                    <p><span>Account Status</span><strong>{selectedPortalLogin.isActive ? 'Active' : 'Inactive'}</strong></p>
+                    <p><span>First Login Password Change</span><strong>{selectedPortalLogin.mustChangePassword ? 'Yes' : 'No'}</strong></p>
+                    <p><span>Login Validity From</span><strong>{fmtDate(selectedPortalLogin.loginValidityFrom)}</strong></p>
+                    <p><span>Login Validity To</span><strong>{fmtDate(selectedPortalLogin.loginValidityTo)}</strong></p>
+                  </div>
+                </div>
+
+                <div className="th-detail-block">
+                  <h4>Assigned Vessels</h4>
+                  {Array.isArray(selectedPortalLogin.assignedVessels) &&
+                  selectedPortalLogin.assignedVessels.length > 0 ? (
+                    <ul className="th-detail-vessels">
+                      {selectedPortalLogin.assignedVessels.map((v) => (
+                        <li key={v._id || v.name}>{v.name || 'Vessel'}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="th-detail-empty">No vessels assigned.</p>
+                  )}
+                  <p className="th-detail-count">
+                    Assigned vessel count:{' '}
+                    <strong>{selectedPortalLogin.assignedVesselCount || 0}</strong>
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
 
       {portalLoginContext &&
         createPortal(

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import toast from 'react-hot-toast';
 
 // ────────────────────────────────────────────────
 // STATIC DATA
@@ -44,28 +45,34 @@ export const InfoBanner = ({ children }) => (
 export const validateForm = (formId) => {
   const form = document.getElementById(formId);
   if (!form) {
-    alert('Form submitted successfully! Record saved to DexCentral.');
+    toast.success('Form submitted successfully! Record saved to DexCentral.');
     return true;
   }
   let valid = true;
+  let firstInvalid = null;
   form.querySelectorAll('[required]').forEach((el) => {
     const fg = el.closest('.fg');
     if (!el.value || !String(el.value).trim()) {
       valid = false;
       if (fg) fg.classList.add('error');
+      if (!firstInvalid) firstInvalid = el;
     } else if (fg) {
       fg.classList.remove('error');
     }
   });
-  if (!valid) alert('Please fill in all required fields marked with *');
-  else alert('Form submitted successfully! Record saved to DexCentral.');
-  return valid;
+  if (!valid) {
+    firstInvalid?.focus?.();
+    firstInvalid?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+    return false;
+  }
+  toast.success('Form submitted successfully! Record saved to DexCentral.');
+  return true;
 };
 
 // ────────────────────────────────────────────────
 // REVIEW PANEL
 // ────────────────────────────────────────────────
-export const ReviewPanel = ({ ref_, title, reportedBy, level, canClose = true, escalateTo = 'Tech Director (L1)', notes = [] }) => {
+export const ReviewPanel = ({ ref_, title, reportedBy, level, canClose = true, escalateTo = 'Tech Director (L1)', notes = [], buttonLabel = '📄 Review & Action' }) => {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -82,7 +89,7 @@ export const ReviewPanel = ({ ref_, title, reportedBy, level, canClose = true, e
 
   return (
     <>
-      <button type="button" className="btn-review" onClick={() => setOpen(true)}>📄 Review &amp; Action</button>
+      <button type="button" className="btn-review" onClick={() => setOpen(true)}>{buttonLabel}</button>
       {open && createPortal(
         <div
           className="rv-modal-overlay"
@@ -1014,15 +1021,12 @@ export const CONTENT_MAP = {
     'Pending Approval': () => (
 <>
 <ApproveBanner name="Purchase Requisitions"/>
-<div className="tbl-w"><table><thead><tr><th>PR #</th><th>Vessel</th><th>Description</th><th>Amount</th><th>Created By</th><th>Escalation</th></tr></thead><tbody>
-<tr><td>PR-3301</td><td>MV Pacific Dawn</td><td>ME Cylinder Liner (2 pcs)</td><td>$28,500</td><td><span style={{color:'var(--appr)'}}>Tech Officer Bautista (L4)</span></td><td><span style={{fontSize:'10px',color:'var(--ok)'}}>Within TS authority</span></td></tr>
-<tr><td>PR-3305</td><td>MV Atlantic Star</td><td>Cargo Pump Overhaul Kit</td><td>$19,200</td><td><span style={{color:'var(--appr)'}}>C/E Volkov (Vessel L1)</span></td><td><span style={{fontSize:'10px',color:'var(--ok)'}}>Within TS authority</span></td></tr>
-<tr><td>PR-3309</td><td>MV Nordic Spirit</td><td>Purifier Spare Parts Set</td><td>$36,000</td><td><span style={{color:'var(--appr)'}}>Tech Officer Osei (L4)</span></td><td><span style={{fontSize:'10px',color:'var(--warn)'}}>Approaching $50K threshold</span></td></tr>
-<tr><td>PR-3312</td><td>MV Gulf Pioneer</td><td>ME Turbocharger Cartridge</td><td>$58,000</td><td><span style={{color:'var(--appr)'}}>Tech Officer Bautista (L4)</span></td><td><span style={{fontSize:'10px',color:'var(--err)'}}>Exceeds $50K — Escalate to TD</span></td></tr>
+<div className="tbl-w"><table><thead><tr><th>PR #</th><th>Vessel</th><th>Description</th><th>Amount</th><th>Created By</th><th>Escalation</th><th>Action</th></tr></thead><tbody>
+<tr><td>PR-3301</td><td>MV Pacific Dawn</td><td>ME Cylinder Liner (2 pcs)</td><td>$28,500</td><td><span style={{color:'var(--appr)'}}>Tech Officer Bautista (L4)</span></td><td><span style={{fontSize:'10px',color:'var(--ok)'}}>Within TS authority</span></td><td><ReviewPanel buttonLabel="Review & Approve" ref_={"PR-3301"} title={"ME Cylinder Liner (2 pcs) — MV Pacific Dawn ($28,500)"} reportedBy={"Tech Officer Bautista"} level={"Shore L4"} canClose={true} notes={[{by:'Tech Officer Bautista',date:'Jun 25',text:'Urgent: Cylinder liner needed for PMS-3260 and linked to DEF-3112. MAN PrimeServ quote $28,500.'}]} /></td></tr>
+<tr><td>PR-3305</td><td>MV Atlantic Star</td><td>Cargo Pump Overhaul Kit</td><td>$19,200</td><td><span style={{color:'var(--appr)'}}>C/E Volkov (Vessel L1)</span></td><td><span style={{fontSize:'10px',color:'var(--ok)'}}>Within TS authority</span></td><td><ReviewPanel buttonLabel="Review & Approve" ref_={"PR-3305"} title={"Cargo Pump Overhaul Kit — MV Atlantic Star ($19,200)"} reportedBy={"C/E Volkov"} level={"Vessel L1"} canClose={true} notes={[{by:'C/E Volkov',date:'Jun 26',text:'Overhaul kit required for cargo pump #2. Vendor quote confirmed $19,200.'}]} /></td></tr>
+<tr><td>PR-3309</td><td>MV Nordic Spirit</td><td>Purifier Spare Parts Set</td><td>$36,000</td><td><span style={{color:'var(--appr)'}}>Tech Officer Osei (L4)</span></td><td><span style={{fontSize:'10px',color:'var(--warn)'}}>Approaching $50K threshold</span></td><td><ReviewPanel buttonLabel="Review & Approve" ref_={"PR-3309"} title={"Purifier Spare Parts Set — MV Nordic Spirit ($36,000)"} reportedBy={"Tech Officer Osei"} level={"Shore L4"} canClose={true} notes={[{by:'Tech Officer Osei',date:'Jun 26',text:'Purifier spares approaching $50K threshold. Recommend approve within TS authority.'}]} /></td></tr>
+<tr><td>PR-3312</td><td>MV Gulf Pioneer</td><td>ME Turbocharger Cartridge</td><td>$58,000</td><td><span style={{color:'var(--appr)'}}>Tech Officer Bautista (L4)</span></td><td><span style={{fontSize:'10px',color:'var(--err)'}}>Exceeds $50K — Escalate to TD</span></td><td><ReviewPanel buttonLabel="Review & Approve" ref_={"PR-3312"} title={"ME Turbocharger Cartridge — MV Gulf Pioneer ($58,000)"} reportedBy={"Tech Officer Bautista"} level={"Shore L4"} canClose={false} escalateTo={"Tech Director (L1)"} notes={[{by:'Tech Officer Bautista',date:'Jun 27',text:'Required during current dry dock window at Fujairah. Exceeds TS procurement threshold — recommend escalation with urgency justification given vessel is already in dock.'}]} /></td></tr>
 </tbody></table></div>
-<div style={{marginTop:'16px',fontSize:'13px',fontWeight:600,marginBottom:'10px'}}>Review &amp; Approve Purchase Requisitions:</div>
-<ReviewPanel ref_={"PR-3301"} title={"ME Cylinder Liner (2 pcs) — MV Pacific Dawn ($28,500)"} reportedBy={"Tech Officer Bautista"} level={"Shore L4"} canClose={true} notes={[{by:'Tech Officer Bautista',date:'Jun 25',text:'Urgent: Cylinder liner needed for PMS-3260 and linked to DEF-3112. MAN PrimeServ quote $28,500.'}]} />
-<ReviewPanel ref_={"PR-3312"} title={"ME Turbocharger Cartridge — MV Gulf Pioneer ($58,000)"} reportedBy={"Tech Officer Bautista"} level={"Shore L4"} canClose={false} escalateTo={"Tech Director (L1)"} notes={[{by:'Tech Officer Bautista',date:'Jun 27',text:'Required during current dry dock window at Fujairah. Exceeds TS procurement threshold — recommend escalation with urgency justification given vessel is already in dock.'}]} />
 </>
 ),
     'Approved': () => (
