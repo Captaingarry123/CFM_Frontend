@@ -116,6 +116,29 @@ const CLICKABLE_NAV_IDS = new Set([
 
 const isNavClickable = (id) => CLICKABLE_NAV_IDS.has(id);
 
+const TS_VIEW_STORAGE_KEY = 'DexCentral_ts_portal_view';
+
+const readStoredTsView = () => {
+  try {
+    const raw = sessionStorage.getItem(TS_VIEW_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    const moduleIdx = Number(parsed?.moduleIdx);
+    const tabIdx = Number(parsed?.tabIdx);
+    if (!Number.isInteger(moduleIdx) || moduleIdx < 0 || moduleIdx >= MODULES.length) return null;
+    if (!isNavClickable(MODULES[moduleIdx].id)) return null;
+    const maxTab = Math.max(0, (MODULES[moduleIdx].tabs?.length || 1) - 1);
+    return {
+      moduleIdx,
+      tabIdx: Number.isInteger(tabIdx) ? Math.min(Math.max(0, tabIdx), maxTab) : 0,
+      showProfile: Boolean(parsed?.showProfile),
+      sidebarCollapsed: Boolean(parsed?.sidebarCollapsed),
+    };
+  } catch {
+    return null;
+  }
+};
+
 const TS_NOTIFICATIONS_SEED = [
   { id: 1, title: 'Overdue PMS — MV Pacific Dawn', desc: '4 overdue jobs including Unit #1 cylinder head inspection.', time: '15 min ago', tone: 'err', read: false },
   { id: 2, title: 'PR-3301 pending approval', desc: 'ME Cylinder Liner $28,500 — within TS authority.', time: '1 hr ago', tone: 'warn', read: false },
@@ -131,10 +154,11 @@ const TS_NOTIFICATIONS_SEED = [
 const TechSuperintendentPortal = () => {
   const { user, logout, setUser, checkAuthStatus } = useAuth();
   const navigate = useNavigate();
-  const [moduleIdx, setModuleIdx] = useState(0);
-  const [tabIdx, setTabIdx] = useState(0);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [showProfile, setShowProfile] = useState(false);
+  const initialView = useMemo(() => readStoredTsView(), []);
+  const [moduleIdx, setModuleIdx] = useState(() => initialView?.moduleIdx ?? 0);
+  const [tabIdx, setTabIdx] = useState(() => initialView?.tabIdx ?? 0);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => initialView?.sidebarCollapsed ?? false);
+  const [showProfile, setShowProfile] = useState(() => initialView?.showProfile ?? false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [notifOpen, setNotifOpen] = useState(false);
@@ -168,7 +192,23 @@ const TechSuperintendentPortal = () => {
     setNotifOpen(false);
   }, []);
 
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(
+        TS_VIEW_STORAGE_KEY,
+        JSON.stringify({ moduleIdx, tabIdx, showProfile, sidebarCollapsed })
+      );
+    } catch {
+      /* ignore */
+    }
+  }, [moduleIdx, tabIdx, showProfile, sidebarCollapsed]);
+
   const handleLogout = () => {
+    try {
+      sessionStorage.removeItem(TS_VIEW_STORAGE_KEY);
+    } catch {
+      /* ignore */
+    }
     logout();
     navigate('/client/login?portal=technical&role=tech-superintendent', { replace: true });
   };
@@ -409,15 +449,15 @@ const TechSuperintendentPortal = () => {
     : 'View Only — Read access for coordination';
 
   const profileStats = [
-    { label: 'Vessel Group', value: '4' },
-    { label: 'Open Defects', value: '14' },
-    { label: 'PMS Compliance', value: '93.6%' },
+    { label: 'Vessel Group', value: '4', icon: 'fa-solid fa-ship' },
+    { label: 'Open Defects', value: '14', icon: 'fa-solid fa-triangle-exclamation' },
+    { label: 'PMS Compliance', value: '93.6%', icon: 'fa-solid fa-clipboard-check' },
   ];
   const profileInfoCards = [
-    { label: 'Email', value: user?.email || '—' },
-    { label: 'Role', value: displayRole },
-    { label: 'Login Role', value: user?.loginRole || 'tech-superintendent' },
-    { label: 'Last Login', value: formatDate(user?.lastLogin) },
+    { label: 'Email', value: user?.email || '—', icon: 'fa-solid fa-envelope' },
+    { label: 'Role', value: displayRole, icon: 'fa-solid fa-user-tie' },
+    { label: 'Login Role', value: user?.loginRole || 'tech-superintendent', icon: 'fa-solid fa-id-badge' },
+    { label: 'Last Login', value: formatDate(user?.lastLogin), icon: 'fa-solid fa-clock-rotate-left' },
   ];
 
   return (

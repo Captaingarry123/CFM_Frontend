@@ -54,6 +54,9 @@ const UnifiedProfileCard = ({
   }, [displayName]);
 
   const canEditBanner = Boolean(onBannerFileSelect || onPredefinedBannerSelect);
+  const secondaryIcon = /back/i.test(String(secondaryActionLabel || ''))
+    ? 'fa-solid fa-arrow-left'
+    : 'fa-solid fa-gear';
 
   const handleAvatarChange = async (event) => {
     const file = event.target.files?.[0];
@@ -94,13 +97,12 @@ const UnifiedProfileCard = ({
 
       <div className="card profile-card">
         <div
-          className="profile-banner"
-          style={{
-            backgroundImage: profileBannerUrl ? `url(${profileBannerUrl})` : 'none',
-            backgroundColor: '#0f172a',
+          className={`profile-banner${profileBannerUrl ? ' has-image' : ''}`}
+          style={profileBannerUrl ? {
+            backgroundImage: `url(${profileBannerUrl})`,
             backgroundSize: 'cover',
             backgroundPosition: 'center'
-          }}
+          } : undefined}
         >
           {canEditBanner && (
             <div className="banner-actions">
@@ -202,35 +204,44 @@ const UnifiedProfileCard = ({
               </button>
               {secondaryActionLabel && onSecondaryAction && (
                 <button type="button" className="tbtn" onClick={onSecondaryAction}>
-                  <i className="fa-solid fa-gear"></i> {secondaryActionLabel}
+                  <i className={secondaryIcon}></i> {secondaryActionLabel}
                 </button>
               )}
             </div>
           </div>
         </div>
 
-        <div className="profile-stats-row">
-          {stats.map((stat) => (
-            <div className="profile-stat-tile" key={stat.label}>
-              <div className="st-val">{normalizeStatValue(stat.value)}</div>
-              <div className="st-lbl">
-                <i className={stat.icon}></i> {stat.label}
+        {stats.length > 0 && (
+          <div className="profile-stats-row">
+            {stats.map((stat) => (
+              <div className="profile-stat-tile" key={stat.label}>
+                <div className="st-val">{normalizeStatValue(stat.value)}</div>
+                <div className="st-lbl">
+                  {stat.icon ? <i className={stat.icon}></i> : null}
+                  {stat.label}
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
 
-        <div className="profile-grid">
-          {infoCards.map((card) => (
-            <div className="profile-info-card" key={card.label}>
-              <i className={card.icon}></i>
-              <div>
-                <span>{card.label}</span>
-                <strong>{normalizeStatValue(card.value)}</strong>
+        {infoCards.length > 0 && (
+          <div className="profile-grid">
+            {infoCards.map((card) => (
+              <div className="profile-info-card" key={card.label}>
+                {card.icon ? (
+                  <div className="profile-info-icon">
+                    <i className={card.icon}></i>
+                  </div>
+                ) : null}
+                <div>
+                  <span>{card.label}</span>
+                  <strong>{normalizeStatValue(card.value)}</strong>
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

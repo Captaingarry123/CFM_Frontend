@@ -199,31 +199,68 @@ export const ReviewPanel = ({ ref_, title, reportedBy, level, canClose = true, e
 
 const EqFormTab = () => {
   const [showEq, setShowEq] = useState(false);
+
+  useEffect(() => {
+    if (!showEq) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setShowEq(false); };
+    document.addEventListener('keydown', onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [showEq]);
+
+  const handleSubmit = () => {
+    if (validateForm('form-equipment')) setShowEq(false);
+  };
+
   return (
 <>
 <FilterBar>
   <input type="text" placeholder="Search equipment..." />
   <VesselSelect/>
-  <button type="button" className="btn btn-ts btn-sm" onClick={() => setShowEq(v => !v)}>+ Add Equipment</button>
+  <button type="button" className="btn btn-ts btn-sm" onClick={() => setShowEq(true)}>+ Add Equipment</button>
 </FilterBar>
-{showEq && (
-  <div className="inline-form-panel">
-    <div className="card-h"><h3>Add Equipment</h3></div>
-    <form id="form-equipment">
-      <div className="form-grid">
-        <div className="fg"><label>Vessel *</label><select required><option value="">Select...</option>{VESSELS.map(v => <option key={v.name}>{v.name}</option>)}</select><div className="err-msg">Required</div></div>
-        <div className="fg"><label>Equipment Name *</label><input type="text" required placeholder="e.g. Main Engine" /><div className="err-msg">Required</div></div>
-        <div className="fg"><label>Manufacturer *</label><input type="text" required placeholder="e.g. MAN B&amp;W" /><div className="err-msg">Required</div></div>
-        <div className="fg"><label>Model *</label><input type="text" required placeholder="e.g. 6S60ME-C" /><div className="err-msg">Required</div></div>
-        <div className="fg"><label>Serial Number</label><input type="text" placeholder="e.g. 8812-4471" /></div>
-        <div className="fg"><label>Installed Date</label><input type="date" /></div>
+{showEq && createPortal(
+  <div
+    className="rv-modal-overlay"
+    role="presentation"
+    onClick={() => setShowEq(false)}
+  >
+    <div
+      className="om-form-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Add Equipment"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <div className="rv-modal-head">
+        <h4>Add Equipment</h4>
+        <button type="button" className="rv-modal-close" onClick={() => setShowEq(false)} aria-label="Close">×</button>
       </div>
-      <div className="form-actions">
-        <button type="button" className="btn btn-ts" onClick={() => validateForm('form-equipment')}>Add Equipment</button>
-        <button type="button" className="btn btn-o" onClick={() => setShowEq(false)}>Cancel</button>
-      </div>
-    </form>
-  </div>
+      <form
+        id="form-equipment"
+        className="om-form-modal-body"
+        onSubmit={(e) => { e.preventDefault(); handleSubmit(); }}
+      >
+        <div className="form-grid">
+          <div className="fg"><label>Vessel *</label><select required><option value="">Select...</option>{VESSELS.map(v => <option key={v.name}>{v.name}</option>)}</select><div className="err-msg">Required</div></div>
+          <div className="fg"><label>Equipment Name *</label><input type="text" required placeholder="e.g. Main Engine" /><div className="err-msg">Required</div></div>
+          <div className="fg"><label>Manufacturer *</label><input type="text" required placeholder="e.g. MAN B&amp;W" /><div className="err-msg">Required</div></div>
+          <div className="fg"><label>Model *</label><input type="text" required placeholder="e.g. 6S60ME-C" /><div className="err-msg">Required</div></div>
+          <div className="fg"><label>Serial Number</label><input type="text" placeholder="e.g. 8812-4471" /></div>
+          <div className="fg"><label>Installed Date</label><input type="date" /></div>
+        </div>
+        <div className="om-form-modal-actions">
+          <button type="button" className="btn btn-ts" onClick={handleSubmit}>Add Equipment</button>
+          <button type="button" className="btn btn-o" onClick={() => setShowEq(false)}>Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>,
+  document.body
 )}
 <div className="card"><div className="card-h"><h3>Major Equipment Register</h3></div>
 <div className="tbl-w"><table><thead><tr><th>Vessel</th><th>Equipment</th><th>Manufacturer</th><th>Model</th><th>Serial #</th><th>Installed</th></tr></thead><tbody>
@@ -238,25 +275,62 @@ const EqFormTab = () => {
 
 const DdScheduleTab = () => {
   const [showDd, setShowDd] = useState(false);
+
+  useEffect(() => {
+    if (!showDd) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setShowDd(false); };
+    document.addEventListener('keydown', onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [showDd]);
+
+  const handleSubmit = () => {
+    if (validateForm('form-drydock-sched')) setShowDd(false);
+  };
+
   return (
 <>
-<div className="card"><div className="card-h"><h3>Dry Dock Schedule — Vessel Group</h3><button type="button" className="btn btn-ts btn-sm" onClick={() => setShowDd(v => !v)}>+ Schedule Dry Dock</button></div>
-{showDd && (
-  <div className="inline-form-panel">
-    <div className="card-h"><h3>Schedule Dry Dock</h3></div>
-    <form id="form-drydock-sched">
-      <div className="form-grid">
-        <div className="fg"><label>Vessel *</label><select required><option value="">Select...</option>{VESSELS.map(v => <option key={v.name}>{v.name}</option>)}</select><div className="err-msg">Required</div></div>
-        <div className="fg"><label>Survey Type *</label><select required><option value="">Select...</option><option>Special Survey</option><option>Intermediate Survey</option><option>Emergency Dry Dock</option></select><div className="err-msg">Required</div></div>
-        <div className="fg"><label>Planned Start *</label><input type="date" required /><div className="err-msg">Required</div></div>
-        <div className="fg"><label>Planned Duration (days) *</label><input type="number" required placeholder="e.g. 25" /><div className="err-msg">Required</div></div>
+<div className="card"><div className="card-h"><h3>Dry Dock Schedule — Vessel Group</h3><button type="button" className="btn btn-ts btn-sm" onClick={() => setShowDd(true)}>+ Schedule Dry Dock</button></div>
+{showDd && createPortal(
+  <div
+    className="rv-modal-overlay"
+    role="presentation"
+    onClick={() => setShowDd(false)}
+  >
+    <div
+      className="om-form-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Schedule Dry Dock"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <div className="rv-modal-head">
+        <h4>Schedule Dry Dock</h4>
+        <button type="button" className="rv-modal-close" onClick={() => setShowDd(false)} aria-label="Close">×</button>
       </div>
-      <div className="form-actions">
-        <button type="button" className="btn btn-ts" onClick={() => validateForm('form-drydock-sched')}>Save Schedule</button>
-        <button type="button" className="btn btn-o" onClick={() => setShowDd(false)}>Cancel</button>
-      </div>
-    </form>
-  </div>
+      <form
+        id="form-drydock-sched"
+        className="om-form-modal-body"
+        onSubmit={(e) => { e.preventDefault(); handleSubmit(); }}
+      >
+        <div className="form-grid">
+          <div className="fg"><label>Vessel *</label><select required><option value="">Select...</option>{VESSELS.map(v => <option key={v.name}>{v.name}</option>)}</select><div className="err-msg">Required</div></div>
+          <div className="fg"><label>Survey Type *</label><select required><option value="">Select...</option><option>Special Survey</option><option>Intermediate Survey</option><option>Emergency Dry Dock</option></select><div className="err-msg">Required</div></div>
+          <div className="fg"><label>Planned Start *</label><input type="date" required /><div className="err-msg">Required</div></div>
+          <div className="fg"><label>Planned Duration (days) *</label><input type="number" required placeholder="e.g. 25" /><div className="err-msg">Required</div></div>
+        </div>
+        <div className="om-form-modal-actions">
+          <button type="button" className="btn btn-ts" onClick={handleSubmit}>Save Schedule</button>
+          <button type="button" className="btn btn-o" onClick={() => setShowDd(false)}>Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>,
+  document.body
 )}
 <div className="tbl-w"><table><thead><tr><th>Vessel</th><th>Type</th><th>Planned Start</th><th>Duration (days)</th><th>Status</th></tr></thead><tbody>
 <tr><td><strong>MV Gulf Pioneer</strong></td><td>Special Survey #4</td><td>Jun 13 2026</td><td>25</td><td><St cls="st-info">In Progress</St></td></tr>
