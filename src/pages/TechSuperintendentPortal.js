@@ -4,7 +4,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
-  ChevronLeft, ChevronRight, Search, Bell, Settings,
+  ChevronLeft, ChevronRight, Search, Bell,
   Anchor, Ship, Fuel, BarChart2, FileText, Eye, ShoppingCart,
   DollarSign, BookOpen, ClipboardCheck, AlertOctagon, Wrench,
   AlertTriangle, Layers, Activity, Package, HardHat, X, Cog,
@@ -85,9 +85,6 @@ const MODULES = [
     tabs: ['Fleet Tech Summary', 'PMS Reports', 'Defect Analysis', 'KPI Dashboard'] },
   { section: 'Reports & Analytics', id: 'analytics', name: 'Analytics', icon: <BarChart2 size={14} />, access: 'FULL',
     tabs: ['Fleet Performance', 'OPEX Trends', 'Downtime Analysis', 'CII Analytics'] },
-
-  { section: 'Admin', id: 'settings', name: 'Settings', icon: <Settings size={14} />, access: 'LIM',
-    tabs: ['Notifications', 'Appearance'] },
 ];
 
 /* Only these sidebar items navigate. All others look normal (no blur/grey)
@@ -112,6 +109,14 @@ const CLICKABLE_NAV_IDS = new Set([
   'budget-ov',
   'opex',
   'capex',
+  'vsl-part',
+  'tech-docs',
+  'env-rec',
+  'inspections',
+  'audit-mgmt',
+  'ncrs',
+  'tech-reports',
+  'analytics',
 ]);
 
 const isNavClickable = (id) => CLICKABLE_NAV_IDS.has(id);
@@ -128,11 +133,13 @@ const readStoredTsView = () => {
     if (!Number.isInteger(moduleIdx) || moduleIdx < 0 || moduleIdx >= MODULES.length) return null;
     if (!isNavClickable(MODULES[moduleIdx].id)) return null;
     const maxTab = Math.max(0, (MODULES[moduleIdx].tabs?.length || 1) - 1);
+    const scrollTop = Number(parsed?.sidebarScrollTop);
     return {
       moduleIdx,
       tabIdx: Number.isInteger(tabIdx) ? Math.min(Math.max(0, tabIdx), maxTab) : 0,
       showProfile: Boolean(parsed?.showProfile),
       sidebarCollapsed: Boolean(parsed?.sidebarCollapsed),
+      sidebarScrollTop: Number.isFinite(scrollTop) && scrollTop > 0 ? scrollTop : 0,
     };
   } catch {
     return null;
@@ -167,6 +174,8 @@ const TechSuperintendentPortal = () => {
   const [bannerUploading, setBannerUploading] = useState(false);
   const notifWrapRef = useRef(null);
   const searchInputRef = useRef(null);
+  const sbContentRef = useRef(null);
+  const sidebarScrollTopRef = useRef(initialView?.sidebarScrollTop ?? 0);
 
   const displayName = user?.staffName || user?.contactPerson || user?.fullName || user?.email || 'Tech Superintendent';
   const displayRole = user?.staffDesignation || user?.designation || 'Tech Superintendent';
@@ -192,16 +201,50 @@ const TechSuperintendentPortal = () => {
     setNotifOpen(false);
   }, []);
 
-  useEffect(() => {
+  const persistTsView = useCallback((scrollTop) => {
     try {
       sessionStorage.setItem(
         TS_VIEW_STORAGE_KEY,
-        JSON.stringify({ moduleIdx, tabIdx, showProfile, sidebarCollapsed })
+        JSON.stringify({
+          moduleIdx,
+          tabIdx,
+          showProfile,
+          sidebarCollapsed,
+          sidebarScrollTop: typeof scrollTop === 'number' ? scrollTop : sidebarScrollTopRef.current,
+        })
       );
     } catch {
       /* ignore */
     }
   }, [moduleIdx, tabIdx, showProfile, sidebarCollapsed]);
+
+  useEffect(() => {
+    persistTsView();
+  }, [persistTsView]);
+
+  useEffect(() => {
+    const el = sbContentRef.current;
+    if (!el) return undefined;
+    const saved = sidebarScrollTopRef.current;
+    const restore = () => {
+      if (saved > 0) {
+        el.scrollTop = saved;
+      } else {
+        const active = el.querySelector('.ni.active');
+        active?.scrollIntoView?.({ block: 'nearest' });
+      }
+    };
+    restore();
+    const raf = requestAnimationFrame(restore);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  const handleSidebarScroll = useCallback(() => {
+    const el = sbContentRef.current;
+    if (!el) return;
+    sidebarScrollTopRef.current = el.scrollTop;
+    persistTsView(el.scrollTop);
+  }, [persistTsView]);
 
   const handleLogout = () => {
     try {
@@ -480,7 +523,7 @@ const TechSuperintendentPortal = () => {
           collapsed={sidebarCollapsed}
         />
 
-        <div className="sb-content">
+        <div className="sb-content" ref={sbContentRef} onScroll={handleSidebarScroll}>
           {sections.map((sec) => (
             <React.Fragment key={sec.section}>
               {!sidebarCollapsed && <div className="sbl">{sec.section}</div>}
@@ -595,18 +638,6 @@ const TechSuperintendentPortal = () => {
               </div>
             )}
           </div>
-
-          {isNavClickable('settings') && (
-            <button
-              type="button"
-              className="topbar-ic"
-              title="Settings"
-              aria-label="Settings"
-              onClick={() => handleNavigate(MODULES.findIndex((m) => m.id === 'settings'))}
-            >
-              <Settings size={15} />
-            </button>
-          )}
 
           <button
             type="button"

@@ -370,9 +370,9 @@ const NcrOpenTab = () => {
   </div>
 )}
 <div className="card"><div className="card-h"><h3>Open NCRs</h3></div>
-<div className="tbl-w"><table><thead><tr><th>NCR #</th><th>Vessel</th><th>Source</th><th>Description</th><th>Severity</th><th>Status</th><th>Action</th></tr></thead><tbody>
-<tr><td>NCR-0088</td><td>MV Pacific Dawn</td><td>Internal Audit</td><td>Overdue lifeboat davit load test not flagged in PMS</td><td><St cls="st-err">Major</St></td><td><St cls="st-warn">Open</St></td><td><ReviewPanel ref_={"NCR-0088"} title={"Lifeboat davit load test not flagged — MV Pacific Dawn"} reportedBy={"Tech Superintendent (You)"} level={"L3"} canClose={false} escalateTo={"Tech Director (L1) + DPA"} notes={[{by:'Tech Supt (You)',date:'Jun 10',text:'PMS trigger logic error — job not auto-generating. IT ticket raised. Load test scheduled Jul 09.'}]} /></td></tr>
-<tr><td>NCR-0089</td><td>MV Nordic Spirit</td><td>External Audit</td><td>Critical spares list not updated post-overhaul (ISM 10.3)</td><td><St cls="st-err">Major</St></td><td><St cls="st-warn">CAP Required</St></td><td><ReviewPanel ref_={"NCR-0089"} title={"Critical spares list outdated — MV Nordic Spirit"} reportedBy={"DNV Auditor"} level={"Class Society"} canClose={false} escalateTo={"Tech Director (L1)"} notes={[{by:'DNV Auditor',date:'Jun 20',text:'ISM Code 10.3 — Company should ensure critical equipment has ready availability of spare parts.'}]} /></td></tr>
+<div className="tbl-w"><table><thead><tr><th>NCR #</th><th>Vessel</th><th>Source</th><th className="td-long">Description</th><th>Severity</th><th>Status</th><th>Action</th></tr></thead><tbody>
+<tr><td>NCR-0088</td><td>MV Pacific Dawn</td><td>Internal Audit</td><td className="td-long" title="Overdue lifeboat davit load test not flagged in PMS">Overdue lifeboat davit load test not flagged in PMS</td><td><St cls="st-err">Major</St></td><td><St cls="st-warn">Open</St></td><td><ReviewPanel ref_={"NCR-0088"} title={"Lifeboat davit load test not flagged — MV Pacific Dawn"} reportedBy={"Tech Superintendent (You)"} level={"L3"} canClose={false} escalateTo={"Tech Director (L1) + DPA"} notes={[{by:'Tech Supt (You)',date:'Jun 10',text:'PMS trigger logic error — job not auto-generating. IT ticket raised. Load test scheduled Jul 09.'}]} /></td></tr>
+<tr><td>NCR-0089</td><td>MV Nordic Spirit</td><td>External Audit</td><td className="td-long" title="Critical spares list not updated post-overhaul (ISM 10.3)">Critical spares list not updated post-overhaul (ISM 10.3)</td><td><St cls="st-err">Major</St></td><td><St cls="st-warn">CAP Required</St></td><td><ReviewPanel ref_={"NCR-0089"} title={"Critical spares list outdated — MV Nordic Spirit"} reportedBy={"DNV Auditor"} level={"Class Society"} canClose={false} escalateTo={"Tech Director (L1)"} notes={[{by:'DNV Auditor',date:'Jun 20',text:'ISM Code 10.3 — Company should ensure critical equipment has ready availability of spare parts.'}]} /></td></tr>
 </tbody></table></div></div>
 </>
   );
@@ -1626,10 +1626,10 @@ export const CONTENT_MAP = {
 <>
 
 <div className="card"><div className="card-h"><h3>Closed NCRs — Last 12 Months</h3></div>
-<div className="tbl-w"><table><thead><tr><th>NCR #</th><th>Vessel</th><th>Source</th><th>Description</th><th>Severity</th><th>Closed Date</th><th>Days Open</th></tr></thead><tbody>
-<tr><td>NCR-0082</td><td>MV Atlantic Star</td><td>PSC Inspection</td><td>Emergency generator start failure during drill</td><td><St cls="st-err">Major</St></td><td>May 15</td><td>21</td></tr>
-<tr><td>NCR-0079</td><td>MV Gulf Pioneer</td><td>Internal Audit</td><td>SOPEP equipment incomplete — absorbent pads shortage</td><td><St cls="st-warn">Minor</St></td><td>Apr 20</td><td>14</td></tr>
-<tr><td>NCR-0075</td><td>MV Pacific Dawn</td><td>Vetting</td><td>Mooring rope condition — 2 ropes below standard</td><td><St cls="st-warn">Minor</St></td><td>Mar 10</td><td>28</td></tr>
+<div className="tbl-w"><table><thead><tr><th>NCR #</th><th>Vessel</th><th>Source</th><th className="td-long">Description</th><th>Severity</th><th>Closed Date</th><th>Days Open</th></tr></thead><tbody>
+<tr><td>NCR-0082</td><td>MV Atlantic Star</td><td>PSC Inspection</td><td className="td-long" title="Emergency generator start failure during drill">Emergency generator start failure during drill</td><td><St cls="st-err">Major</St></td><td>May 15</td><td>21</td></tr>
+<tr><td>NCR-0079</td><td>MV Gulf Pioneer</td><td>Internal Audit</td><td className="td-long" title="SOPEP equipment incomplete — absorbent pads shortage">SOPEP equipment incomplete — absorbent pads shortage</td><td><St cls="st-warn">Minor</St></td><td>Apr 20</td><td>14</td></tr>
+<tr><td>NCR-0075</td><td>MV Pacific Dawn</td><td>Vetting</td><td className="td-long" title="Mooring rope condition — 2 ropes below standard">Mooring rope condition — 2 ropes below standard</td><td><St cls="st-warn">Minor</St></td><td>Mar 10</td><td>28</td></tr>
 </tbody></table></div></div>
 </>
 ),
@@ -1637,9 +1637,9 @@ export const CONTENT_MAP = {
 <>
 
 <div className="card"><div className="card-h"><h3>Root Cause Analysis — Active Investigations</h3></div>
-<div className="tbl-w"><table><thead><tr><th>NCR #</th><th>Vessel</th><th>Finding</th><th>Method</th><th>Root Cause Identified</th><th>Analyst</th><th>Status</th></tr></thead><tbody>
-<tr><td>NCR-0088</td><td>MV Pacific Dawn</td><td>PMS trigger failure — davit load test</td><td>5 Why Analysis</td><td>PMS job template missing counter-based trigger; only time-based set. QA check on PMS templates not in procedure.</td><td>Tech Officer Bautista</td><td><St cls="st-ok">Complete</St></td></tr>
-<tr><td>NCR-0089</td><td>MV Nordic Spirit</td><td>Critical spares list outdated</td><td>Fishbone Diagram</td><td>No SOP exists for post-overhaul spares review. Handover between yard and ship incomplete.</td><td>Tech Officer Osei</td><td><St cls="st-warn">In Progress</St></td></tr>
+<div className="tbl-w"><table><thead><tr><th>NCR #</th><th>Vessel</th><th className="td-long">Finding</th><th>Method</th><th className="td-long">Root Cause Identified</th><th>Analyst</th><th>Status</th></tr></thead><tbody>
+<tr><td>NCR-0088</td><td>MV Pacific Dawn</td><td className="td-long">PMS trigger failure — davit load test</td><td>5 Why Analysis</td><td className="td-long" title="PMS job template missing counter-based trigger; only time-based set. QA check on PMS templates not in procedure.">PMS job template missing counter-based trigger; only time-based set. QA check on PMS templates not in procedure.</td><td>Tech Officer Bautista</td><td><St cls="st-ok">Complete</St></td></tr>
+<tr><td>NCR-0089</td><td>MV Nordic Spirit</td><td className="td-long">Critical spares list outdated</td><td>Fishbone Diagram</td><td className="td-long" title="No SOP exists for post-overhaul spares review. Handover between yard and ship incomplete.">No SOP exists for post-overhaul spares review. Handover between yard and ship incomplete.</td><td>Tech Officer Osei</td><td><St cls="st-warn">In Progress</St></td></tr>
 </tbody></table></div></div>
 </>
 ),
@@ -1647,11 +1647,11 @@ export const CONTENT_MAP = {
 <>
 
 <div className="card"><div className="card-h"><h3>Corrective Action Register</h3></div>
-<div className="tbl-w"><table><thead><tr><th>CA #</th><th>NCR Ref</th><th>Vessel</th><th>Action Description</th><th>Assigned To</th><th>Due Date</th><th>Status</th><th>Verified</th></tr></thead><tbody>
-<tr><td>CA-201</td><td>NCR-0088</td><td>MV Pacific Dawn</td><td>Review all PMS job templates for correct trigger types; add counter-based triggers where applicable</td><td>Tech Officer Bautista</td><td>Jul 15</td><td><St cls="st-warn">In Progress</St></td><td>—</td></tr>
-<tr><td>CA-202</td><td>NCR-0088</td><td>Fleet-wide</td><td>Create QA procedure for PMS template validation — annual review of all trigger logics</td><td>Tech Superintendent (You)</td><td>Jul 30</td><td><St cls="st-info">Planned</St></td><td>—</td></tr>
-<tr><td>CA-203</td><td>NCR-0089</td><td>MV Nordic Spirit</td><td>Update critical spares list per current ME config; cross-reference with OEM recommendation</td><td>C/E Nilsson + Tech Officer Osei</td><td>Aug 01</td><td><St cls="st-warn">In Progress</St></td><td>—</td></tr>
-<tr><td>CA-204</td><td>NCR-0089</td><td>Fleet-wide</td><td>Draft SOP: Post-overhaul critical spares review checklist</td><td>Tech Superintendent (You)</td><td>Aug 15</td><td><St cls="st-info">Planned</St></td><td>—</td></tr>
+<div className="tbl-w"><table><thead><tr><th>CA #</th><th>NCR Ref</th><th>Vessel</th><th className="td-long">Action Description</th><th>Assigned To</th><th>Due Date</th><th>Status</th><th>Verified</th></tr></thead><tbody>
+<tr><td>CA-201</td><td>NCR-0088</td><td>MV Pacific Dawn</td><td className="td-long" title="Review all PMS job templates for correct trigger types; add counter-based triggers where applicable">Review all PMS job templates for correct trigger types; add counter-based triggers where applicable</td><td>Tech Officer Bautista</td><td>Jul 15</td><td><St cls="st-warn">In Progress</St></td><td>—</td></tr>
+<tr><td>CA-202</td><td>NCR-0088</td><td>Fleet-wide</td><td className="td-long" title="Create QA procedure for PMS template validation — annual review of all trigger logics">Create QA procedure for PMS template validation — annual review of all trigger logics</td><td>Tech Superintendent (You)</td><td>Jul 30</td><td><St cls="st-info">Planned</St></td><td>—</td></tr>
+<tr><td>CA-203</td><td>NCR-0089</td><td>MV Nordic Spirit</td><td className="td-long" title="Update critical spares list per current ME config; cross-reference with OEM recommendation">Update critical spares list per current ME config; cross-reference with OEM recommendation</td><td>C/E Nilsson + Tech Officer Osei</td><td>Aug 01</td><td><St cls="st-warn">In Progress</St></td><td>—</td></tr>
+<tr><td>CA-204</td><td>NCR-0089</td><td>Fleet-wide</td><td className="td-long" title="Draft SOP: Post-overhaul critical spares review checklist">Draft SOP: Post-overhaul critical spares review checklist</td><td>Tech Superintendent (You)</td><td>Aug 15</td><td><St cls="st-info">Planned</St></td><td>—</td></tr>
 </tbody></table></div></div>
 </>
 ),
@@ -1753,7 +1753,36 @@ export const CONTENT_MAP = {
 <>
 
 <div className="card"><div className="card-h"><h3>OPEX Trend — 12 Month Rolling</h3></div>
-<ChartPh label={'OPEX Trend: Jul\'25 $782K → Aug $795K → Sep $768K → Oct $801K → Nov $812K → Dec $845K → Jan\'26 $756K → Feb $772K → Mar $788K → Apr $801K → May $815K → Jun $798K'}/></div>
+<div className="opex-trend-chart" role="img" aria-label="OPEX trend for 12 months">
+  <div className="opex-trend-col"><div className="opex-trend-val">$782K</div><div className="opex-trend-track"><div className="opex-trend-bar" style={{height:'57%'}} /></div><div className="opex-trend-lbl">Jul'25</div></div>
+  <div className="opex-trend-col"><div className="opex-trend-val">$795K</div><div className="opex-trend-track"><div className="opex-trend-bar" style={{height:'66%'}} /></div><div className="opex-trend-lbl">Aug</div></div>
+  <div className="opex-trend-col"><div className="opex-trend-val">$768K</div><div className="opex-trend-track"><div className="opex-trend-bar" style={{height:'47%'}} /></div><div className="opex-trend-lbl">Sep</div></div>
+  <div className="opex-trend-col"><div className="opex-trend-val">$801K</div><div className="opex-trend-track"><div className="opex-trend-bar" style={{height:'70%'}} /></div><div className="opex-trend-lbl">Oct</div></div>
+  <div className="opex-trend-col"><div className="opex-trend-val">$812K</div><div className="opex-trend-track"><div className="opex-trend-bar" style={{height:'77%'}} /></div><div className="opex-trend-lbl">Nov</div></div>
+  <div className="opex-trend-col is-peak"><div className="opex-trend-val">$845K</div><div className="opex-trend-track"><div className="opex-trend-bar" style={{height:'100%'}} /></div><div className="opex-trend-lbl">Dec</div></div>
+  <div className="opex-trend-col is-low"><div className="opex-trend-val">$756K</div><div className="opex-trend-track"><div className="opex-trend-bar" style={{height:'39%'}} /></div><div className="opex-trend-lbl">Jan'26</div></div>
+  <div className="opex-trend-col"><div className="opex-trend-val">$772K</div><div className="opex-trend-track"><div className="opex-trend-bar" style={{height:'50%'}} /></div><div className="opex-trend-lbl">Feb</div></div>
+  <div className="opex-trend-col"><div className="opex-trend-val">$788K</div><div className="opex-trend-track"><div className="opex-trend-bar" style={{height:'61%'}} /></div><div className="opex-trend-lbl">Mar</div></div>
+  <div className="opex-trend-col"><div className="opex-trend-val">$801K</div><div className="opex-trend-track"><div className="opex-trend-bar" style={{height:'70%'}} /></div><div className="opex-trend-lbl">Apr</div></div>
+  <div className="opex-trend-col"><div className="opex-trend-val">$815K</div><div className="opex-trend-track"><div className="opex-trend-bar" style={{height:'79%'}} /></div><div className="opex-trend-lbl">May</div></div>
+  <div className="opex-trend-col"><div className="opex-trend-val">$798K</div><div className="opex-trend-track"><div className="opex-trend-bar" style={{height:'68%'}} /></div><div className="opex-trend-lbl">Jun</div></div>
+</div>
+<div className="opex-trend-summary">
+  <span>Peak: <strong>Dec $845K</strong></span>
+  <span>Low: <strong>Jan'26 $756K</strong></span>
+  <span>Avg: <strong>$794K</strong></span>
+  <span>12-mo total: <strong>$9.53M</strong></span>
+</div>
+</div>
+<div className="card"><div className="card-h"><h3>Monthly OPEX Values</h3></div>
+<div className="tbl-w"><table><thead><tr><th>Month</th><th>OPEX</th><th>vs Prev</th><th>Month</th><th>OPEX</th><th>vs Prev</th></tr></thead><tbody>
+<tr><td>Jul'25</td><td>$782K</td><td>—</td><td>Jan'26</td><td>$756K</td><td style={{color:'var(--ok)'}}>-$89K</td></tr>
+<tr><td>Aug</td><td>$795K</td><td style={{color:'var(--err)'}}>+$13K</td><td>Feb</td><td>$772K</td><td style={{color:'var(--err)'}}>+$16K</td></tr>
+<tr><td>Sep</td><td>$768K</td><td style={{color:'var(--ok)'}}>-$27K</td><td>Mar</td><td>$788K</td><td style={{color:'var(--err)'}}>+$16K</td></tr>
+<tr><td>Oct</td><td>$801K</td><td style={{color:'var(--err)'}}>+$33K</td><td>Apr</td><td>$801K</td><td style={{color:'var(--err)'}}>+$13K</td></tr>
+<tr><td>Nov</td><td>$812K</td><td style={{color:'var(--err)'}}>+$11K</td><td>May</td><td>$815K</td><td style={{color:'var(--err)'}}>+$14K</td></tr>
+<tr><td>Dec</td><td>$845K</td><td style={{color:'var(--err)'}}>+$33K</td><td>Jun</td><td>$798K</td><td style={{color:'var(--ok)'}}>-$17K</td></tr>
+</tbody></table></div></div>
 <div className="card"><div className="card-h"><h3>OPEX Breakdown by Category — H1 2026</h3></div>
 <div className="tbl-w"><table><thead><tr><th>Category</th><th>Budget</th><th>Actual</th><th>Variance</th><th>% of Total</th></tr></thead><tbody>
 <tr><td>Running Costs</td><td>$1,420,000</td><td>$1,385,000</td><td style={{color:'var(--ok)'}}>-$35,000</td><td>28%</td></tr>
