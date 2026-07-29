@@ -95,8 +95,16 @@ const MODULES = [
     tabs: ['System Config', 'Notifications', 'Integrations', 'Appearance'] },
 ];
 
-/* Sidebar is preview-only in Tech Director Portal. */
-const CLICKABLE_NAV_IDS = new Set();
+/* Only these sidebar items navigate in Tech Director Portal; rest are preview-only. */
+const CLICKABLE_NAV_IDS = new Set([
+  'td-portal',
+  'ce-portal',
+  'pms-dash',
+  'job-orders',
+  'defect-reports',
+  'comp-lib',
+  'drydock',
+]);
 
 const isNavClickable = (id) => CLICKABLE_NAV_IDS.has(id);
 
@@ -465,14 +473,26 @@ const TechDirectorPortal = () => {
             <React.Fragment key={sec.section}>
               {!sidebarCollapsed && <div className="sbl">{sec.section}</div>}
               {sec.items.map((item) => {
-                const navLocked = true;
+                const navLocked = !isNavClickable(item.id);
                 return (
                   <div
                     key={item.idx}
-                    className={`ni ni-locked${item.idx === moduleIdx ? ' active' : ''}`}
+                    className={`ni${navLocked ? ' ni-locked' : ''}${!navLocked && item.idx === moduleIdx ? ' active' : ''}`}
                     onClick={navLocked ? undefined : () => handleNavigate(item.idx)}
                     title={sidebarCollapsed ? item.name : ''}
-                    aria-disabled="true"
+                    aria-disabled={navLocked || undefined}
+                    role={navLocked ? undefined : 'button'}
+                    tabIndex={navLocked ? undefined : 0}
+                    onKeyDown={
+                      navLocked
+                        ? undefined
+                        : (e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              handleNavigate(item.idx);
+                            }
+                          }
+                    }
                   >
                     <span className="ni-icon">{item.icon}</span>
                     <span className="ni-label">{item.name}</span>
@@ -659,8 +679,8 @@ const TechDirectorPortal = () => {
                 )}
               </div>
 
-              {mod.access === 'VIEW' && <ViewBanner name={mod.name} />}
-              {mod.access === 'APPROVE' && <ApproveBanner name={mod.name} />}
+              {mod.access === 'VIEW' && !CONTENT_MAP[mod.id]?.[activeTab] && <ViewBanner name={mod.name} />}
+              {mod.access === 'APPROVE' && !CONTENT_MAP[mod.id]?.[activeTab] && <ApproveBanner name={mod.name} />}
 
               <div className="tabs">
                 {mod.tabs.map((t, i) => (

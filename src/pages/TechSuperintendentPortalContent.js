@@ -30,13 +30,13 @@ export const VesselSelect = () => (
 );
 
 export const ViewBanner = ({ name }) => (
-  <div className="view-banner">👁 VIEW ONLY — {name}. Tech Superintendent has read-only access.</div>
+  <div className="view-banner">VIEW ONLY — You have read-only access to {name}.</div>
 );
 export const ApproveBanner = ({ name }) => (
-  <div className="approve-banner">✓ APPROVE — {name}. Review and approve within Tech Superintendent authority (&lt;$50K).</div>
+  <div className="approve-banner">APPROVE ACCESS — You can view and approve/reject items in {name}.</div>
 );
 export const LimBanner = ({ name }) => (
-  <div className="lim-banner">⚠ LIMITED — {name}. Restricted settings access for Tech Superintendent.</div>
+  <div className="lim-banner">LIMITED — Restricted settings access for {name}.</div>
 );
 export const InfoBanner = ({ children }) => (
   <div className="info-banner">{children}</div>

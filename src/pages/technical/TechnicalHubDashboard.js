@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -97,11 +97,28 @@ const TechnicalHubDashboard = () => {
   const [portalLoginsLoading, setPortalLoginsLoading] = useState(false);
   const [selectedPortalLogin, setSelectedPortalLogin] = useState(null);
   const [showPortalLoginDropdown, setShowPortalLoginDropdown] = useState(false);
+  const [showPortalLoginsList, setShowPortalLoginsList] = useState(false);
+  const [expandedPortalRole, setExpandedPortalRole] = useState(null);
   const portalLoginDropdownRef = useRef(null);
 
   const hubUserLabel =
     user?.staffName || user?.contactPerson || user?.fullName || TECHNICAL_HUB_CREDENTIALS.email;
   const hubRoleLabel = user?.designation || user?.staffDesignation || 'Operations Hub';
+
+  const portalLoginsByRole = useMemo(() => {
+    const grouped = TECHNICAL_ROLE_LOGINS.reduce((acc, role) => {
+      acc[role.value] = [];
+      return acc;
+    }, {});
+
+    portalLogins.forEach((loginItem) => {
+      const roleKey = resolvePortalIconKey(loginItem.designation);
+      if (!grouped[roleKey]) grouped[roleKey] = [];
+      grouped[roleKey].push(loginItem);
+    });
+
+    return grouped;
+  }, [portalLogins]);
 
   useEffect(() => {
     const id = setInterval(() => setCurrentTime(new Date()), 1000);
@@ -387,62 +404,142 @@ const TechnicalHubDashboard = () => {
           </div>
         </section>
 
-        <section className="th-panel th-panel--full">
-          <div className="th-panel-head">
-            <div>
-              <h3>Portal Logins</h3>
-              <p>Admin-created Operational / Technical portal login records</p>
-            </div>
-            <UserCog className="h-4 w-4 text-sky-500" />
-          </div>
-          <div className="th-panel-body">
-            {portalLoginsLoading ? (
-              <p className="th-portal-logins-empty">Loading portal logins...</p>
-            ) : portalLogins.length === 0 ? (
-              <p className="th-portal-logins-empty">
-                No portal logins yet. Admin can create them under Client → Technical login cards.
-              </p>
-            ) : (
-              <div className="th-loc-scroll">
-                {portalLogins.map((loginItem) => {
-                  const portalLabel = resolvePortalLabel(loginItem.designation);
-                  const IconKey = resolvePortalIconKey(loginItem.designation);
-                  const RoleIcon = ROLE_ICONS[IconKey] || UserCog;
-                  const vesselNames = Array.isArray(loginItem.assignedVessels)
-                    ? loginItem.assignedVessels.map((v) => v.name).filter(Boolean)
-                    : [];
-                  return (
-                    <button
-                      key={loginItem._id}
-                      type="button"
-                      className="th-loc-card th-portal-login-card"
-                      onClick={() => setSelectedPortalLogin(loginItem)}
-                    >
-                      <span className="th-loc-icon">
-                        <RoleIcon className="h-5 w-5" />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="th-loc-name">{loginItem.fullName || 'Staff'}</p>
-                        <p className="th-loc-place">{portalLabel}</p>
-                        <p className="th-loc-coords">{loginItem.email || '—'}</p>
-                        <p className="th-portal-login-meta">
-                          {vesselNames.length > 0
-                            ? `${vesselNames.length} vessel${vesselNames.length === 1 ? '' : 's'}`
-                            : 'No vessels'}
-                          {' · '}
-                          {loginItem.isActive ? 'Active' : 'Inactive'}
-                        </p>
-                      </div>
-                      <span className="th-portal-login-view">
-                        <Eye className="h-4 w-4" />
-                        View
-                      </span>
-                    </button>
-                  );
-                })}
+        <section className="th-panel th-panel--full th-portal-logins-panel">
+          <button
+            type="button"
+            className={`th-portal-logins-trigger${showPortalLoginsList ? ' is-open' : ''}`}
+            onClick={() => {
+              setShowPortalLoginsList((prev) => {
+                const next = !prev;
+                if (!next) setExpandedPortalRole(null);
+                return next;
+              });
+            }}
+            aria-expanded={showPortalLoginsList}
+            aria-controls="th-portal-logins-dropdown"
+          >
+            <div className="th-portal-logins-trigger-left">
+              <span className="th-portal-logins-trigger-icon">
+                <UserCog className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <h3>Portal Logins</h3>
+                <p>Admin-created Operational / Technical portal login records</p>
               </div>
-            )}
-          </div>
+            </div>
+            <div className="th-portal-logins-trigger-right">
+              {!portalLoginsLoading && portalLogins.length > 0 ? (
+                <span className="th-portal-logins-count">{portalLogins.length}</span>
+              ) : null}
+              <ChevronDown className="h-4 w-4 th-portal-logins-chevron" />
+            </div>
+          </button>
+
+          {showPortalLoginsList ? (
+            <div
+              id="th-portal-logins-dropdown"
+              className="th-portal-logins-dropdown"
+              role="menu"
+            >
+              {portalLoginsLoading ? (
+                <p className="th-portal-logins-empty">Loading portal logins...</p>
+              ) : (
+                <div className="th-portal-logins-dropdown-list">
+                  {TECHNICAL_ROLE_LOGINS.map((roleLogin) => {
+                    const RoleIcon = ROLE_ICONS[roleLogin.value] || UserCog;
+                    const rolePeople = portalLoginsByRole[roleLogin.value] || [];
+                    const isRoleOpen = expandedPortalRole === roleLogin.value;
+
+                    return (
+                      <div
+                        key={roleLogin.value}
+                        className={`th-portal-role-group${isRoleOpen ? ' is-open' : ''}`}
+                      >
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className={`th-portal-role-item${isRoleOpen ? ' is-open' : ''}`}
+                          aria-expanded={isRoleOpen}
+                          onClick={() =>
+                            setExpandedPortalRole((prev) =>
+                              prev === roleLogin.value ? null : roleLogin.value
+                            )
+                          }
+                        >
+                          <span className="th-portal-role-icon">
+                            <RoleIcon className="h-4 w-4" />
+                          </span>
+                          <span className="th-portal-role-item-text">
+                            <span className="th-portal-role-item-label">{roleLogin.label}</span>
+                            <span className="th-portal-role-item-meta">
+                              {rolePeople.length} login{rolePeople.length === 1 ? '' : 's'}
+                            </span>
+                          </span>
+                          <ChevronDown
+                            className={`h-4 w-4 th-portal-role-chevron${isRoleOpen ? ' is-open' : ''}`}
+                          />
+                        </button>
+
+                        {isRoleOpen ? (
+                          <div className="th-portal-role-people">
+                            {rolePeople.length === 0 ? (
+                              <p className="th-portal-logins-empty">
+                                No logins created for this portal yet.
+                              </p>
+                            ) : (
+                              rolePeople.map((loginItem) => {
+                                const vesselCount = Array.isArray(loginItem.assignedVessels)
+                                  ? loginItem.assignedVessels.filter((v) => v?.name).length
+                                  : 0;
+                                return (
+                                  <button
+                                    key={loginItem._id}
+                                    type="button"
+                                    className="th-portal-person-item"
+                                    onClick={() => setSelectedPortalLogin(loginItem)}
+                                  >
+                                    <span className="th-portal-person-avatar">
+                                      <User className="h-3.5 w-3.5" />
+                                    </span>
+                                    <div className="th-portal-person-info">
+                                      <p className="th-portal-person-name">
+                                        {loginItem.fullName || 'Staff'}
+                                      </p>
+                                      <p className="th-portal-person-email">
+                                        {loginItem.email || '—'}
+                                      </p>
+                                      <div className="th-portal-person-tags">
+                                        <span>
+                                          {vesselCount > 0
+                                            ? `${vesselCount} vessel${vesselCount === 1 ? '' : 's'}`
+                                            : 'No vessels'}
+                                        </span>
+                                        <span
+                                          className={`th-portal-person-status${
+                                            loginItem.isActive ? ' is-active' : ''
+                                          }`}
+                                        >
+                                          {loginItem.isActive ? 'Active' : 'Inactive'}
+                                        </span>
+                                      </div>
+                                    </div>
+                                    <span className="th-portal-login-view">
+                                      <Eye className="h-3.5 w-3.5" />
+                                      View
+                                    </span>
+                                  </button>
+                                );
+                              })
+                            )}
+                          </div>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          ) : null}
         </section>
       </div>
 
