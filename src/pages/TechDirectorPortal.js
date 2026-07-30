@@ -104,6 +104,15 @@ const CLICKABLE_NAV_IDS = new Set([
   'defect-reports',
   'comp-lib',
   'drydock',
+  'repair-orders',
+  'class-surveys',
+  'voyage',
+  'bunker',
+  'port-ops',
+  'noon',
+  'purch-req',
+  'purch-ord',
+  'spares',
 ]);
 
 const isNavClickable = (id) => CLICKABLE_NAV_IDS.has(id);
