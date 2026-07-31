@@ -7,7 +7,7 @@ import {
   ChevronLeft, ChevronRight, Search, Bell, Settings,
   Anchor, Ship, Fuel, BarChart2, FileText, Eye, ShoppingCart,
   DollarSign, BookOpen, ClipboardCheck, AlertOctagon, Wrench,
-  AlertTriangle, Layers, Activity, Package, HardHat, X, Cog, Users,
+  AlertTriangle, Layers, Activity, Package, HardHat, X, Cog,
 } from 'lucide-react';
 import './TechDirectorPortal.css';
 import PortalLogoutButton from '../components/PortalLogoutButton';
@@ -88,11 +88,6 @@ const MODULES = [
     tabs: ['Fleet Tech Summary', 'PMS Reports', 'Defect Analysis', 'KPI Dashboard'] },
   { section: 'Reports & Analytics', id: 'analytics', name: 'Analytics', icon: <BarChart2 size={14} />, access: 'FULL',
     tabs: ['Fleet Performance', 'OPEX Trends', 'Downtime Analysis', 'CII Analytics'] },
-
-  { section: 'Admin', id: 'users', name: 'Users & Roles', icon: <Users size={14} />, access: 'FULL',
-    tabs: ['All Users', 'Roles & Permissions', 'Activity Log'] },
-  { section: 'Admin', id: 'settings', name: 'Settings', icon: <Settings size={14} />, access: 'FULL',
-    tabs: ['System Config', 'Notifications', 'Integrations', 'Appearance'] },
 ];
 
 const TD_VIEW_STORAGE_KEY = 'DexCentral_td_portal_view';
