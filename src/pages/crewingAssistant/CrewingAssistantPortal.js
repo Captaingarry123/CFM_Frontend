@@ -36,41 +36,6 @@ const CO_HOSTED_SCREEN_IDS = new Set([
 
 const FLEET_VESSELS_SCREEN_ID = 's-fleet-vessels';
 
-/* Only these sidebar items are clickable. All other items render normally
- * (no disabled styling) but clicks are silently ignored. The top-bar
- * "Vessels" button remains clickable and is handled separately. */
-const CLICKABLE_NAV_IDS = new Set([
-  's-dashboard',
-  's-mytasks',
-  's-crewdb',
-  's-crewprofile',
-  's-crewchange',
-  's-joining',
-  's-leaving',
-  's-accommodation',
-  's-docregistry',
-  's-certificates',
-  's-flagstate',
-  's-medical',
-  's-expiry',
-  's-upload',
-  's-archive',
-  's-travel',
-  's-visa',
-  's-training',
-  's-compliance',
-  's-audit',
-  's-sire',
-  's-comms',
-  's-masters',
-  's-uplinks',
-  's-downlinks',
-  's-vessellinks',
-  's-aialerts',
-  's-aiassist',
-  's-auditlog',
-]);
-
 /* ============================================================================
  * Crewing Assistant Portal (Level 9 — Crewing Coordinator & Doc Controller)
  * Faithful React port of DexCentral_Crewing_Coordinator_Portal.html
@@ -351,7 +316,6 @@ const Sidebar = ({ active, onSelect, user, onLogout, collapsed, onToggle, onOpen
           <React.Fragment key={section.label}>
             <div className="ca-sbl">{section.label}</div>
             {section.items.map((item) => {
-              const isClickable = CLICKABLE_NAV_IDS.has(item.id);
               const isActiveItem =
                 !profileActive &&
                 (active === item.id ||
@@ -361,9 +325,7 @@ const Sidebar = ({ active, onSelect, user, onLogout, collapsed, onToggle, onOpen
                   type="button"
                   key={item.id}
                   className={`ca-ni ${isActiveItem ? 'active' : ''}`}
-                  onClick={() => {
-                    if (isClickable) onSelect(item.id);
-                  }}
+                  onClick={() => onSelect(item.id)}
                   title={collapsed ? item.label : undefined}
                 >
                   <i className={`fa-solid ${item.icon}`}></i>

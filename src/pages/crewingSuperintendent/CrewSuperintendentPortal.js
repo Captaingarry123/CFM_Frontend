@@ -83,13 +83,12 @@ const SCREEN_ICONS = {
 
 const getNavLabel = (item) => decodeHtml(item.label || portalNav.titles?.[item.id] || '');
 
-/** Allow navigation for every sidebar item present in nav config. */
-const CLICKABLE_NAV_IDS = new Set(
+/** All sidebar screen ids present in nav config (used to validate the saved screen). */
+const NAV_SCREEN_IDS = new Set(
   (portalNav.sections || []).flatMap((section) => (section.items || []).map((item) => item.id))
 );
 
-const isNavClickable = (screenId) => CLICKABLE_NAV_IDS.has(screenId);
-const isSidebarLocked = (screenId) => !isNavClickable(screenId);
+const isKnownNavScreen = (screenId) => NAV_SCREEN_IDS.has(screenId);
 
 const CrewSuperintendentPortal = () => {
   const { user, logout } = useAuth();
@@ -97,7 +96,7 @@ const CrewSuperintendentPortal = () => {
   const [activeScreen, setActiveScreen] = useState(() => {
     try {
       const savedScreen = localStorage.getItem(ACTIVE_SCREEN_STORAGE_KEY);
-      return savedScreen && isNavClickable(savedScreen) ? savedScreen : 's-dash';
+      return savedScreen && isKnownNavScreen(savedScreen) ? savedScreen : 's-dash';
     } catch {
       return 's-dash';
     }
@@ -191,7 +190,6 @@ const CrewSuperintendentPortal = () => {
     if (screenId === 's-crew-profiles') {
       setSelectedCrewId('');
     }
-    if (!isNavClickable(screenId)) return;
     setShowProfile(false);
     setActiveScreen(screenId);
     scrollContentTop();
@@ -259,15 +257,12 @@ const CrewSuperintendentPortal = () => {
               dangerouslySetInnerHTML={{ __html: decodeHtml(section.category) }}
             />
             {section.items.map((item) => {
-              const navLocked = isSidebarLocked(item.id);
               return (
               <button
                 key={item.id}
                 type="button"
-                className={`ni${navLocked ? ' ni-locked' : ''}${!showProfile && (activeScreen === item.id || (item.id === 's-crew-profiles' && activeScreen === CREW_PROFILE_DETAIL_SCREEN_ID)) ? ' active' : ''}`}
-                onClick={navLocked ? undefined : () => handleNavigate(item.id)}
-                disabled={navLocked}
-                aria-disabled={navLocked || undefined}
+                className={`ni${!showProfile && (activeScreen === item.id || (item.id === 's-crew-profiles' && activeScreen === CREW_PROFILE_DETAIL_SCREEN_ID)) ? ' active' : ''}`}
+                onClick={() => handleNavigate(item.id)}
                 title={getNavLabel(item)}
               >
                 <span className="ni-icon" aria-hidden="true">

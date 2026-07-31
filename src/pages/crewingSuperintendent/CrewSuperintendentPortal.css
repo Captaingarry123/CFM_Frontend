@@ -1237,12 +1237,6 @@ body.supt-form-modal-open,
   gap: 11px;
 }
 
-/* Visible preview items — no navigation, normal appearance (not disabled/greyed) */
-.crewing-supt-portal .ni.ni-locked {
-  pointer-events: none;
-  cursor: default;
-}
-
 .crewing-supt-portal .ni-icon {
   width: 30px;
   height: 30px;

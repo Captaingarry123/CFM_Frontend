@@ -145,18 +145,6 @@
   border-left-color: var(--brand-accent);
   font-weight: 600;
 }
-
-/* Locked preview items — look like normal nav, but do not navigate (no blur/grey) */
-.ts-portal-wrapper .ni.ni-locked {
-  cursor: default;
-  opacity: 1;
-  filter: none;
-}
-.ts-portal-wrapper .ni.ni-locked:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
-}
-
 .ts-portal-wrapper #sb.collapsed .ni { padding: 12px 0; justify-content: center; gap: 0; border-left-width: 4px; }
 .ts-portal-wrapper #sb.collapsed .ni-label { display: none; }
 .ts-portal-wrapper #sb.collapsed .ni-badge { display: none; }

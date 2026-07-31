@@ -47,8 +47,6 @@
 .te-shell .sb-item{padding:9px 18px;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:10px;transition:background .15s,opacity .15s;opacity:.85;border-left:3px solid transparent}
 .te-shell .sb-item:hover{background:rgba(255,255,255,.1);opacity:1}
 .te-shell .sb-item.active{background:rgba(255,255,255,.15);opacity:1;border-left-color:var(--brand-light);font-weight:600}
-.te-shell .sidebar .sb-item.sb-no-nav{cursor:default;pointer-events:none}
-.te-shell .sidebar .sb-item.sb-no-nav:hover{background:transparent;border-left-color:transparent;font-weight:inherit;opacity:.85}
 .te-shell .sb-item i{width:20px;text-align:center;font-size:14px}
 .te-shell .main{flex:1;display:flex;flex-direction:column;overflow:hidden}
 .te-shell .topbar{height:56px;background:var(--card);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 24px;flex-shrink:0}

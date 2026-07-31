@@ -46,79 +46,6 @@ const getUserInitials = (name) => {
 
 const getNavLabel = (item) => decodeHtml(item.label || portalNav.titles?.[item.id] || '');
 
-const OVERVIEW_SECTION = 'Overview';
-const CREW_DATABASE_SECTION = 'Crew Database';
-const INTERNAL_SCREEN_IDS = new Set(['s-crewprofile-detail', FLEET_VESSELS_SCREEN_ID]);
-
-const getSectionNavIds = (category, fallback = []) =>
-  (portalNav.sections || [])
-    .find((section) => section.category === category)
-    ?.items?.map((item) => item.id) || fallback;
-
-const CLICKABLE_NAV_IDS = new Set([
-  ...getSectionNavIds(OVERVIEW_SECTION, ['s-dash', 's-notifications', 's-mytasks']),
-  ...getSectionNavIds(CREW_DATABASE_SECTION, [
-    's-crewdb',
-    's-crewprofile',
-    's-vessellist',
-    's-onboard',
-    's-vacation',
-  ]),
-  ...getSectionNavIds('Crew Operations', [
-    's-signonoff',
-    's-crewchange',
-    's-contracts',
-    's-rotation',
-    's-gantt',
-    's-manning',
-    's-manningpool',
-    's-approvals',
-  ]),
-  ...getSectionNavIds('Recruitment & Selection', [
-    's-screening',
-    's-interviews',
-    's-talent',
-    's-premedical',
-  ]),
-  ...getSectionNavIds('Certification & Compliance', [
-    's-expiry',
-    's-stcw',
-    's-flagstate',
-  ]),
-  ...getSectionNavIds('Crew HR & Welfare', [
-    's-payroll',
-    's-incidents',
-    's-appraisals',
-    's-complaints',
-    's-grievance',
-    's-training',
-    's-evaluation',
-  ]),
-  ...getSectionNavIds('Vendors & Agencies', ['s-manningagents', 's-portagents']),
-  ...getSectionNavIds('Team & Escalations', [
-    's-taskdelegate',
-    's-teammonitor',
-    's-escalations',
-    's-kpi',
-  ]),
-  ...getSectionNavIds('Inter-Portal Links', [
-    's-uplinks',
-    's-downlinks',
-    's-vessellinks',
-  ]),
-  's-safety',
-]);
-
-// All sidebar items are now navigable; the CLICKABLE_NAV_IDS allow-list above is
-// kept for reference but no longer gates navigation.
-// LOCKED_NAV_IDS are explicitly disabled (rendered as "coming soon").
-const LOCKED_NAV_IDS = new Set([
-]);
-const isNavClickable = (screenId) => !LOCKED_NAV_IDS.has(screenId);
-
-const isScreenAccessible = (screenId) =>
-  isNavClickable(screenId) || INTERNAL_SCREEN_IDS.has(screenId);
-
 const isSidebarScreenActive = (navId, activeScreen) =>
   activeScreen === navId ||
   (navId === 's-crewprofile' && activeScreen === 's-crewprofile-detail');
@@ -140,7 +67,7 @@ const CrewingOfficerPortal = () => {
         }
         return 's-signonoff';
       }
-      return savedScreen && isScreenAccessible(savedScreen) ? savedScreen : 's-dash';
+      return savedScreen || 's-dash';
     } catch {
       return 's-dash';
     }
@@ -289,12 +216,6 @@ const CrewingOfficerPortal = () => {
   }, [activeScreen]);
 
   useEffect(() => {
-    if (!isScreenAccessible(activeScreen)) {
-      setActiveScreen('s-dash');
-    }
-  }, [activeScreen]);
-
-  useEffect(() => {
     if (activeScreen === FLEET_VESSELS_SCREEN_ID) {
       fetchVesselStats();
     } else {
@@ -336,7 +257,6 @@ const CrewingOfficerPortal = () => {
       screenId = 's-signonoff';
     }
 
-    if (!isScreenAccessible(screenId)) return;
     setShowProfile(false);
     if (crewId) setSelectedCrewId(crewId);
     if (screenId === 's-crewprofile') setSelectedCrewId('');
@@ -513,7 +433,6 @@ const CrewingOfficerPortal = () => {
                 dangerouslySetInnerHTML={{ __html: decodeHtml(section.category) }}
               />
               {section.items.map((item) => {
-                const navLocked = !isNavClickable(item.id);
                 const liveValue = Object.prototype.hasOwnProperty.call(liveBadges, item.id)
                   ? liveBadges[item.id]
                   : undefined;
@@ -523,13 +442,9 @@ const CrewingOfficerPortal = () => {
                 <button
                   key={item.id}
                   type="button"
-                  className={`ni${navLocked ? ' ni-locked' : ''}${!showProfile && !navLocked && isSidebarScreenActive(item.id, activeScreen) ? ' active' : ''}`}
-                  onClick={() => {
-                    if (!navLocked) handleNavigate(item.id);
-                  }}
-                  title={navLocked ? `${getNavLabel(item)} (coming soon)` : getNavLabel(item)}
-                  disabled={navLocked}
-                  aria-disabled={navLocked}
+                  className={`ni${!showProfile && isSidebarScreenActive(item.id, activeScreen) ? ' active' : ''}`}
+                  onClick={() => handleNavigate(item.id)}
+                  title={getNavLabel(item)}
                 >
                   <span className="ni-icon" aria-hidden="true">
                     <i className={item.icon} />

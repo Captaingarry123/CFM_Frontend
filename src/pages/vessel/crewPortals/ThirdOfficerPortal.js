@@ -223,17 +223,6 @@ const SIDEBAR_SECTIONS = [
   }
 ];
 
-const CLICKABLE_NAV_IDS = [
-  's-dash', 's-pms', 's-drills', 's-riskassess', 's-ppe', 's-permits', 's-isps', 's-securitylog',
-  's-watchsched', 's-bridgelog', 's-nightorders', 's-marpol', 's-resthours', 's-enclosedspace', 's-certs',
-  's-familiarization', 's-appraisal', 's-deficiency', 's-incidents', 's-dailyreport',
-  's-emergency', 's-musterlist', 's-myprofile',
-];
-
-const DISABLED_NAV_IDS = SIDEBAR_SECTIONS.flatMap((section) =>
-  section.items.map((item) => item.id).filter((id) => !CLICKABLE_NAV_IDS.includes(id))
-);
-
 const PREFIX = 'to';
 
 const ThirdOfficerPortal = ({ onSignOut, session }) => {
@@ -294,7 +283,6 @@ const ThirdOfficerPortal = ({ onSignOut, session }) => {
           sections={SIDEBAR_SECTIONS}
           activeScreen={activeScreen}
           onNav={onNav}
-          disabledIds={DISABLED_NAV_IDS}
         />
       }
     >

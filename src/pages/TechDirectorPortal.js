@@ -95,28 +95,6 @@ const MODULES = [
     tabs: ['System Config', 'Notifications', 'Integrations', 'Appearance'] },
 ];
 
-/* Only these sidebar items navigate in Tech Director Portal; rest are preview-only. */
-const CLICKABLE_NAV_IDS = new Set([
-  'td-portal',
-  'ce-portal',
-  'pms-dash',
-  'job-orders',
-  'defect-reports',
-  'comp-lib',
-  'drydock',
-  'repair-orders',
-  'class-surveys',
-  'voyage',
-  'bunker',
-  'port-ops',
-  'noon',
-  'purch-req',
-  'purch-ord',
-  'spares',
-]);
-
-const isNavClickable = (id) => CLICKABLE_NAV_IDS.has(id);
-
 const TD_VIEW_STORAGE_KEY = 'DexCentral_td_portal_view';
 
 const readStoredTdView = () => {
@@ -127,7 +105,6 @@ const readStoredTdView = () => {
     const moduleIdx = Number(parsed?.moduleIdx);
     const tabIdx = Number(parsed?.tabIdx);
     if (!Number.isInteger(moduleIdx) || moduleIdx < 0 || moduleIdx >= MODULES.length) return null;
-    if (!isNavClickable(MODULES[moduleIdx].id)) return null;
     const maxTab = Math.max(0, (MODULES[moduleIdx].tabs?.length || 1) - 1);
     return {
       moduleIdx,
@@ -178,8 +155,7 @@ const TechDirectorPortal = () => {
   const notifUnread = notifications.filter((n) => !n.read).length;
 
   const handleNavigate = useCallback((idx) => {
-    const target = MODULES[idx];
-    if (!target || !isNavClickable(target.id)) return;
+    if (!MODULES[idx]) return;
     setShowProfile(false);
     setSearchOpen(false);
     setNotifOpen(false);
@@ -396,7 +372,7 @@ const TechDirectorPortal = () => {
   }, [moduleIdx, tabIdx]);
 
   const searchResults = useMemo(() => {
-    const clickable = MODULES.map((m, idx) => ({ ...m, idx })).filter((m) => isNavClickable(m.id));
+    const clickable = MODULES.map((m, idx) => ({ ...m, idx }));
     const q = searchQuery.trim().toLowerCase();
     if (!q) {
       return {
@@ -481,36 +457,28 @@ const TechDirectorPortal = () => {
           {sections.map((sec) => (
             <React.Fragment key={sec.section}>
               {!sidebarCollapsed && <div className="sbl">{sec.section}</div>}
-              {sec.items.map((item) => {
-                const navLocked = !isNavClickable(item.id);
-                return (
-                  <div
-                    key={item.idx}
-                    className={`ni${navLocked ? ' ni-locked' : ''}${!navLocked && item.idx === moduleIdx ? ' active' : ''}`}
-                    onClick={navLocked ? undefined : () => handleNavigate(item.idx)}
-                    title={sidebarCollapsed ? item.name : ''}
-                    aria-disabled={navLocked || undefined}
-                    role={navLocked ? undefined : 'button'}
-                    tabIndex={navLocked ? undefined : 0}
-                    onKeyDown={
-                      navLocked
-                        ? undefined
-                        : (e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault();
-                              handleNavigate(item.idx);
-                            }
-                          }
+              {sec.items.map((item) => (
+                <div
+                  key={item.idx}
+                  className={`ni${item.idx === moduleIdx ? ' active' : ''}`}
+                  onClick={() => handleNavigate(item.idx)}
+                  title={sidebarCollapsed ? item.name : ''}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      handleNavigate(item.idx);
                     }
-                  >
-                    <span className="ni-icon">{item.icon}</span>
-                    <span className="ni-label">{item.name}</span>
-                    {!sidebarCollapsed && (
-                      <span className={`ni-badge ${badgeCls(item.access)}`}>{badgeLabel(item.access)}</span>
-                    )}
-                  </div>
-                );
-              })}
+                  }}
+                >
+                  <span className="ni-icon">{item.icon}</span>
+                  <span className="ni-label">{item.name}</span>
+                  {!sidebarCollapsed && (
+                    <span className={`ni-badge ${badgeCls(item.access)}`}>{badgeLabel(item.access)}</span>
+                  )}
+                </div>
+              ))}
             </React.Fragment>
           ))}
         </div>

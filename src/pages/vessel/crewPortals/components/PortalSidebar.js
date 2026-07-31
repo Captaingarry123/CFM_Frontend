@@ -19,39 +19,24 @@ export function PortalNavigationItem({
   activeScreen,
   onNav,
   itemClass = 'sb-item',
-  onlyNavScreen = null,
-  disabledIds = null,
   showTick = false
 }) {
-  const allowedIds = Array.isArray(onlyNavScreen)
-    ? onlyNavScreen
-    : onlyNavScreen
-      ? [onlyNavScreen]
-      : null;
-  const canNavigate = !allowedIds || allowedIds.includes(id);
-  const isDisabled = Array.isArray(disabledIds) && disabledIds.includes(id);
-
   const handleActivate = () => {
-    if (isDisabled || !canNavigate) return;
     onNav(id);
   };
 
   return (
     <div
-      className={`${itemClass}${activeScreen === id && !isDisabled ? ' active' : ''}${isDisabled ? ' sb-no-nav' : ''}`}
-      onClick={isDisabled ? undefined : handleActivate}
-      role={isDisabled ? undefined : 'button'}
-      tabIndex={isDisabled ? undefined : 0}
-      onKeyDown={
-        isDisabled
-          ? undefined
-          : (e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                handleActivate();
-              }
-            }
-      }
+      className={`${itemClass}${activeScreen === id ? ' active' : ''}`}
+      onClick={handleActivate}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          handleActivate();
+        }
+      }}
     >
       <i className={icon} aria-hidden />
       {showTick && (
@@ -70,9 +55,7 @@ export function PortalSidebarNav({
   sections,
   activeScreen,
   onNav,
-  variant = 'default',
-  onlyNavScreen = null,
-  disabledIds = null
+  variant = 'default'
 }) {
   if (variant === 'master') {
     return (
@@ -89,8 +72,6 @@ export function PortalSidebarNav({
                 activeScreen={activeScreen}
                 onNav={onNav}
                 itemClass={item.itemClass || 'ni'}
-                onlyNavScreen={onlyNavScreen}
-                disabledIds={disabledIds}
                 showTick={item.showTick}
               />
             ))}
@@ -113,8 +94,6 @@ export function PortalSidebarNav({
               activeScreen={activeScreen}
               onNav={onNav}
               itemClass={item.itemClass || 'sb-item'}
-              onlyNavScreen={onlyNavScreen}
-              disabledIds={disabledIds}
               showTick={item.showTick}
             />
           ))}

@@ -87,40 +87,6 @@ const MODULES = [
     tabs: ['Fleet Performance', 'OPEX Trends', 'Downtime Analysis', 'CII Analytics'] },
 ];
 
-/* Only these sidebar items navigate. All others look normal (no blur/grey)
- * but clicks are ignored — preview-only for now. */
-const CLICKABLE_NAV_IDS = new Set([
-  'ts-portal',
-  'ce-portal',
-  'pms-dash',
-  'job-orders',
-  'defect-reports',
-  'comp-lib',
-  'drydock',
-  'repair-orders',
-  'class-surveys',
-  'voyage',
-  'bunker',
-  'port-ops',
-  'noon',
-  'purch-req',
-  'purch-ord',
-  'spares',
-  'budget-ov',
-  'opex',
-  'capex',
-  'vsl-part',
-  'tech-docs',
-  'env-rec',
-  'inspections',
-  'audit-mgmt',
-  'ncrs',
-  'tech-reports',
-  'analytics',
-]);
-
-const isNavClickable = (id) => CLICKABLE_NAV_IDS.has(id);
-
 const TS_VIEW_STORAGE_KEY = 'DexCentral_ts_portal_view';
 
 const readStoredTsView = () => {
@@ -131,7 +97,6 @@ const readStoredTsView = () => {
     const moduleIdx = Number(parsed?.moduleIdx);
     const tabIdx = Number(parsed?.tabIdx);
     if (!Number.isInteger(moduleIdx) || moduleIdx < 0 || moduleIdx >= MODULES.length) return null;
-    if (!isNavClickable(MODULES[moduleIdx].id)) return null;
     const maxTab = Math.max(0, (MODULES[moduleIdx].tabs?.length || 1) - 1);
     const scrollTop = Number(parsed?.sidebarScrollTop);
     return {
@@ -186,8 +151,7 @@ const TechSuperintendentPortal = () => {
   const notifUnread = notifications.filter((n) => !n.read).length;
 
   const handleNavigate = useCallback((idx) => {
-    const target = MODULES[idx];
-    if (!target || !isNavClickable(target.id)) return;
+    if (!MODULES[idx]) return;
     setShowProfile(false);
     setSearchOpen(false);
     setNotifOpen(false);
@@ -438,7 +402,7 @@ const TechSuperintendentPortal = () => {
   }, [moduleIdx, tabIdx]);
 
   const searchResults = useMemo(() => {
-    const clickable = MODULES.map((m, idx) => ({ ...m, idx })).filter((m) => isNavClickable(m.id));
+    const clickable = MODULES.map((m, idx) => ({ ...m, idx }));
     const q = searchQuery.trim().toLowerCase();
     if (!q) {
       return {
@@ -528,14 +492,12 @@ const TechSuperintendentPortal = () => {
             <React.Fragment key={sec.section}>
               {!sidebarCollapsed && <div className="sbl">{sec.section}</div>}
               {sec.items.map((item) => {
-                const navLocked = !isNavClickable(item.id);
                 return (
                   <div
                     key={item.idx}
-                    className={`ni${navLocked ? ' ni-locked' : ''}${!navLocked && item.idx === moduleIdx ? ' active' : ''}`}
-                    onClick={navLocked ? undefined : () => handleNavigate(item.idx)}
+                    className={`ni${item.idx === moduleIdx ? ' active' : ''}`}
+                    onClick={() => handleNavigate(item.idx)}
                     title={sidebarCollapsed ? item.name : ''}
-                    aria-disabled={navLocked || undefined}
                   >
                     <span className="ni-icon">{item.icon}</span>
                     <span className="ni-label">{item.name}</span>

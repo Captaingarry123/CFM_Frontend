@@ -224,17 +224,6 @@
   opacity: 1;
 }
 
-.bosun-shell .sidebar .sb-item.sb-no-nav {
-  cursor: default;
-  pointer-events: none;
-}
-
-.bosun-shell .sidebar .sb-item.sb-no-nav:hover {
-  background: transparent;
-  border-left-color: transparent;
-  font-weight: inherit;
-}
-
 .bosun-shell .sb-item i {
   width: 20px;
   text-align: center;

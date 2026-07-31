@@ -790,16 +790,6 @@
   border-left-color: #60A5FA;
   font-weight: 600;
 }
-.so-shell .sidebar .sb-item.sb-no-nav {
-  cursor: default;
-  pointer-events: none;
-}
-.so-shell .sidebar .sb-item.sb-no-nav:hover {
-  background: transparent;
-  border-left-color: transparent;
-  font-weight: inherit;
-  opacity: 0.88;
-}
 .so-shell .sidebar .sb-item i {
   width: 20px;
   text-align: center;

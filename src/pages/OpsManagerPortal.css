@@ -143,17 +143,6 @@
   border-left-color: var(--brand-accent);
   font-weight: 600;
 }
-
-/* Locked preview items — look like normal nav, but do not navigate */
-.om-portal-wrapper .ni.ni-locked {
-  cursor: default;
-  opacity: 1;
-}
-.om-portal-wrapper .ni.ni-locked:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
-}
-
 .om-portal-wrapper #sb.collapsed .ni { padding: 12px 0; justify-content: center; gap: 0; border-left-width: 4px; }
 .om-portal-wrapper #sb.collapsed .ni-label { display: none; }
 .om-portal-wrapper #sb.collapsed .ni-badge { display: none; }

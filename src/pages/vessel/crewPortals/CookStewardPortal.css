@@ -968,15 +968,3 @@
 .cook-shell .sidebar .sb-item.active {
   border-left-color: var(--sidebar-brand-light) !important;
 }
-
-.cook-shell .sidebar .sb-item.sb-no-nav {
-  cursor: default;
-  pointer-events: none;
-}
-
-.cook-shell .sidebar .sb-item.sb-no-nav:hover {
-  background: transparent;
-  border-left-color: transparent;
-  font-weight: inherit;
-  opacity: 0.88;
-}

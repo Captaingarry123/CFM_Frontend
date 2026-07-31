@@ -770,10 +770,6 @@
 .crewing-co-portal #sb .sb-nav::-webkit-scrollbar{width:3px}
 .crewing-co-portal #sb .sb-nav::-webkit-scrollbar-thumb{background:var(--border)}
 .crewing-co-portal button.ni{border:none;background:transparent;width:100%;text-align:left;font:inherit}
-.crewing-co-portal .ni.ni-locked{
-  pointer-events:none;cursor:not-allowed;opacity:.55
-}
-.crewing-co-portal .ni.ni-locked:hover{background:transparent;color:var(--text2);border-left-color:transparent}
 .crewing-co-portal #sb.collapsed{width:64px;min-width:64px}
 .crewing-co-portal #sb.collapsed .sb-logo .lt,
 .crewing-co-portal #sb.collapsed .sbl,
