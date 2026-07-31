@@ -1,6 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import toast from 'react-hot-toast';
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Cell,
+} from 'recharts';
 
 // ────────────────────────────────────────────────
 // STATIC DATA
@@ -11,6 +21,85 @@ export const VESSELS = [
   { name: 'MV Nordic Spirit', type: 'Crude Tanker',   flag: 'Panama',            imo: '9812378', dwt: '110,000', built: '2015', cls: 'DNV',              route: 'Ras Tanura → Rotterdam' },
   { name: 'MV Gulf Pioneer',  type: 'Crude Tanker',   flag: 'Marshall Islands',  imo: '9812399', dwt: '105,000', built: '2017', cls: 'DNV',              route: 'Basra → Busan' },
 ];
+
+export const OPEX_TREND_12M = [
+  { month: "Jul'25", opex: 782 },
+  { month: 'Aug', opex: 795 },
+  { month: 'Sep', opex: 768 },
+  { month: 'Oct', opex: 801 },
+  { month: 'Nov', opex: 812 },
+  { month: 'Dec', opex: 845 },
+  { month: "Jan'26", opex: 756 },
+  { month: 'Feb', opex: 772 },
+  { month: 'Mar', opex: 788 },
+  { month: 'Apr', opex: 801 },
+  { month: 'May', opex: 815 },
+  { month: 'Jun', opex: 798 },
+];
+
+const OPEX_PEAK = Math.max(...OPEX_TREND_12M.map((d) => d.opex));
+const OPEX_LOW = Math.min(...OPEX_TREND_12M.map((d) => d.opex));
+const OPEX_AVG = Math.round(OPEX_TREND_12M.reduce((s, d) => s + d.opex, 0) / OPEX_TREND_12M.length);
+const OPEX_TOTAL_M = (OPEX_TREND_12M.reduce((s, d) => s + d.opex, 0) / 1000).toFixed(2);
+const OPEX_PEAK_MONTH = OPEX_TREND_12M.find((d) => d.opex === OPEX_PEAK)?.month;
+const OPEX_LOW_MONTH = OPEX_TREND_12M.find((d) => d.opex === OPEX_LOW)?.month;
+
+const OpexTrendTooltip = ({ active, payload, label }) => {
+  if (!active || !payload?.length) return null;
+  const value = payload[0].value;
+  const tag = value === OPEX_PEAK ? 'Peak' : value === OPEX_LOW ? 'Low' : null;
+  return (
+    <div className="opex-trend-tooltip">
+      <div className="opex-trend-tooltip-label">{label}</div>
+      <div className="opex-trend-tooltip-val">${value}K{tag ? ` · ${tag}` : ''}</div>
+    </div>
+  );
+};
+
+export const OpexTrendChart = () => (
+  <>
+    <div className="opex-trend-chart" role="img" aria-label="OPEX trend for 12 months">
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={OPEX_TREND_12M} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+          <XAxis
+            dataKey="month"
+            tick={{ fontSize: 11, fill: '#64748b', fontWeight: 600 }}
+            axisLine={{ stroke: '#e2e8f0' }}
+            tickLine={false}
+          />
+          <YAxis
+            domain={[700, 880]}
+            tickFormatter={(v) => `$${v}K`}
+            tick={{ fontSize: 11, fill: '#64748b' }}
+            axisLine={false}
+            tickLine={false}
+            width={52}
+          />
+          <Tooltip content={<OpexTrendTooltip />} cursor={{ fill: 'rgba(96,165,250,0.08)' }} />
+          <Bar dataKey="opex" radius={[6, 6, 0, 0]} maxBarSize={36}>
+            {OPEX_TREND_12M.map((entry) => (
+              <Cell
+                key={entry.month}
+                fill={
+                  entry.opex === OPEX_PEAK ? '#059669'
+                    : entry.opex === OPEX_LOW ? '#d97706'
+                      : '#1E40AF'
+                }
+              />
+            ))}
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+    <div className="opex-trend-summary">
+      <span>Peak: <strong>{OPEX_PEAK_MONTH} ${OPEX_PEAK}K</strong></span>
+      <span>Low: <strong>{OPEX_LOW_MONTH} ${OPEX_LOW}K</strong></span>
+      <span>Avg: <strong>${OPEX_AVG}K</strong></span>
+      <span>12-mo total: <strong>${OPEX_TOTAL_M}M</strong></span>
+    </div>
+  </>
+);
 
 // ────────────────────────────────────────────────
 // HELPERS
@@ -1753,26 +1842,7 @@ export const CONTENT_MAP = {
 <>
 
 <div className="card"><div className="card-h"><h3>OPEX Trend — 12 Month Rolling</h3></div>
-<div className="opex-trend-chart" role="img" aria-label="OPEX trend for 12 months">
-  <div className="opex-trend-col"><div className="opex-trend-val">$782K</div><div className="opex-trend-track"><div className="opex-trend-bar" style={{height:'57%'}} /></div><div className="opex-trend-lbl">Jul'25</div></div>
-  <div className="opex-trend-col"><div className="opex-trend-val">$795K</div><div className="opex-trend-track"><div className="opex-trend-bar" style={{height:'66%'}} /></div><div className="opex-trend-lbl">Aug</div></div>
-  <div className="opex-trend-col"><div className="opex-trend-val">$768K</div><div className="opex-trend-track"><div className="opex-trend-bar" style={{height:'47%'}} /></div><div className="opex-trend-lbl">Sep</div></div>
-  <div className="opex-trend-col"><div className="opex-trend-val">$801K</div><div className="opex-trend-track"><div className="opex-trend-bar" style={{height:'70%'}} /></div><div className="opex-trend-lbl">Oct</div></div>
-  <div className="opex-trend-col"><div className="opex-trend-val">$812K</div><div className="opex-trend-track"><div className="opex-trend-bar" style={{height:'77%'}} /></div><div className="opex-trend-lbl">Nov</div></div>
-  <div className="opex-trend-col is-peak"><div className="opex-trend-val">$845K</div><div className="opex-trend-track"><div className="opex-trend-bar" style={{height:'100%'}} /></div><div className="opex-trend-lbl">Dec</div></div>
-  <div className="opex-trend-col is-low"><div className="opex-trend-val">$756K</div><div className="opex-trend-track"><div className="opex-trend-bar" style={{height:'39%'}} /></div><div className="opex-trend-lbl">Jan'26</div></div>
-  <div className="opex-trend-col"><div className="opex-trend-val">$772K</div><div className="opex-trend-track"><div className="opex-trend-bar" style={{height:'50%'}} /></div><div className="opex-trend-lbl">Feb</div></div>
-  <div className="opex-trend-col"><div className="opex-trend-val">$788K</div><div className="opex-trend-track"><div className="opex-trend-bar" style={{height:'61%'}} /></div><div className="opex-trend-lbl">Mar</div></div>
-  <div className="opex-trend-col"><div className="opex-trend-val">$801K</div><div className="opex-trend-track"><div className="opex-trend-bar" style={{height:'70%'}} /></div><div className="opex-trend-lbl">Apr</div></div>
-  <div className="opex-trend-col"><div className="opex-trend-val">$815K</div><div className="opex-trend-track"><div className="opex-trend-bar" style={{height:'79%'}} /></div><div className="opex-trend-lbl">May</div></div>
-  <div className="opex-trend-col"><div className="opex-trend-val">$798K</div><div className="opex-trend-track"><div className="opex-trend-bar" style={{height:'68%'}} /></div><div className="opex-trend-lbl">Jun</div></div>
-</div>
-<div className="opex-trend-summary">
-  <span>Peak: <strong>Dec $845K</strong></span>
-  <span>Low: <strong>Jan'26 $756K</strong></span>
-  <span>Avg: <strong>$794K</strong></span>
-  <span>12-mo total: <strong>$9.53M</strong></span>
-</div>
+<OpexTrendChart />
 </div>
 <div className="card"><div className="card-h"><h3>Monthly OPEX Values</h3></div>
 <div className="tbl-w"><table><thead><tr><th>Month</th><th>OPEX</th><th>vs Prev</th><th>Month</th><th>OPEX</th><th>vs Prev</th></tr></thead><tbody>

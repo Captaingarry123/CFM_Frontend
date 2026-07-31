@@ -863,6 +863,45 @@
 /* ─── CHART PLACEHOLDER ─── */
 .td-portal-wrapper .chart-ph { height: 200px; background: linear-gradient(135deg,#f1f5f9,#e2e8f0); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: var(--txt-m); font-size: 12px; }
 
+/* ─── OPEX TREND CHART ─── */
+.td-portal-wrapper .opex-trend-chart {
+  height: 280px;
+  width: 100%;
+  min-height: 240px;
+}
+.td-portal-wrapper .opex-trend-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--bdr);
+  font-size: 12px;
+  color: var(--txt-l);
+}
+.td-portal-wrapper .opex-trend-summary strong {
+  color: var(--txt);
+  font-weight: 700;
+}
+.td-portal-wrapper .opex-trend-tooltip {
+  background: #fff;
+  border: 1px solid var(--bdr);
+  border-radius: 8px;
+  padding: 8px 12px;
+  box-shadow: var(--shadow);
+}
+.td-portal-wrapper .opex-trend-tooltip-label {
+  font-size: 11px;
+  color: var(--txt-l);
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+.td-portal-wrapper .opex-trend-tooltip-val {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--txt);
+}
+
 /* ─── CALENDAR ITEM ─── */
 .td-portal-wrapper .cal-item { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--bdr); }
 .td-portal-wrapper .cal-item:last-child { border-bottom: none; }

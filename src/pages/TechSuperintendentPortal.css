@@ -878,57 +878,11 @@
 /* ─── CHART PLACEHOLDER ─── */
 .ts-portal-wrapper .chart-ph { height: 200px; background: linear-gradient(135deg,#f1f5f9,#e2e8f0); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: var(--txt-m); font-size: 12px; }
 
-/* ─── OPEX TREND BARS ─── */
+/* ─── OPEX TREND CHART ─── */
 .ts-portal-wrapper .opex-trend-chart {
-  display: flex;
-  align-items: stretch;
-  gap: 8px;
-  height: 240px;
-  padding: 4px 2px 0;
-  overflow-x: auto;
-}
-.ts-portal-wrapper .opex-trend-col {
-  flex: 1;
-  min-width: 52px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-}
-.ts-portal-wrapper .opex-trend-val {
-  font-size: 10px;
-  font-weight: 700;
-  color: var(--txt);
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-.ts-portal-wrapper .opex-trend-track {
-  flex: 1;
+  height: 280px;
   width: 100%;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  min-height: 0;
-}
-.ts-portal-wrapper .opex-trend-bar {
-  width: 100%;
-  max-width: 36px;
-  border-radius: 6px 6px 0 0;
-  background: linear-gradient(180deg, var(--brand-accent), var(--brand-light));
-  min-height: 20px;
-}
-.ts-portal-wrapper .opex-trend-col.is-peak .opex-trend-bar {
-  background: linear-gradient(180deg, #34d399, #059669);
-}
-.ts-portal-wrapper .opex-trend-col.is-low .opex-trend-bar {
-  background: linear-gradient(180deg, #fbbf24, #d97706);
-}
-.ts-portal-wrapper .opex-trend-lbl {
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--txt-l);
-  white-space: nowrap;
-  flex-shrink: 0;
+  min-height: 240px;
 }
 .ts-portal-wrapper .opex-trend-summary {
   display: flex;
@@ -943,6 +897,24 @@
 .ts-portal-wrapper .opex-trend-summary strong {
   color: var(--txt);
   font-weight: 700;
+}
+.ts-portal-wrapper .opex-trend-tooltip {
+  background: #fff;
+  border: 1px solid var(--bdr);
+  border-radius: 8px;
+  padding: 8px 12px;
+  box-shadow: var(--shadow);
+}
+.ts-portal-wrapper .opex-trend-tooltip-label {
+  font-size: 11px;
+  color: var(--txt-l);
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+.ts-portal-wrapper .opex-trend-tooltip-val {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--txt);
 }
 
 /* ─── CALENDAR ITEM ─── */
