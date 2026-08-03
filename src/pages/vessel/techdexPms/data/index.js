@@ -21,3 +21,9 @@ export { NOTIFICATIONS } from './notifications.js';
 export { DAILY_RECORDS } from './dailyRecords.js';
 export { EQUIP_HOURS } from './equipHours.js';
 export { MAINT_PLANS } from './maintPlans.js';
+export {
+  MEDICAL_EQUIPMENT,
+  MEDICAL_DRUGS,
+  MEDICAL_CONSUMABLES,
+  CONSUMABLE_CATEGORY_ORDER
+} from './medical.js';

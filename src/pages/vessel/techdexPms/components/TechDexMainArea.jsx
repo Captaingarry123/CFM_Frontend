@@ -10,6 +10,7 @@ import HistoryView from './views/HistoryView';
 import CertsView from './views/CertsView';
 import PurchasingView from './views/PurchasingView';
 import VesselView from './views/VesselView';
+import MedicalView from './views/MedicalView';
 
 const VIEW_MAP = {
   'v-jobs': JobsView,
@@ -21,7 +22,8 @@ const VIEW_MAP = {
   'v-hist': HistoryView,
   'v-certs': CertsView,
   'v-purch': PurchasingView,
-  'v-vessel': VesselView
+  'v-vessel': VesselView,
+  'v-medical': MedicalView
 };
 
 export default function TechDexMainArea() {
