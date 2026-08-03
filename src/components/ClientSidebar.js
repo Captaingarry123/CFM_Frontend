@@ -482,10 +482,11 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
   const isMdOrDirectorRole = !isCrewingAssistantRole && !isCrewingOfficerCustomRole && !isCrewingManagerRole && !isCrewSuperintendentRole && !isDpaRole && !isHrDirectorRole && !isFleetDirectorRole && (currentRole === 'md' || currentRole.includes('managing director') || currentRole.includes('director') || currentRole === 'ceo');
   const isTechnicalPortalStaff =
     user?.loginPortal === 'technical' ||
-    ['ops-manager', 'tech-director', 'tech-superintendent', 'dexcentral-rbac'].includes(user?.loginRole) ||
+    ['ops-manager', 'tech-director', 'tech-superintendent', 'port-captain', 'dexcentral-rbac'].includes(user?.loginRole) ||
     currentRole.includes('ops manager') ||
     currentRole.includes('tech director') ||
     currentRole.includes('tech superintendent') ||
+    currentRole.includes('port captain') ||
     currentRole.includes('dexcentral rbac');
 
   let menuItems = isStaffPortal ? staffMenuByDesignation() : clientMenuItems;

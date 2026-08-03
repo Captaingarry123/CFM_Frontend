@@ -27,6 +27,8 @@ const PortalMyProfileScreen = ({
   prefix,
   screenId = 's-myprofile',
   title = 'My Profile',
+  bannerSubtitle = 'Crew member profile & assignment details',
+  statusLabel = 'Active — On Board',
   iconColor = 'var(--brand)',
   defaultRank,
   defaultNationality = 'Indian',
@@ -64,17 +66,17 @@ const PortalMyProfileScreen = ({
       <div className="card portal-profile-card">
         <div className="portal-profile-banner">
           <h3>
-            <i className="fa-solid fa-user" style={{ color: '#fff' }} aria-hidden />
+            <i className="fa-solid fa-user" style={{ color: iconColor === 'var(--brand)' ? '#fff' : iconColor }} aria-hidden />
             {title}
           </h3>
-          <p>Crew member profile &amp; assignment details</p>
+          <p>{bannerSubtitle}</p>
         </div>
         <div className="portal-profile-shell">
           <div className="portal-profile-side">
             <div className="portal-profile-ava">{initials}</div>
             <h4>{displayName}</h4>
             <div className="portal-profile-rank">{rank}</div>
-            <span className="status status-good">Active — On Board</span>
+            <span className="status status-good">{statusLabel}</span>
             <div className="portal-profile-chips">
               {vessel ? (
                 <div className="portal-profile-chip">

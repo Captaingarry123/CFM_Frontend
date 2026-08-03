@@ -210,6 +210,11 @@ const isTechSuperintendentUser = (user) => {
   return user?.loginRole === 'tech-superintendent' || roleText.includes('tech superintendent');
 };
 
+const isPortCaptainUser = (user) => {
+  const roleText = normalizeRoleText(user?.staffDesignation || user?.designation);
+  return user?.loginRole === 'port-captain' || roleText.includes('port captain');
+};
+
 const isDexCentralRbacUser = (user) => {
   const roleText = normalizeRoleText(user?.staffDesignation || user?.designation);
   return user?.loginRole === 'dexcentral-rbac' || roleText.includes('dexcentral rbac');
@@ -219,6 +224,16 @@ const ClientRoutes = () => {
   const { user } = useAuth();
 
   if (isTechSuperintendentUser(user)) {
+    return (
+      <Routes>
+        <Route path="change-password" element={<StaffChangePassword />} />
+        <Route path="dashboard" element={<ClientDashboard />} />
+        <Route path="*" element={<Navigate to="/client/dashboard" replace />} />
+      </Routes>
+    );
+  }
+
+  if (isPortCaptainUser(user)) {
     return (
       <Routes>
         <Route path="change-password" element={<StaffChangePassword />} />
