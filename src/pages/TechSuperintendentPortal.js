@@ -17,6 +17,8 @@ import { api } from '../utils/api';
 import {
   VESSELS,
   CONTENT_MAP,
+  CreateJobOrderButton,
+  ReportNewDefectButton,
 } from './TechSuperintendentPortalContent';
 
 // ────────────────────────────────────────────────
@@ -31,7 +33,7 @@ const MODULES = [
   { section: 'Planned Maintenance System', id: 'pms-dash', name: 'PMS Dashboard', icon: <Activity size={14} />, access: 'FULL',
     tabs: ['Due Jobs', 'Overdue', 'Completed', 'Class Items'] },
   { section: 'Planned Maintenance System', id: 'job-orders', name: 'Job Orders', icon: <Wrench size={14} />, access: 'FULL',
-    tabs: ['Create Job', 'Active Jobs', 'History', 'Workshop'] },
+    tabs: ['Active Jobs', 'History', 'Workshop'] },
   { section: 'Planned Maintenance System', id: 'defect-reports', name: 'Defect Reports', icon: <AlertTriangle size={14} />, access: 'FULL',
     tabs: ['Open Defects', 'In Progress', 'Closed', 'Statistics'] },
   { section: 'Planned Maintenance System', id: 'comp-lib', name: 'Component Library', icon: <Package size={14} />, access: 'FULL',
@@ -667,17 +669,21 @@ const TechSuperintendentPortal = () => {
                 </div>
               </div>
 
-              <div className="tabs">
-                {mod.tabs.map((t, i) => (
-                  <button
-                    key={t}
-                    type="button"
-                    className={`tab ${i === tabIdx ? 'active' : ''}`}
-                    onClick={() => setTabIdx(i)}
-                  >
-                    {t}
-                  </button>
-                ))}
+              <div className="tabs-row">
+                <div className="tabs">
+                  {mod.tabs.map((t, i) => (
+                    <button
+                      key={t}
+                      type="button"
+                      className={`tab ${i === tabIdx ? 'active' : ''}`}
+                      onClick={() => setTabIdx(i)}
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </div>
+                {mod.id === 'job-orders' && mod.access === 'FULL' && <CreateJobOrderButton />}
+                {mod.id === 'defect-reports' && mod.access === 'FULL' && <ReportNewDefectButton />}
               </div>
 
               <div>

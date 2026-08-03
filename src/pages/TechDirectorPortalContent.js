@@ -115,18 +115,16 @@ export const ReviewPanel = ({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="rv-modal-head">
-              <h4>Review: {ref_} â€” {title}</h4>
-              <button type="button" className="rv-modal-close" onClick={() => setOpen(false)} aria-label="Close">Ã—</button>
+              <h4>Review: {ref_} — {title}</h4>
+              <button type="button" className="rv-modal-close" onClick={() => setOpen(false)} aria-label="Close">×</button>
             </div>
             <div className="rv-flow">
               <span className="rv-step rv-step-active">1. Review</span>
-              <span className="rv-arrow">â†’</span>
-              <span className="rv-step rv-step-next">2. Add Note</span>
-              <span className="rv-arrow">â†’</span>
-              <span className="rv-step rv-step-next">3. {canClose ? 'Close / Instruct / Escalate' : 'Recommend / Escalate'}</span>
+              <span className="rv-arrow">→</span>
+              <span className="rv-step rv-step-next">2. {canClose ? 'Decide & Act' : 'Recommend / Escalate'}</span>
             </div>
             <div className="rv-info-box">
-              <strong>Reported by:</strong> {reportedBy} ({level}) â€¢ <strong>Your authority:</strong>{' '}
+              <strong>Reported by:</strong> {reportedBy} ({level}) • <strong>Your authority:</strong>{' '}
               {canClose ? 'Can close within TD frame' : `Requires escalation to ${escalateTo}`}
             </div>
             {notes.length > 0 && (
@@ -144,38 +142,52 @@ export const ReviewPanel = ({
               <option value="">Select action...</option>
               {canClose && (
                 <>
-                  <option value="close">Close â€” Issue resolved, within TD authority</option>
-                  <option value="instruct-supt">Instruct Tech Superintendent â€” Send back with instructions</option>
-                  <option value="instruct-officer">Instruct Tech Officer â€” Assign task</option>
-                  <option value="instruct-vessel">Instruct Chief Engineer (Vessel) â€” Direct vessel action</option>
+                  <option value="close">Close — Issue resolved, within TD authority</option>
+                  <option value="instruct-supt">Instruct Tech Superintendent — Send back with instructions</option>
+                  <option value="instruct-officer">Instruct Tech Officer — Assign task</option>
+                  <option value="instruct-vessel">Instruct Chief Engineer (Vessel) — Direct vessel action</option>
                 </>
               )}
-              <option value="escalate-md">Escalate to MD â€” Outside TD authority / Budget threshold exceeded</option>
-              <option value="escalate-md-safety">Escalate to MD â€” Safety-critical / Detention risk</option>
-              {type === 'ncr' && <option value="escalate-dpa">Escalate to DPA â€” Regulatory compliance issue</option>}
-              {type === 'capex' && <option value="recommend-board">Recommend to MD + Board â€” CAPEX approval required</option>}
-              <option value="hold">Put on Hold â€” Awaiting information / Awaiting spares</option>
-              <option value="return">Return to Submitter â€” Insufficient information, resubmit</option>
+              <option value="escalate-md">Escalate to MD — Outside TD authority / Budget threshold exceeded</option>
+              <option value="escalate-md-safety">Escalate to MD — Safety-critical / Detention risk</option>
+              {type === 'ncr' && <option value="escalate-dpa">Escalate to DPA — Regulatory compliance issue</option>}
+              {type === 'capex' && <option value="recommend-board">Recommend to MD + Board — CAPEX approval required</option>}
+              <option value="hold">Put on Hold — Awaiting information / Awaiting spares</option>
+              <option value="return">Return to Submitter — Insufficient information, resubmit</option>
             </select>
             <div className="rv-note-label" style={{ marginTop: 6 }}>Assign Follow-up To (if applicable)</div>
             <select className="rv-select">
               <option value="">No follow-up assignment</option>
-              <option>Tech Supt. Ramirez (L3) â€” MV Pacific Dawn group</option>
-              <option>Tech Supt. Lee (L3) â€” MV Nordic Breeze group</option>
-              <option>Tech Supt. Chen (L3) â€” MT Horizon Blue group</option>
+              <option>Tech Supt. Ramirez (L3) — MV Pacific Dawn group</option>
+              <option>Tech Supt. Lee (L3) — MV Nordic Breeze group</option>
+              <option>Tech Supt. Chen (L3) — MT Horizon Blue group</option>
               <option>Tech Officer Park (L4)</option>
               <option>Tech Officer Jin (L4)</option>
-              <option>C/E Santos â€” MV Pacific Dawn (Vessel)</option>
-              <option>C/E Kim â€” MV Nordic Breeze (Vessel)</option>
+              <option>C/E Santos — MV Pacific Dawn (Vessel)</option>
+              <option>C/E Kim — MV Nordic Breeze (Vessel)</option>
               <option>Ops Manager Maria Santos (L2)</option>
               <option>Port Captain (L2)</option>
             </select>
             <div className="rv-actions">
-              <button type="button" className="rv-btn rv-save" onClick={() => { toast.success('Note saved. Action recorded in audit trail.'); setOpen(false); }}>Save Note &amp; Execute Action</button>
-              {canClose && <button type="button" className="rv-btn rv-close" onClick={() => { toast.success('Item closed with TD note. Notification sent to submitter.'); setOpen(false); }}>Close with Note</button>}
-              <button type="button" className="rv-btn rv-esc" onClick={() => { toast.success(`Escalated to ${escalateTo} with your note attached.`); setOpen(false); }}>Escalate to {escalateTo} with Note</button>
-              {canClose && <button type="button" className="rv-btn rv-instruct" onClick={() => { toast.success('Instructions sent to assigned person with your note.'); setOpen(false); }}>Send Instructions</button>}
-              <button type="button" className="rv-btn rv-cancel" onClick={() => setOpen(false)}>Cancel</button>
+              <button type="button" className="rv-btn rv-save rv-btn-primary" onClick={() => { toast.success('Note saved. Action recorded in audit trail.'); setOpen(false); }}>
+                Save Note &amp; Execute Action
+              </button>
+              <div className="rv-actions-row">
+                {canClose && (
+                  <button type="button" className="rv-btn rv-close" onClick={() => { toast.success('Item closed with TD note. Notification sent to submitter.'); setOpen(false); }}>
+                    Close with Note
+                  </button>
+                )}
+                {canClose && (
+                  <button type="button" className="rv-btn rv-instruct" onClick={() => { toast.success('Instructions sent to assigned person with your note.'); setOpen(false); }}>
+                    Send Instructions
+                  </button>
+                )}
+                <button type="button" className="rv-btn rv-esc" onClick={() => { toast.success(`Escalated to ${escalateTo} with your note attached.`); setOpen(false); }}>
+                  Escalate to MD
+                </button>
+                <button type="button" className="rv-btn rv-cancel" onClick={() => setOpen(false)}>Cancel</button>
+              </div>
             </div>
           </div>
         </div>,
@@ -649,55 +661,57 @@ export const CONTENT_MAP = {
                 <td>PMS-AE-003</td><td>MV Nordic Breeze</td><td>Aux Engine #2</td><td>2026-05-10</td>
                 <td style={{ color: 'var(--err)', fontWeight: 600 }}>26</td>
                 <td>Spares awaiting delivery<br /><span style={{ fontSize: 10, color: 'var(--info)' }}>Flagged by: Tech Supt. Lee (L3)</span></td>
-                <td>â€”</td>
+                <td>
+                  <ReviewPanel
+                    ref_="PMS-AE-003"
+                    title="Aux Engine #2 Overhaul — MV Nordic Breeze (26 days overdue)"
+                    reportedBy="Tech Supt. Lee"
+                    level="Shore L3"
+                    canClose={false}
+                    escalateTo="MD (safety-critical, 26 days overdue)"
+                    type="pms"
+                    notes={[
+                      { by: 'Tech Supt. Lee', date: 'May 15', text: 'Spares ordered PO-1198. Expected delivery delayed to Jun 20.' },
+                      { by: 'Tech Supt. Lee', date: 'Jun 01', text: 'Vessel operating on single aux engine. Requested TD escalation — safety concern.' },
+                    ]}
+                  />
+                </td>
               </tr>
               <tr>
                 <td>PMS-HY-014</td><td>MV Pacific Dawn</td><td>Hydraulic Crane</td><td>2026-05-18</td>
                 <td style={{ color: 'var(--err)', fontWeight: 600 }}>18</td>
                 <td>Awaiting port call<br /><span style={{ fontSize: 10, color: 'var(--info)' }}>Flagged by: Tech Supt. Ramirez (L3)</span></td>
-                <td>â€”</td>
+                <td>
+                  <ReviewPanel
+                    ref_="PMS-HY-014"
+                    title="Hydraulic Crane Maintenance — MV Pacific Dawn (18 days overdue)"
+                    reportedBy="Tech Supt. Ramirez"
+                    level="Shore L3"
+                    canClose
+                    type="pms"
+                    notes={[{ by: 'Tech Supt. Ramirez', date: 'May 22', text: 'Cannot perform at sea. Requires alongside berth. Next port call Rotterdam Jul 02.' }]}
+                  />
+                </td>
               </tr>
               <tr>
                 <td>PMS-ST-007</td><td>MV Nordic Breeze</td><td>Steering Gear</td><td>2026-05-25</td>
                 <td style={{ color: 'var(--warn)', fontWeight: 600 }}>11</td>
                 <td>Vendor scheduling<br /><span style={{ fontSize: 10, color: 'var(--info)' }}>Flagged by: Tech Officer Park (L4)</span></td>
-                <td>â€”</td>
+                <td>
+                  <ReviewPanel
+                    ref_="PMS-ST-007"
+                    title="Steering Gear Service — MV Nordic Breeze (11 days overdue)"
+                    reportedBy="Tech Officer Park"
+                    level="Shore L4"
+                    canClose
+                    type="pms"
+                    notes={[{ by: 'Tech Officer Park', date: 'May 28', text: 'MAN PrimeServ service engineer available Jun 12 Singapore. Awaiting TD approval for vendor cost $8,500.' }]}
+                  />
+                </td>
               </tr>
             </tbody>
           </table>
         </div>
-        <div style={{ marginTop: 16, fontSize: 13, fontWeight: 600, marginBottom: 10 }}>Review Overdue Items:</div>
-        <ReviewPanel
-          ref_="PMS-AE-003"
-          title="Aux Engine #2 Overhaul â€” MV Nordic Breeze (26 days overdue)"
-          reportedBy="Tech Supt. Lee"
-          level="Shore L3"
-          canClose={false}
-          escalateTo="MD (safety-critical, 26 days overdue)"
-          type="pms"
-          notes={[
-            { by: 'Tech Supt. Lee', date: 'May 15', text: 'Spares ordered PO-1198. Expected delivery delayed to Jun 20.' },
-            { by: 'Tech Supt. Lee', date: 'Jun 01', text: 'Vessel operating on single aux engine. Requested TD escalation â€” safety concern.' },
-          ]}
-        />
-        <ReviewPanel
-          ref_="PMS-HY-014"
-          title="Hydraulic Crane Maintenance â€” MV Pacific Dawn (18 days overdue)"
-          reportedBy="Tech Supt. Ramirez"
-          level="Shore L3"
-          canClose
-          type="pms"
-          notes={[{ by: 'Tech Supt. Ramirez', date: 'May 22', text: 'Cannot perform at sea. Requires alongside berth. Next port call Rotterdam Jul 02.' }]}
-        />
-        <ReviewPanel
-          ref_="PMS-ST-007"
-          title="Steering Gear Service â€” MV Nordic Breeze (11 days overdue)"
-          reportedBy="Tech Officer Park"
-          level="Shore L4"
-          canClose
-          type="pms"
-          notes={[{ by: 'Tech Officer Park', date: 'May 28', text: 'MAN PrimeServ service engineer available Jun 12 Singapore. Awaiting TD approval for vendor cost $8,500.' }]}
-        />
       </>
     ),
   },

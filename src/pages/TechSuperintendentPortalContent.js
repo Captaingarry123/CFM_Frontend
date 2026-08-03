@@ -430,6 +430,245 @@ const DdScheduleTab = () => {
   );
 };
 
+const CreateJobOrderButton = () => {
+  const [show, setShow] = useState(false);
+
+  useEffect(() => {
+    if (!show) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setShow(false); };
+    document.addEventListener('keydown', onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [show]);
+
+  const handleSubmit = () => {
+    if (validateForm('form-job-order')) setShow(false);
+  };
+
+  return (
+    <>
+      <button type="button" className="btn btn-ts btn-sm tabs-action-btn" onClick={() => setShow(true)}>
+        + Create Job
+      </button>
+      {show && createPortal(
+        <div
+          className="rv-modal-overlay"
+          role="presentation"
+          onClick={() => setShow(false)}
+        >
+          <div
+            className="om-form-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Create Job Order"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="rv-modal-head">
+              <h4>Create Job Order</h4>
+              <button type="button" className="rv-modal-close" onClick={() => setShow(false)} aria-label="Close">×</button>
+            </div>
+            <form
+              id="form-job-order"
+              className="om-form-modal-body"
+              onSubmit={(e) => { e.preventDefault(); handleSubmit(); }}
+            >
+              <div className="form-grid">
+                <div className="fg">
+                  <label>Vessel *</label>
+                  <select required>
+                    <option value="">Select vessel...</option>
+                    {VESSELS.map((v) => <option key={v.name}>{v.name}</option>)}
+                  </select>
+                  <div className="err-msg">Please select a vessel</div>
+                </div>
+                <div className="fg">
+                  <label>System *</label>
+                  <select required>
+                    <option value="">Select system...</option>
+                    <option>Main Engine</option>
+                    <option>Auxiliary Engines</option>
+                    <option>Deck Machinery</option>
+                    <option>Cargo System</option>
+                    <option>Safety Equipment</option>
+                    <option>Electrical</option>
+                    <option>Hull &amp; Structure</option>
+                  </select>
+                  <div className="err-msg">System is required</div>
+                </div>
+                <div className="fg">
+                  <label>Component *</label>
+                  <input type="text" required placeholder="e.g. Unit #3 Cylinder Head" />
+                  <div className="err-msg">Component is required</div>
+                </div>
+                <div className="fg">
+                  <label>Priority *</label>
+                  <select required>
+                    <option value="">Select priority...</option>
+                    <option>Emergency</option>
+                    <option>High</option>
+                    <option>Normal</option>
+                    <option>Low</option>
+                  </select>
+                  <div className="err-msg">Priority is required</div>
+                </div>
+                <div className="fg">
+                  <label>Due Date *</label>
+                  <input type="date" required />
+                  <div className="err-msg">Due date is required</div>
+                </div>
+                <div className="fg">
+                  <label>Estimated Hours *</label>
+                  <input type="number" required placeholder="e.g. 8" />
+                  <div className="err-msg">Estimated hours required</div>
+                </div>
+              </div>
+              <div className="fg">
+                <label>Job Description *</label>
+                <textarea required placeholder="Describe the task, scope, and required checks..." />
+                <div className="err-msg">Description is required</div>
+              </div>
+              <div className="fg">
+                <label>Parts Required</label>
+                <textarea placeholder="e.g. Cylinder head gasket (Part# CH-S60-004) Qty: 1, Exhaust valve seat Qty: 2" />
+              </div>
+              <div className="om-form-modal-actions">
+                <button type="button" className="btn btn-ts" onClick={handleSubmit}>Submit Job Order</button>
+                <button type="button" className="btn btn-o" onClick={() => setShow(false)}>Save as Draft</button>
+                <button type="button" className="btn btn-o" onClick={() => setShow(false)}>Cancel</button>
+              </div>
+            </form>
+          </div>
+        </div>,
+        document.body
+      )}
+    </>
+  );
+};
+
+const ReportNewDefectButton = () => {
+  const [show, setShow] = useState(false);
+
+  useEffect(() => {
+    if (!show) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setShow(false); };
+    document.addEventListener('keydown', onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [show]);
+
+  const handleSubmit = () => {
+    if (validateForm('form-defect')) setShow(false);
+  };
+
+  return (
+    <>
+      <button type="button" className="btn btn-ts btn-sm tabs-action-btn" onClick={() => setShow(true)}>
+        + Report Defect
+      </button>
+      {show && createPortal(
+        <div
+          className="rv-modal-overlay"
+          role="presentation"
+          onClick={() => setShow(false)}
+        >
+          <div
+            className="om-form-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Report New Defect"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="rv-modal-head">
+              <h4>Report New Defect</h4>
+              <button type="button" className="rv-modal-close" onClick={() => setShow(false)} aria-label="Close">×</button>
+            </div>
+            <form
+              id="form-defect"
+              className="om-form-modal-body"
+              onSubmit={(e) => { e.preventDefault(); handleSubmit(); }}
+            >
+              <div className="form-grid">
+                <div className="fg">
+                  <label>Vessel *</label>
+                  <select required>
+                    <option value="">Select vessel...</option>
+                    {VESSELS.map((v) => <option key={v.name}>{v.name}</option>)}
+                  </select>
+                  <div className="err-msg">Vessel required</div>
+                </div>
+                <div className="fg">
+                  <label>System *</label>
+                  <select required>
+                    <option value="">Select system...</option>
+                    <option>Main Engine</option>
+                    <option>Auxiliary Engines</option>
+                    <option>Deck Machinery</option>
+                    <option>Cargo System</option>
+                    <option>Steering Gear</option>
+                    <option>Electrical</option>
+                    <option>Hull &amp; Structure</option>
+                  </select>
+                  <div className="err-msg">System required</div>
+                </div>
+                <div className="fg">
+                  <label>Component *</label>
+                  <input type="text" required placeholder="e.g. Steering Gear Hydraulic Pump #2" />
+                  <div className="err-msg">Component required</div>
+                </div>
+                <div className="fg">
+                  <label>Severity *</label>
+                  <select required>
+                    <option value="">Select severity...</option>
+                    <option>Critical</option>
+                    <option>Major</option>
+                    <option>Minor</option>
+                  </select>
+                  <div className="err-msg">Severity required</div>
+                </div>
+                <div className="fg">
+                  <label>Discovered By *</label>
+                  <input type="text" required placeholder="e.g. C/E Dela Cruz" />
+                  <div className="err-msg">Required</div>
+                </div>
+                <div className="fg">
+                  <label>Date Discovered *</label>
+                  <input type="date" required />
+                  <div className="err-msg">Date required</div>
+                </div>
+              </div>
+              <div className="fg">
+                <label>Description *</label>
+                <textarea required placeholder="Describe the defect, symptoms, and operational impact..." />
+                <div className="err-msg">Description required</div>
+              </div>
+              <div className="fg">
+                <label>Corrective Action Proposed</label>
+                <textarea placeholder="e.g. Order replacement seal kit, schedule repair at next port" />
+              </div>
+              <div className="om-form-modal-actions">
+                <button type="button" className="btn btn-ts" onClick={handleSubmit}>Submit Defect Report</button>
+                <button type="button" className="btn btn-o" onClick={() => setShow(false)}>Save as Draft</button>
+                <button type="button" className="btn btn-o" onClick={() => setShow(false)}>Cancel</button>
+              </div>
+            </form>
+          </div>
+        </div>,
+        document.body
+      )}
+    </>
+  );
+};
+
+export { CreateJobOrderButton, ReportNewDefectButton };
+
 const NcrOpenTab = () => {
   const [showNcr, setShowNcr] = useState(false);
   return (
@@ -695,26 +934,6 @@ export const CONTENT_MAP = {
 
   // ── job-orders ──
   'job-orders': {
-    'Create Job': () => (
-<>
-<div className="card"><div className="card-h"><h3>Create Job Order</h3></div>
-<form id="form-job-order">
-<div className="form-grid">
-  <div className="fg"><label>Vessel *</label><select required><option value="">Select vessel...</option>{VESSELS.map(v => <option key={v.name}>{v.name}</option>)}</select><div className="err-msg">Please select a vessel</div></div>
-  <div className="fg"><label>System *</label><select required><option value="">Select system...</option><option>Main Engine</option><option>Auxiliary Engines</option><option>Deck Machinery</option><option>Cargo System</option><option>Safety Equipment</option><option>Electrical</option><option>Hull &amp; Structure</option></select><div className="err-msg">System is required</div></div>
-  <div className="fg"><label>Component *</label><input type="text" required placeholder="e.g. Unit #3 Cylinder Head" /><div className="err-msg">Component is required</div></div>
-  <div className="fg"><label>Priority *</label><select required><option value="">Select priority...</option><option>Emergency</option><option>High</option><option>Normal</option><option>Low</option></select><div className="err-msg">Priority is required</div></div>
-  <div className="fg"><label>Due Date *</label><input type="date" required /><div className="err-msg">Due date is required</div></div>
-  <div className="fg"><label>Estimated Hours *</label><input type="number" required placeholder="e.g. 8" /><div className="err-msg">Estimated hours required</div></div>
-</div>
-<div className="fg"><label>Job Description *</label><textarea required placeholder="Describe the task, scope, and required checks..."></textarea><div className="err-msg">Description is required</div></div>
-<div className="fg"><label>Parts Required</label><textarea placeholder="e.g. Cylinder head gasket (Part# CH-S60-004) Qty: 1, Exhaust valve seat Qty: 2"></textarea></div>
-<div className="form-actions">
-  <button type="button" className="btn btn-ts" onClick={() => validateForm('form-job-order')}>Submit Job Order</button>
-  <button type="button" className="btn btn-o">Save as Draft</button>
-</div></form></div>
-</>
-),
     'Active Jobs': () => (
 <>
 
@@ -755,23 +974,6 @@ export const CONTENT_MAP = {
   'defect-reports': {
     'Open Defects': () => (
 <>
-
-<div className="card"><div className="card-h"><h3>Report New Defect</h3></div>
-<form id="form-defect">
-<div className="form-grid">
-  <div className="fg"><label>Vessel *</label><select required><option value="">Select vessel...</option>{VESSELS.map(v => <option key={v.name}>{v.name}</option>)}</select><div className="err-msg">Vessel required</div></div>
-  <div className="fg"><label>System *</label><select required><option value="">Select system...</option><option>Main Engine</option><option>Auxiliary Engines</option><option>Deck Machinery</option><option>Cargo System</option><option>Steering Gear</option><option>Electrical</option><option>Hull &amp; Structure</option></select><div className="err-msg">System required</div></div>
-  <div className="fg"><label>Component *</label><input type="text" required placeholder="e.g. Steering Gear Hydraulic Pump #2" /><div className="err-msg">Component required</div></div>
-  <div className="fg"><label>Severity *</label><select required><option value="">Select severity...</option><option>Critical</option><option>Major</option><option>Minor</option></select><div className="err-msg">Severity required</div></div>
-  <div className="fg"><label>Discovered By *</label><input type="text" required placeholder="e.g. C/E Dela Cruz" /><div className="err-msg">Required</div></div>
-  <div className="fg"><label>Date Discovered *</label><input type="date" required /><div className="err-msg">Date required</div></div>
-</div>
-<div className="fg"><label>Description *</label><textarea required placeholder="Describe the defect, symptoms, and operational impact..."></textarea><div className="err-msg">Description required</div></div>
-<div className="fg"><label>Corrective Action Proposed</label><textarea placeholder="e.g. Order replacement seal kit, schedule repair at next port"></textarea></div>
-<div className="form-actions">
-  <button type="button" className="btn btn-ts" onClick={() => validateForm('form-defect')}>Submit Defect Report</button>
-  <button type="button" className="btn btn-o">Save as Draft</button>
-</div></form></div>
 <div className="card"><div className="card-h"><h3>Open Defects</h3></div>
 <div className="tbl-w"><table><thead><tr><th>Defect #</th><th>Vessel</th><th>System</th><th>Description</th><th>Severity</th><th>Reported</th><th>Action</th></tr></thead><tbody>
 <tr><td>DEF-3112</td><td>MV Pacific Dawn</td><td>Main Engine</td><td>Unit #3 excessive blow-by</td><td><St cls="st-err">Critical</St></td><td>Jun 24</td><td><ReviewPanel ref_={"DEF-3112"} title={"Unit #3 excessive blow-by — MV Pacific Dawn"} reportedBy={"C/E Dela Cruz"} level={"Vessel L1"} canClose={false} escalateTo={"Tech Director (L1)"} notes={[{by:'C/E Dela Cruz',date:'Jun 24',text:'Excessive blow-by confirmed. Piston rings requisitioned via PR-3301.'}]} /></td></tr>

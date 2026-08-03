@@ -21,6 +21,7 @@ import {
   ViewBanner,
   ApproveBanner,
 } from './TechDirectorPortalContent';
+import { CreateJobOrderButton, ReportNewDefectButton } from './TechSuperintendentPortalContent';
 
 // ────────────────────────────────────────────────
 // MODULES — Tech Director (Level 1)
@@ -34,7 +35,7 @@ const MODULES = [
   { section: 'Planned Maintenance (PMS)', id: 'pms-dash', name: 'PMS Dashboard', icon: <Activity size={14} />, access: 'FULL',
     tabs: ['Due Jobs', 'Overdue', 'Completed', 'Class Items'] },
   { section: 'Planned Maintenance (PMS)', id: 'job-orders', name: 'Job Orders', icon: <Wrench size={14} />, access: 'FULL',
-    tabs: ['Create Job', 'Active Jobs', 'History', 'Workshop'] },
+    tabs: ['Active Jobs', 'History', 'Workshop'] },
   { section: 'Planned Maintenance (PMS)', id: 'defect-reports', name: 'Defect Reports', icon: <AlertTriangle size={14} />, access: 'FULL',
     tabs: ['Open Defects', 'In Progress', 'Closed', 'Statistics'] },
   { section: 'Planned Maintenance (PMS)', id: 'comp-lib', name: 'Component Library', icon: <Package size={14} />, access: 'FULL',
@@ -654,17 +655,21 @@ const TechDirectorPortal = () => {
               {mod.access === 'VIEW' && !CONTENT_MAP[mod.id]?.[activeTab] && <ViewBanner name={mod.name} />}
               {mod.access === 'APPROVE' && !CONTENT_MAP[mod.id]?.[activeTab] && <ApproveBanner name={mod.name} />}
 
-              <div className="tabs">
-                {mod.tabs.map((t, i) => (
-                  <button
-                    key={t}
-                    type="button"
-                    className={`tab ${i === tabIdx ? 'active' : ''}`}
-                    onClick={() => setTabIdx(i)}
-                  >
-                    {t}
-                  </button>
-                ))}
+              <div className="tabs-row">
+                <div className="tabs">
+                  {mod.tabs.map((t, i) => (
+                    <button
+                      key={t}
+                      type="button"
+                      className={`tab ${i === tabIdx ? 'active' : ''}`}
+                      onClick={() => setTabIdx(i)}
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </div>
+                {mod.id === 'job-orders' && mod.access === 'FULL' && <CreateJobOrderButton />}
+                {mod.id === 'defect-reports' && mod.access === 'FULL' && <ReportNewDefectButton />}
               </div>
 
               <div>
