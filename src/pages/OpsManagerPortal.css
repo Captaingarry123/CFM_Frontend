@@ -1389,12 +1389,17 @@
 .om-portal-wrapper .om-notif-panel__btn--primary:hover { background: #1E40AF; }
 
 /* ─── PROFILE (UnifiedProfileCard host) ─── */
-.om-portal-wrapper .om-profile-view {
-  width: 100%;
-  max-width: none;
+.om-portal-wrapper .om-profile-view { max-width: 1100px; }
+.om-portal-wrapper .om-profile-view .unified-profile-shell .profile-banner {
+  background: linear-gradient(135deg, #06122B 0%, #0F2C5A 50%, #1E40AF 100%);
 }
-.om-portal-wrapper .om-profile-view .unified-profile-shell {
-  width: 100%;
+.om-portal-wrapper .om-profile-view .unified-profile-shell .banner-edit-btn:hover:not(:disabled) {
+  background: #0F2C5A;
+  border-color: #0F2C5A;
+}
+.om-portal-wrapper .om-profile-view .unified-profile-shell .profile-role-tag {
+  background: #DBEAFE;
+  color: #0F2C5A;
 }
 
 /* ─── SEARCH OVERLAY ─── */
