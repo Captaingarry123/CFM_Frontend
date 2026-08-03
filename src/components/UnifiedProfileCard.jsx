@@ -21,6 +21,14 @@ const normalizeStatValue = (value) => {
   return value;
 };
 
+const chunkFields = (items, size = 4) => {
+  const rows = [];
+  for (let i = 0; i < items.length; i += size) {
+    rows.push(items.slice(i, i + size));
+  }
+  return rows;
+};
+
 const UnifiedProfileCard = ({
   displayName,
   roleLabel,
@@ -41,6 +49,7 @@ const UnifiedProfileCard = ({
   const avatarInputRef = useRef(null);
   const bannerInputRef = useRef(null);
   const [isBannerPickerOpen, setIsBannerPickerOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState(0);
 
   const displayInitials = useMemo(() => {
     const source = String(displayName || 'U').trim();
@@ -57,6 +66,8 @@ const UnifiedProfileCard = ({
   const secondaryIcon = /back/i.test(String(secondaryActionLabel || ''))
     ? 'fa-solid fa-arrow-left'
     : 'fa-solid fa-gear';
+  const hasStats = stats.length > 0;
+  const infoRows = chunkFields(infoCards, 2);
 
   const handleAvatarChange = async (event) => {
     const file = event.target.files?.[0];
@@ -64,7 +75,6 @@ const UnifiedProfileCard = ({
       event.target.value = '';
       return;
     }
-
     await onAvatarFileSelect(file);
     event.target.value = '';
   };
@@ -75,7 +85,6 @@ const UnifiedProfileCard = ({
       event.target.value = '';
       return;
     }
-
     await onBannerFileSelect(file);
     event.target.value = '';
   };
@@ -88,22 +97,21 @@ const UnifiedProfileCard = ({
 
   return (
     <div className="unified-profile-shell">
-      <div className="sh">
-        <div>
-          <h2>My Profile</h2>
-          <div className="sub">{subtitle}</div>
-        </div>
-      </div>
-
       <div className="card profile-card">
         <div
           className={`profile-banner${profileBannerUrl ? ' has-image' : ''}`}
           style={profileBannerUrl ? {
-            backgroundImage: `url(${profileBannerUrl})`,
+            backgroundImage: `linear-gradient(125deg, rgba(15, 44, 90, 0.82) 0%, rgba(15, 44, 90, 0.55) 45%, rgba(30, 64, 175, 0.35) 100%), url(${profileBannerUrl})`,
             backgroundSize: 'cover',
             backgroundPosition: 'center'
           } : undefined}
         >
+          <h3>
+            <i className="fa-solid fa-user" aria-hidden />
+            My Profile
+          </h3>
+          <p>{subtitle}</p>
+
           {canEditBanner && (
             <div className="banner-actions">
               {onPredefinedBannerSelect && (
@@ -113,7 +121,7 @@ const UnifiedProfileCard = ({
                   onClick={() => setIsBannerPickerOpen((current) => !current)}
                   disabled={bannerUploading}
                 >
-                  <i className="fa-solid fa-pen"></i> Select Background
+                  <i className="fa-solid fa-pen" /> Select Background
                 </button>
               )}
               {onBannerFileSelect && (
@@ -123,7 +131,7 @@ const UnifiedProfileCard = ({
                   onClick={() => bannerInputRef.current?.click()}
                   disabled={bannerUploading}
                 >
-                  <i className="fa-solid fa-camera"></i> Upload
+                  <i className="fa-solid fa-camera" /> Upload
                 </button>
               )}
               <input
@@ -141,7 +149,7 @@ const UnifiedProfileCard = ({
               <div className="picker-header">
                 <span>Maritime Themes</span>
                 <button type="button" onClick={() => setIsBannerPickerOpen(false)}>
-                  <i className="fa-solid fa-times"></i>
+                  <i className="fa-solid fa-times" />
                 </button>
               </div>
               <div className="picker-grid">
@@ -150,6 +158,11 @@ const UnifiedProfileCard = ({
                     key={banner.id}
                     className="picker-item"
                     onClick={() => handlePredefinedBannerClick(banner.url)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') handlePredefinedBannerClick(banner.url);
+                    }}
+                    role="button"
+                    tabIndex={0}
                   >
                     <img src={banner.url} alt={banner.name} />
                     <div className="picker-item-label">{banner.name}</div>
@@ -160,88 +173,141 @@ const UnifiedProfileCard = ({
           )}
         </div>
 
-        <div className="profile-hero">
-          <div className="profile-avatar-container" onClick={() => avatarInputRef.current?.click()}>
-            <div className="profile-avatar-button">
-              {profileImageUrl ? (
-                <img src={profileImageUrl} alt="Profile" className="profile-img-preview" />
-              ) : (
-                <span className="profile-avatar-fallback">{displayInitials}</span>
-              )}
-              <div className="avatar-overlay">
-                <i className="fa-solid fa-camera"></i>
+        <div className="profile-body-shell">
+          <aside className="profile-side">
+            <div
+              className="profile-avatar-container"
+              onClick={() => onAvatarFileSelect && avatarInputRef.current?.click()}
+              role={onAvatarFileSelect ? 'button' : undefined}
+              tabIndex={onAvatarFileSelect ? 0 : undefined}
+              onKeyDown={(e) => {
+                if (!onAvatarFileSelect) return;
+                if (e.key === 'Enter' || e.key === ' ') avatarInputRef.current?.click();
+              }}
+            >
+              <div className="profile-avatar-button">
+                {profileImageUrl ? (
+                  <img src={profileImageUrl} alt="Profile" className="profile-img-preview" />
+                ) : (
+                  <span className="profile-avatar-fallback">{displayInitials}</span>
+                )}
+                {onAvatarFileSelect && (
+                  <div className="avatar-overlay">
+                    <i className="fa-solid fa-camera" />
+                  </div>
+                )}
+                {avatarUploading && (
+                  <div className="profile-avatar-loading">
+                    <span className="spinner" />
+                  </div>
+                )}
               </div>
-              {avatarUploading && (
-                <div className="profile-avatar-loading">
-                  <span className="spinner"></span>
-                </div>
-              )}
+              <input
+                type="file"
+                ref={avatarInputRef}
+                hidden
+                accept="image/jpeg,image/png,image/gif,image/webp"
+                onChange={handleAvatarChange}
+              />
             </div>
-            <input
-              type="file"
-              ref={avatarInputRef}
-              hidden
-              accept="image/jpeg,image/png,image/gif,image/webp"
-              onChange={handleAvatarChange}
-            />
-          </div>
 
-          <div className="profile-summary">
-            <div className="profile-summary-head">
-              <div>
-                <h3>{displayName || 'User'}</h3>
-                <div className="profile-role-tag">{roleLabel || 'Portal User'}</div>
+            <h4>{displayName || 'User'}</h4>
+            <div className="profile-rank">{roleLabel || 'Portal User'}</div>
+            <span className={`profile-status-chip ${statusActive ? 'active' : 'inactive'}`}>
+              {statusActive ? 'Active' : 'Inactive'}
+            </span>
+
+            {stats.length > 0 && (
+              <div className="profile-chips">
+                {stats.slice(0, 3).map((stat) => (
+                  <div className="profile-chip" key={stat.label}>
+                    {stat.icon ? <i className={stat.icon} aria-hidden /> : null}
+                    <span>
+                      <strong>{normalizeStatValue(stat.value)}</strong>
+                      {' '}
+                      {stat.label}
+                    </span>
+                  </div>
+                ))}
               </div>
-              <span className={`profile-status-chip ${statusActive ? 'active' : 'inactive'}`}>
-                <i className={`fa-solid ${statusActive ? 'fa-circle-check' : 'fa-circle-minus'}`}></i>
-                {statusActive ? 'Active' : 'Inactive'}
-              </span>
-            </div>
+            )}
 
             <div className="profile-action-row">
-              <button type="button" className="tbtn pri" onClick={() => avatarInputRef.current?.click()} disabled={avatarUploading}>
-                <i className="fa-solid fa-camera"></i> Change Photo
-              </button>
+              {onAvatarFileSelect && (
+                <button
+                  type="button"
+                  className="tbtn pri"
+                  onClick={() => avatarInputRef.current?.click()}
+                  disabled={avatarUploading}
+                >
+                  <i className="fa-solid fa-camera" /> Change Photo
+                </button>
+              )}
               {secondaryActionLabel && onSecondaryAction && (
                 <button type="button" className="tbtn" onClick={onSecondaryAction}>
-                  <i className={secondaryIcon}></i> {secondaryActionLabel}
+                  <i className={secondaryIcon} /> {secondaryActionLabel}
                 </button>
               )}
             </div>
+          </aside>
+
+          <div className="profile-main">
+            <div className="profile-tabs">
+              <button
+                type="button"
+                className={`profile-tab${activeTab === 0 ? ' active' : ''}`}
+                onClick={() => setActiveTab(0)}
+              >
+                Account
+              </button>
+              {hasStats && (
+                <button
+                  type="button"
+                  className={`profile-tab${activeTab === 1 ? ' active' : ''}`}
+                  onClick={() => setActiveTab(1)}
+                >
+                  Overview
+                </button>
+              )}
+            </div>
+
+            <div className={`profile-pane${activeTab === 0 ? ' active' : ''}`}>
+              {infoRows.length > 0 ? (
+                infoRows.map((row, rowIdx) => (
+                  <div className="profile-form-row" key={`info-row-${rowIdx}`}>
+                    {row.map((card) => (
+                      <div className="profile-field" key={card.label}>
+                        <label>{card.label}</label>
+                        <div className="profile-field-value">
+                          {card.icon ? <i className={card.icon} aria-hidden /> : null}
+                          <span>{normalizeStatValue(card.value)}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ))
+              ) : (
+                <p className="profile-empty">No account details available.</p>
+              )}
+            </div>
+
+            {hasStats && (
+              <div className={`profile-pane${activeTab === 1 ? ' active' : ''}`}>
+                <div className="profile-duty-grid">
+                  {stats.map((stat) => (
+                    <div className="profile-duty-card" key={stat.label}>
+                      <label>{stat.label}</label>
+                      <span>
+                        {stat.icon ? <i className={stat.icon} aria-hidden /> : null}
+                        {normalizeStatValue(stat.value)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
-
-        {stats.length > 0 && (
-          <div className="profile-stats-row">
-            {stats.map((stat) => (
-              <div className="profile-stat-tile" key={stat.label}>
-                <div className="st-val">{normalizeStatValue(stat.value)}</div>
-                <div className="st-lbl">
-                  {stat.icon ? <i className={stat.icon}></i> : null}
-                  {stat.label}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {infoCards.length > 0 && (
-          <div className="profile-grid">
-            {infoCards.map((card) => (
-              <div className="profile-info-card" key={card.label}>
-                {card.icon ? (
-                  <div className="profile-info-icon">
-                    <i className={card.icon}></i>
-                  </div>
-                ) : null}
-                <div>
-                  <span>{card.label}</span>
-                  <strong>{normalizeStatValue(card.value)}</strong>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
       </div>
     </div>
   );
