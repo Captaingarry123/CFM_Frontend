@@ -215,6 +215,16 @@ const isPortCaptainUser = (user) => {
   return user?.loginRole === 'port-captain' || roleText.includes('port captain');
 };
 
+const isPortEngineerUser = (user) => {
+  const roleText = normalizeRoleText(user?.staffDesignation || user?.designation);
+  return (
+    user?.loginRole === 'port-engineer' ||
+    roleText.includes('port engineer') ||
+    roleText.includes('tech officer') ||
+    roleText.includes('technical officer')
+  );
+};
+
 const isDexCentralRbacUser = (user) => {
   const roleText = normalizeRoleText(user?.staffDesignation || user?.designation);
   return user?.loginRole === 'dexcentral-rbac' || roleText.includes('dexcentral rbac');
@@ -234,6 +244,16 @@ const ClientRoutes = () => {
   }
 
   if (isPortCaptainUser(user)) {
+    return (
+      <Routes>
+        <Route path="change-password" element={<StaffChangePassword />} />
+        <Route path="dashboard" element={<ClientDashboard />} />
+        <Route path="*" element={<Navigate to="/client/dashboard" replace />} />
+      </Routes>
+    );
+  }
+
+  if (isPortEngineerUser(user)) {
     return (
       <Routes>
         <Route path="change-password" element={<StaffChangePassword />} />

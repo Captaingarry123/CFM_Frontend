@@ -20,7 +20,7 @@ import {
 // ────────────────────────────────────────────────
 const MODULES = [
   { section: 'Port Management', id: 'pc-portal', name: 'Port Captain Portal', icon: <Anchor size={14} />, access: 'FULL',
-    tabs: ['Port Operations', 'Pre-Arrival Checklist', 'Inspection Status', 'Agent Coordination', 'Escalation Matrix'] },
+    tabs: ['Port Operations', 'Pre-Arrival Checklist', 'Inspection Status', 'Agent Coordination'] },
   { section: 'Fleet Operations', id: 'voyage', name: 'Voyage Management', icon: <Ship size={14} />, access: 'FULL',
     tabs: ['Voyage Orders', 'Charter Party', 'Port Schedule', 'Stowage Plan'] },
   { section: 'Fleet Operations', id: 'bunker', name: 'Bunker Management', icon: <Fuel size={14} />, access: 'FULL',

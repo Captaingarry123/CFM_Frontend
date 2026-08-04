@@ -15,6 +15,7 @@ const CrewingAssistantPortal = lazy(() => import('./crewingAssistant/CrewingAssi
 const TechDirectorPortal = lazy(() => import('./TechDirectorPortal'));
 const TechSuperintendentPortal = lazy(() => import('./TechSuperintendentPortal'));
 const PortCaptainPortal = lazy(() => import('./PortCaptainPortal'));
+const PortEngineerPortal = lazy(() => import('./PortEngineerPortal'));
 const DexCentralRbacPortal = lazy(() => import('./DexCentralRbacPortal'));
 const OpsManagerPortal = lazy(() => import('./OpsManagerPortal'));
 
@@ -37,6 +38,11 @@ const ClientDashboard = () => {
     user?.loginRole === 'tech-superintendent' || currentRole.includes('tech superintendent');
   const isPortCaptainRole =
     user?.loginRole === 'port-captain' || currentRole.includes('port captain');
+  const isPortEngineerRole =
+    user?.loginRole === 'port-engineer' ||
+    currentRole.includes('port engineer') ||
+    currentRole.includes('tech officer') ||
+    currentRole.includes('technical officer');
   const isDexCentralRbacRole =
     user?.loginRole === 'dexcentral-rbac' || currentRole.includes('dexcentral rbac');
   const isMdOrDirectorRole =
@@ -93,6 +99,8 @@ const ClientDashboard = () => {
     PortalComponent = TechSuperintendentPortal;
   } else if (isPortCaptainRole) {
     PortalComponent = PortCaptainPortal;
+  } else if (isPortEngineerRole) {
+    PortalComponent = PortEngineerPortal;
   } else if (isDexCentralRbacRole) {
     PortalComponent = DexCentralRbacPortal;
   } else if (isMdOrDirectorRole) {
