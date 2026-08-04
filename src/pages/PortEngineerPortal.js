@@ -14,7 +14,7 @@ import PortalLogoutButton from '../components/PortalLogoutButton';
 import PortalSidebarLogo from '../components/PortalSidebarLogo';
 import UnifiedProfileCard from '../components/UnifiedProfileCard';
 import { api } from '../utils/api';
-import { VESSELS, CONTENT_MAP, AccessBanner } from './PortEngineerPortalContent';
+import { VESSELS, CONTENT_MAP, AccessBanner, CreateJobOrderButton, CreatePurchaseRequisitionButton } from './PortEngineerPortalContent';
 
 const MODULES = [
   { section: 'Technical Management', id: 'to-portal', name: 'Port Engineer Portal', icon: <Wrench size={14} />, access: 'FULL',
@@ -22,7 +22,7 @@ const MODULES = [
   { section: 'Planned Maintenance', id: 'pms', name: 'PMS Dashboard', icon: <Activity size={14} />, access: 'FULL',
     tabs: ['Due Jobs', 'Overdue', 'Completed', 'Class Items'] },
   { section: 'Planned Maintenance', id: 'jobs', name: 'Job Orders', icon: <Wrench size={14} />, access: 'FULL',
-    tabs: ['Create Job', 'Active Jobs', 'History', 'Workshop'] },
+    tabs: ['Action History & Audit Trail', 'Active Jobs', 'History', 'Workshop'] },
   { section: 'Planned Maintenance', id: 'defects', name: 'Defect Reports', icon: <AlertTriangle size={14} />, access: 'FULL',
     tabs: ['Open Defects', 'In Progress', 'Closed', 'Statistics'] },
   { section: 'Planned Maintenance', id: 'components', name: 'Component Library', icon: <Package size={14} />, access: 'VIEW',
@@ -106,7 +106,7 @@ const PortEngineerPortal = () => {
   const [moduleIdx, setModuleIdx] = useState(() => initialView?.moduleIdx ?? 0);
   const [tabIdx, setTabIdx] = useState(() => initialView?.tabIdx ?? 0);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => initialView?.sidebarCollapsed ?? false);
-  const [showProfile, setShowProfile] = useState(() => initialView?.showProfile ?? false);
+  const [showProfile, setShowProfile] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [notifOpen, setNotifOpen] = useState(false);
@@ -133,12 +133,6 @@ const PortEngineerPortal = () => {
     setNotifOpen(false);
     setModuleIdx(idx);
     setTabIdx(0);
-  }, []);
-
-  const openProfile = useCallback(() => {
-    setShowProfile(true);
-    setSearchOpen(false);
-    setNotifOpen(false);
   }, []);
 
   const persistPeView = useCallback((scrollTop) => {
@@ -494,7 +488,7 @@ const PortEngineerPortal = () => {
         </div>
 
         <div className="user-block">
-          <button className="user-profile-trigger" type="button" title="Open profile" onClick={openProfile}>
+          <div className="user-profile-trigger" aria-hidden="false">
             <div className="user-ava">
               {profileImageUrl
                 ? <img src={profileImageUrl} alt="" style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} />
@@ -506,7 +500,7 @@ const PortEngineerPortal = () => {
                 <div className="ur"><Cog size={11} /> {displayRole}</div>
               </div>
             )}
-          </button>
+          </div>
           <PortalLogoutButton onClick={handleLogout} />
         </div>
       </nav>
@@ -583,17 +577,15 @@ const PortEngineerPortal = () => {
             )}
           </div>
 
-          <button
-            type="button"
+          <div
             className="topbar-avatar"
-            title="Open profile"
-            aria-label="Open profile"
-            onClick={openProfile}
+            title={displayName}
+            aria-label={displayName}
           >
             {profileImageUrl
               ? <img src={profileImageUrl} alt="" style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} />
               : displayInitials}
-          </button>
+          </div>
         </div>
 
         <div id="content">
@@ -662,6 +654,8 @@ const PortEngineerPortal = () => {
                     </button>
                   ))}
                 </div>
+                {mod.id === 'jobs' && mod.access === 'FULL' && <CreateJobOrderButton />}
+                {mod.id === 'pr' && mod.access === 'FULL' && <CreatePurchaseRequisitionButton />}
               </div>
 
               <AccessBanner mod={mod} />

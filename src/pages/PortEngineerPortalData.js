@@ -158,21 +158,7 @@ ${historyTable([['2026-08-03','Class Alert','Fleet-wide','Class PMS compliance d
 
 // ======================== JOBS ========================
 'jobs': {
-'Create Job': `
-<div class="card"><div class="card-t"><i class="fa-solid fa-pen-to-square pe-card-icon" aria-hidden="true"></i> Create New Job Order</div>
-<div class="form-row"><div class="fg"><label>Vessel</label><select><option>— Select Vessel —</option><option>MV Pacific Dawn</option><option>MV Atlantic Star</option><option>MV Nordic Spirit</option><option>MV Gulf Pioneer</option></select></div>
-<div class="fg"><label>Equipment / Component</label><select><option>— Select Equipment —</option><option>Main Engine</option><option>Aux Engine #1</option><option>Aux Engine #2</option><option>Aux Boiler</option><option>Cargo Pump</option><option>Steering Gear</option><option>Emergency Generator</option><option>Purifier</option><option>Deck Crane</option></select></div></div>
-<div class="form-row"><div class="fg"><label>Job Type</label><select><option>Planned Maintenance</option><option>Corrective Maintenance</option><option>Emergency Repair</option><option>Condition-Based</option><option>Class Requirement</option></select></div>
-<div class="fg"><label>Priority</label><select><option>Low</option><option>Medium</option><option selected>High</option><option>Critical</option></select></div></div>
-<div class="fg"><label>Job Description</label><textarea placeholder="Detailed description of work to be carried out..."></textarea></div>
-<div class="form-row"><div class="fg"><label>Estimated Hours</label><input type="number" placeholder="e.g. 24"></div>
-<div class="fg"><label>Target Completion Date</label><input type="date" value="2026-08-15"></div></div>
-<div class="fg"><label>Parts Required</label><textarea placeholder="List required spare parts, materials, and consumables..."></textarea></div>
-<div class="form-row"><div class="fg"><label>Special Tools Required</label><input type="text" placeholder="e.g. Hydraulic torque wrench, alignment laser"></div>
-<div class="fg"><label>Service Engineer Required</label><select><option>No</option><option>Yes — OEM</option><option>Yes — Third Party</option></select></div></div>
-<div class="fg"><label>Safety Precautions</label><textarea placeholder="Risk assessment, permits required, isolation procedures..."></textarea></div>
-<div class="form-actions"><button class="btn-to" onclick="alert('Job order created and submitted')">Create Job Order</button><button class="btn-sec">Save as Draft</button><button class="btn-sec">Attach Documents</button></div>
-</div>
+'Action History & Audit Trail': `
 ${historyTable([['2026-08-03','Job Created','MV Atlantic Star','JO-3345 Steering gear emergency repair','Chief Engineer','Active'],['2026-08-01','Job Created','MV Atlantic Star','JO-3341 Cargo pump seal replacement','Chief Engineer','Active'],['2026-07-30','Job Created','MV Gulf Pioneer','JO-3344 Purifier corrective','2nd Engineer','Active'],['2026-07-28','Job Created','MV Pacific Dawn','JO-3342 ME cylinder inspection','Chief Engineer','Active'],['2026-07-25','Job Created','MV Nordic Spirit','JO-3338 Fuel injector overhaul','Chief Engineer','Completed']])}`,
 
 'Active Jobs': `
@@ -500,16 +486,6 @@ ${historyTable([['2026-08-01','Flag Requirement','MV Atlantic Star','ISPS audit 
 // ======================== PR (Purchase Requisitions) ========================
 'pr': {
 'My Requisitions': `
-<div class="card"><div class="card-t"><i class="fa-solid fa-clipboard-list pe-card-icon" aria-hidden="true"></i> Create New Purchase Requisition</div>
-<div class="form-row"><div class="fg"><label>Vessel</label><select><option>— Select Vessel —</option><option>MV Pacific Dawn</option><option>MV Atlantic Star</option><option>MV Nordic Spirit</option><option>MV Gulf Pioneer</option></select></div>
-<div class="fg"><label>Category</label><select><option>Engine Spares</option><option>Deck Spares</option><option>Electrical</option><option>Safety Equipment</option><option>Tools</option><option>Consumables</option><option>Lubes</option><option>Chemicals</option></select></div></div>
-<div class="form-row"><div class="fg"><label>Priority</label><select><option>Routine</option><option>Urgent</option><option>Emergency</option></select></div>
-<div class="fg"><label>Required By Date</label><input type="date" value="2026-08-20"></div></div>
-<div class="fg"><label>Item Description</label><textarea placeholder="Part name, part number, maker, model, quantity..."></textarea></div>
-<div class="form-row"><div class="fg"><label>Estimated Amount (USD)</label><input type="number" placeholder="e.g. 5000"></div>
-<div class="fg"><label>Linked Job Order</label><input type="text" placeholder="e.g. JO-3342"></div></div>
-<div class="fg"><label>Justification</label><textarea placeholder="Reason for purchase, operational necessity..."></textarea></div>
-<div class="form-actions"><button class="btn-to" onclick="alert('PR submitted to Tech Superintendent')">Submit PR</button><button class="btn-sec">Save Draft</button></div></div>
 <div class="card"><div class="card-t"><i class="fa-solid fa-box pe-card-icon" aria-hidden="true"></i> My Submitted Requisitions</div>
 <table><thead><tr><th>PR No.</th><th>Vessel</th><th>Description</th><th>Amount</th><th>Submitted</th><th>Status</th></tr></thead><tbody>
 <tr><td>PR-4521</td><td>MV Nordic Spirit</td><td>Turbocharger rotor bearings</td><td>$12,400</td><td>2026-08-02</td><td><span class="badge badge-amb">Pending TS</span></td></tr>

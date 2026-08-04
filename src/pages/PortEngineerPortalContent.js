@@ -332,3 +332,291 @@ export const AccessBanner = ({ mod }) => {
   }
   return null;
 };
+
+const validateForm = (formId, successMessage = 'Form submitted successfully') => {
+  const form = document.getElementById(formId);
+  if (!form) {
+    toast.success(successMessage);
+    return true;
+  }
+  let valid = true;
+  let firstInvalid = null;
+  form.querySelectorAll('[required]').forEach((el) => {
+    const fg = el.closest('.fg');
+    if (!el.value || !String(el.value).trim()) {
+      valid = false;
+      if (fg) fg.classList.add('error');
+      if (!firstInvalid) firstInvalid = el;
+    } else if (fg) {
+      fg.classList.remove('error');
+    }
+  });
+  if (!valid) {
+    firstInvalid?.focus?.();
+    firstInvalid?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+    return false;
+  }
+  toast.success(successMessage);
+  return true;
+};
+
+export const CreateJobOrderButton = () => {
+  const [show, setShow] = useState(false);
+
+  useEffect(() => {
+    if (!show) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setShow(false); };
+    document.addEventListener('keydown', onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [show]);
+
+  const handleSubmit = () => {
+    if (validateForm('form-pe-job-order', 'Job order created and submitted')) setShow(false);
+  };
+
+  return (
+    <>
+      <button type="button" className="btn btn-p btn-sm tabs-action-btn" onClick={() => setShow(true)}>
+        + Create Job
+      </button>
+      {show && createPortal(
+        <div
+          className="rv-modal-overlay"
+          role="presentation"
+          onClick={() => setShow(false)}
+        >
+          <div
+            className="om-form-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Create New Job Order"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="rv-modal-head">
+              <h4>Create New Job Order</h4>
+              <button type="button" className="rv-modal-close" onClick={() => setShow(false)} aria-label="Close">×</button>
+            </div>
+            <form
+              id="form-pe-job-order"
+              className="om-form-modal-body"
+              onSubmit={(e) => { e.preventDefault(); handleSubmit(); }}
+            >
+              <div className="form-grid">
+                <div className="fg">
+                  <label>Vessel *</label>
+                  <select required defaultValue="">
+                    <option value="">— Select Vessel —</option>
+                    {VESSELS.map((v) => <option key={v.imo} value={v.name}>{v.name}</option>)}
+                  </select>
+                  <div className="err-msg">Please select a vessel</div>
+                </div>
+                <div className="fg">
+                  <label>Equipment / Component *</label>
+                  <select required defaultValue="">
+                    <option value="">— Select Equipment —</option>
+                    <option>Main Engine</option>
+                    <option>Aux Engine #1</option>
+                    <option>Aux Engine #2</option>
+                    <option>Aux Boiler</option>
+                    <option>Cargo Pump</option>
+                    <option>Steering Gear</option>
+                    <option>Emergency Generator</option>
+                    <option>Purifier</option>
+                    <option>Deck Crane</option>
+                  </select>
+                  <div className="err-msg">Please select equipment</div>
+                </div>
+                <div className="fg">
+                  <label>Job Type *</label>
+                  <select required defaultValue="Planned Maintenance">
+                    <option>Planned Maintenance</option>
+                    <option>Corrective Maintenance</option>
+                    <option>Emergency Repair</option>
+                    <option>Condition-Based</option>
+                    <option>Class Requirement</option>
+                  </select>
+                  <div className="err-msg">Job type is required</div>
+                </div>
+                <div className="fg">
+                  <label>Priority *</label>
+                  <select required defaultValue="High">
+                    <option>Low</option>
+                    <option>Medium</option>
+                    <option>High</option>
+                    <option>Critical</option>
+                  </select>
+                  <div className="err-msg">Priority is required</div>
+                </div>
+                <div className="fg">
+                  <label>Estimated Hours *</label>
+                  <input type="number" required placeholder="e.g. 24" />
+                  <div className="err-msg">Estimated hours required</div>
+                </div>
+                <div className="fg">
+                  <label>Target Completion Date *</label>
+                  <input type="date" required defaultValue="2026-08-15" />
+                  <div className="err-msg">Target date is required</div>
+                </div>
+              </div>
+              <div className="fg">
+                <label>Job Description *</label>
+                <textarea required placeholder="Detailed description of work to be carried out..." />
+                <div className="err-msg">Description is required</div>
+              </div>
+              <div className="fg">
+                <label>Parts Required</label>
+                <textarea placeholder="List required spare parts, materials, and consumables..." />
+              </div>
+              <div className="form-grid">
+                <div className="fg">
+                  <label>Special Tools Required</label>
+                  <input type="text" placeholder="e.g. Hydraulic torque wrench, alignment laser" />
+                </div>
+                <div className="fg">
+                  <label>Service Engineer Required</label>
+                  <select defaultValue="No">
+                    <option>No</option>
+                    <option>Yes — OEM</option>
+                    <option>Yes — Third Party</option>
+                  </select>
+                </div>
+              </div>
+              <div className="fg">
+                <label>Safety Precautions</label>
+                <textarea placeholder="Risk assessment, permits required, isolation procedures..." />
+              </div>
+              <div className="om-form-modal-actions">
+                <button type="button" className="btn btn-ops" onClick={handleSubmit}>Create Job Order</button>
+                <button type="button" className="btn btn-o" onClick={() => { toast.success('Draft saved'); setShow(false); }}>Save as Draft</button>
+                <button type="button" className="btn btn-o" onClick={() => setShow(false)}>Cancel</button>
+              </div>
+            </form>
+          </div>
+        </div>,
+        document.body
+      )}
+    </>
+  );
+};
+
+export const CreatePurchaseRequisitionButton = () => {
+  const [show, setShow] = useState(false);
+
+  useEffect(() => {
+    if (!show) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setShow(false); };
+    document.addEventListener('keydown', onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [show]);
+
+  const handleSubmit = () => {
+    if (validateForm('form-pe-purchase-req', 'PR submitted to Tech Superintendent')) setShow(false);
+  };
+
+  return (
+    <>
+      <button type="button" className="btn btn-p btn-sm tabs-action-btn" onClick={() => setShow(true)}>
+        + Create PR
+      </button>
+      {show && createPortal(
+        <div
+          className="rv-modal-overlay"
+          role="presentation"
+          onClick={() => setShow(false)}
+        >
+          <div
+            className="om-form-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Create New Purchase Requisition"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="rv-modal-head">
+              <h4>Create New Purchase Requisition</h4>
+              <button type="button" className="rv-modal-close" onClick={() => setShow(false)} aria-label="Close">×</button>
+            </div>
+            <form
+              id="form-pe-purchase-req"
+              className="om-form-modal-body"
+              onSubmit={(e) => { e.preventDefault(); handleSubmit(); }}
+            >
+              <div className="form-grid">
+                <div className="fg">
+                  <label>Vessel *</label>
+                  <select required defaultValue="">
+                    <option value="">— Select Vessel —</option>
+                    {VESSELS.map((v) => <option key={v.imo} value={v.name}>{v.name}</option>)}
+                  </select>
+                  <div className="err-msg">Please select a vessel</div>
+                </div>
+                <div className="fg">
+                  <label>Category *</label>
+                  <select required defaultValue="Engine Spares">
+                    <option>Engine Spares</option>
+                    <option>Deck Spares</option>
+                    <option>Electrical</option>
+                    <option>Safety Equipment</option>
+                    <option>Tools</option>
+                    <option>Consumables</option>
+                    <option>Lubes</option>
+                    <option>Chemicals</option>
+                  </select>
+                  <div className="err-msg">Category is required</div>
+                </div>
+                <div className="fg">
+                  <label>Priority *</label>
+                  <select required defaultValue="Routine">
+                    <option>Routine</option>
+                    <option>Urgent</option>
+                    <option>Emergency</option>
+                  </select>
+                  <div className="err-msg">Priority is required</div>
+                </div>
+                <div className="fg">
+                  <label>Required By Date *</label>
+                  <input type="date" required defaultValue="2026-08-20" />
+                  <div className="err-msg">Required by date is required</div>
+                </div>
+                <div className="fg">
+                  <label>Estimated Amount (USD) *</label>
+                  <input type="number" required placeholder="e.g. 5000" />
+                  <div className="err-msg">Estimated amount is required</div>
+                </div>
+                <div className="fg">
+                  <label>Linked Job Order</label>
+                  <input type="text" placeholder="e.g. JO-3342" />
+                </div>
+              </div>
+              <div className="fg">
+                <label>Item Description *</label>
+                <textarea required placeholder="Part name, part number, maker, model, quantity..." />
+                <div className="err-msg">Item description is required</div>
+              </div>
+              <div className="fg">
+                <label>Justification *</label>
+                <textarea required placeholder="Reason for purchase, operational necessity..." />
+                <div className="err-msg">Justification is required</div>
+              </div>
+              <div className="om-form-modal-actions">
+                <button type="button" className="btn btn-ops" onClick={handleSubmit}>Submit PR</button>
+                <button type="button" className="btn btn-o" onClick={() => { toast.success('Draft saved'); setShow(false); }}>Save Draft</button>
+                <button type="button" className="btn btn-o" onClick={() => setShow(false)}>Cancel</button>
+              </div>
+            </form>
+          </div>
+        </div>,
+        document.body
+      )}
+    </>
+  );
+};
