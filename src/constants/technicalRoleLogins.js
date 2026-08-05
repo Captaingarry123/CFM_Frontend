@@ -38,8 +38,24 @@ export const TECHNICAL_ROLE_LOGINS = [
     label: 'Assist Technical Manager Portal',
     placeholderEmail: 'assisttechnical@gmail.com',
   },
+  {
+    value: 'marine-superintendent',
+    label: 'Marine Superintendent Portal',
+    placeholderEmail: 'marinesuperintendent@gmail.com',
+  },
 ];
 
 export const TECHNICAL_LOGIN_CARD_LABELS = TECHNICAL_ROLE_LOGINS.map((role) => role.label);
 
 export const VALID_TECHNICAL_ROLE_VALUES = new Set(TECHNICAL_ROLE_LOGINS.map((r) => r.value));
+
+/** Roles that should be pre-assigned to all client vessels when created from admin cards */
+export const ALL_VESSEL_TECHNICAL_ROLE_VALUES = new Set(['marine-superintendent']);
+
+export const isAllVesselTechnicalDesignation = (designation = '') => {
+  const key = String(designation || '')
+    .toLowerCase()
+    .replace(/\s+portal$/i, '')
+    .trim();
+  return key === 'marine superintendent' || key.includes('marine superintendent');
+};

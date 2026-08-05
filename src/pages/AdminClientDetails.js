@@ -6,7 +6,7 @@ import { api } from '../utils/api';
 import { AddModal, EditModal, ViewModal, DeleteModal } from '../components/common';
 import StaffOnboardingFields from '../components/StaffOnboardingFields';
 import { isPasswordCompliant, PASSWORD_POLICY_DESCRIPTION } from '../utils/passwordPolicy';
-import { TECHNICAL_LOGIN_CARD_LABELS } from '../constants/technicalRoleLogins';
+import { TECHNICAL_LOGIN_CARD_LABELS, isAllVesselTechnicalDesignation } from '../constants/technicalRoleLogins';
 import './AdminClientDetails.css';
 
 const defaultVesselFormState = {
@@ -427,6 +427,12 @@ export default function AdminClientDetails() {
   };
 
   const openAddStaff = (departmentCategory = '', designation = '') => {
+    const allVesselIds = flattenClientVessels()
+      .map((v) => String(v._id))
+      .filter(Boolean);
+    const assignAllVessels =
+      departmentCategory === 'Technical' && isAllVesselTechnicalDesignation(designation);
+
     setStaffForm({
       fullName: '',
       email: '',
@@ -440,7 +446,7 @@ export default function AdminClientDetails() {
           ? 'Operational / Technical'
           : '',
       departmentCategory,
-      responsibilityVessel: [],
+      responsibilityVessel: assignAllVessels ? allVesselIds : [],
       employeeId: '',
       directSupervisor: '',
       supervisorEmail: '',

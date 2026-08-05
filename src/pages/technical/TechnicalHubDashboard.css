@@ -1224,6 +1224,15 @@
   background: linear-gradient(135deg, #0369a1 0%, #075985 100%);
 }
 
+.marine-superintendent-login-modal .crew-login-submit.technical-portal-login-submit,
+.marine-superintendent-login-modal .technical-portal-login-submit {
+  background: linear-gradient(135deg, #0891b2 0%, #0e7490 100%);
+}
+
+.marine-superintendent-login-modal .technical-portal-login-submit:hover:not(:disabled) {
+  background: linear-gradient(135deg, #0e7490 0%, #155e75 100%);
+}
+
 @media (max-width: 900px) {
   .th-stats {
     grid-template-columns: repeat(2, 1fr);

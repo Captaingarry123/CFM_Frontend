@@ -473,19 +473,24 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
     currentUserName === 'ca';
   const isCrewingOfficerCustomRole = !isCrewingAssistantRole && (currentRole === 'crewing officer' || currentRole.includes('crewing officer') || currentRole.includes('crew officer'));
   const isCrewingManagerRole = !isCrewingAssistantRole && !isCrewingOfficerCustomRole && (currentRole === 'crewing manager' || currentRole.includes('crewing manager'));
-  const isCrewSuperintendentRole = !isCrewingAssistantRole && !isCrewingOfficerCustomRole && !isCrewingManagerRole && (currentRole === 'crew superintendent' || currentRole.includes('crew superintendent') || currentRole.includes('crew supt'));
+  const isCrewSuperintendentRole = !isCrewingAssistantRole && !isCrewingOfficerCustomRole && !isCrewingManagerRole && !isMarineSuperintendentRole && !isTechSuperintendentRole && (currentRole === 'crew superintendent' || currentRole.includes('crew superintendent') || currentRole.includes('crew supt'));
+  const isMarineSuperintendentRole =
+    user?.loginRole === 'marine-superintendent' ||
+    (currentRole.includes('marine superintendent') && !currentRole.includes('crew'));
   const isTechSuperintendentRole =
-    user?.loginRole === 'tech-superintendent' || currentRole.includes('tech superintendent');
+    !isMarineSuperintendentRole &&
+    (user?.loginRole === 'tech-superintendent' || currentRole.includes('tech superintendent'));
   const isDpaRole = !isCrewingAssistantRole && !isCrewingOfficerCustomRole && !isCrewingManagerRole && !isCrewSuperintendentRole && (currentRole === 'dpa' || currentRole.includes('designated person ashore') || currentRole.includes('dpa'));
   const isHrDirectorRole = !isCrewingAssistantRole && !isCrewingOfficerCustomRole && !isCrewingManagerRole && !isCrewSuperintendentRole && !isDpaRole && (currentRole === 'hr director' || currentRole.includes('hr director'));
   const isFleetDirectorRole = !isCrewingAssistantRole && !isCrewingOfficerCustomRole && !isCrewingManagerRole && !isCrewSuperintendentRole && !isDpaRole && !isHrDirectorRole && (currentRole === 'fleet director' || currentRole.includes('fleet director'));
   const isMdOrDirectorRole = !isCrewingAssistantRole && !isCrewingOfficerCustomRole && !isCrewingManagerRole && !isCrewSuperintendentRole && !isDpaRole && !isHrDirectorRole && !isFleetDirectorRole && (currentRole === 'md' || currentRole.includes('managing director') || currentRole.includes('director') || currentRole === 'ceo');
   const isTechnicalPortalStaff =
     user?.loginPortal === 'technical' ||
-    ['ops-manager', 'tech-director', 'tech-superintendent', 'port-captain', 'port-engineer', 'dexcentral-rbac'].includes(user?.loginRole) ||
+    ['ops-manager', 'tech-director', 'tech-superintendent', 'marine-superintendent', 'port-captain', 'port-engineer', 'dexcentral-rbac'].includes(user?.loginRole) ||
     currentRole.includes('ops manager') ||
     currentRole.includes('tech director') ||
     currentRole.includes('tech superintendent') ||
+    currentRole.includes('marine superintendent') ||
     currentRole.includes('port captain') ||
     currentRole.includes('port engineer') ||
     currentRole.includes('tech officer') ||
@@ -497,6 +502,8 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
   if (isCrewingAssistantRole) {
     menuItems = [];
   } else if (isCrewingOfficerCustomRole) {
+    menuItems = [];
+  } else if (isMarineSuperintendentRole) {
     menuItems = [];
   } else if (isTechSuperintendentRole) {
     menuItems = [];

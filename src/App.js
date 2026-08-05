@@ -207,8 +207,17 @@ const ClientEquipmentRoute = () => {
   );
 };
 
+const isMarineSuperintendentUser = (user) => {
+  const roleText = normalizeRoleText(user?.staffDesignation || user?.designation);
+  return (
+    user?.loginRole === 'marine-superintendent' ||
+    (roleText.includes('marine superintendent') && !roleText.includes('crew'))
+  );
+};
+
 const isTechSuperintendentUser = (user) => {
   const roleText = normalizeRoleText(user?.staffDesignation || user?.designation);
+  if (isMarineSuperintendentUser(user)) return false;
   return user?.loginRole === 'tech-superintendent' || roleText.includes('tech superintendent');
 };
 
@@ -234,6 +243,16 @@ const isDexCentralRbacUser = (user) => {
 
 const ClientRoutes = () => {
   const { user } = useAuth();
+
+  if (isMarineSuperintendentUser(user)) {
+    return (
+      <Routes>
+        <Route path="change-password" element={<StaffChangePassword />} />
+        <Route path="dashboard" element={<ClientDashboard />} />
+        <Route path="*" element={<Navigate to="/client/dashboard" replace />} />
+      </Routes>
+    );
+  }
 
   if (isTechSuperintendentUser(user)) {
     return (

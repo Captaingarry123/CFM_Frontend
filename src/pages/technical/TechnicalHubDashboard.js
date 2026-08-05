@@ -45,6 +45,7 @@ const ROLE_ICONS = {
   'port-captain': Anchor,
   'port-engineer': Cog,
   'assist-technical-manager': UserCog,
+  'marine-superintendent': Ship,
 };
 
 const normalizeText = (value) =>
@@ -261,6 +262,10 @@ const TechnicalHubDashboard = () => {
 
     toast.error(result.message || 'Portal login failed');
   };
+
+  const isMarineSuperintendentLogin = portalLoginContext?.value === 'marine-superintendent';
+  const loginAccent = isMarineSuperintendentLogin ? '#0891B2' : '#0284c7';
+  const loginAccentSoft = isMarineSuperintendentLogin ? 'rgba(8, 145, 178, 0.12)' : 'rgba(2, 132, 199, 0.1)';
 
   return (
     <div className="th-page th-page--horizontal">
@@ -629,7 +634,13 @@ const TechnicalHubDashboard = () => {
               if (e.target === e.currentTarget) closePortalLoginModal();
             }}
           >
-            <div className="crew-login-modal-card technical-portal-login-modal" role="dialog" aria-modal="true">
+            <div
+              className={`crew-login-modal-card technical-portal-login-modal${
+                isMarineSuperintendentLogin ? ' marine-superintendent-login-modal' : ''
+              }`}
+              role="dialog"
+              aria-modal="true"
+            >
               <button
                 type="button"
                 className="crew-login-modal-close"
@@ -651,17 +662,17 @@ const TechnicalHubDashboard = () => {
               <div
                 className="crew-login-modal-context"
                 style={{
-                  backgroundColor: 'rgba(2, 132, 199, 0.1)',
-                  borderLeftColor: '#0284c7',
+                  backgroundColor: loginAccentSoft,
+                  borderLeftColor: loginAccent,
                 }}
               >
-                <div className="crew-login-modal-context-icon" style={{ color: '#0284c7' }}>
+                <div className="crew-login-modal-context-icon" style={{ color: loginAccent }}>
                   <LogIn className="h-5 w-5" />
                 </div>
                 <div className="min-w-0">
                   <p className="crew-login-modal-context-label">Signing in to</p>
                   <p className="crew-login-modal-context-rank">{portalLoginContext.label}</p>
-                  <p className="crew-login-modal-context-tier" style={{ color: '#0284c7' }}>
+                  <p className="crew-login-modal-context-tier" style={{ color: loginAccent }}>
                     Operational / Technical
                   </p>
                 </div>

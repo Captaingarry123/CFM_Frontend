@@ -16,6 +16,7 @@ const TechDirectorPortal = lazy(() => import('./TechDirectorPortal'));
 const TechSuperintendentPortal = lazy(() => import('./TechSuperintendentPortal'));
 const PortCaptainPortal = lazy(() => import('./PortCaptainPortal'));
 const PortEngineerPortal = lazy(() => import('./PortEngineerPortal'));
+const MarineSuperintendentPortal = lazy(() => import('./MarineSuperintendentPortal'));
 const DexCentralRbacPortal = lazy(() => import('./DexCentralRbacPortal'));
 const OpsManagerPortal = lazy(() => import('./OpsManagerPortal'));
 
@@ -34,8 +35,12 @@ const ClientDashboard = () => {
     user?.loginRole === 'ops-manager' || currentRole.includes('ops manager');
   const isTechDirectorRole =
     !isOpsManagerRole && (user?.loginRole === 'tech-director' || currentRole.includes('tech director'));
+  const isMarineSuperintendentRole =
+    user?.loginRole === 'marine-superintendent' ||
+    (currentRole.includes('marine superintendent') && !currentRole.includes('crew'));
   const isTechSuperintendentRole =
-    user?.loginRole === 'tech-superintendent' || currentRole.includes('tech superintendent');
+    !isMarineSuperintendentRole &&
+    (user?.loginRole === 'tech-superintendent' || currentRole.includes('tech superintendent'));
   const isPortCaptainRole =
     user?.loginRole === 'port-captain' || currentRole.includes('port captain');
   const isPortEngineerRole =
@@ -57,6 +62,7 @@ const ClientDashboard = () => {
   const isCrewingManagerRole = currentRole === 'crewing manager' || currentRole.includes('crewing manager');
   const isCrewSuperintendentRole =
     !isTechSuperintendentRole &&
+    !isMarineSuperintendentRole &&
     (currentRole === 'crew superintendent' ||
       currentRole.includes('crew superintendent') ||
       currentRole.includes('crew supt'));
@@ -95,6 +101,8 @@ const ClientDashboard = () => {
     PortalComponent = HRDirectorPortal;
   } else if (isTechDirectorRole) {
     PortalComponent = TechDirectorPortal;
+  } else if (isMarineSuperintendentRole) {
+    PortalComponent = MarineSuperintendentPortal;
   } else if (isTechSuperintendentRole) {
     PortalComponent = TechSuperintendentPortal;
   } else if (isPortCaptainRole) {
