@@ -19,6 +19,12 @@ const DexCentralItems = [
         icon: "admin_panel_settings",
         description: "Admin portal — system setup, user management, and security controls",
     },
+    {
+        to: "/partner/login?force=1",
+        label: "External Partner Login",
+        icon: "handshake",
+        description: "Portal for external collaborators, vendors, and partners",
+    },
 ];
 
 export default function DexCentralLogin() {
@@ -45,7 +51,7 @@ export default function DexCentralLogin() {
                             </div>
 
                             <div className="rounded-2xl border border-primary/10 dark:border-white/10 bg-white dark:bg-slate-900/40 shadow-xl shadow-primary/5 p-5 sm:p-6">
-                                <div className="grid sm:grid-cols-3 gap-2.5">
+                                <div className="grid sm:grid-cols-2 gap-2.5">
                                     {DexCentralItems.map((item) => (
                                         <Link
                                             key={item.to}

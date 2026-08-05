@@ -27,6 +27,8 @@ const DexCentralLogin = lazy(() => import('./landing_page/pages/DexCentralLogin'
 const AdminLogin = lazy(() => import('./pages/AdminLogin'));
 const ClientLogin = lazy(() => import('./pages/ClientLogin'));
 const OperationLogin = lazy(() => import('./pages/OperationLogin'));
+const ExternalPartnerLogin = lazy(() => import('./pages/ExternalPartnerLogin'));
+const ExternalPartnerDashboard = lazy(() => import('./pages/ExternalPartnerDashboard'));
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
 const ClientPortal = lazy(() => import('./pages/ClientPortal'));
 const StaffChangePassword = lazy(() => import('./pages/StaffChangePassword'));
@@ -603,6 +605,15 @@ function App() {
                   </PublicAuthRoute>
                 }
               />
+              <Route
+                path="/partner/login"
+                element={
+                  <PublicAuthRoute>
+                    <ExternalPartnerLogin />
+                  </PublicAuthRoute>
+                }
+              />
+              <Route path="/partner/dashboard" element={<ExternalPartnerDashboard />} />
 
               {/* Admin Routes */}
               <Route
