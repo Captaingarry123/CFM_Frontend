@@ -14,7 +14,7 @@ import PortalLogoutButton from '../components/PortalLogoutButton';
 import PortalSidebarLogo from '../components/PortalSidebarLogo';
 import UnifiedProfileCard from '../components/UnifiedProfileCard';
 import { api } from '../utils/api';
-import { VESSELS, CONTENT_MAP, AccessBanner, CreateJobOrderButton, CreatePurchaseRequisitionButton } from './PortEngineerPortalContent';
+import { VESSELS, CONTENT_MAP, AccessBanner, CreateJobOrderButton, CreatePurchaseRequisitionButton, CreateOrbEntryButton, CreateNcrButton } from './PortEngineerPortalContent';
 
 const MODULES = [
   { section: 'Technical Management', id: 'to-portal', name: 'Port Engineer Portal', icon: <Wrench size={14} />, access: 'FULL',
@@ -57,13 +57,7 @@ const MODULES = [
     tabs: ['Fleet Tech Summary', 'PMS Reports', 'Defect Analysis', 'KPI Dashboard'] },
 ];
 
-/** Modules after Environmental Records are visible but not navigable yet. */
-const LAST_CLICKABLE_MODULE_ID = 'env-rec';
-const LAST_CLICKABLE_IDX = Math.max(
-  0,
-  MODULES.findIndex((m) => m.id === LAST_CLICKABLE_MODULE_ID)
-);
-const isModuleClickable = (idx) => Number.isInteger(idx) && idx >= 0 && idx <= LAST_CLICKABLE_IDX;
+const isModuleClickable = (idx) => Number.isInteger(idx) && idx >= 0 && idx < MODULES.length;
 
 const PE_VIEW_STORAGE_KEY = 'DexCentral_pe_portal_view';
 
@@ -106,7 +100,7 @@ const PortEngineerPortal = () => {
   const [moduleIdx, setModuleIdx] = useState(() => initialView?.moduleIdx ?? 0);
   const [tabIdx, setTabIdx] = useState(() => initialView?.tabIdx ?? 0);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => initialView?.sidebarCollapsed ?? false);
-  const [showProfile, setShowProfile] = useState(false);
+  const [showProfile, setShowProfile] = useState(() => initialView?.showProfile ?? false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [notifOpen, setNotifOpen] = useState(false);
@@ -133,6 +127,12 @@ const PortEngineerPortal = () => {
     setNotifOpen(false);
     setModuleIdx(idx);
     setTabIdx(0);
+  }, []);
+
+  const openProfile = useCallback(() => {
+    setShowProfile(true);
+    setSearchOpen(false);
+    setNotifOpen(false);
   }, []);
 
   const persistPeView = useCallback((scrollTop) => {
@@ -488,7 +488,7 @@ const PortEngineerPortal = () => {
         </div>
 
         <div className="user-block">
-          <div className="user-profile-trigger" aria-hidden="false">
+          <button className="user-profile-trigger" type="button" title="Open profile" onClick={openProfile}>
             <div className="user-ava">
               {profileImageUrl
                 ? <img src={profileImageUrl} alt="" style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} />
@@ -500,7 +500,7 @@ const PortEngineerPortal = () => {
                 <div className="ur"><Cog size={11} /> {displayRole}</div>
               </div>
             )}
-          </div>
+          </button>
           <PortalLogoutButton onClick={handleLogout} />
         </div>
       </nav>
@@ -577,15 +577,17 @@ const PortEngineerPortal = () => {
             )}
           </div>
 
-          <div
+          <button
+            type="button"
             className="topbar-avatar"
-            title={displayName}
-            aria-label={displayName}
+            title="Open profile"
+            aria-label="Open profile"
+            onClick={openProfile}
           >
             {profileImageUrl
               ? <img src={profileImageUrl} alt="" style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} />
               : displayInitials}
-          </div>
+          </button>
         </div>
 
         <div id="content">
@@ -656,6 +658,8 @@ const PortEngineerPortal = () => {
                 </div>
                 {mod.id === 'jobs' && mod.access === 'FULL' && <CreateJobOrderButton />}
                 {mod.id === 'pr' && mod.access === 'FULL' && <CreatePurchaseRequisitionButton />}
+                {mod.id === 'env-rec' && activeTab === 'ORB' && mod.access === 'FULL' && <CreateOrbEntryButton />}
+                {mod.id === 'ncr' && mod.access === 'FULL' && <CreateNcrButton />}
               </div>
 
               <AccessBanner mod={mod} />

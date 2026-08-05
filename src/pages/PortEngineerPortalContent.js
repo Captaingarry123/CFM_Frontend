@@ -620,3 +620,212 @@ export const CreatePurchaseRequisitionButton = () => {
     </>
   );
 };
+
+export const CreateOrbEntryButton = () => {
+  const [show, setShow] = useState(false);
+
+  useEffect(() => {
+    if (!show) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setShow(false); };
+    document.addEventListener('keydown', onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [show]);
+
+  const handleSubmit = () => {
+    if (validateForm('form-pe-orb-entry', 'ORB entry submitted')) setShow(false);
+  };
+
+  return (
+    <>
+      <button type="button" className="btn btn-p btn-sm tabs-action-btn" onClick={() => setShow(true)}>
+        + New ORB Entry
+      </button>
+      {show && createPortal(
+        <div
+          className="rv-modal-overlay"
+          role="presentation"
+          onClick={() => setShow(false)}
+        >
+          <div
+            className="om-form-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="New Oil Record Book Entry"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="rv-modal-head">
+              <h4>New Oil Record Book Entry</h4>
+              <button type="button" className="rv-modal-close" onClick={() => setShow(false)} aria-label="Close">×</button>
+            </div>
+            <form
+              id="form-pe-orb-entry"
+              className="om-form-modal-body"
+              onSubmit={(e) => { e.preventDefault(); handleSubmit(); }}
+            >
+              <div className="fg">
+                <label>Vessel *</label>
+                <select required defaultValue="">
+                  <option value="">— Select Vessel —</option>
+                  {VESSELS.map((v) => <option key={v.imo} value={v.name}>{v.name}</option>)}
+                </select>
+                <div className="err-msg">Please select a vessel</div>
+              </div>
+              <div className="fg">
+                <label>ORB Part *</label>
+                <select required defaultValue="Part I — Machinery Space Operations">
+                  <option>Part I — Machinery Space Operations</option>
+                  <option>Part II — Cargo/Ballast Operations</option>
+                </select>
+                <div className="err-msg">ORB part is required</div>
+              </div>
+              <div className="fg">
+                <label>Operation Code *</label>
+                <select required defaultValue="A — Ballasting/cleaning of fuel oil tanks">
+                  <option>A — Ballasting/cleaning of fuel oil tanks</option>
+                  <option>B — Discharge of dirty ballast</option>
+                  <option>C — Collection/disposal of oil residues</option>
+                  <option>D — Non-automatic discharge overboard</option>
+                  <option>E — Automatic discharge overboard (OWS)</option>
+                </select>
+                <div className="err-msg">Operation code is required</div>
+              </div>
+              <div className="fg">
+                <label>Date of Operation *</label>
+                <input type="date" required defaultValue="2026-08-04" />
+                <div className="err-msg">Date of operation is required</div>
+              </div>
+              <div className="fg">
+                <label>Details of Operation *</label>
+                <textarea required placeholder="Describe the operation: quantity, tank numbers, OWS readings..." />
+                <div className="err-msg">Details of operation are required</div>
+              </div>
+              <div className="om-form-modal-actions">
+                <button type="button" className="btn btn-ops" onClick={handleSubmit}>Submit ORB Entry</button>
+                <button type="button" className="btn btn-o" onClick={() => { toast.success('Draft saved'); setShow(false); }}>Save Draft</button>
+              </div>
+            </form>
+          </div>
+        </div>,
+        document.body
+      )}
+    </>
+  );
+};
+
+export const CreateNcrButton = () => {
+  const [show, setShow] = useState(false);
+
+  useEffect(() => {
+    if (!show) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setShow(false); };
+    document.addEventListener('keydown', onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [show]);
+
+  const handleSubmit = () => {
+    if (validateForm('form-pe-ncr', 'NCR submitted to Tech Superintendent')) setShow(false);
+  };
+
+  return (
+    <>
+      <button type="button" className="btn btn-p btn-sm tabs-action-btn" onClick={() => setShow(true)}>
+        + Raise NCR
+      </button>
+      {show && createPortal(
+        <div
+          className="rv-modal-overlay"
+          role="presentation"
+          onClick={() => setShow(false)}
+        >
+          <div
+            className="om-form-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Raise New Non-Conformity Report"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="rv-modal-head">
+              <h4>Raise New Non-Conformity Report</h4>
+              <button type="button" className="rv-modal-close" onClick={() => setShow(false)} aria-label="Close">×</button>
+            </div>
+            <form
+              id="form-pe-ncr"
+              className="om-form-modal-body"
+              onSubmit={(e) => { e.preventDefault(); handleSubmit(); }}
+            >
+              <div className="fg">
+                <label>Vessel *</label>
+                <select required defaultValue="">
+                  <option value="">— Select Vessel —</option>
+                  {VESSELS.map((v) => <option key={v.imo} value={v.name}>{v.name}</option>)}
+                </select>
+                <div className="err-msg">Please select a vessel</div>
+              </div>
+              <div className="fg">
+                <label>NCR Category *</label>
+                <select required defaultValue="ISM Non-Conformity">
+                  <option>ISM Non-Conformity</option>
+                  <option>Major Non-Conformity</option>
+                  <option>Observation</option>
+                  <option>Corrective Action Request</option>
+                </select>
+                <div className="err-msg">NCR category is required</div>
+              </div>
+              <div className="fg">
+                <label>ISM Element *</label>
+                <select required defaultValue="1 — General">
+                  <option>1 — General</option>
+                  <option>5 — Master&apos;s Responsibility</option>
+                  <option>6 — Resources &amp; Personnel</option>
+                  <option>7 — Shipboard Operations</option>
+                  <option>8 — Emergency Preparedness</option>
+                  <option>9 — Reports &amp; Analysis</option>
+                  <option>10 — Maintenance</option>
+                  <option>11 — Documentation</option>
+                  <option>12 — Verification &amp; Audit</option>
+                </select>
+                <div className="err-msg">ISM element is required</div>
+              </div>
+              <div className="fg">
+                <label>Source *</label>
+                <select required defaultValue="Internal Audit">
+                  <option>Internal Audit</option>
+                  <option>External Audit</option>
+                  <option>PSC Inspection</option>
+                  <option>Vetting Observation</option>
+                  <option>Incident Investigation</option>
+                  <option>Self-Report</option>
+                </select>
+                <div className="err-msg">Source is required</div>
+              </div>
+              <div className="fg">
+                <label>Non-Conformity Description *</label>
+                <textarea required placeholder="Describe the non-conformity in detail..." />
+                <div className="err-msg">Description is required</div>
+              </div>
+              <div className="fg">
+                <label>Objective Evidence</label>
+                <textarea placeholder="Evidence supporting the finding..." />
+              </div>
+              <div className="om-form-modal-actions">
+                <button type="button" className="btn btn-ops" onClick={handleSubmit}>Submit NCR</button>
+                <button type="button" className="btn btn-o" onClick={() => { toast.success('Draft saved'); setShow(false); }}>Save Draft</button>
+              </div>
+            </form>
+          </div>
+        </div>,
+        document.body
+      )}
+    </>
+  );
+};

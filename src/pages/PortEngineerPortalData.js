@@ -725,13 +725,6 @@ ${historyTable([['2026-08-01','Circular Issued','Fleet-wide','TC-2026-018 ME lin
   <div class="kpi"><div class="kpi-v">12</div><div class="kpi-l">This Month</div></div>
   <div class="kpi"><div class="kpi-v grn">97%</div><div class="kpi-l">Compliance Rate</div></div>
 </div>
-<div class="card"><div class="card-t"><i class="fa-solid fa-pen-to-square pe-card-icon" aria-hidden="true"></i> New Oil Record Book Entry</div>
-<div class="form-row"><div class="fg"><label>Vessel</label><select><option>— Select Vessel —</option><option>MV Pacific Dawn</option><option>MV Atlantic Star</option><option>MV Nordic Spirit</option><option>MV Gulf Pioneer</option></select></div>
-<div class="fg"><label>ORB Part</label><select><option>Part I — Machinery Space Operations</option><option>Part II — Cargo/Ballast Operations</option></select></div></div>
-<div class="form-row"><div class="fg"><label>Operation Code</label><select><option>A — Ballasting/cleaning of fuel oil tanks</option><option>B — Discharge of dirty ballast</option><option>C — Collection/disposal of oil residues</option><option>D — Non-automatic discharge overboard</option><option>E — Automatic discharge overboard (OWS)</option></select></div>
-<div class="fg"><label>Date of Operation</label><input type="date" value="2026-08-04"></div></div>
-<div class="fg"><label>Details of Operation</label><textarea placeholder="Describe the operation: quantity, tank numbers, OWS readings..."></textarea></div>
-<div class="form-actions"><button class="btn-to" onclick="alert('ORB entry submitted')">Submit ORB Entry</button><button class="btn-sec">Save Draft</button></div></div>
 <div class="card"><div class="card-t"><i class="fa-solid fa-clipboard-list pe-card-icon" aria-hidden="true"></i> Recent ORB Entries</div>
 <table><thead><tr><th>Date</th><th>Vessel</th><th>Part</th><th>Code</th><th>Operation</th><th>Entered By</th><th>Status</th></tr></thead><tbody>
 <tr><td>2026-08-02</td><td>MV Pacific Dawn</td><td>Part I</td><td>C</td><td>Sludge discharge to barge — 4.2 m³</td><td>Chief Engineer</td><td><span class="badge badge-grn">Verified</span></td></tr>
@@ -924,14 +917,6 @@ ${historyTable([['2026-07-18','Condition Survey','MV Pacific Dawn','UTM gauging 
   <div class="kpi"><div class="kpi-v amber">3</div><div class="kpi-l">Overdue Closure</div></div>
   <div class="kpi"><div class="kpi-v">18</div><div class="kpi-l">Closed YTD</div></div>
 </div>
-<div class="card"><div class="card-t"><i class="fa-solid fa-pen-to-square pe-card-icon" aria-hidden="true"></i> Raise New Non-Conformity Report</div>
-<div class="form-row"><div class="fg"><label>Vessel</label><select><option>— Select Vessel —</option><option>MV Pacific Dawn</option><option>MV Atlantic Star</option><option>MV Nordic Spirit</option><option>MV Gulf Pioneer</option></select></div>
-<div class="fg"><label>NCR Category</label><select><option>ISM Non-Conformity</option><option>Major Non-Conformity</option><option>Observation</option><option>Corrective Action Request</option></select></div></div>
-<div class="form-row"><div class="fg"><label>ISM Element</label><select><option>1 — General</option><option>5 — Master's Responsibility</option><option>6 — Resources & Personnel</option><option>7 — Shipboard Operations</option><option>8 — Emergency Preparedness</option><option>9 — Reports & Analysis</option><option>10 — Maintenance</option><option>11 — Documentation</option><option>12 — Verification & Audit</option></select></div>
-<div class="fg"><label>Source</label><select><option>Internal Audit</option><option>External Audit</option><option>PSC Inspection</option><option>Vetting Observation</option><option>Incident Investigation</option><option>Self-Report</option></select></div></div>
-<div class="fg"><label>Non-Conformity Description</label><textarea placeholder="Describe the non-conformity in detail..."></textarea></div>
-<div class="fg"><label>Objective Evidence</label><textarea placeholder="Evidence supporting the finding..."></textarea></div>
-<div class="form-actions"><button class="btn-to" onclick="alert('NCR submitted to Tech Superintendent')">Submit NCR</button><button class="btn-sec">Save Draft</button></div></div>
 <div class="card"><div class="card-t"><i class="fa-solid fa-ban pe-card-icon" aria-hidden="true"></i> Open Non-Conformity Reports</div>
 <table><thead><tr><th>NCR No.</th><th>Vessel</th><th>Category</th><th>ISM Element</th><th>Description</th><th>Raised</th><th>Due</th><th>Status</th></tr></thead><tbody>
 <tr><td>NCR-158</td><td>MV Atlantic Star</td><td><span class="badge badge-red">Major</span></td><td>10 — Maintenance</td><td>PMS overdue items exceeding policy threshold</td><td>2026-08-02</td><td>2026-09-02</td><td><span class="badge badge-blue">New</span></td></tr>
