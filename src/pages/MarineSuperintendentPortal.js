@@ -1,9 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import { Anchor, ChevronLeft, ChevronRight, Cog } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import PortalLogoutButton from '../components/PortalLogoutButton';
 import PortalSidebarLogo from '../components/PortalSidebarLogo';
+import UnifiedProfileCard from '../components/UnifiedProfileCard';
+import { api } from '../utils/api';
 import { MODULES } from './MarineSuperintendentPortalData';
 import { getModuleIcon } from './marineSuperintendent/moduleIcons';
 import ModuleContent from './marineSuperintendent/components/ModuleContent';
@@ -19,31 +22,33 @@ const badgeCls = (access) => (access === 'FULL' ? 'badge-full' : 'badge-view');
 
 const badgeLabel = (access) => (access === 'FULL' ? 'FULL' : 'VIEW');
 
-const LOCKED_MODULE_IDS = new Set([
-  'voyage',
-  'port-ops',
-  'pms',
-  'defects',
-  'bunker',
-  'opex',
-  'tech-reports',
-]);
-
-const isModuleClickable = (moduleId) => !LOCKED_MODULE_IDS.has(moduleId);
+const formatDate = (value) => {
+  if (!value) return '—';
+  try {
+    return new Date(value).toLocaleString();
+  } catch {
+    return '—';
+  }
+};
 
 const MarineSuperintendentPortal = () => {
-  const { user, logout } = useAuth();
+  const { user, logout, setUser, checkAuthStatus } = useAuth();
   const navigate = useNavigate();
   const [currentModule, setCurrentModule] = useState('ms-portal');
   const [currentTab, setCurrentTab] = useState(0);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [showProfile, setShowProfile] = useState(false);
+  const [avatarUploading, setAvatarUploading] = useState(false);
+  const [bannerUploading, setBannerUploading] = useState(false);
   const sbContentRef = useRef(null);
 
   const displayName =
     user?.staffName || user?.contactPerson || user?.fullName || user?.email || 'Marine Superintendent';
   const displayRole = user?.staffDesignation || user?.designation || 'Marine Superintendent';
   const initials = getInitials(displayName);
+  const statusActive = user?.isActive !== false;
   const profileImageUrl = user?.profileImageUrl || '';
+  const profileBannerUrl = user?.profileBannerUrl || '';
 
   const activeModule = useMemo(
     () => MODULES.find((module) => module.id === currentModule) || MODULES[0],
@@ -64,17 +69,14 @@ const MarineSuperintendentPortal = () => {
   }, []);
 
   const handleNavigate = useCallback((moduleId) => {
-    if (!isModuleClickable(moduleId)) return;
+    setShowProfile(false);
     setCurrentModule(moduleId);
     setCurrentTab(0);
   }, []);
 
-  useEffect(() => {
-    if (!isModuleClickable(currentModule)) {
-      setCurrentModule('ms-portal');
-      setCurrentTab(0);
-    }
-  }, [currentModule]);
+  const openProfile = useCallback(() => {
+    setShowProfile(true);
+  }, []);
 
   const handleModuleHome = useCallback(() => {
     handleNavigate('ms-portal');
@@ -88,6 +90,54 @@ const MarineSuperintendentPortal = () => {
     }
     navigate('/client/login?portal=technical&role=marine-superintendent', { replace: true });
   };
+
+  const validateImageFile = (file) => {
+    const allowed = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+    if (!allowed.includes(file.type)) {
+      toast.error('Please select a valid image (JPEG, PNG, GIF or WebP)');
+      return false;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Image must be less than 5MB');
+      return false;
+    }
+    return true;
+  };
+
+  const uploadAsset = async (endpoint, fieldName, file, successMessage, setUploading) => {
+    if (!file || !validateImageFile(file)) return;
+    try {
+      setUploading(true);
+      const formData = new FormData();
+      formData.append(fieldName, file);
+      const res = await api.post(endpoint, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      const updated = res.data?.user || res.data;
+      if (updated) {
+        setUser?.((prev) => ({ ...(prev || {}), ...updated }));
+      }
+      toast.success(successMessage);
+      if (typeof checkAuthStatus === 'function') await checkAuthStatus();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Upload failed');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const profileStats = [
+    { label: 'Open NCRs', value: '7', icon: 'fa-solid fa-ban' },
+    { label: 'PSC Detentions', value: '0', icon: 'fa-solid fa-ship' },
+    { label: 'Vetting Pass', value: '96%', icon: 'fa-solid fa-clipboard-check' },
+  ];
+
+  const profileInfoCards = [
+    { label: 'Email', value: user?.email || '—', icon: 'fa-solid fa-envelope' },
+    { label: 'Role', value: displayRole, icon: 'fa-solid fa-user-tie' },
+    { label: 'Login Role', value: user?.loginRole || 'marine-superintendent', icon: 'fa-solid fa-id-badge' },
+    { label: 'Last Login', value: formatDate(user?.lastLogin), icon: 'fa-solid fa-clock-rotate-left' },
+  ];
 
   useEffect(() => {
     const el = sbContentRef.current;
@@ -209,7 +259,7 @@ const MarineSuperintendentPortal = () => {
         delete select.dataset.omSelectEnhanced;
       });
     };
-  }, [currentModule, currentTab]);
+  }, [currentModule, currentTab, showProfile]);
 
   return (
     <div className="pe-portal-wrapper portal-shell">
@@ -235,26 +285,20 @@ const MarineSuperintendentPortal = () => {
           {sections.map((section) => (
             <React.Fragment key={section.section}>
               {!sidebarCollapsed && <div className="sbl">{section.section}</div>}
-              {section.items.map((module) => {
-                const locked = !isModuleClickable(module.id);
-                return (
+              {section.items.map((module) => (
                 <div
                   key={module.id}
                   role="button"
-                  tabIndex={locked ? -1 : 0}
-                  className={`ni${module.id === currentModule ? ' active' : ''}${locked ? ' disabled' : ''}`}
-                  onClick={() => {
-                    if (!locked) handleNavigate(module.id);
-                  }}
+                  tabIndex={0}
+                  className={`ni${module.id === currentModule && !showProfile ? ' active' : ''}`}
+                  onClick={() => handleNavigate(module.id)}
                   onKeyDown={(event) => {
-                    if (locked) return;
                     if (event.key === 'Enter' || event.key === ' ') {
                       event.preventDefault();
                       handleNavigate(module.id);
                     }
                   }}
-                  title={sidebarCollapsed ? module.name : locked ? `${module.name} (coming soon)` : ''}
-                  aria-disabled={locked || undefined}
+                  title={sidebarCollapsed ? module.name : ''}
                 >
                   <span className="ni-icon">{getModuleIcon(module.id)}</span>
                   <span className="ni-label">{module.name}</span>
@@ -262,14 +306,13 @@ const MarineSuperintendentPortal = () => {
                     <span className={`ni-badge ${badgeCls(module.access)}`}>{badgeLabel(module.access)}</span>
                   )}
                 </div>
-                );
-              })}
+              ))}
             </React.Fragment>
           ))}
         </div>
 
         <div className="user-block">
-          <button className="user-profile-trigger" type="button" title={displayName}>
+          <button className="user-profile-trigger" type="button" title="Open profile" onClick={openProfile}>
             <div className="user-ava">
               {profileImageUrl ? (
                 <img
@@ -301,7 +344,13 @@ const MarineSuperintendentPortal = () => {
             <span>DexCentral — Marine Superintendent Portal</span>
           </div>
           <span className="topbar-badge">MARINE SUPERINTENDENT</span>
-          <button type="button" className="topbar-avatar" title={displayName} aria-label={displayName}>
+          <button
+            type="button"
+            className="topbar-avatar"
+            title="Open profile"
+            aria-label="Open profile"
+            onClick={openProfile}
+          >
             {profileImageUrl ? (
               <img
                 src={profileImageUrl}
@@ -315,13 +364,64 @@ const MarineSuperintendentPortal = () => {
         </div>
 
         <div id="content">
-          <ModuleContent
-            activeModule={activeModule}
-            currentModule={currentModule}
-            currentTab={currentTab}
-            onTabChange={setCurrentTab}
-            onModuleHome={handleModuleHome}
-          />
+          {showProfile ? (
+            <div className="om-profile-view">
+              <div className="bc">
+                <a
+                  href="#ms-portal"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    handleModuleHome();
+                  }}
+                >
+                  Marine Superintendent
+                </a>
+                <span>›</span>
+                My Profile
+              </div>
+              <UnifiedProfileCard
+                displayName={displayName}
+                roleLabel={displayRole}
+                subtitle="Manage your account details and profile settings"
+                statusActive={statusActive}
+                profileImageUrl={profileImageUrl}
+                profileBannerUrl={profileBannerUrl}
+                stats={profileStats}
+                infoCards={profileInfoCards}
+                avatarUploading={avatarUploading}
+                bannerUploading={bannerUploading}
+                onAvatarFileSelect={(file) =>
+                  uploadAsset('/client/profile/avatar', 'avatar', file, 'Profile image updated', setAvatarUploading)
+                }
+                onBannerFileSelect={(file) =>
+                  uploadAsset('/client/profile/banner', 'banner', file, 'Profile banner updated', setBannerUploading)
+                }
+                onPredefinedBannerSelect={async (bannerUrl) => {
+                  try {
+                    setBannerUploading(true);
+                    await api.post('/client/profile/banner-predefined', { bannerUrl });
+                    setUser?.((prev) => ({ ...(prev || {}), profileBannerUrl: bannerUrl }));
+                    toast.success('Profile banner updated');
+                    if (typeof checkAuthStatus === 'function') await checkAuthStatus();
+                  } catch (err) {
+                    toast.error(err.response?.data?.message || 'Failed to update banner');
+                  } finally {
+                    setBannerUploading(false);
+                  }
+                }}
+                secondaryActionLabel="Back to Portal"
+                onSecondaryAction={handleModuleHome}
+              />
+            </div>
+          ) : (
+            <ModuleContent
+              activeModule={activeModule}
+              currentModule={currentModule}
+              currentTab={currentTab}
+              onTabChange={setCurrentTab}
+              onModuleHome={handleModuleHome}
+            />
+          )}
         </div>
       </div>
     </div>
