@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import Phase1DirectorOversight from '../components/phase1/Phase1DirectorOversight';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { api, getFullApiUrl } from '../utils/api';
@@ -1217,6 +1218,8 @@ const FleetDirectorPortal = () => {
 
           {/* SCREEN 4: CREW CHANGES */}
           <div className={`screen ${activeScreen === 'crew-changes' ? 'active' : ''}`} id="sc-crew-changes">
+            <Phase1DirectorOversight title="Fleet Director — Crew Change Oversight" showInbox={false} />
+
             <div className="sh"><div><h2>Crew Changes</h2><div className="sub">Fleet-wide crew change planning — 38 due in next 30 days, 8 overdue</div></div>
               <div className="sh-actions"><button className="tbtn success" onClick={() => openModal('crew-change')}><i className="fa-solid fa-plus"></i> Plan Crew Change</button></div>
             </div>
@@ -1265,6 +1268,8 @@ const FleetDirectorPortal = () => {
 
           {/* SCREEN 5: APPROVALS CENTER */}
           <div className={`screen ${activeScreen === 'approvals' ? 'active' : ''}`} id="sc-approvals">
+            <Phase1DirectorOversight title="Fleet Director Oversight — Approvals & Crew Changes" />
+
             <div className="sh"><div><h2>Approvals</h2><div className="sub">Items requiring Fleet Director authorization — budget ≤$10K, crew changes, transfers, operational</div></div>
               <div className="sh-actions"><span className="b b-blue">7 Pending</span></div>
             </div>

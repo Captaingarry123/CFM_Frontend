@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import Phase1DirectorOversight from '../components/phase1/Phase1DirectorOversight';
 import { useAuth } from '../contexts/AuthContext';
 import { api } from '../utils/api';
 import {
@@ -3383,7 +3384,7 @@ const HRDirectorPortal = () => {
       case 'analytics': return renderAnalytics();
       case 'reports': return renderReports();
       case 'budget': return renderBudget();
-      case 'approvals': return renderApprovals();
+      case 'approvals': return (<><Phase1DirectorOversight title="HR Director Oversight — Approvals & Crew Changes" />{renderApprovals()}</>);
       case 'documents': return renderDocuments();
       case 'settings': return renderSettings();
       case 'vessels': return renderVessels();

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback, useLayoutEffect } from 'react';
+import Phase1DirectorOversight from '../components/phase1/Phase1DirectorOversight';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -2573,6 +2574,8 @@ const DPAPortal = () => {
 
           {/* ==================== SCREEN 28: APPROVALS CENTER ==================== */}
           {activeScreen === 'approvals' && (
+            <>
+              <Phase1DirectorOversight title="DPA Oversight — Approvals & Crew Changes" />
             <div className="screen active">
               <div className="sh">
                 <div>
@@ -2657,6 +2660,7 @@ const DPAPortal = () => {
                 )}
               </div>
             </div>
+            </>
           )}
 
           {/* ==================== SCREEN 29: ESCALATION HUB ==================== */}

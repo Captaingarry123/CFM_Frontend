@@ -9,6 +9,17 @@ import { getPortalCrewProfile } from '../../components/portal/portalCrewProfiles
 import SuperintendentProfileView from './SuperintendentProfileView';
 import SuperintendentWorldMapScreen from './SuperintendentWorldMapScreen';
 import { CmFleetVesselsDatabaseScreen, CM_TOPBAR_VESSELS } from '../CmFleetVesselsDatabaseScreen';
+import Phase1ApprovalsInbox from '../../components/phase1/Phase1ApprovalsInbox';
+import Phase1CrewChangesList from '../../components/phase1/Phase1CrewChangesList';
+import Phase1NotificationsPanel from '../../components/phase1/Phase1NotificationsPanel';
+import Phase1TasksPanel from '../../components/phase1/Phase1TasksPanel';
+import Phase1CrewDirectory from '../../components/phase1/Phase1CrewDirectory';
+import Phase1ManningPanel from '../../components/phase1/Phase1ManningPanel';
+import Phase1TravelPanel from '../../components/phase1/Phase1TravelPanel';
+import Phase1CompliancePanel from '../../components/phase1/Phase1CompliancePanel';
+import Phase1MessagesPanel from '../../components/phase1/Phase1MessagesPanel';
+import { Phase1AuditPanel, Phase1PositionsPanel } from '../../components/phase1/Phase1RemainingPanels';
+import useUnreadNotifications from '../../hooks/useUnreadNotifications';
 import './CrewSuperintendentPortal.css';
 import './CrewSuperintendentPortal.light.css';
 import PortalLogoutButton from '../../components/PortalLogoutButton';
@@ -92,6 +103,7 @@ const isKnownNavScreen = (screenId) => NAV_SCREEN_IDS.has(screenId);
 
 const CrewSuperintendentPortal = () => {
   const { user, logout } = useAuth();
+  const { unread: unreadNotifications } = useUnreadNotifications();
   const contentRef = useRef(null);
   const [activeScreen, setActiveScreen] = useState(() => {
     try {
@@ -115,6 +127,7 @@ const CrewSuperintendentPortal = () => {
   const [vesselStatsLoading, setVesselStatsLoading] = useState(false);
   const [expandedVesselId, setExpandedVesselId] = useState(null);
   const [activeTabs, setActiveTabs] = useState({ fleetVessels: 'All Fleet' });
+  const [approvalsBadge, setApprovalsBadge] = useState(null);
 
   const displayName = user?.staffName || user?.fullName || user?.contactPerson || 'Crewing Superintendent';
   const userInitials = getUserInitials(displayName);
@@ -269,7 +282,9 @@ const CrewSuperintendentPortal = () => {
                   <i className={item.icon} />
                 </span>
                 <span className="ni-label">{getNavLabel(item)}</span>
-                {item.badge ? (
+                {item.id === 's-approvals' && approvalsBadge != null && approvalsBadge > 0 ? (
+                  <span className="nb w">{approvalsBadge > 99 ? '99+' : approvalsBadge}</span>
+                ) : item.badge ? (
                   <span className={`nb ${item.badgeClass || ''}`.trim()}>{item.badge}</span>
                 ) : null}
               </button>
@@ -338,7 +353,13 @@ const CrewSuperintendentPortal = () => {
             <button type="button" className="tbtn tbtn-alert">
               <i className="fa-solid fa-bell" aria-hidden="true" />
               <span className="tbtn-label">Alerts</span>
-              <span className="nb">7</span>
+              <span className="nb">
+                {unreadNotifications != null && unreadNotifications > 0
+                  ? unreadNotifications > 99
+                    ? '99+'
+                    : unreadNotifications
+                  : 0}
+              </span>
             </button>
             <button
               type="button"
@@ -375,10 +396,17 @@ const CrewSuperintendentPortal = () => {
                 screenRootId={FLEET_VESSELS_SCREEN_ID}
               />
             ) : activeScreen === 's-worldmap' ? (
-              <SuperintendentWorldMapScreen
-                structure={screenStructure}
-                onNavigate={handleNavigate}
-              />
+              <>
+                <SuperintendentWorldMapScreen
+                  structure={screenStructure}
+                  onNavigate={handleNavigate}
+                />
+                <div style={{ marginTop: 16 }}>
+                  <Phase1PositionsPanel title="Vessel Positions API — Live" />
+                </div>
+              </>
+            ) : activeScreen === 's-audit' ? (
+              <Phase1AuditPanel title="Audit Trail — Live" />
             ) : activeScreen === CREW_PROFILE_DETAIL_SCREEN_ID ? (
               <PortalCrewProfileDetail
                 crewId={selectedCrewId}
@@ -387,6 +415,63 @@ const CrewSuperintendentPortal = () => {
                 tabStorageKey="supt-portal-tab-state"
                 onNavigate={handleNavigate}
               />
+            ) : activeScreen === 's-approvals' ? (
+              <Phase1ApprovalsInbox
+                title="Approvals Queue — Superintendent"
+                subtitle="Step 1 of crew-change approvals. After you approve, Crewing Manager gets step 2."
+                onCountChange={setApprovalsBadge}
+              />
+            ) : activeScreen === 's-crewchange' ? (
+              <Phase1CrewChangesList
+                title="Crew Changes — Superintendent View"
+                mode="office"
+              />
+            ) : activeScreen === 's-escalation' ? (
+              <Phase1NotificationsPanel
+                title="Escalation Management — Live"
+                subtitle="Incoming escalations for your role, plus escalate up to Crewing Manager."
+                mode="escalation"
+                canEscalate
+              />
+            ) : activeScreen === 's-tasks' ? (
+              <>
+                <Phase1TasksPanel
+                  title="Tasks I Delegated"
+                  subtitle="Assign work to Officers / Coordinators. They see it in My Tasks."
+                  mode="manager"
+                  canCreate
+                  defaultAssigneeRole="crewing_officer"
+                />
+                <div style={{ marginTop: 16 }}>
+                  <Phase1TasksPanel
+                    title="My Tasks"
+                    subtitle="Tasks assigned to Superintendent."
+                    mode="assignee"
+                  />
+                </div>
+              </>
+            ) : activeScreen === 's-crew-profiles' || activeScreen === 's-pool' ? (
+              <Phase1CrewDirectory
+                title={
+                  activeScreen === 's-pool'
+                    ? 'Crew Pool & Availability — Live'
+                    : 'Crew Profiles — Live'
+                }
+                subtitle="Same shared Crew collection as Officer / Manager portals."
+                defaultAssignmentStatus={activeScreen === 's-pool' ? 'Unassigned' : ''}
+              />
+            ) : activeScreen === 's-manning' ? (
+              <Phase1ManningPanel title="Manning Planning — Live" />
+            ) : activeScreen === 's-travel' || activeScreen === 's-travel-approvals' ? (
+              <Phase1TravelPanel
+                title="Travel & Logistics — Live"
+                canCreate={false}
+                canBook
+              />
+            ) : activeScreen === 's-flagpsc' ? (
+              <Phase1CompliancePanel title="Flag / PSC Compliance — Live" />
+            ) : activeScreen === 's-comms' ? (
+              <Phase1MessagesPanel title="Communications — Live" canCompose />
             ) : (
               <PortalScreen
                 screenId={activeScreen}

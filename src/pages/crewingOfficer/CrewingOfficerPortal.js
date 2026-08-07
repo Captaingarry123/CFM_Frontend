@@ -14,6 +14,20 @@ import { CmGanttPlannerScreen } from '../CmGanttPlannerScreen';
 import CoCrewActionRequestForm from './CoCrewActionRequestForm';
 import CoGanttLegendPanel from './CoGanttLegendPanel';
 import CrewContractsScreen from './CrewContractsScreen';
+import CoCrewChangeLiveScreen from './CoCrewChangeLiveScreen';
+import CoCrewChangeCreateModal from './CoCrewChangeCreateModal';
+import Phase1CertificatesPanel from '../../components/phase1/Phase1CertificatesPanel';
+import Phase1NotificationsPanel from '../../components/phase1/Phase1NotificationsPanel';
+import Phase1TasksPanel from '../../components/phase1/Phase1TasksPanel';
+import Phase1CrewDirectory from '../../components/phase1/Phase1CrewDirectory';
+import Phase1TravelPanel from '../../components/phase1/Phase1TravelPanel';
+import useUnreadNotifications from '../../hooks/useUnreadNotifications';
+import {
+  fetchCrewChanges,
+  fetchApprovalsInbox,
+  fetchCrewingDashboard,
+  fetchPhase1Vessels,
+} from '../../services/crewingPhase1Api';
 /* CrewingOfficerPortal CSS loaded once via App.js (fixed order) */
 import '../../components/PortalSidebar.css';
 import PortalLogoutButton from '../../components/PortalLogoutButton';
@@ -30,6 +44,12 @@ const THEME_STORAGE_KEY = 'co-portal-theme';
 const FLEET_VESSELS_SCREEN_ID = 's-fleet-vessels';
 const GANTT_SCREEN_ID = 's-gantt';
 const CONTRACTS_SCREEN_ID = 's-contracts';
+const CREW_CHANGE_SCREEN_ID = 's-crewchange';
+const EXPIRY_SCREEN_ID = 's-expiry';
+const NOTIFICATIONS_SCREEN_ID = 's-notifications';
+const MY_TASKS_SCREEN_ID = 's-mytasks';
+const CREW_DB_SCREEN_ID = 's-crewdb';
+const TRAVEL_SCREEN_ID = 's-travel';
 
 const decodeHtml = (value = '') =>
   String(value)
@@ -94,12 +114,32 @@ const CrewingOfficerPortal = () => {
   const [vesselStatsLoading, setVesselStatsLoading] = useState(false);
   const [expandedVesselId, setExpandedVesselId] = useState(null);
   const [activeTabs, setActiveTabs] = useState({ fleetVessels: 'All Fleet', gantt: 'vessel' });
+  const [phase1Kpis, setPhase1Kpis] = useState({
+    activeCrewChanges: 0,
+    pendingApprovals: 0,
+    totalCrew: 0,
+    certificatesExpiring90d: 0,
+  });
+  const [crewChangeRefreshKey, setCrewChangeRefreshKey] = useState(0);
+  const [showLiveCrewChangeModal, setShowLiveCrewChangeModal] = useState(false);
+  const { unread: unreadNotifications } = useUnreadNotifications();
 
   const fetchVesselStats = useCallback(async () => {
     try {
       setVesselStatsLoading(true);
-      const res = await api.get('/client/crewing/fleet-vessels-stats');
-      const list = res.data?.vessels || [];
+      try {
+        const res = await api.get('/client/crewing/fleet-vessels-stats');
+        const list = res.data?.vessels || [];
+        if (list.length) {
+          setVesselStats(list);
+          setClientVessels(list);
+          return;
+        }
+      } catch {
+        // fall through to Phase 1 vessels
+      }
+      const phase1 = await fetchPhase1Vessels();
+      const list = phase1?.data || [];
       setVesselStats(list);
       setClientVessels(list);
     } catch {
@@ -110,9 +150,36 @@ const CrewingOfficerPortal = () => {
     }
   }, []);
 
+  const fetchPhase1Live = useCallback(async () => {
+    try {
+      const [dash, changes, inbox] = await Promise.allSettled([
+        fetchCrewingDashboard(),
+        fetchCrewChanges({ limit: 100 }),
+        fetchApprovalsInbox(),
+      ]);
+      const dashData = dash.status === 'fulfilled' ? dash.value?.data || {} : {};
+      const changeRows =
+        changes.status === 'fulfilled' ? changes.value?.data || [] : [];
+      const inboxTotal =
+        inbox.status === 'fulfilled' ? inbox.value?.total ?? (inbox.value?.data || []).length : 0;
+      const activeChanges = changeRows.filter(
+        (r) => !['completed', 'cancelled'].includes(r.status)
+      ).length;
+      setPhase1Kpis({
+        activeCrewChanges: dashData.activeCrewChanges ?? activeChanges,
+        pendingApprovals: dashData.pendingApprovals ?? inboxTotal,
+        totalCrew: dashData.totalCrew || 0,
+        certificatesExpiring90d: dashData.certificatesExpiring90d || 0,
+      });
+    } catch {
+      // keep previous KPIs
+    }
+  }, []);
+
   useEffect(() => {
     fetchVesselStats();
-  }, [fetchVesselStats]);
+    fetchPhase1Live();
+  }, [fetchVesselStats, fetchPhase1Live]);
 
   const topbarVesselsCount =
     vesselStats.length || CM_TOPBAR_VESSELS.filter((v) => v.isLive).length;
@@ -151,13 +218,25 @@ const CrewingOfficerPortal = () => {
     activeScreen === 's-crewprofile-detail' ||
     activeScreen === FLEET_VESSELS_SCREEN_ID ||
     activeScreen === GANTT_SCREEN_ID ||
-    activeScreen === CONTRACTS_SCREEN_ID
+    activeScreen === CONTRACTS_SCREEN_ID ||
+    activeScreen === CREW_CHANGE_SCREEN_ID ||
+    activeScreen === EXPIRY_SCREEN_ID ||
+    activeScreen === NOTIFICATIONS_SCREEN_ID ||
+    activeScreen === MY_TASKS_SCREEN_ID ||
+    activeScreen === CREW_DB_SCREEN_ID ||
+    activeScreen === TRAVEL_SCREEN_ID
       ? null
       : portalScreensStructured[activeScreen] || portalScreensStructured['s-dash'];
 
   const hasScreenHeader =
     activeScreen === 's-crewprofile-detail' ||
     activeScreen === CONTRACTS_SCREEN_ID ||
+    activeScreen === CREW_CHANGE_SCREEN_ID ||
+    activeScreen === EXPIRY_SCREEN_ID ||
+    activeScreen === NOTIFICATIONS_SCREEN_ID ||
+    activeScreen === MY_TASKS_SCREEN_ID ||
+    activeScreen === CREW_DB_SCREEN_ID ||
+    activeScreen === TRAVEL_SCREEN_ID ||
     Boolean(screenStructure?.header);
 
   const liveBadges = useMemo(() => {
@@ -179,14 +258,18 @@ const CrewingOfficerPortal = () => {
     const activeTasks = countTaskRows('myt-0');
 
     return {
-      's-crewdb': total,
+      's-crewdb': phase1Kpis.totalCrew || total,
       's-onboard': onboardCount,
       's-vacation': vacationCount,
       's-manningpool': poolCount,
-      's-mytasks': activeTasks,
+      's-mytasks': phase1Kpis.openTasks ?? activeTasks,
+      [CREW_CHANGE_SCREEN_ID]: phase1Kpis.activeCrewChanges || null,
+      's-approvals': phase1Kpis.pendingApprovals || null,
+      's-expiry': phase1Kpis.certificatesExpiring90d || null,
+      's-notifications': unreadNotifications || null,
       [FLEET_VESSELS_SCREEN_ID]: topbarVesselsCount,
     };
-  }, [topbarVesselsCount]);
+  }, [topbarVesselsCount, phase1Kpis, unreadNotifications]);
 
   const formatBadge = (value) => {
     if (value == null) return null;
@@ -267,6 +350,10 @@ const CrewingOfficerPortal = () => {
   };
 
   const handleOpenModal = (modalId) => {
+    if (modalId === 'modal-crewchange') {
+      setShowLiveCrewChangeModal(true);
+      return;
+    }
     if (modalId && portalModals[modalId]) {
       setActiveModal(modalId);
     }
@@ -535,7 +622,13 @@ const CrewingOfficerPortal = () => {
             title="Notifications"
           >
             <i className="fa-solid fa-bell" aria-hidden="true" />
-            <span className="tbtn-label">14</span>
+            <span className="tbtn-label">
+              {unreadNotifications != null && unreadNotifications > 0
+                ? unreadNotifications > 99
+                  ? '99+'
+                  : String(unreadNotifications)
+                : 'Alerts'}
+            </span>
           </button>
           <button
             type="button"
@@ -608,6 +701,33 @@ const CrewingOfficerPortal = () => {
             />
           ) : activeScreen === CONTRACTS_SCREEN_ID ? (
             <CrewContractsScreen screenId={CONTRACTS_SCREEN_ID} />
+          ) : activeScreen === CREW_CHANGE_SCREEN_ID ? (
+            <CoCrewChangeLiveScreen
+              key={crewChangeRefreshKey}
+              vessels={vesselStats}
+              onOpenCreate={() => setShowLiveCrewChangeModal(true)}
+            />
+          ) : activeScreen === EXPIRY_SCREEN_ID ? (
+            <Phase1CertificatesPanel title="Certificate Expiry Tracker — Live" />
+          ) : activeScreen === NOTIFICATIONS_SCREEN_ID ? (
+            <Phase1NotificationsPanel
+              title="Notifications — Live"
+              subtitle="Approvals, crew changes, certificate alerts, and escalations for your role."
+              canEscalate
+            />
+          ) : activeScreen === MY_TASKS_SCREEN_ID ? (
+            <Phase1TasksPanel
+              title="My Tasks — from Superintendent / Manager"
+              subtitle="Start and complete tasks assigned to Crewing Officer."
+              mode="assignee"
+            />
+          ) : activeScreen === CREW_DB_SCREEN_ID ? (
+            <Phase1CrewDirectory
+              title="Crew Database — Live"
+              subtitle="Shared Crew collection scoped to your client."
+            />
+          ) : activeScreen === TRAVEL_SCREEN_ID ? (
+            <Phase1TravelPanel title="Travel & Logistics — Live" canCreate canBook={false} />
           ) : (
             <CrewingOfficerPortalScreen
               screenId={activeScreen}
@@ -618,6 +738,19 @@ const CrewingOfficerPortal = () => {
           )}
         </div>
       </main>
+
+      <CoCrewChangeCreateModal
+        open={showLiveCrewChangeModal}
+        vessels={vesselStats}
+        onClose={() => setShowLiveCrewChangeModal(false)}
+        onCreated={() => {
+          setCrewChangeRefreshKey((k) => k + 1);
+          fetchPhase1Live();
+          if (activeScreen !== CREW_CHANGE_SCREEN_ID) {
+            setActiveScreen(CREW_CHANGE_SCREEN_ID);
+          }
+        }}
+      />
 
       {activeModal && portalModals[activeModal]
         ? createPortal(
