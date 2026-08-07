@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import Phase1DirectorOversight from '../components/phase1/Phase1DirectorOversight';
 import { useAuth } from "../contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { api } from "../utils/api";
@@ -1342,8 +1341,6 @@ const MDDirectorPortal = () => {
      SCREEN 3: APPROVALS CENTER
      ═══════════════════════════════════════════════════  */}
           <div className={`screen ${isScreenActive('approvals') ? 'active' : ''}`} id="sc-approvals">
-            <Phase1DirectorOversight title="MD Oversight — Approvals & Crew Changes" />
-
             <div className="sh"><div><h2>Approvals Center</h2><div className="sub">Items escalated to MD level — budget &gt;$10K, policy, legal, termination</div></div>
               <div className="sh-actions"><span className="b b-gold">{pendingApprovals.length} Pending</span></div>
             </div>

@@ -14,22 +14,6 @@ import CrewingOfficerProfileDetail from '../crewingOfficer/CrewingOfficerProfile
 import coPortalScreensStructured from '../crewingOfficer/portalScreensStructured.json';
 import { enhanceCoModalSelects } from '../crewingOfficer/coModalSelects';
 import { enhanceTables } from '../crewingOfficer/coTableEnhance';
-import Phase1CrewChangesList from '../../components/phase1/Phase1CrewChangesList';
-import Phase1CertificatesPanel from '../../components/phase1/Phase1CertificatesPanel';
-import Phase1DocumentVerificationPanel from '../../components/phase1/Phase1DocumentVerificationPanel';
-import Phase1NotificationsPanel from '../../components/phase1/Phase1NotificationsPanel';
-import Phase1TasksPanel from '../../components/phase1/Phase1TasksPanel';
-import Phase1CrewDirectory from '../../components/phase1/Phase1CrewDirectory';
-import Phase1TravelPanel from '../../components/phase1/Phase1TravelPanel';
-import Phase1CompliancePanel from '../../components/phase1/Phase1CompliancePanel';
-import Phase1MessagesPanel from '../../components/phase1/Phase1MessagesPanel';
-import {
-  Phase1AuditPanel,
-  Phase1OnboardingPanel,
-  Phase1ReportsPanel,
-  Phase1SettingsPanel
-} from '../../components/phase1/Phase1RemainingPanels';
-import useUnreadNotifications from '../../hooks/useUnreadNotifications';
 /* CrewingOfficerPortal CSS loaded once via App.js (fixed order) */
 import './CrewingAssistantPortal.css';
 // Side-effect imports populate SCREEN_REGISTRY with the remaining screens.
@@ -395,15 +379,8 @@ const TopBar = ({
   vesselsCount,
   theme,
   onToggleTheme,
-  unreadCount = 0,
 }) => {
   const nextTheme = theme === 'dark' ? 'light' : 'dark';
-  const unreadLabel =
-    unreadCount != null && unreadCount > 0
-      ? unreadCount > 99
-        ? '99+'
-        : String(unreadCount)
-      : '0';
   return (
     <div className="ca-top-bar">
       <div className="ca-tb-title">{title}</div>
@@ -424,9 +401,7 @@ const TopBar = ({
         </button>
         <button type="button" className="ca-tb-btn" onClick={onNotifications}>
           <i className="fa-solid fa-bell"></i>
-          <span className="ca-nb r" style={{ marginLeft: 4 }}>
-            {unreadLabel}
-          </span>
+          <span className="ca-nb r" style={{ marginLeft: 4 }}>5</span>
         </button>
         <button
           type="button"
@@ -644,7 +619,6 @@ const isKnownScreen = (id) =>
 
 const CrewingAssistantPortal = () => {
   const { user, logout } = useAuth();
-  const { unread: unreadNotifications } = useUnreadNotifications();
   const [active, setActive] = useState(() => {
     if (typeof window === 'undefined') return 's-dashboard';
     try {
@@ -998,108 +972,7 @@ const CrewingAssistantPortal = () => {
       case 's-dashboard':
         return <DashboardScreen {...screenProps} />;
       case 's-mytasks':
-        return (
-          <div className="ca-co-embedded-host crewing-co-portal">
-            <Phase1TasksPanel
-              title="My Tasks — Live"
-              subtitle="Tasks assigned to Crewing Coordinator / Assistant."
-              mode="assignee"
-            />
-          </div>
-        );
-      case 's-crewdb':
-      case 's-crewprofile':
-        return (
-          <div className="ca-co-embedded-host crewing-co-portal">
-            <Phase1CrewDirectory
-              title={active === 's-crewprofile' ? 'Crew Profiles — Live' : 'Crew Database — Live'}
-              subtitle="Shared client-scoped Crew records."
-            />
-          </div>
-        );
-      case 's-travel':
-      case 's-visa':
-        return (
-          <div className="ca-co-embedded-host crewing-co-portal">
-            <Phase1TravelPanel
-              title={active === 's-visa' ? 'Visa & Immigration — Live' : 'Travel Coordination — Live'}
-              canCreate
-            />
-          </div>
-        );
-      case 's-compliance':
-      case 's-flagstate':
-        return (
-          <div className="ca-co-embedded-host crewing-co-portal">
-            <Phase1CompliancePanel
-              title={
-                active === 's-flagstate'
-                  ? 'Flag State Endorsements — Live'
-                  : 'Compliance Checklist — Live'
-              }
-            />
-          </div>
-        );
-      case 's-comms':
-        return (
-          <div className="ca-co-embedded-host crewing-co-portal">
-            <Phase1MessagesPanel title="Communication Hub — Live" canCompose />
-          </div>
-        );
-      case 's-reports':
-        return (
-          <div className="ca-co-embedded-host crewing-co-portal">
-            <Phase1ReportsPanel title="Reports & Analytics — Live" />
-          </div>
-        );
-      case 's-audit':
-      case 's-auditlog':
-        return (
-          <div className="ca-co-embedded-host crewing-co-portal">
-            <Phase1AuditPanel title="Activity / Audit Log — Live" />
-          </div>
-        );
-      case 's-settings':
-        return (
-          <div className="ca-co-embedded-host crewing-co-portal">
-            <Phase1SettingsPanel title="Settings — Live" />
-          </div>
-        );
-      case 's-joining':
-        return (
-          <div className="ca-co-embedded-host crewing-co-portal">
-            <Phase1OnboardingPanel title="Joining Formalities — Live" />
-          </div>
-        );
-      case 's-crewchange':
-        return (
-          <div className="ca-co-embedded-host crewing-co-portal">
-            <Phase1CrewChangesList
-              title="Crew Change Support — Live"
-              mode="office"
-            />
-          </div>
-        );
-      case 's-expiry':
-        return (
-          <div className="ca-co-embedded-host crewing-co-portal">
-            <Phase1CertificatesPanel title="Expiry Tracker — Live" canBroadcast={false} />
-          </div>
-        );
-      case 's-docregistry':
-      case 's-upload':
-        return (
-          <div className="ca-co-embedded-host crewing-co-portal">
-            <Phase1DocumentVerificationPanel
-              title={
-                active === 's-upload'
-                  ? 'Scan & Upload — Verification Queue'
-                  : 'Document Registry — Verification'
-              }
-              showCoordinatorInbox
-            />
-          </div>
-        );
+        return <MyTasksScreen {...screenProps} />;
       default: {
         const Comp = SCREEN_REGISTRY[active];
         if (Comp) return <Comp {...screenProps} />;
@@ -1146,7 +1019,6 @@ const CrewingAssistantPortal = () => {
           vesselsCount={topbarVesselsCount}
           theme={theme}
           onToggleTheme={toggleTheme}
-          unreadCount={unreadNotifications}
         />
         {renderScreen()}
       </main>
@@ -1286,13 +1158,50 @@ const Modals = ({ modal, closeModal }) => {
               {' '}Notifications
               <button type="button" className="ca-modal-close" onClick={closeModal}>×</button>
             </h3>
-            <div className="crewing-co-portal" style={{ maxHeight: '70vh', overflow: 'auto' }}>
-              <Phase1NotificationsPanel
-                title="Inbox"
-                subtitle="Live alerts for your coordinator role."
-                compact
-                canEscalate={false}
-              />
+            <div className="ca-tl-item">
+              <div className="ca-tl-icon" style={{ background: 'var(--ca-rd-bg)', color: 'var(--ca-rd)' }}>
+                <i className="fa-solid fa-exclamation"></i>
+              </div>
+              <div className="ca-tl-content">
+                <div className="ca-tl-title">CRITICAL: Bosun Fernandes medical expires in 7 days</div>
+                <div className="ca-tl-sub">3 hours ago</div>
+              </div>
+            </div>
+            <div className="ca-tl-item">
+              <div className="ca-tl-icon" style={{ background: 'var(--ca-rd-bg)', color: 'var(--ca-rd)' }}>
+                <i className="fa-solid fa-flag"></i>
+              </div>
+              <div className="ca-tl-content">
+                <div className="ca-tl-title">3/E Gupta Panama endorsement EXPIRED</div>
+                <div className="ca-tl-sub">Yesterday</div>
+              </div>
+            </div>
+            <div className="ca-tl-item">
+              <div className="ca-tl-icon" style={{ background: 'var(--ca-yl-bg)', color: 'var(--ca-yl)' }}>
+                <i className="fa-solid fa-list-check"></i>
+              </div>
+              <div className="ca-tl-content">
+                <div className="ca-tl-title">New task from CO: Upload Capt. Mehta COC before EOD</div>
+                <div className="ca-tl-sub">Today 09:15</div>
+              </div>
+            </div>
+            <div className="ca-tl-item">
+              <div className="ca-tl-icon" style={{ background: 'var(--ca-bl-bg)', color: 'var(--ca-bl)' }}>
+                <i className="fa-solid fa-ship"></i>
+              </div>
+              <div className="ca-tl-content">
+                <div className="ca-tl-title">SIRE inspection scheduled — MV Horizon, Jun 03</div>
+                <div className="ca-tl-sub">Yesterday</div>
+              </div>
+            </div>
+            <div className="ca-tl-item">
+              <div className="ca-tl-icon" style={{ background: 'var(--ca-gn-bg)', color: 'var(--ca-gn)' }}>
+                <i className="fa-solid fa-check"></i>
+              </div>
+              <div className="ca-tl-content">
+                <div className="ca-tl-title">Visa approved: 2/E Ramesh — Singapore seaman visa</div>
+                <div className="ca-tl-sub">Yesterday</div>
+              </div>
             </div>
             <div style={{ marginTop: 12, textAlign: 'center' }}>
               <Btn tone="s" onClick={closeModal}>Close</Btn>
@@ -1321,20 +1230,33 @@ const Modals = ({ modal, closeModal }) => {
           <>
             <h3>
               <i className="fa-solid fa-arrow-up" style={{ color: 'var(--ca-yl)' }}></i>
-              {' '}Escalate Up Chain
+              {' '}Escalate to CO (L7)
               <button type="button" className="ca-modal-close" onClick={closeModal}>×</button>
             </h3>
-            <div className="crewing-co-portal" style={{ maxHeight: '70vh', overflow: 'auto' }}>
-              <Phase1NotificationsPanel
-                title="Coordinator Escalations"
-                subtitle="Escalates to Crewing Officer per ESCALATES_TO."
-                mode="escalation"
-                compact
-                canEscalate
-              />
-            </div>
-            <div style={{ marginTop: 12, textAlign: 'center' }}>
-              <Btn tone="s" onClick={closeModal}>Close</Btn>
+            <FormRow>
+              <Field label="Escalation Reason">
+                <select>
+                  <option>Document issue — beyond coordinator authority</option>
+                  <option>Crew change complication</option>
+                  <option>Urgent medical/safety concern</option>
+                  <option>Flag state application issue</option>
+                  <option>Budget approval needed</option>
+                  <option>Master complaint / request</option>
+                  <option>Other</option>
+                </select>
+              </Field>
+            </FormRow>
+            <FormRow>
+              <Field label="Details">
+                <textarea placeholder="Describe the issue and what you need from CO..." style={{ minHeight: 80 }} />
+              </Field>
+            </FormRow>
+            <FormRow>
+              <Field label="Attach Supporting Doc"><input type="file" accept=".pdf,.jpg,.png" /></Field>
+            </FormRow>
+            <div style={{ marginTop: 10 }}>
+              <Btn tone="p" icon="fa-arrow-up" onClick={closeModal}>Send Escalation</Btn>{' '}
+              <Btn tone="s" onClick={closeModal}>Cancel</Btn>
             </div>
           </>
         )}
