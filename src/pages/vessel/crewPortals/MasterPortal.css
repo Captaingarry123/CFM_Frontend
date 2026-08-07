@@ -806,3 +806,164 @@
   left: calc(var(--mp-sw) - 12px) !important;
   transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1), background 0.15s, transform 0.15s, box-shadow 0.15s, border-color 0.15s !important;
 }
+
+/* === Layout / contrast polish (Crew On Board + sidebar) ================== */
+
+/* Sidebar nav — readable + clear active state */
+.mp-shell .sb .sbl {
+  opacity: 0.72;
+  color: rgba(255, 255, 255, 0.85);
+}
+.mp-shell .sb .ni {
+  color: rgba(255, 255, 255, 0.92);
+  border-left-width: 3px;
+  border-left-style: solid;
+  border-left-color: transparent;
+}
+.mp-shell .sb .ni i {
+  opacity: 1;
+  color: rgba(255, 255, 255, 0.9);
+  flex-shrink: 0;
+}
+.mp-shell .sb .ni span {
+  color: inherit;
+}
+.mp-shell .sb .ni.active {
+  background: rgba(96, 165, 250, 0.22) !important;
+  border-left-color: #60A5FA !important;
+  color: #fff !important;
+  font-weight: 700;
+}
+.mp-shell .sb .ni.active i {
+  color: #93C5FD !important;
+  opacity: 1;
+}
+
+/* Content cards / tabs / info bars */
+.mp-shell .content {
+  padding: 20px 24px 28px;
+}
+.mp-shell .card {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.mp-shell .ch {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.mp-shell .ch h3 {
+  margin: 0;
+  color: var(--brand-dark);
+}
+.mp-shell .tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0;
+  padding: 0 12px;
+  border-bottom: 2px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: thin;
+  background: #fff;
+}
+.mp-shell .tb {
+  flex: 0 0 auto;
+  padding: 11px 14px;
+  margin-bottom: -2px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--text2);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.mp-shell .tb.active {
+  color: #1E40AF !important;
+  border-bottom-color: #1E40AF !important;
+  font-weight: 700;
+  background: transparent !important;
+}
+.mp-shell .tp.active {
+  display: block;
+  padding: 16px 18px 20px;
+  overflow-x: auto;
+}
+
+/* Info bar — left accent only (no full box border from inline borderColor) */
+.mp-shell .info-bar {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  border-top: none !important;
+  border-right: none !important;
+  border-bottom: none !important;
+  border-left-width: 4px !important;
+  border-left-style: solid !important;
+  border-radius: 8px;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.mp-shell .info-bar i {
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+.mp-shell .info-bar.bl {
+  background: #E3F2FD;
+  color: #334155;
+  border-left-color: #1E40AF !important;
+}
+.mp-shell .info-bar.bl i {
+  color: #0F2C5A;
+}
+
+/* Wide tables scroll inside the card instead of clipping columns */
+.mp-shell .tbl-wrap,
+.mp-shell .tp.active {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.mp-shell .tbl {
+  width: 100%;
+  min-width: 920px;
+  border-collapse: collapse;
+  table-layout: auto;
+}
+.mp-shell .tbl th,
+.mp-shell .tbl td {
+  padding: 10px 12px;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.mp-shell .tbl th {
+  background: #F5F7FA;
+  color: var(--text2);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  border-bottom: 2px solid var(--border);
+  text-align: left;
+}
+.mp-shell .tbl td {
+  border-bottom: 1px solid #f0f0f0;
+  color: var(--text);
+  font-size: 12.5px;
+}
+
+/* Topbar stays usable on narrower widths */
+.mp-shell .topbar {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.mp-shell .topbar-actions {
+  margin-left: auto;
+  flex-wrap: wrap;
+}

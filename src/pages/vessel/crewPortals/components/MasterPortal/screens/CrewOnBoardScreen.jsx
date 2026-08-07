@@ -37,8 +37,8 @@ const CrewOnBoardScreen = ({ portalHandlers }) => {
                       </button>
                     </div>
                     <div className={`tp${(activeTabs['cob'] ?? 0) === 0 ? ' active' : ''}`} id="cob-0">
-                      <div className="info-bar" style={{ background: '#E3F2FD', borderColor: '#0F2C5A' }}>
-                        <i className="fa-solid fa-users" style={{ color: '#06122B' }}></i>
+                      <div className="info-bar bl">
+                        <i className="fa-solid fa-users" aria-hidden />
                         <strong>
                           Total On Board: 24
                         </strong>
@@ -1229,7 +1229,7 @@ const CrewOnBoardScreen = ({ portalHandlers }) => {
                       <h4 style={{ marginBottom: '12px' }}>
                         Register Crew Sign-On / Sign-Off
                       </h4>
-                      <div className="info-bar" style={{ background: '#E3F2FD', borderColor: '#0F2C5A' }}>
+                      <div className="info-bar bl">
                         <i className="fa-solid fa-info-circle" style={{ color: '#06122B' }}></i>
                         Use this form to record crew joining or leaving the vessel. This updates the on-board roster and notifies shore office automatically.
                       </div>
