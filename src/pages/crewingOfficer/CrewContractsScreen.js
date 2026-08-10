@@ -4,7 +4,11 @@ import { getClientVessels, subscribeClientVessels } from '../../constants/client
 import { enhanceCoModalSelects } from './coModalSelects';
 import { enhanceTables } from './coTableEnhance';
 import { api } from '../../utils/api';
-import { createAssignment, listAssignments } from '../../services/assignmentsApi';
+import {
+  createCrewContract,
+  deleteCrewContract,
+  listCrewContracts,
+} from '../../services/crewContractsApi';
 
 const DURATION_OPTIONS = [
   { label: '3 months (+/- 1 month)', months: 3 },
@@ -176,20 +180,35 @@ const CrewContractsScreen = ({ screenId = 's-contracts' }) => {
     };
   }, []);
 
-  // Fetch live assignments/contracts only (exclude deployments + dedupe).
+  // Load contracts from MongoDB only (no localStorage / seed fallback).
+  const reloadContractsFromDb = useCallback(async () => {
+    setContractsLoading(true);
+    try {
+      const res = await listCrewContracts();
+      const fromApi = Array.isArray(res.data?.contracts) ? res.data.contracts : [];
+      setContracts(dedupeByContractId(fromApi));
+    } catch (err) {
+      // eslint-disable-next-line no-console
+      console.warn('[CONTRACTS] Failed to load from DB', err?.response?.data || err.message);
+      setContracts([]);
+    } finally {
+      setContractsLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     (async () => {
       setContractsLoading(true);
       try {
-        const res = await listAssignments({ rotation: 'false' });
+        const res = await listCrewContracts();
         if (cancelled) return;
-        const fromApi = (res.data?.assignments || []).filter((c) => c.source !== 'deployment');
+        const fromApi = Array.isArray(res.data?.contracts) ? res.data.contracts : [];
         setContracts(dedupeByContractId(fromApi));
       } catch (err) {
         if (!cancelled) {
           // eslint-disable-next-line no-console
-          console.warn('[CONTRACTS] Failed to load from API', err?.response?.data || err.message);
+          console.warn('[CONTRACTS] Failed to load from DB', err?.response?.data || err.message);
           setContracts([]);
         }
       } finally {
@@ -394,13 +413,14 @@ const CrewContractsScreen = ({ screenId = 's-contracts' }) => {
 
     setGenerating(true);
     try {
-      const res = await createAssignment(payload);
-      const saved = res.data?.assignment || res.data?.contract;
-      if (!saved) {
-        throw new Error('Empty response from server');
+      const res = await createCrewContract(payload);
+      const saved = res.data?.contract;
+      if (!saved?.id) {
+        throw new Error('Contract was not saved to the database');
       }
 
-      setContracts((prev) => [saved, ...prev]);
+      // Re-fetch from MongoDB — UI never keeps local-only rows.
+      await reloadContractsFromDb();
 
       const upcoming = saved.status === 'Upcoming';
       const targetTab = upcoming ? 'upcoming' : 'active';
@@ -413,14 +433,14 @@ const CrewContractsScreen = ({ screenId = 's-contracts' }) => {
       setFlash({
         type: 'success',
         message: upcoming
-          ? `Contract ${saved.id} generated and added to Upcoming Joinings (start ${formatDate(saved.startDate)}). Crew can sign in on vessel "${saved.vessel}" as "${saved.rank}" using Contract ID "${saved.id}".`
-          : `Contract ${saved.id} generated and added to Active Contracts. Crew can sign in on vessel "${saved.vessel}" as "${saved.rank}" using Contract ID "${saved.id}".`,
+          ? `Contract ${saved.id} saved to database and listed under Upcoming Joinings (start ${formatDate(saved.startDate)}). Crew can sign in on vessel "${saved.vessel}" as "${saved.rank}" using Contract ID "${saved.id}".`
+          : `Contract ${saved.id} saved to database and listed under Active Contracts. Crew can sign in on vessel "${saved.vessel}" as "${saved.rank}" using Contract ID "${saved.id}".`,
       });
     } catch (err) {
       // eslint-disable-next-line no-console
       console.error('[CONTRACT GEN] Save failed', err);
       const msg = err?.response?.data?.message
-        || (err?.response?.status === 401 ? 'Please sign in again to generate contracts.' : 'Failed to save contract. Please try again.');
+        || (err?.response?.status === 401 ? 'Please sign in again to generate contracts.' : 'Failed to save contract to database. Please try again.');
       setFlash({ type: 'error', message: msg });
     } finally {
       setGenerating(false);
@@ -443,21 +463,19 @@ const CrewContractsScreen = ({ screenId = 's-contracts' }) => {
   const confirmDeleteContract = async () => {
     if (!pendingDelete) return;
     const id = pendingDelete.id;
-    const target = pendingDelete;
     setPendingDelete(null);
 
-    setContracts((prev) => prev.filter((c) => c.id !== id));
-
     try {
-      await api.delete(`/client/crewing/crew-contracts/${encodeURIComponent(id)}`);
+      await deleteCrewContract(id);
+      await reloadContractsFromDb();
       setFlash({
         type: 'success',
-        message: `Contract ${id} deleted successfully.`,
+        message: `Contract ${id} deleted from database.`,
       });
     } catch (err) {
       // eslint-disable-next-line no-console
       console.error('[CONTRACT DEL] Failed', err);
-      setContracts((prev) => [target, ...prev.filter((c) => c.id !== id)]);
+      await reloadContractsFromDb();
       setFlash({
         type: 'error',
         message: err?.response?.data?.message || `Failed to delete contract ${id}.`,
