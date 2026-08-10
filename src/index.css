@@ -93,10 +93,12 @@ div[class*="react-hot-toast"] > div > div {
 }
 
 /* Ensure toast appears above modal overlay - higher specificity */
+.app-modal-overlay ~ div[class*="react-hot-toast"],
+.app-modal-overlay ~ div[id*="react-hot-toast"],
 .modal-overlay ~ div[class*="react-hot-toast"],
 .modal-overlay ~ div[id*="react-hot-toast"],
-body > div[class*="react-hot-toast"]:not(.modal-overlay),
-body > div[id*="react-hot-toast"]:not(.modal-overlay) {
+body > div[class*="react-hot-toast"]:not(.modal-overlay):not(.app-modal-overlay),
+body > div[id*="react-hot-toast"]:not(.modal-overlay):not(.app-modal-overlay) {
   z-index: 10001 !important;
 }
 

@@ -2,8 +2,8 @@ const MAX_VISIBLE_ITEMS = 13;
 const ITEM_HEIGHT = 34;
 const MENU_PADDING = 8;
 const TO_STYLE_PREFIXES = new Set(['to', 'bosun', 'ow', 'abos']);
-const MENU_GAP_PREFIXES = new Set(['to', 'bosun', 'ow', 'abos', 'cook']);
-const TALL_OPTION_PREFIXES = new Set(['to', 'bosun', 'ow', 'abos', 'cook']);
+const MENU_GAP_PREFIXES = new Set(['to', 'bosun', 'ow', 'abos', 'cook', 'mp', 'ce']);
+const TALL_OPTION_PREFIXES = new Set(['to', 'bosun', 'ow', 'abos', 'cook', 'mp', 'ce']);
 
 const createCustomSelectEnhancer = (prefix) => {
   const cls = (part) => `${prefix}-custom-select${part ? `-${part}` : ''}`;
@@ -305,3 +305,5 @@ export const enhanceBosunCustomSelects = createCustomSelectEnhancer('bosun');
 export const enhanceOwCustomSelects = createCustomSelectEnhancer('ow');
 export const enhanceAbosCustomSelects = createCustomSelectEnhancer('abos');
 export const enhanceCookCustomSelects = createCustomSelectEnhancer('cook');
+export const enhanceMpCustomSelects = createCustomSelectEnhancer('mp');
+export const enhanceCeCustomSelects = createCustomSelectEnhancer('ce');

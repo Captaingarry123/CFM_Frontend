@@ -968,3 +968,35 @@
 .cook-shell .sidebar .sb-item.active {
   border-left-color: var(--sidebar-brand-light) !important;
 }
+/* Force light native form controls (Windows/Chrome dark mode) */
+.cook-shell .main,
+.cook-shell .content,
+.cook-shell .card,
+.cook-shell .modal,
+.cook-shell .tp {
+  color-scheme: light;
+}
+.cook-shell .content input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.cook-shell .content select,
+.cook-shell .content textarea,
+.cook-shell .form-group input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.cook-shell .form-group select,
+.cook-shell .form-group textarea,
+.cook-shell .modal input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.cook-shell .modal select,
+.cook-shell .modal textarea {
+  background-color: #ffffff !important;
+  color: #212121 !important;
+  color-scheme: light;
+}
+.cook-shell .content input::placeholder,
+.cook-shell .content textarea::placeholder,
+.cook-shell .form-group input::placeholder,
+.cook-shell .form-group textarea::placeholder {
+  color: #94A3B8 !important;
+  opacity: 1;
+}
+.cook-shell select option {
+  background: #ffffff;
+  color: #212121;
+}

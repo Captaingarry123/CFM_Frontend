@@ -5,6 +5,7 @@ import ChiefOfficerPortalMainArea from './components/ChiefOfficerPortal/ChiefOff
 import PortalSidebarLogo from '../../../components/PortalSidebarLogo';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
 import './ChiefOfficerPortal.css';
+import './portalModalClickGuard.css';
 
 /**
  * ChiefOfficerPortal

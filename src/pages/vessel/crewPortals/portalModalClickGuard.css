@@ -1,0 +1,45 @@
+/**
+ * Shared crew-portal modal click guard.
+ * Inactive .modal-overlay nodes (kept in DOM by portals) must never block UI.
+ *
+ * IMPORTANT: Master Portal dialog panels use class "modal" WITHOUT .active
+ * (the overlay gets .active). Never set pointer-events:none on bare `.modal`.
+ */
+[class*='-shell'] .ch,
+[class*='-shell'] .ca,
+[class*='-shell'] .ch .tbtn {
+  position: relative;
+  z-index: 5;
+  pointer-events: auto;
+}
+
+[class*='-shell'] .modal-overlay:not(.active):not(.show):not(.open) {
+  pointer-events: none !important;
+}
+
+[class*='-shell'] .modal.active,
+[class*='-shell'] .modal.open,
+[class*='-shell'] .modal.show {
+  pointer-events: auto !important;
+}
+
+[class*='-shell'] .modal.active > .modal-overlay,
+[class*='-shell'] .modal.open > .modal-overlay,
+[class*='-shell'] .modal.show > .modal-overlay,
+[class*='-shell'] .modal-overlay.active,
+[class*='-shell'] .modal-overlay.show,
+[class*='-shell'] .modal-overlay.open,
+[class*='-shell'] .mp-modal-overlay.active,
+[class*='-shell'] .ce-modal-overlay.active {
+  pointer-events: auto !important;
+}
+
+/* Master / Chief Engineer dialog card inside overlay — always interactive / scrollable */
+[class*='-shell'] .mp-modal-overlay .modal,
+[class*='-shell'] .mp-modal-overlay .modal .mb,
+[class*='-shell'] .mp-modal-overlay .modal .mh,
+[class*='-shell'] .ce-modal-overlay .modal,
+[class*='-shell'] .ce-modal-overlay .modal .mb,
+[class*='-shell'] .ce-modal-overlay .modal .mh {
+  pointer-events: auto !important;
+}

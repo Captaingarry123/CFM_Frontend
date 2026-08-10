@@ -12,7 +12,11 @@ const FamiliarizationScreen = ({ portalHandlers }) => {
                         Onboard Familiarization & Training
                       </h3>
                       <div className="ca">
-                        <button type="button" className="tbtn tbtn-p tbtn-sm">
+                        <button
+                          type="button"
+                          className="tbtn tbtn-p tbtn-sm"
+                          onClick={() => onOpenModal('modal-record-training')}
+                        >
                           <i className="fa-solid fa-plus"></i>
                           Record Training
                         </button>
@@ -27,9 +31,6 @@ const FamiliarizationScreen = ({ portalHandlers }) => {
                       </button>
                       <button type="button" className={`tb${(activeTabs['fam'] ?? 0) === 2 ? ' active' : ''}`} data-tabindex="2" onClick={() => onTab('fam', 2)}>
                         Onboard Drills Log
-                      </button>
-                      <button type="button" className={`tb${(activeTabs['fam'] ?? 0) === 3 ? ' active' : ''}`} data-tabindex="3" onClick={() => onTab('fam', 3)}>
-                        Record Training
                       </button>
                     </div>
                     <div className={`tp${(activeTabs['fam'] ?? 0) === 0 ? ' active' : ''}`} id="fam-0">
@@ -540,191 +541,6 @@ const FamiliarizationScreen = ({ portalHandlers }) => {
                           </td>
                         </tr>
                       </table>
-                    </div>
-                    <div className={`tp${(activeTabs['fam'] ?? 0) === 3 ? ' active' : ''}`} id="fam-3">
-                      <h4 style={{ marginBottom: '12px' }}>
-                        Record New Training / Drill
-                      </h4>
-                      <div className="form-row">
-                        <div className="fi">
-                          <label>
-                            Type
-                          </label>
-                          <select>
-                            <option>
-                              Onboard Training
-                            </option>
-                            <option>
-                              Safety Drill
-                            </option>
-                            <option>
-                              Familiarization
-                            </option>
-                            <option>
-                              CBT Completion
-                            </option>
-                            <option>
-                              Toolbox Talk
-                            </option>
-                          </select>
-                        </div>
-                        <div className="fi">
-                          <label>
-                            Subject / Drill Name
-                          </label>
-                          <select>
-                            <option>
-                              Fire Drill
-                            </option>
-                            <option>
-                              Abandon Ship
-                            </option>
-                            <option>
-                              MOB Drill
-                            </option>
-                            <option>
-                              Oil Spill (SOPEP)
-                            </option>
-                            <option>
-                              Enclosed Space Entry
-                            </option>
-                            <option>
-                              ISPS Security
-                            </option>
-                            <option>
-                              Cargo Emergency
-                            </option>
-                            <option>
-                              Steering Gear Failure
-                            </option>
-                            <option>
-                              Helicopter Operations
-                            </option>
-                            <option>
-                              Medical Emergency
-                            </option>
-                            <option>
-                              Custom — Enter Below
-                            </option>
-                          </select>
-                        </div>
-                        <div className="fi">
-                          <label>
-                            Date
-                          </label>
-                          <input type="date" value="2026-06-03" />
-                        </div>
-                        <div className="fi">
-                          <label>
-                            Duration (minutes)
-                          </label>
-                          <input type="number" placeholder="e.g., 45" />
-                        </div>
-                      </div>
-                      <div className="form-row">
-                        <div className="fi">
-                          <label>
-                            Conducted By
-                          </label>
-                          <select>
-                            <option>
-                              Master — Capt. Mehta
-                            </option>
-                            <option>
-                              C/O Raghavan
-                            </option>
-                            <option>
-                              C/E Rajendra
-                            </option>
-                            <option>
-                              2/O Tanaka
-                            </option>
-                            <option>
-                              3/O Fernandez
-                            </option>
-                            <option>
-                              SSO/CSO
-                            </option>
-                          </select>
-                        </div>
-                        <div className="fi">
-                          <label>
-                            Participants
-                          </label>
-                          <select>
-                            <option>
-                              All Crew
-                            </option>
-                            <option>
-                              Officers Only
-                            </option>
-                            <option>
-                              Deck Department
-                            </option>
-                            <option>
-                              Engine Department
-                            </option>
-                            <option>
-                              Catering
-                            </option>
-                            <option>
-                              Selected — Specify Below
-                            </option>
-                          </select>
-                        </div>
-                        <div className="fi">
-                          <label>
-                            Rating
-                          </label>
-                          <select>
-                            <option>
-                              Excellent
-                            </option>
-                            <option>
-                              Good
-                            </option>
-                            <option>
-                              Satisfactory
-                            </option>
-                            <option>
-                              Fair
-                            </option>
-                            <option>
-                              Needs Improvement
-                            </option>
-                          </select>
-                        </div>
-                      </div>
-                      <div className="form-row">
-                        <div className="fi" style={{ gridColumn: '1/-1' }}>
-                          <label>
-                            Scenario / Description
-                          </label>
-                          <textarea placeholder="Describe the drill scenario or training content..."></textarea>
-                        </div>
-                      </div>
-                      <div className="form-row">
-                        <div className="fi" style={{ gridColumn: '1/-1' }}>
-                          <label>
-                            Observations & Lessons Learned
-                          </label>
-                          <textarea placeholder="Note any observations, areas for improvement, or corrective actions..."></textarea>
-                        </div>
-                      </div>
-                      <div style={{ display: 'flex', gap: '8px' }}>
-                        <button type="button" className="tbtn tbtn-p">
-                          <i className="fa-solid fa-save"></i>
-                          Save Record
-                        </button>
-                        <button type="button" className="tbtn tbtn-s">
-                          <i className="fa-solid fa-paper-plane"></i>
-                          Submit to Shore
-                        </button>
-                        <button type="button" className="tbtn tbtn-s">
-                          <i className="fa-solid fa-print"></i>
-                          Print Report
-                        </button>
-                      </div>
                     </div>
                   </div>
     </>

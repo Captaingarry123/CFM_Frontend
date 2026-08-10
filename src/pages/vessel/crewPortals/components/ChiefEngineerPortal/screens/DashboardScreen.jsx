@@ -481,27 +481,55 @@ const DashboardScreen = ({ portalHandlers }) => {
                         <i className="fa-solid fa-cogs"></i>
                         Open TechDex PMS
                       </button>
-                      <button type="button" className="tbtn tbtn-s">
+                      <button
+                        type="button"
+                        className="tbtn tbtn-s"
+                        onClick={() => {
+                          onNav('s-ptw');
+                          onTab('pw', 1);
+                        }}
+                      >
                         <i className="fa-solid fa-lock"></i>
                         Issue PTW
                       </button>
-                      <button type="button" className="tbtn tbtn-s">
+                      <button type="button" className="tbtn tbtn-s" onClick={() => onNav('s-resthours')}>
                         <i className="fa-solid fa-clipboard-list"></i>
                         Hours of Rest
                       </button>
-                      <button type="button" className="tbtn tbtn-s">
+                      <button
+                        type="button"
+                        className="tbtn tbtn-s"
+                        onClick={() => {
+                          onNav('s-safety');
+                          onTab('sf', 1);
+                        }}
+                      >
                         <i className="fa-solid fa-fire-flame-curved"></i>
                         Safety Report
                       </button>
-                      <button type="button" className="tbtn tbtn-s">
+                      <button
+                        type="button"
+                        className="tbtn tbtn-s"
+                        onClick={() => {
+                          onNav('s-procure');
+                          onTab('pr', 1);
+                        }}
+                      >
                         <i className="fa-solid fa-cart-shopping"></i>
                         New Requisition
                       </button>
-                      <button type="button" className="tbtn tbtn-s">
+                      <button
+                        type="button"
+                        className="tbtn tbtn-s"
+                        onClick={() => {
+                          onNav('s-shorecomm');
+                          onTab('sc', 1);
+                        }}
+                      >
                         <i className="fa-solid fa-message"></i>
                         Message Shore
                       </button>
-                      <button type="button" className="tbtn tbtn-s">
+                      <button type="button" className="tbtn tbtn-s" onClick={() => onNav('s-engine')}>
                         <i className="fa-solid fa-gauge-high"></i>
                         Engine Monitor
                       </button>

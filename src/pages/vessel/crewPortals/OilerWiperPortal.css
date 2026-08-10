@@ -763,3 +763,36 @@
   background: color-mix(in srgb, var(--gn) 14%, #ffffff);
   border: 1px solid color-mix(in srgb, var(--gn) 28%, #ffffff);
 }
+
+/* Force light native form controls (Windows/Chrome dark mode) */
+.ow-shell .main,
+.ow-shell .content,
+.ow-shell .card,
+.ow-shell .modal,
+.ow-shell .tp {
+  color-scheme: light;
+}
+.ow-shell .content input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.ow-shell .content select,
+.ow-shell .content textarea,
+.ow-shell .form-group input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.ow-shell .form-group select,
+.ow-shell .form-group textarea,
+.ow-shell .modal input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.ow-shell .modal select,
+.ow-shell .modal textarea {
+  background-color: #ffffff !important;
+  color: #212121 !important;
+  color-scheme: light;
+}
+.ow-shell .content input::placeholder,
+.ow-shell .content textarea::placeholder,
+.ow-shell .form-group input::placeholder,
+.ow-shell .form-group textarea::placeholder {
+  color: #94A3B8 !important;
+  opacity: 1;
+}
+.ow-shell select option {
+  background: #ffffff;
+  color: #212121;
+}

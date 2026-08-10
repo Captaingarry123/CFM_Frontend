@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import PortalSidebarLogo from '../../../components/PortalSidebarLogo';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
 import './SecondEngineerPortal.css';
+import './portalModalClickGuard.css';
 import { enhanceSeCustomSelects } from './seCustomSelects';
 import { initSeMaintCalendar } from './seMaintCalendar';
 

@@ -12,11 +12,19 @@ const CrewOnBoardScreen = ({ portalHandlers }) => {
                         Crew On Board — MV DexCentral Pioneer
                       </h3>
                       <div className="ca">
-                        <button type="button" className="tbtn tbtn-p tbtn-sm">
+                        <button
+                          type="button"
+                          className="tbtn tbtn-p tbtn-sm"
+                          onClick={() => onOpenModal('modal-signon')}
+                        >
                           <i className="fa-solid fa-user-plus"></i>
                           Sign On
                         </button>
-                        <button type="button" className="tbtn tbtn-d tbtn-sm">
+                        <button
+                          type="button"
+                          className="tbtn tbtn-d tbtn-sm"
+                          onClick={() => onOpenModal('modal-signon')}
+                        >
                           <i className="fa-solid fa-user-minus"></i>
                           Sign Off
                         </button>
@@ -31,9 +39,6 @@ const CrewOnBoardScreen = ({ portalHandlers }) => {
                       </button>
                       <button type="button" className={`tb${(activeTabs['cob'] ?? 0) === 2 ? ' active' : ''}`} data-tabindex="2" onClick={() => onTab('cob', 2)}>
                         Watch Allocation
-                      </button>
-                      <button type="button" className={`tb${(activeTabs['cob'] ?? 0) === 3 ? ' active' : ''}`} data-tabindex="3" onClick={() => onTab('cob', 3)}>
-                        Add/Remove Crew
                       </button>
                     </div>
                     <div className={`tp${(activeTabs['cob'] ?? 0) === 0 ? ' active' : ''}`} id="cob-0">
@@ -1224,260 +1229,6 @@ const CrewOnBoardScreen = ({ portalHandlers }) => {
                         <i className="fa-solid fa-check"></i>
                         Update Watch Schedule
                       </button>
-                    </div>
-                    <div className={`tp${(activeTabs['cob'] ?? 0) === 3 ? ' active' : ''}`} id="cob-3">
-                      <h4 style={{ marginBottom: '12px' }}>
-                        Register Crew Sign-On / Sign-Off
-                      </h4>
-                      <div className="info-bar bl">
-                        <i className="fa-solid fa-info-circle" style={{ color: '#06122B' }}></i>
-                        Use this form to record crew joining or leaving the vessel. This updates the on-board roster and notifies shore office automatically.
-                      </div>
-                      <div className="form-row">
-                        <div className="fi">
-                          <label>
-                            Action Type
-                          </label>
-                          <select>
-                            <option>
-                              Sign-On (Joining)
-                            </option>
-                            <option>
-                              Sign-Off (Leaving)
-                            </option>
-                            <option>
-                              Supernumerary Embark
-                            </option>
-                            <option>
-                              Supernumerary Disembark
-                            </option>
-                          </select>
-                        </div>
-                        <div className="fi">
-                          <label>
-                            Crew Member
-                          </label>
-                          <select>
-                            <option>
-                              Select from shore roster...
-                            </option>
-                            <option>
-                              2/E Ramesh Kumar (Expected Jun 4)
-                            </option>
-                            <option>
-                              C/E Rajendra (Due Sign-Off Jun 8)
-                            </option>
-                            <option>
-                              New — Manual Entry
-                            </option>
-                          </select>
-                        </div>
-                        <div className="fi">
-                          <label>
-                            Rank/Position
-                          </label>
-                          <select>
-                            <option>
-                              Master
-                            </option>
-                            <option>
-                              Chief Officer
-                            </option>
-                            <option>
-                              2nd Officer
-                            </option>
-                            <option>
-                              3rd Officer
-                            </option>
-                            <option>
-                              Chief Engineer
-                            </option>
-                            <option>
-                              2nd Engineer
-                            </option>
-                            <option>
-                              3rd Engineer
-                            </option>
-                            <option>
-                              ETO
-                            </option>
-                            <option>
-                              Bosun
-                            </option>
-                            <option>
-                              AB
-                            </option>
-                            <option>
-                              OS
-                            </option>
-                            <option>
-                              Oiler
-                            </option>
-                            <option>
-                              Wiper
-                            </option>
-                            <option>
-                              Fitter
-                            </option>
-                            <option>
-                              Pumpman
-                            </option>
-                            <option>
-                              Chief Cook
-                            </option>
-                            <option>
-                              2nd Cook
-                            </option>
-                            <option>
-                              Steward
-                            </option>
-                            <option>
-                              Messman
-                            </option>
-                          </select>
-                        </div>
-                      </div>
-                      <div className="form-row">
-                        <div className="fi">
-                          <label>
-                            Date & Time
-                          </label>
-                          <input type="datetime-local" />
-                        </div>
-                        <div className="fi">
-                          <label>
-                            Port / Location
-                          </label>
-                          <input type="text" placeholder="e.g., Fujairah OPL" />
-                        </div>
-                        <div className="fi">
-                          <label>
-                            Mode of Boarding
-                          </label>
-                          <select>
-                            <option>
-                              By Launch
-                            </option>
-                            <option>
-                              Alongside (Gangway)
-                            </option>
-                            <option>
-                              By Helicopter
-                            </option>
-                            <option>
-                              By Tug
-                            </option>
-                          </select>
-                        </div>
-                      </div>
-                      <div className="form-row">
-                        <div className="fi">
-                          <label>
-                            CDC / Passport Number
-                          </label>
-                          <input type="text" placeholder="CDC or Passport No." />
-                        </div>
-                        <div className="fi">
-                          <label>
-                            Medical Certificate Valid Until
-                          </label>
-                          <input type="date" />
-                        </div>
-                        <div className="fi">
-                          <label>
-                            Flag Endorsement
-                          </label>
-                          <select>
-                            <option>
-                              Valid
-                            </option>
-                            <option>
-                              Pending
-                            </option>
-                            <option>
-                              Expired
-                            </option>
-                            <option>
-                              N/A
-                            </option>
-                          </select>
-                        </div>
-                      </div>
-                      <div className="form-row">
-                        <div className="fi">
-                          <label>
-                            STCW Certificates Verified?
-                          </label>
-                          <select>
-                            <option>
-                              Yes — All Valid
-                            </option>
-                            <option>
-                              No — Missing Documents
-                            </option>
-                            <option>
-                              Partial — See Remarks
-                            </option>
-                          </select>
-                        </div>
-                        <div className="fi">
-                          <label>
-                            Drug & Alcohol Test
-                          </label>
-                          <select>
-                            <option>
-                              Passed
-                            </option>
-                            <option>
-                              Pending
-                            </option>
-                            <option>
-                              Failed
-                            </option>
-                            <option>
-                              Not Applicable
-                            </option>
-                          </select>
-                        </div>
-                        <div className="fi">
-                          <label>
-                            Familiarization Required?
-                          </label>
-                          <select>
-                            <option>
-                              Yes — New Joiner
-                            </option>
-                            <option>
-                              Yes — Returning after 3+ months
-                            </option>
-                            <option>
-                              No — Re-joining within 3 months
-                            </option>
-                          </select>
-                        </div>
-                      </div>
-                      <div className="form-row">
-                        <div className="fi" style={{ gridColumn: '1/-1' }}>
-                          <label>
-                            Remarks / Notes
-                          </label>
-                          <textarea placeholder="Additional notes about this crew movement..."></textarea>
-                        </div>
-                      </div>
-                      <div style={{ display: 'flex', gap: '8px' }}>
-                        <button type="button" className="tbtn tbtn-p">
-                          <i className="fa-solid fa-user-plus"></i>
-                          Register & Notify Shore
-                        </button>
-                        <button type="button" className="tbtn tbtn-s">
-                          <i className="fa-solid fa-print"></i>
-                          Print Sign-On Declaration
-                        </button>
-                        <button type="button" className="tbtn tbtn-g">
-                          <i className="fa-solid fa-chalkboard-user"></i>
-                          Start Familiarization
-                        </button>
-                      </div>
                     </div>
                   </div>
     </>

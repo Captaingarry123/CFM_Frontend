@@ -1,8 +1,15 @@
 import React from 'react';
 
-const MasterPortalModals = ({ activeModal, onCloseModal }) => (
+const MasterPortalModals = ({ activeModal, onCloseModal }) => {
+  const ov = (id) => `mp-modal-overlay${activeModal === id ? ' active' : ''}`;
+
+  const onBackdropClick = (e) => {
+    if (e.target === e.currentTarget) onCloseModal();
+  };
+
+  return (
   <>
-    <div className="modal-overlay" id="modal-message">
+    <div className={ov('modal-message')} id="modal-message" onClick={onBackdropClick}>
                   <div className="modal">
                     <div className="mh">
                       <h3>
@@ -82,7 +89,7 @@ const MasterPortalModals = ({ activeModal, onCloseModal }) => (
                     </div>
                   </div>
                 </div>
-                <div className="modal-overlay" id="modal-emergency">
+                <div className={ov('modal-emergency')} id="modal-emergency" onClick={onBackdropClick}>
                   <div className="modal">
                     <div className="mh">
                       <h3 style={{ color: 'var(--rd)' }}>
@@ -190,94 +197,150 @@ const MasterPortalModals = ({ activeModal, onCloseModal }) => (
                     </div>
                   </div>
                 </div>
-                <div className="modal-overlay" id="modal-signon">
-                  <div className="modal">
+                <div className={ov('modal-signon')} id="modal-signon" onClick={onBackdropClick}>
+                  <div className="modal modal-lg">
                     <div className="mh">
                       <h3>
                         <i className="fa-solid fa-user-plus"></i>
-                        Quick Crew Sign-On
+                        Register Crew Sign-On / Sign-Off
                       </h3>
                       <span className="mx" onClick={() => onCloseModal()}>
                         &times;
                       </span>
                     </div>
                     <div className="mb">
+                      <div className="info-bar bl">
+                        <i className="fa-solid fa-info-circle" style={{ color: '#06122B' }}></i>
+                        Use this form to record crew joining or leaving the vessel. This updates the
+                        on-board roster and notifies shore office automatically.
+                      </div>
                       <div className="form-row">
                         <div className="fi">
-                          <label>
-                            Crew Name
-                          </label>
-                          <input type="text" placeholder="Full name" />
+                          <label>Action Type</label>
+                          <select defaultValue="Sign-On (Joining)">
+                            <option>Sign-On (Joining)</option>
+                            <option>Sign-Off (Leaving)</option>
+                            <option>Supernumerary Embark</option>
+                            <option>Supernumerary Disembark</option>
+                          </select>
                         </div>
                         <div className="fi">
-                          <label>
-                            Rank
-                          </label>
-                          <select>
-                            <option>
-                              2nd Engineer
-                            </option>
-                            <option>
-                              Chief Engineer
-                            </option>
-                            <option>
-                              AB
-                            </option>
-                            <option>
-                              Other
-                            </option>
+                          <label>Crew Member</label>
+                          <select defaultValue="Select from shore roster...">
+                            <option>Select from shore roster...</option>
+                            <option>2/E Ramesh Kumar (Expected Jun 4)</option>
+                            <option>C/E Rajendra (Due Sign-Off Jun 8)</option>
+                            <option>New — Manual Entry</option>
+                          </select>
+                        </div>
+                        <div className="fi">
+                          <label>Rank/Position</label>
+                          <select defaultValue="Master">
+                            <option>Master</option>
+                            <option>Chief Officer</option>
+                            <option>2nd Officer</option>
+                            <option>3rd Officer</option>
+                            <option>Chief Engineer</option>
+                            <option>2nd Engineer</option>
+                            <option>3rd Engineer</option>
+                            <option>ETO</option>
+                            <option>Bosun</option>
+                            <option>AB</option>
+                            <option>OS</option>
+                            <option>Oiler</option>
+                            <option>Wiper</option>
+                            <option>Fitter</option>
+                            <option>Pumpman</option>
+                            <option>Chief Cook</option>
+                            <option>2nd Cook</option>
+                            <option>Steward</option>
+                            <option>Messman</option>
                           </select>
                         </div>
                       </div>
                       <div className="form-row">
                         <div className="fi">
-                          <label>
-                            Date & Time
-                          </label>
+                          <label>Date &amp; Time</label>
                           <input type="datetime-local" />
                         </div>
                         <div className="fi">
-                          <label>
-                            Port
-                          </label>
-                          <input type="text" placeholder="e.g., Fujairah" />
+                          <label>Port / Location</label>
+                          <input type="text" placeholder="e.g., Fujairah OPL" />
+                        </div>
+                        <div className="fi">
+                          <label>Mode of Boarding</label>
+                          <select defaultValue="By Launch">
+                            <option>By Launch</option>
+                            <option>Alongside (Gangway)</option>
+                            <option>By Helicopter</option>
+                            <option>By Tug</option>
+                          </select>
                         </div>
                       </div>
                       <div className="form-row">
                         <div className="fi">
-                          <label>
-                            Documents Verified?
-                          </label>
-                          <select>
-                            <option>
-                              Yes — All Valid
-                            </option>
-                            <option>
-                              Partial
-                            </option>
-                            <option>
-                              Pending
-                            </option>
-                          </select>
+                          <label>CDC / Passport Number</label>
+                          <input type="text" placeholder="CDC or Passport No." />
                         </div>
                         <div className="fi">
-                          <label>
-                            D&A Test
-                          </label>
-                          <select>
-                            <option>
-                              Passed
-                            </option>
-                            <option>
-                              Pending
-                            </option>
+                          <label>Medical Certificate Valid Until</label>
+                          <input type="date" />
+                        </div>
+                        <div className="fi">
+                          <label>Flag Endorsement</label>
+                          <select defaultValue="Valid">
+                            <option>Valid</option>
+                            <option>Pending</option>
+                            <option>Expired</option>
+                            <option>N/A</option>
                           </select>
                         </div>
                       </div>
-                      <div style={{ display: 'flex', gap: '8px' }}>
+                      <div className="form-row">
+                        <div className="fi">
+                          <label>STCW Certificates Verified?</label>
+                          <select defaultValue="Yes — All Valid">
+                            <option>Yes — All Valid</option>
+                            <option>No — Missing Documents</option>
+                            <option>Partial — See Remarks</option>
+                          </select>
+                        </div>
+                        <div className="fi">
+                          <label>Drug &amp; Alcohol Test</label>
+                          <select defaultValue="Passed">
+                            <option>Passed</option>
+                            <option>Pending</option>
+                            <option>Failed</option>
+                            <option>Not Applicable</option>
+                          </select>
+                        </div>
+                        <div className="fi">
+                          <label>Familiarization Required?</label>
+                          <select defaultValue="Yes — New Joiner">
+                            <option>Yes — New Joiner</option>
+                            <option>Yes — Returning after 3+ months</option>
+                            <option>No — Re-joining within 3 months</option>
+                          </select>
+                        </div>
+                      </div>
+                      <div className="form-row">
+                        <div className="fi" style={{ gridColumn: '1/-1' }}>
+                          <label>Remarks / Notes</label>
+                          <textarea placeholder="Additional notes about this crew movement..." />
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                         <button type="button" className="tbtn tbtn-p" onClick={() => onCloseModal()}>
-                          <i className="fa-solid fa-check"></i>
-                          Register Sign-On
+                          <i className="fa-solid fa-user-plus"></i>
+                          Register &amp; Notify Shore
+                        </button>
+                        <button type="button" className="tbtn tbtn-s" onClick={() => onCloseModal()}>
+                          <i className="fa-solid fa-print"></i>
+                          Print Sign-On Declaration
+                        </button>
+                        <button type="button" className="tbtn tbtn-g" onClick={() => onCloseModal()}>
+                          <i className="fa-solid fa-chalkboard-user"></i>
+                          Start Familiarization
                         </button>
                         <button type="button" className="tbtn" onClick={() => onCloseModal()}>
                           Cancel
@@ -286,7 +349,7 @@ const MasterPortalModals = ({ activeModal, onCloseModal }) => (
                     </div>
                   </div>
                 </div>
-                <div className="modal-overlay" id="modal-confirm">
+                <div className={ov('modal-confirm')} id="modal-confirm" onClick={onBackdropClick}>
                   <div className="modal" style={{ maxWidth: '400px' }}>
                     <div className="mh">
                       <h3>
@@ -312,7 +375,7 @@ const MasterPortalModals = ({ activeModal, onCloseModal }) => (
                     </div>
                   </div>
                 </div>
-                <div className="modal-overlay" id="modal-quick-appraisal">
+                <div className={ov('modal-quick-appraisal')} id="modal-quick-appraisal" onClick={onBackdropClick}>
                   <div className="modal" style={{ maxWidth: '900px' }}>
                     <div className="mh">
                       <h3>
@@ -655,7 +718,7 @@ const MasterPortalModals = ({ activeModal, onCloseModal }) => (
                     </div>
                   </div>
                 </div>
-                <div className="modal-overlay" id="modal-request-change">
+                <div className={ov('modal-request-change')} id="modal-request-change" onClick={onBackdropClick}>
                   <div className="modal" style={{ maxWidth: '760px' }}>
                     <div className="mh">
                       <h3>
@@ -761,7 +824,7 @@ const MasterPortalModals = ({ activeModal, onCloseModal }) => (
                     </div>
                   </div>
                 </div>
-                <div className="modal-overlay" id="modal-close-ncr">
+                <div className={ov('modal-close-ncr')} id="modal-close-ncr" onClick={onBackdropClick}>
                   <div className="modal" style={{ maxWidth: '760px' }}>
                     <div className="mh">
                       <h3>
@@ -839,7 +902,7 @@ const MasterPortalModals = ({ activeModal, onCloseModal }) => (
                     </div>
                   </div>
                 </div>
-                <div className="modal-overlay" id="modal-viq-prep">
+                <div className={ov('modal-viq-prep')} id="modal-viq-prep" onClick={onBackdropClick}>
                   <div className="modal" style={{ maxWidth: '620px' }}>
                     <div className="mh">
                       <h3>
@@ -963,7 +1026,7 @@ const MasterPortalModals = ({ activeModal, onCloseModal }) => (
                     </div>
                   </div>
                 </div>
-                <div className="modal-overlay" id="modal-schedule-drill">
+                <div className={ov('modal-schedule-drill')} id="modal-schedule-drill" onClick={onBackdropClick}>
                   <div className="modal" style={{ maxWidth: '620px' }}>
                     <div className="mh">
                       <h3>
@@ -1046,7 +1109,7 @@ const MasterPortalModals = ({ activeModal, onCloseModal }) => (
                     </div>
                   </div>
                 </div>
-                <div className="modal-overlay" id="modal-mr-respond">
+                <div className={ov('modal-mr-respond')} id="modal-mr-respond" onClick={onBackdropClick}>
                   <div className="modal" style={{ maxWidth: '760px' }}>
                     <div className="mh">
                       <h3>
@@ -1115,7 +1178,7 @@ const MasterPortalModals = ({ activeModal, onCloseModal }) => (
                     </div>
                   </div>
                 </div>
-                <div className="modal-overlay" id="modal-crew-search">
+                <div className={ov('modal-crew-search')} id="modal-crew-search" onClick={onBackdropClick}>
                   <div className="modal" style={{ maxWidth: '720px' }}>
                     <div className="mh">
                       <h3>
@@ -1219,7 +1282,648 @@ const MasterPortalModals = ({ activeModal, onCloseModal }) => (
                     </div>
                   </div>
                 </div>
+                <div className={ov('modal-record-training')} id="modal-record-training" onClick={onBackdropClick}>
+                  <div className="modal modal-lg">
+                    <div className="mh">
+                      <h3>
+                        <i className="fa-solid fa-chalkboard-user"></i>
+                        Record New Training / Drill
+                      </h3>
+                      <span className="mx" onClick={() => onCloseModal()}>
+                        &times;
+                      </span>
+                    </div>
+                    <div className="mb">
+                      <div className="form-row">
+                        <div className="fi">
+                          <label>Type</label>
+                          <select defaultValue="Onboard Training">
+                            <option>Onboard Training</option>
+                            <option>Safety Drill</option>
+                            <option>Familiarization</option>
+                            <option>CBT Completion</option>
+                            <option>Toolbox Talk</option>
+                          </select>
+                        </div>
+                        <div className="fi">
+                          <label>Subject / Drill Name</label>
+                          <select defaultValue="Fire Drill">
+                            <option>Fire Drill</option>
+                            <option>Abandon Ship</option>
+                            <option>MOB Drill</option>
+                            <option>Oil Spill (SOPEP)</option>
+                            <option>Enclosed Space Entry</option>
+                            <option>ISPS Security</option>
+                            <option>Cargo Emergency</option>
+                            <option>Steering Gear Failure</option>
+                            <option>Helicopter Operations</option>
+                            <option>Medical Emergency</option>
+                            <option>Custom — Enter Below</option>
+                          </select>
+                        </div>
+                        <div className="fi">
+                          <label>Date</label>
+                          <input type="date" defaultValue="2026-06-03" />
+                        </div>
+                        <div className="fi">
+                          <label>Duration (minutes)</label>
+                          <input type="number" placeholder="e.g., 45" />
+                        </div>
+                      </div>
+                      <div className="form-row">
+                        <div className="fi">
+                          <label>Conducted By</label>
+                          <select defaultValue="Master — Capt. Mehta">
+                            <option>Master — Capt. Mehta</option>
+                            <option>C/O Raghavan</option>
+                            <option>C/E Rajendra</option>
+                            <option>2/O Tanaka</option>
+                            <option>3/O Fernandez</option>
+                            <option>SSO/CSO</option>
+                          </select>
+                        </div>
+                        <div className="fi">
+                          <label>Participants</label>
+                          <select defaultValue="All Crew">
+                            <option>All Crew</option>
+                            <option>Officers Only</option>
+                            <option>Deck Department</option>
+                            <option>Engine Department</option>
+                            <option>Catering</option>
+                            <option>Selected — Specify Below</option>
+                          </select>
+                        </div>
+                        <div className="fi">
+                          <label>Rating</label>
+                          <select defaultValue="Excellent">
+                            <option>Excellent</option>
+                            <option>Good</option>
+                            <option>Satisfactory</option>
+                            <option>Fair</option>
+                            <option>Needs Improvement</option>
+                          </select>
+                        </div>
+                      </div>
+                      <div className="form-row">
+                        <div className="fi" style={{ gridColumn: '1/-1' }}>
+                          <label>Scenario / Description</label>
+                          <textarea placeholder="Describe the drill scenario or training content..." />
+                        </div>
+                      </div>
+                      <div className="form-row">
+                        <div className="fi" style={{ gridColumn: '1/-1' }}>
+                          <label>Observations &amp; Lessons Learned</label>
+                          <textarea placeholder="Note any observations, areas for improvement, or corrective actions..." />
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                        <button type="button" className="tbtn tbtn-p" onClick={() => onCloseModal()}>
+                          <i className="fa-solid fa-save"></i>
+                          Save Record
+                        </button>
+                        <button type="button" className="tbtn tbtn-s" onClick={() => onCloseModal()}>
+                          <i className="fa-solid fa-paper-plane"></i>
+                          Submit to Shore
+                        </button>
+                        <button type="button" className="tbtn tbtn-s" onClick={() => onCloseModal()}>
+                          <i className="fa-solid fa-print"></i>
+                          Print Report
+                        </button>
+                        <button type="button" className="tbtn" onClick={() => onCloseModal()}>
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div className={ov('modal-issue-ptw')} id="modal-issue-ptw" onClick={onBackdropClick}>
+                  <div className="modal modal-lg">
+                    <div className="mh">
+                      <h3>
+                        <i className="fa-solid fa-helmet-safety"></i>
+                        Issue New Permit to Work
+                      </h3>
+                      <span className="mx" onClick={() => onCloseModal()}>
+                        &times;
+                      </span>
+                    </div>
+                    <div className="mb">
+                      <div className="info-bar">
+                        <i className="fa-solid fa-circle-info"></i>
+                        <strong>Permit Issuance:</strong>
+                        All Permits to Work require Master&apos;s approval before commencement. Complete every section accurately — the permit is only valid for the time, location and personnel stated.
+                      </div>
+                      <h5 style={{ margin: '14px 0 8px', fontSize: '11px', fontWeight: 700, color: 'var(--text2)', textTransform: 'uppercase', letterSpacing: '.5px' }}>
+                        1. Permit Details
+                      </h5>
+                      <div className="form-row">
+                        <div className="fi">
+                          <label>Permit Type</label>
+                          <select defaultValue="Hot Work (Welding/Cutting/Grinding)">
+                            <option>Hot Work (Welding/Cutting/Grinding)</option>
+                            <option>Enclosed Space Entry</option>
+                            <option>Working Aloft</option>
+                            <option>Working Over Side</option>
+                            <option>Electrical Isolation</option>
+                            <option>Cold Work</option>
+                            <option>Diving Operations</option>
+                            <option>Helicopter Operations</option>
+                            <option>Use of Open Flame</option>
+                          </select>
+                        </div>
+                        <div className="fi">
+                          <label>Location</label>
+                          <input type="text" placeholder="e.g., Engine Room, Ballast Tank 3S" />
+                        </div>
+                      </div>
+                      <div className="form-row">
+                        <div className="fi">
+                          <label>Date &amp; Start Time</label>
+                          <input type="datetime-local" />
+                        </div>
+                        <div className="fi">
+                          <label>Valid Until</label>
+                          <input type="datetime-local" />
+                        </div>
+                      </div>
+                      <h5 style={{ margin: '18px 0 8px', fontSize: '11px', fontWeight: 700, color: 'var(--text2)', textTransform: 'uppercase', letterSpacing: '.5px' }}>
+                        2. Personnel
+                      </h5>
+                      <div className="form-row">
+                        <div className="fi">
+                          <label>Responsible Person</label>
+                          <select defaultValue="C/O Raghavan">
+                            <option>C/O Raghavan</option>
+                            <option>C/E Rajendra</option>
+                            <option>2/O Tanaka</option>
+                            <option>3/O Fernandez</option>
+                            <option>2/E Hassan</option>
+                            <option>3/E Petrov</option>
+                            <option>Bosun Osei</option>
+                          </select>
+                        </div>
+                        <div className="fi">
+                          <label>Workers Involved</label>
+                          <input type="text" placeholder="e.g., Fitter R. Prasad, Oiler Ramos" />
+                        </div>
+                        <div className="fi">
+                          <label>Number of Persons</label>
+                          <input type="number" min="1" defaultValue="2" />
+                        </div>
+                      </div>
+                      <h5 style={{ margin: '18px 0 8px', fontSize: '11px', fontWeight: 700, color: 'var(--text2)', textTransform: 'uppercase', letterSpacing: '.5px' }}>
+                        3. Risk Assessment &amp; Precautions
+                      </h5>
+                      <div className="form-row">
+                        <div className="fi" style={{ gridColumn: '1/-1' }}>
+                          <label>Hazards Identified</label>
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(190px,1fr))', gap: '8px 14px', padding: '12px 14px', border: '1px solid var(--border)', borderRadius: '6px', background: '#fafbfc' }}>
+                            {['Fire / Explosion', 'Oxygen Deficiency', 'Toxic Gases', 'Fall from Height', 'Electrical Shock', 'Falling Objects', 'Confined Space', 'Hot Surfaces'].map((label) => (
+                              <label key={label} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', fontWeight: 400, letterSpacing: 0, textTransform: 'none', color: 'var(--text)', margin: 0 }}>
+                                <input type="checkbox" />
+                                {label}
+                              </label>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="form-row">
+                        <div className="fi">
+                          <label>Risk Level</label>
+                          <select defaultValue="Medium">
+                            <option>Low</option>
+                            <option>Medium</option>
+                            <option>High</option>
+                            <option>Critical</option>
+                          </select>
+                        </div>
+                        <div className="fi">
+                          <label>Risk Assessment Ref</label>
+                          <input type="text" placeholder="e.g., RA-2026-018" />
+                        </div>
+                      </div>
+                      <h5 style={{ margin: '18px 0 8px', fontSize: '11px', fontWeight: 700, color: 'var(--text2)', textTransform: 'uppercase', letterSpacing: '.5px' }}>
+                        4. Atmosphere / Gas Test Readings{' '}
+                        <span style={{ fontWeight: 400, textTransform: 'none', letterSpacing: 0, color: 'var(--text2)' }}>
+                          (if enclosed space or hot work)
+                        </span>
+                      </h5>
+                      <div className="form-row">
+                        <div className="fi">
+                          <label>O₂ (%)</label>
+                          <input type="number" step="0.1" placeholder="20.9" />
+                        </div>
+                        <div className="fi">
+                          <label>LEL (%)</label>
+                          <input type="number" step="0.1" placeholder="0" />
+                        </div>
+                        <div className="fi">
+                          <label>H₂S (ppm)</label>
+                          <input type="number" step="1" placeholder="0" />
+                        </div>
+                        <div className="fi">
+                          <label>CO (ppm)</label>
+                          <input type="number" step="1" placeholder="0" />
+                        </div>
+                      </div>
+                      <h5 style={{ margin: '18px 0 8px', fontSize: '11px', fontWeight: 700, color: 'var(--text2)', textTransform: 'uppercase', letterSpacing: '.5px' }}>
+                        5. Pre-Work Checklist
+                      </h5>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))', gap: '6px 24px', padding: '12px 14px', border: '1px solid var(--border)', borderRadius: '6px', background: '#fafbfc' }}>
+                        {[
+                          'Area inspected and safe',
+                          'Gas testing completed (if enclosed space / hot work)',
+                          'PPE verified and issued',
+                          'Fire watch posted (if hot work)',
+                          'Communication equipment tested',
+                          'Rescue equipment at standby',
+                          'Toolbox talk conducted',
+                          'Adjacent spaces checked',
+                        ].map((label) => (
+                          <label key={label} style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '13px', padding: '6px 0', cursor: 'pointer', margin: 0 }}>
+                            <input type="checkbox" />
+                            {label}
+                          </label>
+                        ))}
+                      </div>
+                      <div className="form-row" style={{ marginTop: '14px' }}>
+                        <div className="fi" style={{ gridColumn: '1/-1' }}>
+                          <label>Additional Precautions / Special Instructions</label>
+                          <textarea rows="3" placeholder="List any additional precautions or special instructions..." />
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', flexWrap: 'wrap', marginTop: '14px', paddingTop: '14px', borderTop: '1px solid var(--border)' }}>
+                        <button type="button" className="tbtn" onClick={() => onCloseModal()}>
+                          Reset
+                        </button>
+                        <button type="button" className="tbtn tbtn-s" onClick={() => onCloseModal()}>
+                          <i className="fa-solid fa-print"></i>
+                          Print Permit
+                        </button>
+                        <button type="button" className="tbtn tbtn-s" onClick={() => onCloseModal()}>
+                          <i className="fa-solid fa-save"></i>
+                          Save Draft
+                        </button>
+                        <button type="button" className="tbtn tbtn-p" onClick={() => onCloseModal()}>
+                          <i className="fa-solid fa-file-signature"></i>
+                          Issue Permit (Master Approval)
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div className={ov('modal-new-risk')} id="modal-new-risk" onClick={onBackdropClick}>
+                  <div className="modal modal-lg">
+                    <div className="mh">
+                      <h3>
+                        <i className="fa-solid fa-triangle-exclamation"></i>
+                        Create New Risk Assessment
+                      </h3>
+                      <span className="mx" onClick={() => onCloseModal()}>
+                        &times;
+                      </span>
+                    </div>
+                    <div className="mb">
+                      <div className="form-row">
+                        <div className="fi">
+                          <label>Activity / Task</label>
+                          <input type="text" placeholder="e.g., Cargo tank cleaning" />
+                        </div>
+                        <div className="fi">
+                          <label>Category</label>
+                          <select defaultValue="Deck Operations">
+                            <option>Deck Operations</option>
+                            <option>Cargo Operations</option>
+                            <option>Engine Room Work</option>
+                            <option>Navigation</option>
+                            <option>Mooring / Anchoring</option>
+                            <option>Maintenance</option>
+                            <option>Enclosed Space</option>
+                            <option>Hot Work</option>
+                            <option>Working at Height</option>
+                            <option>Bunkering</option>
+                            <option>STS Operations</option>
+                          </select>
+                        </div>
+                        <div className="fi">
+                          <label>Location</label>
+                          <input type="text" placeholder="e.g., Cargo tank 2C" />
+                        </div>
+                        <div className="fi">
+                          <label>Date</label>
+                          <input type="date" defaultValue="2026-06-03" />
+                        </div>
+                      </div>
+                      <h4 style={{ marginTop: '14px', marginBottom: '10px' }}>
+                        Hazard Identification &amp; Risk Matrix
+                      </h4>
+                      <table className="tbl">
+                        <thead>
+                          <tr>
+                            <th>Hazard</th>
+                            <th>Consequence</th>
+                            <th>Likelihood</th>
+                            <th>Severity</th>
+                            <th>Risk Level</th>
+                            <th>Control Measures</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {[1, 2, 3].map((n) => (
+                            <tr key={n}>
+                              <td>
+                                <input type="text" placeholder={`Hazard ${n}`} />
+                              </td>
+                              <td>
+                                <select defaultValue="Injury">
+                                  <option>Injury</option>
+                                  <option>Fatality</option>
+                                  <option>Pollution</option>
+                                  <option>Property Damage</option>
+                                  <option>Fire/Explosion</option>
+                                </select>
+                              </td>
+                              <td>
+                                <select defaultValue="Rare">
+                                  <option>Rare</option>
+                                  <option>Unlikely</option>
+                                  <option>Possible</option>
+                                  <option>Likely</option>
+                                  <option>Almost Certain</option>
+                                </select>
+                              </td>
+                              <td>
+                                <select defaultValue="Negligible">
+                                  <option>Negligible</option>
+                                  <option>Minor</option>
+                                  <option>Moderate</option>
+                                  <option>Major</option>
+                                  <option>Catastrophic</option>
+                                </select>
+                              </td>
+                              <td>
+                                <span className="b yl">Auto-calc</span>
+                              </td>
+                              <td>
+                                <input type="text" placeholder="Control measures..." />
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                      <div className="form-row" style={{ marginTop: '14px' }}>
+                        <div className="fi">
+                          <label>Overall Risk Level</label>
+                          <select defaultValue="Low">
+                            <option>Low</option>
+                            <option>Medium</option>
+                            <option>High</option>
+                            <option>Critical — Master Must Approve</option>
+                          </select>
+                        </div>
+                        <div className="fi">
+                          <label>PPE Required</label>
+                          <input type="text" placeholder="e.g., Hard hat, safety shoes, gloves, goggles" />
+                        </div>
+                        <div className="fi">
+                          <label>Approved By</label>
+                          <select defaultValue="Master">
+                            <option>Master</option>
+                            <option>C/O</option>
+                            <option>C/E</option>
+                          </select>
+                        </div>
+                      </div>
+                      <div className="form-row">
+                        <div className="fi" style={{ gridColumn: '1/-1' }}>
+                          <label>Residual Risk &amp; Additional Notes</label>
+                          <textarea placeholder="Describe any residual risks and additional precautions..." />
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                        <button type="button" className="tbtn tbtn-p" onClick={() => onCloseModal()}>
+                          <i className="fa-solid fa-check"></i>
+                          Approve &amp; Issue
+                        </button>
+                        <button type="button" className="tbtn tbtn-s" onClick={() => onCloseModal()}>
+                          Save Draft
+                        </button>
+                        <button type="button" className="tbtn" onClick={() => onCloseModal()}>
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div className={ov('modal-noon-report')} id="modal-noon-report" onClick={onBackdropClick}>
+                  <div className="modal modal-lg">
+                    <div className="mh">
+                      <h3>
+                        <i className="fa-solid fa-sun"></i>
+                        Daily Noon Position Report
+                      </h3>
+                      <span className="mx" onClick={() => onCloseModal()}>
+                        &times;
+                      </span>
+                    </div>
+                    <div className="mb">
+                      <div className="info-bar" style={{ background: '#FFF3E0', borderColor: '#FF9800' }}>
+                        <i className="fa-solid fa-clock" style={{ color: '#E65100' }}></i>
+                        Noon report due by 1200 LT daily. Transmitted to shore office and charterers.
+                      </div>
+                      <div className="form-row">
+                        <div className="fi">
+                          <label>Date</label>
+                          <input type="date" defaultValue="2026-06-03" />
+                        </div>
+                        <div className="fi">
+                          <label>Time (LT)</label>
+                          <input type="time" defaultValue="12:00" />
+                        </div>
+                        <div className="fi">
+                          <label>Time Zone (UTC±)</label>
+                          <select defaultValue="UTC+4">
+                            <option>UTC+4</option>
+                            <option>UTC+3</option>
+                            <option>UTC+5</option>
+                            <option>UTC+5:30</option>
+                            <option>UTC+8</option>
+                          </select>
+                        </div>
+                      </div>
+                      <h4 style={{ marginTop: '14px', marginBottom: '10px' }}>Position &amp; Navigation</h4>
+                      <div className="form-row">
+                        <div className="fi">
+                          <label>Latitude</label>
+                          <input type="text" defaultValue="25°12.3'N" />
+                        </div>
+                        <div className="fi">
+                          <label>Longitude</label>
+                          <input type="text" defaultValue="55°16.8'E" />
+                        </div>
+                        <div className="fi">
+                          <label>Course (°T)</label>
+                          <input type="number" defaultValue="145" />
+                        </div>
+                        <div className="fi">
+                          <label>Speed Made Good (kts)</label>
+                          <input type="number" step="0.1" defaultValue="12.4" />
+                        </div>
+                      </div>
+                      <div className="form-row">
+                        <div className="fi">
+                          <label>Distance Run (NM)</label>
+                          <input type="number" defaultValue="298" />
+                        </div>
+                        <div className="fi">
+                          <label>Distance to Go (NM)</label>
+                          <input type="number" defaultValue="62" />
+                        </div>
+                        <div className="fi">
+                          <label>Slip (%)</label>
+                          <input type="number" step="0.1" defaultValue="3.2" />
+                        </div>
+                        <div className="fi">
+                          <label>RPM</label>
+                          <input type="number" defaultValue="85" />
+                        </div>
+                      </div>
+                      <h4 style={{ marginTop: '14px', marginBottom: '10px' }}>Weather &amp; Sea</h4>
+                      <div className="form-row">
+                        <div className="fi">
+                          <label>Wind Direction</label>
+                          <select defaultValue="S">
+                            <option>N</option>
+                            <option>NE</option>
+                            <option>E</option>
+                            <option>SE</option>
+                            <option>S</option>
+                            <option>SW</option>
+                            <option>W</option>
+                            <option>NW</option>
+                          </select>
+                        </div>
+                        <div className="fi">
+                          <label>Wind Force (BF)</label>
+                          <select defaultValue="3">
+                            <option>0</option>
+                            <option>1</option>
+                            <option>2</option>
+                            <option>3</option>
+                            <option>4</option>
+                            <option>5</option>
+                            <option>6</option>
+                            <option>7</option>
+                            <option>8+</option>
+                          </select>
+                        </div>
+                        <div className="fi">
+                          <label>Sea State (Douglas)</label>
+                          <select defaultValue="2 — Slight">
+                            <option>0 — Calm</option>
+                            <option>1 — Smooth</option>
+                            <option>2 — Slight</option>
+                            <option>3 — Moderate</option>
+                            <option>4 — Rough</option>
+                            <option>5 — Very Rough</option>
+                          </select>
+                        </div>
+                        <div className="fi">
+                          <label>Swell Direction</label>
+                          <select defaultValue="E">
+                            <option>N</option>
+                            <option>NE</option>
+                            <option>E</option>
+                            <option>SE</option>
+                            <option>S</option>
+                            <option>SW</option>
+                            <option>W</option>
+                            <option>NW</option>
+                          </select>
+                        </div>
+                      </div>
+                      <div className="form-row">
+                        <div className="fi">
+                          <label>Swell Height (m)</label>
+                          <input type="number" step="0.1" defaultValue="1.2" />
+                        </div>
+                        <div className="fi">
+                          <label>Current Dir</label>
+                          <input type="text" defaultValue="SE" />
+                        </div>
+                        <div className="fi">
+                          <label>Current Speed (kts)</label>
+                          <input type="number" step="0.1" defaultValue="0.5" />
+                        </div>
+                        <div className="fi">
+                          <label>Visibility (NM)</label>
+                          <input type="number" defaultValue="10" />
+                        </div>
+                      </div>
+                      <h4 style={{ marginTop: '14px', marginBottom: '10px' }}>Bunker ROB</h4>
+                      <div className="form-row">
+                        <div className="fi">
+                          <label>HFO ROB (MT)</label>
+                          <input type="number" defaultValue="1245" />
+                        </div>
+                        <div className="fi">
+                          <label>LSMGO ROB (MT)</label>
+                          <input type="number" defaultValue="180" />
+                        </div>
+                        <div className="fi">
+                          <label>VLSFO ROB (MT)</label>
+                          <input type="number" defaultValue="320" />
+                        </div>
+                        <div className="fi">
+                          <label>FW ROB (MT)</label>
+                          <input type="number" defaultValue="85" />
+                        </div>
+                      </div>
+                      <div className="form-row">
+                        <div className="fi">
+                          <label>HFO Consumption (MT/day)</label>
+                          <input type="number" step="0.1" defaultValue="22.5" />
+                        </div>
+                        <div className="fi">
+                          <label>MGO Consumption (MT/day)</label>
+                          <input type="number" step="0.1" defaultValue="2.1" />
+                        </div>
+                        <div className="fi">
+                          <label>Draft F (m)</label>
+                          <input type="number" step="0.01" defaultValue="6.80" />
+                        </div>
+                        <div className="fi">
+                          <label>Draft A (m)</label>
+                          <input type="number" step="0.01" defaultValue="7.20" />
+                        </div>
+                      </div>
+                      <div className="form-row">
+                        <div className="fi" style={{ gridColumn: '1/-1' }}>
+                          <label>Master&apos;s Remarks</label>
+                          <textarea placeholder="Any remarks about weather, routing, machinery, events..." />
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                        <button type="button" className="tbtn tbtn-p" onClick={() => onCloseModal()}>
+                          <i className="fa-solid fa-paper-plane"></i>
+                          Submit Noon Report
+                        </button>
+                        <button type="button" className="tbtn tbtn-s" onClick={() => onCloseModal()}>
+                          Save Draft
+                        </button>
+                        <button type="button" className="tbtn tbtn-s" onClick={() => onCloseModal()}>
+                          <i className="fa-solid fa-print"></i>
+                          Print
+                        </button>
+                        <button type="button" className="tbtn" onClick={() => onCloseModal()}>
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
   </>
-);
+  );
+};
 
 export default MasterPortalModals;

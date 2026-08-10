@@ -1418,3 +1418,36 @@
   font-size: 13px;
   cursor: pointer;
 }
+
+/* Force light native form controls (Windows/Chrome dark mode) */
+.eto-shell .main,
+.eto-shell .content,
+.eto-shell .card,
+.eto-shell .modal,
+.eto-shell .tp {
+  color-scheme: light;
+}
+.eto-shell .content input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.eto-shell .content select,
+.eto-shell .content textarea,
+.eto-shell .form-group input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.eto-shell .form-group select,
+.eto-shell .form-group textarea,
+.eto-shell .modal input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.eto-shell .modal select,
+.eto-shell .modal textarea {
+  background-color: #ffffff !important;
+  color: #212121 !important;
+  color-scheme: light;
+}
+.eto-shell .content input::placeholder,
+.eto-shell .content textarea::placeholder,
+.eto-shell .form-group input::placeholder,
+.eto-shell .form-group textarea::placeholder {
+  color: #94A3B8 !important;
+  opacity: 1;
+}
+.eto-shell select option {
+  background: #ffffff;
+  color: #212121;
+}

@@ -1,6 +1,6 @@
-/* Modal Overlay - Smooth fade in animation */
-/* Rendered at document.body level via React Portal - completely isolated from navbar/sidebar */
-.modal-overlay {
+/* Shared App Modal Overlay — scoped class so portal .modal-overlay nodes
+   are NOT forced visible by these rules (that blocked clicks across portals). */
+.app-modal-overlay {
   position: fixed !important;
   inset: 0 !important;
   background-color: rgba(0, 0, 0, 0.5);
@@ -21,6 +21,28 @@
   height: 100vh !important;
   margin: 0 !important;
   isolation: isolate;
+}
+
+/* Safety: inactive / unmarked portal overlays must never steal clicks.
+   Portals toggle visibility via .active / .show / .open / parent .modal.active.
+   NOTE: do NOT set pointer-events:none on bare `.modal` — Master Portal dialog
+   panels use class "modal" without .active (active is on the overlay). */
+.modal-overlay:not(.active):not(.show):not(.open) {
+  pointer-events: none !important;
+}
+.modal-overlay.active,
+.modal-overlay.show,
+.modal-overlay.open,
+.modal.active > .modal-overlay,
+.modal.open > .modal-overlay,
+.modal.show > .modal-overlay {
+  pointer-events: auto !important;
+}
+/* Full-screen portal modal wrappers (TO/SO/Bosun pattern) only */
+.modal.active,
+.modal.open,
+.modal.show {
+  pointer-events: auto !important;
 }
 
 @keyframes fadeIn {
@@ -244,7 +266,7 @@
 
 /* Responsive Design */
 @media (max-width: 640px) {
-  .modal-overlay {
+  .app-modal-overlay {
     padding: 0.5rem;
   }
 
@@ -305,7 +327,7 @@
 }
 
 /* Allow text selection in modal content */
-.modal-overlay {
+.app-modal-overlay {
   user-select: none;
   -webkit-user-select: none;
 }
@@ -355,12 +377,12 @@ input[type="submit"] {
 
 /* Ensure modal is completely isolated from navbar and sidebar */
 /* These rules override any parent container styles */
-.modal-overlay * {
+.app-modal-overlay * {
   box-sizing: border-box;
 }
 
 /* Prevent any parent container from affecting modal positioning */
-body:has(.modal-overlay) {
+body:has(.app-modal-overlay) {
   overflow: hidden !important;
 }
 
@@ -375,15 +397,15 @@ div[class*="Navbar"] {
   z-index: 1000 !important; /* Lower than modal z-index */
 }
 
-/* Ensure modal appears above everything */
-.modal-overlay,
+/* Ensure shared app modal appears above everything */
+.app-modal-overlay,
 .modal-container {
   position: fixed !important;
   z-index: 9999 !important;
 }
 
 /* Prevent any transform or positioning from parent containers */
-.modal-overlay {
+.app-modal-overlay {
   transform: none !important;
   will-change: auto;
 }

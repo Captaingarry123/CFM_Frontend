@@ -267,3 +267,36 @@
   background: color-mix(in srgb, var(--gn) 14%, #ffffff);
   border: 1px solid color-mix(in srgb, var(--gn) 28%, #ffffff);
 }
+
+/* Force light native form controls (Windows/Chrome dark mode) */
+.te-shell .main,
+.te-shell .content,
+.te-shell .card,
+.te-shell .modal,
+.te-shell .tp {
+  color-scheme: light;
+}
+.te-shell .content input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.te-shell .content select,
+.te-shell .content textarea,
+.te-shell .form-group input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.te-shell .form-group select,
+.te-shell .form-group textarea,
+.te-shell .modal input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.te-shell .modal select,
+.te-shell .modal textarea {
+  background-color: #ffffff !important;
+  color: #212121 !important;
+  color-scheme: light;
+}
+.te-shell .content input::placeholder,
+.te-shell .content textarea::placeholder,
+.te-shell .form-group input::placeholder,
+.te-shell .form-group textarea::placeholder {
+  color: #94A3B8 !important;
+  opacity: 1;
+}
+.te-shell select option {
+  background: #ffffff;
+  color: #212121;
+}

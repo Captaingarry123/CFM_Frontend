@@ -49,6 +49,7 @@ import ABOSPortal from './ABOSPortal';
 import CookStewardPortal from './CookStewardPortal';
 import OilerWiperPortal from './OilerWiperPortal';
 import './CrewRankPortal.css';
+import './portalModalClickGuard.css';
 
 const TIER_ICONS = { Crown, Shield, Anchor, Wrench };
 

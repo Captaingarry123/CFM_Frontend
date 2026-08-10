@@ -57,7 +57,7 @@ const Modal = ({
 
   const modalContent = (
     <div
-      className="modal-overlay"
+      className="app-modal-overlay"
       onClick={(e) => {
         if (e.target === e.currentTarget && onClose) {
           onClose();

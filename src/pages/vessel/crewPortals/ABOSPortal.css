@@ -747,3 +747,36 @@
   background: color-mix(in srgb, var(--gn) 14%, #ffffff);
   border: 1px solid color-mix(in srgb, var(--gn) 28%, #ffffff);
 }
+
+/* Force light native form controls (Windows/Chrome dark mode) */
+.abos-shell .main,
+.abos-shell .content,
+.abos-shell .card,
+.abos-shell .modal,
+.abos-shell .tp {
+  color-scheme: light;
+}
+.abos-shell .content input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.abos-shell .content select,
+.abos-shell .content textarea,
+.abos-shell .form-group input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.abos-shell .form-group select,
+.abos-shell .form-group textarea,
+.abos-shell .modal input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.abos-shell .modal select,
+.abos-shell .modal textarea {
+  background-color: #ffffff !important;
+  color: #212121 !important;
+  color-scheme: light;
+}
+.abos-shell .content input::placeholder,
+.abos-shell .content textarea::placeholder,
+.abos-shell .form-group input::placeholder,
+.abos-shell .form-group textarea::placeholder {
+  color: #94A3B8 !important;
+  opacity: 1;
+}
+.abos-shell select option {
+  background: #ffffff;
+  color: #212121;
+}

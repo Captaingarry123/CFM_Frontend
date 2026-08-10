@@ -1497,3 +1497,36 @@
   background: color-mix(in srgb, var(--gn) 14%, #ffffff);
   border: 1px solid color-mix(in srgb, var(--gn) 28%, #ffffff);
 }
+
+/* Force light native form controls (Windows/Chrome dark mode) */
+.to-shell .main,
+.to-shell .content,
+.to-shell .card,
+.to-shell .modal,
+.to-shell .tp {
+  color-scheme: light;
+}
+.to-shell .content input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.to-shell .content select,
+.to-shell .content textarea,
+.to-shell .form-group input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.to-shell .form-group select,
+.to-shell .form-group textarea,
+.to-shell .modal input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.to-shell .modal select,
+.to-shell .modal textarea {
+  background-color: #ffffff !important;
+  color: #212121 !important;
+  color-scheme: light;
+}
+.to-shell .content input::placeholder,
+.to-shell .content textarea::placeholder,
+.to-shell .form-group input::placeholder,
+.to-shell .form-group textarea::placeholder {
+  color: #94A3B8 !important;
+  opacity: 1;
+}
+.to-shell select option {
+  background: #ffffff;
+  color: #212121;
+}

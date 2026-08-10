@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import './ThirdEngineerPortal.css';
+import './portalModalClickGuard.css';
 import { useCrewPortalShell, useFontAwesomeCdn, buildSessionInfo } from './components/useCrewPortalShell';
 import { PortalShellLayout, PortalSidebarNav } from './components/PortalSidebar';
 import ThirdEngineerPortalMainArea from './components/ThirdEngineerPortal/ThirdEngineerPortalMainArea';

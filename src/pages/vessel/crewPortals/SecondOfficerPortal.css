@@ -1072,3 +1072,36 @@
   font-size: 12px;
   padding: 7px 10px 7px 12px;
 }
+
+/* Force light native form controls (Windows/Chrome dark mode) */
+.so-shell .main,
+.so-shell .content,
+.so-shell .card,
+.so-shell .modal,
+.so-shell .tp {
+  color-scheme: light;
+}
+.so-shell .content input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.so-shell .content select,
+.so-shell .content textarea,
+.so-shell .form-group input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.so-shell .form-group select,
+.so-shell .form-group textarea,
+.so-shell .modal input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.so-shell .modal select,
+.so-shell .modal textarea {
+  background-color: #ffffff !important;
+  color: #212121 !important;
+  color-scheme: light;
+}
+.so-shell .content input::placeholder,
+.so-shell .content textarea::placeholder,
+.so-shell .form-group input::placeholder,
+.so-shell .form-group textarea::placeholder {
+  color: #94A3B8 !important;
+  opacity: 1;
+}
+.so-shell select option {
+  background: #ffffff;
+  color: #212121;
+}

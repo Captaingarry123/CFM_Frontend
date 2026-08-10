@@ -1528,3 +1528,36 @@
   background: color-mix(in srgb, var(--gn) 14%, #ffffff);
   border: 1px solid color-mix(in srgb, var(--gn) 28%, #ffffff);
 }
+
+/* Force light native form controls (Windows/Chrome dark mode) */
+.bosun-shell .main,
+.bosun-shell .content,
+.bosun-shell .card,
+.bosun-shell .modal,
+.bosun-shell .tp {
+  color-scheme: light;
+}
+.bosun-shell .content input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.bosun-shell .content select,
+.bosun-shell .content textarea,
+.bosun-shell .form-group input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.bosun-shell .form-group select,
+.bosun-shell .form-group textarea,
+.bosun-shell .modal input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.bosun-shell .modal select,
+.bosun-shell .modal textarea {
+  background-color: #ffffff !important;
+  color: #212121 !important;
+  color-scheme: light;
+}
+.bosun-shell .content input::placeholder,
+.bosun-shell .content textarea::placeholder,
+.bosun-shell .form-group input::placeholder,
+.bosun-shell .form-group textarea::placeholder {
+  color: #94A3B8 !important;
+  opacity: 1;
+}
+.bosun-shell select option {
+  background: #ffffff;
+  color: #212121;
+}

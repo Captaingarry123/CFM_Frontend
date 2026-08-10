@@ -66,7 +66,7 @@ const ChiefEngineerPortalMainArea = ({
   pageTitle,
   handleRootClick,
 }) => {
-  const { activeScreen, onCloseModal } = portalHandlers;
+  const { activeScreen, activeModal, onCloseModal } = portalHandlers;
 
   return (
     <div className="main" onClick={handleRootClick}>
@@ -88,7 +88,7 @@ const ChiefEngineerPortalMainArea = ({
         <PortalRestHoursScreen portalHandlers={portalHandlers} />
       </div>
 
-      <ChiefEngineerPortalModals onCloseModal={onCloseModal} />
+      <ChiefEngineerPortalModals activeModal={activeModal} onCloseModal={onCloseModal} />
     </div>
   );
 };

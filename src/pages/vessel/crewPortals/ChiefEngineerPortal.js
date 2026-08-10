@@ -4,7 +4,9 @@ import { PortalSidebarNav } from './components/PortalSidebar';
 import ChiefEngineerPortalMainArea from './components/ChiefEngineerPortal/ChiefEngineerPortalMainArea';
 import PortalSidebarLogo from '../../../components/PortalSidebarLogo';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
+import { enhanceCeCustomSelects } from './seCustomSelects';
 import './ChiefEngineerPortal.css';
+import './portalModalClickGuard.css';
 
 /**
  * ChiefEngineerPortal
@@ -367,6 +369,13 @@ const ChiefEngineerPortal = ({ onSignOut, session }) => {
       document.head.appendChild(link);
     }
   }, []);
+
+  // Master Portal–style custom dropdowns (Cook/Steward enhanced UI).
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return undefined;
+    return enhanceCeCustomSelects(root);
+  }, [activeScreen, portalHandlers.activeModal, portalHandlers.activeTabs]);
 
   // Wire up navigation, tabs, modals and sign-out via click delegation.
   useEffect(() => {

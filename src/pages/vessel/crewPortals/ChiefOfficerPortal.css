@@ -136,9 +136,37 @@
 .co-shell .form-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:12px}
 .co-shell .fi{display:flex;flex-direction:column;gap:4px}
 .co-shell .fi label{font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:0.3px}
-.co-shell .fi input, .co-shell .fi select, .co-shell .fi textarea{padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;font-family:inherit;transition:border-color 0.15s}
-.co-shell .fi input:focus, .co-shell .fi select:focus, .co-shell .fi textarea:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px rgba(230,81,0,0.1)}
+.co-shell .fi input, .co-shell .fi select, .co-shell .fi textarea{
+  padding:8px 10px;
+  border:1px solid var(--border);
+  border-radius:6px;
+  font-size:13px;
+  font-family:inherit;
+  transition:border-color 0.15s, background-color 0.15s;
+  background:#ffffff !important;
+  background-color:#ffffff !important;
+  color:var(--text) !important;
+  color-scheme:light;
+}
+.co-shell .fi input:focus, .co-shell .fi select:focus, .co-shell .fi textarea:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px rgba(230,81,0,0.1);background:#ffffff !important}
 .co-shell .fi textarea{min-height:70px;resize:vertical}
+.co-shell .fi input::placeholder,
+.co-shell .fi textarea::placeholder{color:#94A3B8;opacity:1}
+.co-shell .fi select option{background:#fff;color:var(--text)}
+.co-shell .main,
+.co-shell .content,
+.co-shell .card,
+.co-shell .modal{color-scheme:light}
+.co-shell .content input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.co-shell .content select,
+.co-shell .content textarea,
+.co-shell .modal input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.co-shell .modal select,
+.co-shell .modal textarea{
+  background-color:#ffffff !important;
+  color:var(--text,#212121) !important;
+  color-scheme:light;
+}
 .co-shell .tbtn{padding:8px 16px;border:none;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all 0.15s}
 .co-shell .tbtn-p{background:var(--brand);color:white}
 .co-shell .tbtn-p:hover{background:var(--brand-dark)}

@@ -4,7 +4,9 @@ import { PortalSidebarNav } from './components/PortalSidebar';
 import MasterPortalMainArea from './components/MasterPortal/MasterPortalMainArea';
 import PortalSidebarLogo from '../../../components/PortalSidebarLogo';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
+import { enhanceMpCustomSelects } from './seCustomSelects';
 import './MasterPortal.css';
+import './portalModalClickGuard.css';
 
 /**
  * MasterPortal
@@ -208,7 +210,7 @@ const SIDEBAR_SECTIONS = [
       },
       {
         "id": "s-portops",
-        "icon": "fa-solid fa-harbor",
+        "icon": "fa-solid fa-anchor",
         "label": "Port Operations",
         "itemClass": "ni"
       },
@@ -380,6 +382,12 @@ const MasterPortal = ({ onSignOut, session }) => {
     }
   }, []);
 
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return undefined;
+    return enhanceMpCustomSelects(root);
+  }, [activeScreen, portalHandlers.activeModal, portalHandlers.activeTabs]);
+
   // Drive nav / tabs / modals via a single click delegate
   useEffect(() => {
     const root = rootRef.current;
@@ -500,7 +508,10 @@ const MasterPortal = ({ onSignOut, session }) => {
 
     const handleClick = (e) => {
       // Close modal when clicking on backdrop
-      const backdrop = e.target.classList && e.target.classList.contains('modal-overlay');
+      const backdrop =
+        e.target.classList &&
+        (e.target.classList.contains('mp-modal-overlay') ||
+          e.target.classList.contains('modal-overlay'));
       if (backdrop) {
         e.target.classList.remove('active');
         return;
