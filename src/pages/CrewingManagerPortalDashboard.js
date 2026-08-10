@@ -11,6 +11,20 @@ import PortalSidebarLogo from '../components/PortalSidebarLogo';
 import PortalCrewProfileDetail from '../components/portal/PortalCrewProfileDetail';
 import PortalCrewProfileDirectory from '../components/portal/PortalCrewProfileDirectory';
 import { CM_CREW_DIRECTORY_ROWS, PORTAL_CREW_DIRECTORY_STATS, getPortalCrewProfile } from '../components/portal/portalCrewProfiles';
+import { setClientVessels, populateVesselSelects, ensureClientVessels, getClientVessels } from '../constants/clientFleet';
+import {
+  createFromForm,
+  decideApproval,
+  fetchApprovalInbox,
+  fetchCrewChangesForTab,
+  formatDateShort,
+  formatStatusLabel,
+  rankDisplay,
+  signerDisplay,
+  statusBadgeClass,
+  vesselNameOf,
+} from '../services/crewChangeWiring';
+import CrewChangeActionModal from '../components/CrewChangeActionModal';
 
 export const CM_TABLE_PAGE_SIZE = 5;
 export const CmPagerContext = createContext('');
@@ -676,6 +690,12 @@ const CrewingManagerPortalDashboard = () => {
     navigate('/login');
   };
   const [openModal, setOpenModal] = useState('');
+  const [selectedApprovalId, setSelectedApprovalId] = useState('');
+  const [detailCcId, setDetailCcId] = useState('');
+  const [approvalInbox, setApprovalInbox] = useState([]);
+  const [crewChangeRows, setCrewChangeRows] = useState([]);
+  const approveModalRef = useRef(null);
+  const emergencyModalRef = useRef(null);
   const [vesselStats, setVesselStats] = useState([]);
   const [vesselStatsLoading, setVesselStatsLoading] = useState(false);
   const [expandedVesselId, setExpandedVesselId] = useState(null);
@@ -690,23 +710,129 @@ const CrewingManagerPortalDashboard = () => {
     try {
       setVesselStatsLoading(true);
       const res = await api.get('/client/crewing/fleet-vessels-stats');
-      setVesselStats(res.data?.vessels || []);
+      const list = res.data?.vessels || [];
+      setVesselStats(list);
+      setClientVessels(list);
     } catch {
       toast.error('Failed to load fleet vessels stats.');
+      setClientVessels([]);
     } finally {
       setVesselStatsLoading(false);
     }
   }, []);
+
+  const refreshApprovals = useCallback(async () => {
+    try {
+      const items = await fetchApprovalInbox();
+      setApprovalInbox(items);
+    } catch (err) {
+      console.error('[CM] approval inbox failed', err);
+    }
+  }, []);
+
+  const refreshCrewChanges = useCallback(async () => {
+    try {
+      const tabKey = activeTabs.crewchange;
+      const map = {
+        all: 'upcoming',
+        pending: 'upcoming',
+        progress: 'in_progress',
+        completed: 'completed',
+        cancelled: 'cancelled',
+      };
+      const items = await fetchCrewChangesForTab(map[tabKey] || 'upcoming');
+      setCrewChangeRows(items);
+    } catch (err) {
+      console.error('[CM] crew changes failed', err);
+    }
+  }, [activeTabs.crewchange]);
+
+  const openApproveModal = (approvalId) => {
+    setSelectedApprovalId(approvalId || '');
+    setOpenModal('m-approve');
+  };
+
+  const handleApprovalSave = async () => {
+    const root = approveModalRef.current;
+    if (!root || !selectedApprovalId) {
+      toast.error('Select an approval item first.');
+      return;
+    }
+    const decision = root.querySelector('.fg:nth-of-type(2) select, select.fi')?.value || '';
+    const remarks =
+      [...root.querySelectorAll('.fg')].find((fg) =>
+        /remarks|conditions/i.test(fg.querySelector('.fl, label')?.textContent || '')
+      )?.querySelector('textarea')?.value || '';
+    const d = String(decision).toLowerCase();
+    const action = d.includes('reject') ? 'rejected' : d.includes('approve') ? 'approved' : '';
+    if (!action) {
+      toast.error('Select Approve or Reject.');
+      return;
+    }
+    try {
+      await decideApproval(selectedApprovalId, action, remarks);
+      setOpenModal('');
+      setSelectedApprovalId('');
+      await refreshApprovals();
+      await refreshCrewChanges();
+    } catch (err) {
+      console.error('[CM] approve failed', err);
+    }
+  };
+
+  const handleEmergencySave = async () => {
+    const root = emergencyModalRef.current;
+    if (!root) return;
+    try {
+      await createFromForm(root, { submit: true });
+      setOpenModal('');
+      await refreshCrewChanges();
+    } catch (err) {
+      console.error('[CM] emergency CC failed', err);
+    }
+  };
 
   useEffect(() => {
     saveCmNavigationSession({ activeScreen, activeTabs, sidebarCollapsed });
   }, [activeScreen, activeTabs, sidebarCollapsed]);
 
   useEffect(() => {
+    fetchVesselStats();
+  }, [fetchVesselStats]);
+
+  useEffect(() => {
     if (activeScreen === 's-dash' || activeScreen === 's-fleet-vessels') {
       fetchVesselStats();
     }
   }, [activeScreen, fetchVesselStats]);
+
+  useEffect(() => {
+    if (activeScreen === 's-approvals') refreshApprovals();
+    if (activeScreen === 's-crewchange') refreshCrewChanges();
+  }, [activeScreen, activeTabs.appr, activeTabs.crewchange, refreshApprovals, refreshCrewChanges]);
+
+  useEffect(() => {
+    if (openModal !== 'm-emergency') return undefined;
+    let cancelled = false;
+    const run = async () => {
+      try {
+        if (getClientVessels().length === 0) {
+          await ensureClientVessels(fetchVesselStats);
+        }
+        if (cancelled) return;
+        if (emergencyModalRef.current) {
+          populateVesselSelects(emergencyModalRef.current, { force: true });
+        }
+      } catch (err) {
+        console.error('[CM] emergency vessel hydrate failed', err);
+      }
+    };
+    const frame = window.requestAnimationFrame(run);
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(frame);
+    };
+  }, [openModal, fetchVesselStats]);
 
   useEffect(() => {
     if (activeScreen !== 's-fleet-vessels') setExpandedVesselId(null);
@@ -1350,20 +1476,49 @@ const CrewingManagerPortalDashboard = () => {
                           <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#1a8fe3,#1565c0)', color: '#fff' }}><i className="fa-solid fa-xmark-circle" /></div><div className="sl">Rejected (MTD)</div><div className="sv">3</div><div className="ss">With reasons</div></div></div>
                         </div>
                         <div className="card"><div className="ch"><h3>Pending Approvals</h3><div className="ca"><button className="tbtn"><i className="fa-solid fa-filter" /> Filter</button></div></div>
-                          <div className="tw"><CmTableWrap><table><thead><tr><th>#</th><th>Type</th><th>Subject</th><th>Submitted By</th><th>Role</th><th>Date</th><th>Priority</th><th>Budget Impact</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-                            <tr><td>APR-001</td><td><span className="b b-red">Emergency CC</span></td><td>Master repatriation — MV Horizon Trader</td><td>Sarah Lee</td><td>Crewing Supt</td><td>30-Apr-26</td><td><span className="b b-red">Urgent</span></td><td>$8,200</td><td><span className="b b-gold">Pending</span></td><td><button className="tbtn green" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-check" /> Approve</button> <button className="tbtn danger"><i className="fa-solid fa-xmark" /></button></td></tr>
-                            <tr><td>APR-002</td><td><span className="b b-gold">Budget</span></td><td>ECDIS training for 8 officers ($24K)</td><td>Anna Kim</td><td>Crewing Officer</td><td>30-Apr-26</td><td><span className="b b-gold">High</span></td><td>$24,000</td><td><span className="b b-gold">Pending</span></td><td><button className="tbtn green" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-check" /> Approve</button> <button className="tbtn danger"><i className="fa-solid fa-xmark" /></button></td></tr>
-                            <tr><td>APR-003</td><td><span className="b b-blue">Contract</span></td><td>3 officer contract extensions — MV Nordic Wave</td><td>Sarah Lee</td><td>Crewing Supt</td><td>29-Apr-26</td><td><span className="b b-blue">Normal</span></td><td>$36,600</td><td><span className="b b-gold">Pending</span></td><td><button className="tbtn green" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-check" /> Approve</button> <button className="tbtn danger"><i className="fa-solid fa-xmark" /></button></td></tr>
-                            <tr><td>APR-004</td><td><span className="b b-teal">Crew Change</span></td><td>Routine C/E relief — MV Dragon Bulk</td><td>Anna Kim</td><td>Crewing Officer</td><td>28-Apr-26</td><td><span className="b b-blue">Normal</span></td><td>$4,800</td><td><span className="b b-gold">Pending</span></td><td><button className="tbtn green" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-check" /> Approve</button> <button className="tbtn danger"><i className="fa-solid fa-xmark" /></button></td></tr>
-                            <tr><td>APR-005</td><td><span className="b b-purple">Escalation</span></td><td>Provision delay — MV Dragon Bulk (3 days overdue)</td><td>Mark Chen</td><td>Crew Coordinator</td><td>28-Apr-26</td><td><span className="b b-red">Urgent</span></td><td>—</td><td><span className="b b-gold">Pending</span></td><td><button className="tbtn orange" onClick={() => setOpenModal('m-escalateup')}><i className="fa-solid fa-arrow-up" /> Escalate</button> <button className="tbtn green"><i className="fa-solid fa-check" /></button></td></tr>
+                          <div className="tw"><CmTableWrap><table><thead><tr><th>#</th><th>Type</th><th>Subject</th><th>Submitted By</th><th>Vessel</th><th>Date</th><th>Priority</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+                            {approvalInbox.length === 0 ? (
+                              <tr><td colSpan={9} style={{ textAlign: 'center', padding: 16 }}>No pending approvals in your inbox.</td></tr>
+                            ) : (
+                              approvalInbox.map((item) => (
+                                <tr key={item._id}>
+                                  <td>{item.referenceCode || item._id}</td>
+                                  <td><span className="b b-teal">Crew Change</span></td>
+                                  <td>{item.title || item.description || 'Crew Change'}</td>
+                                  <td>{item.requestedByName || '—'}</td>
+                                  <td>{item.vessel?.name || '—'}</td>
+                                  <td>{formatDateShort(item.createdAt)}</td>
+                                  <td><span className="b b-gold">Normal</span></td>
+                                  <td><span className="b b-gold">Pending</span></td>
+                                  <td>
+                                    <button className="tbtn green" type="button" onClick={() => openApproveModal(item._id)}><i className="fa-solid fa-check" /> Approve</button>
+                                    {' '}
+                                    <button className="tbtn danger" type="button" onClick={async () => { await decideApproval(item._id, 'rejected'); refreshApprovals(); }}><i className="fa-solid fa-xmark" /></button>
+                                  </td>
+                                </tr>
+                              ))
+                            )}
                           </tbody></table></CmTableWrap></div>
                         </div>
                       </>
                     )}
                     {activeTabs.appr === 'crew' && (
-                      <div className="card"><h3>Crew Change Approvals</h3><CmTableWrap><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11 }}><tbody><tr style={{ background: 'var(--navy3)' }}><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>CC ID</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Vessel</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Port</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Rank</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Off</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>On</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Date</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Cost</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Submitted</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Status</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Actions</th></tr>
-                        <tr><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>CC-0033</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>MV Dragon Bulk</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>Fujairah</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>C/E</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>Hans Mueller</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>Kim Sung-Ho</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>08-May-26</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>$4,800</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>Sarah Lee</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}><span className="b b-gold">Pending</span></td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}><button type="button" className="tbtn" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-eye" /> Review</button></td></tr>
-                        <tr><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>CC-0035</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>MV Atlantic</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>Durban</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>2/O</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>Li Wei</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>Kim Jong</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>12-May-26</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>$3,200</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>Anna Kim</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}><span className="b b-gold">Pending</span></td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}><button type="button" className="tbtn" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-eye" /> Review</button></td></tr>
+                      <div className="card"><h3>Crew Change Approvals</h3><CmTableWrap><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11 }}><tbody><tr style={{ background: 'var(--navy3)' }}><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>CC ID</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Vessel</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Subject</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Submitted</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Date</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Status</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Actions</th></tr>
+                        {approvalInbox.length === 0 ? (
+                          <tr><td colSpan={7} style={{ padding: 12 }}>No crew change approvals pending.</td></tr>
+                        ) : (
+                          approvalInbox.map((item) => (
+                            <tr key={item._id}>
+                              <td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>{item.referenceCode || item._id}</td>
+                              <td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>{item.vessel?.name || '—'}</td>
+                              <td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>{item.title || 'Crew Change'}</td>
+                              <td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>{item.requestedByName || '—'}</td>
+                              <td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>{formatDateShort(item.createdAt)}</td>
+                              <td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}><span className="b b-gold">Pending</span></td>
+                              <td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}><button type="button" className="tbtn" onClick={() => openApproveModal(item._id)}><i className="fa-solid fa-eye" /> Review</button></td>
+                            </tr>
+                          ))
+                        )}
                       </tbody></table></CmTableWrap></div>
                     )}
                     {activeTabs.appr === 'budget' && (
@@ -1830,11 +1985,116 @@ const CrewingManagerPortalDashboard = () => {
                       <button className={`tb ${activeTabs.crewchange === 'completed' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, crewchange: 'completed' }))}>Completed</button>
                       <button className={`tb ${activeTabs.crewchange === 'cancelled' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, crewchange: 'cancelled' }))}>Cancelled</button>
                     </div>
-                    {activeTabs.crewchange === 'all' && <div className="card"><div className="ch"><h3>All Changes</h3><div className="ca"><button className="tbtn emergency" onClick={() => setOpenModal('m-emergency')}><i className="fa-solid fa-triangle-exclamation" /> Emergency Crew Change</button><button className="tbtn"><i className="fa-solid fa-download" /> Export</button></div></div><div className="tw"><CmTableWrap><table><thead><tr><th>CC ID</th><th>Vessel</th><th>Port</th><th>Date</th><th>Rank</th><th>Submitted By</th><th>Travel</th><th>Status</th><th>Approval</th><th>Actions</th></tr></thead><tbody><tr><td>CC-0034</td><td>MV Pacific Star</td><td>Singapore</td><td>05-May-26</td><td>Master</td><td>Anna Kim</td><td><span className="b b-green">Booked</span></td><td><span className="b b-blue">In Progress</span></td><td><span className="b b-green">Approved</span></td><td><button className="tbtn"><i className="fa-solid fa-eye" /></button></td></tr><tr><td>CC-0033</td><td>MV Dragon Bulk</td><td>Fujairah</td><td>08-May-26</td><td>C/E</td><td>Sarah Lee</td><td><span className="b b-red">Not Booked</span></td><td><span className="b b-gold">Pending</span></td><td><span className="b b-gold">Awaiting CM</span></td><td><button className="tbtn green" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-check" /> Approve</button></td></tr></tbody></table></CmTableWrap></div></div>}
-                    {activeTabs.crewchange === 'pending' && <div className="card"><h3>Pending My Approval</h3><div className="tw"><CmTableWrap><table><thead><tr><th>CC ID</th><th>Vessel</th><th>Port</th><th>Rank</th><th>Date</th><th>Submitted By</th><th>Cost</th><th>Status</th><th>Actions</th></tr></thead><tbody><tr><td>CC-0033</td><td>MV Dragon Bulk</td><td>Fujairah</td><td>C/E</td><td>08-May-26</td><td>Sarah Lee</td><td>$4,800</td><td><span className="b b-gold">Pending CM</span></td><td><button className="tbtn green"><i className="fa-solid fa-check" /></button></td></tr><tr><td>CC-0035</td><td>MV Atlantic</td><td>Rotterdam</td><td>2/O</td><td>10-May-26</td><td>Anna Kim</td><td>$3,200</td><td><span className="b b-gold">Pending CM</span></td><td><button className="tbtn green"><i className="fa-solid fa-check" /></button></td></tr></tbody></table></CmTableWrap></div></div>}
-                    {activeTabs.crewchange === 'progress' && <div className="card"><h3>In Progress</h3><div className="tw"><CmTableWrap><table><thead><tr><th>CC ID</th><th>Vessel</th><th>Port</th><th>Rank</th><th>Date</th><th>Travel</th><th>Hotel</th><th>Immigration</th><th>Status</th></tr></thead><tbody><tr><td>CC-0034</td><td>MV Pacific Star</td><td>Singapore</td><td>Master</td><td>05-May-26</td><td><span className="b b-green">Booked</span></td><td><span className="b b-green">Booked</span></td><td><span className="b b-green">Cleared</span></td><td><span className="b b-blue">In Progress</span></td></tr><tr><td>CC-0032</td><td>MV Nordic Wave</td><td>Dubai</td><td>AB x2</td><td>06-May-26</td><td><span className="b b-green">Booked</span></td><td><span className="b b-gold">Pending</span></td><td><span className="b b-gold">Processing</span></td><td><span className="b b-blue">In Progress</span></td></tr></tbody></table></CmTableWrap></div></div>}
-                    {activeTabs.crewchange === 'completed' && <div className="card"><h3>Completed</h3><div className="tw"><CmTableWrap><table><thead><tr><th>CC ID</th><th>Vessel</th><th>Port</th><th>Rank</th><th>Date</th><th>Cost</th><th>Duration</th><th>Managed By</th><th>Rating</th></tr></thead><tbody><tr><td>CC-0030</td><td>MV Dragon Bulk</td><td>Singapore</td><td>Bosun</td><td>22-Apr-26</td><td>$2,400</td><td>2 days</td><td>Anna Kim</td><td><span className="b b-green">Smooth</span></td></tr><tr><td>CC-0029</td><td>MV Atlantic</td><td>Houston</td><td>C/O</td><td>18-Apr-26</td><td>$3,800</td><td>3 days</td><td>Sarah Lee</td><td><span className="b b-green">Smooth</span></td></tr></tbody></table></CmTableWrap></div></div>}
-                    {activeTabs.crewchange === 'cancelled' && <div className="card"><h3>Cancelled</h3><div className="tw"><CmTableWrap><table><thead><tr><th>CC ID</th><th>Vessel</th><th>Port</th><th>Rank</th><th>Date</th><th>Reason</th><th>Cancelled By</th><th>Cost Impact</th></tr></thead><tbody><tr><td>CC-0028</td><td>MV Nordic</td><td>Piraeus</td><td>OS</td><td>15-Apr-26</td><td>Vessel schedule changed</td><td>Anna Kim</td><td>$0 (no bookings)</td></tr><tr><td>CC-0025</td><td>MV Pacific Star</td><td>Busan</td><td>3/E</td><td>10-Apr-26</td><td>Crew extended contract</td><td>Sarah Lee</td><td>$450 (flight cancel fee)</td></tr></tbody></table></CmTableWrap></div></div>}
+                    {activeTabs.crewchange === 'all' && <div className="card"><div className="ch"><h3>All Changes</h3><div className="ca"><button className="tbtn emergency" onClick={() => setOpenModal('m-emergency')}><i className="fa-solid fa-triangle-exclamation" /> Emergency Crew Change</button><button className="tbtn"><i className="fa-solid fa-download" /> Export</button></div></div><div className="tw"><CmTableWrap><table><thead><tr><th>CC ID</th><th>Vessel</th><th>Port</th><th>Date</th><th>Rank</th><th>Submitted By</th><th>Off</th><th>On</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+                      {crewChangeRows.length === 0 ? (
+                        <tr><td colSpan={10} style={{ textAlign: 'center', padding: 16 }}>No crew changes found.</td></tr>
+                      ) : crewChangeRows.map((item) => (
+                        <tr key={item._id}>
+                          <td>{item.referenceCode || item._id}</td>
+                          <td>{vesselNameOf(item)}</td>
+                          <td>{item.port || '—'}</td>
+                          <td>{formatDateShort(item.targetDate || item.createdAt)}</td>
+                          <td>{rankDisplay(item)}</td>
+                          <td>{item.createdByName || '—'}</td>
+                          <td>{signerDisplay(item.offSigners)}</td>
+                          <td>{signerDisplay(item.onSigners)}</td>
+                          <td><span className={statusBadgeClass(item.status)}>{formatStatusLabel(item.status)}</span></td>
+                          <td>
+                            <div style={{ display: 'inline-flex', gap: 6, flexWrap: 'wrap' }}>
+                              <button
+                                className="tbtn"
+                                type="button"
+                                onClick={() => setDetailCcId(item._id)}
+                              >
+                                <i className="fa-solid fa-eye" /> View
+                              </button>
+                              {item.status === 'pending_approval' && item.approval ? (
+                                <button
+                                  className="tbtn green"
+                                  type="button"
+                                  onClick={() => openApproveModal(item.approval?._id || item.approval)}
+                                >
+                                  <i className="fa-solid fa-check" /> Approve
+                                </button>
+                              ) : null}
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody></table></CmTableWrap></div></div>}
+                    {activeTabs.crewchange === 'pending' && <div className="card"><h3>Pending My Approval</h3><div className="tw"><CmTableWrap><table><thead><tr><th>CC ID</th><th>Vessel</th><th>Subject</th><th>Submitted By</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+                      {approvalInbox.length === 0 ? (
+                        <tr><td colSpan={7} style={{ textAlign: 'center', padding: 16 }}>No pending approvals.</td></tr>
+                      ) : approvalInbox.map((item) => (
+                        <tr key={item._id}>
+                          <td>{item.referenceCode || item._id}</td>
+                          <td>{item.vessel?.name || '—'}</td>
+                          <td>{item.title || 'Crew Change'}</td>
+                          <td>{item.requestedByName || '—'}</td>
+                          <td>{formatDateShort(item.createdAt)}</td>
+                          <td><span className="b b-gold">Pending CM</span></td>
+                          <td>
+                            <button className="tbtn" type="button" onClick={() => setDetailCcId(item.relatedId?._id || item.relatedId || '')}>
+                              <i className="fa-solid fa-eye" /> View
+                            </button>{' '}
+                            <button className="tbtn green" type="button" onClick={() => openApproveModal(item._id)}>
+                              <i className="fa-solid fa-check" />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody></table></CmTableWrap></div></div>}
+                    {activeTabs.crewchange === 'progress' && <div className="card"><h3>In Progress</h3><div className="tw"><CmTableWrap><table><thead><tr><th>CC ID</th><th>Vessel</th><th>Port</th><th>Rank</th><th>Date</th><th>Off</th><th>On</th><th>Status</th></tr></thead><tbody>
+                      {crewChangeRows.length === 0 ? (
+                        <tr><td colSpan={8} style={{ textAlign: 'center', padding: 16 }}>No in-progress crew changes.</td></tr>
+                      ) : crewChangeRows.map((item) => (
+                        <tr key={item._id}>
+                          <td>{item.referenceCode || item._id}</td>
+                          <td>{vesselNameOf(item)}</td>
+                          <td>{item.port || '—'}</td>
+                          <td>{rankDisplay(item)}</td>
+                          <td>{formatDateShort(item.targetDate || item.createdAt)}</td>
+                          <td>{signerDisplay(item.offSigners)}</td>
+                          <td>{signerDisplay(item.onSigners)}</td>
+                          <td>
+                            <span className={statusBadgeClass(item.status)}>{formatStatusLabel(item.status)}</span>{' '}
+                            <button className="tbtn" type="button" onClick={() => setDetailCcId(item._id)}>
+                              <i className="fa-solid fa-eye" />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody></table></CmTableWrap></div></div>}
+                    {activeTabs.crewchange === 'completed' && <div className="card"><h3>Completed</h3><div className="tw"><CmTableWrap><table><thead><tr><th>CC ID</th><th>Vessel</th><th>Port</th><th>Rank</th><th>Date</th><th>Managed By</th><th>Status</th></tr></thead><tbody>
+                      {crewChangeRows.length === 0 ? (
+                        <tr><td colSpan={7} style={{ textAlign: 'center', padding: 16 }}>No completed crew changes.</td></tr>
+                      ) : crewChangeRows.map((item) => (
+                        <tr key={item._id}>
+                          <td>{item.referenceCode || item._id}</td>
+                          <td>{vesselNameOf(item)}</td>
+                          <td>{item.port || '—'}</td>
+                          <td>{rankDisplay(item)}</td>
+                          <td>{formatDateShort(item.completedAt || item.targetDate)}</td>
+                          <td>{item.completedByName || item.createdByName || '—'}</td>
+                          <td><span className="b b-green">Completed</span></td>
+                        </tr>
+                      ))}
+                    </tbody></table></CmTableWrap></div></div>}
+                    {activeTabs.crewchange === 'cancelled' && <div className="card"><h3>Cancelled</h3><div className="tw"><CmTableWrap><table><thead><tr><th>CC ID</th><th>Vessel</th><th>Port</th><th>Rank</th><th>Date</th><th>Reason</th><th>Status</th></tr></thead><tbody>
+                      {crewChangeRows.length === 0 ? (
+                        <tr><td colSpan={7} style={{ textAlign: 'center', padding: 16 }}>No cancelled crew changes.</td></tr>
+                      ) : crewChangeRows.map((item) => (
+                        <tr key={item._id}>
+                          <td>{item.referenceCode || item._id}</td>
+                          <td>{vesselNameOf(item)}</td>
+                          <td>{item.port || '—'}</td>
+                          <td>{rankDisplay(item)}</td>
+                          <td>{formatDateShort(item.updatedAt || item.createdAt)}</td>
+                          <td>{item.rejectionReason || item.reason || '—'}</td>
+                          <td><span className="b b-red">Cancelled</span></td>
+                        </tr>
+                      ))}
+                    </tbody></table></CmTableWrap></div></div>}
                   </>
                 )}
 
@@ -2982,8 +3242,8 @@ const CrewingManagerPortalDashboard = () => {
           )}
 
           {openModal === 'm-emergency' && (
-            <div className="modal-overlay open"><div className="modal"><div className="mh"><h2><i className="fa-solid fa-triangle-exclamation" /> Emergency Crew Change (CM Override)</h2><button className="mx" onClick={() => setOpenModal('')}><i className="fa-solid fa-xmark" /></button></div><div className="mb">
-              <div className="form-row"><div className="fg"><label className="fl">Vessel</label><select className="fi"><option value="">- Select -</option><option>MV Pacific Star</option><option>MV Dragon Bulk</option><option>MV Atlantic Glory</option><option>MV Horizon Trader</option><option>MV Nordic Wave</option></select></div><div className="fg"><label className="fl">Emergency Type</label><select className="fi"><option value="">- Select -</option><option>Medical Repatriation</option><option>Disciplinary Removal</option><option>Death</option><option>Desertion</option><option>Emergency Relief</option><option>Vessel Emergency</option></select></div></div>
+            <div className="modal-overlay open"><div className="modal"><div className="mh"><h2><i className="fa-solid fa-triangle-exclamation" /> Emergency Crew Change (CM Override)</h2><button className="mx" onClick={() => setOpenModal('')}><i className="fa-solid fa-xmark" /></button></div><div className="mb" ref={emergencyModalRef}>
+              <div className="form-row"><div className="fg"><label className="fl">Vessel</label><select className="fi" data-vessel-source="all"><option value="">- Select -</option><option>MV Pacific Star</option><option>MV Dragon Bulk</option><option>MV Atlantic Glory</option><option>MV Horizon Trader</option><option>MV Nordic Wave</option></select></div><div className="fg"><label className="fl">Emergency Type</label><select className="fi"><option value="">- Select -</option><option>Medical Repatriation</option><option>Disciplinary Removal</option><option>Death</option><option>Desertion</option><option>Emergency Relief</option><option>Vessel Emergency</option></select></div></div>
               <div className="form-row"><div className="fg"><label className="fl">Rank Affected</label><select className="fi"><option value="">- Select -</option><option>Master</option><option>C/O</option><option>2/O</option><option>3/O</option><option>C/E</option><option>2/E</option><option>3/E</option><option>4/E</option><option>Bosun</option><option>AB</option><option>OS</option><option>Cook</option></select></div><div className="fg"><label className="fl">Current Crew</label><input type="text" className="fi" placeholder="Name of crew being replaced" /></div></div>
               <div className="fg"><label className="fl">Emergency Description</label><textarea className="fi" rows="3" placeholder="Describe the emergency situation..." /></div>
               <div className="form-row"><div className="fg"><label className="fl">Replacement Needed By</label><input type="date" className="fi" /></div><div className="fg"><label className="fl">Port</label><input type="text" className="fi" placeholder="Crew change port" /></div></div>
@@ -2993,19 +3253,30 @@ const CrewingManagerPortalDashboard = () => {
               <div className="fg"><label className="fl">Assign To (Junior Staff)</label><select className="fi"><option value="">- Select -</option><option>Sarah Lee (Supt)</option><option>Anna Kim (CO)</option><option>James Park (Sr CO)</option></select></div>
               <div className="fg"><label className="fl">Attach Evidence</label><input type="file" className="fi" style={{ padding: 8 }} /></div>
               <div className="fg"><label className="fl">CM Notes</label><textarea className="fi" rows="3" placeholder="Crewing Manager instructions..." /></div>
-            </div><div className="mf"><button className="tbtn" onClick={() => setOpenModal('')}>Cancel</button><button className="tbtn pri"><i className="fa-solid fa-save" /> Save</button></div></div></div>
+            </div><div className="mf"><button className="tbtn" onClick={() => setOpenModal('')}>Cancel</button><button className="tbtn pri" type="button" onClick={handleEmergencySave}><i className="fa-solid fa-save" /> Save</button></div></div></div>
           )}
 
           {openModal === 'm-approve' && (
-            <div className="modal-overlay open"><div className="modal"><div className="mh"><h2><i className="fa-solid fa-clipboard-check" /> Approval Decision</h2><button className="mx" onClick={() => setOpenModal('')}><i className="fa-solid fa-xmark" /></button></div><div className="mb">
-              <div className="fg"><label className="fl">Item Reference</label><input type="text" className="fi" placeholder="Auto-filled reference ID" /></div>
-              <div className="fg"><label className="fl">Decision</label><select className="fi"><option value="">- Select -</option><option>Approve</option><option>Approve with Conditions</option><option>Reject</option><option>Return for Revision</option><option>Escalate to MD</option></select></div>
+            <div className="modal-overlay open"><div className="modal"><div className="mh"><h2><i className="fa-solid fa-clipboard-check" /> Approval Decision</h2><button className="mx" onClick={() => setOpenModal('')}><i className="fa-solid fa-xmark" /></button></div><div className="mb" ref={approveModalRef}>
+              <div className="fg"><label className="fl">Item Reference</label><input type="text" className="fi" readOnly value={selectedApprovalId} placeholder="Auto-filled reference ID" /></div>
+              <div className="fg"><label className="fl">Decision</label><select className="fi" defaultValue="Approve"><option value="">- Select -</option><option>Approve</option><option>Approve with Conditions</option><option>Reject</option><option>Return for Revision</option><option>Escalate to MD</option></select></div>
               <div className="fg"><label className="fl">Conditions (if any)</label><textarea className="fi" rows="3" placeholder="Specify conditions for approval..." /></div>
               <div className="fg"><label className="fl">Budget Impact Acknowledged</label><select className="fi"><option value="">- Select -</option><option>Yes - Within Budget</option><option>Yes - Over Budget (Approved)</option><option>No - Escalate to MD for Budget Override</option></select></div>
               <div className="fg"><label className="fl">Notify</label><select className="fi"><option value="">- Select -</option><option>Submitter Only</option><option>Submitter + Team</option><option>All Connected Portals</option></select></div>
               <div className="fg"><label className="fl">CM Remarks</label><textarea className="fi" rows="3" placeholder="Crewing Manager remarks..." /></div>
-            </div><div className="mf"><button className="tbtn" onClick={() => setOpenModal('')}>Cancel</button><button className="tbtn pri"><i className="fa-solid fa-save" /> Save</button></div></div></div>
+            </div><div className="mf"><button className="tbtn" onClick={() => setOpenModal('')}>Cancel</button><button className="tbtn pri" type="button" onClick={handleApprovalSave}><i className="fa-solid fa-save" /> Save</button></div></div></div>
           )}
+
+          <CrewChangeActionModal
+            open={Boolean(detailCcId)}
+            crewChangeId={detailCcId}
+            mode="manager"
+            onClose={() => setDetailCcId('')}
+            onChanged={() => {
+              refreshApprovals();
+              refreshCrewChanges();
+            }}
+          />
 
           {openModal === 'm-escalateup' && (
             <div className="modal-overlay open"><div className="modal"><div className="mh"><h2><i className="fa-solid fa-arrow-up" /> Escalate to Senior Management</h2><button className="mx" onClick={() => setOpenModal('')}><i className="fa-solid fa-xmark" /></button></div><div className="mb">

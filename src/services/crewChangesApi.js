@@ -1,0 +1,78 @@
+/**
+ * Crew Change + Approval API client
+ * Matches backend: /api/crew-changes and /api/approvals
+ *
+ * Flow:
+ * 1. createCrewChange → draft
+ * 2. submitCrewChange → pending_approval (notifies Master + Superintendent)
+ * 3. actOnApproval (Supt) → next step Manager inbox
+ * 4. actOnApproval (Manager) → approved (notifies Master + requester)
+ * 5. completeCrewChange (Master) → completed + crew/assignment updates
+ */
+import { api } from '../utils/api';
+
+export const listCrewChanges = (params = {}) =>
+  api.get('/crew-changes', { params });
+
+export const getCrewChange = (id) =>
+  api.get(`/crew-changes/${id}`);
+
+export const createCrewChange = (payload) =>
+  api.post('/crew-changes', payload);
+
+export const updateCrewChange = (id, payload) =>
+  api.patch(`/crew-changes/${id}`, payload);
+
+export const submitCrewChange = (id) =>
+  api.post(`/crew-changes/${id}/submit`);
+
+export const completeCrewChange = (id) =>
+  api.post(`/crew-changes/${id}/complete`);
+
+export const cancelCrewChange = (id) =>
+  api.post(`/crew-changes/${id}/cancel`);
+
+export const listApprovals = (params = {}) =>
+  api.get('/approvals', { params });
+
+export const getApproval = (id) =>
+  api.get(`/approvals/${id}`);
+
+/**
+ * @param {string} id - Approval id
+ * @param {{ action: 'approved'|'rejected', comments?: string }} body
+ */
+export const actOnApproval = (id, body) =>
+  api.post(`/approvals/${id}/act`, body);
+
+/** Convenience helpers for portal tabs */
+export const getUpcomingCrewChanges = (params = {}) =>
+  listCrewChanges({ ...params, tab: 'upcoming' });
+
+export const getInProgressCrewChanges = (params = {}) =>
+  listCrewChanges({ ...params, tab: 'in_progress' });
+
+export const getCompletedCrewChanges = (params = {}) =>
+  listCrewChanges({ ...params, status: 'completed' });
+
+export const getMyApprovalInbox = (params = {}) =>
+  listApprovals({ status: 'pending', mineOnly: 'true', type: 'crew_change', ...params });
+
+const crewChangesApi = {
+  listCrewChanges,
+  getCrewChange,
+  createCrewChange,
+  updateCrewChange,
+  submitCrewChange,
+  completeCrewChange,
+  cancelCrewChange,
+  listApprovals,
+  getApproval,
+  actOnApproval,
+  getUpcomingCrewChanges,
+  getInProgressCrewChanges,
+  getCompletedCrewChanges,
+  getMyApprovalInbox,
+};
+
+export default crewChangesApi;

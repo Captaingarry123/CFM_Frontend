@@ -235,31 +235,44 @@ const enhanceTable = (table) => {
   return pager;
 };
 
-export const enhanceTables = (root) => {
+const teardownTableEnhance = (table) => {
+  if (!table) return;
+  delete table.dataset.coTableEnhanced;
+  table.querySelectorAll('tbody tr').forEach((row) => {
+    row.style.display = '';
+  });
+  table.querySelectorAll('.co-sort-indicator').forEach((el) => el.remove());
+  table.querySelectorAll('.co-sortable-th').forEach((th) =>
+    th.classList.remove('co-sortable-th')
+  );
+  const scrollWrap = table.closest('.tw, .table-wrap, .co-table-wrap');
+  const anchor = scrollWrap || table;
+  let sibling = anchor.nextElementSibling;
+  while (sibling?.classList?.contains('co-table-pager')) {
+    const pager = sibling;
+    sibling = sibling.nextElementSibling;
+    try {
+      pager._coSelectCleanup?.();
+    } catch {
+      /* ignore */
+    }
+    pager.remove();
+  }
+};
+
+export const enhanceTables = (root, { force = false } = {}) => {
   if (!root) return () => {};
 
   const tables = Array.from(root.querySelectorAll('table'));
   const ownedPagers = [];
   tables.forEach((t) => {
+    if (force) teardownTableEnhance(t);
     const pager = enhanceTable(t);
     if (pager) ownedPagers.push({ table: t, pager });
   });
 
   return () => {
-    ownedPagers.forEach(({ table, pager }) => {
-      delete table.dataset.coTableEnhanced;
-      // Reset row visibility so a future re-enhance starts cleanly.
-      table.querySelectorAll('tbody tr').forEach((row) => {
-        row.style.display = '';
-      });
-      // Remove sort indicators
-      table.querySelectorAll('.co-sort-indicator').forEach((el) => el.remove());
-      table.querySelectorAll('.co-sortable-th').forEach((th) =>
-        th.classList.remove('co-sortable-th')
-      );
-      try { pager._coSelectCleanup?.(); } catch (e) { /* ignore */ }
-      pager.remove();
-    });
+    ownedPagers.forEach(({ table }) => teardownTableEnhance(table));
     ownedPagers.length = 0;
   };
 };

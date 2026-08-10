@@ -4,8 +4,7 @@
  * Set by the portal once `/client/crewing/fleet-vessels-stats` resolves, then
  * read by `populateVesselSelects()` to dynamically populate every
  *   <select data-vessel-source="all">
- * in JSON-rendered HTML (Generate New Contract, filters, etc.) — so we never
- * hard-code dummy vessel names in JSON.
+ * and vessel-labeled selects in JSON-rendered HTML — no hard-coded dummy names.
  */
 
 let clientVessels = [];
@@ -23,53 +22,107 @@ const normalize = (raw) =>
     })
     .filter(Boolean);
 
+const isPlaceholderOption = (text = '', value = '') => {
+  const t = String(text || '').trim().toLowerCase();
+  const v = String(value || '').trim().toLowerCase();
+  if (!t || !v) return true;
+  return (
+    t.includes('select') ||
+    t.includes('all vessel') ||
+    t === '-' ||
+    t.startsWith('--') ||
+    v === '' ||
+    v === '-'
+  );
+};
+
+/** Looks like a hard-coded demo vessel name (MV/MT/SS …) */
+const looksLikeStaticVesselName = (text = '') =>
+  /^(mv|mt|ss|m\/v|m\/t)\b/i.test(String(text || '').trim());
+
 export const setClientVessels = (vessels) => {
   clientVessels = normalize(vessels);
   // Re-hydrate any selects already in the DOM that were populated before
   // the fleet arrived (initial empty payload).
   if (typeof document !== 'undefined') {
     document
-      .querySelectorAll('select[data-vessel-source][data-vessel-hydrated="1"]')
+      .querySelectorAll('select[data-vessel-source][data-vessel-hydrated="1"], select[data-vessel-hydrated="1"]')
       .forEach((el) => {
         delete el.dataset.vesselHydrated;
       });
     populateVesselSelects(document);
   }
   subscribers.forEach((fn) => {
-    try { fn(clientVessels); } catch { /* ignore */ }
+    try {
+      fn(clientVessels);
+    } catch {
+      /* ignore */
+    }
   });
 };
 
 export const getClientVessels = () => clientVessels;
+
+/**
+ * Ensure live vessels are loaded; returns the list.
+ * Used by forms/modals before populating vessel selects.
+ */
+export const ensureClientVessels = async (fetcher) => {
+  if (clientVessels.length > 0) return clientVessels;
+  if (typeof fetcher === 'function') {
+    await fetcher();
+  }
+  return clientVessels;
+};
 
 export const subscribeClientVessels = (fn) => {
   subscribers.add(fn);
   return () => subscribers.delete(fn);
 };
 
-/**
- * Hydrate every `<select data-vessel-source="all">` inside `root` with the
- * client's actual vessels. Any existing options (typically a placeholder like
- * "Select" / "All Vessels") are preserved as the leading entries; real
- * vessels are appended after.
- *
- * If the custom dropdown UI (`co-custom-select`) has already wrapped the
- * native select, its visible options are also rebuilt to match.
- */
-export const populateVesselSelects = (root) => {
-  if (!root || typeof root.querySelectorAll !== 'function') return;
-  const selects = root.querySelectorAll('select[data-vessel-source]');
-  selects.forEach((select) => {
-    if (select.dataset.vesselHydrated === '1') return;
+function findVesselSelects(root) {
+  const set = new Set();
+  root.querySelectorAll('select[data-vessel-source]').forEach((el) => set.add(el));
+  root.querySelectorAll('select').forEach((select) => {
+    const label = String(
+      select.closest('.fi, .fg')?.querySelector('label, .fl')?.textContent || ''
+    )
+      .toLowerCase()
+      .trim();
+    if (label === 'vessel' || label.startsWith('vessel ')) {
+      set.add(select);
+    }
+  });
+  return [...set];
+}
 
-    const preserved = Array.from(select.querySelectorAll('option')).map((o) => ({
-      value: o.value,
-      text: o.textContent
-    }));
+/**
+ * Hydrate vessel <select>s with live client fleet only.
+ * Placeholder options kept; static MV/MT demo options dropped (no duplicates).
+ */
+export const populateVesselSelects = (root, { force = false } = {}) => {
+  if (!root || typeof root.querySelectorAll !== 'function') return;
+  const selects = findVesselSelects(root);
+
+  selects.forEach((select) => {
+    if (!force && select.dataset.vesselHydrated === '1') return;
+
+    if (!select.getAttribute('data-vessel-source')) {
+      select.setAttribute('data-vessel-source', 'all');
+    }
+
+    const preserved = Array.from(select.querySelectorAll('option'))
+      .map((o) => ({ value: o.value, text: o.textContent }))
+      .filter((info) => isPlaceholderOption(info.text, info.value))
+      .filter((info) => !looksLikeStaticVesselName(info.text));
+
+    // Ensure at least one placeholder
+    if (!preserved.length) {
+      preserved.push({ value: '', text: 'Select Vessel' });
+    }
 
     select.innerHTML = '';
 
-    // Re-add the original placeholder option(s).
     preserved.forEach((info) => {
       const opt = document.createElement('option');
       opt.value = info.value;
@@ -77,18 +130,22 @@ export const populateVesselSelects = (root) => {
       select.appendChild(opt);
     });
 
-    // Append real vessels.
+    // Live vessels only (dedupe by id/name)
+    const seen = new Set();
     clientVessels.forEach((v) => {
+      const key = `${v.id}::${v.name}`.toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
       const opt = document.createElement('option');
-      opt.value = v.name;
+      opt.value = v.id || v.name;
       opt.textContent = v.name;
+      opt.dataset.vesselId = v.id;
       select.appendChild(opt);
     });
 
     select.dataset.vesselHydrated = '1';
 
-    // If the custom-dropdown wrapper has already enhanced this select,
-    // also refresh its rendered option buttons.
+    // Rebuild custom dropdown UI if present
     const wrapper = select.closest('.co-custom-select');
     const menu = wrapper?._coMenu || wrapper?.querySelector('.co-custom-select-menu');
     if (menu) {
@@ -116,7 +173,7 @@ export const populateVesselSelects = (root) => {
       const valueEl = wrapper.querySelector('.co-custom-select-value');
       if (valueEl) {
         const sel = select.options[select.selectedIndex];
-        valueEl.textContent = sel?.text || preserved[0]?.text || 'Select';
+        valueEl.textContent = sel?.text || preserved[0]?.text || 'Select Vessel';
       }
     }
   });

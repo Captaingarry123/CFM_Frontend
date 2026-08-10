@@ -1,6 +1,20 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { populateRankSelects } from '../../constants/crewRanks';
-import { populateVesselSelects } from '../../constants/clientFleet';
+import { populateVesselSelects, getClientVessels } from '../../constants/clientFleet';
+import { enhanceTables } from './coTableEnhance';
+import CrewChangeActionModal from '../../components/CrewChangeActionModal';
+import {
+  buttonText,
+  createFromForm,
+  fetchCrewChangesForTab,
+  paintApprovalTable,
+  paintCrewChangeTable,
+  paintCrewChangeSelects,
+  paintLoadingTable,
+  updateCrewChangeStatCards,
+} from '../../services/crewChangeWiring';
+import { listApprovals, submitCrewChange } from '../../services/crewChangesApi';
+import toast from 'react-hot-toast';
 
 const TAB_STATE_STORAGE_KEY = 'co-portal-tab-state';
 
@@ -63,6 +77,8 @@ const SUPT_LAYOUT_SCREEN_IDS = new Set(['s-rotation']);
 
 const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenModal }) => {
   const panelRef = useRef(null);
+  const [detailCcId, setDetailCcId] = useState('');
+  const [refreshTick, setRefreshTick] = useState(0);
   const tabCount = structure?.tabs?.length ?? 0;
   const clampTabIndex = (idx) => {
     if (tabCount <= 0) return 0;
@@ -102,16 +118,116 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
 
   useEffect(() => {
     const root = panelRef.current;
-    if (!root) return;
-    populateRankSelects(root);
-    populateVesselSelects(root);
+    if (!root) return undefined;
+    let cancelled = false;
+    const run = async () => {
+      try {
+        if (getClientVessels().length === 0) {
+          // parent portal fetchVesselStats usually fills this
+        }
+        if (cancelled) return;
+        populateRankSelects(root);
+        populateVesselSelects(root, { force: true });
+      } catch (err) {
+        console.error('[CO] screen vessel hydrate failed', err);
+      }
+    };
+    run();
+    return () => {
+      cancelled = true;
+    };
   }, [structure, activeTabIndex, screenId]);
+
+  // Load live crew-change / approval / sign-on lists (no static rows)
+  useEffect(() => {
+    const root = panelRef.current;
+    if (!root) return undefined;
+    if (!['s-crewchange', 's-approvals', 's-signonoff'].includes(screenId)) return undefined;
+
+    let cancelled = false;
+    const panel = () => root.querySelector('.tp.active') || root;
+
+    const load = async () => {
+      paintLoadingTable(panel(), 'Loading live data…');
+      try {
+        if (screenId === 's-crewchange') {
+          const all = await fetchCrewChangesForTab('upcoming');
+          const completed = await fetchCrewChangesForTab('completed');
+          if (cancelled) return;
+          updateCrewChangeStatCards(root, [...all, ...completed]);
+          paintCrewChangeSelects(root, [...all, ...completed]);
+
+          if (activeTabIndex === 0) {
+            paintCrewChangeTable(panel(), all);
+          } else if (activeTabIndex === 4) {
+            paintCrewChangeTable(panel(), completed);
+          } else if (activeTabIndex === 3) {
+            paintCrewChangeSelects(panel(), all);
+          }
+          enhanceTables(panel(), { force: true });
+          return;
+        }
+
+        if (screenId === 's-approvals') {
+          // Officer: my submissions + pending list from crew-changes/approvals
+          if (activeTabIndex === 0 || activeTabIndex === 2 || activeTabIndex === 3) {
+            const [pending, allCc] = await Promise.all([
+              listApprovals({ status: activeTabIndex === 3 ? 'approved' : 'pending', mineOnly: 'false', type: 'crew_change' }).then((r) => r?.data?.data || []),
+              fetchCrewChangesForTab(activeTabIndex === 3 ? 'completed' : 'upcoming'),
+            ]);
+            if (cancelled) return;
+            if (activeTabIndex === 2) {
+              // My Submissions → crew changes I can see
+              paintCrewChangeTable(panel(), allCc);
+            } else {
+              paintApprovalTable(panel(), pending);
+            }
+            enhanceTables(panel(), { force: true });
+          }
+          return;
+        }
+
+        if (screenId === 's-signonoff') {
+          // Same domain: approved = ready process, completed = history
+          const tab =
+            activeTabIndex === 0 || activeTabIndex === 1
+              ? 'approved'
+              : activeTabIndex >= 3
+                ? 'completed'
+                : 'upcoming';
+          const items = await fetchCrewChangesForTab(tab === 'approved' ? 'approved' : tab);
+          if (cancelled) return;
+          updateCrewChangeStatCards(root, items);
+          paintCrewChangeTable(panel(), items);
+          enhanceTables(panel(), { force: true });
+        }
+      } catch (err) {
+        console.error('[CO] live load failed', err);
+        if (!cancelled) paintLoadingTable(panel(), 'Failed to load. Retry by switching tabs.');
+      }
+    };
+
+    const frame = window.requestAnimationFrame(load);
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(frame);
+    };
+  }, [screenId, activeTabIndex, structure, refreshTick]);
 
   useEffect(() => {
     const root = panelRef.current;
     if (!root) return undefined;
 
-    const handleClick = (event) => {
+    const handleClick = async (event) => {
+      const viewBtn = event.target.closest('[data-cc-view]');
+      if (viewBtn && root.contains(viewBtn)) {
+        event.preventDefault();
+        event.stopPropagation();
+        const id = viewBtn.getAttribute('data-cc-view');
+        if (id) setDetailCcId(id);
+        return;
+      }
+
       const switchTabBtn = event.target.closest('[data-switch-tab]');
       if (switchTabBtn) {
         const idx = Number.parseInt(switchTabBtn.getAttribute('data-switch-tab'), 10);
@@ -143,6 +259,77 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
       if (modalBtn && onOpenModal) {
         event.preventDefault();
         onOpenModal(modalBtn.getAttribute('data-open-modal'));
+        return;
+      }
+
+      // Plan New Change / Save Draft / Submit on s-crewchange
+      if (screenId === 's-crewchange') {
+        const submitBtn = event.target.closest('[data-cc-submit]');
+        if (submitBtn) {
+          event.preventDefault();
+          const id = submitBtn.getAttribute('data-cc-submit');
+          try {
+            submitBtn.disabled = true;
+            await submitCrewChange(id);
+            toast.success('Submitted for approval');
+            const items = await fetchCrewChangesForTab('upcoming');
+            const active = root.querySelector('.tp.active') || root;
+            paintCrewChangeTable(active, items);
+            enhanceTables(active, { force: true });
+          } catch (err) {
+            toast.error(err?.response?.data?.message || 'Submit failed');
+          } finally {
+            submitBtn.disabled = false;
+          }
+          return;
+        }
+
+        const actionBtn = event.target.closest('button.tbtn, button');
+        if (actionBtn) {
+          const text = buttonText(actionBtn);
+          if (
+            text.includes('create & submit') ||
+            text.includes('create crew change plan') ||
+            text.includes('plan crew change') ||
+            text.includes('save draft') ||
+            text.includes('create crew change')
+          ) {
+            event.preventDefault();
+            const panel = root.querySelector('.tp.active') || root;
+            const shouldSubmit = text.includes('submit');
+            try {
+              actionBtn.disabled = true;
+              const created = await createFromForm(panel, {
+                submit: shouldSubmit || text.includes('create & submit'),
+              });
+              if (created) {
+                setRefreshTick((n) => n + 1);
+                setActiveTabIndex(0);
+              }
+            } catch (err) {
+              console.error('[CO] plan crew change failed', err);
+            } finally {
+              actionBtn.disabled = false;
+            }
+          }
+        }
+      }
+
+      // Submit from approvals / sign-on tables too
+      const submitAnywhere = event.target.closest('[data-cc-submit]');
+      if (submitAnywhere && root.contains(submitAnywhere)) {
+        event.preventDefault();
+        const id = submitAnywhere.getAttribute('data-cc-submit');
+        try {
+          submitAnywhere.disabled = true;
+          await submitCrewChange(id);
+          toast.success('Submitted for approval');
+          setRefreshTick((n) => n + 1);
+        } catch (err) {
+          toast.error(err?.response?.data?.message || 'Submit failed');
+        } finally {
+          submitAnywhere.disabled = false;
+        }
       }
     };
 
@@ -150,35 +337,54 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
     return () => root.removeEventListener('click', handleClick);
   }, [onNavigate, onOpenModal, screenId, activeTabIndex, setActiveTabIndex]);
 
+  const detailModal = (
+    <CrewChangeActionModal
+      open={Boolean(detailCcId)}
+      crewChangeId={detailCcId}
+      mode="officer"
+      onClose={() => setDetailCcId('')}
+      onChanged={() => setRefreshTick((n) => n + 1)}
+    />
+  );
+
   if (!structure) {
     return (
-      <div className="screen active" id={screenId}>
-        <div className="info-bar">Screen content unavailable.</div>
-      </div>
+      <>
+        <div className="screen active" id={screenId}>
+          <div className="info-bar">Screen content unavailable.</div>
+        </div>
+        {detailModal}
+      </>
     );
   }
 
   if (!structure.hasTabs) {
     if (structure.header) {
       return (
-        <div className="screen active" id={screenId} ref={panelRef}>
-          <div className="card co-screen-card">
-            <div
-              className="co-screen-header"
-              dangerouslySetInnerHTML={{ __html: structure.header }}
-            />
-            <div className="co-screen-body">
-              <div dangerouslySetInnerHTML={{ __html: structure.content || '' }} />
+        <>
+          <div className="screen active" id={screenId} ref={panelRef}>
+            <div className="card co-screen-card">
+              <div
+                className="co-screen-header"
+                dangerouslySetInnerHTML={{ __html: structure.header }}
+              />
+              <div className="co-screen-body">
+                <div dangerouslySetInnerHTML={{ __html: structure.content || '' }} />
+              </div>
             </div>
           </div>
-        </div>
+          {detailModal}
+        </>
       );
     }
 
     return (
-      <div className="screen active" id={screenId} ref={panelRef}>
-        <div dangerouslySetInnerHTML={{ __html: structure.content || '' }} />
-      </div>
+      <>
+        <div className="screen active" id={screenId} ref={panelRef}>
+          <div dangerouslySetInnerHTML={{ __html: structure.content || '' }} />
+        </div>
+        {detailModal}
+      </>
     );
   }
 
@@ -187,72 +393,78 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
 
   if (useSuptLayout) {
     return (
-      <div className="screen active" id={screenId} ref={panelRef}>
-        {structure.header ? (
-          <div dangerouslySetInnerHTML={{ __html: structure.header }} />
-        ) : null}
+      <>
+        <div className="screen active" id={screenId} ref={panelRef}>
+          {structure.header ? (
+            <div dangerouslySetInnerHTML={{ __html: structure.header }} />
+          ) : null}
 
-        <div className="tabs">
-          {tabs.map((tab) => (
-            <button
-              key={`${tab.group}-${tab.index}`}
-              type="button"
-              className={`tb${activeTabIndex === tab.index ? ' active' : ''}`}
-              onClick={() => setActiveTabIndex(tab.index)}
-            >
-              {decodeHtml(tab.label)}
-            </button>
-          ))}
-        </div>
+          <div className="tabs">
+            {tabs.map((tab) => (
+              <button
+                key={`${tab.group}-${tab.index}`}
+                type="button"
+                className={`tb${activeTabIndex === tab.index ? ' active' : ''}`}
+                onClick={() => setActiveTabIndex(tab.index)}
+              >
+                {decodeHtml(tab.label)}
+              </button>
+            ))}
+          </div>
 
-        {panels.map((panel) => (
-          <div
-            key={panel.id}
-            className={`tp${activeTabIndex === panel.index ? ' active' : ''}`}
-            data-tg={panel.group}
-            id={panel.id}
-            dangerouslySetInnerHTML={{ __html: panel.html }}
-          />
-        ))}
-      </div>
-    );
-  }
-
-  return (
-    <div className="screen active" id={screenId} ref={panelRef}>
-      <div className="card co-screen-card">
-        {structure.header ? (
-          <div
-            className="co-screen-header"
-            dangerouslySetInnerHTML={{ __html: structure.header }}
-          />
-        ) : null}
-
-        <div className="co-screen-tabs tabs">
-          {tabs.map((tab) => (
-            <button
-              key={`${tab.group}-${tab.index}`}
-              type="button"
-              className={`tb${activeTabIndex === tab.index ? ' active' : ''}`}
-              onClick={() => setActiveTabIndex(tab.index)}
-            >
-              {decodeHtml(tab.label)}
-            </button>
-          ))}
-        </div>
-
-        <div className="co-screen-body">
           {panels.map((panel) => (
             <div
               key={panel.id}
               className={`tp${activeTabIndex === panel.index ? ' active' : ''}`}
+              data-tg={panel.group}
               id={panel.id}
               dangerouslySetInnerHTML={{ __html: panel.html }}
             />
           ))}
         </div>
+        {detailModal}
+      </>
+    );
+  }
+
+  return (
+    <>
+      <div className="screen active" id={screenId} ref={panelRef}>
+        <div className="card co-screen-card">
+          {structure.header ? (
+            <div
+              className="co-screen-header"
+              dangerouslySetInnerHTML={{ __html: structure.header }}
+            />
+          ) : null}
+
+          <div className="co-screen-tabs tabs">
+            {tabs.map((tab) => (
+              <button
+                key={`${tab.group}-${tab.index}`}
+                type="button"
+                className={`tb${activeTabIndex === tab.index ? ' active' : ''}`}
+                onClick={() => setActiveTabIndex(tab.index)}
+              >
+                {decodeHtml(tab.label)}
+              </button>
+            ))}
+          </div>
+
+          <div className="co-screen-body">
+            {panels.map((panel) => (
+              <div
+                key={panel.id}
+                className={`tp${activeTabIndex === panel.index ? ' active' : ''}`}
+                id={panel.id}
+                dangerouslySetInnerHTML={{ __html: panel.html }}
+              />
+            ))}
+          </div>
+        </div>
       </div>
-    </div>
+      {detailModal}
+    </>
   );
 };
 

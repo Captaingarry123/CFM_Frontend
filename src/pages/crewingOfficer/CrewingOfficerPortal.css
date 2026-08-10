@@ -801,6 +801,29 @@
 .crewing-co-portal tbody td:has(.tbtn){white-space:nowrap}
 .crewing-co-portal tbody td:has(.tbtn) .tbtn{white-space:nowrap;flex-shrink:0}
 .crewing-co-portal tbody td:has(.tbtn) .tbtn+.tbtn{margin-left:6px}
+
+/* Live crew-change / approval action buttons aligned under Actions column */
+.crewing-co-portal .cc-actions-cell,
+.crewing-supt-portal .cc-actions-cell {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 100%;
+}
+.crewing-co-portal td:has(.cc-actions-cell),
+.crewing-supt-portal td:has(.cc-actions-cell) {
+  white-space: nowrap;
+  vertical-align: middle;
+  min-width: 160px;
+}
+.crewing-co-portal .cc-actions-cell .tbtn,
+.crewing-supt-portal .cc-actions-cell .tbtn {
+  margin: 0 !important;
+  flex-shrink: 0;
+  cursor: pointer;
+  pointer-events: auto;
+}
 .crewing-co-portal tbody tr:hover td{color:var(--text)}
 .crewing-co-portal .card .ch+.tw,.crewing-co-portal .card>.tw{margin-top:14px}
 .crewing-co-portal #s-crewprofile-detail .co-screen-card{padding:24px 28px}
@@ -1369,6 +1392,131 @@
 .crewing-co-portal #s-crewchange .form-row .fg {
   flex: 1;
   min-width: 200px;
+}
+
+/* Plan New Crew Change — aligned grid + uniform controls */
+.crewing-co-portal #s-crewchange #ccp-1 .cc-plan-form,
+.crewing-co-portal #s-crewchange .cc-plan-form {
+  padding: 20px 22px 18px;
+}
+
+.crewing-co-portal #s-crewchange .cc-plan-form .ch {
+  margin-bottom: 18px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.crewing-co-portal #s-crewchange .cc-plan-form .ch h3 {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.crewing-co-portal #s-crewchange .cc-plan-form .form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+  margin-bottom: 14px;
+  flex-wrap: unset;
+}
+
+.crewing-co-portal #s-crewchange .cc-plan-form .form-row:has(.fg:nth-child(3):last-child) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.crewing-co-portal #s-crewchange .cc-plan-form .form-row:has(textarea.fi) {
+  grid-template-columns: 1fr;
+}
+
+.crewing-co-portal #s-crewchange .cc-plan-form .form-row .fg {
+  flex: unset;
+  min-width: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.crewing-co-portal #s-crewchange .cc-plan-form .fl {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.35px;
+  color: var(--text2);
+}
+
+.crewing-co-portal #s-crewchange .cc-plan-form .fi,
+.crewing-co-portal #s-crewchange .cc-plan-form .co-custom-select-trigger {
+  height: 42px;
+  min-height: 42px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  line-height: 1.3;
+  background: var(--navy3);
+  border: 1px solid var(--border);
+  color: var(--text);
+  box-sizing: border-box;
+}
+
+.crewing-co-portal #s-crewchange .cc-plan-form textarea.fi {
+  height: auto;
+  min-height: 110px;
+  padding: 12px 14px;
+  resize: vertical;
+}
+
+.crewing-co-portal #s-crewchange .cc-plan-form input[type='date'].fi {
+  color-scheme: inherit;
+}
+
+.crewing-co-portal #s-crewchange .cc-plan-form .co-custom-select {
+  width: 100%;
+}
+
+.crewing-co-portal #s-crewchange .cc-plan-form .co-custom-select-trigger {
+  display: flex;
+  align-items: center;
+}
+
+.crewing-co-portal #s-crewchange .cc-plan-form .co-custom-select-value {
+  font-size: 12.5px;
+}
+
+.crewing-co-portal #s-crewchange .cc-plan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.crewing-co-portal #s-crewchange .cc-plan-actions .tbtn {
+  min-height: 38px;
+  padding: 8px 16px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 8px;
+}
+
+.crewing-co-portal #s-crewchange .cc-plan-actions .tbtn.pri {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
+
+.crewing-co-portal #s-crewchange .cc-plan-actions .tbtn.pri:hover {
+  background: var(--brand-dark);
+  border-color: var(--brand-dark);
+  color: #fff;
+}
+
+@media (max-width: 900px) {
+  .crewing-co-portal #s-crewchange .cc-plan-form .form-row,
+  .crewing-co-portal #s-crewchange .cc-plan-form .form-row:has(.fg:nth-child(3):last-child) {
+    grid-template-columns: 1fr;
+  }
 }
 
 .crewing-co-portal .form-row.co-crew-directory-filters {

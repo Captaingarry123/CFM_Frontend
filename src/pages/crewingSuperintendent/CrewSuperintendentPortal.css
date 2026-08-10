@@ -1585,6 +1585,25 @@ body.supt-form-modal-open,
   margin-right: 0;
 }
 
+.crewing-supt-portal .cc-actions-cell {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.crewing-supt-portal td:has(.cc-actions-cell) {
+  white-space: nowrap;
+  vertical-align: middle;
+  min-width: 160px;
+}
+
+.crewing-supt-portal .cc-actions-cell .tbtn {
+  margin: 0 !important;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
 .crewing-supt-portal .b {
   padding: 4px 10px;
   font-size: 10px;

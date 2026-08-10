@@ -1,6 +1,24 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { populateRankSelects } from '../../constants/crewRanks';
+import { populateVesselSelects, getClientVessels } from '../../constants/clientFleet';
+import {
+  buttonText,
+  createFromForm,
+  decideApproval,
+  fetchApprovalInbox,
+  fetchCrewChangesForTab,
+  paintApprovalTable,
+  paintCrewChangeTable,
+  paintCrewChangeSelects,
+  paintLoadingTable,
+  updateCrewChangeStatCards,
+  readDecisionFromApprovalForm,
+} from '../../services/crewChangeWiring';
+import { listApprovals, submitCrewChange } from '../../services/crewChangesApi';
+import { enhanceTables } from '../crewingOfficer/coTableEnhance';
+import CrewChangeActionModal from '../../components/CrewChangeActionModal';
+import toast from 'react-hot-toast';
 
 const TAB_STATE_STORAGE_KEY = 'supt-portal-tab-state';
 const decodeHtml = (value = '') =>
@@ -377,12 +395,10 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
     getStoredTabIndex(screenId, structure?.defaultTabIndex ?? 0)
   );
 
-  useEffect(() => {
-    if (panelRef.current) populateRankSelects(panelRef.current);
-    if (modalBodyRef.current) populateRankSelects(modalBodyRef.current);
-  });
   const [approvalFormOpen, setApprovalFormOpen] = useState(false);
   const [selectedApprovalId, setSelectedApprovalId] = useState('');
+  const [detailCcId, setDetailCcId] = useState('');
+  const [ccRefreshTick, setCcRefreshTick] = useState(0);
   const [approvalFormHtml, setApprovalFormHtml] = useState('');
   const [crewFormOpen, setCrewFormOpen] = useState(false);
   const [crewChangeFormOpen, setCrewChangeFormOpen] = useState(false);
@@ -605,19 +621,209 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
   }, [screenId, structure, activeTabIndex]);
 
   useEffect(() => {
+    let cancelled = false;
+    const run = async () => {
+      try {
+        if (getClientVessels().length === 0) {
+          // Parent portal usually loaded fleet; if empty, leave selects with placeholder
+        }
+        if (cancelled) return;
+        if (panelRef.current) {
+          populateRankSelects(panelRef.current);
+          populateVesselSelects(panelRef.current, { force: true });
+        }
+        if (modalBodyRef.current) {
+          populateRankSelects(modalBodyRef.current);
+          populateVesselSelects(modalBodyRef.current, { force: true });
+        }
+      } catch (err) {
+        console.error('[Supt] vessel hydrate failed', err);
+      }
+    };
+    run();
+    return () => {
+      cancelled = true;
+    };
+  }, [screenId, activeTabIndex, structure, approvalFormOpen, crewChangeFormOpen, crewFormOpen]);
+
+  useEffect(() => {
     const root = panelRef.current;
-    if (!root || !onNavigate) return;
+    if (!root) return undefined;
+    if (!['s-approvals', 's-crewchange'].includes(screenId)) return undefined;
+
+    let cancelled = false;
+    const panel = () => root.querySelector('.tp.active') || root;
+
+    const load = async () => {
+      paintLoadingTable(panel(), 'Loading live data…');
+      try {
+        if (screenId === 's-approvals') {
+          // Crew Changes tab and All Pending → live inbox; Completed → approved history
+          if (activeTabIndex === 5) {
+            const res = await listApprovals({
+              status: 'approved',
+              mineOnly: 'false',
+              type: 'crew_change',
+            });
+            if (cancelled) return;
+            paintApprovalTable(panel(), res?.data?.data || []);
+          } else if (activeTabIndex === 0 || activeTabIndex === 1) {
+            const items = await fetchApprovalInbox();
+            if (cancelled) return;
+            paintApprovalTable(panel(), items);
+          } else {
+            // Other approval categories: clear static, show empty live state
+            if (cancelled) return;
+            paintApprovalTable(panel(), []);
+          }
+          enhanceTables(panel(), { force: true });
+          return;
+        }
+
+        if (screenId === 's-crewchange') {
+          const all = await fetchCrewChangesForTab('upcoming');
+          const completed = await fetchCrewChangesForTab('completed');
+          if (cancelled) return;
+          updateCrewChangeStatCards(root, [...all, ...completed]);
+          paintCrewChangeSelects(root, [...all, ...completed]);
+          if (activeTabIndex === 0) paintCrewChangeTable(panel(), all);
+          else if (activeTabIndex === 4) paintCrewChangeTable(panel(), completed);
+          else if (activeTabIndex === 3) paintCrewChangeSelects(panel(), all);
+          enhanceTables(panel(), { force: true });
+        }
+      } catch (err) {
+        console.error('[Supt] live load failed', err);
+        if (!cancelled) paintLoadingTable(panel(), 'Failed to load. Retry by switching tabs.');
+      }
+    };
+
+    const frame = window.requestAnimationFrame(load);
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(frame);
+    };
+  }, [screenId, activeTabIndex, structure, approvalFormOpen, crewChangeFormOpen, ccRefreshTick]);
+
+  useEffect(() => {
+    const body = modalBodyRef.current;
+    if (!body) return undefined;
+
+    const onClick = async (event) => {
+      const btn = event.target.closest('button.tbtn, button');
+      if (!btn) return;
+      const text = buttonText(btn);
+
+      if (approvalFormOpen && (text.includes('submit decision') || (text.includes('submit') && !text.includes('request')))) {
+        event.preventDefault();
+        const { action, comments } = readDecisionFromApprovalForm(body);
+        if (!action) return;
+        try {
+          btn.disabled = true;
+          await decideApproval(selectedApprovalId, action, comments);
+          setApprovalFormOpen(false);
+          setCcRefreshTick((n) => n + 1);
+        } catch (err) {
+          console.error('[Supt] approval act failed', err);
+        } finally {
+          btn.disabled = false;
+        }
+        return;
+      }
+
+      if (
+        crewChangeFormOpen &&
+        (text.includes('submit request') || text.includes('create') || text.includes('save draft'))
+      ) {
+        event.preventDefault();
+        try {
+          btn.disabled = true;
+          await createFromForm(body, {
+            submit: text.includes('submit') && !text.includes('draft'),
+          });
+          setCrewChangeFormOpen(false);
+          setCcRefreshTick((n) => n + 1);
+        } catch (err) {
+          console.error('[Supt] create crew change failed', err);
+        } finally {
+          btn.disabled = false;
+        }
+      }
+    };
+
+    body.addEventListener('click', onClick);
+    return () => body.removeEventListener('click', onClick);
+  }, [approvalFormOpen, crewChangeFormOpen, selectedApprovalId]);
+
+  useEffect(() => {
+    const root = panelRef.current;
+    if (!root) return undefined;
 
     const handleClick = (event) => {
+      const viewBtn = event.target.closest('[data-cc-view]');
+      if (viewBtn && root.contains(viewBtn)) {
+        event.preventDefault();
+        event.stopPropagation();
+        const id = viewBtn.getAttribute('data-cc-view');
+        if (id) setDetailCcId(id);
+        return;
+      }
+
+      const submitBtn = event.target.closest('[data-cc-submit]');
+      if (submitBtn && root.contains(submitBtn)) {
+        event.preventDefault();
+        const id = submitBtn.getAttribute('data-cc-submit');
+        (async () => {
+          try {
+            submitBtn.disabled = true;
+            await submitCrewChange(id);
+            toast.success('Submitted for approval');
+            setCcRefreshTick((n) => n + 1);
+          } catch (err) {
+            toast.error(err?.response?.data?.message || 'Submit failed');
+          } finally {
+            submitBtn.disabled = false;
+          }
+        })();
+        return;
+      }
+
       if (screenId === 's-approvals') {
         const actionBtn = event.target.closest('button.tbtn');
         if (actionBtn && root.contains(actionBtn)) {
+          const quickAct = actionBtn.getAttribute('data-approval-act');
+          if (quickAct === 'approved' || quickAct === 'rejected') {
+            event.preventDefault();
+            const approvalId =
+              actionBtn.getAttribute('data-approval-id') ||
+              actionBtn.closest('tr')?.getAttribute('data-approval-id') ||
+              '';
+            (async () => {
+              try {
+                actionBtn.disabled = true;
+                await decideApproval(approvalId, quickAct);
+                const items = await fetchApprovalInbox();
+                const panel = root.querySelector('.tp.active') || root;
+                paintApprovalTable(panel, items);
+                enhanceTables(panel, { force: true });
+              } catch (err) {
+                console.error('[Supt] quick approval failed', err);
+              } finally {
+                actionBtn.disabled = false;
+              }
+            })();
+            return;
+          }
+
           const actionText = String(actionBtn.textContent || '').toLowerCase().trim();
 
           if (actionText.includes('approve') && !actionText.includes('bulk')) {
             event.preventDefault();
             const row = actionBtn.closest('tr');
-            const approvalId = row?.querySelector('td')?.textContent?.trim() || '';
+            const approvalId =
+              actionBtn.getAttribute('data-approval-id') ||
+              row?.getAttribute('data-approval-id') ||
+              row?.querySelector('td')?.textContent?.trim() ||
+              '';
             setSelectedApprovalId(approvalId);
             setApprovalFormOpen(true);
             return;
@@ -633,6 +839,20 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
             event.preventDefault();
             setApprovalFormOpen(false);
             setCrewChangeFormOpen(false);
+            return;
+          }
+        }
+      }
+
+      if (!onNavigate) return;
+
+      if (screenId === 's-crewchange') {
+        const actionBtn = event.target.closest('button.tbtn');
+        if (actionBtn && root.contains(actionBtn)) {
+          const actionText = String(actionBtn.textContent || '').toLowerCase().trim();
+          if (actionText.includes('new crew change') || actionText.includes('plan new')) {
+            event.preventDefault();
+            setCrewChangeFormOpen(true);
             return;
           }
         }
@@ -2950,6 +3170,14 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
       >
         <div dangerouslySetInnerHTML={{ __html: newAnnouncementFormHtml }} />
       </SuptFormModal>
+
+      <CrewChangeActionModal
+        open={Boolean(detailCcId)}
+        crewChangeId={detailCcId}
+        mode="superintendent"
+        onClose={() => setDetailCcId('')}
+        onChanged={() => setCcRefreshTick((n) => n + 1)}
+      />
     </div>
   );
 };

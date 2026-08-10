@@ -21,7 +21,8 @@ import PortalSidebarLogo from '../../components/PortalSidebarLogo';
 import { enhanceCoModalSelects } from './coModalSelects';
 import { enhanceTables } from './coTableEnhance';
 import { populateRankSelects } from '../../constants/crewRanks';
-import { populateVesselSelects, setClientVessels } from '../../constants/clientFleet';
+import { populateVesselSelects, setClientVessels, ensureClientVessels, getClientVessels } from '../../constants/clientFleet';
+import { buttonText, createFromForm } from '../../services/crewChangeWiring';
 
 const ACTIVE_SCREEN_STORAGE_KEY = 'co-portal-active-screen';
 const TAB_STATE_STORAGE_KEY = 'co-portal-tab-state';
@@ -311,21 +312,34 @@ const CrewingOfficerPortal = () => {
     if (!activeModal) return undefined;
 
     let cleanup = () => {};
-    const frame = window.requestAnimationFrame(() => {
-      const overlay = document.getElementById(activeModal);
-      const panel = overlay?.querySelector('.co-modal-panel');
-      if (panel) {
-        populateRankSelects(panel);
-        populateVesselSelects(panel);
-        cleanup = enhanceCoModalSelects(panel);
+    let cancelled = false;
+
+    const frame = window.requestAnimationFrame(async () => {
+      try {
+        // Always ensure live vessels before painting form dropdowns
+        if (getClientVessels().length === 0) {
+          await ensureClientVessels(fetchVesselStats);
+        }
+        if (cancelled) return;
+
+        const overlay = document.getElementById(activeModal);
+        const panel = overlay?.querySelector('.co-modal-panel');
+        if (panel) {
+          populateRankSelects(panel);
+          populateVesselSelects(panel, { force: true });
+          cleanup = enhanceCoModalSelects(panel);
+        }
+      } catch (err) {
+        console.error('[CO] modal vessel hydrate failed', err);
       }
     });
 
     return () => {
+      cancelled = true;
       window.cancelAnimationFrame(frame);
       cleanup();
     };
-  }, [activeModal]);
+  }, [activeModal, fetchVesselStats]);
 
   useEffect(() => {
     let cleanup = () => {};
@@ -333,7 +347,7 @@ const CrewingOfficerPortal = () => {
       const root = contentRef.current;
       if (root) {
         populateRankSelects(root);
-        populateVesselSelects(root);
+        populateVesselSelects(root, { force: true });
         cleanup = enhanceCoModalSelects(root);
       }
     });
@@ -371,12 +385,42 @@ const CrewingOfficerPortal = () => {
     };
   }, [activeModal]);
 
-  const handleModalPanelClick = (event) => {
+  const handleModalPanelClick = async (event) => {
     if (event.target.closest('.co-modal-close, .co-modal-cancel')) {
       event.preventDefault();
       closeModal();
       return;
     }
+
+    const actionBtn = event.target.closest('button.tbtn, button');
+    if (actionBtn && activeModal === 'modal-crewchange') {
+      const text = buttonText(actionBtn);
+      if (
+        text.includes('create crew change') ||
+        text.includes('create & submit') ||
+        text.includes('save draft')
+      ) {
+        event.preventDefault();
+        event.stopPropagation();
+        const panel = actionBtn.closest('.co-modal-panel') || actionBtn.closest('.co-modal-content');
+        const shouldSubmit = text.includes('submit');
+        try {
+          actionBtn.disabled = true;
+          const created = await createFromForm(panel, { submit: shouldSubmit });
+          if (created) {
+            closeModal();
+            setScreenTabIndex('s-crewchange', 0);
+            setActiveScreen('s-crewchange');
+          }
+        } catch (err) {
+          console.error('[CO] create crew change failed', err);
+        } finally {
+          actionBtn.disabled = false;
+        }
+        return;
+      }
+    }
+
     event.stopPropagation();
   };
 

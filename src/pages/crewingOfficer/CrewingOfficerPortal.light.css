@@ -885,3 +885,39 @@
 }
 /* Pager dropdown uses the shared custom-select component; no extra
  * light-theme overrides needed here. */
+
+/* Plan New Crew Change — match select triggers + native inputs in light mode */
+.crewing-co-portal.co-theme-light #s-crewchange .cc-plan-form .fi,
+.crewing-co-portal.co-theme-light #s-crewchange .cc-plan-form select.fi,
+.crewing-co-portal.co-theme-light #s-crewchange .cc-plan-form textarea.fi,
+.crewing-co-portal.co-theme-light #s-crewchange .cc-plan-form .co-custom-select-trigger {
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0d1b2a !important;
+}
+
+.crewing-co-portal.co-theme-light #s-crewchange .cc-plan-form .fi:focus,
+.crewing-co-portal.co-theme-light #s-crewchange .cc-plan-form .co-custom-select.open .co-custom-select-trigger {
+  border-color: #00695C !important;
+  box-shadow: 0 0 0 2px rgba(0, 105, 92, 0.15);
+  background: #ffffff !important;
+}
+
+.crewing-co-portal.co-theme-light #s-crewchange .cc-plan-form .fl {
+  color: #475569;
+}
+
+.crewing-co-portal.co-theme-light #s-crewchange .cc-plan-form .ch,
+.crewing-co-portal.co-theme-light #s-crewchange .cc-plan-actions {
+  border-color: #e2e8f0;
+}
+
+.crewing-co-portal.co-theme-light #s-crewchange .cc-plan-form input[type='date'].fi {
+  color-scheme: light;
+}
+
+.crewing-co-portal.co-theme-light #s-crewchange .cc-plan-form .fi::placeholder {
+  color: #94a3b8;
+}
+

@@ -12,6 +12,7 @@ import { CmFleetVesselsDatabaseScreen, CM_TOPBAR_VESSELS } from '../CmFleetVesse
 import './CrewSuperintendentPortal.css';
 import './CrewSuperintendentPortal.light.css';
 import PortalLogoutButton from '../../components/PortalLogoutButton';
+import { setClientVessels } from '../../constants/clientFleet';
 
 const THEME_STORAGE_KEY = 'supt-portal-theme';
 const ACTIVE_SCREEN_STORAGE_KEY = 'supt-portal-active-screen';
@@ -148,13 +149,20 @@ const CrewSuperintendentPortal = () => {
     try {
       setVesselStatsLoading(true);
       const res = await api.get('/client/crewing/fleet-vessels-stats');
-      setVesselStats(res.data?.vessels || []);
+      const list = res.data?.vessels || [];
+      setVesselStats(list);
+      setClientVessels(list);
     } catch {
       setVesselStats([]);
+      setClientVessels([]);
     } finally {
       setVesselStatsLoading(false);
     }
   }, []);
+
+  useEffect(() => {
+    fetchVesselStats();
+  }, [fetchVesselStats]);
 
   useEffect(() => {
     if (activeScreen === FLEET_VESSELS_SCREEN_ID) {
