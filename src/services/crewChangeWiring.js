@@ -263,6 +263,8 @@ export async function fetchCrewChangesForTab(tab) {
   const params =
     tab === 'completed'
       ? { status: 'completed' }
+      : tab === 'rejected'
+        ? { status: 'rejected' }
       : tab === 'cancelled'
         ? { status: 'cancelled' }
         : tab === 'in_progress' || tab === 'progress'
@@ -271,9 +273,34 @@ export async function fetchCrewChangesForTab(tab) {
             ? { tab: 'upcoming' }
             : tab === 'approved'
               ? { status: 'approved' }
-              : {};
+              : tab === 'all'
+                ? {}
+                : {};
   const res = await listCrewChanges(params);
   return res?.data?.data || [];
+}
+
+/** Completed + rejected + cancelled for History / closed-items tabs */
+export async function fetchCrewChangeHistory() {
+  const [completed, rejected, cancelled] = await Promise.all([
+    fetchCrewChangesForTab('completed'),
+    fetchCrewChangesForTab('rejected'),
+    fetchCrewChangesForTab('cancelled'),
+  ]);
+  const byId = new Map();
+  [...completed, ...rejected, ...cancelled].forEach((item) => {
+    byId.set(String(item._id), item);
+  });
+  return [...byId.values()].sort(
+    (a, b) =>
+      new Date(b.updatedAt || b.rejectedAt || b.completedAt || b.createdAt) -
+      new Date(a.updatedAt || a.rejectedAt || a.completedAt || a.createdAt)
+  );
+}
+
+/** Manager "All Changes" — every status */
+export async function fetchAllCrewChanges() {
+  return fetchCrewChangesForTab('all');
 }
 
 export async function fetchApprovalInbox() {

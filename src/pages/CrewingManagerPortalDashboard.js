@@ -17,6 +17,8 @@ import {
   decideApproval,
   fetchApprovalInbox,
   fetchCrewChangesForTab,
+  fetchCrewChangeHistory,
+  fetchAllCrewChanges,
   formatDateShort,
   formatStatusLabel,
   rankDisplay,
@@ -733,14 +735,25 @@ const CrewingManagerPortalDashboard = () => {
   const refreshCrewChanges = useCallback(async () => {
     try {
       const tabKey = activeTabs.crewchange;
-      const map = {
-        all: 'upcoming',
-        pending: 'upcoming',
-        progress: 'in_progress',
-        completed: 'completed',
-        cancelled: 'cancelled',
-      };
-      const items = await fetchCrewChangesForTab(map[tabKey] || 'upcoming');
+      let items = [];
+      if (tabKey === 'all') {
+        items = await fetchAllCrewChanges();
+      } else if (tabKey === 'cancelled') {
+        const [rejected, cancelled] = await Promise.all([
+          fetchCrewChangesForTab('rejected'),
+          fetchCrewChangesForTab('cancelled'),
+        ]);
+        items = [...rejected, ...cancelled];
+      } else if (tabKey === 'pending') {
+        const upcoming = await fetchCrewChangesForTab('upcoming');
+        items = upcoming.filter((i) => i.status === 'pending_approval');
+      } else {
+        const map = {
+          progress: 'in_progress',
+          completed: 'completed',
+        };
+        items = await fetchCrewChangesForTab(map[tabKey] || 'upcoming');
+      }
       setCrewChangeRows(items);
     } catch (err) {
       console.error('[CM] crew changes failed', err);
@@ -2082,7 +2095,7 @@ const CrewingManagerPortalDashboard = () => {
                     </tbody></table></CmTableWrap></div></div>}
                     {activeTabs.crewchange === 'cancelled' && <div className="card"><h3>Cancelled</h3><div className="tw"><CmTableWrap><table><thead><tr><th>CC ID</th><th>Vessel</th><th>Port</th><th>Rank</th><th>Date</th><th>Reason</th><th>Status</th></tr></thead><tbody>
                       {crewChangeRows.length === 0 ? (
-                        <tr><td colSpan={7} style={{ textAlign: 'center', padding: 16 }}>No cancelled crew changes.</td></tr>
+                        <tr><td colSpan={7} style={{ textAlign: 'center', padding: 16 }}>No cancelled or rejected crew changes.</td></tr>
                       ) : crewChangeRows.map((item) => (
                         <tr key={item._id}>
                           <td>{item.referenceCode || item._id}</td>

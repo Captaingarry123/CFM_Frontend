@@ -7,6 +7,7 @@ import {
   buttonText,
   createFromForm,
   fetchCrewChangesForTab,
+  fetchCrewChangeHistory,
   paintApprovalTable,
   paintCrewChangeTable,
   paintCrewChangeSelects,
@@ -152,15 +153,15 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
       try {
         if (screenId === 's-crewchange') {
           const all = await fetchCrewChangesForTab('upcoming');
-          const completed = await fetchCrewChangesForTab('completed');
+          const history = await fetchCrewChangeHistory();
           if (cancelled) return;
-          updateCrewChangeStatCards(root, [...all, ...completed]);
-          paintCrewChangeSelects(root, [...all, ...completed]);
+          updateCrewChangeStatCards(root, [...all, ...history]);
+          paintCrewChangeSelects(root, [...all, ...history]);
 
           if (activeTabIndex === 0) {
             paintCrewChangeTable(panel(), all);
           } else if (activeTabIndex === 4) {
-            paintCrewChangeTable(panel(), completed);
+            paintCrewChangeTable(panel(), history);
           } else if (activeTabIndex === 3) {
             paintCrewChangeSelects(panel(), all);
           }
