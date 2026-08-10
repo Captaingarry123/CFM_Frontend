@@ -77,6 +77,7 @@ function resetTableEnhance(table) {
 }
 
 function vesselLabel(crew) {
+  if (crew?.vessel) return crew.vessel;
   const v = crew?.currentVessel;
   if (!v) return '—';
   if (typeof v === 'object') return v.name || v.vesselName || '—';
@@ -176,8 +177,12 @@ export function paintCrewDatabaseTable(root, crews = []) {
     if (h.includes('status') && !h.includes('cert')) {
       return `<span class="${statusBadgeClass(status)}">${status}</span>`;
     }
-    if (h.includes('contract')) return '—';
-    if (h.includes('cert')) return '<span class="b gray">—</span>';
+    if (h.includes('contract')) return crew.contractEnd || '—';
+    if (h.includes('cert')) {
+      const tone = crew.certsTone || 'gray';
+      const label = crew.certsStatus || '—';
+      return `<span class="b ${tone === 'danger' ? 'danger' : tone === 'gold' ? 'gold' : tone === 'green' ? 'green' : 'gray'}">${label}</span>`;
+    }
     if (h.includes('action')) {
       return `<button type="button" class="tbtn pri" data-nav-screen="s-crewprofile-detail" data-crew-id="${id}">Profile</button>
         <button type="button" class="tbtn" data-nav-screen="s-crewprofile-detail" data-crew-id="${id}">Edit</button>`;
@@ -196,8 +201,8 @@ export function paintCrewDatabaseTable(root, crews = []) {
            <td>${crew.nationality || '—'}</td>
            <td>${vesselLabel(crew)}</td>
            <td><span class="${statusBadgeClass(statusLabel(crew))}">${statusLabel(crew)}</span></td>
-           <td>—</td>
-           <td><span class="b gray">—</span></td>
+           <td>${crew.contractEnd || '—'}</td>
+           <td><span class="b ${crew.certsTone === 'danger' ? 'danger' : crew.certsTone === 'gold' ? 'gold' : crew.certsTone === 'green' ? 'green' : 'gray'}">${crew.certsStatus || '—'}</span></td>
            <td><button type="button" class="tbtn pri" data-nav-screen="s-crewprofile-detail" data-crew-id="${id}">Profile</button>
                <button type="button" class="tbtn" data-nav-screen="s-crewprofile-detail" data-crew-id="${id}">Edit</button></td>`;
       return `<tr data-crew-id="${id}">${cells}</tr>`;

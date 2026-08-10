@@ -32,6 +32,10 @@ import {
   filterClientCrew,
   createQuickAddCrewFromForm,
 } from '../../services/clientCrewWiring';
+import {
+  populateCertificateCrewSelect,
+  uploadCertificateFromForm,
+} from '../../services/certificateUploadWiring';
 import toast from 'react-hot-toast';
 
 const TAB_STATE_STORAGE_KEY = 'co-portal-tab-state';
@@ -292,18 +296,35 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
         }
 
         if (screenId === 's-stcw') {
-          if (activeTabIndex !== 1) {
-            const items = await loadCertificates();
-            if (cancelled) return;
-            paintCertificatesTable(panel(), items);
-            enhanceTables(panel(), { force: true });
+          if (activeTabIndex === 1) {
+            await populateCertificateCrewSelect(panel());
+            return;
           }
+          const items = await loadCertificates();
+          if (cancelled) return;
+          paintCertificatesTable(panel(), items);
+          enhanceTables(panel(), { force: true });
           return;
         }
 
         if (screenId === 's-expiry') {
           const items = await loadExpiringCertificates(90);
           if (cancelled) return;
+          const all = await loadCertificates().catch(() => items);
+          const statsRoot = root;
+          const stats = {
+            expired: (all || []).filter((c) => c.status === 'Expired').length,
+            expiring: (all || []).filter((c) => c.status === 'Expiring').length,
+            valid: (all || []).filter((c) => c.status === 'Valid').length,
+            total: (all || []).length,
+          };
+          statsRoot.querySelectorAll('.sc .sv').forEach((el) => {
+            const label = el.closest('.sc')?.querySelector('h4, .sl')?.textContent?.toLowerCase() || '';
+            if (label.includes('red') || label.includes('expired')) el.textContent = String(stats.expired);
+            if (label.includes('yellow') || label.includes('30-90')) el.textContent = String(stats.expiring);
+            if (label.includes('green') || label.includes('90+')) el.textContent = String(stats.valid);
+            if (label.includes('total')) el.textContent = String(stats.total);
+          });
           let filtered = items;
           if (activeTabIndex === 1) filtered = items.filter((c) => c.status === 'Expired');
           else if (activeTabIndex === 2) filtered = items.filter((c) => c.status === 'Expiring');
@@ -449,6 +470,29 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
               }
             } catch (err) {
               console.error('[CO] add crew failed', err);
+            } finally {
+              actionBtn.disabled = false;
+            }
+            return;
+          }
+        }
+      }
+
+      // STCW — Upload Certificate
+      if (screenId === 's-stcw') {
+        const actionBtn = event.target.closest('button.tbtn, button');
+        if (actionBtn && root.contains(actionBtn)) {
+          const text = buttonText(actionBtn);
+          if (text.includes('upload certificate') || text.includes('verify & upload')) {
+            event.preventDefault();
+            const panel = root.querySelector('.tp.active') || root;
+            try {
+              actionBtn.disabled = true;
+              await uploadCertificateFromForm(panel);
+              setRefreshTick((n) => n + 1);
+              setActiveTabIndex(0);
+            } catch (err) {
+              console.error('[CO] certificate upload failed', err);
             } finally {
               actionBtn.disabled = false;
             }
