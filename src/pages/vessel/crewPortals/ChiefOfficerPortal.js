@@ -4,6 +4,7 @@ import { PortalSidebarNav } from './components/PortalSidebar';
 import ChiefOfficerPortalMainArea from './components/ChiefOfficerPortal/ChiefOfficerPortalMainArea';
 import PortalSidebarLogo from '../../../components/PortalSidebarLogo';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
+import { enhanceCoCustomSelects } from './seCustomSelects';
 import './ChiefOfficerPortal.css';
 import './portalModalClickGuard.css';
 
@@ -627,6 +628,13 @@ const ChiefOfficerPortal = ({ onSignOut, session }) => {
     }
   }, []);
 
+  // Master Portal–style custom dropdowns (Cook/Steward enhanced UI).
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return undefined;
+    return enhanceCoCustomSelects(root);
+  }, [activeScreen, portalHandlers.activeModal, portalHandlers.activeTabs]);
+
   useEffect(() => {
     const root = rootRef.current;
     if (!root || !session) return;
@@ -844,10 +852,7 @@ const ChiefOfficerPortal = ({ onSignOut, session }) => {
       if (action === 'signOut') {
         if (typeof onSignOut === 'function') onSignOut();
       } else if (action === 'openMyProfile') {
-        setActiveScreen('s-myprofile');
-        const card = root.querySelector('#s-myprofile .card');
-        const firstTab = card && card.querySelector('.tb[data-tabgroup="myp"]');
-        if (firstTab) switchTab(firstTab, 'myp', { persist: false });
+        onNav('s-myprofile');
       }
     };
 
@@ -857,7 +862,7 @@ const ChiefOfficerPortal = ({ onSignOut, session }) => {
       root.removeEventListener('click', handleClick);
       root.removeEventListener('change', onCrewSelectChange);
     };
-  }, [onSignOut]);
+  }, [onSignOut, onNav]);
 
   return (
     <div

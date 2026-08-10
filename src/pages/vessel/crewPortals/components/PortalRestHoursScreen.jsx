@@ -168,6 +168,8 @@ const PortalRestHoursScreen = ({ portalHandlers, tabGroup = 'rh' }) => {
     <div
       className={`screen${portalHandlers.activeScreen === 's-resthours' ? ' active' : ''} portal-rest-hours`}
       id="s-resthours"
+      hidden={portalHandlers.activeScreen !== 's-resthours'}
+      aria-hidden={portalHandlers.activeScreen !== 's-resthours'}
     >
       <div className="card">
         <div className="ch">

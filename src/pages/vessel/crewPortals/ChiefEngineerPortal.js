@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useCrewPortalShell, useFontAwesomeCdn } from './components/useCrewPortalShell';
+import { useCrewPortalShell } from './components/useCrewPortalShell';
 import { PortalSidebarNav } from './components/PortalSidebar';
 import ChiefEngineerPortalMainArea from './components/ChiefEngineerPortal/ChiefEngineerPortalMainArea';
 import PortalSidebarLogo from '../../../components/PortalSidebarLogo';
@@ -253,36 +253,6 @@ const SIDEBAR_SECTIONS = [
 ];
 
 const PORTAL_PREFIX = 'ce';
-;
-
-const SCREEN_ICONS = {
-  's-dash': 'fa-gauge-high',
-  's-pms': 'fa-cogs',
-  's-engine': 'fa-industry',
-  's-condition': 'fa-wave-square',
-  's-maineng': 'fa-gears',
-  's-auxsys': 'fa-plug-circle-bolt',
-  's-marpol': 'fa-leaf',
-  's-bunker': 'fa-gas-pump',
-  's-resthours': 'fa-bed',
-  's-ptw': 'fa-lock',
-  's-safety': 'fa-shield-halved',
-  's-emergency': 'fa-bell',
-  's-meetings': 'fa-users',
-  's-logbook': 'fa-book',
-  's-procure': 'fa-cart-shopping',
-  's-opsreport': 'fa-chart-line',
-  's-shorecomm': 'fa-satellite-dish',
-  's-suptlink': 'fa-link',
-  's-dpachannel': 'fa-tower-broadcast',
-  's-circulars': 'fa-bullhorn',
-  's-competency': 'fa-user-graduate',
-  's-kpi': 'fa-chart-pie',
-  's-aiassist': 'fa-wand-magic-sparkles',
-  's-settings': 'fa-sliders',
-  's-auditlog': 'fa-clock-rotate-left',
-  's-myprofile': 'fa-user'
-};
 
 const DEX_QUICK_QUERIES = {
   overdue: {
@@ -377,125 +347,17 @@ const ChiefEngineerPortal = ({ onSignOut, session }) => {
     return enhanceCeCustomSelects(root);
   }, [activeScreen, portalHandlers.activeModal, portalHandlers.activeTabs]);
 
-  // Wire up navigation, tabs, modals and sign-out via click delegation.
+  // Wire up competency / DexCopilot / profile actions (screen nav is React-driven).
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return undefined;
 
-    const SCREEN_KEY = 'ce:activeScreen';
-    const TABS_KEY = 'ce:activeTabs';
-
-    const readTabsState = () => {
-      try {
-        const raw = window.localStorage.getItem(TABS_KEY);
-        return raw ? JSON.parse(raw) : {};
-      } catch (_) {
-        return {};
-      }
-    };
-
-    const writeTabsState = (state) => {
-      try {
-        window.localStorage.setItem(TABS_KEY, JSON.stringify(state));
-      } catch (_) {
-        /* ignore */
-      }
-    };
-
-    const setActiveScreen = (id, { persist = true } = {}) => {
-      root.querySelectorAll('.screen').forEach((el) => el.classList.remove('active'));
-      const target = root.querySelector('#' + CSS.escape(id));
-      if (target) target.classList.add('active');
-
-      root.querySelectorAll('.sb-item').forEach((el) => el.classList.remove('active'));
-      const navItem = root.querySelector('.sb-item[data-target="' + id + '"]');
-      if (navItem) navItem.classList.add('active');
-
-      const titleEl = root.querySelector('#page-title');
-      if (titleEl && SCREEN_TITLES[id]) {
-        const iconClass = SCREEN_ICONS[id] || 'fa-gauge-high';
-        titleEl.replaceChildren();
-        const icon = document.createElement('i');
-        icon.className = `fa-solid ${iconClass}`;
-        titleEl.appendChild(icon);
-        titleEl.appendChild(document.createTextNode(` ${SCREEN_TITLES[id]}`));
-      }
-
-      const main = root.querySelector('.main');
-      if (main) main.scrollTop = 0;
-
-      if (persist) {
-        try { window.localStorage.setItem(SCREEN_KEY, id); } catch (_) { /* ignore */ }
-      }
-    };
-
-    const switchTab = (btn, prefix, { persist = true } = {}) => {
-      const tabs = btn.parentElement;
-      if (!tabs) return;
-      tabs.querySelectorAll('.tb').forEach((t) => t.classList.remove('active'));
-      btn.classList.add('active');
-      const idx = Array.from(tabs.children)
-        .filter((c) => c.classList && c.classList.contains('tb'))
-        .indexOf(btn);
-      const card = tabs.closest('.card') || tabs.parentElement;
-      if (!card) return;
-      card.querySelectorAll('.tp').forEach((p) => {
-        if (p.id && p.id.startsWith(prefix + '-')) p.classList.remove('active');
-      });
-      const panel = card.querySelector('#' + CSS.escape(prefix + '-' + idx));
-      if (panel) panel.classList.add('active');
-
-      if (persist) {
-        const state = readTabsState();
-        state[prefix] = idx;
-        writeTabsState(state);
-      }
-    };
-
-    const applyTab = (prefix, idx) => {
-      const panels = root.querySelectorAll('.tp[id^="' + prefix + '-"]');
-      if (!panels.length) return;
-      let tabsContainer = null;
-      panels.forEach((p) => {
-        p.classList.remove('active');
-        const card = p.closest('.card');
-        if (card && !tabsContainer) tabsContainer = card.querySelector('.tabs');
-      });
-      const targetPanel = root.querySelector('#' + CSS.escape(prefix + '-' + idx));
-      if (targetPanel) targetPanel.classList.add('active');
-      if (tabsContainer) {
-        const tabButtons = Array.from(tabsContainer.children).filter(
-          (c) => c.classList && c.classList.contains('tb')
-        );
-        tabButtons.forEach((t) => t.classList.remove('active'));
-        if (tabButtons[idx]) tabButtons[idx].classList.add('active');
-      }
-    };
-
-    // Restore previously selected screen + tabs.
-    try {
-      const savedScreen = window.localStorage.getItem(SCREEN_KEY);
-      const canRestore =
-        savedScreen &&
-        root.querySelector('#' + CSS.escape(savedScreen));
-      if (canRestore) {
-        setActiveScreen(savedScreen, { persist: false });
-      } else {
-        setActiveScreen('s-dash', { persist: false });
-      }
-    } catch (_) {
-      setActiveScreen('s-dash', { persist: false });
-    }
-    const savedTabs = readTabsState();
-    Object.keys(savedTabs).forEach((prefix) => {
-      const idx = savedTabs[prefix];
-      if (typeof idx === 'number') applyTab(prefix, idx);
+    // Some embedded modals leak in with a stale .show class on first paint;
+    // make sure everything starts hidden.
+    root.querySelectorAll('.modal-overlay').forEach((el) => {
+      el.classList.remove('show');
+      el.removeAttribute('style');
     });
-
-    const setModal = (id, open) => {
-      const overlay = root.querySelector('#' + CSS.escape(id));
-      if (overlay) overlay.classList.toggle('show', open);
-    };
 
     const runDexQuery = (queryId, btnEl) => {
       const q = DEX_QUICK_QUERIES[queryId];
@@ -504,10 +366,9 @@ const ChiefEngineerPortal = ({ onSignOut, session }) => {
       root.querySelectorAll('.dex-query-btn').forEach((b) => b.classList.remove('active'));
       if (btnEl) btnEl.classList.add('active');
 
-      const aiScreen = root.querySelector('#s-aiassist');
-      const chatTab = aiScreen && aiScreen.querySelector('.tb[data-tabgroup="as"]');
-      if (chatTab) switchTab(chatTab, 'as');
+      onNav('s-aiassist');
 
+      const aiScreen = root.querySelector('#s-aiassist');
       const thread = aiScreen && aiScreen.querySelector('.chat-thread');
       if (!thread) return;
 
@@ -583,16 +444,7 @@ const ChiefEngineerPortal = ({ onSignOut, session }) => {
       else panel.classList.add('comp-detail-panel--na');
     };
 
-    // Some embedded modals leak in with a stale .show class on first paint;
-    // make sure everything starts hidden.
-    root.querySelectorAll('.modal-overlay').forEach((el) => {
-      el.classList.remove('show');
-      el.removeAttribute('style');
-    });
-
-
     const handleClick = (e) => {
-      // Clicking directly on the modal overlay (not on its content) closes it.
       if (
         e.target &&
         e.target.classList &&
@@ -608,10 +460,7 @@ const ChiefEngineerPortal = ({ onSignOut, session }) => {
       if (action === 'signOut') {
         if (typeof onSignOut === 'function') onSignOut();
       } else if (action === 'openMyProfile') {
-        setActiveScreen('s-myprofile');
-        const card = root.querySelector('#s-myprofile .card');
-        const firstTab = card && card.querySelector('.tb[data-tabgroup="myp"]');
-        if (firstTab) switchTab(firstTab, 'myp', { persist: false });
+        onNav('s-myprofile');
       } else if (action === 'dexQuery') {
         const queryId = el.getAttribute('data-query');
         if (queryId) runDexQuery(queryId, el);
@@ -622,7 +471,7 @@ const ChiefEngineerPortal = ({ onSignOut, session }) => {
 
     root.addEventListener('click', handleClick);
     return () => root.removeEventListener('click', handleClick);
-  }, [onSignOut]);
+  }, [onSignOut, onNav]);
 
   const fullName = (session && session.fullName) || 'C/E Rajesh Kumar';
   const roleLabel = (session && session.rank) || 'Chief Engineer';

@@ -1,6 +1,9 @@
 import React from 'react';
 
-const DashboardScreen = () => (
+const DashboardScreen = ({ portalHandlers }) => {
+  const { onNav, onTab } = portalHandlers || {};
+
+  return (
   <>
 <div className="kpi-grid">
                 <div className="kpi" style={{ borderColor: 'var(--am)' }}>
@@ -78,54 +81,82 @@ const DashboardScreen = () => (
                   </h3>
                 </div>
                 <div className="quick-actions">
-                  <div className="qa-btn">
+                  <button type="button" className="qa-btn" onClick={() => onNav('s-cargo')}>
                     <i className="fa-solid fa-boxes-stacked" style={{ color: 'var(--am)' }}></i>
                     <span>
                       Cargo Ops
                     </span>
-                  </div>
-                  <div className="qa-btn">
+                  </button>
+                  <button
+                    type="button"
+                    className="qa-btn"
+                    onClick={() => {
+                      onNav('s-drills');
+                      onTab('dr', 0);
+                    }}
+                  >
                     <i className="fa-solid fa-bell-concierge" style={{ color: 'var(--rd)' }}></i>
                     <span>
                       Schedule Drill
                     </span>
-                  </div>
-                  <div className="qa-btn">
+                  </button>
+                  <button type="button" className="qa-btn" onClick={() => onNav('s-musterlist')}>
                     <i className="fa-solid fa-list-check" style={{ color: 'var(--gn)' }}></i>
                     <span>
                       Muster List
                     </span>
-                  </div>
-                  <div className="qa-btn">
+                  </button>
+                  <button type="button" className="qa-btn" onClick={() => onNav('s-resthours')}>
                     <i className="fa-solid fa-bed" style={{ color: 'var(--bl)' }}></i>
                     <span>
                       Hours of Rest
                     </span>
-                  </div>
-                  <div className="qa-btn">
+                  </button>
+                  <button type="button" className="qa-btn" onClick={() => onNav('s-deckmaint')}>
                     <i className="fa-solid fa-wrench" style={{ color: 'var(--tl)' }}></i>
                     <span>
                       Deck Maint.
                     </span>
-                  </div>
-                  <div className="qa-btn">
+                  </button>
+                  <button
+                    type="button"
+                    className="qa-btn"
+                    onClick={() => {
+                      onNav('s-ptw');
+                      onTab('pw', 1);
+                    }}
+                  >
                     <i className="fa-solid fa-lock" style={{ color: '#7B1FA2' }}></i>
                     <span>
                       Issue PTW
                     </span>
-                  </div>
-                  <div className="qa-btn">
+                  </button>
+                  <button
+                    type="button"
+                    className="qa-btn"
+                    onClick={() => {
+                      onNav('s-risk');
+                      onTab('ra', 1);
+                    }}
+                  >
                     <i className="fa-solid fa-triangle-exclamation" style={{ color: 'var(--warn)' }}></i>
                     <span>
                       Risk Assessment
                     </span>
-                  </div>
-                  <div className="qa-btn">
+                  </button>
+                  <button
+                    type="button"
+                    className="qa-btn"
+                    onClick={() => {
+                      onNav('s-shorecomm');
+                      onTab('sk', 1);
+                    }}
+                  >
                     <i className="fa-solid fa-satellite-dish" style={{ color: 'var(--info)' }}></i>
                     <span>
                       Shore Comm
                     </span>
-                  </div>
+                  </button>
                 </div>
               </div>
               <div className="card">
@@ -345,6 +376,7 @@ const DashboardScreen = () => (
                 </table>
               </div>
   </>
-);
+  );
+};
 
 export default DashboardScreen;
