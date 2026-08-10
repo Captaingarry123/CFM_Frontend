@@ -64,10 +64,16 @@ const enhanceTable = (table) => {
   const tbody = table.querySelector('tbody');
   if (!tbody) return null;
 
-  // Only data rows (must have at least one td)
+  // Only data rows (must have at least one td). Skip pure empty-state rows
+  // (single colspan placeholder) so we don't show a pointless pager.
   const allRows = Array.from(tbody.querySelectorAll(':scope > tr'));
   const dataRows = allRows.filter((r) => r.querySelector(':scope > td'));
   if (dataRows.length === 0) return null;
+  const onlyEmptyState =
+    dataRows.length === 1
+    && dataRows[0].querySelectorAll(':scope > td').length === 1
+    && (dataRows[0].querySelector(':scope > td')?.colSpan || 1) > 1;
+  if (onlyEmptyState) return null;
 
   table.dataset.coTableEnhanced = 'true';
 
@@ -78,14 +84,19 @@ const enhanceTable = (table) => {
   let pageSize = DEFAULT_PAGE_SIZE;
   let currentPage = 1;
 
-  // Pager element
+  // Pager element — always BELOW the table.
+  // Prefer appending inside `.co-table-block` so React unmounts pager with the
+  // table wrapper (avoids orphan pagers floating above on tab switches).
   const pager = document.createElement('div');
   pager.className = 'co-table-pager';
-  // Place the pager AFTER the nearest scrollable wrapper (`.tw` / `.table-wrap`)
-  // so horizontal scrolling of wide tables doesn't shift the pager.
   const scrollWrap = table.closest('.tw, .table-wrap, .co-table-wrap');
+  const block = table.closest('.co-table-block');
   const pagerAnchor = scrollWrap || table;
-  pagerAnchor.insertAdjacentElement('afterend', pager);
+  if (block) {
+    block.appendChild(pager);
+  } else {
+    pagerAnchor.insertAdjacentElement('afterend', pager);
+  }
 
   // Build the pager skeleton ONCE so the page-size <select> isn't destroyed
   // on every re-render (otherwise the custom dropdown enhancer would lose its
@@ -246,6 +257,21 @@ const teardownTableEnhance = (table) => {
     th.classList.remove('co-sortable-th')
   );
   const scrollWrap = table.closest('.tw, .table-wrap, .co-table-wrap');
+  const block = table.closest('.co-table-block');
+  const removePagersFrom = (node) => {
+    if (!node) return;
+    Array.from(node.querySelectorAll(':scope > .co-table-pager')).forEach((pager) => {
+      try {
+        pager._coSelectCleanup?.();
+      } catch {
+        /* ignore */
+      }
+      pager.remove();
+    });
+  };
+  if (block) {
+    removePagersFrom(block);
+  }
   const anchor = scrollWrap || table;
   let sibling = anchor.nextElementSibling;
   while (sibling?.classList?.contains('co-table-pager')) {
@@ -262,6 +288,26 @@ const teardownTableEnhance = (table) => {
 
 export const enhanceTables = (root, { force = false } = {}) => {
   if (!root) return () => {};
+
+  // Remove orphan pagers left above content after React tab swaps.
+  Array.from(root.querySelectorAll(':scope .co-table-pager')).forEach((pager) => {
+    const block = pager.closest('.co-table-block');
+    const prev = pager.previousElementSibling;
+    const attachedToTable =
+      (block && block.querySelector('table'))
+      || prev?.tagName === 'TABLE'
+      || prev?.classList?.contains('tw')
+      || prev?.classList?.contains('table-wrap')
+      || prev?.classList?.contains('co-table-wrap');
+    if (!attachedToTable || force) {
+      try {
+        pager._coSelectCleanup?.();
+      } catch {
+        /* ignore */
+      }
+      if (!attachedToTable) pager.remove();
+    }
+  });
 
   const tables = Array.from(root.querySelectorAll('table'));
   const ownedPagers = [];

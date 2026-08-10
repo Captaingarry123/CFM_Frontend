@@ -18,6 +18,15 @@ import PortalLogoutButton from '../components/PortalLogoutButton';
 import PortalSidebarLogo from '../components/PortalSidebarLogo';
 import PortalCrewProfileDetail from '../components/portal/PortalCrewProfileDetail';
 import { getPortalCrewProfile } from '../components/portal/portalCrewProfiles';
+import {
+  loadActiveAssignments,
+  loadExpiringAssignments,
+  contractStatusBadge,
+  certStatusBadge,
+  formatDateShort,
+  loadCertificates,
+  daysUntil,
+} from '../services/assignmentsWiring';
 
 /** Demo pending leave queue — pagination on Leave Management screen. */
 const PENDING_LEAVE_REQUESTS_DEMO = [
@@ -395,6 +404,8 @@ const HRDirectorPortal = () => {
   // Vessels state
   const [vesselStats, setVesselStats] = useState([]);
   const [vesselStatsLoading, setVesselStatsLoading] = useState(false);
+  const [hrContractRows, setHrContractRows] = useState([]);
+  const [hrCertRows, setHrCertRows] = useState([]);
   const [expandedVesselId, setExpandedVesselId] = useState(null);
 
   const fetchVesselStats = async () => {
@@ -415,6 +426,48 @@ const HRDirectorPortal = () => {
       fetchVesselStats();
     }
   }, [activeScreen]);
+
+  useEffect(() => {
+    if (activeScreen !== 'contracts') return undefined;
+    let cancelled = false;
+    (async () => {
+      try {
+        const items = await loadActiveAssignments();
+        if (!cancelled) {
+          setHrContractRows(items.filter((c) => c.source !== 'deployment'));
+        }
+      } catch (err) {
+        console.error('[HR] contracts load failed', err);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeScreen]);
+
+  useEffect(() => {
+    if (activeScreen !== 'training') return undefined;
+    let cancelled = false;
+    (async () => {
+      try {
+        const items = await loadCertificates();
+        if (!cancelled) setHrCertRows(items);
+      } catch (err) {
+        console.error('[HR] certificates load failed', err);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeScreen]);
+
+  const hrExpiringContracts = useMemo(
+    () => hrContractRows.filter((c) => {
+      const d = daysUntil(c.endDate);
+      return d != null && d >= 0 && d <= 60;
+    }).length,
+    [hrContractRows]
+  );
 
   useEffect(() => {
     saveHrNavigationSession({
@@ -1502,12 +1555,12 @@ const HRDirectorPortal = () => {
             <button type="button" className="tbtn green"><i className="fa-solid fa-download"></i> Export</button>
           </div>
         </div>
-        <CollapsibleNotice className="al al-w" style={{ marginBottom: '14px' }}><i className="fa-solid fa-exclamation-triangle"></i> <strong>{HR_METRICS.contractsAttention} contracts</strong> expiring within 60 days — review and initiate renewal process.</CollapsibleNotice>
+        <CollapsibleNotice className="al al-w" style={{ marginBottom: '14px' }}><i className="fa-solid fa-exclamation-triangle"></i> <strong>{hrExpiringContracts} contracts</strong> expiring within 60 days — review and initiate renewal process.</CollapsibleNotice>
         <div className="kpi-row">
-          <div className="kpi"><div className="kl">Active Contracts</div><div className="kv" style={{ color: 'var(--brand)' }}>2,104</div></div>
-          <div className="kpi"><div className="kl">Expiring (60d)</div><div className="kv" style={{ color: 'var(--danger)' }}>{HR_METRICS.contractsAttention}</div></div>
-          <div className="kpi"><div className="kl">Pending Renewal</div><div className="kv" style={{ color: 'var(--gold)' }}>15</div></div>
-          <div className="kpi"><div className="kl">Avg Duration</div><div className="kv">9.2m</div></div>
+          <div className="kpi"><div className="kl">Active Contracts</div><div className="kv" style={{ color: 'var(--brand)' }}>{hrContractRows.length}</div></div>
+          <div className="kpi"><div className="kl">Expiring (60d)</div><div className="kv" style={{ color: 'var(--danger)' }}>{hrExpiringContracts}</div></div>
+          <div className="kpi"><div className="kl">Pending Renewal</div><div className="kv" style={{ color: 'var(--gold)' }}>{hrContractRows.filter((c) => String(c.status).toLowerCase() === 'expiring').length}</div></div>
+          <div className="kpi"><div className="kl">Total Records</div><div className="kv">{hrContractRows.length}</div></div>
         </div>
 
         <div className="card">
@@ -1515,9 +1568,22 @@ const HRDirectorPortal = () => {
             <table>
               <thead><tr><th>Contract ID</th><th>Crew Member</th><th>Rank</th><th>Vessel</th><th>Type</th><th>Start</th><th>End</th><th>MLC Compliant</th><th>Status</th><th>Actions</th></tr></thead>
               <tbody>
-                <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>SEA-2026-1042</td><td>John Santos</td><td>AB Seaman</td><td>MV Oceanic Pride</td><td>Fixed Term</td><td>Jan 15</td><td>Jul 15</td><td><span className="b b-green"><i className="fa-solid fa-check"></i> Yes</span></td><td><span className="b b-green">Active</span></td><td><div className="contract-actions-stack"><button type="button" className="contract-act-btn contract-act-view" title="View contract"><i className="fa-solid fa-eye"></i></button><button type="button" className="contract-act-btn contract-act-renew" title="Renew"><i className="fa-solid fa-arrows-rotate"></i></button><button type="button" className="contract-act-btn contract-act-download" title="Download PDF"><i className="fa-solid fa-download"></i></button></div></td></tr>
-                <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>SEA-2026-1038</td><td>Maria Chen</td><td>3rd Officer</td><td>MT Pacific Star</td><td>Fixed Term</td><td>Feb 22</td><td>Aug 22</td><td><span className="b b-green"><i className="fa-solid fa-check"></i> Yes</span></td><td><span className="b b-green">Active</span></td><td><div className="contract-actions-stack"><button type="button" className="contract-act-btn contract-act-view" title="View contract"><i className="fa-solid fa-eye"></i></button><button type="button" className="contract-act-btn contract-act-renew" title="Renew"><i className="fa-solid fa-arrows-rotate"></i></button><button type="button" className="contract-act-btn contract-act-download" title="Download PDF"><i className="fa-solid fa-download"></i></button></div></td></tr>
-                <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>SEA-2025-0987</td><td>Rajiv Patel</td><td>Bosun</td><td>MV Sea Venture</td><td>Fixed Term</td><td>Nov 05</td><td>May 05</td><td><span className="b b-green"><i className="fa-solid fa-check"></i> Yes</span></td><td><span className="b b-red">Expiring</span></td><td><div className="contract-actions-stack contract-actions-stack--expiring"><button type="button" className="contract-act-btn contract-act-view" title="View contract"><i className="fa-solid fa-eye"></i></button><button type="button" className="contract-act-btn contract-act-renew contract-act-renew--pill" title="Renew now"><i className="fa-solid fa-arrows-rotate"></i> Renew</button><button type="button" className="contract-act-btn contract-act-download" title="Download PDF"><i className="fa-solid fa-download"></i></button></div></td></tr>
+                {hrContractRows.length === 0 ? (
+                  <tr><td colSpan={10} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No active contracts.</td></tr>
+                ) : hrContractRows.map((c) => (
+                  <tr key={c.id || c.contractId}>
+                    <td style={{ fontWeight: 600, color: 'var(--brand)' }}>{c.contractId || c.id}</td>
+                    <td>{c.crewMember}</td>
+                    <td>{c.rank}</td>
+                    <td>{c.vessel}</td>
+                    <td>{c.contractType || 'Fixed Term'}</td>
+                    <td>{formatDateShort(c.startDate)}</td>
+                    <td>{formatDateShort(c.endDate)}</td>
+                    <td><span className="b b-green"><i className="fa-solid fa-check"></i> Yes</span></td>
+                    <td><span className={contractStatusBadge(c.status)}>{c.status || 'Active'}</span></td>
+                    <td><div className="contract-actions-stack"><button type="button" className="contract-act-btn contract-act-view" title="View contract"><i className="fa-solid fa-eye"></i></button></div></td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
@@ -2162,70 +2228,23 @@ const HRDirectorPortal = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    <tr>
-                      <td style={{ fontWeight: 600 }}>John Santos</td>
-                      <td>STCW Basic Safety</td>
-                      <td>May '21</td>
-                      <td>May 12, '26</td>
-                      <td>MARINA (PH)</td>
-                      <td style={{ color: 'var(--danger)', fontWeight: 700 }}>15</td>
-                      <td>
-                        <span className="b b-red"><i className="fa-solid fa-fire"></i> Critical</span>
-                      </td>
-                      <td>
-                        <button className="tbtn gold" style={{ padding: '4px 8px', fontSize: '10px' }} onClick={() => openModal('m-training')}>
-                          <i className="fa-solid fa-graduation-cap"></i>
-                        </button>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td style={{ fontWeight: 600 }}>Maria Chen</td>
-                      <td>GMDSS Operator</td>
-                      <td>May '21</td>
-                      <td>May 18, '26</td>
-                      <td>MSA (CN)</td>
-                      <td style={{ color: 'var(--danger)', fontWeight: 700 }}>21</td>
-                      <td>
-                        <span className="b b-red"><i className="fa-solid fa-fire"></i> Critical</span>
-                      </td>
-                      <td>
-                        <button className="tbtn gold" style={{ padding: '4px 8px', fontSize: '10px' }} onClick={() => openModal('m-training')}>
-                          <i className="fa-solid fa-graduation-cap"></i>
-                        </button>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td style={{ fontWeight: 600 }}>Alexei Petrov</td>
-                      <td>COC Deck</td>
-                      <td>Jun '21</td>
-                      <td>Jun 05, '26</td>
-                      <td>INSP (UA)</td>
-                      <td style={{ color: 'var(--gold)', fontWeight: 700 }}>39</td>
-                      <td>
-                        <span className="b b-gold"><i className="fa-solid fa-clock"></i> Expiring</span>
-                      </td>
-                      <td>
-                        <button className="tbtn" style={{ padding: '4px 8px', fontSize: '10px' }} onClick={() => openModal('m-training')}>
-                          <i className="fa-solid fa-graduation-cap"></i>
-                        </button>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td style={{ fontWeight: 600 }}>Ricardo Diaz</td>
-                      <td>Master COC</td>
-                      <td>Mar '22</td>
-                      <td>Mar 20, '27</td>
-                      <td>MARINA (PH)</td>
-                      <td style={{ color: 'var(--success)', fontWeight: 700 }}>327</td>
-                      <td>
-                        <span className="b b-green"><i className="fa-solid fa-check"></i> Valid</span>
-                      </td>
-                      <td>
-                        <button className="tbtn" style={{ padding: '4px 8px', fontSize: '10px' }}>
-                          <i className="fa-solid fa-eye"></i>
-                        </button>
-                      </td>
-                    </tr>
+                    {hrCertRows.length === 0 ? (
+                      <tr><td colSpan={8} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No certificates found.</td></tr>
+                    ) : hrCertRows.map((c) => {
+                      const d = daysUntil(c.expiryDate);
+                      return (
+                        <tr key={c.id}>
+                          <td style={{ fontWeight: 600 }}>{c.crewMember}</td>
+                          <td>{c.certificateTypeLabel || c.certificateType}</td>
+                          <td>{formatDateShort(c.issueDate)}</td>
+                          <td>{formatDateShort(c.expiryDate)}</td>
+                          <td>{c.issuingAuthority || '—'}</td>
+                          <td style={{ fontWeight: 700, color: d != null && d <= 30 ? 'var(--danger)' : 'inherit' }}>{d ?? '—'}</td>
+                          <td><span className={certStatusBadge(c.status)}>{c.status}</span></td>
+                          <td><button type="button" className="tbtn" style={{ padding: '4px 8px', fontSize: '10px' }}><i className="fa-solid fa-eye"></i></button></td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

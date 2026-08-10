@@ -26,6 +26,18 @@ import {
   statusBadgeClass,
   vesselNameOf,
 } from '../services/crewChangeWiring';
+import {
+  loadExpiringAssignments,
+  loadRotationAssignments,
+  loadAllAssignments,
+  loadCertificates,
+  filterCertificates,
+  filterContractsOnly,
+  computeCertificateStats,
+  contractStatusBadge,
+  certStatusBadge,
+  daysUntil,
+} from '../services/assignmentsWiring';
 import CrewChangeActionModal from '../components/CrewChangeActionModal';
 
 export const CM_TABLE_PAGE_SIZE = 5;
@@ -696,6 +708,15 @@ const CrewingManagerPortalDashboard = () => {
   const [detailCcId, setDetailCcId] = useState('');
   const [approvalInbox, setApprovalInbox] = useState([]);
   const [crewChangeRows, setCrewChangeRows] = useState([]);
+  const [contractRows, setContractRows] = useState([]);
+  const [expiringContractRows, setExpiringContractRows] = useState([]);
+  const [pendingContractRows, setPendingContractRows] = useState([]);
+  const [terminatedContractRows, setTerminatedContractRows] = useState([]);
+  const [rotationRows, setRotationRows] = useState([]);
+  const [certificateRows, setCertificateRows] = useState([]);
+  const [certStats, setCertStats] = useState({
+    total: 0, valid: 0, expired: 0, expiring90: 0, expiring30: 0, flagged: 0,
+  });
   const approveModalRef = useRef(null);
   const emergencyModalRef = useRef(null);
   const [vesselStats, setVesselStats] = useState([]);
@@ -760,6 +781,39 @@ const CrewingManagerPortalDashboard = () => {
     }
   }, [activeTabs.crewchange]);
 
+  const refreshContracts = useCallback(async () => {
+    try {
+      const [allRaw, expiringRaw, rotation] = await Promise.all([
+        loadAllAssignments(),
+        loadExpiringAssignments(90),
+        loadRotationAssignments(),
+      ]);
+      const all = filterContractsOnly(allRaw);
+      const expiring = filterContractsOnly(expiringRaw);
+      const isActive = (c) => {
+        const s = String(c.status || '').toLowerCase();
+        return s === 'active' || s === 'upcoming' || s === 'expiring';
+      };
+      setContractRows(all.filter(isActive));
+      setExpiringContractRows(expiring);
+      setPendingContractRows(all.filter((c) => String(c.status || '').toLowerCase() === 'pending signature'));
+      setTerminatedContractRows(all.filter((c) => String(c.status || '').toLowerCase() === 'expired'));
+      setRotationRows(rotation);
+    } catch (err) {
+      console.error('[CM] contracts failed', err);
+    }
+  }, []);
+
+  const refreshCertificates = useCallback(async () => {
+    try {
+      const all = await loadCertificates();
+      setCertificateRows(all);
+      setCertStats(computeCertificateStats(all));
+    } catch (err) {
+      console.error('[CM] certificates failed', err);
+    }
+  }, []);
+
   const openApproveModal = (approvalId) => {
     setSelectedApprovalId(approvalId || '');
     setOpenModal('m-approve');
@@ -822,7 +876,9 @@ const CrewingManagerPortalDashboard = () => {
   useEffect(() => {
     if (activeScreen === 's-approvals') refreshApprovals();
     if (activeScreen === 's-crewchange') refreshCrewChanges();
-  }, [activeScreen, activeTabs.appr, activeTabs.crewchange, refreshApprovals, refreshCrewChanges]);
+    if (activeScreen === 's-contract' || activeScreen === 's-rotation') refreshContracts();
+    if (activeScreen === 's-certdoc' || activeScreen === 's-certexpiry') refreshCertificates();
+  }, [activeScreen, activeTabs.appr, activeTabs.crewchange, activeTabs.certdoc, activeTabs.certexpiry, activeTabs.rotation, refreshApprovals, refreshCrewChanges, refreshContracts, refreshCertificates]);
 
   useEffect(() => {
     if (openModal !== 'm-emergency') return undefined;
@@ -2121,11 +2177,63 @@ const CrewingManagerPortalDashboard = () => {
                       <button className={`tb ${activeTabs.rotation === 'overdue' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, rotation: 'overdue' }))}>Overdue Rotations</button>
                       <button className={`tb ${activeTabs.rotation === 'accommodation' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, rotation: 'accommodation' }))}>Accommodation</button>
                     </div>
-                    {activeTabs.rotation === 'schedule' && <div className="card"><div className="ch"><h3>Rotation Schedule</h3><div className="ca"><button className="tbtn brand"><i className="fa-solid fa-robot" /> AI Optimize</button><button className="tbtn" onClick={() => setActiveScreen('s-gantt')}><i className="fa-solid fa-bars-staggered" /> Gantt View</button></div></div><div className="tw"><CmTableWrap><table><thead><tr><th>Vessel</th><th>Rank</th><th>Current Crew</th><th>Sign-Off Due</th><th>Reliever</th><th>Managed By</th><th>Status</th><th>Actions</th></tr></thead><tbody><tr><td>MV Pacific Star</td><td>Master</td><td>John Smith</td><td>01-Jul-26</td><td>Michael Brown</td><td>Anna Kim</td><td><span className="b b-green">Confirmed</span></td><td><button className="tbtn"><i className="fa-solid fa-eye" /></button></td></tr><tr><td>MV Dragon Bulk</td><td>C/E</td><td>Igor Petrov</td><td>15-Jun-26</td><td>TBD</td><td>Sarah Lee</td><td><span className="b b-red">No Reliever</span></td><td><button className="tbtn gold" onClick={() => setOpenModal('m-intervene')}><i className="fa-solid fa-hand" /> Intervene</button></td></tr></tbody></table></CmTableWrap></div></div>}
-                    {activeTabs.rotation === 'vessel' && <div className="card"><h3>By Vessel</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Vessel</th><th>Total Crew</th><th>Due This Month</th><th>Due Next Month</th><th>Gaps</th><th>Status</th></tr></thead><tbody><tr><td>MV Pacific Star</td><td>22</td><td>2</td><td>3</td><td><span className="b b-green">0</span></td><td><span className="b b-green">On Track</span></td></tr><tr><td>MV Dragon Bulk</td><td>21</td><td>1</td><td>4</td><td><span className="b b-red">1</span></td><td><span className="b b-red">Gap — C/E</span></td></tr><tr><td>MV Horizon Trader</td><td>22</td><td>3</td><td>2</td><td><span className="b b-red">1</span></td><td><span className="b b-red">Emergency</span></td></tr></tbody></table></CmTableWrap></div></div>}
-                    {activeTabs.rotation === 'officer' && <div className="card"><h3>By Crewing Officer</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Officer</th><th>Vessels</th><th>Active Rotations</th><th>Due This Month</th><th>Overdue</th><th>Load</th></tr></thead><tbody><tr><td>Anna Kim</td><td>10</td><td>24</td><td>6</td><td>0</td><td><span className="b b-green">Normal</span></td></tr><tr><td>Sarah Lee</td><td>12</td><td>28</td><td>8</td><td>1</td><td><span className="b b-gold">High</span></td></tr><tr><td>James Park</td><td>8</td><td>18</td><td>4</td><td>0</td><td><span className="b b-green">Normal</span></td></tr></tbody></table></CmTableWrap></div></div>}
-                    {activeTabs.rotation === 'overdue' && <div className="card"><h3>Overdue Rotations</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>Vessel</th><th>Contract End</th><th>Days Over</th><th>Reason</th><th>Impact</th><th>Managed By</th><th>Action</th></tr></thead><tbody><tr><td>Li Wei</td><td>2/O</td><td>MV Atlantic</td><td>01-Apr-26</td><td>37</td><td>No reliever</td><td>Crew fatigue risk</td><td>Anna Kim</td><td><button type="button" className="tbtn danger" onClick={() => setOpenModal('m-emergency')} title="URGENT — Assign reliever"><i className="fa-solid fa-user-plus" /> Assign reliever</button></td></tr><tr><td>Viktor Kowalski</td><td>Bosun</td><td>MV Nordic Wave</td><td>01-Dec-25</td><td>158</td><td>Multiple extensions</td><td>MLC violation risk</td><td>Sarah Lee</td><td><button type="button" className="tbtn danger" onClick={() => setOpenModal('m-emergency')} title="CRITICAL — Immediate change"><i className="fa-solid fa-triangle-exclamation" /> Immediate change</button></td></tr><tr><td>Ahmed Hassan</td><td>Oiler</td><td>MV Dragon Bulk</td><td>15-Mar-26</td><td>54</td><td>Reliever visa delay</td><td>Overtime costs rising</td><td>Mark Chen</td><td><button type="button" className="tbtn gold" onClick={() => setOpenModal('m-intervene')} title="In progress — intervene"><i className="fa-solid fa-eye" /> Track</button></td></tr></tbody></table></CmTableWrap></div></div>}
-                    {activeTabs.rotation === 'accommodation' && <div className="card"><h3>Accommodation</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Vessel</th><th>Port</th><th>Hotel</th><th>Check-In</th><th>Check-Out</th><th>Cost</th><th>Booked By</th><th>Status</th></tr></thead><tbody><tr><td>Michael Brown</td><td>MV Pacific Star</td><td>Singapore</td><td>Marina Bay Inn</td><td>04-May-26</td><td>05-May-26</td><td>$120</td><td>Mark Chen</td><td><span className="b b-green">Confirmed</span></td></tr><tr><td>Li Wei + 1</td><td>MV Atlantic</td><td>Rotterdam</td><td>Port Hotel</td><td>09-May-26</td><td>10-May-26</td><td>$180</td><td>Mark Chen</td><td><span className="b b-gold">Pending</span></td></tr></tbody></table></CmTableWrap></div></div>}
+                    {activeTabs.rotation === 'schedule' && <div className="card"><div className="ch"><h3>Rotation Schedule</h3><div className="ca"><button className="tbtn brand"><i className="fa-solid fa-robot" /> AI Optimize</button><button className="tbtn" onClick={() => setActiveScreen('s-gantt')}><i className="fa-solid fa-bars-staggered" /> Gantt View</button></div></div><div className="tw"><CmTableWrap><table><thead><tr><th>Vessel</th><th>Rank</th><th>Current Crew</th><th>Sign-Off Due</th><th>Reliever</th><th>Managed By</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+                      {rotationRows.length === 0 ? (
+                        <tr><td colSpan={8} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No rotation records.</td></tr>
+                      ) : rotationRows.map((r) => (
+                        <tr key={r.id || `${r.vessel}-${r.crewMember}`}>
+                          <td>{r.vessel}</td>
+                          <td>{r.rank}</td>
+                          <td>{r.crewMember}</td>
+                          <td>{formatDateShort(r.endDate)}</td>
+                          <td>—</td>
+                          <td>—</td>
+                          <td><span className={contractStatusBadge(r.status)}>{r.status || '—'}</span></td>
+                          <td><button type="button" className="tbtn"><i className="fa-solid fa-eye" /></button></td>
+                        </tr>
+                      ))}
+                    </tbody></table></CmTableWrap></div></div>}
+                    {activeTabs.rotation === 'vessel' && <div className="card"><h3>By Vessel</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Vessel</th><th>Total Crew</th><th>Due This Month</th><th>Due Next Month</th><th>Gaps</th><th>Status</th></tr></thead><tbody>
+                      {rotationRows.length === 0 ? (
+                        <tr><td colSpan={6} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No rotation records.</td></tr>
+                      ) : Object.entries(rotationRows.reduce((acc, r) => {
+                        const v = r.vessel || '—';
+                        if (!acc[v]) acc[v] = [];
+                        acc[v].push(r);
+                        return acc;
+                      }, {})).map(([vessel, rows]) => (
+                        <tr key={vessel}>
+                          <td>{vessel}</td>
+                          <td>{rows.length}</td>
+                          <td>{rows.filter((r) => { const d = daysUntil(r.endDate); return d != null && d >= 0 && d <= 30; }).length}</td>
+                          <td>{rows.filter((r) => { const d = daysUntil(r.endDate); return d != null && d > 30 && d <= 60; }).length}</td>
+                          <td><span className="b b-green">0</span></td>
+                          <td><span className="b b-green">On Track</span></td>
+                        </tr>
+                      ))}
+                    </tbody></table></CmTableWrap></div></div>}
+                    {activeTabs.rotation === 'officer' && <div className="card"><h3>By Crewing Officer</h3><p className="placeholder" style={{ padding: 16, color: 'var(--text2)' }}>Officer-wise rotation breakdown is not available from shared assignment data.</p></div>}
+                    {activeTabs.rotation === 'overdue' && <div className="card"><h3>Overdue Rotations</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>Vessel</th><th>Contract End</th><th>Days Over</th><th>Reason</th><th>Impact</th><th>Managed By</th><th>Action</th></tr></thead><tbody>
+                      {expiringContractRows.filter((r) => (daysUntil(r.endDate) ?? 1) < 0).length === 0 ? (
+                        <tr><td colSpan={9} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No overdue rotations.</td></tr>
+                      ) : expiringContractRows.filter((r) => (daysUntil(r.endDate) ?? 1) < 0).map((r) => {
+                        const over = Math.abs(daysUntil(r.endDate) || 0);
+                        return (
+                          <tr key={r.id || r.contractId}>
+                            <td>{r.crewMember}</td>
+                            <td>{r.rank}</td>
+                            <td>{r.vessel}</td>
+                            <td>{formatDateShort(r.endDate)}</td>
+                            <td>{over}</td>
+                            <td>Contract ended</td>
+                            <td>Rotation overdue</td>
+                            <td>—</td>
+                            <td><button type="button" className="tbtn danger" onClick={() => setOpenModal('m-emergency')}><i className="fa-solid fa-user-plus" /> Assign reliever</button></td>
+                          </tr>
+                        );
+                      })}
+                    </tbody></table></CmTableWrap></div></div>}
+                    {activeTabs.rotation === 'accommodation' && <div className="card"><h3>Accommodation</h3><p className="placeholder" style={{ padding: 16, color: 'var(--text2)' }}>No accommodation records in shared assignment data.</p></div>}
                   </>
                 )}
 
@@ -2149,10 +2257,10 @@ const CrewingManagerPortalDashboard = () => {
                   <>
                     <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Employment contracts created by HR Director. Crewing Manager reviews, approves extensions/modifications, and ensures MLC compliance. Cannot create contracts.</CollapsibleNotice>
                     <div className="row">
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#303F9F,#1A237E)', color: '#fff' }}><i className="fa-solid fa-file-signature" /></div><div className="sl">Active</div><div className="sv">1,892</div></div></div>
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#f39c12,#e67e22)', color: '#fff' }}><i className="fa-solid fa-clock" /></div><div className="sl">Expiring (60d)</div><div className="sv">45</div></div></div>
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#e84545,#c0392b)', color: '#fff' }}><i className="fa-solid fa-clipboard-check" /></div><div className="sl">Pending Approval</div><div className="sv">6</div><div className="ss">From HR</div></div></div>
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#2ecc71,#27ae60)', color: '#fff' }}><i className="fa-solid fa-check" /></div><div className="sl">Approved (MTD)</div><div className="sv">18</div></div></div>
+                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#303F9F,#1A237E)', color: '#fff' }}><i className="fa-solid fa-file-signature" /></div><div className="sl">Active</div><div className="sv">{contractRows.length}</div></div></div>
+                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#f39c12,#e67e22)', color: '#fff' }}><i className="fa-solid fa-clock" /></div><div className="sl">Expiring (60d)</div><div className="sv">{expiringContractRows.filter((c) => (daysUntil(c.endDate) ?? 999) <= 60).length}</div></div></div>
+                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#e84545,#c0392b)', color: '#fff' }}><i className="fa-solid fa-clipboard-check" /></div><div className="sl">Pending Approval</div><div className="sv">{pendingContractRows.length}</div></div></div>
+                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#2ecc71,#27ae60)', color: '#fff' }}><i className="fa-solid fa-check" /></div><div className="sl">Total Contracts</div><div className="sv">{contractRows.length + terminatedContractRows.length}</div></div></div>
                     </div>
                     <div className="tabs">
                       <button className={`tb ${activeTabs.contract === 'pending' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, contract: 'pending' }))}>Pending Approval</button>
@@ -2161,11 +2269,73 @@ const CrewingManagerPortalDashboard = () => {
                       <button className={`tb ${activeTabs.contract === 'terminated' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, contract: 'terminated' }))}>Terminated</button>
                       <button className={`tb ${activeTabs.contract === 'templates' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, contract: 'templates' }))}>Templates</button>
                     </div>
-                    {activeTabs.contract === 'pending' && <div className="card"><div className="ch"><h3>Pending Approval</h3><div className="ca"><button className="tbtn"><i className="fa-solid fa-download" /> Export</button></div></div><div className="tw"><CmTableWrap><table><thead><tr><th>Contract ID</th><th>Crew</th><th>Rank</th><th>Vessel</th><th>Duration</th><th>Wage</th><th>Created By</th><th>MLC</th><th>Status</th><th>Actions</th></tr></thead><tbody><tr><td>CON-0892</td><td>John Smith</td><td>Master</td><td>MV Pacific Star</td><td>6 months</td><td>$12,500/m</td><td>HR Director</td><td><span className="b b-green">Yes</span></td><td><span className="b b-green">Active</span></td><td><button className="tbtn"><i className="fa-solid fa-eye" /></button></td></tr><tr><td>CON-0901</td><td>New Hire #1</td><td>3/O</td><td>MV Horizon</td><td>6 months</td><td>$4,800/m</td><td>HR Director</td><td><span className="b b-gold">Review</span></td><td><span className="b b-gold">Pending CM</span></td><td><button className="tbtn green" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-check" /> Approve</button></td></tr></tbody></table></CmTableWrap></div></div>}
-                    {activeTabs.contract === 'active' && <div className="card"><h3>Active Contracts</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Contract</th><th>Crew</th><th>Rank</th><th>Vessel</th><th>Start</th><th>End</th><th>Wage</th><th>MLC</th><th>Status</th></tr></thead><tbody><tr><td>CON-0892</td><td>John Smith</td><td>Master</td><td>MV Pacific Star</td><td>01-Jan-26</td><td>01-Jul-26</td><td>$12,500</td><td><span className="b b-green">Yes</span></td><td><span className="b b-green">Active</span></td></tr><tr><td>CON-0885</td><td>Peter Jensen</td><td>C/O</td><td>MV Pacific Star</td><td>15-Feb-26</td><td>15-Aug-26</td><td>$8,200</td><td><span className="b b-green">Yes</span></td><td><span className="b b-green">Active</span></td></tr></tbody></table></CmTableWrap></div></div>}
-                    {activeTabs.contract === 'expiring' && <div className="card"><h3>Expiring</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Contract</th><th>Crew</th><th>Rank</th><th>Vessel</th><th>End Date</th><th>Days Left</th><th>Extension</th><th>Status</th></tr></thead><tbody><tr><td>CON-0856</td><td>Igor Petrov</td><td>C/E</td><td>MV Dragon</td><td>15-Jun-26</td><td><span className="b b-gold">38</span></td><td>Pending decision</td><td><span className="b b-gold">Expiring</span></td></tr><tr><td>CON-0862</td><td>Ahmed Khan</td><td>Bosun</td><td>MV Atlantic</td><td>30-Jun-26</td><td><span className="b b-gold">53</span></td><td>Extension offered</td><td><span className="b b-blue">Offered</span></td></tr></tbody></table></CmTableWrap></div></div>}
-                    {activeTabs.contract === 'terminated' && <div className="card"><h3>Terminated</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Contract</th><th>Crew</th><th>Rank</th><th>Vessel</th><th>Terminated</th><th>Reason</th><th>Handled By</th><th>Settlement</th><th>Status</th></tr></thead><tbody><tr><td>CON-0821</td><td>David Wong</td><td>3/E</td><td>MV Nordic Wave</td><td>15-Mar-26</td><td>D&A Violation</td><td>Crewing Manager</td><td>$0 - cause</td><td><span className="b b-red">Blacklisted</span></td></tr><tr><td>CON-0819</td><td>Ivan Kozlov</td><td>AB</td><td>MV Dragon Bulk</td><td>01-Feb-26</td><td>Desertion</td><td>Sarah Lee</td><td>$0 - AWOL</td><td><span className="b b-red">Blacklisted</span></td></tr></tbody></table></CmTableWrap></div></div>}
-                    {activeTabs.contract === 'templates' && <div className="card"><h3>Templates</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Template</th><th>Type</th><th>Version</th><th>Last Updated</th><th>MLC Compliant</th><th>Used By</th></tr></thead><tbody><tr><td>Standard SEA - Officers</td><td>Officers</td><td>v4.2</td><td>01-Mar-26</td><td><span className="b b-green">Yes</span></td><td>All vessels</td></tr><tr><td>Standard SEA - Ratings</td><td>Ratings</td><td>v4.1</td><td>01-Mar-26</td><td><span className="b b-green">Yes</span></td><td>All vessels</td></tr></tbody></table></CmTableWrap></div></div>}
+                    {activeTabs.contract === 'pending' && <div className="card"><div className="ch"><h3>Pending Approval</h3></div><div className="tw"><CmTableWrap><table><thead><tr><th>Contract ID</th><th>Crew</th><th>Rank</th><th>Vessel</th><th>Duration</th><th>Wage</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+                      {pendingContractRows.length === 0 ? (
+                        <tr><td colSpan={8} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No pending contracts.</td></tr>
+                      ) : pendingContractRows.map((c) => (
+                        <tr key={c.id || c.contractId}>
+                          <td>{c.contractId || c.id}</td>
+                          <td>{c.crewMember}</td>
+                          <td>{c.rank}</td>
+                          <td>{c.vessel}</td>
+                          <td>{c.durationLabel || '—'}</td>
+                          <td>{c.basicWage ? `$${Number(c.basicWage).toLocaleString()}/m` : '—'}</td>
+                          <td><span className={contractStatusBadge(c.status)}>{c.status}</span></td>
+                          <td><button type="button" className="tbtn"><i className="fa-solid fa-eye" /></button></td>
+                        </tr>
+                      ))}
+                    </tbody></table></CmTableWrap></div></div>}
+                    {activeTabs.contract === 'active' && <div className="card"><h3>Active Contracts</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Contract</th><th>Crew</th><th>Rank</th><th>Vessel</th><th>Start</th><th>End</th><th>Wage</th><th>MLC</th><th>Status</th></tr></thead><tbody>
+                      {contractRows.length === 0 ? (
+                        <tr><td colSpan={9} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No active contracts.</td></tr>
+                      ) : contractRows.map((c) => (
+                        <tr key={c.id || c.contractId}>
+                          <td>{c.contractId || c.id}</td>
+                          <td>{c.crewMember}</td>
+                          <td>{c.rank}</td>
+                          <td>{c.vessel}</td>
+                          <td>{formatDateShort(c.startDate)}</td>
+                          <td>{formatDateShort(c.endDate)}</td>
+                          <td>{c.basicWage ? `$${Number(c.basicWage).toLocaleString()}` : '—'}</td>
+                          <td><span className="b b-green">Yes</span></td>
+                          <td><span className={contractStatusBadge(c.status)}>{c.status || 'Active'}</span></td>
+                        </tr>
+                      ))}
+                    </tbody></table></CmTableWrap></div></div>}
+                    {activeTabs.contract === 'expiring' && <div className="card"><h3>Expiring</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Contract</th><th>Crew</th><th>Rank</th><th>Vessel</th><th>End Date</th><th>Days Left</th><th>Extension</th><th>Status</th></tr></thead><tbody>
+                      {expiringContractRows.length === 0 ? (
+                        <tr><td colSpan={8} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No expiring contracts in the next 90 days.</td></tr>
+                      ) : expiringContractRows.map((c) => {
+                        const days = daysUntil(c.endDate);
+                        return (
+                          <tr key={c.id || c.contractId}>
+                            <td>{c.contractId || c.id}</td>
+                            <td>{c.crewMember}</td>
+                            <td>{c.rank}</td>
+                            <td>{c.vessel}</td>
+                            <td>{formatDateShort(c.endDate)}</td>
+                            <td><span className={days != null && days <= 30 ? 'b b-gold' : 'b b-blue'}>{days == null ? '—' : `${days} days`}</span></td>
+                            <td>—</td>
+                            <td><span className={contractStatusBadge(c.status)}>{c.status || 'Expiring'}</span></td>
+                          </tr>
+                        );
+                      })}
+                    </tbody></table></CmTableWrap></div></div>}
+                    {activeTabs.contract === 'terminated' && <div className="card"><h3>Terminated</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Contract</th><th>Crew</th><th>Rank</th><th>Vessel</th><th>End Date</th><th>Status</th></tr></thead><tbody>
+                      {terminatedContractRows.length === 0 ? (
+                        <tr><td colSpan={6} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No terminated contracts.</td></tr>
+                      ) : terminatedContractRows.map((c) => (
+                        <tr key={c.id || c.contractId}>
+                          <td>{c.contractId || c.id}</td>
+                          <td>{c.crewMember}</td>
+                          <td>{c.rank}</td>
+                          <td>{c.vessel}</td>
+                          <td>{formatDateShort(c.endDate)}</td>
+                          <td><span className="b b-red">{c.status || 'Expired'}</span></td>
+                        </tr>
+                      ))}
+                    </tbody></table></CmTableWrap></div></div>}
+                    {activeTabs.contract === 'templates' && <div className="card"><h3>Templates</h3><p className="placeholder" style={{ padding: 16, color: 'var(--text2)' }}>Contract templates are not stored in the shared assignment API.</p></div>}
                   </>
                 )}
 
@@ -2173,10 +2343,10 @@ const CrewingManagerPortalDashboard = () => {
                   <>
                     <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Certificate management handled by Document Controllers and Crewing Officers. Crewing Manager monitors compliance status and reviews flagged items.</CollapsibleNotice>
                     <div className="row">
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#303F9F,#1A237E)', color: '#fff' }}><i className="fa-solid fa-certificate" /></div><div className="sl">Total Certs</div><div className="sv">4,385</div></div></div>
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#2ecc71,#27ae60)', color: '#fff' }}><i className="fa-solid fa-check-circle" /></div><div className="sl">Valid</div><div className="sv">4,291</div></div></div>
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#f39c12,#e67e22)', color: '#fff' }}><i className="fa-solid fa-clock" /></div><div className="sl">Expiring 90d</div><div className="sv">67</div></div></div>
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#e84545,#c0392b)', color: '#fff' }}><i className="fa-solid fa-flag" /></div><div className="sl">Flagged</div><div className="sv">5</div><div className="ss">Review needed</div></div></div>
+                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#303F9F,#1A237E)', color: '#fff' }}><i className="fa-solid fa-certificate" /></div><div className="sl">Total Certs</div><div className="sv">{certStats.total}</div></div></div>
+                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#2ecc71,#27ae60)', color: '#fff' }}><i className="fa-solid fa-check-circle" /></div><div className="sl">Valid</div><div className="sv">{certStats.valid}</div></div></div>
+                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#f39c12,#e67e22)', color: '#fff' }}><i className="fa-solid fa-clock" /></div><div className="sl">Expiring 90d</div><div className="sv">{certStats.expiring90}</div></div></div>
+                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#e84545,#c0392b)', color: '#fff' }}><i className="fa-solid fa-flag" /></div><div className="sl">Flagged</div><div className="sv">{certStats.flagged}</div></div></div>
                     </div>
                     <div className="tabs">
                       <button className={`tb ${activeTabs.certdoc === 'overview' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, certdoc: 'overview' }))}>Overview</button>
@@ -2185,11 +2355,79 @@ const CrewingManagerPortalDashboard = () => {
                       <button className={`tb ${activeTabs.certdoc === 'medical' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, certdoc: 'medical' }))}>Medical</button>
                       <button className={`tb ${activeTabs.certdoc === 'flagged' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, certdoc: 'flagged' }))}>Flagged Items</button>
                     </div>
-                    {activeTabs.certdoc === 'overview' && <div className="card"><div className="ch"><h3>Overview</h3><div className="ca"><button className="tbtn brand"><i className="fa-solid fa-robot" /> AI Predict</button><button className="tbtn"><i className="fa-solid fa-download" /> Export</button></div></div><div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Certificate</th><th>Expiry</th><th>Status</th><th>Managed By</th><th>Verified</th><th>Actions</th></tr></thead><tbody><tr><td>John Smith</td><td>STCW CoC</td><td>01-Jan-29</td><td><span className="b b-green">Valid</span></td><td>Rita Lopez</td><td><span className="b b-green">Yes</span></td><td><button className="tbtn"><i className="fa-solid fa-eye" /></button></td></tr><tr><td>Raj Patel</td><td>GMDSS</td><td>01-Jun-26</td><td><span className="b b-gold">Expiring</span></td><td>Anna Kim</td><td><span className="b b-green">Yes</span></td><td><button className="tbtn"><i className="fa-solid fa-eye" /></button></td></tr></tbody></table></CmTableWrap></div></div>}
-                    {activeTabs.certdoc === 'stcw' && <div className="card"><h3>STCW</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>Certificate</th><th>Number</th><th>Issue</th><th>Expiry</th><th>Status</th></tr></thead><tbody><tr><td>John Smith</td><td>Master</td><td>STCW CoC - Master</td><td>MCA-992847</td><td>01-Jan-24</td><td>01-Jan-29</td><td><span className="b b-green">Valid</span></td></tr><tr><td>Ahmed Khan</td><td>Bosun</td><td>STCW BST</td><td>PHI-88241</td><td>28-Apr-21</td><td>28-Apr-26</td><td><span className="b b-red">Expired</span></td></tr></tbody></table></CmTableWrap></div></div>}
-                    {activeTabs.certdoc === 'endorse' && <div className="card"><h3>Flag Endorsements</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>Flag State</th><th>Endorsement No</th><th>Issue</th><th>Expiry</th><th>Status</th></tr></thead><tbody><tr><td>John Smith</td><td>Master</td><td>Panama</td><td>PAN-44219</td><td>01-Jun-24</td><td>01-Jun-29</td><td><span className="b b-green">Valid</span></td></tr><tr><td>Kim Sung-Ho</td><td>2/O</td><td>Bahamas</td><td>BAH-22841</td><td>01-Aug-23</td><td>01-Aug-26</td><td><span className="b b-gold">Expiring</span></td></tr></tbody></table></CmTableWrap></div></div>}
-                    {activeTabs.certdoc === 'medical' && <div className="card"><h3>Medical</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>Medical Cert</th><th>PEME Date</th><th>Expiry</th><th>Fitness</th><th>Status</th></tr></thead><tbody><tr><td>John Smith</td><td>Master</td><td>MED-88231</td><td>01-Dec-25</td><td>01-Jun-27</td><td><span className="b b-green">Fit</span></td><td><span className="b b-green">Valid</span></td></tr><tr><td>Pedro Garcia</td><td>AB</td><td>MED-91442</td><td>01-Oct-25</td><td>01-Oct-27</td><td><span className="b b-green">Fit</span></td><td><span className="b b-green">Valid</span></td></tr></tbody></table></CmTableWrap></div></div>}
-                    {activeTabs.certdoc === 'flagged' && <div className="card"><h3>Flagged Items</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Certificate</th><th>Issue</th><th>Flagged By</th><th>Reason</th><th>Priority</th><th>Actions</th></tr></thead><tbody><tr><td>Ahmed Khan</td><td>STCW BST</td><td>Expired 28-Apr-26</td><td>Anna Kim</td><td>Serving on board with expired cert</td><td><span className="b b-red">Critical</span></td><td><button className="tbtn danger"><i className="fa-solid fa-bell" /> Alert</button></td></tr><tr><td>Marco Silva</td><td>Passport</td><td>Exp 30-Jun-26</td><td>Rita Lopez</td><td>Less than 6 months validity</td><td><span className="b b-gold">High</span></td><td><button className="tbtn"><i className="fa-solid fa-eye" /></button></td></tr></tbody></table></CmTableWrap></div></div>}
+                    {activeTabs.certdoc === 'overview' && <div className="card"><div className="ch"><h3>Overview</h3></div><div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Certificate</th><th>Expiry</th><th>Status</th><th>Managed By</th><th>Verified</th><th>Actions</th></tr></thead><tbody>
+                      {certificateRows.length === 0 ? (
+                        <tr><td colSpan={7} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No certificates found.</td></tr>
+                      ) : certificateRows.map((c) => (
+                        <tr key={c.id}>
+                          <td>{c.crewMember}</td>
+                          <td>{c.certificateTypeLabel || c.certificateType}</td>
+                          <td>{formatDateShort(c.expiryDate)}</td>
+                          <td><span className={certStatusBadge(c.status)}>{c.status}</span></td>
+                          <td>—</td>
+                          <td><span className="b b-green">Yes</span></td>
+                          <td><button type="button" className="tbtn"><i className="fa-solid fa-eye" /></button></td>
+                        </tr>
+                      ))}
+                    </tbody></table></CmTableWrap></div></div>}
+                    {activeTabs.certdoc === 'stcw' && <div className="card"><h3>STCW</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>Certificate</th><th>Number</th><th>Issue</th><th>Expiry</th><th>Status</th></tr></thead><tbody>
+                      {filterCertificates(certificateRows, 'stcw').length === 0 ? (
+                        <tr><td colSpan={7} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No STCW certificates.</td></tr>
+                      ) : filterCertificates(certificateRows, 'stcw').map((c) => (
+                        <tr key={c.id}>
+                          <td>{c.crewMember}</td>
+                          <td>{c.rank}</td>
+                          <td>{c.certificateTypeLabel || c.certificateType}</td>
+                          <td>{c.certificateNumber || '—'}</td>
+                          <td>{formatDateShort(c.issueDate)}</td>
+                          <td>{formatDateShort(c.expiryDate)}</td>
+                          <td><span className={certStatusBadge(c.status)}>{c.status}</span></td>
+                        </tr>
+                      ))}
+                    </tbody></table></CmTableWrap></div></div>}
+                    {activeTabs.certdoc === 'endorse' && <div className="card"><h3>Flag Endorsements</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>Certificate</th><th>Number</th><th>Issue</th><th>Expiry</th><th>Status</th></tr></thead><tbody>
+                      {filterCertificates(certificateRows, 'endorse').length === 0 ? (
+                        <tr><td colSpan={7} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No flag endorsements.</td></tr>
+                      ) : filterCertificates(certificateRows, 'endorse').map((c) => (
+                        <tr key={c.id}>
+                          <td>{c.crewMember}</td>
+                          <td>{c.rank}</td>
+                          <td>{c.certificateTypeLabel || c.certificateType}</td>
+                          <td>{c.certificateNumber || '—'}</td>
+                          <td>{formatDateShort(c.issueDate)}</td>
+                          <td>{formatDateShort(c.expiryDate)}</td>
+                          <td><span className={certStatusBadge(c.status)}>{c.status}</span></td>
+                        </tr>
+                      ))}
+                    </tbody></table></CmTableWrap></div></div>}
+                    {activeTabs.certdoc === 'medical' && <div className="card"><h3>Medical</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>Medical Cert</th><th>Issue</th><th>Expiry</th><th>Status</th></tr></thead><tbody>
+                      {filterCertificates(certificateRows, 'medical').length === 0 ? (
+                        <tr><td colSpan={6} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No medical certificates.</td></tr>
+                      ) : filterCertificates(certificateRows, 'medical').map((c) => (
+                        <tr key={c.id}>
+                          <td>{c.crewMember}</td>
+                          <td>{c.rank}</td>
+                          <td>{c.certificateNumber || c.certificateTypeLabel}</td>
+                          <td>{formatDateShort(c.issueDate)}</td>
+                          <td>{formatDateShort(c.expiryDate)}</td>
+                          <td><span className={certStatusBadge(c.status)}>{c.status}</span></td>
+                        </tr>
+                      ))}
+                    </tbody></table></CmTableWrap></div></div>}
+                    {activeTabs.certdoc === 'flagged' && <div className="card"><h3>Flagged Items</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Certificate</th><th>Expiry</th><th>Reason</th><th>Priority</th><th>Actions</th></tr></thead><tbody>
+                      {filterCertificates(certificateRows, 'flagged').length === 0 ? (
+                        <tr><td colSpan={6} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No flagged certificates.</td></tr>
+                      ) : filterCertificates(certificateRows, 'flagged').map((c) => (
+                        <tr key={c.id}>
+                          <td>{c.crewMember}</td>
+                          <td>{c.certificateTypeLabel || c.certificateType}</td>
+                          <td>{formatDateShort(c.expiryDate)}</td>
+                          <td>{c.status === 'Expired' ? 'Certificate expired' : 'Expiring soon'}</td>
+                          <td><span className={c.status === 'Expired' ? 'b b-red' : 'b b-gold'}>{c.status === 'Expired' ? 'Critical' : 'High'}</span></td>
+                          <td><button type="button" className="tbtn"><i className="fa-solid fa-eye" /></button></td>
+                        </tr>
+                      ))}
+                    </tbody></table></CmTableWrap></div></div>}
                   </>
                 )}
 
@@ -2197,10 +2435,10 @@ const CrewingManagerPortalDashboard = () => {
                   <>
                     <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Expiry tracking automated. Crewing Manager monitors critical expirations and approves renewal budgets. Renewals coordinated by Crewing Officers.</CollapsibleNotice>
                     <div className="row">
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#e84545,#c0392b)', color: '#fff' }}><i className="fa-solid fa-triangle-exclamation" /></div><div className="sl">Expired</div><div className="sv">8</div><div className="ss">Immediate</div></div></div>
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#f39c12,#e67e22)', color: '#fff' }}><i className="fa-solid fa-clock" /></div><div className="sl">30 Days</div><div className="sv">19</div><div className="ss">Urgent</div></div></div>
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#1a8fe3,#1565c0)', color: '#fff' }}><i className="fa-solid fa-hourglass-half" /></div><div className="sl">90 Days</div><div className="sv">67</div><div className="ss">Plan</div></div></div>
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#2ecc71,#27ae60)', color: '#fff' }}><i className="fa-solid fa-check-circle" /></div><div className="sl">Valid</div><div className="sv">4,291</div></div></div>
+                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#e84545,#c0392b)', color: '#fff' }}><i className="fa-solid fa-triangle-exclamation" /></div><div className="sl">Expired</div><div className="sv">{certStats.expired}</div></div></div>
+                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#f39c12,#e67e22)', color: '#fff' }}><i className="fa-solid fa-clock" /></div><div className="sl">30 Days</div><div className="sv">{certStats.expiring30}</div></div></div>
+                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#1a8fe3,#1565c0)', color: '#fff' }}><i className="fa-solid fa-hourglass-half" /></div><div className="sl">90 Days</div><div className="sv">{certStats.expiring90}</div></div></div>
+                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#2ecc71,#27ae60)', color: '#fff' }}><i className="fa-solid fa-check-circle" /></div><div className="sl">Valid</div><div className="sv">{certStats.valid}</div></div></div>
                     </div>
                     <div className="tabs">
                       <button className={`tb ${activeTabs.certexpiry === 'dashboard' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, certexpiry: 'dashboard' }))}>Dashboard</button>
@@ -2209,11 +2447,66 @@ const CrewingManagerPortalDashboard = () => {
                       <button className={`tb ${activeTabs.certexpiry === '90d' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, certexpiry: '90d' }))}>Expiring 90d</button>
                       <button className={`tb ${activeTabs.certexpiry === 'progress' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, certexpiry: 'progress' }))}>Renewal Progress</button>
                     </div>
-                    {activeTabs.certexpiry === 'dashboard' && <div className="card"><div className="ch"><h3>Dashboard</h3><div className="ca"><button className="tbtn brand" onClick={() => setActiveScreen('s-ai-chat')}><i className="fa-solid fa-robot" /> AI Predictor</button><button className="tbtn danger"><i className="fa-solid fa-bell" /> Send Alerts</button></div></div><div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>Certificate</th><th>Expiry</th><th>Days Left</th><th>Vessel</th><th>Renewal By</th><th>Status</th></tr></thead><tbody><tr><td>Ahmed Khan</td><td>Bosun</td><td>STCW BST</td><td>28-Apr-26</td><td><span className="b b-red">EXPIRED</span></td><td>On Leave</td><td>Anna Kim</td><td><span className="b b-gold">In Progress</span></td></tr><tr><td>Raj Patel</td><td>2/O</td><td>GMDSS</td><td>01-Jun-26</td><td><span className="b b-gold">32 days</span></td><td>MV Dragon</td><td>Sarah Lee</td><td><span className="b b-blue">Scheduled</span></td></tr></tbody></table></CmTableWrap></div></div>}
-                    {activeTabs.certexpiry === 'critical' && <div className="card"><h3>Critical</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>Vessel</th><th>Certificate</th><th>Expiry</th><th>Days Left</th><th>Flag Req</th><th>Impact</th><th>Action</th></tr></thead><tbody><tr><td>Hans Mueller</td><td>C/E</td><td>MV Pacific Star</td><td>CoC Engineer Class I</td><td>12-May-26</td><td>4</td><td><span className="b b-red">Yes</span></td><td>Cannot sail</td><td><button type="button" className="tbtn danger" onClick={() => setOpenModal('m-approve')} title="URGENT - Renew"><i className="fa-solid fa-rotate" /> Renew</button></td></tr><tr><td>Pedro Garcia</td><td>AB</td><td>MV Atlantic</td><td>STCW Basic Safety</td><td>15-May-26</td><td>7</td><td><span className="b b-red">Yes</span></td><td>Sign-off required</td><td><button type="button" className="tbtn danger" onClick={() => setOpenModal('m-approve')} title="URGENT - Schedule"><i className="fa-solid fa-calendar" /> Schedule</button></td></tr></tbody></table></CmTableWrap></div></div>}
-                    {activeTabs.certexpiry === '30d' && <div className="card"><h3>Expiring 30d</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>Vessel</th><th>Certificate</th><th>Expiry</th><th>Days Left</th><th>Renewal Cost</th><th>Agency</th><th>Status</th></tr></thead><tbody><tr><td>John Smith</td><td>Master</td><td>MV Pacific Star</td><td>GOC Radio</td><td>08-Jun-26</td><td>31</td><td>$450</td><td>-</td><td><span className="b b-gold">Schedule</span></td></tr><tr><td>Maria Lopez</td><td>C/E</td><td>Pool</td><td>CoC Engineer I</td><td>12-Jun-26</td><td>35</td><td>$1,200</td><td>Manila MTC</td><td><span className="b b-gold">Schedule</span></td></tr></tbody></table></CmTableWrap></div></div>}
-                    {activeTabs.certexpiry === '90d' && <div className="card"><h3>Expiring 90d</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>Vessel</th><th>Certificate</th><th>Expiry</th><th>Days Left</th><th>Priority</th><th>Renewal Plan</th><th>Status</th></tr></thead><tbody><tr><td>Peter Jensen</td><td>C/O</td><td>MV Pacific Star</td><td>CoC Deck Class II</td><td>01-Aug-26</td><td>85</td><td>Medium</td><td>Q3 training batch</td><td><span className="b b-green">Planned</span></td></tr><tr><td>Carlos Rivera</td><td>Bosun</td><td>MV Dragon Bulk</td><td>Proficiency Survival</td><td>28-Jul-26</td><td>81</td><td>Medium</td><td>Scheduled Jul batch</td><td><span className="b b-green">Planned</span></td></tr></tbody></table></CmTableWrap></div></div>}
-                    {activeTabs.certexpiry === 'progress' && <div className="card"><h3>Renewal Progress</h3><p className="placeholder">Renewal workflow tracker with assignment and completion stages.</p></div>}
+                    {activeTabs.certexpiry === 'dashboard' && <div className="card"><div className="ch"><h3>Dashboard</h3></div><div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>Certificate</th><th>Expiry</th><th>Days Left</th><th>Status</th></tr></thead><tbody>
+                      {filterCertificates(certificateRows, '90d').length === 0 ? (
+                        <tr><td colSpan={6} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No expiring certificates.</td></tr>
+                      ) : filterCertificates(certificateRows, '90d').map((c) => {
+                        const d = daysUntil(c.expiryDate);
+                        return (
+                          <tr key={c.id}>
+                            <td>{c.crewMember}</td>
+                            <td>{c.rank}</td>
+                            <td>{c.certificateTypeLabel || c.certificateType}</td>
+                            <td>{formatDateShort(c.expiryDate)}</td>
+                            <td><span className={certStatusBadge(c.status)}>{d == null ? '—' : d < 0 ? 'EXPIRED' : `${d} days`}</span></td>
+                            <td><span className={certStatusBadge(c.status)}>{c.status}</span></td>
+                          </tr>
+                        );
+                      })}
+                    </tbody></table></CmTableWrap></div></div>}
+                    {activeTabs.certexpiry === 'critical' && <div className="card"><h3>Critical</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>Certificate</th><th>Expiry</th><th>Days Left</th><th>Status</th></tr></thead><tbody>
+                      {filterCertificates(certificateRows, 'critical').length === 0 ? (
+                        <tr><td colSpan={6} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No critical certificates.</td></tr>
+                      ) : filterCertificates(certificateRows, 'critical').map((c) => (
+                        <tr key={c.id}>
+                          <td>{c.crewMember}</td>
+                          <td>{c.rank}</td>
+                          <td>{c.certificateTypeLabel || c.certificateType}</td>
+                          <td>{formatDateShort(c.expiryDate)}</td>
+                          <td>{daysUntil(c.expiryDate) ?? '—'}</td>
+                          <td><span className={certStatusBadge(c.status)}>{c.status}</span></td>
+                        </tr>
+                      ))}
+                    </tbody></table></CmTableWrap></div></div>}
+                    {activeTabs.certexpiry === '30d' && <div className="card"><h3>Expiring 30d</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>Certificate</th><th>Expiry</th><th>Days Left</th><th>Status</th></tr></thead><tbody>
+                      {filterCertificates(certificateRows, '30d').length === 0 ? (
+                        <tr><td colSpan={6} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No certificates expiring in 30 days.</td></tr>
+                      ) : filterCertificates(certificateRows, '30d').map((c) => (
+                        <tr key={c.id}>
+                          <td>{c.crewMember}</td>
+                          <td>{c.rank}</td>
+                          <td>{c.certificateTypeLabel || c.certificateType}</td>
+                          <td>{formatDateShort(c.expiryDate)}</td>
+                          <td>{daysUntil(c.expiryDate) ?? '—'}</td>
+                          <td><span className={certStatusBadge(c.status)}>{c.status}</span></td>
+                        </tr>
+                      ))}
+                    </tbody></table></CmTableWrap></div></div>}
+                    {activeTabs.certexpiry === '90d' && <div className="card"><h3>Expiring 90d</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>Certificate</th><th>Expiry</th><th>Days Left</th><th>Status</th></tr></thead><tbody>
+                      {filterCertificates(certificateRows, '90d').length === 0 ? (
+                        <tr><td colSpan={6} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No certificates expiring in 90 days.</td></tr>
+                      ) : filterCertificates(certificateRows, '90d').map((c) => (
+                        <tr key={c.id}>
+                          <td>{c.crewMember}</td>
+                          <td>{c.rank}</td>
+                          <td>{c.certificateTypeLabel || c.certificateType}</td>
+                          <td>{formatDateShort(c.expiryDate)}</td>
+                          <td>{daysUntil(c.expiryDate) ?? '—'}</td>
+                          <td><span className={certStatusBadge(c.status)}>{c.status}</span></td>
+                        </tr>
+                      ))}
+                    </tbody></table></CmTableWrap></div></div>}
+                    {activeTabs.certexpiry === 'progress' && <div className="card"><h3>Renewal Progress</h3><p className="placeholder" style={{ padding: 16, color: 'var(--text2)' }}>Renewal workflow is not part of the shared certificate API.</p></div>}
                   </>
                 )}
 

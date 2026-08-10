@@ -11,36 +11,6 @@
 
 import { api } from './api';
 
-/**
- * Seed contracts hard-coded into the Active Contracts tab of the CO portal.
- * These exist so the mock data shown on a fresh portal session can also be
- * used to log in even before the backend has any real records.
- * Must stay in sync with `SEED_ACTIVE_CONTRACTS` in CrewContractsScreen.js.
- */
-const SEED_CONTRACTS = [
-  {
-    id: 'SEA-2026-0451',
-    crewMember: 'Capt. J. Smith',
-    rank: 'Master',
-    vessel: 'MV Nordic Spirit',
-    seed: true,
-  },
-  {
-    id: 'SEA-2026-0503',
-    crewMember: 'Wei Chen',
-    rank: '3rd Engineer',
-    vessel: 'MV Gulf Pioneer',
-    seed: true,
-  },
-  {
-    id: 'SEA-2026-0521',
-    crewMember: 'C. Mendez',
-    rank: 'Bosun',
-    vessel: 'MV Nordic Spirit',
-    seed: true,
-  },
-];
-
 const norm = (v) => String(v || '').trim().toLowerCase();
 
 const RANK_ALIASES = {
@@ -115,11 +85,7 @@ const validateContractAccess = (contract, { selectedRank, vesselName }) => {
 };
 
 /**
- * Validate a crew login attempt against the contract list.
- *
- * 1. If the entered ID matches a seed contract, allow login locally.
- * 2. Otherwise, ask the backend whether the contract exists in the database.
- * 3. The selected rank and current vessel must match the contract record.
+ * Validate a crew login attempt against live backend contracts only.
  *
  * @param {Object} args
  * @param {string} args.userId  Value typed in the "Contract ID" field.
@@ -133,13 +99,6 @@ export const validateContractLogin = async ({ userId, selectedRank, vesselName }
     return { ok: false, code: 'empty', reason: 'Please enter your Contract ID.' };
   }
 
-  const seedHit = SEED_CONTRACTS.find((c) => norm(c.id) === norm(contractId));
-  if (seedHit) {
-    const accessError = validateContractAccess(seedHit, { selectedRank, vesselName });
-    if (accessError) return accessError;
-    return { ok: true, contract: seedHit };
-  }
-
   try {
     const params = new URLSearchParams();
     if (selectedRank) params.set('rank', selectedRank);
@@ -149,6 +108,8 @@ export const validateContractLogin = async ({ userId, selectedRank, vesselName }
       `/vessel/crew-contracts/lookup/${encodeURIComponent(contractId.toUpperCase())}${query ? `?${query}` : ''}`
     );
     if (res.data?.ok && res.data.contract) {
+      const accessError = validateContractAccess(res.data.contract, { selectedRank, vesselName });
+      if (accessError) return accessError;
       return { ok: true, contract: res.data.contract };
     }
     return { ok: false, code: 'no-contract', reason: 'Invalid credentials' };
@@ -179,7 +140,6 @@ export const validateContractLogin = async ({ userId, selectedRank, vesselName }
 
 if (typeof window !== 'undefined') {
   window.__contractAuth = {
-    seed: () => SEED_CONTRACTS,
     lookup: (id) => validateContractLogin({ userId: id }),
   };
 }

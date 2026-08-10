@@ -15,6 +15,15 @@ import {
   updateCrewChangeStatCards,
 } from '../../services/crewChangeWiring';
 import { listApprovals, submitCrewChange } from '../../services/crewChangesApi';
+import {
+  loadActiveAssignments,
+  loadExpiringAssignments,
+  loadRotationAssignments,
+  loadCertificates,
+  loadExpiringCertificates,
+  paintAssignmentsTable,
+  paintCertificatesTable,
+} from '../../services/assignmentsWiring';
 import toast from 'react-hot-toast';
 
 const TAB_STATE_STORAGE_KEY = 'co-portal-tab-state';
@@ -204,6 +213,59 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
         }
       } catch (err) {
         console.error('[CO] live load failed', err);
+        if (!cancelled) paintLoadingTable(panel(), 'Failed to load. Retry by switching tabs.');
+      }
+    };
+
+    const frame = window.requestAnimationFrame(load);
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(frame);
+    };
+  }, [screenId, activeTabIndex, structure, refreshTick]);
+
+  // STEP 2 — Rotation + STEP 3 — Certificates (shared read-only data)
+  useEffect(() => {
+    const root = panelRef.current;
+    if (!root) return undefined;
+    if (!['s-rotation', 's-stcw', 's-expiry'].includes(screenId)) return undefined;
+
+    let cancelled = false;
+    const panel = () => root.querySelector('.tp.active') || root;
+
+    const load = async () => {
+      paintLoadingTable(panel(), 'Loading live data…');
+      try {
+        if (screenId === 's-rotation') {
+          const items = await loadRotationAssignments();
+          if (cancelled) return;
+          paintAssignmentsTable(panel(), items, 'rotation');
+          enhanceTables(panel(), { force: true });
+          return;
+        }
+
+        if (screenId === 's-stcw') {
+          if (activeTabIndex !== 1) {
+            const items = await loadCertificates();
+            if (cancelled) return;
+            paintCertificatesTable(panel(), items);
+            enhanceTables(panel(), { force: true });
+          }
+          return;
+        }
+
+        if (screenId === 's-expiry') {
+          const items = await loadExpiringCertificates(90);
+          if (cancelled) return;
+          let filtered = items;
+          if (activeTabIndex === 1) filtered = items.filter((c) => c.status === 'Expired');
+          else if (activeTabIndex === 2) filtered = items.filter((c) => c.status === 'Expiring');
+          else if (activeTabIndex === 3) filtered = items.filter((c) => c.status === 'Valid');
+          paintCertificatesTable(panel(), filtered);
+          enhanceTables(panel(), { force: true });
+        }
+      } catch (err) {
+        console.error('[CO] assignments/certificates load failed', err);
         if (!cancelled) paintLoadingTable(panel(), 'Failed to load. Retry by switching tabs.');
       }
     };

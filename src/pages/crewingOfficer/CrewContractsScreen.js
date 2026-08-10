@@ -2,16 +2,9 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ALL_CREW_RANKS } from '../../constants/crewRanks';
 import { getClientVessels, subscribeClientVessels } from '../../constants/clientFleet';
 import { enhanceCoModalSelects } from './coModalSelects';
+import { enhanceTables } from './coTableEnhance';
 import { api } from '../../utils/api';
-
-const CREW_OPTIONS = [
-  'Andrei Kozlov — C/O',
-  'Michael Torres — AB',
-  'Pedro Garcia — 2/E',
-  'Liam O\u2019Connor — Master',
-  'Wei Chen — 3/E',
-  'Carlos Mendez — Bosun',
-];
+import { createAssignment, listAssignments } from '../../services/assignmentsApi';
 
 const DURATION_OPTIONS = [
   { label: '3 months (+/- 1 month)', months: 3 },
@@ -35,45 +28,6 @@ const CBA_OPTIONS = [
 ];
 
 const INSURANCE_OPTIONS = ['Company P&I', 'Additional Personal'];
-
-const SEED_ACTIVE_CONTRACTS = [
-  {
-    id: 'SEA-2026-0451',
-    crewMember: 'Capt. J. Smith',
-    rank: 'Master',
-    vessel: 'MV Nordic Spirit',
-    startDate: '2026-02-15',
-    endDate: '2026-08-15',
-    durationLabel: '6 mo',
-    contractType: 'SEA/MLC',
-    status: 'Active',
-    seed: true,
-  },
-  {
-    id: 'SEA-2026-0503',
-    crewMember: 'Wei Chen',
-    rank: '3/E',
-    vessel: 'MV Gulf Pioneer',
-    startDate: '2025-12-15',
-    endDate: '2026-06-15',
-    durationLabel: '6 mo',
-    contractType: 'SEA/MLC',
-    status: 'Expiring',
-    seed: true,
-  },
-  {
-    id: 'SEA-2026-0521',
-    crewMember: 'C. Mendez',
-    rank: 'Bosun',
-    vessel: 'MV Nordic Spirit',
-    startDate: '2026-02-01',
-    endDate: '2026-08-01',
-    durationLabel: '6 mo',
-    contractType: 'SEA/MLC',
-    status: 'Active',
-    seed: true,
-  },
-];
 
 const todayKey = () => {
   const d = new Date();
@@ -130,10 +84,43 @@ const emptyForm = () => ({
   specialConditions: '',
 });
 
+const crewDisplayName = (crew) => {
+  if (!crew) return '';
+  return (
+    crew.fullName
+    || [crew.personalInfo?.firstName, crew.personalInfo?.lastName].filter(Boolean).join(' ')
+    || crew.name
+    || ''
+  ).trim();
+};
+
+const toCrewOption = (crew) => {
+  const name = crewDisplayName(crew);
+  if (!name) return null;
+  const rank = crew.rank || crew.personalInfo?.rank || '';
+  return {
+    id: String(crew._id || crew.id || ''),
+    value: rank ? `${name} — ${rank}` : name,
+    name,
+    rank,
+  };
+};
+
+const dedupeByContractId = (items = []) => {
+  const seen = new Set();
+  const out = [];
+  items.forEach((item) => {
+    const key = String(item?.id || item?.contractId || item?._id || '');
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    out.push(item);
+  });
+  return out;
+};
+
 const tabDefs = (hasUpcoming) => {
   const base = [
     { key: 'active', label: 'Active Contracts' },
-    { key: 'generate', label: 'Generate New Contract' },
     { key: 'expiring', label: 'Expiring Contracts' },
     { key: 'templates', label: 'Contract Templates' },
   ];
@@ -145,9 +132,13 @@ const tabDefs = (hasUpcoming) => {
 
 const CrewContractsScreen = ({ screenId = 's-contracts' }) => {
   const rootRef = useRef(null);
+  const generateModalRef = useRef(null);
   const [vessels, setVessels] = useState(() => getClientVessels());
-  const [contracts, setContracts] = useState(() => [...SEED_ACTIVE_CONTRACTS]);
+  const [crewOptions, setCrewOptions] = useState([]);
+  const [contracts, setContracts] = useState([]);
+  const [contractsLoading, setContractsLoading] = useState(true);
   const [activeTabKey, setActiveTabKey] = useState('active');
+  const [generateModalOpen, setGenerateModalOpen] = useState(false);
   const [form, setForm] = useState(emptyForm());
   const [errors, setErrors] = useState({});
   const [flash, setFlash] = useState(null);
@@ -163,27 +154,46 @@ const CrewContractsScreen = ({ screenId = 's-contracts' }) => {
     return unsub;
   }, []);
 
-  // Fetch crew contracts from backend on mount + merge with the seed/demo rows.
+  // Live crew list for Generate Contract modal (no static names).
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        const res = await api.get('/client/crewing/crew-contracts');
+        const res = await api.get('/client/crew', { params: { limit: 500 } });
         if (cancelled) return;
-        const fromApi = (res.data?.contracts || []).map((c) => ({
-          ...c,
-          seed: false,
-        }));
-        const seedIds = new Set(SEED_ACTIVE_CONTRACTS.map((c) => c.id));
-        setContracts([
-          ...SEED_ACTIVE_CONTRACTS,
-          ...fromApi.filter((c) => !seedIds.has(c.id)),
-        ]);
+        const crews = Array.isArray(res.data?.crews) ? res.data.crews : [];
+        setCrewOptions(crews.map(toCrewOption).filter(Boolean));
+      } catch (err) {
+        if (!cancelled) {
+          // eslint-disable-next-line no-console
+          console.warn('[CONTRACTS] Failed to load crew list', err?.response?.data || err.message);
+          setCrewOptions([]);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Fetch live assignments/contracts only (exclude deployments + dedupe).
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      setContractsLoading(true);
+      try {
+        const res = await listAssignments({ rotation: 'false' });
+        if (cancelled) return;
+        const fromApi = (res.data?.assignments || []).filter((c) => c.source !== 'deployment');
+        setContracts(dedupeByContractId(fromApi));
       } catch (err) {
         if (!cancelled) {
           // eslint-disable-next-line no-console
           console.warn('[CONTRACTS] Failed to load from API', err?.response?.data || err.message);
+          setContracts([]);
         }
+      } finally {
+        if (!cancelled) setContractsLoading(false);
       }
     })();
     return () => {
@@ -228,7 +238,24 @@ const CrewContractsScreen = ({ screenId = 's-contracts' }) => {
     if (!hasUpcoming && activeTabKey === 'upcoming') {
       setActiveTabKey('active');
     }
+    if (activeTabKey === 'generate') {
+      setActiveTabKey('active');
+    }
   }, [hasUpcoming, activeTabKey]);
+
+  const openGenerateModal = () => {
+    setForm(emptyForm());
+    setErrors({});
+    setFlash(null);
+    setPreviewOpen(false);
+    setGenerateModalOpen(true);
+  };
+
+  const closeGenerateModal = () => {
+    if (generating) return;
+    setGenerateModalOpen(false);
+    setPreviewOpen(false);
+  };
 
   // Run select enhancement after render, so dropdowns get the custom UI.
   useEffect(() => {
@@ -237,6 +264,37 @@ const CrewContractsScreen = ({ screenId = 's-contracts' }) => {
     const cleanup = enhanceCoModalSelects(root);
     return cleanup;
   }, [activeTabKey, vessels.length, hasUpcoming, previewOpen]);
+
+  // Keep table pager BELOW each table; re-run on tab / data changes.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return undefined;
+    let cleanup = () => {};
+    const frame = window.requestAnimationFrame(() => {
+      cleanup = enhanceTables(root, { force: true });
+    });
+    return () => {
+      window.cancelAnimationFrame(frame);
+      cleanup();
+    };
+  }, [activeTabKey, contracts, vesselFilter, statusFilter, contractsLoading, hasUpcoming]);
+
+  useEffect(() => {
+    if (!generateModalOpen) return undefined;
+    const panel = generateModalRef.current;
+    if (!panel) return undefined;
+    const cleanup = enhanceCoModalSelects(panel);
+    return cleanup;
+  }, [generateModalOpen, vessels.length, crewOptions.length, form.crewMember, form.vessel, form.rank]);
+
+  useEffect(() => {
+    if (!generateModalOpen) return undefined;
+    const handleKey = (event) => {
+      if (event.key === 'Escape' && !previewOpen) closeGenerateModal();
+    };
+    document.addEventListener('keydown', handleKey);
+    return () => document.removeEventListener('keydown', handleKey);
+  }, [generateModalOpen, previewOpen, generating]);
 
   const activeStatusCounts = useMemo(() => {
     const activeList = grouped.active;
@@ -254,13 +312,22 @@ const CrewContractsScreen = ({ screenId = 's-contracts' }) => {
     return {
       active: activeList.length,
       expiringSoon,
-      pending: pendingSig || 3,
-      renewed: renewedMtd || 5,
+      pending: pendingSig,
+      renewed: renewedMtd,
     };
   }, [grouped.active, contracts]);
 
   const updateField = (key, value) => {
-    setForm((prev) => ({ ...prev, [key]: value }));
+    setForm((prev) => {
+      const next = { ...prev, [key]: value };
+      if (key === 'crewMember') {
+        const match = crewOptions.find((c) => c.value === value);
+        if (match?.rank && !prev.rank) {
+          next.rank = match.rank;
+        }
+      }
+      return next;
+    });
     setErrors((prev) => {
       if (!prev[key]) return prev;
       const next = { ...prev };
@@ -327,19 +394,21 @@ const CrewContractsScreen = ({ screenId = 's-contracts' }) => {
 
     setGenerating(true);
     try {
-      const res = await api.post('/client/crewing/crew-contracts', payload);
-      const saved = res.data?.contract;
+      const res = await createAssignment(payload);
+      const saved = res.data?.assignment || res.data?.contract;
       if (!saved) {
         throw new Error('Empty response from server');
       }
 
-      setContracts((prev) => [{ ...saved, seed: false }, ...prev]);
+      setContracts((prev) => [saved, ...prev]);
 
       const upcoming = saved.status === 'Upcoming';
       const targetTab = upcoming ? 'upcoming' : 'active';
       setActiveTabKey(targetTab);
       setForm(emptyForm());
       setErrors({});
+      setGenerateModalOpen(false);
+      setPreviewOpen(false);
 
       setFlash({
         type: 'success',
@@ -365,7 +434,7 @@ const CrewContractsScreen = ({ screenId = 's-contracts' }) => {
   }, [flash]);
 
   const requestDeleteContract = (contract) => {
-    if (!contract || contract.seed) return;
+    if (!contract) return;
     setPendingDelete(contract);
   };
 
@@ -377,7 +446,7 @@ const CrewContractsScreen = ({ screenId = 's-contracts' }) => {
     const target = pendingDelete;
     setPendingDelete(null);
 
-    setContracts((prev) => prev.filter((c) => c.id !== id || c.seed));
+    setContracts((prev) => prev.filter((c) => c.id !== id));
 
     try {
       await api.delete(`/client/crewing/crew-contracts/${encodeURIComponent(id)}`);
@@ -478,6 +547,7 @@ const CrewContractsScreen = ({ screenId = 's-contracts' }) => {
         </div>
       </div>
 
+      <div className="co-table-block">
       <table>
         <thead>
           <tr>
@@ -494,7 +564,13 @@ const CrewContractsScreen = ({ screenId = 's-contracts' }) => {
           </tr>
         </thead>
         <tbody>
-          {filteredActive.length === 0 ? (
+          {contractsLoading ? (
+            <tr>
+              <td colSpan={10} style={{ textAlign: 'center', opacity: 0.7, padding: '18px 8px' }}>
+                Loading contracts…
+              </td>
+            </tr>
+          ) : filteredActive.length === 0 ? (
             <tr>
               <td colSpan={10} style={{ textAlign: 'center', opacity: 0.7, padding: '18px 8px' }}>
                 No active contracts match the current filters.
@@ -519,7 +595,7 @@ const CrewContractsScreen = ({ screenId = 's-contracts' }) => {
                   <td>
                     <button type="button" className="tbtn pri">View</button>{' '}
                     <button type="button" className="tbtn">Renew</button>
-                    {!c.seed ? (
+                    {c.source !== 'deployment' ? (
                       <>
                         {' '}
                         <button
@@ -539,6 +615,7 @@ const CrewContractsScreen = ({ screenId = 's-contracts' }) => {
           )}
         </tbody>
       </table>
+      </div>
     </>
   );
 
@@ -548,6 +625,7 @@ const CrewContractsScreen = ({ screenId = 's-contracts' }) => {
       <p style={{ opacity: 0.75, marginTop: 0 }}>
         Contracts generated for crew whose joining date is after today. They will move to Active Contracts automatically on the start date.
       </p>
+      <div className="co-table-block">
       <table>
         <thead>
           <tr>
@@ -590,7 +668,7 @@ const CrewContractsScreen = ({ screenId = 's-contracts' }) => {
                     <td>
                       <button type="button" className="tbtn pri">View</button>{' '}
                       <button type="button" className="tbtn">Travel Plan</button>
-                      {!c.seed ? (
+                      {!c.source || c.source !== 'deployment' ? (
                         <>
                           {' '}
                           <button
@@ -610,6 +688,7 @@ const CrewContractsScreen = ({ screenId = 's-contracts' }) => {
           )}
         </tbody>
       </table>
+      </div>
     </>
   );
 
@@ -620,6 +699,7 @@ const CrewContractsScreen = ({ screenId = 's-contracts' }) => {
     return (
       <>
         <h4>Contracts Expiring Within 60 Days</h4>
+        <div className="co-table-block">
         <table>
           <thead>
             <tr>
@@ -668,6 +748,7 @@ const CrewContractsScreen = ({ screenId = 's-contracts' }) => {
             )}
           </tbody>
         </table>
+        </div>
       </>
     );
   };
@@ -675,6 +756,10 @@ const CrewContractsScreen = ({ screenId = 's-contracts' }) => {
   const renderTemplatesPanel = () => (
     <>
       <h4>Contract Templates</h4>
+      <p style={{ opacity: 0.75, marginTop: 0 }}>
+        Templates will appear here once they are configured in the system. No static sample templates are shown.
+      </p>
+      <div className="co-table-block">
       <table>
         <thead>
           <tr>
@@ -686,31 +771,13 @@ const CrewContractsScreen = ({ screenId = 's-contracts' }) => {
         </thead>
         <tbody>
           <tr>
-            <td>SEA Contract — MLC 2006 Standard</td>
-            <td>Officer</td>
-            <td>01-Jan-2026</td>
-            <td><button type="button" className="tbtn pri">Use Template</button> <button type="button" className="tbtn">Download</button></td>
-          </tr>
-          <tr>
-            <td>SEA Contract — MLC 2006 Standard</td>
-            <td>Rating</td>
-            <td>01-Jan-2026</td>
-            <td><button type="button" className="tbtn pri">Use Template</button> <button type="button" className="tbtn">Download</button></td>
-          </tr>
-          <tr>
-            <td>Relief Contract — Short Term</td>
-            <td>All Ranks</td>
-            <td>15-Mar-2026</td>
-            <td><button type="button" className="tbtn pri">Use Template</button> <button type="button" className="tbtn">Download</button></td>
-          </tr>
-          <tr>
-            <td>ITF IBF TCC Agreement</td>
-            <td>CBA</td>
-            <td>01-Jan-2026</td>
-            <td><button type="button" className="tbtn">Download</button></td>
+            <td colSpan={4} style={{ textAlign: 'center', opacity: 0.7, padding: '18px 8px' }}>
+              No contract templates found.
+            </td>
           </tr>
         </tbody>
       </table>
+      </div>
     </>
   );
 
@@ -738,11 +805,9 @@ const CrewContractsScreen = ({ screenId = 's-contracts' }) => {
     );
   };
 
-  const renderGeneratePanel = () => (
+  const renderGenerateFormFields = () => (
     <>
-      <h4>Generate New SEA Contract</h4>
-
-      {flash ? (
+      {flash && generateModalOpen ? (
         <div
           className="info-bar"
           style={{
@@ -767,9 +832,13 @@ const CrewContractsScreen = ({ screenId = 's-contracts' }) => {
             onChange={(e) => updateField('crewMember', e.target.value)}
           >
             <option value="">Select</option>
-            {CREW_OPTIONS.map((c) => (
-              <option key={c} value={c}>{c}</option>
-            ))}
+            {crewOptions.length === 0 ? (
+              <option value="" disabled>No live crew found</option>
+            ) : (
+              crewOptions.map((c) => (
+                <option key={c.id || c.value} value={c.value}>{c.value}</option>
+              ))
+            )}
           </select>,
           { required: true }
         )}
@@ -925,90 +994,138 @@ const CrewContractsScreen = ({ screenId = 's-contracts' }) => {
           />
         )}
       </div>
+    </>
+  );
 
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <button
-          type="button"
-          className="tbtn pri"
-          onClick={() => handleGenerate(false)}
-          disabled={generating}
-        >
-          {generating ? 'Saving…' : 'Generate Contract'}
-        </button>
-        <button
-          type="button"
-          className="tbtn green"
-          onClick={() => handleGenerate(true)}
-          disabled={generating}
-        >
-          {generating ? 'Saving…' : 'Generate & Send for Signature'}
-        </button>
-        <button type="button" className="tbtn" onClick={() => setPreviewOpen(true)}>
-          Preview
-        </button>
-      </div>
-
-      {previewOpen ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          onClick={() => setPreviewOpen(false)}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0,0,0,.55)',
-            zIndex: 9999,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: 16,
-          }}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              background: 'var(--bg-card, #1a2030)',
-              border: '1px solid rgba(255,255,255,.08)',
-              borderRadius: 12,
-              maxWidth: 640,
-              width: '100%',
-              maxHeight: '80vh',
-              overflowY: 'auto',
-              padding: 20,
-              color: 'inherit',
-            }}
-          >
-            <h3 style={{ marginTop: 0 }}>Contract Preview</h3>
-            <div style={{ display: 'grid', gridTemplateColumns: '160px 1fr', rowGap: 8, columnGap: 12, fontSize: 13 }}>
-              <div style={{ opacity: 0.7 }}>Crew Member</div><div>{form.crewMember || '—'}</div>
-              <div style={{ opacity: 0.7 }}>Vessel</div><div>{form.vessel || '—'}</div>
-              <div style={{ opacity: 0.7 }}>Rank</div><div>{form.rank || '—'}</div>
-              <div style={{ opacity: 0.7 }}>Start Date</div><div>{form.startDate ? formatDate(form.startDate) : '—'}</div>
-              <div style={{ opacity: 0.7 }}>Duration</div><div>{form.durationLabel || '—'}</div>
-              <div style={{ opacity: 0.7 }}>Type</div><div>{form.contractType || '—'}</div>
-              <div style={{ opacity: 0.7 }}>Basic Wage</div><div>USD {form.basicWage || 0}/month</div>
-              <div style={{ opacity: 0.7 }}>Leave Pay</div><div>{form.leavePay || 0} days/month</div>
-              <div style={{ opacity: 0.7 }}>Fixed Overtime</div><div>USD {form.fixedOvertime || 0}</div>
-              <div style={{ opacity: 0.7 }}>CBA</div><div>{form.cba || '—'}</div>
-              <div style={{ opacity: 0.7 }}>Allotment</div><div>{form.allotment || 0}%</div>
-              <div style={{ opacity: 0.7 }}>Insurance</div><div>{form.insurance || '—'}</div>
-              <div style={{ opacity: 0.7 }}>Special Conditions</div><div>{form.specialConditions || '—'}</div>
+  const renderGenerateModal = () => {
+    if (!generateModalOpen) return null;
+    return (
+      <div
+        className="co-modal-overlay open"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="co-generate-contract-title"
+        onClick={closeGenerateModal}
+      >
+        <div className="co-modal-panel" style={{ maxWidth: 820 }} onClick={(e) => e.stopPropagation()}>
+          <div className="co-modal-content" ref={generateModalRef}>
+            <div className="co-modal-header">
+              <h3 id="co-generate-contract-title">
+                <i className="fa-solid fa-file-signature" style={{ color: 'var(--brand)' }} />
+                Generate New SEA Contract
+              </h3>
+              <button type="button" className="co-modal-close" aria-label="Close" onClick={closeGenerateModal}>
+                <i className="fa-solid fa-xmark" />
+              </button>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 16 }}>
-              <button type="button" className="tbtn" onClick={() => setPreviewOpen(false)}>Close</button>
+            <div className="co-modal-body">
+              {renderGenerateFormFields()}
+            </div>
+            <div className="co-modal-footer">
+              <button type="button" className="tbtn co-modal-cancel" onClick={closeGenerateModal} disabled={generating}>
+                Cancel
+              </button>
+              <button type="button" className="tbtn" onClick={() => setPreviewOpen(true)} disabled={generating}>
+                Preview
+              </button>
+              <button
+                type="button"
+                className="tbtn green"
+                onClick={() => handleGenerate(true)}
+                disabled={generating}
+              >
+                {generating ? 'Saving…' : 'Generate & Send for Signature'}
+              </button>
+              <button
+                type="button"
+                className="tbtn pri tbtn-primary"
+                onClick={() => handleGenerate(false)}
+                disabled={generating}
+              >
+                {generating ? 'Saving…' : 'Generate Contract'}
+              </button>
             </div>
           </div>
         </div>
-      ) : null}
-    </>
-  );
+      </div>
+    );
+  };
+
+  const renderPreviewModal = () => {
+    if (!previewOpen) return null;
+    const duration = DURATION_OPTIONS.find((d) => d.label === form.durationLabel) || DURATION_OPTIONS[2];
+    const endDate = form.startDate ? addMonths(form.startDate, duration.months) : '—';
+    const crewLabel = form.crewMember ? form.crewMember.split('—')[0].trim() : '—';
+    return (
+      <div
+        className="co-modal-overlay open"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="co-contract-preview-title"
+        onClick={() => setPreviewOpen(false)}
+        style={{ zIndex: 10001 }}
+      >
+        <div className="co-modal-panel" style={{ maxWidth: 640 }} onClick={(e) => e.stopPropagation()}>
+          <div className="co-modal-content">
+            <div className="co-modal-header">
+              <h3 id="co-contract-preview-title">
+                <i className="fa-solid fa-eye" style={{ color: 'var(--brand)' }} />
+                Contract Preview
+              </h3>
+              <button type="button" className="co-modal-close" aria-label="Close" onClick={() => setPreviewOpen(false)}>
+                <i className="fa-solid fa-xmark" />
+              </button>
+            </div>
+            <div className="co-modal-body">
+              <table>
+                <tbody>
+                  <tr><td>Crew Member</td><td>{crewLabel}</td></tr>
+                  <tr><td>Rank</td><td>{form.rank || '—'}</td></tr>
+                  <tr><td>Vessel</td><td>{form.vessel || '—'}</td></tr>
+                  <tr><td>Start Date</td><td>{form.startDate ? formatDate(form.startDate) : '—'}</td></tr>
+                  <tr><td>End Date</td><td>{endDate === '—' ? '—' : formatDate(endDate)}</td></tr>
+                  <tr><td>Duration</td><td>{form.durationLabel || '—'}</td></tr>
+                  <tr><td>Contract Type</td><td>{form.contractType || '—'}</td></tr>
+                  <tr><td>Basic Wage</td><td>{form.basicWage ? `$${form.basicWage}/mo` : '—'}</td></tr>
+                  <tr><td>Leave Pay</td><td>{form.leavePay ? `${form.leavePay} days/mo` : '—'}</td></tr>
+                  <tr><td>Fixed Overtime</td><td>{form.fixedOvertime ? `$${form.fixedOvertime}` : '—'}</td></tr>
+                  <tr><td>CBA / Wage Scale</td><td>{form.cba || '—'}</td></tr>
+                  <tr><td>Allotment</td><td>{form.allotment ? `${form.allotment}%` : '—'}</td></tr>
+                  <tr><td>Insurance</td><td>{form.insurance || '—'}</td></tr>
+                </tbody>
+              </table>
+              {form.specialConditions ? (
+                <p style={{ marginTop: 12, opacity: 0.85 }}>
+                  <strong>Special Conditions:</strong> {form.specialConditions}
+                </p>
+              ) : null}
+            </div>
+            <div className="co-modal-footer">
+              <button type="button" className="tbtn co-modal-cancel" onClick={() => setPreviewOpen(false)}>
+                Back to Form
+              </button>
+              <button
+                type="button"
+                className="tbtn pri tbtn-primary"
+                onClick={() => {
+                  setPreviewOpen(false);
+                  handleGenerate(false);
+                }}
+                disabled={generating}
+              >
+                Generate Contract
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   const renderActivePanelByKey = () => {
     switch (activeTabKey) {
       case 'active':
         return renderActivePanel();
-      case 'generate':
-        return renderGeneratePanel();
       case 'expiring':
         return renderExpiringPanel();
       case 'templates':
@@ -1034,7 +1151,7 @@ const CrewContractsScreen = ({ screenId = 's-contracts' }) => {
                 <button
                   type="button"
                   className="tbtn pri"
-                  onClick={() => setActiveTabKey('generate')}
+                  onClick={openGenerateModal}
                 >
                   <i className="fa-solid fa-plus" /> New Contract
                 </button>{' '}
@@ -1072,11 +1189,29 @@ const CrewContractsScreen = ({ screenId = 's-contracts' }) => {
         </div>
 
         <div className="co-screen-body">
+          {flash && !generateModalOpen ? (
+            <div
+              className="info-bar"
+              style={{
+                background: flash.type === 'error' ? 'rgba(232,69,69,.10)' : 'rgba(46,204,113,.10)',
+                color: flash.type === 'error' ? '#ff6b6b' : '#2ecc71',
+                border: `1px solid ${flash.type === 'error' ? 'rgba(232,69,69,.28)' : 'rgba(46,204,113,.28)'}`,
+                padding: '8px 12px',
+                borderRadius: 8,
+                marginBottom: 12,
+              }}
+            >
+              {flash.message}
+            </div>
+          ) : null}
           <div className="tp active">
             {renderActivePanelByKey()}
           </div>
         </div>
       </div>
+
+      {renderGenerateModal()}
+      {renderPreviewModal()}
 
       {pendingDelete ? (
         <div

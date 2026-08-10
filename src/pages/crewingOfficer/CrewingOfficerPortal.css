@@ -1153,6 +1153,15 @@
 .co-modal-overlay thead th.co-sortable-th:has(.co-sort-icon.active) .co-sort-indicator{opacity:1}
 
 /* ===== Table pager ===== */
+.crewing-co-portal .co-table-block,
+.co-modal-overlay .co-table-block{
+  display:block;
+  width:100%;
+}
+.crewing-co-portal .co-table-block > .co-table-pager,
+.co-modal-overlay .co-table-block > .co-table-pager{
+  order:2;
+}
 .crewing-co-portal .co-table-pager,
 .co-modal-overlay .co-table-pager{
   display:flex;
