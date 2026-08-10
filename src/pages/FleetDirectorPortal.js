@@ -7,6 +7,20 @@ import { CollapsibleNotice } from './DPAPortalModals';
 import { CmFleetVesselsDatabaseScreen } from './CmFleetVesselsDatabaseScreen';
 import PortalLogoutButton from '../components/PortalLogoutButton';
 import PortalSidebarLogo from '../components/PortalSidebarLogo';
+import {
+  fetchCrewChangesForTab,
+  paintCrewChangeTable,
+  paintLoadingTable as paintCcLoading,
+  paintApprovalTable,
+  decideApproval,
+} from '../services/crewChangeWiring';
+import {
+  loadCertificates,
+  paintCertificatesTable,
+  paintLoadingTable as paintCertLoading,
+  computeCertificateStats,
+} from '../services/assignmentsWiring';
+import { listApprovals } from '../services/crewChangesApi';
 
 const FleetDirectorPortal = () => {
   const { user, logout, setUser } = useAuth();
@@ -44,6 +58,7 @@ const FleetDirectorPortal = () => {
   const [vesselStats, setVesselStats] = useState([]);
   const [vesselStatsLoading, setVesselStatsLoading] = useState(false);
   const [expandedFleetVesselId, setExpandedFleetVesselId] = useState(null);
+  const [phase1RefreshTick, setPhase1RefreshTick] = useState(0);
 
   const worldMapRef = useRef(null);
   const worldTileLayerRef = useRef(null);
@@ -536,6 +551,161 @@ const FleetDirectorPortal = () => {
       fetchVesselStats();
     }
   }, [activeScreen, fetchVesselStats]);
+
+  // Phase 1 live fetch — crew changes / certificates / approvals (tables only)
+  useEffect(() => {
+    let cancelled = false;
+
+    const paint = async () => {
+      if (activeScreen === 'crew-changes') {
+        const panel = document.getElementById('sc-crew-changes')?.querySelector('.tp.active')
+          || document.getElementById('sc-crew-changes');
+        if (!panel) return;
+        paintCcLoading(panel, 'Loading crew changes…');
+        try {
+          const tab = activeTabs['cc-tabs'];
+          const map = { 0: 'upcoming', 1: 'upcoming', 2: 'upcoming', 3: 'completed' };
+          let items = await fetchCrewChangesForTab(map[tab] || 'upcoming');
+          if (cancelled) return;
+          const today = new Date();
+          today.setHours(0, 0, 0, 0);
+          if (tab === 0) {
+            items = items.filter((c) => {
+              if (!c.targetDate) return false;
+              const d = new Date(c.targetDate);
+              return d < today && !['completed', 'cancelled'].includes(String(c.status || '').toLowerCase());
+            });
+          } else if (tab === 1) {
+            const in30 = new Date(today);
+            in30.setDate(in30.getDate() + 30);
+            items = items.filter((c) => {
+              if (!c.targetDate) return true;
+              const d = new Date(c.targetDate);
+              return d >= today && d <= in30;
+            });
+          } else if (tab === 2) {
+            const in30 = new Date(today);
+            in30.setDate(in30.getDate() + 30);
+            const in90 = new Date(today);
+            in90.setDate(in90.getDate() + 90);
+            items = items.filter((c) => {
+              if (!c.targetDate) return false;
+              const d = new Date(c.targetDate);
+              return d > in30 && d <= in90;
+            });
+          }
+          paintCrewChangeTable(panel, items);
+        } catch (err) {
+          console.error('[FleetDir] crew-changes load failed', err);
+          if (!cancelled) paintCcLoading(panel, 'Failed to load crew changes.');
+        }
+        return;
+      }
+
+      if (activeScreen === 'certificates') {
+        const panel = document.getElementById('sc-certificates');
+        if (!panel) return;
+        paintCertLoading(panel, 'Loading certificates…');
+        try {
+          const certs = await loadCertificates();
+          if (cancelled) return;
+          const stats = computeCertificateStats(certs);
+          panel.querySelectorAll('.sc .sv').forEach((el) => {
+            const label = el.closest('.sc')?.querySelector('.sl')?.textContent?.toLowerCase() || '';
+            if (label.includes('total')) el.textContent = String(stats.total);
+            if (label.includes('valid')) el.textContent = String(stats.valid);
+            if (label.includes('expiring')) el.textContent = String(stats.expiring30);
+            if (label.includes('expired')) el.textContent = String(stats.expired);
+          });
+          paintCertificatesTable(panel, certs);
+        } catch (err) {
+          console.error('[FleetDir] certificates load failed', err);
+          if (!cancelled) paintCertLoading(panel, 'Failed to load certificates.');
+        }
+        return;
+      }
+
+      if (activeScreen === 'approvals') {
+        const panel = document.getElementById('sc-approvals')?.querySelector('.tp.active')
+          || document.getElementById('sc-approvals');
+        if (!panel) return;
+        paintCcLoading(panel, 'Loading approvals…');
+        try {
+          const tab = activeTabs['ap-tabs'];
+          const statusMap = {
+            0: 'pending',
+            1: 'approved',
+            2: 'rejected',
+            3: 'pending',
+            4: undefined,
+          };
+          const res = await listApprovals({
+            status: statusMap[tab],
+            type: 'crew_change',
+            mineOnly: 'false',
+          });
+          if (cancelled) return;
+          const items = res?.data?.data || res?.data?.approvals || [];
+          paintApprovalTable(panel, items);
+        } catch (err) {
+          console.error('[FleetDir] approvals load failed', err);
+          if (!cancelled) paintCcLoading(panel, 'Failed to load approvals.');
+        }
+      }
+    };
+
+    const frame = window.requestAnimationFrame(() => {
+      paint();
+    });
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(frame);
+    };
+  }, [activeScreen, activeTabs, phase1RefreshTick]);
+
+  // Activate Approve / Reject / View on painted tables
+  useEffect(() => {
+    const root = document.getElementById('sc-approvals')
+      || document.getElementById('sc-crew-changes')
+      || document.querySelector('.portal-body, .main, #root');
+    if (!root) return undefined;
+
+    const onClick = (event) => {
+      const actionBtn = event.target.closest('[data-approval-act]');
+      if (actionBtn) {
+        event.preventDefault();
+        const quickAct = actionBtn.getAttribute('data-approval-act');
+        const approvalId =
+          actionBtn.getAttribute('data-approval-id')
+          || actionBtn.closest('tr')?.getAttribute('data-approval-id')
+          || '';
+        if (quickAct !== 'approved' && quickAct !== 'rejected') return;
+        (async () => {
+          try {
+            actionBtn.disabled = true;
+            await decideApproval(approvalId, quickAct);
+            setPhase1RefreshTick((n) => n + 1);
+          } catch (err) {
+            console.error('[FleetDir] approval action failed', err);
+            showToast(err?.response?.data?.message || 'Approval action failed', 'error');
+          } finally {
+            actionBtn.disabled = false;
+          }
+        })();
+        return;
+      }
+
+      const viewBtn = event.target.closest('[data-cc-view]');
+      if (viewBtn) {
+        event.preventDefault();
+        const id = viewBtn.getAttribute('data-cc-view');
+        if (id) showToast(`Opening crew change ${id}`, 'info');
+      }
+    };
+
+    document.addEventListener('click', onClick);
+    return () => document.removeEventListener('click', onClick);
+  }, []);
 
   const handleLogout = () => {
     logout();
@@ -1284,32 +1454,22 @@ const FleetDirectorPortal = () => {
                 </div>
                 <div className="card"><div className="tw"><table><thead><tr><th>ID</th><th>Type</th><th>Subject</th><th>Amount</th><th>Submitted By</th><th>Date</th><th>SLA</th><th>Actions</th></tr></thead>
                   <tbody>
-                    <tr><td>FD-2026-089</td><td><span className="b b-teal">Transfer</span></td><td>C/O cross-fleet transfer to MT Crimson Tide — D. Kovac</td><td>$2,400</td><td>Crewing Mgr</td><td>18 Apr</td><td><span className="b b-red">Overdue</span></td><td><button className="tbtn success" onClick={() => openModal('approve-transfer')}>Approve</button> <button className="tbtn danger" onClick={() => openModal('approve-transfer')}>Reject</button></td></tr>
-                    <tr><td>FD-2026-088</td><td><span className="b b-teal">Transfer</span></td><td>Bosun assignment from pool — R. Fernandez to MT Crimson Tide</td><td>$1,800</td><td>Crewing Mgr</td><td>18 Apr</td><td><span className="b b-gold">Due Today</span></td><td><button className="tbtn success" onClick={() => openModal('approve-transfer')}>Approve</button> <button className="tbtn danger" onClick={() => openModal('approve-transfer')}>Reject</button></td></tr>
-                    <tr><td>FD-2026-087</td><td><span className="b b-blue">Crew Change</span></td><td>C/E relief — MT Crimson Tide (I. Petrov → S. Morozov)</td><td>$3,200</td><td>Superintendent</td><td>17 Apr</td><td><span className="b b-green">2 days</span></td><td><button className="tbtn success" onClick={() => openModal('crew-change')}>Approve</button> <button className="tbtn danger" onClick={() => openModal('crew-change')}>Reject</button></td></tr>
-                    <tr><td>FD-2026-086</td><td><span className="b b-gold">Budget</span></td><td>Emergency spare parts — MV Ocean Voyager (steering gear)</td><td>$8,500</td><td>Tech Manager</td><td>16 Apr</td><td><span className="b b-green">3 days</span></td><td><button className="tbtn success" onClick={() => openModal('approve-budget')}>Approve</button> <button className="tbtn danger" onClick={() => openModal('approve-budget')}>Reject</button></td></tr>
-                    <tr><td>FD-2026-085</td><td><span className="b b-blue">Crew Change</span></td><td>4 crew changes — MV Sea Guardian (Shanghai)</td><td>$8,400</td><td>Port Captain</td><td>15 Apr</td><td><span className="b b-green">4 days</span></td><td><button className="tbtn success" onClick={() => openModal('crew-change')}>Approve</button> <button className="tbtn danger" onClick={() => openModal('crew-change')}>Reject</button></td></tr>
-                    <tr><td>FD-2026-084</td><td><span className="b b-purple">Operational</span></td><td>Slow steaming order — MT Desert Falcon (CII improvement)</td><td>—</td><td>Superintendent</td><td>14 Apr</td><td><span className="b b-green">5 days</span></td><td><button className="tbtn success" onClick={() => openModal('approve-ops')}>Approve</button> <button className="tbtn danger" onClick={() => openModal('approve-ops')}>Reject</button></td></tr>
-                    <tr><td>FD-2026-083</td><td><span className="b b-gold">Budget</span></td><td>Crew welfare supplies restock — fleet-wide quarterly order</td><td>$6,200</td><td>Crewing Mgr</td><td>13 Apr</td><td><span className="b b-green">6 days</span></td><td><button className="tbtn success" onClick={() => openModal('approve-budget')}>Approve</button> <button className="tbtn danger" onClick={() => openModal('approve-budget')}>Reject</button></td></tr>
+                    <tr><td colSpan={8} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>Loading approvals…</td></tr>
                   </tbody></table></div></div>
               </div>
               <div className={`tp ${activeTabs['ap-tabs'] === 1 ? 'active' : ''}`}>
                 <div className="card"><div className="ch"><h3>Recently Approved by Fleet Director</h3></div>
                   <div className="tw"><table><thead><tr><th>ID</th><th>Subject</th><th>Amount</th><th>Approved</th><th>Executed By</th><th>Status</th></tr></thead>
                     <tbody>
-                      <tr><td>FD-2026-082</td><td>Crew change — MV Polar Explorer (3 ratings)</td><td>$4,800</td><td>12 Apr</td><td>Port Captain</td><td><span className="b b-green">Completed</span></td></tr>
-                      <tr><td>FD-2026-081</td><td>Emergency medical repatriation — MT Crimson Tide Bosun</td><td>$4,200</td><td>10 Apr</td><td>Crewing Mgr</td><td><span className="b b-green">Completed</span></td></tr>
-                      <tr><td>FD-2026-080</td><td>Rotation plan Q2 — Bulk Carrier fleet</td><td>—</td><td>08 Apr</td><td>Superintendent</td><td><span className="b b-blue">In Progress</span></td></tr>
+                      <tr><td colSpan={6} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>Loading approvals…</td></tr>
                     </tbody></table></div>
                 </div>
               </div>
               <div className={`tp ${activeTabs['ap-tabs'] === 2 ? 'active' : ''}`}>
-                <div className="card"><div className="ch"><h3>Rejected Approvals</h3><div className="ca"><span className="b b-red">3 Rejected</span></div></div>
+                <div className="card"><div className="ch"><h3>Rejected Approvals</h3></div>
                   <div className="tw"><table><thead><tr><th>ID</th><th>Type</th><th>Subject</th><th>Amount</th><th>Submitted By</th><th>Rejected</th><th>Rejected By</th><th>Reason</th><th>Actions</th></tr></thead>
                     <tbody>
-                      <tr><td>FD-2026-079</td><td><span className="b b-gold">Budget</span></td><td>Discretionary deck refurb — MV Polar Explorer</td><td>$9,400</td><td>Tech Manager</td><td>11 Apr</td><td>James Henderson</td><td>Defer to next CapEx cycle</td><td><button className="tbtn" onClick={() => openModal('approve-budget')}><i className="fa-solid fa-eye" aria-hidden="true"></i> View</button> <button className="tbtn pri" onClick={() => openModal('approve-budget')}><i className="fa-solid fa-rotate" aria-hidden="true"></i> Resubmit</button></td></tr>
-                      <tr><td>FD-2026-078</td><td><span className="b b-teal">Transfer</span></td><td>2/O lateral transfer request — MV Sea Guardian</td><td>$1,600</td><td>Crewing Mgr</td><td>09 Apr</td><td>James Henderson</td><td>Crew contract not yet 6m on current vessel</td><td><button className="tbtn" onClick={() => openModal('approve-transfer')}><i className="fa-solid fa-eye" aria-hidden="true"></i> View</button> <button className="tbtn pri" onClick={() => openModal('approve-transfer')}><i className="fa-solid fa-rotate" aria-hidden="true"></i> Resubmit</button></td></tr>
-                      <tr><td>FD-2026-077</td><td><span className="b b-purple">Operational</span></td><td>Bunker grade change — MT Crimson Tide</td><td>—</td><td>Superintendent</td><td>07 Apr</td><td>James Henderson</td><td>Conflicts with charterer fuel clause</td><td><button className="tbtn" onClick={() => openModal('approve-ops')}><i className="fa-solid fa-eye" aria-hidden="true"></i> View</button></td></tr>
+                      <tr><td colSpan={9} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>Loading approvals…</td></tr>
                     </tbody></table></div>
                 </div>
               </div>
@@ -1317,14 +1477,16 @@ const FleetDirectorPortal = () => {
                 <div className="card"><div className="ch"><h3>Escalated to MD (Above $10K or Policy)</h3></div>
                   <div className="tw"><table><thead><tr><th>ID</th><th>Subject</th><th>Amount</th><th>Escalated</th><th>Reason</th><th>MD Status</th></tr></thead>
                     <tbody>
-                      <tr><td>FD→MD-039</td><td>Fleet-wide Wi-Fi upgrade for crew welfare</td><td>$82,000</td><td>15 Apr</td><td>Budget &gt; $10K + Policy change</td><td><span className="b b-gold">Pending MD</span></td></tr>
-                      <tr><td>FD→MD-038</td><td>Medical evacuation insurance upgrade</td><td>$112,000</td><td>14 Apr</td><td>Budget &gt; $10K</td><td><span className="b b-gold">Pending MD</span></td></tr>
+                      <tr><td colSpan={6} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>Loading approvals…</td></tr>
                     </tbody></table></div>
                 </div>
               </div>
               <div className={`tp ${activeTabs['ap-tabs'] === 4 ? 'active' : ''}`}>
-                <div className="card"><div className="ch"><h3>Approval History — April 2026</h3></div>
-                  <div className="row"><div className="sc c4"><div className="sl">PROCESSED</div><div className="sv">23</div></div><div className="sc c4"><div className="sl">APPROVED</div><div className="sv" style={{ color: 'var(--success)' }}>19</div></div><div className="sc c4"><div className="sl">ESCALATED</div><div className="sv" style={{ color: 'var(--gold)' }}>3</div></div><div className="sc c4"><div className="sl">REJECTED</div><div className="sv" style={{ color: 'var(--danger)' }}>1</div></div></div>
+                <div className="card"><div className="ch"><h3>Approval History</h3></div>
+                  <div className="tw"><table><thead><tr><th>ID</th><th>Type</th><th>Subject</th><th>Submitted By</th><th>Date</th><th>Status</th></tr></thead>
+                    <tbody>
+                      <tr><td colSpan={6} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>Loading approvals…</td></tr>
+                    </tbody></table></div>
                 </div>
               </div>
             </div>

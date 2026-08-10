@@ -9,6 +9,17 @@ import { DPAPortalModalChrome, CollapsibleNotice } from './DPAPortalModals';
 import PortalLogoutButton from '../components/PortalLogoutButton';
 import PortalSidebarLogo from '../components/PortalSidebarLogo';
 import { Menu } from 'lucide-react';
+import {
+  paintApprovalTable,
+  paintLoadingTable as paintCcLoading,
+  decideApproval,
+} from '../services/crewChangeWiring';
+import {
+  loadCertificates,
+  paintCertificatesTable,
+  paintLoadingTable as paintCertLoading,
+} from '../services/assignmentsWiring';
+import { listApprovals } from '../services/crewChangesApi';
 
 const DPA_PREDEFINED_BANNERS = [
   { id: 1, name: 'Deep Sea', url: 'https://images.unsplash.com/photo-1551244072-5d12893278ab?auto=format&fit=crop&q=80' },
@@ -267,6 +278,7 @@ const DPAPortal = () => {
   const [vesselStatsLoading, setVesselStatsLoading] = useState(false);
   const [expandedVesselId, setExpandedVesselId] = useState(null);
   const [escBannerVisible, setEscBannerVisible] = useState(false);
+  const [phase1RefreshTick, setPhase1RefreshTick] = useState(0);
   const flipNotif = (i) => setNotifToggles((prev) => {
     const n = [...prev];
     n[i] = !n[i];
@@ -604,6 +616,102 @@ const DPAPortal = () => {
       fetchVesselStats();
     }
   }, [activeScreen, fetchVesselStats]);
+
+  // Phase 1 live fetch — crew competency (certs) + approvals
+  useEffect(() => {
+    let cancelled = false;
+
+    const paint = async () => {
+      if (activeScreen === 'crew-comp') {
+        const panel = document.getElementById('sc-crew-comp') || document.querySelector('.screen.active');
+        if (!panel) return;
+        paintCertLoading(panel, 'Loading certificates…');
+        try {
+          const certs = await loadCertificates();
+          if (cancelled) return;
+          paintCertificatesTable(panel, certs);
+        } catch (err) {
+          console.error('[DPA] crew-comp load failed', err);
+          if (!cancelled) paintCertLoading(panel, 'Failed to load certificates.');
+        }
+        return;
+      }
+
+      if (activeScreen === 'approvals') {
+        const panel = document.getElementById('sc-approvals')?.querySelector('.tp.active')
+          || document.getElementById('sc-approvals')
+          || document.querySelector('.screen.active .tp.active')
+          || document.querySelector('.screen.active');
+        if (!panel) return;
+        paintCcLoading(panel, 'Loading approvals…');
+        try {
+          const tab = activeTabs.approvals;
+          const statusMap = {
+            'tp-app-pend': 'pending',
+            'tp-app-done': 'approved',
+            'tp-app-rej': 'rejected',
+            'tp-app-esc': 'pending',
+            'tp-app-hist': undefined,
+          };
+          const res = await listApprovals({
+            status: statusMap[tab],
+            mineOnly: 'false',
+          });
+          if (cancelled) return;
+          const items = res?.data?.data || res?.data?.approvals || [];
+          paintApprovalTable(panel, items);
+          const badge = document.querySelector('#sc-approvals .sh-actions .b');
+          if (badge && tab === 'tp-app-pend') {
+            badge.textContent = `${items.length} Pending`;
+          }
+          const pendBtn = Array.from(document.querySelectorAll('#sc-approvals .tabs .tb'))
+            .find((btn) => /Pending/i.test(btn.textContent || ''));
+          if (pendBtn && tab === 'tp-app-pend') {
+            pendBtn.textContent = `Pending (${items.length})`;
+          }
+        } catch (err) {
+          console.error('[DPA] approvals load failed', err);
+          if (!cancelled) paintCcLoading(panel, 'Failed to load approvals.');
+        }
+      }
+    };
+
+    const frame = window.requestAnimationFrame(() => { paint(); });
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(frame);
+    };
+  }, [activeScreen, activeTabs.approvals, phase1RefreshTick]);
+
+  // Activate Approve / Reject on painted approval tables
+  useEffect(() => {
+    const onClick = (event) => {
+      const actionBtn = event.target.closest('[data-approval-act]');
+      if (!actionBtn) return;
+      if (!actionBtn.closest('#sc-approvals') && !actionBtn.closest('#sc-crew-comp')) return;
+      event.preventDefault();
+      const quickAct = actionBtn.getAttribute('data-approval-act');
+      const approvalId =
+        actionBtn.getAttribute('data-approval-id')
+        || actionBtn.closest('tr')?.getAttribute('data-approval-id')
+        || '';
+      if (quickAct !== 'approved' && quickAct !== 'rejected') return;
+      (async () => {
+        try {
+          actionBtn.disabled = true;
+          await decideApproval(approvalId, quickAct);
+          setPhase1RefreshTick((n) => n + 1);
+        } catch (err) {
+          console.error('[DPA] approval action failed', err);
+          toast.error(err?.response?.data?.message || 'Approval action failed');
+        } finally {
+          actionBtn.disabled = false;
+        }
+      })();
+    };
+    document.addEventListener('click', onClick);
+    return () => document.removeEventListener('click', onClick);
+  }, []);
 
   useEffect(() => {
     if (activeScreen !== 'fleet-vessels') setExpandedVesselId(null);
@@ -2384,29 +2492,15 @@ const DPAPortal = () => {
 
           {/* ==================== SCREEN 23: CREW COMPETENCY ==================== */}
           {activeScreen === 'crew-comp' && (
-            <div className="screen active">
+            <div className="screen active" id="sc-crew-comp">
               <div className="sh"><div><h2>Crew Competency & Safety Training</h2><div className="sub">Safety-related crew competency tracking — linked to HR Director Portal</div></div></div>
               <CollapsibleNotice className="al al-i"><i className="fa-solid fa-link"></i> <strong>Inter-Portal:</strong> Full crew training data synced from <strong>HR Director Portal</strong>. DPA view shows safety-specific competencies only.</CollapsibleNotice>
               <table>
-                <thead><tr><th><div className="th-content"><span>Crew</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Rank</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Vessel</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>STCW Safety</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Fire Fighting</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Survival Craft</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Medical First Aid</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>SSO Cert</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Status</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th></tr></thead>
+                <thead><tr><th><div className="th-content"><span>Crew</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Rank</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Vessel</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Certificate</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Number</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Issue</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Expiry</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Status</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th></tr></thead>
                 <tbody>
-                  <tr><td>Capt. Rodriguez</td><td>Master</td><td>MV Crystal Bay</td><td><span className="b b-green">Valid</span></td><td><span className="b b-green">Valid</span></td><td><span className="b b-green">Valid</span></td><td><span className="b b-green">Valid</span></td><td><span className="b b-green">Valid</span></td><td><span className="b b-green">Compliant</span></td></tr>
-                  <tr><td>John Santos</td><td>C. Officer</td><td>MV Oceanic Pride</td><td><span className="b b-red">Expiring</span></td><td><span className="b b-green">Valid</span></td><td><span className="b b-green">Valid</span></td><td><span className="b b-green">Valid</span></td><td><span className="b b-gray">N/A</span></td><td><span className="b b-gold">Attention</span></td></tr>
-                  <tr><td>Wei Zhang</td><td>C. Engineer</td><td>MT Pacific Star</td><td><span className="b b-green">Valid</span></td><td><span className="b b-green">Valid</span></td><td><span className="b b-green">Valid</span></td><td><span className="b b-red">Expiring</span></td><td><span className="b b-gray">N/A</span></td><td><span className="b b-gold">Attention</span></td></tr>
-                  <tr><td>Alexei Petrov</td><td>2nd Officer</td><td>MT Global Horizon</td><td><span className="b b-green">Valid</span></td><td><span className="b b-green">Valid</span></td><td><span className="b b-green">Valid</span></td><td><span className="b b-green">Valid</span></td><td><span className="b b-gray">N/A</span></td><td><span className="b b-green">Compliant</span></td></tr>
+                  <tr><td colSpan={8} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>Loading certificates…</td></tr>
                 </tbody>
               </table>
-<div className="table-pagination">
-  <span className="tp-info">Showing 1 to 5 of 24 entries</span>
-  <div className="tp-pages">
-    <button className="tbtn" disabled aria-disabled="true"><i className="fa-solid fa-chevron-left"></i></button>
-    <button className="tbtn pri">1</button>
-    <button className="tbtn">2</button>
-    <button className="tbtn">3</button>
-    <button className="tbtn"><i className="fa-solid fa-chevron-right"></i></button>
-  </div>
-</div>
-
             </div>
           )}
 
@@ -2573,16 +2667,16 @@ const DPAPortal = () => {
 
           {/* ==================== SCREEN 28: APPROVALS CENTER ==================== */}
           {activeScreen === 'approvals' && (
-            <div className="screen active">
+            <div className="screen active" id="sc-approvals">
               <div className="sh">
                 <div>
                   <h2>Approvals</h2>
                   <div className="sub">Items requiring DPA authorization — budget ≤$50K, NCRs, drills, training, safety equipment</div>
                 </div>
-                <div className="sh-actions"><span className="b b-blue">7 Pending</span></div>
+                <div className="sh-actions"><span className="b b-blue">0 Pending</span></div>
               </div>
               <div className="tabs">
-                <button type="button" className={`tb ${activeTabs.approvals === 'tp-app-pend' ? 'active' : ''}`} onClick={() => switchTab('approvals', 'tp-app-pend')}>Pending (7)</button>
+                <button type="button" className={`tb ${activeTabs.approvals === 'tp-app-pend' ? 'active' : ''}`} onClick={() => switchTab('approvals', 'tp-app-pend')}>Pending (0)</button>
                 <button type="button" className={`tb ${activeTabs.approvals === 'tp-app-done' ? 'active' : ''}`} onClick={() => switchTab('approvals', 'tp-app-done')}>Approved</button>
                 <button type="button" className={`tb ${activeTabs.approvals === 'tp-app-rej' ? 'active' : ''}`} onClick={() => switchTab('approvals', 'tp-app-rej')}>Rejected</button>
                 <button type="button" className={`tb ${activeTabs.approvals === 'tp-app-esc' ? 'active' : ''}`} onClick={() => switchTab('approvals', 'tp-app-esc')}>Escalated to MD</button>
@@ -2598,13 +2692,7 @@ const DPAPortal = () => {
                     </div>
                     <div className="card"><div className="tw"><table><thead><tr><th>ID</th><th>Type</th><th>Subject</th><th>Amount</th><th>Submitted By</th><th>Date</th><th>SLA</th><th>Actions</th></tr></thead>
                       <tbody>
-                        <tr><td>DPA-2026-040</td><td><span className="b b-gold">NCR</span></td><td>NCR closure verification — bridge checklist (MT Pacific Star)</td><td>—</td><td>Safety Officer</td><td>18 Apr</td><td><span className="b b-red">Overdue</span></td><td><button type="button" className="tbtn success" onClick={() => openModal('m-app-ncr')}><i className="fa-solid fa-check" aria-hidden="true"></i> Approve</button> <button type="button" className="tbtn danger" onClick={() => openModal('m-app-ncr')}><i className="fa-solid fa-xmark" aria-hidden="true"></i> Reject</button></td></tr>
-                        <tr><td>DPA-2026-039</td><td><span className="b b-brand">Budget</span></td><td>Emergency liferaft replacement — MV Crystal Bay</td><td>$28,000</td><td>Safety Mgr.</td><td>18 Apr</td><td><span className="b b-gold">Due Today</span></td><td><button type="button" className="tbtn success" onClick={() => openModal('m-app-budget')}><i className="fa-solid fa-check" aria-hidden="true"></i> Approve</button> <button type="button" className="tbtn danger" onClick={() => openModal('m-app-budget')}><i className="fa-solid fa-xmark" aria-hidden="true"></i> Reject</button></td></tr>
-                        <tr><td>DPA-2026-038</td><td><span className="b b-blue">Drill</span></td><td>Additional security drill (ISPS Level 2) — MT Pacific Star</td><td>—</td><td>SSO</td><td>17 Apr</td><td><span className="b b-green">2 days</span></td><td><button type="button" className="tbtn success" onClick={() => openModal('m-app-drill')}><i className="fa-solid fa-check" aria-hidden="true"></i> Approve</button> <button type="button" className="tbtn danger" onClick={() => openModal('m-app-drill')}><i className="fa-solid fa-xmark" aria-hidden="true"></i> Reject</button></td></tr>
-                        <tr><td>DPA-2026-037</td><td><span className="b b-teal">Safety Equipment</span></td><td>Fire detection panel upgrade — MV Oceanic Pride</td><td>$42,500</td><td>Tech Manager</td><td>16 Apr</td><td><span className="b b-green">3 days</span></td><td><button type="button" className="tbtn success" onClick={() => openModal('m-app-safety-equip')}><i className="fa-solid fa-check" aria-hidden="true"></i> Approve</button> <button type="button" className="tbtn danger" onClick={() => openModal('m-app-safety-equip')}><i className="fa-solid fa-xmark" aria-hidden="true"></i> Reject</button></td></tr>
-                        <tr><td>DPA-2026-036</td><td><span className="b b-purple">Training</span></td><td>Enclosed space rescue refresher — 8 crew (MV Oceanic Pride)</td><td>$12,400</td><td>HR Portal</td><td>15 Apr</td><td><span className="b b-green">4 days</span></td><td><button type="button" className="tbtn success" onClick={() => openModal('m-app-training')}><i className="fa-solid fa-check" aria-hidden="true"></i> Approve</button> <button type="button" className="tbtn danger" onClick={() => openModal('m-app-training')}><i className="fa-solid fa-xmark" aria-hidden="true"></i> Reject</button></td></tr>
-                        <tr><td>DPA-2026-035</td><td><span className="b b-brand">CAPA</span></td><td>CAPA-2026-021 closure — PPE compliance review</td><td>—</td><td>Safety Officer</td><td>14 Apr</td><td><span className="b b-green">5 days</span></td><td><button type="button" className="tbtn success" onClick={() => openModal('m-app-capa')}><i className="fa-solid fa-check" aria-hidden="true"></i> Approve</button> <button type="button" className="tbtn danger" onClick={() => openModal('m-app-capa')}><i className="fa-solid fa-xmark" aria-hidden="true"></i> Reject</button></td></tr>
-                        <tr><td>DPA-2026-034</td><td><span className="b b-blue">Drill</span></td><td>SOPEP drill review &amp; sign-off — MT Global Horizon</td><td>—</td><td>Master</td><td>13 Apr</td><td><span className="b b-green">6 days</span></td><td><button type="button" className="tbtn success" onClick={() => openModal('m-app-drill')}><i className="fa-solid fa-check" aria-hidden="true"></i> Approve</button> <button type="button" className="tbtn danger" onClick={() => openModal('m-app-drill')}><i className="fa-solid fa-xmark" aria-hidden="true"></i> Reject</button></td></tr>
+                        <tr><td colSpan={8} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>Loading approvals…</td></tr>
                       </tbody></table></div></div>
                   </div>
                 )}
@@ -2613,21 +2701,17 @@ const DPAPortal = () => {
                     <div className="card"><div className="ch"><h3>Recently Approved by DPA</h3></div>
                       <div className="tw"><table><thead><tr><th>ID</th><th>Subject</th><th>Amount</th><th>Approved</th><th>Executed By</th><th>Status</th></tr></thead>
                         <tbody>
-                          <tr><td>DPA-2026-033</td><td>Fire detection system upgrade — MT Global Horizon</td><td>$35,000</td><td>18 Apr</td><td>Technical Manager</td><td><span className="b b-green">Completed</span></td></tr>
-                          <tr><td>DPA-2026-032</td><td>CAPA-2026-018 closure — PPE training</td><td>—</td><td>15 Apr</td><td>Safety Officer</td><td><span className="b b-green">Completed</span></td></tr>
-                          <tr><td>DPA-2026-031</td><td>Q1 ISM internal audit plan — Bulk segment</td><td>—</td><td>12 Apr</td><td>Internal Audit Lead</td><td><span className="b b-blue">In Progress</span></td></tr>
+                          <tr><td colSpan={6} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>Loading approvals…</td></tr>
                         </tbody></table></div>
                     </div>
                   </div>
                 )}
                 {activeTabs.approvals === 'tp-app-rej' && (
                   <div className="tp active" id="tp-app-rej">
-                    <div className="card"><div className="ch"><h3>Rejected Approvals</h3><div className="ca"><span className="b b-red">3 Rejected</span></div></div>
+                    <div className="card"><div className="ch"><h3>Rejected Approvals</h3></div>
                       <div className="tw"><table><thead><tr><th>ID</th><th>Type</th><th>Subject</th><th>Amount</th><th>Submitted By</th><th>Rejected</th><th>Rejected By</th><th>Reason</th><th>Actions</th></tr></thead>
                         <tbody>
-                          <tr><td>DPA-2026-030</td><td><span className="b b-brand">Budget</span></td><td>Lifejacket bulk replacement — non-urgent units</td><td>$22,800</td><td>Safety Mgr.</td><td>11 Apr</td><td>DPA Office</td><td>Existing units within recert window — defer to Q3</td><td><button type="button" className="tbtn" onClick={() => openModal('m-app-budget')}><i className="fa-solid fa-eye" aria-hidden="true"></i> View</button> <button type="button" className="tbtn pri" onClick={() => openModal('m-app-budget')}><i className="fa-solid fa-rotate" aria-hidden="true"></i> Resubmit</button></td></tr>
-                          <tr><td>DPA-2026-029</td><td><span className="b b-purple">Training</span></td><td>Advanced fire-fighting refresher — 4 crew (early)</td><td>$6,200</td><td>HR Portal</td><td>09 Apr</td><td>DPA Office</td><td>Current certs valid for 11 more months — schedule in Q4</td><td><button type="button" className="tbtn" onClick={() => openModal('m-app-training')}><i className="fa-solid fa-eye" aria-hidden="true"></i> View</button> <button type="button" className="tbtn pri" onClick={() => openModal('m-app-training')}><i className="fa-solid fa-rotate" aria-hidden="true"></i> Resubmit</button></td></tr>
-                          <tr><td>DPA-2026-028</td><td><span className="b b-gold">NCR</span></td><td>NCR closure — bunkering checklist (insufficient evidence)</td><td>—</td><td>Safety Officer</td><td>07 Apr</td><td>DPA Office</td><td>Missing photo evidence and supervisor sign-off</td><td><button type="button" className="tbtn" onClick={() => openModal('m-app-ncr')}><i className="fa-solid fa-eye" aria-hidden="true"></i> View</button> <button type="button" className="tbtn pri" onClick={() => openModal('m-app-ncr')}><i className="fa-solid fa-rotate" aria-hidden="true"></i> Resubmit</button></td></tr>
+                          <tr><td colSpan={9} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>Loading approvals…</td></tr>
                         </tbody></table></div>
                     </div>
                   </div>
@@ -2637,21 +2721,18 @@ const DPAPortal = () => {
                     <div className="card"><div className="ch"><h3>Escalated to MD (Above $50K or Policy)</h3></div>
                       <div className="tw"><table><thead><tr><th>ID</th><th>Subject</th><th>Amount</th><th>Escalated</th><th>Reason</th><th>MD Status</th></tr></thead>
                         <tbody>
-                          <tr><td>DPA→MD-014</td><td>Fleet-wide BWMS retrofit programme</td><td>$185,000</td><td>16 Apr</td><td>Budget &gt; $50K + Capex</td><td><span className="b b-gold">Pending MD</span></td></tr>
-                          <tr><td>DPA→MD-013</td><td>Cyber security infrastructure upgrade</td><td>$96,000</td><td>14 Apr</td><td>Budget &gt; $50K</td><td><span className="b b-gold">Pending MD</span></td></tr>
+                          <tr><td colSpan={6} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>Loading approvals…</td></tr>
                         </tbody></table></div>
                     </div>
                   </div>
                 )}
                 {activeTabs.approvals === 'tp-app-hist' && (
                   <div className="tp active" id="tp-app-hist">
-                    <div className="card"><div className="ch"><h3>Approval History — April 2026</h3></div>
-                      <div className="row">
-                        <div className="sc c4"><div className="sl">PROCESSED</div><div className="sv">31</div></div>
-                        <div className="sc c4"><div className="sl">APPROVED</div><div className="sv" style={{ color: 'var(--success)' }}>26</div></div>
-                        <div className="sc c4"><div className="sl">ESCALATED</div><div className="sv" style={{ color: 'var(--gold)' }}>4</div></div>
-                        <div className="sc c4"><div className="sl">REJECTED</div><div className="sv" style={{ color: 'var(--danger)' }}>1</div></div>
-                      </div>
+                    <div className="card"><div className="ch"><h3>Approval History</h3></div>
+                      <div className="tw"><table><thead><tr><th>ID</th><th>Type</th><th>Subject</th><th>Submitted By</th><th>Date</th><th>Status</th></tr></thead>
+                        <tbody>
+                          <tr><td colSpan={6} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>Loading approvals…</td></tr>
+                        </tbody></table></div>
                     </div>
                   </div>
                 )}

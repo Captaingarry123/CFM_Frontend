@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import SCREEN_REGISTRY from './screenRegistry';
 import {
   Card,
@@ -15,15 +15,112 @@ import {
   Check,
   UploadZone,
 } from './CrewingAssistantPortal';
+import {
+  fetchCrewChangesForTab,
+  formatDateShort,
+  formatStatusLabel,
+  masterComplete,
+  rankDisplay,
+  signerDisplay,
+  vesselNameOf,
+} from '../../services/crewChangeWiring';
+import {
+  computeCertificateStats,
+  daysUntil,
+  loadCertificates,
+} from '../../services/assignmentsWiring';
+import { submitCrewChange } from '../../services/crewChangesApi';
+import toast from 'react-hot-toast';
 
 /* The Crew Database (`s-crewdb`), Crew Profile (`s-crewprofile`), and Crew
  * Profile Detail (`s-crewprofile-detail`) screens are rendered directly by
  * `CrewingAssistantPortal.js` using the shared Crewing Officer portal
  * components, so they intentionally do not register entries here. */
 
+function certTone(status) {
+  const s = String(status || '').toLowerCase();
+  if (s.includes('expir') || s.includes('renew')) return 'yl';
+  if (s.includes('valid') || s.includes('active')) return 'gn';
+  if (s.includes('expired') || s.includes('invalid')) return 'rd';
+  return 'bl';
+}
+
+function statusTone(status) {
+  const s = String(status || '').toLowerCase();
+  if (s === 'completed' || s === 'approved') return 'gn';
+  if (s === 'pending_approval' || s === 'pending' || s === 'draft') return 'yl';
+  if (s === 'rejected' || s === 'cancelled') return 'rd';
+  return 'bl';
+}
+
 /* ----------- Crew Change Support ----------- */
 SCREEN_REGISTRY['s-crewchange'] = function CrewChangeScreen({ getTab, setTab }) {
   const t = getTab('ccs');
+  const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [actingId, setActingId] = useState('');
+
+  const reload = async () => {
+    setLoading(true);
+    try {
+      const items = await fetchCrewChangesForTab('all');
+      setRows(Array.isArray(items) ? items : []);
+    } catch (err) {
+      console.error('[Assistant] crew changes load failed', err);
+      setRows([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      setLoading(true);
+      try {
+        const items = await fetchCrewChangesForTab('all');
+        if (!cancelled) setRows(Array.isArray(items) ? items : []);
+      } catch (err) {
+        console.error('[Assistant] crew changes load failed', err);
+        if (!cancelled) setRows([]);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  const handleProcess = async (item) => {
+    const id = item._id;
+    if (!id) return;
+    const status = String(item.status || '').toLowerCase();
+    try {
+      setActingId(id);
+      if (status === 'draft') {
+        await submitCrewChange(id);
+        toast.success('Submitted for approval');
+      } else if (status === 'approved') {
+        await masterComplete(id);
+      } else {
+        toast(`Status: ${formatStatusLabel(item.status)} · ${item.referenceCode || id}`);
+      }
+      await reload();
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Action failed');
+    } finally {
+      setActingId('');
+    }
+  };
+
+  const joining = rows.filter((r) => {
+    const type = String(r.changeType || r.reason || '').toLowerCase();
+    return type.includes('join') || (r.onSigners && r.onSigners.length);
+  }).length;
+  const leaving = rows.filter((r) => {
+    const type = String(r.changeType || r.reason || '').toLowerCase();
+    return type.includes('leav') || type.includes('sign.?off') || type.includes('relief');
+  }).length;
+
   return (
     <Card>
       <CardHeader title="Crew Change Support" icon="fa-right-left" iconColor="var(--ca-yl)" />
@@ -31,24 +128,69 @@ SCREEN_REGISTRY['s-crewchange'] = function CrewChangeScreen({ getTab, setTab }) 
       <TabPanel active={t === 0}>
         <InfoBar icon="fa-info-circle">Coordinate crew changes as assigned by CO/Superintendent. Track joining &amp; leaving status, prepare documentation packs, coordinate with Manning Agents.</InfoBar>
         <div className="ca-sg">
-          <Stat name="Active Crew Changes" value="5" color="var(--ca-yl)" />
-          <Stat name="Joining This Week" value="3" color="var(--ca-gn)" />
-          <Stat name="Leaving This Week" value="2" color="var(--ca-bl)" />
-          <Stat name="Docs Pending" value="4" color="var(--ca-rd)" />
+          <Stat name="Active Crew Changes" value={String(rows.length)} color="var(--ca-yl)" />
+          <Stat name="Joining This Week" value={String(joining)} color="var(--ca-gn)" />
+          <Stat name="Leaving This Week" value={String(leaving)} color="var(--ca-bl)" />
+          <Stat name="Docs Pending" value={String(rows.filter((r) => String(r.status || '').toLowerCase() !== 'completed').length)} color="var(--ca-rd)" />
         </div>
         <Table>
           <tbody>
             <tr><th>Crew</th><th>Rank</th><th>Vessel</th><th>Type</th><th>Date</th><th>Port</th><th>Docs</th><th>Travel</th><th>Status</th><th>Action</th></tr>
-            <tr><td>2/E Ramesh K.</td><td>2nd Engineer</td><td>MV Neptune</td><td><Badge tone="gn">Joining</Badge></td><td>May 30</td><td>Singapore</td><td><Badge tone="yl">3/5</Badge></td><td><Badge tone="gn">Booked</Badge></td><td><Badge tone="yl">In Progress</Badge></td><td><Btn tone="s" sm>Process</Btn></td></tr>
-            <tr><td>AB D. Nair</td><td>AB</td><td>MV Horizon</td><td><Badge tone="gn">Joining</Badge></td><td>Jun 02</td><td>Fujairah</td><td><Badge tone="gn">5/5</Badge></td><td><Badge tone="yl">Pending</Badge></td><td><Badge tone="yl">In Progress</Badge></td><td><Btn tone="s" sm>Process</Btn></td></tr>
-            <tr><td>Fitter S. Rao</td><td>Fitter</td><td>MV Oceanic Star</td><td><Badge tone="gn">Joining</Badge></td><td>Jun 05</td><td>Mumbai</td><td><Badge tone="rd">1/5</Badge></td><td><Badge tone="gy">Not Started</Badge></td><td><Badge tone="rd">Delayed</Badge></td><td><Btn tone="s" sm>Process</Btn></td></tr>
-            <tr><td>3/O K. Iyer</td><td>3rd Officer</td><td>MV Pacific Voyager</td><td><Badge tone="bl">Leaving</Badge></td><td>May 29</td><td>Jebel Ali</td><td><Badge tone="gn">Complete</Badge></td><td><Badge tone="gn">Booked</Badge></td><td><Badge tone="gn">Ready</Badge></td><td><Btn tone="s" sm>Process</Btn></td></tr>
-            <tr><td>Cook R. D&apos;Souza</td><td>Cook</td><td>MV Neptune</td><td><Badge tone="bl">Leaving</Badge></td><td>May 30</td><td>Singapore</td><td><Badge tone="yl">Partial</Badge></td><td><Badge tone="yl">Pending</Badge></td><td><Badge tone="yl">In Progress</Badge></td><td><Btn tone="s" sm>Process</Btn></td></tr>
+            {loading ? (
+              <tr><td colSpan={10} style={{ textAlign: 'center', padding: 16 }}>Loading…</td></tr>
+            ) : rows.length === 0 ? (
+              <tr><td colSpan={10} style={{ textAlign: 'center', padding: 16 }}>No records found</td></tr>
+            ) : rows.map((item) => {
+              const crew = signerDisplay(item.onSigners) !== '—'
+                ? signerDisplay(item.onSigners)
+                : signerDisplay(item.offSigners);
+              const typeLabel = item.changeType || item.reason || 'Crew Change';
+              const isJoin = String(typeLabel).toLowerCase().includes('join');
+              return (
+                <tr key={item._id || item.referenceCode}>
+                  <td>{crew}</td>
+                  <td>{rankDisplay(item)}</td>
+                  <td>{vesselNameOf(item)}</td>
+                  <td><Badge tone={isJoin ? 'gn' : 'bl'}>{typeLabel}</Badge></td>
+                  <td>{formatDateShort(item.targetDate || item.createdAt)}</td>
+                  <td>{item.port || '—'}</td>
+                  <td><Badge tone="gy">—</Badge></td>
+                  <td><Badge tone="gy">—</Badge></td>
+                  <td><Badge tone={statusTone(item.status)}>{formatStatusLabel(item.status)}</Badge></td>
+                  <td>
+                    <Btn
+                      tone="s"
+                      sm
+                      disabled={actingId === item._id}
+                      onClick={() => handleProcess(item)}
+                    >
+                      {String(item.status || '').toLowerCase() === 'draft'
+                        ? 'Submit'
+                        : String(item.status || '').toLowerCase() === 'approved'
+                          ? 'Complete'
+                          : 'Process'}
+                    </Btn>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </Table>
         <h4 style={{ marginTop: 16 }}>Quick Crew Change Update</h4>
         <FormRow>
-          <Field label="Select Crew Change"><select><option>2/E Ramesh — Joining MV Neptune</option><option>AB D. Nair — Joining MV Horizon</option><option>Fitter S. Rao — Joining MV Oceanic Star</option><option>3/O K. Iyer — Leaving MV Pacific Voyager</option><option>Cook D&apos;Souza — Leaving MV Neptune</option></select></Field>
+          <Field label="Select Crew Change">
+            <select>
+              {rows.length === 0
+                ? <option>No crew changes</option>
+                : rows.map((item) => (
+                  <option key={item._id || item.referenceCode}>
+                    {signerDisplay(item.onSigners) !== '—' ? signerDisplay(item.onSigners) : signerDisplay(item.offSigners)}
+                    {' — '}
+                    {vesselNameOf(item)}
+                  </option>
+                ))}
+            </select>
+          </Field>
           <Field label="Update Field"><select><option>Document Status</option><option>Travel Status</option><option>Port Transfer</option><option>Overall Status</option></select></Field>
           <Field label="New Value"><select><option>Complete</option><option>In Progress</option><option>Pending</option><option>Delayed</option><option>Cancelled</option></select></Field>
         </FormRow>
@@ -61,7 +203,19 @@ SCREEN_REGISTRY['s-crewchange'] = function CrewChangeScreen({ getTab, setTab }) 
       <TabPanel active={t === 1}>
         <h4>Crew Change Checklist</h4>
         <FormRow>
-          <Field label="Select Crew Change"><select><option>2/E Ramesh K. — Joining MV Neptune, May 30</option><option>AB D. Nair — Joining MV Horizon, Jun 02</option><option>Fitter S. Rao — Joining MV Oceanic Star, Jun 05</option><option>3/O K. Iyer — Leaving MV Pacific Voyager, May 29</option></select></Field>
+          <Field label="Select Crew Change">
+            <select>
+              {rows.length === 0
+                ? <option>No crew changes</option>
+                : rows.map((item) => (
+                  <option key={`chk-${item._id || item.referenceCode}`}>
+                    {signerDisplay(item.onSigners) !== '—' ? signerDisplay(item.onSigners) : signerDisplay(item.offSigners)}
+                    {' — '}
+                    {vesselNameOf(item)}
+                  </option>
+                ))}
+            </select>
+          </Field>
         </FormRow>
         <div style={{ marginTop: 12 }}>
           <Check checked label="COC verified & valid" status={<Badge tone="gn">Done</Badge>} />
@@ -83,7 +237,19 @@ SCREEN_REGISTRY['s-crewchange'] = function CrewChangeScreen({ getTab, setTab }) 
       <TabPanel active={t === 2}>
         <h4>Crew Change Documentation Pack</h4>
         <FormRow>
-          <Field label="Crew Member"><select><option>2/E Ramesh K. — Joining MV Neptune</option><option>AB D. Nair — Joining MV Horizon</option></select></Field>
+          <Field label="Crew Member">
+            <select>
+              {rows.length === 0
+                ? <option>No crew changes</option>
+                : rows.map((item) => (
+                  <option key={`pack-${item._id || item.referenceCode}`}>
+                    {signerDisplay(item.onSigners) !== '—' ? signerDisplay(item.onSigners) : signerDisplay(item.offSigners)}
+                    {' — '}
+                    {vesselNameOf(item)}
+                  </option>
+                ))}
+            </select>
+          </Field>
           <Field label="Pack Type"><select><option>Joining Pack (Full)</option><option>Leaving Pack (Full)</option><option>Document Verification Bundle</option><option>Port Immigration Bundle</option></select></Field>
         </FormRow>
         <InfoBar>Joining Pack includes: COC copy, Medical cert, Flag endorsements, Passport copy, STCW certificates, Visa, Allotment form, Employment contract, Pre-joining medical, Drug &amp; alcohol test results.</InfoBar>
@@ -386,6 +552,32 @@ SCREEN_REGISTRY['s-docregistry'] = function DocRegistryScreen({ openModal, getTa
 /* ----------- Certificate Tracker ----------- */
 SCREEN_REGISTRY['s-certificates'] = function CertificatesScreen({ getTab, setTab }) {
   const t = getTab('crt');
+  const [certs, setCerts] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      setLoading(true);
+      try {
+        const items = await loadCertificates();
+        if (!cancelled) setCerts(Array.isArray(items) ? items : []);
+      } catch (err) {
+        console.error('[Assistant] certificates load failed', err);
+        if (!cancelled) setCerts([]);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  const stats = computeCertificateStats(certs);
+  const renewing = certs.filter((c) => {
+    const d = daysUntil(c.expiryDate);
+    return d != null && d >= 0 && d <= 90;
+  });
+
   return (
     <Card>
       <CardHeader title="Certificate Tracker" icon="fa-certificate" iconColor="var(--ca-brand)" />
@@ -393,24 +585,60 @@ SCREEN_REGISTRY['s-certificates'] = function CertificatesScreen({ getTab, setTab
       <TabPanel active={t === 0}>
         <InfoBar icon="fa-certificate">Track all Certificates of Competency (COC), GMDSS, and STCW certificates for fleet crew. <strong>STCW Convention</strong> mandates valid COC for all watchkeeping officers.</InfoBar>
         <div className="ca-sg">
-          <Stat name="Total COCs Tracked" value="156" color="var(--ca-bl)" />
-          <Stat name="Valid" value="138" color="var(--ca-gn)" />
-          <Stat name="Expiring (90 days)" value="14" color="var(--ca-yl)" />
-          <Stat name="Expired / Renewing" value="4" color="var(--ca-rd)" />
+          <Stat name="Total COCs Tracked" value={String(stats.total || 0)} color="var(--ca-bl)" />
+          <Stat name="Valid" value={String(stats.valid || 0)} color="var(--ca-gn)" />
+          <Stat name="Expiring (90 days)" value={String(stats.expiring90 || 0)} color="var(--ca-yl)" />
+          <Stat name="Expired / Renewing" value={String(stats.expired || 0)} color="var(--ca-rd)" />
         </div>
         <Table>
           <tbody>
             <tr><th>Crew</th><th>Rank</th><th>Vessel</th><th>COC Grade</th><th>Number</th><th>Issue</th><th>Expiry</th><th>Days Left</th><th>Status</th><th>Action</th></tr>
-            <tr><td>Capt. Mehta</td><td>Master</td><td>MV Horizon</td><td>Master (FG)</td><td>COC-M-45678</td><td>Aug 2021</td><td>Aug 2026</td><td style={{ color: 'var(--ca-yl)', fontWeight: 700 }}>72</td><td><Badge tone="yl">Renewing</Badge></td><td><Btn tone="s" sm>Track</Btn></td></tr>
-            <tr><td>C/O Desai</td><td>Chief Officer</td><td>MV Neptune</td><td>Mate (FG)</td><td>COC-CO-34567</td><td>Mar 2022</td><td>Mar 2027</td><td style={{ color: 'var(--ca-gn)' }}>292</td><td><Badge tone="gn">Valid</Badge></td><td><Btn tone="s" sm>View</Btn></td></tr>
-            <tr><td>2/O Patel</td><td>2nd Officer</td><td>MV Oceanic Star</td><td>2/O (FG)</td><td>COC-2O-23456</td><td>Jun 2023</td><td>Jun 2028</td><td style={{ color: 'var(--ca-gn)' }}>748</td><td><Badge tone="gn">Valid</Badge></td><td><Btn tone="s" sm>View</Btn></td></tr>
-            <tr><td>C/E Das</td><td>Chief Engineer</td><td>MV Horizon</td><td>C/E (Motor)</td><td>COC-CE-56789</td><td>Jan 2022</td><td>Jan 2027</td><td style={{ color: 'var(--ca-gn)' }}>228</td><td><Badge tone="gn">Valid</Badge></td><td><Btn tone="s" sm>View</Btn></td></tr>
-            <tr><td>3/E Gupta</td><td>3rd Engineer</td><td>MV Pacific Voyager</td><td>3/E (Motor)</td><td>COC-3E-67890</td><td>Sep 2023</td><td>Sep 2028</td><td style={{ color: 'var(--ca-gn)' }}>830</td><td><Badge tone="gn">Valid</Badge></td><td><Btn tone="s" sm>View</Btn></td></tr>
+            {loading ? (
+              <tr><td colSpan={10} style={{ textAlign: 'center', padding: 16 }}>Loading…</td></tr>
+            ) : certs.length === 0 ? (
+              <tr><td colSpan={10} style={{ textAlign: 'center', padding: 16 }}>No records found</td></tr>
+            ) : certs.map((c) => {
+              const days = daysUntil(c.expiryDate);
+              return (
+                <tr key={c._id || `${c.crewMember}-${c.certificateNumber}`}>
+                  <td>{c.crewMember || '—'}</td>
+                  <td>{c.rank || '—'}</td>
+                  <td>{c.vessel || '—'}</td>
+                  <td>{c.certificateTypeLabel || c.certificateType || '—'}</td>
+                  <td>{c.certificateNumber || '—'}</td>
+                  <td>{formatDateShort(c.issueDate)}</td>
+                  <td>{formatDateShort(c.expiryDate)}</td>
+                  <td style={{ color: days != null && days <= 90 ? 'var(--ca-yl)' : 'var(--ca-gn)', fontWeight: 700 }}>
+                    {days == null ? '—' : days < 0 ? 'Expired' : days}
+                  </td>
+                  <td><Badge tone={certTone(c.status)}>{c.status || '—'}</Badge></td>
+                  <td>
+                    <Btn
+                      tone="s"
+                      sm
+                      onClick={() => toast.success(`${c.crewMember || 'Crew'} · ${c.certificateTypeLabel || c.certificateType || 'Cert'} · ${c.certificateNumber || '—'}`)}
+                    >
+                      View
+                    </Btn>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </Table>
         <h4 style={{ marginTop: 16 }}>Quick Certificate Verification</h4>
         <FormRow>
-          <Field label="Select Certificate"><select><option>Capt. Mehta — COC Master FG</option><option>C/O Desai — COC Mate FG</option><option>2/O Patel — COC 2/O FG</option><option>C/E Das — COC C/E Motor</option><option>3/E Gupta — COC 3/E Motor</option></select></Field>
+          <Field label="Select Certificate">
+            <select>
+              {certs.length === 0
+                ? <option>No certificates</option>
+                : certs.map((c) => (
+                  <option key={`sel-${c._id || c.certificateNumber}`}>
+                    {(c.crewMember || 'Crew')} — {(c.certificateTypeLabel || c.certificateType || 'Cert')}
+                  </option>
+                ))}
+            </select>
+          </Field>
           <Field label="Verification Status"><select><option>Verified — Original Seen</option><option>Verified — Authenticated Copy</option><option>Needs Re-verification</option><option>Renewal Initiated</option></select></Field>
           <Field label="Verified Date"><input type="date" /></Field>
         </FormRow>
@@ -420,19 +648,26 @@ SCREEN_REGISTRY['s-certificates'] = function CertificatesScreen({ getTab, setTab
       <TabPanel active={t === 1}>
         <h4>STCW Certificates</h4>
         <FormRow>
-          <Field label="Filter by Crew"><select><option>All Crew</option><option>Capt. Mehta</option><option>C/O Desai</option><option>2/O Patel</option><option>C/E Das</option><option>2/E Ramesh</option></select></Field>
+          <Field label="Filter by Crew"><select><option>All Crew</option></select></Field>
           <Field label="Certificate Type"><select><option>All STCW</option><option>BST (Basic Safety)</option><option>PST (Proficiency Survival Craft)</option><option>PSCRB (Proficiency Survival Craft &amp; Rescue)</option><option>AFF (Advanced Fire Fighting)</option><option>MFA (Medical First Aid)</option><option>SSO (Ship Security Officer)</option><option>ECDIS</option><option>BRM/ERM</option><option>Tanker Familiarization</option></select></Field>
         </FormRow>
         <Table>
           <tbody>
             <tr><th>Crew</th><th>Certificate</th><th>Number</th><th>Issued</th><th>Expiry</th><th>Status</th></tr>
-            <tr><td>Capt. Mehta</td><td>BST</td><td>BST-45001</td><td>Mar 2024</td><td>Mar 2029</td><td><Badge tone="gn">Valid</Badge></td></tr>
-            <tr><td>Capt. Mehta</td><td>AFF</td><td>AFF-45002</td><td>Mar 2024</td><td>Mar 2029</td><td><Badge tone="gn">Valid</Badge></td></tr>
-            <tr><td>Capt. Mehta</td><td>SSO</td><td>SSO-45003</td><td>Mar 2024</td><td>Mar 2029</td><td><Badge tone="gn">Valid</Badge></td></tr>
-            <tr><td>C/O Desai</td><td>BST</td><td>BST-34001</td><td>Jan 2024</td><td>Jan 2029</td><td><Badge tone="gn">Valid</Badge></td></tr>
-            <tr><td>C/O Desai</td><td>ECDIS</td><td>ECD-34002</td><td>Feb 2024</td><td>Feb 2029</td><td><Badge tone="gn">Valid</Badge></td></tr>
-            <tr><td>2/O Patel</td><td>BST</td><td>BST-23001</td><td>May 2023</td><td>May 2028</td><td><Badge tone="gn">Valid</Badge></td></tr>
-            <tr><td>Bosun Fernandes</td><td>BST</td><td>BST-67001</td><td>Apr 2024</td><td>Apr 2029</td><td><Badge tone="gn">Valid</Badge></td></tr>
+            {loading ? (
+              <tr><td colSpan={6} style={{ textAlign: 'center', padding: 16 }}>Loading…</td></tr>
+            ) : certs.length === 0 ? (
+              <tr><td colSpan={6} style={{ textAlign: 'center', padding: 16 }}>No records found</td></tr>
+            ) : certs.map((c) => (
+              <tr key={`stcw-${c._id || c.certificateNumber}`}>
+                <td>{c.crewMember || '—'}</td>
+                <td>{c.certificateTypeLabel || c.certificateType || '—'}</td>
+                <td>{c.certificateNumber || '—'}</td>
+                <td>{formatDateShort(c.issueDate)}</td>
+                <td>{formatDateShort(c.expiryDate)}</td>
+                <td><Badge tone={certTone(c.status)}>{c.status || '—'}</Badge></td>
+              </tr>
+            ))}
           </tbody>
         </Table>
       </TabPanel>
@@ -441,13 +676,34 @@ SCREEN_REGISTRY['s-certificates'] = function CertificatesScreen({ getTab, setTab
         <Table>
           <tbody>
             <tr><th>Crew</th><th>Certificate</th><th>Current Expiry</th><th>Renewal Started</th><th>Application Ref</th><th>Expected</th><th>Status</th><th>Action</th></tr>
-            <tr><td>Capt. Mehta</td><td>COC (Master FG)</td><td>Aug 2026</td><td>May 15, 2026</td><td>DGS-REN-2026-4521</td><td>Jul 2026</td><td><Badge tone="yl">Under Review</Badge></td><td><Btn tone="s" sm>Follow Up</Btn></td></tr>
-            <tr><td>3/O Iyer</td><td>BST</td><td>Jul 2026</td><td>May 20, 2026</td><td>STCW-REN-2026-890</td><td>Jun 2026</td><td><Badge tone="bl">Enrolled</Badge></td><td><Btn tone="s" sm>Check</Btn></td></tr>
+            {loading ? (
+              <tr><td colSpan={8} style={{ textAlign: 'center', padding: 16 }}>Loading…</td></tr>
+            ) : renewing.length === 0 ? (
+              <tr><td colSpan={8} style={{ textAlign: 'center', padding: 16 }}>No records found</td></tr>
+            ) : renewing.map((c) => (
+              <tr key={`ren-${c._id || c.certificateNumber}`}>
+                <td>{c.crewMember || '—'}</td>
+                <td>{c.certificateTypeLabel || c.certificateType || '—'}</td>
+                <td>{formatDateShort(c.expiryDate)}</td>
+                <td>—</td>
+                <td>—</td>
+                <td>—</td>
+                <td><Badge tone="yl">Expiring</Badge></td>
+                <td><Btn tone="s" sm>Follow Up</Btn></td>
+              </tr>
+            ))}
           </tbody>
         </Table>
         <h4 style={{ marginTop: 16 }}>Submit Renewal Request</h4>
         <FormRow>
-          <Field label="Crew Member"><select><option>Select crew...</option><option>Capt. Mehta</option><option>C/O Desai</option><option>2/O Patel</option></select></Field>
+          <Field label="Crew Member">
+            <select>
+              <option>Select crew...</option>
+              {[...new Set(certs.map((c) => c.crewMember).filter(Boolean))].map((name) => (
+                <option key={name}>{name}</option>
+              ))}
+            </select>
+          </Field>
           <Field label="Certificate"><select><option>COC</option><option>GMDSS</option><option>BST</option><option>AFF</option><option>MFA</option><option>SSO</option><option>ECDIS</option></select></Field>
           <Field label="Current Expiry"><input type="date" /></Field>
         </FormRow>

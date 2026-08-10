@@ -8,7 +8,7 @@ import portalModals from './portalModals.json';
 import CrewingOfficerPortalScreen from './CrewingOfficerPortalScreen';
 import CrewingOfficerProfileDetail from './CrewingOfficerProfileDetail';
 import CrewingOfficerProfileView from './CrewingOfficerProfileView';
-import { getCoCrewProfile, CO_CREW_PROFILES } from './coCrewProfiles';
+import { getCoCrewProfile } from './coCrewProfiles';
 import { CmFleetVesselsDatabaseScreen, CM_TOPBAR_VESSELS } from '../CmFleetVesselsDatabaseScreen';
 import { CmGanttPlannerScreen } from '../CmGanttPlannerScreen';
 import CoCrewActionRequestForm from './CoCrewActionRequestForm';
@@ -23,6 +23,8 @@ import { enhanceTables } from './coTableEnhance';
 import { populateRankSelects } from '../../constants/crewRanks';
 import { populateVesselSelects, setClientVessels, ensureClientVessels, getClientVessels } from '../../constants/clientFleet';
 import { buttonText, createFromForm } from '../../services/crewChangeWiring';
+import { createQuickAddCrewFromForm } from '../../services/crewingPhase1Api';
+import { loadClientCrewList } from '../../services/clientCrewWiring';
 
 const ACTIVE_SCREEN_STORAGE_KEY = 'co-portal-active-screen';
 const TAB_STATE_STORAGE_KEY = 'co-portal-tab-state';
@@ -95,6 +97,8 @@ const CrewingOfficerPortal = () => {
   const [vesselStatsLoading, setVesselStatsLoading] = useState(false);
   const [expandedVesselId, setExpandedVesselId] = useState(null);
   const [activeTabs, setActiveTabs] = useState({ fleetVessels: 'All Fleet', gantt: 'vessel' });
+  const [crewRefreshKey, setCrewRefreshKey] = useState(0);
+  const [liveCrewCount, setLiveCrewCount] = useState(0);
 
   const fetchVesselStats = useCallback(async () => {
     try {
@@ -111,9 +115,25 @@ const CrewingOfficerPortal = () => {
     }
   }, []);
 
+  const refreshLiveCrewCount = useCallback(async () => {
+    try {
+      const { total } = await loadClientCrewList({ limit: 1 });
+      setLiveCrewCount(total || 0);
+    } catch {
+      setLiveCrewCount(0);
+    }
+  }, []);
+
   useEffect(() => {
     fetchVesselStats();
-  }, [fetchVesselStats]);
+    refreshLiveCrewCount();
+  }, [fetchVesselStats, refreshLiveCrewCount]);
+
+  useEffect(() => {
+    if (activeScreen === 's-crewdb' || crewRefreshKey > 0) {
+      refreshLiveCrewCount();
+    }
+  }, [activeScreen, crewRefreshKey, refreshLiveCrewCount]);
 
   const topbarVesselsCount =
     vesselStats.length || CM_TOPBAR_VESSELS.filter((v) => v.isLive).length;
@@ -162,12 +182,6 @@ const CrewingOfficerPortal = () => {
     Boolean(screenStructure?.header);
 
   const liveBadges = useMemo(() => {
-    const profiles = Object.values(CO_CREW_PROFILES || {});
-    const total = profiles.length;
-    const onboardCount = profiles.filter((p) => /on\s*board/i.test(p.status || '')).length;
-    const vacationCount = profiles.filter((p) => /vacation/i.test(p.status || '')).length;
-    const poolCount = profiles.filter((p) => /pool|available/i.test(p.status || '')).length;
-
     const countTaskRows = (panelId) => {
       const myt = portalScreensStructured['s-mytasks'];
       const panel = myt?.panels?.find((pn) => pn.id === panelId);
@@ -180,14 +194,11 @@ const CrewingOfficerPortal = () => {
     const activeTasks = countTaskRows('myt-0');
 
     return {
-      's-crewdb': total,
-      's-onboard': onboardCount,
-      's-vacation': vacationCount,
-      's-manningpool': poolCount,
+      's-crewdb': liveCrewCount,
       's-mytasks': activeTasks,
       [FLEET_VESSELS_SCREEN_ID]: topbarVesselsCount,
     };
-  }, [topbarVesselsCount]);
+  }, [topbarVesselsCount, liveCrewCount]);
 
   const formatBadge = (value) => {
     if (value == null) return null;
@@ -361,7 +372,10 @@ const CrewingOfficerPortal = () => {
     let cleanup = () => {};
     const frame = window.requestAnimationFrame(() => {
       const root = contentRef.current;
-      if (root) cleanup = enhanceTables(root);
+      if (!root) return;
+      // Live-painted screens must force re-enhance so old static rows never linger.
+      const force = ['s-crewdb', 's-crewchange', 's-approvals', 's-signonoff', 's-rotation', 's-stcw', 's-expiry'].includes(activeScreen);
+      cleanup = enhanceTables(root, { force });
     });
     return () => {
       window.cancelAnimationFrame(frame);
@@ -393,6 +407,31 @@ const CrewingOfficerPortal = () => {
     }
 
     const actionBtn = event.target.closest('button.tbtn, button');
+    if (actionBtn && activeModal === 'modal-quickadd') {
+      const text = buttonText(actionBtn);
+      if (text.includes('save crew')) {
+        event.preventDefault();
+        event.stopPropagation();
+        const panel = actionBtn.closest('.co-modal-panel') || actionBtn.closest('.co-modal-content');
+        try {
+          actionBtn.disabled = true;
+          const saved = await createQuickAddCrewFromForm(panel);
+          if (saved) {
+            closeModal();
+            setCrewRefreshKey((n) => n + 1);
+            setScreenTabIndex('s-crewdb', 0);
+            setActiveScreen('s-crewdb');
+            refreshLiveCrewCount();
+          }
+        } catch (err) {
+          console.error('[CO] quick add crew failed', err);
+        } finally {
+          actionBtn.disabled = false;
+        }
+        return;
+      }
+    }
+
     if (actionBtn && activeModal === 'modal-crewchange') {
       const text = buttonText(actionBtn);
       if (
@@ -658,6 +697,7 @@ const CrewingOfficerPortal = () => {
               structure={screenStructure}
               onNavigate={handleNavigate}
               onOpenModal={handleOpenModal}
+              refreshKey={crewRefreshKey}
             />
           )}
         </div>

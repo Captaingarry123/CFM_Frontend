@@ -232,12 +232,13 @@ const Field = ({ label, children }) => (
 
 const FormRow = ({ children }) => <div className="ca-form-row">{children}</div>;
 
-const Btn = ({ tone = 'p', sm, icon, onClick, children, type = 'button', style }) => (
+const Btn = ({ tone = 'p', sm, icon, onClick, children, type = 'button', style, disabled }) => (
   <button
     type={type}
     className={`ca-tbtn ca-tbtn-${tone}${sm ? ' ca-tbtn-sm' : ''}`}
     onClick={onClick}
     style={style}
+    disabled={disabled}
   >
     {icon && <i className={`fa-solid ${icon}`}></i>}
     {icon ? ' ' : null}

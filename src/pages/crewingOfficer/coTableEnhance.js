@@ -289,8 +289,8 @@ const teardownTableEnhance = (table) => {
 export const enhanceTables = (root, { force = false } = {}) => {
   if (!root) return () => {};
 
-  // Remove orphan pagers left above content after React tab swaps.
-  Array.from(root.querySelectorAll(':scope .co-table-pager')).forEach((pager) => {
+  // Always drop orphan / stale pagers when forcing a live re-paint.
+  Array.from(root.querySelectorAll('.co-table-pager')).forEach((pager) => {
     const block = pager.closest('.co-table-block');
     const prev = pager.previousElementSibling;
     const attachedToTable =
@@ -305,7 +305,7 @@ export const enhanceTables = (root, { force = false } = {}) => {
       } catch {
         /* ignore */
       }
-      if (!attachedToTable) pager.remove();
+      pager.remove();
     }
   });
 

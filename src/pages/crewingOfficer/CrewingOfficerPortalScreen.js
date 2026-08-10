@@ -6,6 +6,7 @@ import CrewChangeActionModal from '../../components/CrewChangeActionModal';
 import {
   buttonText,
   createFromForm,
+  decideApproval,
   fetchCrewChangesForTab,
   fetchCrewChangeHistory,
   paintApprovalTable,
@@ -24,6 +25,13 @@ import {
   paintAssignmentsTable,
   paintCertificatesTable,
 } from '../../services/assignmentsWiring';
+import {
+  loadClientCrewList,
+  paintCrewDatabaseTable,
+  updateCrewDbStatCards,
+  filterClientCrew,
+  createQuickAddCrewFromForm,
+} from '../../services/clientCrewWiring';
 import toast from 'react-hot-toast';
 
 const TAB_STATE_STORAGE_KEY = 'co-portal-tab-state';
@@ -85,10 +93,11 @@ const activateNestedTab = (tabBtn) => {
 /** Screens that use the same tab layout as the Crewing Superintendent portal (no co-screen-card wrapper). */
 const SUPT_LAYOUT_SCREEN_IDS = new Set(['s-rotation']);
 
-const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenModal }) => {
+const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenModal, refreshKey = 0 }) => {
   const panelRef = useRef(null);
   const [detailCcId, setDetailCcId] = useState('');
   const [refreshTick, setRefreshTick] = useState(0);
+  const crewCacheRef = useRef([]);
   const tabCount = structure?.tabs?.length ?? 0;
   const clampTabIndex = (idx) => {
     if (tabCount <= 0) return 0;
@@ -148,18 +157,30 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
     };
   }, [structure, activeTabIndex, screenId]);
 
-  // Load live crew-change / approval / sign-on lists (no static rows)
+  // Load live crew-change / approval / sign-on / crew database lists (no static rows)
   useEffect(() => {
     const root = panelRef.current;
     if (!root) return undefined;
-    if (!['s-crewchange', 's-approvals', 's-signonoff'].includes(screenId)) return undefined;
+    if (!['s-crewchange', 's-approvals', 's-signonoff', 's-crewdb'].includes(screenId)) return undefined;
 
     let cancelled = false;
     const panel = () => root.querySelector('.tp.active') || root;
 
     const load = async () => {
+      if (screenId === 's-crewdb' && activeTabIndex !== 0) return;
       paintLoadingTable(panel(), 'Loading live data…');
       try {
+        if (screenId === 's-crewdb') {
+          const { crews } = await loadClientCrewList();
+          if (cancelled) return;
+          const unique = crews; // already deduped in loadClientCrewList
+          crewCacheRef.current = unique;
+          updateCrewDbStatCards(root, unique);
+          paintCrewDatabaseTable(panel(), unique);
+          enhanceTables(panel(), { force: true });
+          return;
+        }
+
         if (screenId === 's-crewchange') {
           const all = await fetchCrewChangesForTab('upcoming');
           const history = await fetchCrewChangeHistory();
@@ -222,7 +243,33 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
       cancelled = true;
       window.cancelAnimationFrame(frame);
     };
-  }, [screenId, activeTabIndex, structure, refreshTick]);
+  }, [screenId, activeTabIndex, structure, refreshTick, refreshKey]);
+
+  // Crew Database filters (client-side over live cache)
+  useEffect(() => {
+    if (screenId !== 's-crewdb') return undefined;
+    const root = panelRef.current;
+    if (!root) return undefined;
+
+    const applyFilters = () => {
+      const panel = root.querySelector('.tp.active') || root;
+      const search = panel.querySelector('input[type="text"], input[placeholder*="Search" i]')?.value || '';
+      const selects = Array.from(panel.querySelectorAll('select'));
+      const vessel = selects.find((s) => /vessel/i.test(s.closest('.fi')?.querySelector('label')?.textContent || ''))?.value || '';
+      const status = selects.find((s) => /status/i.test(s.closest('.fi')?.querySelector('label')?.textContent || ''))?.value || '';
+      const rank = selects.find((s) => /rank/i.test(s.closest('.fi')?.querySelector('label')?.textContent || ''))?.value || '';
+      const filtered = filterClientCrew(crewCacheRef.current, { search, vessel, status, rank });
+      paintCrewDatabaseTable(panel, filtered);
+      enhanceTables(panel, { force: true });
+    };
+
+    root.addEventListener('input', applyFilters);
+    root.addEventListener('change', applyFilters);
+    return () => {
+      root.removeEventListener('input', applyFilters);
+      root.removeEventListener('change', applyFilters);
+    };
+  }, [screenId, activeTabIndex, refreshTick, refreshKey]);
 
   // STEP 2 — Rotation + STEP 3 — Certificates (shared read-only data)
   useEffect(() => {
@@ -378,6 +425,38 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
         }
       }
 
+      // Crew Database — Add New Crew tab
+      if (screenId === 's-crewdb') {
+        const actionBtn = event.target.closest('button.tbtn, button');
+        if (actionBtn && root.contains(actionBtn)) {
+          const text = buttonText(actionBtn);
+          if (
+            text.includes('add crew member')
+            || text.includes('add & open profile')
+            || text.includes('save draft')
+          ) {
+            event.preventDefault();
+            const panel = root.querySelector('.tp.active') || root;
+            try {
+              actionBtn.disabled = true;
+              const saved = await createQuickAddCrewFromForm(panel);
+              if (saved) {
+                setRefreshTick((n) => n + 1);
+                setActiveTabIndex(0);
+                if (text.includes('open profile') && onNavigate) {
+                  onNavigate('s-crewprofile-detail', saved.id || saved._id || '');
+                }
+              }
+            } catch (err) {
+              console.error('[CO] add crew failed', err);
+            } finally {
+              actionBtn.disabled = false;
+            }
+            return;
+          }
+        }
+      }
+
       // Submit from approvals / sign-on tables too
       const submitAnywhere = event.target.closest('[data-cc-submit]');
       if (submitAnywhere && root.contains(submitAnywhere)) {
@@ -392,6 +471,29 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
           toast.error(err?.response?.data?.message || 'Submit failed');
         } finally {
           submitAnywhere.disabled = false;
+        }
+        return;
+      }
+
+      // Approve / Reject from painted approval tables
+      const approvalBtn = event.target.closest('[data-approval-act]');
+      if (approvalBtn && root.contains(approvalBtn)) {
+        event.preventDefault();
+        const quickAct = approvalBtn.getAttribute('data-approval-act');
+        const approvalId =
+          approvalBtn.getAttribute('data-approval-id')
+          || approvalBtn.closest('tr')?.getAttribute('data-approval-id')
+          || '';
+        if (quickAct === 'approved' || quickAct === 'rejected') {
+          try {
+            approvalBtn.disabled = true;
+            await decideApproval(approvalId, quickAct);
+            setRefreshTick((n) => n + 1);
+          } catch (err) {
+            toast.error(err?.response?.data?.message || 'Approval action failed');
+          } finally {
+            approvalBtn.disabled = false;
+          }
         }
       }
     };

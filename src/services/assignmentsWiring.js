@@ -128,10 +128,46 @@ export function paintAssignmentsTable(root, items = [], mode = 'active') {
 export function paintCertificatesTable(root, items = []) {
   const tbody = findTableBody(root);
   if (!tbody) return;
-  const colCount = tbody.closest('table')?.querySelectorAll('thead th')?.length || 6;
+  const table = tbody.closest('table');
+  const headers = Array.from(table?.querySelectorAll('thead th') || []).map((th) =>
+    String(th.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase()
+  );
+  const colCount = headers.length || 6;
 
   if (!items.length) {
     tbody.innerHTML = `<tr><td colspan="${colCount}" style="text-align:center;padding:16px;color:var(--text2)">No certificates found.</td></tr>`;
+    return;
+  }
+
+  const cellFor = (header, item) => {
+    const h = header;
+    const days = daysUntil(item.expiryDate);
+    if (h.includes('crew') || h.includes('name')) return item.crewMember || '—';
+    if (h.includes('rank')) return item.rank || '—';
+    if (h.includes('vessel')) return item.vessel || '—';
+    if (h.includes('certificate') || h.includes('type') || h.includes('cert')) {
+      return item.certificateTypeLabel || item.certificateType || '—';
+    }
+    if (h.includes('number') || h.includes('no')) return item.certificateNumber || '—';
+    if (h.includes('issue')) return formatDateShort(item.issueDate);
+    if (h.includes('expiry') || h.includes('expire')) return formatDateShort(item.expiryDate);
+    if (h.includes('days')) {
+      if (days == null) return '—';
+      if (days < 0) return `<span style="color:var(--danger)">Expired</span>`;
+      return String(days);
+    }
+    if (h.includes('status')) {
+      return `<span class="${certStatusBadge(item.status)}">${item.status || '—'}</span>`;
+    }
+    if (h.includes('renewal') || h.includes('plan')) return '—';
+    if (h.includes('action')) return '<button type="button" class="tbtn">View</button>';
+    return '—';
+  };
+
+  if (headers.length > 0) {
+    tbody.innerHTML = items
+      .map((item) => `<tr>${headers.map((h) => `<td>${cellFor(h, item)}</td>`).join('')}</tr>`)
+      .join('');
     return;
   }
 

@@ -3,6 +3,11 @@ import { useAuth } from "../contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { api } from "../utils/api";
 import toast from "react-hot-toast";
+import { listApprovals } from "../services/crewChangesApi";
+import { decideApproval } from "../services/crewChangeWiring";
+import { listClientCrew } from "../services/clientCrewApi";
+import { fetchCrewingDashboard } from "../services/crewingPhase1Api";
+import { loadActiveAssignments } from "../services/assignmentsWiring";
 import {
   ResponsiveContainer,
   PieChart as RechartsPieChart,
@@ -317,17 +322,117 @@ const MDDirectorPortal = () => {
   const [expandedFleetVesselId, setExpandedFleetVesselId] = useState(null);
   const [vesselPage, setVesselPage] = useState(1);
   const vesselsPerPage = 3;
+  const [pendingApprovals, setPendingApprovals] = useState([]);
+  const [approvedApprovals, setApprovedApprovals] = useState([]);
+  const [rejectedApprovals, setRejectedApprovals] = useState([]);
+  const [liveCrewCount, setLiveCrewCount] = useState(0);
+  const [liveActiveContracts, setLiveActiveContracts] = useState(0);
+  const [phase1Dash, setPhase1Dash] = useState(null);
+  const [selectedApproval, setSelectedApproval] = useState(null);
+  const [approvalActing, setApprovalActing] = useState(false);
 
-  const pendingApprovals = [
-    { id: 'MD-2026-041', type: 'Legal', typeColor: 'red', subject: 'MLC complaint resolution — MV Pacific Dawn crew member', amount: '$12,000', escalatedBy: 'HR Director', date: '17 Apr', sla: 'Overdue 1d', slaColor: 'red', priority: 'critical', modal: 'approve-legal' },
-    { id: 'MD-2026-040', type: 'Budget', typeColor: 'gold', subject: 'STCW training budget increase — 12 officers', amount: '$45,000', escalatedBy: 'HR Director', date: '16 Apr', sla: 'Due Today', slaColor: 'gold', priority: 'critical', modal: 'approve-budget' },
-    { id: 'MD-2026-039', type: 'Policy', typeColor: 'purple', subject: 'Fleet-wide Wi-Fi upgrade for crew welfare', amount: '$82,000', escalatedBy: 'Fleet Director', date: '15 Apr', sla: '1 day left', slaColor: 'gold', priority: 'critical', modal: 'approve-policy', desc: 'Upgrade satellite internet and crew Wi-Fi across all 47 vessels. Current system outdated — avg 0.5 Mbps. New system provides 10 Mbps dedicated crew bandwidth. Expected +5% retention improvement based on crew surveys.' },
-    { id: 'MD-2026-038', type: 'Budget', typeColor: 'gold', subject: 'Medical evacuation insurance fleet-wide upgrade', amount: '$112,000', escalatedBy: 'Fleet Director', date: '14 Apr', sla: '3 days', slaColor: 'green', priority: 'standard', modal: 'approve-genbudget', desc: 'Upgrade medevac insurance from basic to comprehensive cover for all 47 vessels. Current policy has $50K max — upgrade to $250K per incident. 2 medevac cases in 2025 cost $78K out-of-pocket.', costCenter: 'Insurance & Medical — CC-1200', vendor: 'West of England P&I' },
-    { id: 'MD-2026-037', type: 'Budget', typeColor: 'gold', subject: 'Recruitment drive — 15 officers (Philippines)', amount: '$68,000', escalatedBy: 'HR Director', date: '13 Apr', sla: '4 days', slaColor: 'green', priority: 'standard', modal: 'approve-genbudget', desc: 'Recruit 15 deck/engine officers from Philippines manning pool. Covers: agency fees ($2,800/officer), pre-employment medical ($400), PDOS ($200), travel ($1,200). Addresses 40 current vacancies fleet-wide.', costCenter: 'Manning Agency — CC-2400', vendor: 'Manila Maritime Services' },
-    { id: 'MD-2026-036', type: 'Contract', typeColor: 'blue', subject: 'Master contract — Capt. Mendoza (special terms +10%)', amount: '$10,120/mo', escalatedBy: 'HR Director', date: '12 Apr', sla: '5 days', slaColor: 'green', priority: 'standard', modal: 'approve-contract' },
-    { id: 'MD-2026-035', type: 'Termination', typeColor: 'red', subject: 'Crew termination — John Okafor (disciplinary)', amount: '$4,200 severance', escalatedBy: 'HR Director', date: '11 Apr', sla: '5 days', slaColor: 'green', priority: 'standard', modal: 'approve-termination' },
-    { id: 'MD-2026-034', type: 'Policy', typeColor: 'purple', subject: 'New retention bonus scheme — senior officers', amount: '$96,000/yr', escalatedBy: 'HR Director', date: '10 Apr', sla: '6 days', slaColor: 'green', priority: 'standard', modal: 'approve-policy', desc: 'Introduce annual retention bonuses for senior officers (Master, C/O, C/E) with 3+ year tenure. $2,000-$4,000 per officer based on performance rating. Targets 15% reduction in senior officer turnover.' },
-  ];
+  const mapApprovalRow = (a, priority = 'standard') => {
+    const created = a.createdAt ? new Date(a.createdAt) : null;
+    const dateLabel = created && !Number.isNaN(created.getTime())
+      ? created.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })
+      : '—';
+    return {
+      id: a.referenceCode || a._id || '—',
+      type: a.type === 'crew_change' ? 'Crew Change' : (a.type || 'Approval'),
+      typeColor: a.type === 'crew_change' ? 'blue' : 'gold',
+      subject: a.title || a.description || a.referenceCode || 'Approval item',
+      amount: '—',
+      escalatedBy: a.requestedByName || a.createdByName || 'Crewing',
+      date: dateLabel,
+      sla: a.status === 'pending' ? 'Pending' : (a.status || '—'),
+      slaColor: a.status === 'pending' ? 'gold' : 'green',
+      priority,
+      modal: 'approve-contract',
+      desc: a.description || '',
+      _rawId: a._id,
+    };
+  };
+
+  const reloadApprovals = useCallback(async () => {
+    try {
+      const [pendingRes, approvedRes, rejectedRes] = await Promise.all([
+        listApprovals({ status: 'pending', mineOnly: 'false' }).catch(() => null),
+        listApprovals({ status: 'approved', mineOnly: 'false' }).catch(() => null),
+        listApprovals({ status: 'rejected', mineOnly: 'false' }).catch(() => null),
+      ]);
+      const pending = pendingRes?.data?.data || pendingRes?.data?.approvals || [];
+      const approved = approvedRes?.data?.data || approvedRes?.data?.approvals || [];
+      const rejected = rejectedRes?.data?.data || rejectedRes?.data?.approvals || [];
+      setPendingApprovals(pending.map((a) => mapApprovalRow(a, 'standard')));
+      setApprovedApprovals(approved.map((a) => mapApprovalRow(a)));
+      setRejectedApprovals(rejected.map((a) => mapApprovalRow(a)));
+    } catch (err) {
+      console.error('[MD] approvals reload failed', err);
+    }
+  }, []);
+
+  const readMdDecisionNotes = () => {
+    const modal = document.querySelector('.md-modal.show');
+    if (!modal) return '';
+    const areas = Array.from(modal.querySelectorAll('textarea'));
+    const notes = areas.find((el) => /decision|notes|reason|comment/i.test(el.placeholder || el.getAttribute('label') || ''));
+    return String((notes || areas[areas.length - 1])?.value || '').trim();
+  };
+
+  const handleDecideApproval = async (action) => {
+    const id = selectedApproval?._rawId;
+    if (!id) {
+      toast.error('No approval selected');
+      return;
+    }
+    try {
+      setApprovalActing(true);
+      await decideApproval(id, action, readMdDecisionNotes());
+      setActiveModal(null);
+      setSelectedApproval(null);
+      await reloadApprovals();
+    } catch (err) {
+      toast.error(err?.response?.data?.message || `Failed to ${action}`);
+    } finally {
+      setApprovalActing(false);
+    }
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const [pendingRes, approvedRes, rejectedRes, crewRes, dashRes, contracts] = await Promise.all([
+          listApprovals({ status: 'pending', mineOnly: 'false' }).catch(() => null),
+          listApprovals({ status: 'approved', mineOnly: 'false' }).catch(() => null),
+          listApprovals({ status: 'rejected', mineOnly: 'false' }).catch(() => null),
+          listClientCrew({ limit: 500 }).catch(() => null),
+          fetchCrewingDashboard().catch(() => null),
+          loadActiveAssignments().catch(() => []),
+        ]);
+        if (cancelled) return;
+        const pending = pendingRes?.data?.data || pendingRes?.data?.approvals || [];
+        const approved = approvedRes?.data?.data || approvedRes?.data?.approvals || [];
+        const rejected = rejectedRes?.data?.data || rejectedRes?.data?.approvals || [];
+        setPendingApprovals(pending.map((a) => mapApprovalRow(a, 'standard')));
+        setApprovedApprovals(approved.map((a) => mapApprovalRow(a)));
+        setRejectedApprovals(rejected.map((a) => mapApprovalRow(a)));
+        setLiveCrewCount(
+          crewRes?.data?.total
+          || crewRes?.data?.crews?.length
+          || dashRes?.data?.managedCrew
+          || 0
+        );
+        setLiveActiveContracts(
+          Array.isArray(contracts) ? contracts.length : (dashRes?.data?.activeContracts || 0)
+        );
+        setPhase1Dash(dashRes?.data || null);
+      } catch (err) {
+        console.error('[MD] phase1 live load failed', err);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
 
   const escalationsList = [
     { type: 'LEGAL', subject: 'MLC complaint — MV Pacific Dawn — $12,000 settlement', icon: <Gavel size={14} strokeWidth={2.2} />, color: 'danger', link: 'approve-legal' },
@@ -488,7 +593,31 @@ const MDDirectorPortal = () => {
   };
 
   const openModal = (id) => setActiveModal(id);
-  const closeModal = () => setActiveModal(null);
+  const closeModal = () => {
+    setActiveModal(null);
+    setSelectedApproval(null);
+  };
+
+  const openApprovalReview = (app, modalId) => {
+    setSelectedApproval(app);
+    setPolicyData({
+      id: app.id,
+      subject: app.subject,
+      amount: app.amount,
+      escalator: app.escalatedBy,
+      desc: app.desc,
+    });
+    setBudgetData({
+      id: app.id,
+      subject: app.subject,
+      amount: app.amount,
+      escalator: app.escalatedBy,
+      desc: app.desc,
+      costCenter: app.costCenter || '',
+      vendor: app.vendor || '',
+    });
+    openModal(modalId || app.modal || 'approve-contract');
+  };
 
   const focusOnVessel = (vessel) => {
     if (!worldMapRef.current) return;
@@ -499,13 +628,23 @@ const MDDirectorPortal = () => {
     if (marker) marker.openPopup();
   };
 
-  const openPolicyModal = (id, subject, amount, escalator, desc) => {
-    setPolicyData({ id, subject, amount, escalator, desc });
+  const openPolicyModal = (appOrId, subject, amount, escalator, desc) => {
+    if (appOrId && typeof appOrId === 'object') {
+      openApprovalReview(appOrId, 'approve-policy');
+      return;
+    }
+    setSelectedApproval({ id: appOrId, subject, amount, escalatedBy: escalator, desc, _rawId: null, modal: 'approve-policy' });
+    setPolicyData({ id: appOrId, subject, amount, escalator, desc });
     openModal('approve-policy');
   };
 
-  const openGenBudgetModal = (id, subject, amount, escalator, desc, costCenter, vendor) => {
-    setBudgetData({ id, subject, amount, escalator, desc, costCenter, vendor });
+  const openGenBudgetModal = (appOrId, subject, amount, escalator, desc, costCenter, vendor) => {
+    if (appOrId && typeof appOrId === 'object') {
+      openApprovalReview(appOrId, 'approve-genbudget');
+      return;
+    }
+    setSelectedApproval({ id: appOrId, subject, amount, escalatedBy: escalator, desc, costCenter, vendor, _rawId: null, modal: 'approve-genbudget' });
+    setBudgetData({ id: appOrId, subject, amount, escalator, desc, costCenter, vendor });
     openModal('approve-genbudget');
   };
 
@@ -1129,7 +1268,7 @@ const MDDirectorPortal = () => {
             {/*  KPI Row 1  */}
             <div className="row">
               <div className="sc c4" onClick={() => nav('worldmap')} style={{ cursor: 'pointer' }} title="View World Map"><div className="si" style={{ background: "rgba(26,143,227,.14)", color: "var(--accent)" }}><Ship size={17} strokeWidth={2.2} /></div><div className="sl">FLEET SIZE</div><div className="sv">{fleetVesselsList.length || 47}</div><div className="ss">{mapOperatingCount} operating · {mapDryDockCount} dry dock</div></div>
-              <div className="sc c4" onClick={() => nav('crew-overview')} style={{ cursor: 'pointer' }} title="View Crew Summary"><div className="si" style={{ background: "rgba(15,196,181,.14)", color: "var(--accent2)" }}><Users size={17} strokeWidth={2.2} /></div><div className="sl">TOTAL CREW</div><div className="sv">{totalCrew.toLocaleString()}</div><div className="ss">1,196 onboard · 88 on leave</div></div>
+              <div className="sc c4" onClick={() => nav('crew-overview')} style={{ cursor: 'pointer' }} title="View Crew Summary"><div className="si" style={{ background: "rgba(15,196,181,.14)", color: "var(--accent2)" }}><Users size={17} strokeWidth={2.2} /></div><div className="sl">TOTAL CREW</div><div className="sv">{(liveCrewCount || totalCrew).toLocaleString()}</div><div className="ss">{liveActiveContracts} active contracts · live roster</div></div>
               <div className="sc c4" onClick={() => nav('financials')} style={{ cursor: 'pointer' }} title="View Financial Overview"><div className="si" style={{ background: "rgba(244,185,66,.14)", color: "var(--gold)" }}><PieChart size={17} strokeWidth={2.2} /></div><div className="sl">MONTHLY OPEX</div><div className="sv">{latestOpex ? `$${latestOpex.value.toFixed(2)}M` : '$4.21M'}</div><div className="ss"><span style={{ color: opexChangePct <= 0 ? "var(--success)" : "var(--danger)" }}>{opexChangePct <= 0 ? '↓' : '↑'} {Math.abs(opexChangePct).toFixed(1)}%</span> vs budget</div></div>
               <div className="sc c4" onClick={() => nav('crew-overview')} style={{ cursor: 'pointer' }} title="View Manning Status"><div className="si" style={{ background: "rgba(46,204,113,.14)", color: "var(--success)" }}><Gauge size={17} strokeWidth={2.2} /></div><div className="sl">MANNING LEVEL</div><div className="sv">96.4%</div><div className="ss">Target: 98% <span style={{ color: "var(--gold)" }}>· ↓ 1.6%</span></div></div>
             </div>
@@ -1137,7 +1276,7 @@ const MDDirectorPortal = () => {
             {/*  KPI Row 2  */}
             <div className="row">
               <div className="sc c4" onClick={() => nav('kpi-targets')} style={{ cursor: 'pointer' }} title="View KPI Targets"><div className="si" style={{ background: "rgba(46,204,113,.14)", color: "var(--success)" }}><Target size={17} strokeWidth={2.2} /></div><div className="sl">CREW RETENTION</div><div className="sv">87.2%</div><div className="ss"><span style={{ color: "var(--success)" }}>↑ 2.2%</span> vs target 85%</div></div>
-              <div className="sc c4" onClick={() => nav('compliance')} style={{ cursor: 'pointer' }} title="View Compliance Status"><div className="si" style={{ background: "rgba(232,69,69,.14)", color: "var(--danger)" }}><FileText size={17} strokeWidth={2.2} /></div><div className="sl">CERTS EXPIRING ≤30D</div><div className="sv" style={{ color: "var(--danger)" }}>37</div><div className="ss">7 already expired</div></div>
+              <div className="sc c4" onClick={() => nav('compliance')} style={{ cursor: 'pointer' }} title="View Compliance Status"><div className="si" style={{ background: "rgba(232,69,69,.14)", color: "var(--danger)" }}><FileText size={17} strokeWidth={2.2} /></div><div className="sl">CERTS EXPIRING ≤30D</div><div className="sv" style={{ color: "var(--danger)" }}>{phase1Dash?.certificatesExpiring30 ?? 0}</div><div className="ss">{phase1Dash?.certificatesExpired ?? 0} already expired</div></div>
               <div className="sc c4" onClick={() => nav('psc')} style={{ cursor: 'pointer' }} title="View PSC Readiness"><div className="si" style={{ background: "rgba(46,204,113,.14)", color: "var(--success)" }}><ShieldCheck size={17} strokeWidth={2.2} /></div><div className="sl">PSC DETENTIONS</div><div className="sv" style={{ color: "var(--success)" }}>0</div><div className="ss">YTD — Zero tolerance maintained</div></div>
               <div className="sc c4" onClick={() => nav('approvals')} style={{ cursor: 'pointer' }} title="Open Approvals Center"><div className="si" style={{ background: "rgba(232,69,69,.14)", color: "var(--danger)" }}><ClipboardCheck size={17} strokeWidth={2.2} /></div><div className="sl">PENDING APPROVALS</div><div className="sv" style={{ color: "var(--gold)" }}>{pendingApprovals.length}</div><div className="ss">{pendingApprovals.filter(a => a.priority === 'critical').length} escalated · {pendingApprovals.filter(a => a.type === 'Budget').length} budget · {pendingApprovals.filter(a => a.type === 'Policy').length} policy</div></div>
             </div>
@@ -1362,7 +1501,9 @@ const MDDirectorPortal = () => {
                   <div className="ch"><h3 style={{ color: "var(--danger)" }}><i className="fa-solid fa-triangle-exclamation"></i> Critical — Requires Immediate Action</h3></div>
                   <div className="tw"><table><thead><tr><th>ID</th><th>Type</th><th>Subject</th><th>Amount</th><th>Escalated By</th><th>Date</th><th>SLA</th><th>Actions</th></tr></thead>
                     <tbody>
-                      {pendingApprovals.filter(a => a.priority === 'critical').map((app) => (
+                      {pendingApprovals.filter(a => a.priority === 'critical').length === 0 ? (
+                        <tr><td colSpan={8} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No records found</td></tr>
+                      ) : pendingApprovals.filter(a => a.priority === 'critical').map((app) => (
                         <tr key={app.id}>
                           <td>{app.id}</td>
                           <td><span className={`b b-${app.typeColor}`}>{app.type}</span></td>
@@ -1373,17 +1514,9 @@ const MDDirectorPortal = () => {
                           <td><span className={`b b-${app.slaColor}`}>{app.sla}</span></td>
                           <td>
                             <div className="action-stack">
-                              {app.type === 'Policy' ? (
-                                <>
-                                  <button className="tbtn success" onClick={() => openPolicyModal(app.id, app.subject, app.amount, app.escalatedBy, app.desc)}><Check size={12} strokeWidth={2.2} /> Approve</button>
-                                  <button className="tbtn danger" onClick={() => openPolicyModal(app.id, app.subject, app.amount, app.escalatedBy, '')}><X size={12} strokeWidth={2.2} /> Reject</button>
-                                </>
-                              ) : (
-                                <>
-                                  <button className="tbtn success" onClick={() => openModal(app.modal)}><Check size={12} strokeWidth={2.2} /> Approve</button>
-                                  <button className="tbtn danger" onClick={() => openModal(app.modal)}><X size={12} strokeWidth={2.2} /> Reject</button>
-                                </>
-                              )}
+                              <button className="tbtn success" disabled={approvalActing} onClick={() => openApprovalReview(app)}><Check size={12} strokeWidth={2.2} /> Approve</button>
+                              <button className="tbtn danger" disabled={approvalActing} onClick={() => openApprovalReview(app)}><X size={12} strokeWidth={2.2} /> Reject</button>
+                              <button className="tbtn" onClick={() => openApprovalReview(app)}><Eye size={12} strokeWidth={2.2} /> Review</button>
                             </div>
                           </td>
                         </tr>
@@ -1394,6 +1527,9 @@ const MDDirectorPortal = () => {
                   <div className="ch"><h3>Standard Approvals</h3></div>
                   <div className="tw"><table><thead><tr><th>ID</th><th>Type</th><th>Subject</th><th>Amount</th><th>Escalated By</th><th>Date</th><th>SLA</th><th>Actions</th></tr></thead>
                     <tbody>
+                      {pendingApprovals.filter(a => a.priority === 'standard').length === 0 ? (
+                        <tr><td colSpan={8} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No records found</td></tr>
+                      ) : null}
                       {pendingApprovals.filter(a => a.priority === 'standard').map((app) => (
                         <tr key={app.id}>
                           <td>{app.id}</td>
@@ -1405,23 +1541,9 @@ const MDDirectorPortal = () => {
                           <td><span className={`b b-${app.slaColor}`}>{app.sla}</span></td>
                           <td>
                             <div className="action-stack">
-                              {app.type === 'Policy' ? (
-                                <>
-                                  <button className="tbtn success" onClick={() => openPolicyModal(app.id, app.subject, app.amount, app.escalatedBy, app.desc)}><Check size={12} strokeWidth={2.2} /> Approve</button>
-                                  <button className="tbtn danger" onClick={() => openPolicyModal(app.id, app.subject, app.amount, app.escalatedBy, '')}><X size={12} strokeWidth={2.2} /> Reject</button>
-                                </>
-                              ) : app.type === 'Budget' ? (
-                                <>
-                                  <button className="tbtn success" onClick={() => openGenBudgetModal(app.id, app.subject, app.amount, app.escalatedBy, app.desc, app.costCenter, app.vendor)}><Check size={12} strokeWidth={2.2} /> Approve</button>
-                                  <button className="tbtn danger" onClick={() => openGenBudgetModal(app.id, app.subject, app.amount, app.escalatedBy, '', '', '')}><X size={12} strokeWidth={2.2} /> Reject</button>
-                                </>
-                              ) : (
-                                <>
-                                  <button className="tbtn success" onClick={() => openModal(app.modal)}><Check size={12} strokeWidth={2.2} /> Approve</button>
-                                  <button className="tbtn danger" onClick={() => openModal(app.modal)}><X size={12} strokeWidth={2.2} /> Reject</button>
-                                  {(app.type === 'Termination' || app.type === 'Contract') && <button className="tbtn" onClick={() => openModal(app.modal)}><Eye size={12} strokeWidth={2.2} /> Review</button>}
-                                </>
-                              )}
+                              <button className="tbtn success" disabled={approvalActing} onClick={() => openApprovalReview(app)}><Check size={12} strokeWidth={2.2} /> Approve</button>
+                              <button className="tbtn danger" disabled={approvalActing} onClick={() => openApprovalReview(app)}><X size={12} strokeWidth={2.2} /> Reject</button>
+                              <button className="tbtn" onClick={() => openApprovalReview(app)}><Eye size={12} strokeWidth={2.2} /> Review</button>
                             </div>
                           </td>
                         </tr>
@@ -1433,9 +1555,18 @@ const MDDirectorPortal = () => {
                 <div className="card"><div className="ch"><h3>Recently Approved by MD</h3></div>
                   <div className="tw"><table><thead><tr><th>ID</th><th>Subject</th><th>Amount</th><th>Approved</th><th>Executed By</th><th>Status</th></tr></thead>
                     <tbody>
-                      <tr><td>MD-2026-033</td><td>CBA rate adjustment — Ukrainian officers +5%</td><td>$18,400/mo</td><td>08 Apr</td><td>HR Director</td><td><span className="b b-green">Implemented</span></td></tr>
-                      <tr><td>MD-2026-032</td><td>New vessel crewing — MV Northern Light</td><td>$185,000</td><td>05 Apr</td><td>Crewing Manager</td><td><span className="b b-blue">In Progress (72%)</span></td></tr>
-                      <tr><td>MD-2026-031</td><td>DPA safety equipment fleet upgrade</td><td>$34,000</td><td>02 Apr</td><td>DPA</td><td><span className="b b-green">Complete</span></td></tr>
+                      {approvedApprovals.length === 0 ? (
+                        <tr><td colSpan={6} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No records found</td></tr>
+                      ) : approvedApprovals.map((app) => (
+                        <tr key={app.id}>
+                          <td>{app.id}</td>
+                          <td>{app.subject}</td>
+                          <td>{app.amount}</td>
+                          <td>{app.date}</td>
+                          <td>{app.escalatedBy}</td>
+                          <td><span className="b b-green">Approved</span></td>
+                        </tr>
+                      ))}
                     </tbody></table></div>
                 </div>
               </div>
@@ -1443,19 +1574,31 @@ const MDDirectorPortal = () => {
                 <div className="card"><div className="ch"><h3>Rejected / Returned for Review</h3></div>
                   <div className="tw"><table><thead><tr><th>ID</th><th>Subject</th><th>Amount</th><th>Rejected</th><th>Reason</th><th>Returned To</th><th>Resubmission</th><th>Actions</th></tr></thead>
                     <tbody>
-                      <tr><td>MD-2026-029</td><td>Premium travel class for all officers</td><td>$240,000/yr</td><td>28 Mar</td><td>Cost not justified — request economy + exceptions</td><td>Fleet Director</td><td><span className="b b-gold">Revised — Awaiting Resubmission</span></td><td><div className="action-stack"><button className="tbtn" onClick={() => openOriginalBudgetModal('MD-2026-029', 'Premium travel class for all officers', '$240,000/yr', 'Fleet Director', 'Original submission requested business class for all officers. MD asked for economy default with exception criteria.', 'Travel & Crew Change — CC-4800', 'Global Air Partner')}><Eye size={12} strokeWidth={2.2} /> View Original</button><button className="tbtn pri" onClick={() => openModal('review-resubmission')}><RefreshCcw size={12} strokeWidth={2.2} /> Re-review</button></div></td></tr>
-                      <tr><td>MD-2026-027</td><td>New manning agent contract (Indonesia)</td><td>$180,000/yr</td><td>20 Mar</td><td>Need 3 vendor quotes — resubmit with comparison</td><td>Crewing Manager</td><td><span className="b b-blue">Resubmitted 12 Apr — 3 quotes attached</span></td><td><div className="action-stack"><button className="tbtn" onClick={() => openOriginalBudgetModal('MD-2026-027', 'New manning agent contract (Indonesia)', '$180,000/yr', 'Crewing Manager', 'Original submission — missing quotes.', 'Manning Agency — CC-2400', 'PT Indo Maritime')}><Eye size={12} strokeWidth={2.2} /> View Original</button><button className="tbtn success" onClick={() => openModal('review-resubmission')}><RefreshCcw size={12} strokeWidth={2.2} /> Re-review</button></div></td></tr>
+                      {rejectedApprovals.length === 0 ? (
+                        <tr><td colSpan={8} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No records found</td></tr>
+                      ) : rejectedApprovals.map((app) => (
+                        <tr key={app.id}>
+                          <td>{app.id}</td>
+                          <td>{app.subject}</td>
+                          <td>{app.amount}</td>
+                          <td>{app.date}</td>
+                          <td>{app.desc || '—'}</td>
+                          <td>{app.escalatedBy}</td>
+                          <td><span className="b b-gold">Rejected</span></td>
+                          <td><div className="action-stack"><button className="tbtn" onClick={() => openApprovalReview(app)}><Eye size={12} strokeWidth={2.2} /> View</button></div></td>
+                        </tr>
+                      ))}
                     </tbody></table></div>
                 </div>
               </div>
               <div className={`tp ${isTabActive('app-tabs', 3) ? 'active' : ''}`}>
-                <div className="card"><div className="ch"><h3>Full Approval History — 2026</h3></div>
+                <div className="card"><div className="ch"><h3>Full Approval History</h3></div>
                   <div className="fbar"><select className="fsel"><option>All Months</option><option>April 2026</option><option>March 2026</option><option>February 2026</option><option>January 2026</option></select></div>
                   <div className="row">
-                    <div className="sc c4"><div className="sl">TOTAL PROCESSED</div><div className="sv">41</div><div className="ss">YTD 2026</div></div>
-                    <div className="sc c4"><div className="sl">APPROVED</div><div className="sv" style={{ color: "var(--success)" }}>33</div><div className="ss">80% approval rate</div></div>
-                    <div className="sc c4"><div className="sl">REJECTED</div><div className="sv" style={{ color: "var(--danger)" }}>5</div><div className="ss">12% rejection rate</div></div>
-                    <div className="sc c4"><div className="sl">RETURNED</div><div className="sv" style={{ color: "var(--gold)" }}>3</div><div className="ss">For additional info</div></div>
+                    <div className="sc c4"><div className="sl">TOTAL PROCESSED</div><div className="sv">{approvedApprovals.length + rejectedApprovals.length + pendingApprovals.length}</div><div className="ss">Live totals</div></div>
+                    <div className="sc c4"><div className="sl">APPROVED</div><div className="sv" style={{ color: "var(--success)" }}>{approvedApprovals.length}</div><div className="ss">Approved</div></div>
+                    <div className="sc c4"><div className="sl">REJECTED</div><div className="sv" style={{ color: "var(--danger)" }}>{rejectedApprovals.length}</div><div className="ss">Rejected</div></div>
+                    <div className="sc c4"><div className="sl">PENDING</div><div className="sv" style={{ color: "var(--gold)" }}>{pendingApprovals.length}</div><div className="ss">Awaiting action</div></div>
                   </div>
                 </div>
               </div>
@@ -2396,8 +2539,8 @@ const MDDirectorPortal = () => {
           <div className="mfoot">
             <button className="tbtn" onClick={closeModal}><i className="fa-solid fa-clock"></i> Defer</button>
             <button className="tbtn" onClick={closeModal}><i className="fa-solid fa-paper-plane"></i> Return for More Info</button>
-            <button className="tbtn danger" onClick={closeModal}><i className="fa-solid fa-xmark"></i> Reject — Request Alternative</button>
-            <button className="tbtn success" onClick={closeModal}><i className="fa-solid fa-check"></i> Approve $12,000 Settlement</button>
+            <button className="tbtn danger" disabled={approvalActing} onClick={() => handleDecideApproval('rejected')}><i className="fa-solid fa-xmark"></i> Reject — Request Alternative</button>
+            <button className="tbtn success" disabled={approvalActing} onClick={() => handleDecideApproval('approved')}><i className="fa-solid fa-check"></i> Approve Settlement</button>
           </div>
         </div>
 
@@ -2442,8 +2585,8 @@ const MDDirectorPortal = () => {
           <div className="mfoot">
             <button className="tbtn" onClick={closeModal}><i className="fa fa-clock"></i> Defer</button>
             <button className="tbtn" onClick={closeModal}><i className="fa fa-paper-plane"></i> Return for More Info</button>
-            <button className="tbtn danger" onClick={closeModal}><i className="fa fa-times"></i> Reject</button>
-            <button className="tbtn success" onClick={closeModal}><i className="fa fa-check"></i> Approve $45,000</button>
+            <button className="tbtn danger" disabled={approvalActing} onClick={() => handleDecideApproval('rejected')}><i className="fa fa-times"></i> Reject</button>
+            <button className="tbtn success" disabled={approvalActing} onClick={() => handleDecideApproval('approved')}><i className="fa fa-check"></i> Approve Budget</button>
           </div>
         </div>
 
@@ -2489,55 +2632,40 @@ const MDDirectorPortal = () => {
           <div className="mfoot">
             <button className="tbtn" onClick={closeModal}><i className="fa fa-clock"></i> Defer</button>
             <button className="tbtn" onClick={closeModal}><i className="fa fa-paper-plane"></i> Return for More Info</button>
-            <button className="tbtn danger" onClick={closeModal}><i className="fa fa-times"></i> Reject Policy</button>
-            <button className="tbtn success" onClick={closeModal}><i className="fa fa-check"></i> Approve Policy</button>
+            <button className="tbtn danger" disabled={approvalActing} onClick={() => handleDecideApproval('rejected')}><i className="fa fa-times"></i> Reject Policy</button>
+            <button className="tbtn success" disabled={approvalActing} onClick={() => handleDecideApproval('approved')}><i className="fa fa-check"></i> Approve Policy</button>
           </div>
         </div>
 
         {/*  Approve Contract Modal  */}
         <div id="modal-approve-contract" className={`md-modal md-modal-approval ${activeModal === 'approve-contract' ? 'show' : ''}`}>
-          <div className="mhdr"><h3><i className="fa fa-file-contract" style={{ color: "var(--accent)" }}></i> Senior Officer Contract Approval</h3><button className="modal-close-btn" onClick={closeModal} aria-label="Close modal"><X size={16} strokeWidth={2.4} /></button></div>
+          <div className="mhdr"><h3><i className="fa fa-file-contract" style={{ color: "var(--accent)" }}></i> Approval Review</h3><button className="modal-close-btn" onClick={closeModal} aria-label="Close modal"><X size={16} strokeWidth={2.4} /></button></div>
           <div className="mbody">
-            <CollapsibleNotice className="al al-i"><i className="fa fa-user-tie"></i> <strong>Special Terms Contract</strong> — Deviation from standard CBA requires MD sign-off</CollapsibleNotice>
+            <CollapsibleNotice className="al al-i"><i className="fa fa-user-tie"></i> <strong>Document approval flow</strong> — Review live request details, add notes, then Approve or Reject</CollapsibleNotice>
             <div className="card" style={{ marginBottom: "14px", padding: "12px 14px", background: "var(--card2)" }}>
               <div style={{ fontSize: "10px", fontWeight: "700", textTransform: "uppercase", color: "var(--text2)", letterSpacing: ".5px", marginBottom: "8px" }}><i className="fa fa-route"></i> Approval Chain</div>
               <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap", fontSize: "11.5px" }}>
-                <span className="b b-green"><i className="fa fa-check" style={{ fontSize: "8px" }}></i> Crewing Officer — Prepared Contract</span>
+                <span className="b b-green"><i className="fa fa-check" style={{ fontSize: "8px" }}></i> Submitted</span>
                 <i className="fa fa-arrow-right" style={{ color: "var(--text2)", fontSize: "9px" }}></i>
-                <span className="b b-green"><i className="fa fa-check" style={{ fontSize: "8px" }}></i> Crewing Manager — Reviewed Terms</span>
-                <i className="fa fa-arrow-right" style={{ color: "var(--text2)", fontSize: "9px" }}></i>
-                <span className="b b-green"><i className="fa fa-check" style={{ fontSize: "8px" }}></i> HR Director — Approved (14 Apr)</span>
+                <span className="b b-green"><i className="fa fa-check" style={{ fontSize: "8px" }}></i> Reviewed</span>
                 <i className="fa fa-arrow-right" style={{ color: "var(--text2)", fontSize: "9px" }}></i>
                 <span className="b b-gold"><i className="fa fa-clock" style={{ fontSize: "8px" }}></i> MD — Pending (You)</span>
               </div>
             </div>
             <div className="fg">
-              <div className="fgroup"><label>Approval ID</label><input className="fc" value="MD-2026-036" readOnly={true} /></div>
-              <div className="fgroup"><label>Priority</label><select className="fc"><option>Critical</option><option>High</option><option defaultValue={true}>Normal</option></select></div>
-              <div className="fgroup"><label>Crew Member</label><input className="fc" value="Capt. Juan Mendoza" readOnly={true} /></div>
-              <div className="fgroup"><label>Rank</label><select className="fc"><option defaultValue={true}>Master</option><option>Chief Officer</option><option>Chief Engineer</option><option>2nd Officer</option><option>2nd Engineer</option></select></div>
-              <div className="fgroup"><label>Nationality</label><input className="fc" value="Philippines" readOnly={true} /></div>
-              <div className="fgroup"><label>Assigned Vessel</label><select className="fc"><option defaultValue={true}>MV Pacific Dawn — Container</option><option>MV Atlantic Pioneer — Bulk</option><option>MT LNG Spirit — Gas</option><option>MV Nordic Star — Reefer</option><option>Other (specify)</option></select></div>
-              <div className="fgroup"><label>Contract Duration</label><select className="fc"><option>6 months</option><option defaultValue={true}>9 months (+1 extension)</option><option>12 months</option></select></div>
-              <div className="fgroup"><label>Standard CBA Rate</label><input className="fc" value="$9,200/month" readOnly={true} /></div>
-              <div className="fgroup"><label>Proposed Rate</label><input className="fc" value="$10,120/month (+10%)" readOnly={true} /></div>
-              <div className="fgroup"><label>Deviation %</label><input className="fc" value="+10% above CBA standard" readOnly={true} /></div>
-              <div className="fgroup" style={{ gridColumn: "1/-1" }}><label>Justification for Premium</label><textarea className="fc" rows="2" readOnly={true}>15+ years experience, LNG dual-qualified, zero PSC deficiencies in 8 years. Competitor offer at $10,500/mo. Retention critical — top-rated Master.</textarea></div>
-              <div className="fgroup"><label>Additional Benefits</label><select className="fc" defaultValue="travel-medical"><option value="travel-medical">Leave Travel + Family Medical</option><option value="bonus">Performance Bonus</option><option value="repatriation">Early Repatriation Clause</option><option value="promotion">Promotion Pathway Guarantee</option></select></div>
-              <div className="fgroup"><label>Contract Start Date</label><input className="fc" type="date" value="2026-05-01" /></div>
-              <div className="fgroup"><label>Assign Contract Execution To</label><select className="fc"><option>Select person...</option><option defaultValue={true}>Maria Santos — HR Director</option><option>R. Cruz — Crewing Manager</option></select></div>
-              <div className="fgroup"><label>Notify / CC</label><select className="fc" defaultValue="fleet-crewing"><option value="fleet-crewing">Fleet Director + Crewing Manager</option><option value="finance-payroll">Finance Department + Payroll</option><option value="full-chain">Fleet + Crewing + Payroll</option></select></div>
-              <div className="fgroup"><label>Approved Rate (editable)</label><input className="fc" type="text" value="$10,120/month" /></div>
-              <div className="fgroup"><label>Rate Negotiation</label><select className="fc"><option defaultValue={true}>Accept proposed rate</option><option>Counter-offer (enter rate above)</option><option>Match CBA standard only</option></select></div>
-              <div className="fgroup" style={{ gridColumn: "1/-1" }}><label>Conditions (if any)</label><textarea className="fc" rows="2" placeholder="Enter conditions... e.g., 'Premium valid for first contract only, subject to performance review'"></textarea></div>
+              <div className="fgroup"><label>Approval ID</label><input className="fc" value={selectedApproval?.id || ''} readOnly={true} /></div>
+              <div className="fgroup"><label>Type</label><input className="fc" value={selectedApproval?.type || ''} readOnly={true} /></div>
+              <div className="fgroup" style={{ gridColumn: "1/-1" }}><label>Subject</label><input className="fc" value={selectedApproval?.subject || ''} readOnly={true} /></div>
+              <div className="fgroup"><label>Escalated By</label><input className="fc" value={selectedApproval?.escalatedBy || ''} readOnly={true} /></div>
+              <div className="fgroup"><label>Date</label><input className="fc" value={selectedApproval?.date || ''} readOnly={true} /></div>
+              <div className="fgroup" style={{ gridColumn: "1/-1" }}><label>Description</label><textarea className="fc" rows="3" value={selectedApproval?.desc || ''} readOnly={true} /></div>
               <div className="fgroup" style={{ gridColumn: "1/-1" }}><label>MD Decision Notes</label><textarea className="fc" rows="2" placeholder="Enter your decision notes..."></textarea></div>
             </div>
           </div>
           <div className="mfoot">
             <button className="tbtn" onClick={closeModal}><i className="fa fa-clock"></i> Defer</button>
-            <button className="tbtn" onClick={closeModal}><i className="fa fa-paper-plane"></i> Return for Renegotiation</button>
-            <button className="tbtn danger" onClick={closeModal}><i className="fa fa-times"></i> Reject Special Terms</button>
-            <button className="tbtn success" onClick={closeModal}><i className="fa fa-check"></i> Approve Contract</button>
+            <button className="tbtn danger" disabled={approvalActing || !selectedApproval?._rawId} onClick={() => handleDecideApproval('rejected')}><i className="fa fa-times"></i> Reject</button>
+            <button className="tbtn success" disabled={approvalActing || !selectedApproval?._rawId} onClick={() => handleDecideApproval('approved')}><i className="fa fa-check"></i> Approve</button>
           </div>
         </div>
 
@@ -2581,9 +2709,8 @@ const MDDirectorPortal = () => {
           </div>
           <div className="mfoot">
             <button className="tbtn" onClick={closeModal}><i className="fa fa-clock"></i> Defer — Request More Info</button>
-            <button className="tbtn gold" onClick={closeModal}><i className="fa fa-rotate-left"></i> Downgrade to Final Warning</button>
-            <button className="tbtn danger" onClick={closeModal}><i className="fa fa-times"></i> Reject Termination</button>
-            <button className="tbtn success" onClick={closeModal}><i className="fa fa-check"></i> Approve Termination</button>
+            <button className="tbtn danger" disabled={approvalActing} onClick={() => handleDecideApproval('rejected')}><i className="fa fa-times"></i> Reject Termination</button>
+            <button className="tbtn success" disabled={approvalActing} onClick={() => handleDecideApproval('approved')}><i className="fa fa-check"></i> Approve Termination</button>
           </div>
         </div>
 
@@ -2632,8 +2759,8 @@ const MDDirectorPortal = () => {
           <div className="mfoot">
             <button className="tbtn" onClick={closeModal}><i className="fa fa-clock"></i> Defer</button>
             <button className="tbtn" onClick={closeModal}><i className="fa fa-paper-plane"></i> Return for More Info</button>
-            <button className="tbtn danger" onClick={closeModal}><i className="fa fa-times"></i> Reject</button>
-            <button className="tbtn success" onClick={closeModal}><i className="fa fa-check"></i> Approve Budget</button>
+            <button className="tbtn danger" disabled={approvalActing} onClick={() => handleDecideApproval('rejected')}><i className="fa fa-times"></i> Reject</button>
+            <button className="tbtn success" disabled={approvalActing} onClick={() => handleDecideApproval('approved')}><i className="fa fa-check"></i> Approve Budget</button>
           </div>
         </div>
 
