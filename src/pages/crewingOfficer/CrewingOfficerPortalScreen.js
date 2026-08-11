@@ -21,6 +21,8 @@ import {
   loadExpiringAssignments,
   loadRotationAssignments,
   loadCertificates,
+  loadCriticalCertificates,
+  loadExpiredCriticalCertificates,
   loadExpiringCertificates,
   paintAssignmentsTable,
   paintCertificatesTable,
@@ -114,6 +116,12 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
   );
 
   useEffect(() => {
+    const pendingUpload = sessionStorage.getItem('co-cert-open-upload');
+    if (screenId === 's-stcw' && pendingUpload === '1') {
+      sessionStorage.removeItem('co-cert-open-upload');
+      setActiveTabIndex(1);
+      return;
+    }
     setActiveTabIndex(
       clampTabIndex(getStoredTabIndex(screenId, structure?.defaultTabIndex ?? 0))
     );
@@ -285,9 +293,9 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
     const panel = () => root.querySelector('.tp.active') || root;
 
     const load = async () => {
-      paintLoadingTable(panel(), 'Loading live data…');
       try {
         if (screenId === 's-rotation') {
+          paintLoadingTable(panel(), 'Loading live data…');
           const items = await loadRotationAssignments();
           if (cancelled) return;
           paintAssignmentsTable(panel(), items, 'rotation');
@@ -297,10 +305,19 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
 
         if (screenId === 's-stcw') {
           if (activeTabIndex === 1) {
-            await populateCertificateCrewSelect(panel());
+            // Upload form — hydrate ALL crew into dropdown (rebuild custom select menu)
+            await populateCertificateCrewSelect(root);
+            // Parent enhanceCoModalSelects may wrap selects after first paint — refresh once more
+            await new Promise((r) => window.requestAnimationFrame(() => window.requestAnimationFrame(r)));
+            if (!cancelled) await populateCertificateCrewSelect(root);
             return;
           }
-          const items = await loadCertificates();
+          paintLoadingTable(panel(), 'Loading live data…');
+          // Tab 0 Overview = all certs; Tab 2 Renewal Tracker = expiring/critical (renew via Upload)
+          const items =
+            activeTabIndex === 2
+              ? await loadExpiringCertificates(90)
+              : await loadCertificates();
           if (cancelled) return;
           paintCertificatesTable(panel(), items);
           enhanceTables(panel(), { force: true });
@@ -308,33 +325,48 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
         }
 
         if (screenId === 's-expiry') {
-          const items = await loadExpiringCertificates(90);
+          paintLoadingTable(panel(), 'Loading live data…');
+          // Color-coded expiry via shared API filters
+          const [all, critical, expiring90] = await Promise.all([
+            loadCertificates(),
+            loadExpiredCriticalCertificates().catch(() => loadCriticalCertificates()),
+            loadExpiringCertificates(90),
+          ]);
           if (cancelled) return;
-          const all = await loadCertificates().catch(() => items);
-          const statsRoot = root;
+
           const stats = {
-            expired: (all || []).filter((c) => c.status === 'Expired').length,
-            expiring: (all || []).filter((c) => c.status === 'Expiring').length,
+            expired: (critical || []).length,
+            expiring: (expiring90 || []).filter((c) => c.status === 'Expiring').length,
             valid: (all || []).filter((c) => c.status === 'Valid').length,
             total: (all || []).length,
           };
-          statsRoot.querySelectorAll('.sc .sv').forEach((el) => {
+          root.querySelectorAll('.sc .sv').forEach((el) => {
             const label = el.closest('.sc')?.querySelector('h4, .sl')?.textContent?.toLowerCase() || '';
             if (label.includes('red') || label.includes('expired')) el.textContent = String(stats.expired);
             if (label.includes('yellow') || label.includes('30-90')) el.textContent = String(stats.expiring);
             if (label.includes('green') || label.includes('90+')) el.textContent = String(stats.valid);
             if (label.includes('total')) el.textContent = String(stats.total);
           });
-          let filtered = items;
-          if (activeTabIndex === 1) filtered = items.filter((c) => c.status === 'Expired');
-          else if (activeTabIndex === 2) filtered = items.filter((c) => c.status === 'Expiring');
-          else if (activeTabIndex === 3) filtered = items.filter((c) => c.status === 'Valid');
+
+          let filtered = all;
+          if (activeTabIndex === 1) {
+            // 🔴 RED — Expired / Critical
+            filtered = critical;
+          } else if (activeTabIndex === 2) {
+            // 🟡 YELLOW — Expiring Soon (90d, not yet expired)
+            filtered = (expiring90 || []).filter((c) => c.status !== 'Expired');
+          } else if (activeTabIndex === 3) {
+            // 🟢 GREEN — Valid
+            filtered = (all || []).filter((c) => c.status === 'Valid');
+          }
           paintCertificatesTable(panel(), filtered);
           enhanceTables(panel(), { force: true });
         }
       } catch (err) {
         console.error('[CO] assignments/certificates load failed', err);
-        if (!cancelled) paintLoadingTable(panel(), 'Failed to load. Retry by switching tabs.');
+        if (!cancelled && activeTabIndex !== 1) {
+          paintLoadingTable(panel(), 'Failed to load. Retry by switching tabs.');
+        }
       }
     };
 
@@ -365,6 +397,23 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
         if (!Number.isNaN(idx)) {
           event.preventDefault();
           setActiveTabIndex(idx);
+        }
+        return;
+      }
+
+      // Renew → Certificates Upload tab (POST /api/certificates — no approval chain)
+      const renewBtn = event.target.closest('[data-cert-renew]');
+      if (renewBtn && root.contains(renewBtn)) {
+        event.preventDefault();
+        if (screenId === 's-stcw') {
+          setActiveTabIndex(1);
+        } else if (onNavigate) {
+          try {
+            sessionStorage.setItem('co-cert-open-upload', '1');
+          } catch {
+            // ignore
+          }
+          onNavigate('s-stcw');
         }
         return;
       }
@@ -478,17 +527,30 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
         }
       }
 
-      // STCW — Upload Certificate
+      // STCW — Upload / Renew Certificate (POST /api/certificates — no approval chain)
       if (screenId === 's-stcw') {
-        const actionBtn = event.target.closest('button.tbtn, button');
+        const uploadBtn = event.target.closest('[data-cert-upload]');
+        const actionBtn = uploadBtn || event.target.closest('button.tbtn, button');
         if (actionBtn && root.contains(actionBtn)) {
           const text = buttonText(actionBtn);
-          if (text.includes('upload certificate') || text.includes('verify & upload')) {
+          const isUpload =
+            Boolean(uploadBtn)
+            || text.includes('upload certificate')
+            || text.includes('verify & upload');
+          const isRenewNav =
+            text.includes('renew')
+            || text.includes('upload new');
+
+          if (isUpload || isRenewNav) {
             event.preventDefault();
-            const panel = root.querySelector('.tp.active') || root;
+            // Renew from tracker → jump to Upload tab (Officer uploads there)
+            if (isRenewNav && !isUpload && activeTabIndex !== 1) {
+              setActiveTabIndex(1);
+              return;
+            }
             try {
               actionBtn.disabled = true;
-              await uploadCertificateFromForm(panel);
+              await uploadCertificateFromForm(root);
               setRefreshTick((n) => n + 1);
               setActiveTabIndex(0);
             } catch (err) {

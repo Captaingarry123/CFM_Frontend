@@ -31,6 +31,8 @@ import {
   loadRotationAssignments,
   loadAllAssignments,
   loadCertificates,
+  loadCriticalCertificates,
+  loadExpiringCertificates,
   filterCertificates,
   filterContractsOnly,
   computeCertificateStats,
@@ -714,6 +716,8 @@ const CrewingManagerPortalDashboard = () => {
   const [terminatedContractRows, setTerminatedContractRows] = useState([]);
   const [rotationRows, setRotationRows] = useState([]);
   const [certificateRows, setCertificateRows] = useState([]);
+  const [criticalCertRows, setCriticalCertRows] = useState([]);
+  const [expiring90CertRows, setExpiring90CertRows] = useState([]);
   const [certStats, setCertStats] = useState({
     total: 0, valid: 0, expired: 0, expiring90: 0, expiring30: 0, flagged: 0,
   });
@@ -806,8 +810,14 @@ const CrewingManagerPortalDashboard = () => {
 
   const refreshCertificates = useCallback(async () => {
     try {
-      const all = await loadCertificates();
+      const [all, critical, expiring90] = await Promise.all([
+        loadCertificates(),
+        loadCriticalCertificates(),
+        loadExpiringCertificates(90),
+      ]);
       setCertificateRows(all);
+      setCriticalCertRows(critical);
+      setExpiring90CertRows(expiring90);
       setCertStats(computeCertificateStats(all));
     } catch (err) {
       console.error('[CM] certificates failed', err);
@@ -2448,9 +2458,9 @@ const CrewingManagerPortalDashboard = () => {
                       <button className={`tb ${activeTabs.certexpiry === 'progress' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, certexpiry: 'progress' }))}>Renewal Progress</button>
                     </div>
                     {activeTabs.certexpiry === 'dashboard' && <div className="card"><div className="ch"><h3>Dashboard</h3></div><div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>Certificate</th><th>Expiry</th><th>Days Left</th><th>Status</th></tr></thead><tbody>
-                      {filterCertificates(certificateRows, '90d').length === 0 ? (
-                        <tr><td colSpan={6} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No expiring certificates.</td></tr>
-                      ) : filterCertificates(certificateRows, '90d').map((c) => {
+                      {certificateRows.length === 0 ? (
+                        <tr><td colSpan={6} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No certificates.</td></tr>
+                      ) : certificateRows.map((c) => {
                         const d = daysUntil(c.expiryDate);
                         return (
                           <tr key={c.id}>
@@ -2465,9 +2475,9 @@ const CrewingManagerPortalDashboard = () => {
                       })}
                     </tbody></table></CmTableWrap></div></div>}
                     {activeTabs.certexpiry === 'critical' && <div className="card"><h3>Critical</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>Certificate</th><th>Expiry</th><th>Days Left</th><th>Status</th></tr></thead><tbody>
-                      {filterCertificates(certificateRows, 'critical').length === 0 ? (
+                      {criticalCertRows.length === 0 ? (
                         <tr><td colSpan={6} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No critical certificates.</td></tr>
-                      ) : filterCertificates(certificateRows, 'critical').map((c) => (
+                      ) : criticalCertRows.map((c) => (
                         <tr key={c.id}>
                           <td>{c.crewMember}</td>
                           <td>{c.rank}</td>
@@ -2493,9 +2503,9 @@ const CrewingManagerPortalDashboard = () => {
                       ))}
                     </tbody></table></CmTableWrap></div></div>}
                     {activeTabs.certexpiry === '90d' && <div className="card"><h3>Expiring 90d</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>Certificate</th><th>Expiry</th><th>Days Left</th><th>Status</th></tr></thead><tbody>
-                      {filterCertificates(certificateRows, '90d').length === 0 ? (
+                      {expiring90CertRows.length === 0 ? (
                         <tr><td colSpan={6} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No certificates expiring in 90 days.</td></tr>
-                      ) : filterCertificates(certificateRows, '90d').map((c) => (
+                      ) : expiring90CertRows.map((c) => (
                         <tr key={c.id}>
                           <td>{c.crewMember}</td>
                           <td>{c.rank}</td>
@@ -2506,7 +2516,28 @@ const CrewingManagerPortalDashboard = () => {
                         </tr>
                       ))}
                     </tbody></table></CmTableWrap></div></div>}
-                    {activeTabs.certexpiry === 'progress' && <div className="card"><h3>Renewal Progress</h3><p className="placeholder" style={{ padding: 16, color: 'var(--text2)' }}>Renewal workflow is not part of the shared certificate API.</p></div>}
+                    {activeTabs.certexpiry === 'progress' && (
+                      <div className="card">
+                        <h3>Renewal Progress</h3>
+                        <p style={{ padding: '0 16px 8px', color: 'var(--text2)', fontSize: 13 }}>
+                          Certificates due for renewal. Officers / Coordinators upload a new certificate via POST /api/certificates — no separate approval chain.
+                        </p>
+                        <div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>Certificate</th><th>Expiry</th><th>Days Left</th><th>Status</th></tr></thead><tbody>
+                          {expiring90CertRows.length === 0 ? (
+                            <tr><td colSpan={6} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No certificates in renewal window.</td></tr>
+                          ) : expiring90CertRows.map((c) => (
+                            <tr key={`ren-${c.id}`}>
+                              <td>{c.crewMember}</td>
+                              <td>{c.rank}</td>
+                              <td>{c.certificateTypeLabel || c.certificateType}</td>
+                              <td>{formatDateShort(c.expiryDate)}</td>
+                              <td>{daysUntil(c.expiryDate) ?? '—'}</td>
+                              <td><span className={certStatusBadge(c.status)}>{c.status}</span></td>
+                            </tr>
+                          ))}
+                        </tbody></table></CmTableWrap></div>
+                      </div>
+                    )}
                   </>
                 )}
 

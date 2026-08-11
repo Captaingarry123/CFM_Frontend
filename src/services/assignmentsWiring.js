@@ -10,6 +10,8 @@ import {
 } from './assignmentsApi';
 import {
   fetchCertificateTracker,
+  fetchCriticalCertificates,
+  fetchExpiredCriticalCertificates,
   fetchExpiringCertificates,
   uploadCertificate,
 } from './certificatesApi';
@@ -160,7 +162,13 @@ export function paintCertificatesTable(root, items = []) {
       return `<span class="${certStatusBadge(item.status)}">${item.status || '—'}</span>`;
     }
     if (h.includes('renewal') || h.includes('plan')) return '—';
-    if (h.includes('action')) return '<button type="button" class="tbtn">View</button>';
+    if (h.includes('action')) {
+      const s = String(item.status || '').toLowerCase();
+      if (s === 'expired' || s === 'expiring') {
+        return '<button type="button" class="tbtn" data-cert-renew="1">Renew</button>';
+      }
+      return '<button type="button" class="tbtn">View</button>';
+    }
     return '—';
   };
 
@@ -204,8 +212,21 @@ export async function loadCertificates(params = {}) {
   return res.data?.certificates || [];
 }
 
-export async function loadExpiringCertificates(days = 90) {
-  const res = await fetchExpiringCertificates(days);
+/** 🔴 GET /api/certificates?severity=critical */
+export async function loadCriticalCertificates(params = {}) {
+  const res = await fetchCriticalCertificates(params);
+  return res.data?.certificates || [];
+}
+
+/** 🔴 GET /api/certificates?expiryBefore=today&severity=critical */
+export async function loadExpiredCriticalCertificates(params = {}) {
+  const res = await fetchExpiredCriticalCertificates(params);
+  return res.data?.certificates || [];
+}
+
+/** 🟡 GET /api/certificates?expiringDays=90 */
+export async function loadExpiringCertificates(days = 90, params = {}) {
+  const res = await fetchExpiringCertificates(days, params);
   return res.data?.certificates || [];
 }
 

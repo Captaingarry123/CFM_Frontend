@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import SCREEN_REGISTRY from './screenRegistry';
 import {
   Card,
@@ -28,7 +28,10 @@ import {
   computeCertificateStats,
   daysUntil,
   loadCertificates,
+  loadCriticalCertificates,
+  loadExpiringCertificates,
 } from '../../services/assignmentsWiring';
+import { uploadCertificateFromForm, populateCertificateCrewSelect } from '../../services/certificateUploadWiring';
 import { submitCrewChange } from '../../services/crewChangesApi';
 import toast from 'react-hot-toast';
 
@@ -581,7 +584,7 @@ SCREEN_REGISTRY['s-certificates'] = function CertificatesScreen({ getTab, setTab
   return (
     <Card>
       <CardHeader title="Certificate Tracker" icon="fa-certificate" iconColor="var(--ca-brand)" />
-      <Tabs tabs={['COC Overview', 'STCW Certificates', 'Renewal Tracking']} current={t} onChange={(i) => setTab('crt', i)} />
+      <Tabs tabs={['COC Overview', 'STCW Certificates', 'Renewal Progress']} current={t} onChange={(i) => setTab('crt', i)} />
       <TabPanel active={t === 0}>
         <InfoBar icon="fa-certificate">Track all Certificates of Competency (COC), GMDSS, and STCW certificates for fleet crew. <strong>STCW Convention</strong> mandates valid COC for all watchkeeping officers.</InfoBar>
         <div className="ca-sg">
@@ -672,50 +675,26 @@ SCREEN_REGISTRY['s-certificates'] = function CertificatesScreen({ getTab, setTab
         </Table>
       </TabPanel>
       <TabPanel active={t === 2}>
-        <h4>Renewal Tracking</h4>
+        <h4>Renewal Progress</h4>
+        <InfoBar icon="fa-rotate">Upload a renewed certificate via Scan &amp; Upload. Saved with POST /api/certificates — immediately shared. No separate approval chain.</InfoBar>
         <Table>
           <tbody>
-            <tr><th>Crew</th><th>Certificate</th><th>Current Expiry</th><th>Renewal Started</th><th>Application Ref</th><th>Expected</th><th>Status</th><th>Action</th></tr>
+            <tr><th>Crew</th><th>Certificate</th><th>Current Expiry</th><th>Days Left</th><th>Status</th></tr>
             {loading ? (
-              <tr><td colSpan={8} style={{ textAlign: 'center', padding: 16 }}>Loading…</td></tr>
+              <tr><td colSpan={5} style={{ textAlign: 'center', padding: 16 }}>Loading…</td></tr>
             ) : renewing.length === 0 ? (
-              <tr><td colSpan={8} style={{ textAlign: 'center', padding: 16 }}>No records found</td></tr>
+              <tr><td colSpan={5} style={{ textAlign: 'center', padding: 16 }}>No certificates in renewal window</td></tr>
             ) : renewing.map((c) => (
-              <tr key={`ren-${c._id || c.certificateNumber}`}>
+              <tr key={`ren-${c.id || c.certificateNumber}`}>
                 <td>{c.crewMember || '—'}</td>
                 <td>{c.certificateTypeLabel || c.certificateType || '—'}</td>
                 <td>{formatDateShort(c.expiryDate)}</td>
-                <td>—</td>
-                <td>—</td>
-                <td>—</td>
-                <td><Badge tone="yl">Expiring</Badge></td>
-                <td><Btn tone="s" sm>Follow Up</Btn></td>
+                <td>{daysUntil(c.expiryDate) ?? '—'}</td>
+                <td><Badge tone={certTone(c.status)}>{c.status || 'Expiring'}</Badge></td>
               </tr>
             ))}
           </tbody>
         </Table>
-        <h4 style={{ marginTop: 16 }}>Submit Renewal Request</h4>
-        <FormRow>
-          <Field label="Crew Member">
-            <select>
-              <option>Select crew...</option>
-              {[...new Set(certs.map((c) => c.crewMember).filter(Boolean))].map((name) => (
-                <option key={name}>{name}</option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Certificate"><select><option>COC</option><option>GMDSS</option><option>BST</option><option>AFF</option><option>MFA</option><option>SSO</option><option>ECDIS</option></select></Field>
-          <Field label="Current Expiry"><input type="date" /></Field>
-        </FormRow>
-        <FormRow>
-          <Field label="Renewal Authority"><input type="text" placeholder="e.g. DG Shipping Mumbai" /></Field>
-          <Field label="Application Reference"><input type="text" placeholder="Application/receipt number" /></Field>
-        </FormRow>
-        <FormRow>
-          <Field label="Upload Application Copy"><input type="file" accept=".pdf,.jpg,.png" /></Field>
-          <Field label="Notes"><textarea placeholder="Any additional details..." /></Field>
-        </FormRow>
-        <div style={{ marginTop: 10 }}><Btn tone="p" icon="fa-plus">Submit Renewal</Btn></div>
       </TabPanel>
     </Card>
   );
@@ -1080,52 +1059,119 @@ function ExpiryCalendarMonth() {
 
 SCREEN_REGISTRY['s-expiry'] = function ExpiryScreen({ getTab, setTab }) {
   const t = getTab('exp');
+  const [all, setAll] = useState([]);
+  const [critical, setCritical] = useState([]);
+  const [expiring90, setExpiring90] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      setLoading(true);
+      try {
+        const [a, c, e] = await Promise.all([
+          loadCertificates(),
+          loadCriticalCertificates(),
+          loadExpiringCertificates(90),
+        ]);
+        if (cancelled) return;
+        setAll(a);
+        setCritical(c);
+        setExpiring90(e);
+      } catch (err) {
+        console.error('[Assistant] expiry load failed', err);
+        if (!cancelled) {
+          setAll([]);
+          setCritical([]);
+          setExpiring90([]);
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  const stats = computeCertificateStats(all);
+  const d0to7 = critical.length;
+  const d8to30 = expiring90.filter((c) => {
+    const d = daysUntil(c.expiryDate);
+    return d != null && d > 7 && d <= 30;
+  }).length;
+  const d31to60 = expiring90.filter((c) => {
+    const d = daysUntil(c.expiryDate);
+    return d != null && d > 30 && d <= 60;
+  }).length;
+  const d61to90 = expiring90.filter((c) => {
+    const d = daysUntil(c.expiryDate);
+    return d != null && d > 60 && d <= 90;
+  }).length;
+
+  const rowsForTab = t === 0 ? critical : expiring90;
+
   return (
     <Card>
-      <CardHeader title="Expiry Tracker" icon="fa-clock" iconColor="var(--ca-rd)" />
-      <Tabs tabs={['Critical Alerts', 'Calendar View', 'Alert Settings']} current={t} onChange={(i) => setTab('exp', i)} />
-      <TabPanel active={t === 0}>
-        <InfoBar tone="rd" icon="fa-clock"><strong>Critical Alerts!</strong> 22 documents expiring within 90 days across the fleet. Documents expiring within 30 days are flagged URGENT. Notifications sent to CO (L7) automatically.</InfoBar>
+      <CardHeader title="Certificate Expiry" icon="fa-clock" iconColor="var(--ca-rd)" />
+      <Tabs tabs={['🔴 Critical', '🟡 Expiring 90d', '🟢 Valid']} current={t} onChange={(i) => setTab('exp', i)} />
+      <TabPanel active={t === 0 || t === 1}>
+        <InfoBar tone="rd" icon="fa-clock">
+          Color-coded expiry from shared API — Critical uses <code>?severity=critical</code>, Expiring uses <code>?expiringDays=90</code>.
+        </InfoBar>
         <div className="ca-sg">
-          <Stat name="Expiring 0–7 days" value="3" color="var(--ca-rd)" />
-          <Stat name="Expiring 8–30 days" value="7" color="var(--ca-yl)" />
-          <Stat name="Expiring 31–60 days" value="6" color="var(--ca-bl)" />
-          <Stat name="Expiring 61–90 days" value="6" color="var(--ca-text2)" />
+          <Stat name="Critical / Expired" value={String(d0to7)} color="var(--ca-rd)" />
+          <Stat name="Expiring 8–30 days" value={String(d8to30)} color="var(--ca-yl)" />
+          <Stat name="Expiring 31–60 days" value={String(d31to60)} color="var(--ca-bl)" />
+          <Stat name="Expiring 61–90 days" value={String(d61to90)} color="var(--ca-text2)" />
         </div>
-        <FormRow>
-          <Field label="Time Window"><select><option>All (0–90 days)</option><option>Critical (0–7 days)</option><option>Urgent (0–30 days)</option><option>Warning (31–60 days)</option><option>Notice (61–90 days)</option></select></Field>
-          <Field label="Document Type"><select><option>All Types</option><option>COC</option><option>Medical</option><option>Flag Endorsement</option><option>STCW</option><option>Passport</option><option>Visa</option></select></Field>
-          <Field label="Vessel"><select><option>All Vessels</option><option>MV Horizon</option><option>MV Neptune</option><option>MV Oceanic Star</option></select></Field>
-        </FormRow>
         <Table>
           <tbody>
-            <tr><th>Crew</th><th>Document</th><th>Vessel</th><th>Expiry</th><th>Days Left</th><th>Renewal Status</th><th>Action</th></tr>
-            <tr style={{ background: 'var(--ca-rd-bg)' }}><td>Bosun Fernandes</td><td>Medical Fitness</td><td>MV Horizon</td><td>Jun 04, 2026</td><td style={{ color: 'var(--ca-rd)', fontWeight: 700 }}>7</td><td><Badge tone="rd">NOT STARTED</Badge></td><td><Btn tone="d" sm>Urgent Action</Btn></td></tr>
-            <tr style={{ background: 'var(--ca-rd-bg)' }}><td>3/E Gupta</td><td>Flag Endorse. (Panama)</td><td>MV Pacific Voyager</td><td>May 30, 2026</td><td style={{ color: 'var(--ca-rd)', fontWeight: 700 }}>2</td><td><Badge tone="yl">Applied</Badge></td><td><Btn tone="d" sm>Follow Up</Btn></td></tr>
-            <tr style={{ background: 'var(--ca-rd-bg)' }}><td>AB R. Thomas</td><td>BST Certificate</td><td>MV Atlantic Pride</td><td>Jun 01, 2026</td><td style={{ color: 'var(--ca-rd)', fontWeight: 700 }}>4</td><td><Badge tone="yl">Enrolled</Badge></td><td><Btn tone="w" sm>Check</Btn></td></tr>
-            <tr><td>OS Varma</td><td>Medical Fitness</td><td>MV Neptune</td><td>Jul 05, 2026</td><td style={{ color: 'var(--ca-yl)' }}>38</td><td><Badge tone="gy">Not Started</Badge></td><td><Btn tone="w" sm>Notify</Btn></td></tr>
-            <tr><td>2/O Patel</td><td>Medical Fitness</td><td>MV Oceanic Star</td><td>Aug 02, 2026</td><td style={{ color: 'var(--ca-yl)' }}>65</td><td><Badge tone="gy">Not Started</Badge></td><td><Btn tone="s" sm>Plan</Btn></td></tr>
-            <tr><td>Capt. Mehta</td><td>COC (Master)</td><td>MV Horizon</td><td>Aug 08, 2026</td><td style={{ color: 'var(--ca-yl)' }}>72</td><td><Badge tone="yl">Renewing</Badge></td><td><Btn tone="s" sm>Track</Btn></td></tr>
+            <tr><th>Crew</th><th>Document</th><th>Rank</th><th>Expiry</th><th>Days Left</th><th>Status</th></tr>
+            {loading ? (
+              <tr><td colSpan={6} style={{ textAlign: 'center', padding: 16 }}>Loading…</td></tr>
+            ) : rowsForTab.length === 0 ? (
+              <tr><td colSpan={6} style={{ textAlign: 'center', padding: 16 }}>No records</td></tr>
+            ) : rowsForTab.map((c) => {
+              const days = daysUntil(c.expiryDate);
+              return (
+                <tr key={c.id || `${c.crewMember}-${c.certificateNumber}`} style={c.status === 'Expired' || (days != null && days <= 7) ? { background: 'var(--ca-rd-bg)' } : undefined}>
+                  <td>{c.crewMember || '—'}</td>
+                  <td>{c.certificateTypeLabel || c.certificateType || '—'}</td>
+                  <td>{c.rank || '—'}</td>
+                  <td>{formatDateShort(c.expiryDate)}</td>
+                  <td style={{ color: days != null && days <= 30 ? 'var(--ca-rd)' : 'var(--ca-yl)', fontWeight: 700 }}>
+                    {days == null ? '—' : days < 0 ? 'Expired' : days}
+                  </td>
+                  <td><Badge tone={certTone(c.status)}>{c.status || '—'}</Badge></td>
+                </tr>
+              );
+            })}
           </tbody>
         </Table>
       </TabPanel>
-      <TabPanel active={t === 1}>
-        <ExpiryCalendarMonth />
-      </TabPanel>
       <TabPanel active={t === 2}>
-        <h4>Configure Expiry Alert Rules</h4>
-        <InfoBar icon="fa-bell">Set automatic notification rules. Alerts go to you (Coordinator) and are forwarded to CO (L7) based on urgency.</InfoBar>
-        <FormRow>
-          <Field label="Document Type"><select><option>All Types</option><option>COC</option><option>Medical</option><option>Flag Endorsement</option><option>STCW</option><option>Passport</option></select></Field>
-          <Field label="First Alert (days before)"><select><option>90 days</option><option>60 days</option><option>30 days</option></select></Field>
-          <Field label="Second Alert"><select><option>30 days</option><option>14 days</option></select></Field>
-          <Field label="Critical Alert"><select><option>7 days</option><option>3 days</option></select></Field>
-        </FormRow>
-        <FormRow>
-          <Field label="Auto-escalate to CO at"><select><option>30 days before expiry</option><option>14 days before expiry</option><option>7 days before expiry</option></select></Field>
-          <Field label="Email Notification"><select><option>Enabled</option><option>Disabled</option></select></Field>
-        </FormRow>
-        <div style={{ marginTop: 10 }}><Btn tone="p" icon="fa-save">Save Alert Rules</Btn></div>
+        <InfoBar icon="fa-check">Valid certificates from GET /api/certificates (status Valid).</InfoBar>
+        <div className="ca-sg">
+          <Stat name="Valid" value={String(stats.valid)} color="var(--ca-gn)" />
+          <Stat name="Total Tracked" value={String(stats.total)} color="var(--ca-bl)" />
+        </div>
+        <Table>
+          <tbody>
+            <tr><th>Crew</th><th>Certificate</th><th>Issue</th><th>Expiry</th><th>Status</th></tr>
+            {loading ? (
+              <tr><td colSpan={5} style={{ textAlign: 'center', padding: 16 }}>Loading…</td></tr>
+            ) : all.filter((c) => c.status === 'Valid').length === 0 ? (
+              <tr><td colSpan={5} style={{ textAlign: 'center', padding: 16 }}>No valid certificates</td></tr>
+            ) : all.filter((c) => c.status === 'Valid').map((c) => (
+              <tr key={`v-${c.id || c.certificateNumber}`}>
+                <td>{c.crewMember || '—'}</td>
+                <td>{c.certificateTypeLabel || c.certificateType || '—'}</td>
+                <td>{formatDateShort(c.issueDate)}</td>
+                <td>{formatDateShort(c.expiryDate)}</td>
+                <td><Badge tone="gn">Valid</Badge></td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
       </TabPanel>
     </Card>
   );
@@ -1134,59 +1180,105 @@ SCREEN_REGISTRY['s-expiry'] = function ExpiryScreen({ getTab, setTab }) {
 /* ----------- Scan & Upload ----------- */
 SCREEN_REGISTRY['s-upload'] = function UploadScreen({ getTab, setTab }) {
   const t = getTab('upl');
+  const formRef = useRef(null);
+  const [recent, setRecent] = useState([]);
+  const [uploading, setUploading] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        // Wait a tick so custom-select enhance (if any) can wrap first, then hydrate + rebuild menu
+        await new Promise((r) => window.requestAnimationFrame(r));
+        if (cancelled) return;
+        const root = formRef.current || document.getElementById('s-upload');
+        if (root) await populateCertificateCrewSelect(root);
+        const items = await loadCertificates();
+        if (!cancelled) setRecent(Array.isArray(items) ? items.slice(0, 8) : []);
+      } catch (err) {
+        console.error('[Assistant] upload screen load failed', err);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [t]);
+
+  const handleUpload = async () => {
+    if (!formRef.current) return;
+    setUploading(true);
+    try {
+      await uploadCertificateFromForm(formRef.current);
+      const items = await loadCertificates();
+      setRecent(Array.isArray(items) ? items.slice(0, 8) : []);
+      setTab('upl', 0);
+    } catch (err) {
+      console.error('[Assistant] certificate upload failed', err);
+    } finally {
+      setUploading(false);
+    }
+  };
+
   return (
     <Card>
-      <CardHeader title="Scan & Upload" icon="fa-cloud-arrow-up" iconColor="var(--ca-brand)" />
-      <Tabs tabs={['Quick Upload', 'Manual Upload', 'Statistics']} current={t} onChange={(i) => setTab('upl', i)} />
+      <CardHeader title="Upload Certificate" icon="fa-cloud-arrow-up" iconColor="var(--ca-brand)" />
+      <Tabs tabs={['Recent', 'Upload Certificate']} current={t} onChange={(i) => setTab('upl', i)} />
       <TabPanel active={t === 0}>
-        <InfoBar icon="fa-cloud-arrow-up">Upload and digitize crew documents. Tag the document type, crew name, and expiry dates, then review and confirm before filing.</InfoBar>
-        <div style={{ marginBottom: 16 }}>
-          <UploadZone multiple title="Drop documents here or click to browse" sub="Supports: PDF, JPG, PNG, TIFF — Max 50MB per file" />
-        </div>
-        <h4>Recent Uploads</h4>
+        <InfoBar icon="fa-certificate">Shared certificate tracker — uploads appear immediately for Fleet Director, DPA, Crew Manager, Senior Officer, and Coordinator.</InfoBar>
         <Table>
           <tbody>
-            <tr><th>File</th><th>Type</th><th>Crew</th><th>Uploaded</th><th>Size</th><th>Status</th><th>Action</th></tr>
-            <tr><td>COC_Master_AvinashMehta.pdf</td><td>COC</td><td>Capt. Mehta</td><td>May 28, 10:30</td><td>245 KB</td><td><Badge tone="gn">Processed</Badge></td><td><Btn tone="s" sm>Review</Btn></td></tr>
-            <tr><td>GMDSS_Renewal_Desai.pdf</td><td>GMDSS</td><td>C/O Desai</td><td>May 28, 09:15</td><td>180 KB</td><td><Badge tone="gn">Processed</Badge></td><td><Btn tone="s" sm>Review</Btn></td></tr>
-            <tr><td>Medical_Scan_Fernandes.jpg</td><td>Medical</td><td>Bosun Fernandes</td><td>May 27, 16:00</td><td>1.2 MB</td><td><Badge tone="yl">Needs Review</Badge></td><td><Btn tone="w" sm>Review</Btn></td></tr>
+            <tr><th>Crew</th><th>Type</th><th>Number</th><th>Issue</th><th>Expiry</th><th>Status</th></tr>
+            {recent.length === 0 ? (
+              <tr><td colSpan={6} style={{ textAlign: 'center', padding: 16 }}>No certificates yet</td></tr>
+            ) : recent.map((c) => (
+              <tr key={c.id || c.certificateNumber}>
+                <td>{c.crewMember || '—'}</td>
+                <td>{c.certificateTypeLabel || c.certificateType || '—'}</td>
+                <td>{c.certificateNumber || '—'}</td>
+                <td>{formatDateShort(c.issueDate)}</td>
+                <td>{formatDateShort(c.expiryDate)}</td>
+                <td><Badge tone={certTone(c.status)}>{c.status || '—'}</Badge></td>
+              </tr>
+            ))}
           </tbody>
         </Table>
       </TabPanel>
       <TabPanel active={t === 1}>
-        <h4>Manual Document Upload</h4>
-        <FormRow>
-          <Field label="Crew Member"><select><option>Select crew member...</option><option>Capt. A. Mehta — MV Horizon</option><option>C/O R. Desai — MV Neptune</option><option>2/O S. Patel — MV Oceanic Star</option><option>C/E M. Das — MV Horizon</option><option>2/E Ramesh K. — MV Neptune</option><option>Bosun Fernandes — MV Horizon</option></select></Field>
-          <Field label="Document Type"><select><option>COC</option><option>GMDSS</option><option>Medical Fitness</option><option>Flag Endorsement</option><option>Passport</option><option>CDC</option><option>STCW Certificate</option><option>Contract</option><option>Allotment Form</option><option>Visa</option><option>Other</option></select></Field>
-        </FormRow>
-        <FormRow>
-          <Field label="Document Number"><input type="text" placeholder="Enter document number" /></Field>
-          <Field label="Expiry Date"><input type="date" /></Field>
-          <Field label="Filing Category"><select><option>Active — Crew File</option><option>Active — Vessel File</option><option>Archive — Previous</option><option>Temporary — Pending Verification</option></select></Field>
-        </FormRow>
-        <FormRow>
-          <Field label="Select File"><input type="file" accept=".pdf,.jpg,.png,.tiff" /></Field>
-          <Field label="Notes"><textarea placeholder="Any remarks about this document..." /></Field>
-        </FormRow>
-        <div style={{ marginTop: 12 }}><Btn tone="p" icon="fa-cloud-arrow-up">Upload &amp; File</Btn></div>
-      </TabPanel>
-      <TabPanel active={t === 2}>
-        <h4>Upload Statistics</h4>
-        <div className="ca-sg">
-          <Stat name="Today" value="5" color="var(--ca-gn)" />
-          <Stat name="This Week" value="23" color="var(--ca-bl)" />
-          <Stat name="This Month" value="87" color="var(--ca-bl)" />
-          <Stat name="Total Storage" value="2.4 GB" color="var(--ca-text2)" />
+        <h4>Upload Certificate</h4>
+        <InfoBar icon="fa-cloud-arrow-up">POST /api/certificates — Coordinator write access. No approval chain after save.</InfoBar>
+        <div ref={formRef}>
+          <FormRow>
+            <Field label="Crew Member *">
+              <select data-cert-crew-select="1"><option value="">Select crew…</option></select>
+            </Field>
+            <Field label="Certificate Type *">
+              <select>
+                <option value="">Select</option>
+                <option>Certificate of Competency (CoC)</option>
+                <option>STCW Training Certificate</option>
+                <option>Medical Fitness Certificate</option>
+                <option>GMDSS Certificate</option>
+                <option>Flag State Endorsement</option>
+                <option>Basic Safety Training (BST)</option>
+                <option>Advanced Fire Fighting (AFF)</option>
+              </select>
+            </Field>
+          </FormRow>
+          <FormRow>
+            <Field label="Certificate Number *"><input type="text" placeholder="Certificate number" /></Field>
+            <Field label="Issued By *"><input type="text" placeholder="Issuing authority" /></Field>
+          </FormRow>
+          <FormRow>
+            <Field label="Issue Date *"><input type="date" /></Field>
+            <Field label="Expiry Date *"><input type="date" /></Field>
+          </FormRow>
+          <FormRow>
+            <Field label="Upload Scan *"><input type="file" accept=".pdf,.jpg,.png" /></Field>
+          </FormRow>
+          <div style={{ marginTop: 12 }}>
+            <Btn tone="p" icon="fa-cloud-arrow-up" onClick={handleUpload} disabled={uploading}>
+              {uploading ? 'Uploading…' : 'Upload Certificate'}
+            </Btn>
+          </div>
         </div>
-        <h4>Upload History</h4>
-        <Table>
-          <tbody>
-            <tr><th>Date</th><th>Files</th><th>Types</th><th>Auto-Filed</th><th>Manual Review</th></tr>
-            <tr><td>May 28</td><td>5</td><td>COC (2), Medical (1), Passport (1), STCW (1)</td><td>4</td><td>1</td></tr>
-            <tr><td>May 27</td><td>8</td><td>Flag Endorse. (3), Medical (2), COC (1), Contract (2)</td><td>7</td><td>1</td></tr>
-            <tr><td>May 26</td><td>3</td><td>Visa (1), STCW (2)</td><td>3</td><td>0</td></tr>
-          </tbody>
-        </Table>
       </TabPanel>
     </Card>
   );

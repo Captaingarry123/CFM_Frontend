@@ -21,6 +21,7 @@ import {
   loadExpiringAssignments,
   loadRotationAssignments,
   loadCertificates,
+  loadCriticalCertificates,
   loadExpiringCertificates,
   paintAssignmentsTable,
   paintCertificatesTable,
@@ -727,16 +728,23 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
         }
 
         if (screenId === 's-stcw' || screenId === 's-expiry') {
-          const items = screenId === 's-expiry'
-            ? await loadExpiringCertificates(90)
-            : await loadCertificates();
-          if (cancelled) return;
-          let filtered = items;
+          let filtered;
           if (screenId === 's-expiry') {
-            if (activeTabIndex === 1) filtered = items.filter((c) => c.status === 'Expired');
-            else if (activeTabIndex === 2) filtered = items.filter((c) => c.status === 'Expiring');
-            else if (activeTabIndex === 3) filtered = items.filter((c) => c.status === 'Valid');
+            if (activeTabIndex === 1) {
+              filtered = await loadCriticalCertificates();
+            } else if (activeTabIndex === 2) {
+              const exp = await loadExpiringCertificates(90);
+              filtered = exp.filter((c) => c.status !== 'Expired');
+            } else if (activeTabIndex === 3) {
+              const all = await loadCertificates();
+              filtered = all.filter((c) => c.status === 'Valid');
+            } else {
+              filtered = await loadExpiringCertificates(90);
+            }
+          } else {
+            filtered = await loadCertificates();
           }
+          if (cancelled) return;
           paintCertificatesTable(panel(), filtered);
           enhanceTables(panel(), { force: true });
         }
