@@ -1,7 +1,7 @@
 import React from 'react';
 
 const FamiliarizationScreen = ({ portalHandlers }) => {
-  const { activeTabs, activeScreen, activeModal, onTab, onOpenModal, onCloseModal, onNav } = portalHandlers;
+  const { activeTabs, onTab, onOpenModal } = portalHandlers;
 
   return (
     <>
@@ -11,6 +11,11 @@ const FamiliarizationScreen = ({ portalHandlers }) => {
                   <i className="fa-solid fa-chalkboard-user" style={{ color: 'var(--tl)' }}></i>
                   Familiarization & Training
                 </h3>
+                <div className="ca">
+                  <button type="button" className="btn btn-primary" onClick={() => onOpenModal('modal-eto-record-training')}>
+                    <i className="fa-solid fa-plus"></i> Record Training
+                  </button>
+                </div>
               </div>
               <div className="tabs">
                 <button type="button" className={`tb${(activeTabs['ft'] ?? 0) === 0 ? ' active' : ''}`} data-tabindex="0" onClick={() => onTab('ft', 0)}>
@@ -21,9 +26,6 @@ const FamiliarizationScreen = ({ portalHandlers }) => {
                 </button>
                 <button type="button" className={`tb${(activeTabs['ft'] ?? 0) === 2 ? ' active' : ''}`} data-tabindex="2" onClick={() => onTab('ft', 2)}>
                   Toolbox Talks
-                </button>
-                <button type="button" className={`tb${(activeTabs['ft'] ?? 0) === 3 ? ' active' : ''}`} data-tabindex="3" onClick={() => onTab('ft', 3)}>
-                  Record Training
                 </button>
               </div>
               <div className={`tp${(activeTabs['ft'] ?? 0) === 0 ? ' active' : ''}`} id="ft-0">
@@ -517,71 +519,6 @@ const FamiliarizationScreen = ({ portalHandlers }) => {
                   <button className="btn btn-primary">
                     <i className="fa-solid fa-calendar-plus"></i>
                     Schedule TBT
-                  </button>
-                </div>
-              </div>
-              <div className={`tp${(activeTabs['ft'] ?? 0) === 3 ? ' active' : ''}`} id="ft-3">
-                <h4 style={{ marginBottom: '12px' }}>
-                  Record Training Session
-                </h4>
-                <div className="form-grid">
-                  <div className="form-group">
-                    <label>
-                      Training Topic
-                    </label>
-                    <input type="text" placeholder="e.g., High Voltage Safety" />
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Type
-                    </label>
-                    <select>
-                      <option>
-                        Toolbox Talk
-                      </option>
-                      <option>
-                        On-the-Job Training
-                      </option>
-                      <option>
-                        Drill
-                      </option>
-                      <option>
-                        CBT
-                      </option>
-                      <option>
-                        External
-                      </option>
-                    </select>
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Date
-                    </label>
-                    <input type="date" />
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Duration (minutes)
-                    </label>
-                    <input type="number" placeholder="30" />
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Trainer
-                    </label>
-                    <input type="text" value="ETO" />
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Attendees
-                    </label>
-                    <textarea placeholder="List attendees..."></textarea>
-                  </div>
-                </div>
-                <div className="form-actions">
-                  <button className="btn btn-primary">
-                    <i className="fa-solid fa-save"></i>
-                    Save Training Record
                   </button>
                 </div>
               </div>

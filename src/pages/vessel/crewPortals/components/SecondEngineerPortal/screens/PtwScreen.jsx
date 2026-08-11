@@ -1,7 +1,7 @@
 import React from 'react';
 
 const PtwScreen = ({ portalHandlers }) => {
-  const { activeTabs, activeScreen, activeModal, onTab, onOpenModal, onCloseModal, onNav } = portalHandlers;
+  const { activeTabs, onOpenModal } = portalHandlers;
 
   return (
     <>
@@ -12,7 +12,7 @@ const PtwScreen = ({ portalHandlers }) => {
                   PTW / LOTO
                 </h3>
                 <div className="ca">
-                  <button className="btn btn-primary">
+                  <button type="button" className="btn btn-primary" onClick={() => onOpenModal('modal-request-ptw')}>
                     <i className="fa-solid fa-paper-plane"></i>
                     Request PTW
                   </button>
@@ -23,12 +23,9 @@ const PtwScreen = ({ portalHandlers }) => {
                   Active Permits
                 </button>
                 <button type="button" className={`tb${(activeTabs['pw'] ?? 0) === 1 ? ' active' : ''}`} data-tabindex="1">
-                  Request PTW
-                </button>
-                <button type="button" className={`tb${(activeTabs['pw'] ?? 0) === 2 ? ' active' : ''}`} data-tabindex="2">
                   LOTO Register
                 </button>
-                <button type="button" className={`tb${(activeTabs['pw'] ?? 0) === 3 ? ' active' : ''}`} data-tabindex="3">
+                <button type="button" className={`tb${(activeTabs['pw'] ?? 0) === 2 ? ' active' : ''}`} data-tabindex="2">
                   Closed Permits
                 </button>
               </div>
@@ -183,159 +180,6 @@ const PtwScreen = ({ portalHandlers }) => {
                 </table>
               </div>
               <div className={`tp${(activeTabs['pw'] ?? 0) === 1 ? ' active' : ''}`} id="pw-1">
-                <div className="alert-box alert-info">
-                  <i className="fa-solid fa-info-circle"></i>
-                  PTW is approved & issued by the
-                  <strong>
-                    Master
-                  </strong>
-                  (deck areas) or
-                  <strong>
-                    Chief Engineer
-                  </strong>
-                  (engine room). 2/E submits the request with completed safety checklist.
-                </div>
-                <h4 style={{ marginBottom: '12px' }}>
-                  Request Permit to Work
-                </h4>
-                <div className="form-grid">
-                  <div className="form-group">
-                    <label>
-                      PTW Type
-                    </label>
-                    <select>
-                      <option>
-                        Hot Work
-                      </option>
-                      <option>
-                        Enclosed Space Entry
-                      </option>
-                      <option>
-                        Working Aloft / Overside
-                      </option>
-                      <option>
-                        Electrical Isolation
-                      </option>
-                      <option>
-                        Cold Work
-                      </option>
-                      <option>
-                        Pressure Testing
-                      </option>
-                    </select>
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Location
-                    </label>
-                    <input type="text" placeholder="Exact location of work" />
-                  </div>
-                  <div className="form-group full">
-                    <label>
-                      Work Description
-                    </label>
-                    <textarea placeholder="Detailed description of work to be carried out..."></textarea>
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Start Date/Time
-                    </label>
-                    <input type="datetime-local" />
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      End Date/Time
-                    </label>
-                    <input type="datetime-local" />
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Person in Charge
-                    </label>
-                    <select>
-                      <option>
-                        2/E
-                      </option>
-                      <option>
-                        3/E
-                      </option>
-                      <option>
-                        4/E
-                      </option>
-                      <option>
-                        Motorman
-                      </option>
-                    </select>
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Workers
-                    </label>
-                    <input type="text" placeholder="Names of workers" />
-                  </div>
-                </div>
-                <h4 style={{ margin: '16px 0 8px' }}>
-                  Safety Checklist
-                </h4>
-                <div className="checklist-item">
-                  <input type="checkbox" />
-                  <span>
-                    Area inspected and safe
-                  </span>
-                </div>
-                <div className="checklist-item">
-                  <input type="checkbox" />
-                  <span>
-                    Gas testing completed (if enclosed space)
-                  </span>
-                </div>
-                <div className="checklist-item">
-                  <input type="checkbox" />
-                  <span>
-                    Fire extinguisher placed nearby (if hot work)
-                  </span>
-                </div>
-                <div className="checklist-item">
-                  <input type="checkbox" />
-                  <span>
-                    Fire watch assigned (if hot work)
-                  </span>
-                </div>
-                <div className="checklist-item">
-                  <input type="checkbox" />
-                  <span>
-                    LOTO applied where required
-                  </span>
-                </div>
-                <div className="checklist-item">
-                  <input type="checkbox" />
-                  <span>
-                    PPE issued and confirmed
-                  </span>
-                </div>
-                <div className="checklist-item">
-                  <input type="checkbox" />
-                  <span>
-                    Communication devices provided
-                  </span>
-                </div>
-                <div className="checklist-item">
-                  <input type="checkbox" />
-                  <span>
-                    Rescue plan briefed
-                  </span>
-                </div>
-                <div className="form-actions">
-                  <button className="btn btn-primary">
-                    <i className="fa-solid fa-paper-plane"></i>
-                    Submit PTW Request to C/E
-                  </button>
-                  <button className="btn btn-outline">
-                    Save Draft
-                  </button>
-                </div>
-              </div>
-              <div className={`tp${(activeTabs['pw'] ?? 0) === 2 ? ' active' : ''}`} id="pw-2">
                 <h4 style={{ marginBottom: '12px' }}>
                   Lockout/Tagout Register
                 </h4>
@@ -423,7 +267,7 @@ const PtwScreen = ({ portalHandlers }) => {
                   </tbody>
                 </table>
               </div>
-              <div className={`tp${(activeTabs['pw'] ?? 0) === 3 ? ' active' : ''}`} id="pw-3">
+              <div className={`tp${(activeTabs['pw'] ?? 0) === 2 ? ' active' : ''}`} id="pw-2">
                 <div className="form-grid" style={{ marginBottom: '12px' }}>
                   <div className="form-group">
                     <label>

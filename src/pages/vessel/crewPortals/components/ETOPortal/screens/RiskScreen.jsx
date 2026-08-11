@@ -1,7 +1,7 @@
 import React from 'react';
 
 const RiskScreen = ({ portalHandlers }) => {
-  const { activeTabs, activeScreen, activeModal, onTab, onOpenModal, onCloseModal, onNav } = portalHandlers;
+  const { activeTabs, onTab, onOpenModal } = portalHandlers;
 
   return (
     <>
@@ -11,18 +11,20 @@ const RiskScreen = ({ portalHandlers }) => {
                   <i className="fa-solid fa-triangle-exclamation" style={{ color: 'var(--am)' }}></i>
                   Risk Assessment
                 </h3>
+                <div className="ca">
+                  <button type="button" className="btn btn-primary" onClick={() => onOpenModal('modal-eto-risk-assessment')}>
+                    <i className="fa-solid fa-plus"></i> New Assessment
+                  </button>
+                </div>
               </div>
               <div className="tabs">
                 <button type="button" className={`tb${(activeTabs['ra'] ?? 0) === 0 ? ' active' : ''}`} data-tabindex="0" onClick={() => onTab('ra', 0)}>
                   Active RAs
                 </button>
                 <button type="button" className={`tb${(activeTabs['ra'] ?? 0) === 1 ? ' active' : ''}`} data-tabindex="1" onClick={() => onTab('ra', 1)}>
-                  New Risk Assessment
-                </button>
-                <button type="button" className={`tb${(activeTabs['ra'] ?? 0) === 2 ? ' active' : ''}`} data-tabindex="2" onClick={() => onTab('ra', 2)}>
                   RA Register
                 </button>
-                <button type="button" className={`tb${(activeTabs['ra'] ?? 0) === 3 ? ' active' : ''}`} data-tabindex="3" onClick={() => onTab('ra', 3)}>
+                <button type="button" className={`tb${(activeTabs['ra'] ?? 0) === 2 ? ' active' : ''}`} data-tabindex="2" onClick={() => onTab('ra', 2)}>
                   Templates
                 </button>
               </div>
@@ -127,197 +129,6 @@ const RiskScreen = ({ portalHandlers }) => {
                 </table>
               </div>
               <div className={`tp${(activeTabs['ra'] ?? 0) === 1 ? ' active' : ''}`} id="ra-1">
-                <h4 style={{ marginBottom: '12px' }}>
-                  New Risk Assessment
-                </h4>
-                <div className="form-grid">
-                  <div className="form-group">
-                    <label>
-                      Activity
-                    </label>
-                    <input type="text" placeholder="e.g., Main switchboard ACB maintenance" />
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Location
-                    </label>
-                    <input type="text" placeholder="e.g., MSB Room" />
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Date
-                    </label>
-                    <input type="date" />
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Assessor
-                    </label>
-                    <input type="text" value="ETO" />
-                  </div>
-                </div>
-                <h4 style={{ margin: '16px 0 8px' }}>
-                  Hazard Identification
-                </h4>
-                <table>
-                  <thead>
-                    <tr>
-                      <th>
-                        Hazard
-                      </th>
-                      <th>
-                        Consequence
-                      </th>
-                      <th>
-                        L
-                      </th>
-                      <th>
-                        S
-                      </th>
-                      <th>
-                        Risk
-                      </th>
-                      <th>
-                        Controls
-                      </th>
-                      <th>
-                        Residual
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td>
-                        <input type="text" placeholder="e.g., Electric shock" />
-                      </td>
-                      <td>
-                        <input type="text" placeholder="e.g., Injury/death" />
-                      </td>
-                      <td>
-                        <select>
-                          <option>
-                            1
-                          </option>
-                          <option>
-                            2
-                          </option>
-                          <option selected>
-                            3
-                          </option>
-                          <option>
-                            4
-                          </option>
-                          <option>
-                            5
-                          </option>
-                        </select>
-                      </td>
-                      <td>
-                        <select>
-                          <option>
-                            1
-                          </option>
-                          <option>
-                            2
-                          </option>
-                          <option>
-                            3
-                          </option>
-                          <option selected>
-                            4
-                          </option>
-                          <option>
-                            5
-                          </option>
-                        </select>
-                      </td>
-                      <td>
-                        <span className="status status-danger">
-                          12
-                        </span>
-                      </td>
-                      <td>
-                        <input type="text" placeholder="LOTO, voltage test, PPE" />
-                      </td>
-                      <td>
-                        <span className="status status-good">
-                          Low
-                        </span>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td>
-                        <input type="text" placeholder="e.g., Arc flash" />
-                      </td>
-                      <td>
-                        <input type="text" placeholder="e.g., Burns" />
-                      </td>
-                      <td>
-                        <select>
-                          <option>
-                            1
-                          </option>
-                          <option selected>
-                            2
-                          </option>
-                          <option>
-                            3
-                          </option>
-                          <option>
-                            4
-                          </option>
-                          <option>
-                            5
-                          </option>
-                        </select>
-                      </td>
-                      <td>
-                        <select>
-                          <option>
-                            1
-                          </option>
-                          <option>
-                            2
-                          </option>
-                          <option>
-                            3
-                          </option>
-                          <option selected>
-                            4
-                          </option>
-                          <option>
-                            5
-                          </option>
-                        </select>
-                      </td>
-                      <td>
-                        <span className="status status-warning">
-                          8
-                        </span>
-                      </td>
-                      <td>
-                        <input type="text" placeholder="Arc flash PPE, barriers" />
-                      </td>
-                      <td>
-                        <span className="status status-good">
-                          Low
-                        </span>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-                <div className="form-actions">
-                  <button className="btn btn-outline">
-                    <i className="fa-solid fa-plus"></i>
-                    Add Hazard Row
-                  </button>
-                  <button className="btn btn-primary">
-                    <i className="fa-solid fa-save"></i>
-                    Submit Risk Assessment
-                  </button>
-                </div>
-              </div>
-              <div className={`tp${(activeTabs['ra'] ?? 0) === 2 ? ' active' : ''}`} id="ra-2">
                 <div className="form-grid" style={{ marginBottom: '12px' }}>
                   <div className="form-group">
                     <label>
@@ -459,7 +270,7 @@ const RiskScreen = ({ portalHandlers }) => {
                   </tbody>
                 </table>
               </div>
-              <div className={`tp${(activeTabs['ra'] ?? 0) === 3 ? ' active' : ''}`} id="ra-3">
+              <div className={`tp${(activeTabs['ra'] ?? 0) === 2 ? ' active' : ''}`} id="ra-2">
                 <table>
                   <thead>
                     <tr>

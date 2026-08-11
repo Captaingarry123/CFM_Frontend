@@ -1,7 +1,7 @@
 import React from 'react';
 
 const AppraisalScreen = ({ portalHandlers }) => {
-  const { activeTabs, activeScreen, activeModal, onTab, onOpenModal, onCloseModal, onNav } = portalHandlers;
+  const { activeTabs, onOpenModal } = portalHandlers;
 
   return (
     <>
@@ -11,15 +11,18 @@ const AppraisalScreen = ({ portalHandlers }) => {
                   <i className="fa-solid fa-star" style={{ color: 'var(--am)' }}></i>
                   Appraisal
                 </h3>
+                <div className="ca">
+                  <button type="button" className="btn btn-primary" onClick={() => onOpenModal('modal-crew-appraisal')}>
+                    <i className="fa-solid fa-plus"></i>
+                    New Appraisal
+                  </button>
+                </div>
               </div>
               <div className="tabs">
                 <button type="button" className={`tb${(activeTabs['ap'] ?? 0) === 0 ? ' active' : ''}`} data-tabindex="0">
                   Engine Crew Appraisals
                 </button>
                 <button type="button" className={`tb${(activeTabs['ap'] ?? 0) === 1 ? ' active' : ''}`} data-tabindex="1">
-                  Appraisal Form
-                </button>
-                <button type="button" className={`tb${(activeTabs['ap'] ?? 0) === 2 ? ' active' : ''}`} data-tabindex="2">
                   My Appraisal
                 </button>
               </div>
@@ -248,190 +251,6 @@ const AppraisalScreen = ({ portalHandlers }) => {
                 </table>
               </div>
               <div className={`tp${(activeTabs['ap'] ?? 0) === 1 ? ' active' : ''}`} id="ap-1">
-                <h4 style={{ marginBottom: '12px' }}>
-                  Crew Appraisal Form
-                </h4>
-                <div className="form-grid">
-                  <div className="form-group">
-                    <label>
-                      Crew Member
-                    </label>
-                    <select>
-                      <option>
-                        Select...
-                      </option>
-                      <option>
-                        J. Park (3/E)
-                      </option>
-                      <option>
-                        M. Santos (4/E)
-                      </option>
-                      <option>
-                        R. Dela Cruz (Motorman)
-                      </option>
-                      <option>
-                        A. Reyes (Motorman)
-                      </option>
-                      <option>
-                        V. Petrov (Oiler)
-                      </option>
-                      <option>
-                        B. Nguyen (Oiler)
-                      </option>
-                      <option>
-                        C. Ramos (Wiper)
-                      </option>
-                    </select>
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Appraisal Period
-                    </label>
-                    <input type="text" placeholder="e.g., Apr - Jun 2026" />
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Technical Competence
-                    </label>
-                    <select>
-                      <option>
-                        Excellent
-                      </option>
-                      <option>
-                        Good
-                      </option>
-                      <option>
-                        Satisfactory
-                      </option>
-                      <option>
-                        Needs Improvement
-                      </option>
-                      <option>
-                        Unsatisfactory
-                      </option>
-                    </select>
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Safety Awareness
-                    </label>
-                    <select>
-                      <option>
-                        Excellent
-                      </option>
-                      <option>
-                        Good
-                      </option>
-                      <option>
-                        Satisfactory
-                      </option>
-                      <option>
-                        Needs Improvement
-                      </option>
-                    </select>
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Teamwork
-                    </label>
-                    <select>
-                      <option>
-                        Excellent
-                      </option>
-                      <option>
-                        Good
-                      </option>
-                      <option>
-                        Satisfactory
-                      </option>
-                      <option>
-                        Needs Improvement
-                      </option>
-                    </select>
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Reliability
-                    </label>
-                    <select>
-                      <option>
-                        Excellent
-                      </option>
-                      <option>
-                        Good
-                      </option>
-                      <option>
-                        Satisfactory
-                      </option>
-                      <option>
-                        Needs Improvement
-                      </option>
-                    </select>
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Overall Rating
-                    </label>
-                    <select>
-                      <option>
-                        Excellent
-                      </option>
-                      <option>
-                        Good
-                      </option>
-                      <option>
-                        Satisfactory
-                      </option>
-                      <option>
-                        Needs Improvement
-                      </option>
-                      <option>
-                        Unsatisfactory
-                      </option>
-                    </select>
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Recommend Re-employment?
-                    </label>
-                    <select>
-                      <option>
-                        Yes — Highly Recommended
-                      </option>
-                      <option>
-                        Yes
-                      </option>
-                      <option>
-                        Yes — With Reservations
-                      </option>
-                      <option>
-                        No
-                      </option>
-                    </select>
-                  </div>
-                  <div className="form-group full">
-                    <label>
-                      Comments & Observations
-                    </label>
-                    <textarea placeholder="Detailed comments on performance, strengths, areas for improvement..."></textarea>
-                  </div>
-                  <div className="form-group full">
-                    <label>
-                      Training Needs Identified
-                    </label>
-                    <textarea placeholder="Any specific training or development needs..."></textarea>
-                  </div>
-                </div>
-                <div className="form-actions">
-                  <button className="btn btn-primary">
-                    Submit Appraisal
-                  </button>
-                  <button className="btn btn-outline">
-                    Save Draft
-                  </button>
-                </div>
-              </div>
-              <div className={`tp${(activeTabs['ap'] ?? 0) === 2 ? ' active' : ''}`} id="ap-2">
                 <div className="alert-box alert-info">
                   <i className="fa-solid fa-user"></i>
                   Your appraisal is conducted by the Chief Engineer.

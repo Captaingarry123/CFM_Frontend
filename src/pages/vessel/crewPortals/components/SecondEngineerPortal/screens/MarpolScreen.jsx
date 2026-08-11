@@ -1,7 +1,7 @@
 import React from 'react';
 
 const MarpolScreen = ({ portalHandlers }) => {
-  const { activeTabs, activeScreen, activeModal, onTab, onOpenModal, onCloseModal, onNav } = portalHandlers;
+  const { activeTabs, onOpenModal } = portalHandlers;
 
   return (
     <>
@@ -35,71 +35,10 @@ const MarpolScreen = ({ portalHandlers }) => {
                   <strong>
                     ORB Part I Entries
                   </strong>
-                  <button className="btn btn-primary" data-form-target="mp-orb-form">
+                  <button type="button" className="btn btn-primary" onClick={() => onOpenModal('modal-new-orb-entry')}>
                     <i className="fa-solid fa-plus"></i>
                     New Entry
                   </button>
-                </div>
-                <div className="se-form-panel se-form-panel--hidden" id="mp-orb-form">
-                  <div className="form-grid">
-                    <div className="form-group">
-                      <label>
-                        Date
-                      </label>
-                      <input type="date" />
-                    </div>
-                    <div className="form-group">
-                      <label>
-                        Code
-                      </label>
-                      <select>
-                        <option>
-                          (C) Collection of oil residues
-                        </option>
-                        <option>
-                          (D) Disposal of oil residues
-                        </option>
-                        <option>
-                          (E) Discharge overboard through OWS
-                        </option>
-                        <option>
-                          (G) Bunkering operations
-                        </option>
-                        <option>
-                          (H) Condition of OWS
-                        </option>
-                        <option>
-                          (I) Accidental discharge
-                        </option>
-                      </select>
-                    </div>
-                    <div className="form-group full">
-                      <label>
-                        Item Details
-                      </label>
-                      <textarea placeholder="Entry per MARPOL format..."></textarea>
-                    </div>
-                    <div className="form-group">
-                      <label>
-                        Position
-                      </label>
-                      <input type="text" placeholder="Lat/Long or At Sea/Port" />
-                    </div>
-                    <div className="form-group">
-                      <label>
-                        Signed By
-                      </label>
-                      <input type="text" value="2/E - S. Kumar" readOnly />
-                    </div>
-                  </div>
-                  <div className="form-actions">
-                    <button className="btn btn-primary">
-                      Save ORB Entry
-                    </button>
-                    <button className="btn btn-outline" data-form-target="mp-orb-form">
-                      Cancel
-                    </button>
-                  </div>
                 </div>
                 <table>
                   <thead>

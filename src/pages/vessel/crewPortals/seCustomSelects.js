@@ -2,8 +2,8 @@ const MAX_VISIBLE_ITEMS = 13;
 const ITEM_HEIGHT = 34;
 const MENU_PADDING = 8;
 const TO_STYLE_PREFIXES = new Set(['to', 'bosun', 'ow', 'abos']);
-const MENU_GAP_PREFIXES = new Set(['to', 'bosun', 'ow', 'abos', 'cook', 'mp', 'ce', 'co']);
-const TALL_OPTION_PREFIXES = new Set(['to', 'bosun', 'ow', 'abos', 'cook', 'mp', 'ce', 'co']);
+const MENU_GAP_PREFIXES = new Set(['to', 'bosun', 'ow', 'abos', 'cook', 'mp', 'ce', 'co', 'se']);
+const TALL_OPTION_PREFIXES = new Set(['to', 'bosun', 'ow', 'abos', 'cook', 'mp', 'ce', 'co', 'se']);
 
 const createCustomSelectEnhancer = (prefix) => {
   const cls = (part) => `${prefix}-custom-select${part ? `-${part}` : ''}`;

@@ -1,7 +1,7 @@
 import React from 'react';
 
 const IsmScreen = ({ portalHandlers }) => {
-  const { activeTabs, activeScreen, activeModal, onTab, onOpenModal, onCloseModal, onNav } = portalHandlers;
+  const { activeTabs, onTab, onOpenModal } = portalHandlers;
 
   return (
     <>
@@ -11,6 +11,11 @@ const IsmScreen = ({ portalHandlers }) => {
                   <i className="fa-solid fa-shield-halved" style={{ color: 'var(--brand)' }}></i>
                   ISM / SMS
                 </h3>
+                <div className="ca">
+                  <button type="button" className="btn btn-primary" onClick={() => onOpenModal('modal-eto-report-ncr')}>
+                    <i className="fa-solid fa-plus"></i> Report NCR
+                  </button>
+                </div>
               </div>
               <div className="tabs">
                 <button type="button" className={`tb${(activeTabs['is'] ?? 0) === 0 ? ' active' : ''}`} data-tabindex="0" onClick={() => onTab('is', 0)}>
@@ -21,9 +26,6 @@ const IsmScreen = ({ portalHandlers }) => {
                 </button>
                 <button type="button" className={`tb${(activeTabs['is'] ?? 0) === 2 ? ' active' : ''}`} data-tabindex="2" onClick={() => onTab('is', 2)}>
                   Audit Findings
-                </button>
-                <button type="button" className={`tb${(activeTabs['is'] ?? 0) === 3 ? ' active' : ''}`} data-tabindex="3" onClick={() => onTab('is', 3)}>
-                  Report NCR
                 </button>
               </div>
               <div className={`tp${(activeTabs['is'] ?? 0) === 0 ? ' active' : ''}`} id="is-0">
@@ -359,84 +361,6 @@ const IsmScreen = ({ portalHandlers }) => {
                     </tr>
                   </tbody>
                 </table>
-              </div>
-              <div className={`tp${(activeTabs['is'] ?? 0) === 3 ? ' active' : ''}`} id="is-3">
-                <h4 style={{ marginBottom: '12px' }}>
-                  Report Non-Conformity
-                </h4>
-                <div className="form-grid">
-                  <div className="form-group">
-                    <label>
-                      NCR Title
-                    </label>
-                    <input type="text" placeholder="Brief description of non-conformity" />
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Category
-                    </label>
-                    <select>
-                      <option>
-                        Electrical
-                      </option>
-                      <option>
-                        Electronics
-                      </option>
-                      <option>
-                        Automation
-                      </option>
-                      <option>
-                        IT/Cyber
-                      </option>
-                      <option>
-                        Safety
-                      </option>
-                      <option>
-                        Procedural
-                      </option>
-                    </select>
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      SMS Reference
-                    </label>
-                    <input type="text" placeholder="e.g., SP-010" />
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Severity
-                    </label>
-                    <select>
-                      <option>
-                        Minor
-                      </option>
-                      <option>
-                        Major
-                      </option>
-                      <option>
-                        Critical
-                      </option>
-                    </select>
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Description
-                    </label>
-                    <textarea placeholder="Detailed description of the non-conformity..."></textarea>
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Proposed Corrective Action
-                    </label>
-                    <textarea placeholder="Describe proposed corrective action..."></textarea>
-                  </div>
-                </div>
-                <div className="form-actions">
-                  <button className="btn btn-primary">
-                    <i className="fa-solid fa-paper-plane"></i>
-                    Submit NCR
-                  </button>
-                </div>
               </div>
             </div>
     </>

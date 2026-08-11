@@ -86,7 +86,7 @@ const SecondEngineerPortalMainArea = ({
   sessionInfo,
   handleRootClick,
 }) => {
-  const { activeScreen, activeModal } = portalHandlers;
+  const { activeScreen, activeModal, onCloseModal } = portalHandlers;
 
   return (
     <div className="main" onClick={handleRootClick}>
@@ -148,8 +148,13 @@ const SecondEngineerPortalMainArea = ({
         />
       </div>
 
-      <SecondEngineerPortalModals activeModal={activeModal} />
-      <div className="modal-overlay" id="modal-overlay" />
+      <SecondEngineerPortalModals activeModal={activeModal} onCloseModal={onCloseModal} />
+      <div
+        className={`modal-overlay${activeModal ? ' active' : ''}`}
+        id="modal-overlay"
+        onClick={onCloseModal}
+        aria-hidden={!activeModal}
+      />
     </div>
   );
 };

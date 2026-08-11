@@ -1,7 +1,7 @@
 import React from 'react';
 
 const WorkOrdersScreen = ({ portalHandlers }) => {
-  const { activeTabs, activeScreen, activeModal, onTab, onOpenModal, onCloseModal, onNav } = portalHandlers;
+  const { activeTabs, onOpenModal } = portalHandlers;
 
   return (
     <>
@@ -12,7 +12,7 @@ const WorkOrdersScreen = ({ portalHandlers }) => {
                     Work Orders / Job Cards
                   </h3>
                   <div className="ca">
-                    <button className="btn btn-primary">
+                    <button type="button" className="btn btn-primary" onClick={() => onOpenModal('modal-new-work-order')}>
                       <i className="fa-solid fa-plus"></i>
                       New Work Order
                     </button>
@@ -23,12 +23,9 @@ const WorkOrdersScreen = ({ portalHandlers }) => {
                     Active Work Orders
                   </button>
                   <button type="button" className={`tb${(activeTabs['wo'] ?? 0) === 1 ? ' active' : ''}`} data-tabindex="1">
-                    Create New
-                  </button>
-                  <button type="button" className={`tb${(activeTabs['wo'] ?? 0) === 2 ? ' active' : ''}`} data-tabindex="2">
                     Completed
                   </button>
-                  <button type="button" className={`tb${(activeTabs['wo'] ?? 0) === 3 ? ' active' : ''}`} data-tabindex="3">
+                  <button type="button" className={`tb${(activeTabs['wo'] ?? 0) === 2 ? ' active' : ''}`} data-tabindex="2">
                     Templates
                   </button>
                 </div>
@@ -273,177 +270,6 @@ const WorkOrdersScreen = ({ portalHandlers }) => {
                   </table>
                 </div>
                 <div className={`tp${(activeTabs['wo'] ?? 0) === 1 ? ' active' : ''}`} id="wo-1">
-                  <h4 style={{ marginBottom: '12px' }}>
-                    Create New Work Order
-                  </h4>
-                  <div className="form-grid">
-                    <div className="form-group">
-                      <label>
-                        Work Order Title
-                      </label>
-                      <input type="text" placeholder="Brief description of work" />
-                    </div>
-                    <div className="form-group">
-                      <label>
-                        Component / Equipment
-                      </label>
-                      <select>
-                        <option>
-                          Select...
-                        </option>
-                        <option>
-                          Main Engine
-                        </option>
-                        <option>
-                          Aux Engine #1
-                        </option>
-                        <option>
-                          Aux Engine #2
-                        </option>
-                        <option>
-                          Aux Engine #3
-                        </option>
-                        <option>
-                          Boiler
-                        </option>
-                        <option>
-                          Purifier
-                        </option>
-                        <option>
-                          Compressor
-                        </option>
-                        <option>
-                          Steering Gear
-                        </option>
-                        <option>
-                          Refrigeration
-                        </option>
-                        <option>
-                          Pumps
-                        </option>
-                        <option>
-                          Electrical
-                        </option>
-                        <option>
-                          Other
-                        </option>
-                      </select>
-                    </div>
-                    <div className="form-group">
-                      <label>
-                        Priority
-                      </label>
-                      <select>
-                        <option>
-                          Critical
-                        </option>
-                        <option>
-                          High
-                        </option>
-                        <option>
-                          Normal
-                        </option>
-                        <option>
-                          Low
-                        </option>
-                      </select>
-                    </div>
-                    <div className="form-group">
-                      <label>
-                        Assigned To
-                      </label>
-                      <select data-se-crew-select="assigned">
-                        <option>
-                          2/E
-                        </option>
-                        <option>
-                          3/E
-                        </option>
-                        <option>
-                          4/E
-                        </option>
-                        <option>
-                          Motorman
-                        </option>
-                        <option>
-                          Oiler
-                        </option>
-                        <option>
-                          Wiper
-                        </option>
-                      </select>
-                    </div>
-                    <div className="form-group">
-                      <label>
-                        Due Date
-                      </label>
-                      <input type="date" />
-                    </div>
-                    <div className="form-group">
-                      <label>
-                        Estimated Hours
-                      </label>
-                      <input type="number" placeholder="0" />
-                    </div>
-                    <div className="form-group full">
-                      <label>
-                        Detailed Description
-                      </label>
-                      <textarea placeholder="Describe the work to be performed, tools required, safety precautions..."></textarea>
-                    </div>
-                    <div className="form-group full">
-                      <label>
-                        Spare Parts Required
-                      </label>
-                      <textarea placeholder="List required spare parts and quantities..."></textarea>
-                    </div>
-                    <div className="form-group">
-                      <label>
-                        PTW Required?
-                      </label>
-                      <select>
-                        <option>
-                          No
-                        </option>
-                        <option>
-                          Yes — Hot Work
-                        </option>
-                        <option>
-                          Yes — Enclosed Space
-                        </option>
-                        <option>
-                          Yes — Working Aloft
-                        </option>
-                        <option>
-                          Yes — Electrical
-                        </option>
-                      </select>
-                    </div>
-                    <div className="form-group">
-                      <label>
-                        Risk Assessment
-                      </label>
-                      <select>
-                        <option>
-                          Standard RA exists
-                        </option>
-                        <option>
-                          New RA required
-                        </option>
-                      </select>
-                    </div>
-                  </div>
-                  <div className="form-actions">
-                    <button className="btn btn-primary">
-                      <i className="fa-solid fa-plus"></i>
-                      Create Work Order
-                    </button>
-                    <button className="btn btn-outline">
-                      Save Draft
-                    </button>
-                  </div>
-                </div>
-                <div className={`tp${(activeTabs['wo'] ?? 0) === 2 ? ' active' : ''}`} id="wo-2">
                   <div className="form-grid" style={{ marginBottom: '12px' }}>
                     <div className="form-group">
                       <label>
@@ -589,7 +415,7 @@ const WorkOrdersScreen = ({ portalHandlers }) => {
                     </tbody>
                   </table>
                 </div>
-                <div className={`tp${(activeTabs['wo'] ?? 0) === 3 ? ' active' : ''}`} id="wo-3">
+                <div className={`tp${(activeTabs['wo'] ?? 0) === 2 ? ' active' : ''}`} id="wo-2">
                   <table>
                     <thead>
                       <tr>

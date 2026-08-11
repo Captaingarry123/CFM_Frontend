@@ -1,7 +1,7 @@
 import React from 'react';
 
 const DeficiencyScreen = ({ portalHandlers }) => {
-  const { activeTabs, activeScreen, activeModal, onTab, onOpenModal, onCloseModal, onNav } = portalHandlers;
+  const { activeTabs, onOpenModal } = portalHandlers;
 
   return (
     <>
@@ -11,6 +11,12 @@ const DeficiencyScreen = ({ portalHandlers }) => {
                 <i className="fa-solid fa-triangle-exclamation" style={{ color: 'var(--am)' }}></i>
                 Deficiency Tracking
               </h3>
+              <div className="ca">
+                <button type="button" className="btn btn-primary" onClick={() => onOpenModal('modal-report-deficiency')}>
+                  <i className="fa-solid fa-plus"></i>
+                  Report Deficiency
+                </button>
+              </div>
             </div>
             <div className="tabs">
               <button type="button" className={`tb${(activeTabs['df'] ?? 0) === 0 ? ' active' : ''}`} data-tabindex="0">
@@ -21,9 +27,6 @@ const DeficiencyScreen = ({ portalHandlers }) => {
               </button>
               <button type="button" className={`tb${(activeTabs['df'] ?? 0) === 2 ? ' active' : ''}`} data-tabindex="2">
                 Closed Items
-              </button>
-              <button type="button" className={`tb${(activeTabs['df'] ?? 0) === 3 ? ' active' : ''}`} data-tabindex="3">
-                Report New
               </button>
             </div>
                 <div className={`tp${(activeTabs['df'] ?? 0) === 0 ? ' active' : ''}`} id="df-0">
@@ -370,140 +373,6 @@ const DeficiencyScreen = ({ portalHandlers }) => {
                 </tr>
               </tbody>
             </table>
-          </div>
-          <div className={`tp${(activeTabs['df'] ?? 0) === 3 ? ' active' : ''}`} id="df-3">
-            <h4 style={{ marginBottom: '12px' }}>
-              Report New Deficiency
-            </h4>
-            <div className="form-grid">
-              <div className="form-group">
-                <label>
-                  Title
-                </label>
-                <input type="text" placeholder="Brief description" />
-              </div>
-              <div className="form-group">
-                <label>
-                  Source
-                </label>
-                <select>
-                  <option>
-                    Watch Report
-                  </option>
-                  <option>
-                    Internal Audit
-                  </option>
-                  <option>
-                    PSC Inspection
-                  </option>
-                  <option>
-                    Class Survey
-                  </option>
-                  <option>
-                    Condition Monitoring
-                  </option>
-                  <option>
-                    SIRE/CDI
-                  </option>
-                  <option>
-                    Superintendent Visit
-                  </option>
-                </select>
-              </div>
-              <div className="form-group">
-                <label>
-                  Severity
-                </label>
-                <select>
-                  <option>
-                    Critical
-                  </option>
-                  <option>
-                    Major
-                  </option>
-                  <option>
-                    Minor
-                  </option>
-                  <option>
-                    Observation
-                  </option>
-                </select>
-              </div>
-              <div className="form-group">
-                <label>
-                  Component / Area
-                </label>
-                <select>
-                  <option>
-                    Main Engine
-                  </option>
-                  <option>
-                    Aux Engine
-                  </option>
-                  <option>
-                    Boiler
-                  </option>
-                  <option>
-                    Purifier
-                  </option>
-                  <option>
-                    Pump
-                  </option>
-                  <option>
-                    Compressor
-                  </option>
-                  <option>
-                    Electrical
-                  </option>
-                  <option>
-                    Piping
-                  </option>
-                  <option>
-                    Other
-                  </option>
-                </select>
-              </div>
-              <div className="form-group full">
-                <label>
-                  Detailed Description
-                </label>
-                <textarea placeholder="Describe the deficiency, when noticed, impact on operations..."></textarea>
-              </div>
-              <div className="form-group">
-                <label>
-                  Target Rectification Date
-                </label>
-                <input type="date" />
-              </div>
-              <div className="form-group">
-                <label>
-                  Assigned To
-                </label>
-                <select data-se-crew-select="assigned">
-                  <option>
-                    2/E
-                  </option>
-                  <option>
-                    3/E
-                  </option>
-                  <option>
-                    4/E
-                  </option>
-                  <option>
-                    Motorman
-                  </option>
-                </select>
-              </div>
-            </div>
-            <div className="form-actions">
-              <button className="btn btn-primary">
-                <i className="fa-solid fa-plus"></i>
-                Submit Deficiency
-              </button>
-              <button className="btn btn-outline">
-                Cancel
-              </button>
-            </div>
           </div>
             </div>
     </>

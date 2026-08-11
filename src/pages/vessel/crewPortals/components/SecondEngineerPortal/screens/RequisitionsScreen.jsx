@@ -1,7 +1,7 @@
 import React from 'react';
 
 const RequisitionsScreen = ({ portalHandlers }) => {
-  const { activeTabs, activeScreen, activeModal, onTab, onOpenModal, onCloseModal, onNav } = portalHandlers;
+  const { activeTabs, onOpenModal } = portalHandlers;
 
   return (
     <>
@@ -12,7 +12,7 @@ const RequisitionsScreen = ({ portalHandlers }) => {
                   Requisitions
                 </h3>
                 <div className="ca">
-                  <button className="btn btn-primary">
+                  <button type="button" className="btn btn-primary" onClick={() => onOpenModal('modal-new-requisition')}>
                     <i className="fa-solid fa-plus"></i>
                     New Requisition
                   </button>
@@ -23,12 +23,9 @@ const RequisitionsScreen = ({ portalHandlers }) => {
                   My Requisitions
                 </button>
                 <button type="button" className={`tb${(activeTabs['rq'] ?? 0) === 1 ? ' active' : ''}`} data-tabindex="1">
-                  Create New
-                </button>
-                <button type="button" className={`tb${(activeTabs['rq'] ?? 0) === 2 ? ' active' : ''}`} data-tabindex="2">
                   Pending Approval
                 </button>
-                <button type="button" className={`tb${(activeTabs['rq'] ?? 0) === 3 ? ' active' : ''}`} data-tabindex="3">
+                <button type="button" className={`tb${(activeTabs['rq'] ?? 0) === 2 ? ' active' : ''}`} data-tabindex="2">
                   Delivered
                 </button>
               </div>
@@ -172,143 +169,6 @@ const RequisitionsScreen = ({ portalHandlers }) => {
                 </table>
               </div>
               <div className={`tp${(activeTabs['rq'] ?? 0) === 1 ? ' active' : ''}`} id="rq-1">
-                <h4 style={{ marginBottom: '12px' }}>
-                  New Requisition
-                </h4>
-                <div className="form-grid">
-                  <div className="form-group">
-                    <label>
-                      Requisition Title
-                    </label>
-                    <input type="text" placeholder="Brief description" />
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Category
-                    </label>
-                    <select>
-                      <option>
-                        Critical Spares
-                      </option>
-                      <option>
-                        General Spares
-                      </option>
-                      <option>
-                        Consumables
-                      </option>
-                      <option>
-                        Chemicals
-                      </option>
-                      <option>
-                        Tools
-                      </option>
-                      <option>
-                        Safety Equipment
-                      </option>
-                    </select>
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Priority
-                    </label>
-                    <select>
-                      <option>
-                        Urgent — Next Port
-                      </option>
-                      <option>
-                        Normal — Next Supply
-                      </option>
-                      <option>
-                        Low — Next Convenient
-                      </option>
-                    </select>
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Required By
-                    </label>
-                    <input type="date" />
-                  </div>
-                </div>
-                <h4 style={{ margin: '16px 0 8px' }}>
-                  Items
-                </h4>
-                <table>
-                  <thead>
-                    <tr>
-                      <th>
-                        Part #
-                      </th>
-                      <th>
-                        Description
-                      </th>
-                      <th>
-                        Qty
-                      </th>
-                      <th>
-                        Unit
-                      </th>
-                      <th>
-                        Justification
-                      </th>
-                      <th>
-                        Action
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td>
-                        <input className="se-inline-input" type="text" placeholder="Part #" />
-                      </td>
-                      <td>
-                        <input className="se-inline-input" type="text" placeholder="Description" />
-                      </td>
-                      <td>
-                        <input className="se-inline-input" type="number" placeholder="0" />
-                      </td>
-                      <td>
-                        <select className="se-inline-select">
-                          <option>
-                            pcs
-                          </option>
-                          <option>
-                            sets
-                          </option>
-                          <option>
-                            kg
-                          </option>
-                          <option>
-                            L
-                          </option>
-                        </select>
-                      </td>
-                      <td>
-                        <input className="se-inline-input" type="text" placeholder="Reason for request" />
-                      </td>
-                      <td>
-                        <button className="btn btn-sm btn-outline">
-                          Remove
-                        </button>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-                <button className="btn btn-sm btn-outline" style={{ marginTop: '8px' }}>
-                  <i className="fa-solid fa-plus"></i>
-                  Add Item
-                </button>
-                <div className="form-actions">
-                  <button className="btn btn-primary">
-                    <i className="fa-solid fa-paper-plane"></i>
-                    Submit to C/E
-                  </button>
-                  <button className="btn btn-outline">
-                    Save Draft
-                  </button>
-                </div>
-              </div>
-              <div className={`tp${(activeTabs['rq'] ?? 0) === 2 ? ' active' : ''}`} id="rq-2">
                 <div className="alert-box alert-info">
                   <i className="fa-solid fa-clock"></i>
                   1 requisition pending C/E approval
@@ -368,7 +228,7 @@ const RequisitionsScreen = ({ portalHandlers }) => {
                   </tbody>
                 </table>
               </div>
-              <div className={`tp${(activeTabs['rq'] ?? 0) === 3 ? ' active' : ''}`} id="rq-3">
+              <div className={`tp${(activeTabs['rq'] ?? 0) === 2 ? ' active' : ''}`} id="rq-2">
                 <table>
                   <thead>
                     <tr>

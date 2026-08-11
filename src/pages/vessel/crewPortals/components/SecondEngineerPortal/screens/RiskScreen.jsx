@@ -1,7 +1,7 @@
 import React from 'react';
 
 const RiskScreen = ({ portalHandlers }) => {
-  const { activeTabs, activeScreen, activeModal, onTab, onOpenModal, onCloseModal, onNav } = portalHandlers;
+  const { activeTabs, onOpenModal } = portalHandlers;
 
   return (
     <>
@@ -11,18 +11,20 @@ const RiskScreen = ({ portalHandlers }) => {
                   <i className="fa-solid fa-scale-balanced" style={{ color: 'var(--am)' }}></i>
                   Risk Assessment
                 </h3>
+                <div className="ca">
+                  <button type="button" className="btn btn-primary" onClick={() => onOpenModal('modal-new-risk-assessment')}>
+                    <i className="fa-solid fa-plus"></i> New Assessment
+                  </button>
+                </div>
               </div>
               <div className="tabs">
                 <button type="button" className={`tb${(activeTabs['ra'] ?? 0) === 0 ? ' active' : ''}`} data-tabindex="0">
                   Active RAs
                 </button>
                 <button type="button" className={`tb${(activeTabs['ra'] ?? 0) === 1 ? ' active' : ''}`} data-tabindex="1">
-                  New Assessment
-                </button>
-                <button type="button" className={`tb${(activeTabs['ra'] ?? 0) === 2 ? ' active' : ''}`} data-tabindex="2">
                   Risk Register
                 </button>
-                <button type="button" className={`tb${(activeTabs['ra'] ?? 0) === 3 ? ' active' : ''}`} data-tabindex="3">
+                <button type="button" className={`tb${(activeTabs['ra'] ?? 0) === 2 ? ' active' : ''}`} data-tabindex="2">
                   Templates
                 </button>
               </div>
@@ -139,132 +141,6 @@ const RiskScreen = ({ portalHandlers }) => {
                 </table>
               </div>
               <div className={`tp${(activeTabs['ra'] ?? 0) === 1 ? ' active' : ''}`} id="ra-1">
-                <h4 style={{ marginBottom: '12px' }}>
-                  New Risk Assessment
-                </h4>
-                <div className="form-grid">
-                  <div className="form-group">
-                    <label>
-                      Activity / Task
-                    </label>
-                    <input type="text" placeholder="Describe the activity" />
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Location
-                    </label>
-                    <input type="text" placeholder="Where the work will take place" />
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Date
-                    </label>
-                    <input type="date" />
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Assessed By
-                    </label>
-                    <input className="se-readonly se-recorded-by" type="text" readOnly />
-                  </div>
-                </div>
-                <h4 style={{ margin: '16px 0 8px' }}>
-                  Hazard Identification
-                </h4>
-                <table>
-                  <thead>
-                    <tr>
-                      <th>
-                        Hazard
-                      </th>
-                      <th>
-                        Risk
-                      </th>
-                      <th>
-                        Likelihood (1-5)
-                      </th>
-                      <th>
-                        Severity (1-5)
-                      </th>
-                      <th>
-                        Risk Score
-                      </th>
-                      <th>
-                        Control Measures
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td>
-                        <input className="se-inline-input" type="text" placeholder="Hazard" />
-                      </td>
-                      <td>
-                        <input className="se-inline-input" type="text" placeholder="Potential harm" />
-                      </td>
-                      <td>
-                        <select className="se-inline-select">
-                          <option>
-                            1
-                          </option>
-                          <option>
-                            2
-                          </option>
-                          <option selected>
-                            3
-                          </option>
-                          <option>
-                            4
-                          </option>
-                          <option>
-                            5
-                          </option>
-                        </select>
-                      </td>
-                      <td>
-                        <select className="se-inline-select">
-                          <option>
-                            1
-                          </option>
-                          <option>
-                            2
-                          </option>
-                          <option selected>
-                            3
-                          </option>
-                          <option>
-                            4
-                          </option>
-                          <option>
-                            5
-                          </option>
-                        </select>
-                      </td>
-                      <td>
-                        <strong>
-                          9
-                        </strong>
-                      </td>
-                      <td>
-                        <input className="se-inline-input" type="text" placeholder="Controls" />
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-                <button className="btn btn-sm btn-outline" style={{ marginTop: '8px' }}>
-                  <i className="fa-solid fa-plus"></i>
-                  Add Hazard Row
-                </button>
-                <div className="form-actions">
-                  <button className="btn btn-primary">
-                    Submit Risk Assessment
-                  </button>
-                  <button className="btn btn-outline">
-                    Save Draft
-                  </button>
-                </div>
-              </div>
-              <div className={`tp${(activeTabs['ra'] ?? 0) === 2 ? ' active' : ''}`} id="ra-2">
                 <table>
                   <thead>
                     <tr>
@@ -374,7 +250,7 @@ const RiskScreen = ({ portalHandlers }) => {
                   </tbody>
                 </table>
               </div>
-              <div className={`tp${(activeTabs['ra'] ?? 0) === 3 ? ' active' : ''}`} id="ra-3">
+              <div className={`tp${(activeTabs['ra'] ?? 0) === 2 ? ' active' : ''}`} id="ra-2">
                 <table>
                   <thead>
                     <tr>

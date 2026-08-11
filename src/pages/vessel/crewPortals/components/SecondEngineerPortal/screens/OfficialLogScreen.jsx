@@ -1,7 +1,7 @@
 import React from 'react';
 
 const OfficialLogScreen = ({ portalHandlers }) => {
-  const { activeTabs, activeScreen, activeModal, onTab, onOpenModal, onCloseModal, onNav } = portalHandlers;
+  const { activeTabs, onOpenModal } = portalHandlers;
 
   return (
     <>
@@ -11,13 +11,15 @@ const OfficialLogScreen = ({ portalHandlers }) => {
                   <i className="fa-solid fa-book" style={{ color: 'var(--brand)' }}></i>
                   Official Log Book
                 </h3>
+                <div className="ca">
+                  <button type="button" className="btn btn-primary" onClick={() => onOpenModal('modal-new-log-entry')}>
+                    <i className="fa-solid fa-plus"></i> New Entry
+                  </button>
+                </div>
               </div>
               <div className="tabs">
                 <button type="button" className={`tb${(activeTabs['ol'] ?? 0) === 0 ? ' active' : ''}`} data-tabindex="0">
                   Engine Log Entries
-                </button>
-                <button type="button" className={`tb${(activeTabs['ol'] ?? 0) === 1 ? ' active' : ''}`} data-tabindex="1">
-                  New Entry
                 </button>
               </div>
               <div className={`tp${(activeTabs['ol'] ?? 0) === 0 ? ' active' : ''}`} id="ol-0">
@@ -112,80 +114,6 @@ const OfficialLogScreen = ({ portalHandlers }) => {
                     </tr>
                   </tbody>
                 </table>
-              </div>
-              <div className={`tp${(activeTabs['ol'] ?? 0) === 1 ? ' active' : ''}`} id="ol-1">
-                <h4 style={{ marginBottom: '12px' }}>
-                  New Official Log Entry
-                </h4>
-                <div className="form-grid">
-                  <div className="form-group">
-                    <label>
-                      Date
-                    </label>
-                    <input type="date" />
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Category
-                    </label>
-                    <select>
-                      <option>
-                        Routine
-                      </option>
-                      <option>
-                        Maintenance
-                      </option>
-                      <option>
-                        Bunkering
-                      </option>
-                      <option>
-                        Safety
-                      </option>
-                      <option>
-                        Emergency
-                      </option>
-                      <option>
-                        Equipment Failure
-                      </option>
-                      <option>
-                        Environmental
-                      </option>
-                    </select>
-                  </div>
-                  <div className="form-group full">
-                    <label>
-                      Log Entry
-                    </label>
-                    <textarea placeholder="Official log book entry..." rows="4"></textarea>
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Entered By
-                    </label>
-                    <input className="se-readonly se-recorded-by" type="text" readOnly />
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Countersigned By
-                    </label>
-                    <select>
-                      <option>
-                        C/E
-                      </option>
-                      <option>
-                        Master
-                      </option>
-                    </select>
-                  </div>
-                </div>
-                <div className="form-actions">
-                  <button className="btn btn-primary">
-                    Submit Entry
-                  </button>
-                  <button className="btn btn-outline">
-                    Cancel
-                  </button>
-                </div>
               </div>
             </div>
     </>

@@ -1,7 +1,7 @@
 import React from 'react';
 
 const IncidentsScreen = ({ portalHandlers }) => {
-  const { activeTabs, activeScreen, activeModal, onTab, onOpenModal, onCloseModal, onNav } = portalHandlers;
+  const { activeTabs, onOpenModal } = portalHandlers;
 
   return (
     <>
@@ -11,18 +11,20 @@ const IncidentsScreen = ({ portalHandlers }) => {
                   <i className="fa-solid fa-burst" style={{ color: 'var(--rd)' }}></i>
                   Incident Reporting
                 </h3>
+                <div className="ca">
+                  <button type="button" className="btn btn-primary" onClick={() => onOpenModal('modal-report-incident')}>
+                    <i className="fa-solid fa-plus"></i> Report Incident
+                  </button>
+                </div>
               </div>
               <div className="tabs">
                 <button type="button" className={`tb${(activeTabs['ir'] ?? 0) === 0 ? ' active' : ''}`} data-tabindex="0">
                   Incident Log
                 </button>
                 <button type="button" className={`tb${(activeTabs['ir'] ?? 0) === 1 ? ' active' : ''}`} data-tabindex="1">
-                  Report Incident
-                </button>
-                <button type="button" className={`tb${(activeTabs['ir'] ?? 0) === 2 ? ' active' : ''}`} data-tabindex="2">
                   Near-Miss Log
                 </button>
-                <button type="button" className={`tb${(activeTabs['ir'] ?? 0) === 3 ? ' active' : ''}`} data-tabindex="3">
+                <button type="button" className={`tb${(activeTabs['ir'] ?? 0) === 2 ? ' active' : ''}`} data-tabindex="2">
                   Investigation
                 </button>
               </div>
@@ -116,125 +118,6 @@ const IncidentsScreen = ({ portalHandlers }) => {
                 </table>
               </div>
               <div className={`tp${(activeTabs['ir'] ?? 0) === 1 ? ' active' : ''}`} id="ir-1">
-                <h4 style={{ marginBottom: '12px' }}>
-                  Report Safety Incident
-                </h4>
-                <div className="form-grid">
-                  <div className="form-group">
-                    <label>
-                      Incident Date/Time
-                    </label>
-                    <input type="datetime-local" />
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Type
-                    </label>
-                    <select>
-                      <option>
-                        Near Miss
-                      </option>
-                      <option>
-                        Unsafe Act
-                      </option>
-                      <option>
-                        Unsafe Condition
-                      </option>
-                      <option>
-                        Equipment Failure
-                      </option>
-                      <option>
-                        Injury
-                      </option>
-                      <option>
-                        Environmental Release
-                      </option>
-                    </select>
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Location
-                    </label>
-                    <input type="text" placeholder="Exact location" />
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Severity
-                    </label>
-                    <select>
-                      <option>
-                        Low
-                      </option>
-                      <option>
-                        Medium
-                      </option>
-                      <option>
-                        High
-                      </option>
-                      <option>
-                        Critical
-                      </option>
-                    </select>
-                  </div>
-                  <div className="form-group full">
-                    <label>
-                      Description
-                    </label>
-                    <textarea placeholder="What happened, sequence of events..."></textarea>
-                  </div>
-                  <div className="form-group full">
-                    <label>
-                      Immediate Action Taken
-                    </label>
-                    <textarea placeholder="What was done immediately to address the situation..."></textarea>
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Injuries?
-                    </label>
-                    <select>
-                      <option>
-                        No injuries
-                      </option>
-                      <option>
-                        First Aid
-                      </option>
-                      <option>
-                        Medical Treatment
-                      </option>
-                      <option>
-                        Lost Time
-                      </option>
-                    </select>
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Environmental Impact?
-                    </label>
-                    <select>
-                      <option>
-                        None
-                      </option>
-                      <option>
-                        Contained on deck
-                      </option>
-                      <option>
-                        Overboard release
-                      </option>
-                    </select>
-                  </div>
-                </div>
-                <div className="form-actions">
-                  <button className="btn btn-danger">
-                    <i className="fa-solid fa-paper-plane"></i>
-                    Submit Report
-                  </button>
-                  <button className="btn btn-outline">
-                    Save Draft
-                  </button>
-                </div>
-              </div>
-              <div className={`tp${(activeTabs['ir'] ?? 0) === 2 ? ' active' : ''}`} id="ir-2">
                 <table>
                   <thead>
                     <tr>
@@ -322,7 +205,7 @@ const IncidentsScreen = ({ portalHandlers }) => {
                   </tbody>
                 </table>
               </div>
-              <div className={`tp${(activeTabs['ir'] ?? 0) === 3 ? ' active' : ''}`} id="ir-3">
+              <div className={`tp${(activeTabs['ir'] ?? 0) === 2 ? ' active' : ''}`} id="ir-2">
                 <h4 style={{ marginBottom: '12px' }}>
                   5-Why Investigation Form
                 </h4>

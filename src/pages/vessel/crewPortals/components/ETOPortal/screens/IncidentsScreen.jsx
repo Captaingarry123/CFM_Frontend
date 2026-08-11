@@ -1,7 +1,7 @@
 import React from 'react';
 
 const IncidentsScreen = ({ portalHandlers }) => {
-  const { activeTabs, activeScreen, activeModal, onTab, onOpenModal, onCloseModal, onNav } = portalHandlers;
+  const { activeTabs, onTab, onOpenModal } = portalHandlers;
 
   return (
     <>
@@ -11,18 +11,20 @@ const IncidentsScreen = ({ portalHandlers }) => {
                   <i className="fa-solid fa-file-medical" style={{ color: 'var(--rd)' }}></i>
                   Incident Reporting
                 </h3>
+                <div className="ca">
+                  <button type="button" className="btn btn-primary" onClick={() => onOpenModal('modal-eto-report-incident')}>
+                    <i className="fa-solid fa-plus"></i> Report Incident
+                  </button>
+                </div>
               </div>
               <div className="tabs">
                 <button type="button" className={`tb${(activeTabs['ir'] ?? 0) === 0 ? ' active' : ''}`} data-tabindex="0" onClick={() => onTab('ir', 0)}>
                   Incident Log
                 </button>
                 <button type="button" className={`tb${(activeTabs['ir'] ?? 0) === 1 ? ' active' : ''}`} data-tabindex="1" onClick={() => onTab('ir', 1)}>
-                  Report Incident
-                </button>
-                <button type="button" className={`tb${(activeTabs['ir'] ?? 0) === 2 ? ' active' : ''}`} data-tabindex="2" onClick={() => onTab('ir', 2)}>
                   Near-Miss Reports
                 </button>
-                <button type="button" className={`tb${(activeTabs['ir'] ?? 0) === 3 ? ' active' : ''}`} data-tabindex="3" onClick={() => onTab('ir', 3)}>
+                <button type="button" className={`tb${(activeTabs['ir'] ?? 0) === 2 ? ' active' : ''}`} data-tabindex="2" onClick={() => onTab('ir', 2)}>
                   Investigation
                 </button>
               </div>
@@ -116,118 +118,6 @@ const IncidentsScreen = ({ portalHandlers }) => {
                 </table>
               </div>
               <div className={`tp${(activeTabs['ir'] ?? 0) === 1 ? ' active' : ''}`} id="ir-1">
-                <h4 style={{ marginBottom: '12px' }}>
-                  Report New Incident
-                </h4>
-                <div className="form-grid">
-                  <div className="form-group">
-                    <label>
-                      Incident Type
-                    </label>
-                    <select>
-                      <option>
-                        Equipment Failure
-                      </option>
-                      <option>
-                        Blackout / Power Loss
-                      </option>
-                      <option>
-                        Fire / Smoke
-                      </option>
-                      <option>
-                        Injury
-                      </option>
-                      <option>
-                        Near-Miss
-                      </option>
-                      <option>
-                        Environmental
-                      </option>
-                      <option>
-                        Cyber Incident
-                      </option>
-                      <option>
-                        Communication Failure
-                      </option>
-                    </select>
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Date & Time
-                    </label>
-                    <input type="datetime-local" />
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Location
-                    </label>
-                    <input type="text" placeholder="e.g., Main Switchboard Room" />
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Severity
-                    </label>
-                    <select>
-                      <option>
-                        Minor
-                      </option>
-                      <option>
-                        Moderate
-                      </option>
-                      <option>
-                        Serious
-                      </option>
-                      <option>
-                        Critical
-                      </option>
-                    </select>
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Description
-                    </label>
-                    <textarea placeholder="Detailed description of the incident..."></textarea>
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Immediate Actions Taken
-                    </label>
-                    <textarea placeholder="What was done immediately..."></textarea>
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Equipment Affected
-                    </label>
-                    <input type="text" placeholder="e.g., DG2, Main Bus" />
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Injuries
-                    </label>
-                    <select>
-                      <option>
-                        None
-                      </option>
-                      <option>
-                        First Aid
-                      </option>
-                      <option>
-                        Medical Treatment
-                      </option>
-                      <option>
-                        Serious
-                      </option>
-                    </select>
-                  </div>
-                </div>
-                <div className="form-actions">
-                  <button className="btn btn-primary">
-                    <i className="fa-solid fa-paper-plane"></i>
-                    Submit Incident Report
-                  </button>
-                </div>
-              </div>
-              <div className={`tp${(activeTabs['ir'] ?? 0) === 2 ? ' active' : ''}`} id="ir-2">
                 <table>
                   <thead>
                     <tr>
@@ -374,7 +264,7 @@ const IncidentsScreen = ({ portalHandlers }) => {
                   </button>
                 </div>
               </div>
-              <div className={`tp${(activeTabs['ir'] ?? 0) === 3 ? ' active' : ''}`} id="ir-3">
+              <div className={`tp${(activeTabs['ir'] ?? 0) === 2 ? ' active' : ''}`} id="ir-2">
                 <h4 style={{ marginBottom: '10px' }}>
                   Investigation â€” INC-2024-008 (Blackout)
                 </h4>

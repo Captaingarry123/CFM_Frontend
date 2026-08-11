@@ -143,8 +143,13 @@ const ETOPortalMainArea = ({
         />
       </div>
 
-      <ETOPortalModals activeModal={activeModal} onCloseModal={onCloseModal} />
-      <div className="modal-overlay" id="modal-overlay" />
+      <ETOPortalModals activeModal={activeModal} onCloseModal={onCloseModal} sessionInfo={sessionInfo} />
+      <div
+        className={`modal-overlay${activeModal ? ' active' : ''}`}
+        id="modal-overlay"
+        onClick={onCloseModal}
+        aria-hidden={!activeModal}
+      />
     </div>
   );
 };

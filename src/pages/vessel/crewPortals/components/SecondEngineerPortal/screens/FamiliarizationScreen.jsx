@@ -1,7 +1,7 @@
 import React from 'react';
 
 const FamiliarizationScreen = ({ portalHandlers }) => {
-  const { activeTabs, activeScreen, activeModal, onTab, onOpenModal, onCloseModal, onNav } = portalHandlers;
+  const { activeTabs, onOpenModal } = portalHandlers;
 
   return (
     <>
@@ -11,6 +11,12 @@ const FamiliarizationScreen = ({ portalHandlers }) => {
                   <i className="fa-solid fa-chalkboard-user" style={{ color: 'var(--tl)' }}></i>
                   Familiarization & Training
                 </h3>
+                <div className="ca">
+                  <button type="button" className="btn btn-primary" onClick={() => onOpenModal('modal-record-training')}>
+                    <i className="fa-solid fa-plus"></i>
+                    Record Training
+                  </button>
+                </div>
               </div>
               <div className="tabs">
                 <button type="button" className={`tb${(activeTabs['ft'] ?? 0) === 0 ? ' active' : ''}`} data-tabindex="0">
@@ -21,9 +27,6 @@ const FamiliarizationScreen = ({ portalHandlers }) => {
                 </button>
                 <button type="button" className={`tb${(activeTabs['ft'] ?? 0) === 2 ? ' active' : ''}`} data-tabindex="2">
                   Toolbox Talks
-                </button>
-                <button type="button" className={`tb${(activeTabs['ft'] ?? 0) === 3 ? ' active' : ''}`} data-tabindex="3">
-                  Record Training
                 </button>
               </div>
               <div className={`tp${(activeTabs['ft'] ?? 0) === 0 ? ' active' : ''}`} id="ft-0">
@@ -466,102 +469,6 @@ const FamiliarizationScreen = ({ portalHandlers }) => {
                     </tr>
                   </tbody>
                 </table>
-              </div>
-              <div className={`tp${(activeTabs['ft'] ?? 0) === 3 ? ' active' : ''}`} id="ft-3">
-                <h4 style={{ marginBottom: '12px' }}>
-                  Record Training Session
-                </h4>
-                <div className="form-grid">
-                  <div className="form-group">
-                    <label>
-                      Training Date
-                    </label>
-                    <input type="date" />
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Training Type
-                    </label>
-                    <select>
-                      <option>
-                        On-the-Job Training
-                      </option>
-                      <option>
-                        Classroom
-                      </option>
-                      <option>
-                        CBT (Computer Based)
-                      </option>
-                      <option>
-                        Drill
-                      </option>
-                      <option>
-                        External
-                      </option>
-                    </select>
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Topic
-                    </label>
-                    <input type="text" placeholder="Training topic" />
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Instructor
-                    </label>
-                    <select>
-                      <option>
-                        2/E
-                      </option>
-                      <option>
-                        C/E
-                      </option>
-                      <option>
-                        3/E
-                      </option>
-                      <option>
-                        External
-                      </option>
-                    </select>
-                  </div>
-                  <div className="form-group full">
-                    <label>
-                      Participants
-                    </label>
-                    <textarea placeholder="List participants..."></textarea>
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Duration (hours)
-                    </label>
-                    <input type="number" placeholder="0" />
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Result
-                    </label>
-                    <select>
-                      <option>
-                        Satisfactory
-                      </option>
-                      <option>
-                        Needs Improvement
-                      </option>
-                      <option>
-                        Re-training Required
-                      </option>
-                    </select>
-                  </div>
-                </div>
-                <div className="form-actions">
-                  <button className="btn btn-primary">
-                    Save Training Record
-                  </button>
-                  <button className="btn btn-outline">
-                    Cancel
-                  </button>
-                </div>
               </div>
             </div>
     </>

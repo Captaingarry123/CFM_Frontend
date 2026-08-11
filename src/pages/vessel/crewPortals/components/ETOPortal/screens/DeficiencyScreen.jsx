@@ -1,7 +1,7 @@
 import React from 'react';
 
 const DeficiencyScreen = ({ portalHandlers }) => {
-  const { activeTabs, activeScreen, activeModal, onTab, onOpenModal, onCloseModal, onNav } = portalHandlers;
+  const { activeTabs, onTab, onOpenModal } = portalHandlers;
 
   return (
     <>
@@ -11,6 +11,11 @@ const DeficiencyScreen = ({ portalHandlers }) => {
                   <i className="fa-solid fa-clipboard-question" style={{ color: 'var(--am)' }}></i>
                   Deficiency Tracking
                 </h3>
+                <div className="ca">
+                  <button type="button" className="btn btn-primary" onClick={() => onOpenModal('modal-eto-report-deficiency')}>
+                    <i className="fa-solid fa-plus"></i> Report Deficiency
+                  </button>
+                </div>
               </div>
               <div className="tabs">
                 <button type="button" className={`tb${(activeTabs['df'] ?? 0) === 0 ? ' active' : ''}`} data-tabindex="0" onClick={() => onTab('df', 0)}>
@@ -21,9 +26,6 @@ const DeficiencyScreen = ({ portalHandlers }) => {
                 </button>
                 <button type="button" className={`tb${(activeTabs['df'] ?? 0) === 2 ? ' active' : ''}`} data-tabindex="2" onClick={() => onTab('df', 2)}>
                   Closed
-                </button>
-                <button type="button" className={`tb${(activeTabs['df'] ?? 0) === 3 ? ' active' : ''}`} data-tabindex="3" onClick={() => onTab('df', 3)}>
-                  Report New
                 </button>
               </div>
               <div className={`tp${(activeTabs['df'] ?? 0) === 0 ? ' active' : ''}`} id="df-0">
@@ -394,106 +396,6 @@ const DeficiencyScreen = ({ portalHandlers }) => {
                     </tr>
                   </tbody>
                 </table>
-              </div>
-              <div className={`tp${(activeTabs['df'] ?? 0) === 3 ? ' active' : ''}`} id="df-3">
-                <h4 style={{ marginBottom: '12px' }}>
-                  Report New Deficiency
-                </h4>
-                <div className="form-grid">
-                  <div className="form-group">
-                    <label>
-                      Equipment
-                    </label>
-                    <input type="text" placeholder="e.g., UPS-03" />
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Category
-                    </label>
-                    <select>
-                      <option>
-                        Electrical
-                      </option>
-                      <option>
-                        Electronics
-                      </option>
-                      <option>
-                        Navigation
-                      </option>
-                      <option>
-                        Communication
-                      </option>
-                      <option>
-                        Automation
-                      </option>
-                      <option>
-                        IT
-                      </option>
-                      <option>
-                        Safety Systems
-                      </option>
-                    </select>
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Description
-                    </label>
-                    <textarea placeholder="Describe the deficiency..."></textarea>
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Found During
-                    </label>
-                    <select>
-                      <option>
-                        Routine Inspection
-                      </option>
-                      <option>
-                        Testing
-                      </option>
-                      <option>
-                        Operation
-                      </option>
-                      <option>
-                        PMS Job
-                      </option>
-                      <option>
-                        PSC / Audit
-                      </option>
-                    </select>
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Priority
-                    </label>
-                    <select>
-                      <option>
-                        Normal
-                      </option>
-                      <option>
-                        High
-                      </option>
-                      <option>
-                        Urgent
-                      </option>
-                      <option>
-                        Critical
-                      </option>
-                    </select>
-                  </div>
-                  <div className="form-group">
-                    <label>
-                      Proposed Action
-                    </label>
-                    <textarea placeholder="What needs to be done..."></textarea>
-                  </div>
-                </div>
-                <div className="form-actions">
-                  <button className="btn btn-primary">
-                    <i className="fa-solid fa-save"></i>
-                    Submit Deficiency
-                  </button>
-                </div>
               </div>
             </div>
     </>
