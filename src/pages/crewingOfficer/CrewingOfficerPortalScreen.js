@@ -430,7 +430,21 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
         const crewId = navTarget.getAttribute('data-crew-id') || '';
         if (nextScreen && onNavigate) {
           event.preventDefault();
-          onNavigate(nextScreen, crewId);
+          // Pass the exact row from All Crew cache so Profile opens that member
+          let crewRow = null;
+          if (crewId && Array.isArray(crewCacheRef.current)) {
+            crewRow = crewCacheRef.current.find(
+              (c) => String(c.id || c._id) === String(crewId)
+            ) || null;
+          }
+          if (navTarget.getAttribute('data-open-edit') === '1') {
+            try {
+              sessionStorage.setItem('co-profile-open-edit', '1');
+            } catch {
+              // ignore
+            }
+          }
+          onNavigate(nextScreen, crewId, crewRow);
         }
         return;
       }
@@ -514,7 +528,8 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
                 setRefreshTick((n) => n + 1);
                 setActiveTabIndex(0);
                 if (text.includes('open profile') && onNavigate) {
-                  onNavigate('s-crewprofile-detail', saved.id || saved._id || '');
+                  const newId = saved.id || saved._id || '';
+                  onNavigate('s-crewprofile-detail', newId, saved);
                 }
               }
             } catch (err) {

@@ -185,7 +185,7 @@ export function paintCrewDatabaseTable(root, crews = []) {
     }
     if (h.includes('action')) {
       return `<button type="button" class="tbtn pri" data-nav-screen="s-crewprofile-detail" data-crew-id="${id}">Profile</button>
-        <button type="button" class="tbtn" data-nav-screen="s-crewprofile-detail" data-crew-id="${id}">Edit</button>`;
+        <button type="button" class="tbtn" data-nav-screen="s-crewprofile-detail" data-crew-id="${id}" data-open-edit="1">Edit</button>`;
     }
     return '—';
   };
@@ -204,7 +204,7 @@ export function paintCrewDatabaseTable(root, crews = []) {
            <td>${crew.contractEnd || '—'}</td>
            <td><span class="b ${crew.certsTone === 'danger' ? 'danger' : crew.certsTone === 'gold' ? 'gold' : crew.certsTone === 'green' ? 'green' : 'gray'}">${crew.certsStatus || '—'}</span></td>
            <td><button type="button" class="tbtn pri" data-nav-screen="s-crewprofile-detail" data-crew-id="${id}">Profile</button>
-               <button type="button" class="tbtn" data-nav-screen="s-crewprofile-detail" data-crew-id="${id}">Edit</button></td>`;
+               <button type="button" class="tbtn" data-nav-screen="s-crewprofile-detail" data-crew-id="${id}" data-open-edit="1">Edit</button></td>`;
       return `<tr data-crew-id="${id}">${cells}</tr>`;
     })
     .join('');

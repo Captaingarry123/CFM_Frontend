@@ -40,7 +40,49 @@ import {
   certStatusBadge,
   daysUntil,
 } from '../services/assignmentsWiring';
+import { createAgent, listAgents } from '../services/agentsApi';
 import CrewChangeActionModal from '../components/CrewChangeActionModal';
+
+const EMPTY_MANNING_FORM = {
+  name: '',
+  country: '',
+  licenseNumber: '',
+  licenseExpiry: '',
+  contactPerson: '',
+  phone: '',
+  email: '',
+  website: '',
+  services: '',
+  feeStructure: '',
+  contractValue: '',
+  contractStart: '',
+  contractEnd: '',
+  exclusivity: '',
+  portalAccess: '',
+  kpiTargets: '',
+  notes: '',
+};
+
+const EMPTY_PORT_FORM = {
+  name: '',
+  port: '',
+  country: '',
+  fee: '',
+  phone: '',
+  email: '',
+  contractRef: '',
+  contractEnd: '',
+  services: '',
+};
+
+function agentStatusBadge(status) {
+  const s = String(status || '').toLowerCase();
+  if (s === 'active') return 'b b-green';
+  if (s === 'renewing') return 'b b-gold';
+  if (s === 'pending') return 'b b-blue';
+  if (s === 'inactive') return 'b b-red';
+  return 'b b-blue';
+}
 
 export const CM_TABLE_PAGE_SIZE = 5;
 export const CmPagerContext = createContext('');
@@ -727,6 +769,11 @@ const CrewingManagerPortalDashboard = () => {
   const [vesselStatsLoading, setVesselStatsLoading] = useState(false);
   const [expandedVesselId, setExpandedVesselId] = useState(null);
   const [activeTabs, setActiveTabs] = useState(resolveInitialActiveTabs);
+  const [manningAgents, setManningAgents] = useState([]);
+  const [portAgents, setPortAgents] = useState([]);
+  const [manningForm, setManningForm] = useState(EMPTY_MANNING_FORM);
+  const [portForm, setPortForm] = useState(EMPTY_PORT_FORM);
+  const [agentSaving, setAgentSaving] = useState(false);
 
   const cmPagerResetKey = useMemo(
     () => `${activeScreen}|${openModal}|${JSON.stringify(activeTabs)}`,
@@ -824,6 +871,103 @@ const CrewingManagerPortalDashboard = () => {
     }
   }, []);
 
+  const refreshAgents = useCallback(async () => {
+    try {
+      const [manningRes, portRes] = await Promise.all([
+        listAgents({ type: 'manning', limit: 100 }),
+        listAgents({ type: 'port', limit: 100 }),
+      ]);
+      setManningAgents(manningRes.data?.agents || []);
+      setPortAgents(portRes.data?.agents || []);
+    } catch (err) {
+      console.error('[CM] agents failed', err);
+    }
+  }, []);
+
+  const openManningAgencyModal = () => {
+    setManningForm(EMPTY_MANNING_FORM);
+    setOpenModal('m-manningagency');
+  };
+
+  const openPortAgentModal = () => {
+    setPortForm(EMPTY_PORT_FORM);
+    setOpenModal('m-portagent');
+  };
+
+  const handleManningAgencySave = async () => {
+    if (!String(manningForm.name || '').trim()) {
+      toast.error('Agency name is required');
+      return;
+    }
+    setAgentSaving(true);
+    try {
+      await createAgent({
+        type: 'manning',
+        name: manningForm.name.trim(),
+        company: manningForm.name.trim(),
+        country: manningForm.country,
+        licenseNumber: manningForm.licenseNumber,
+        licenseExpiry: manningForm.licenseExpiry || undefined,
+        contactPerson: manningForm.contactPerson,
+        phone: manningForm.phone,
+        email: manningForm.email,
+        website: manningForm.website,
+        services: manningForm.services,
+        feeStructure: manningForm.feeStructure,
+        contractValue: manningForm.contractValue,
+        contractStart: manningForm.contractStart || undefined,
+        contractEnd: manningForm.contractEnd || undefined,
+        exclusivity: manningForm.exclusivity,
+        portalAccess: manningForm.portalAccess,
+        kpiTargets: manningForm.kpiTargets,
+        notes: manningForm.notes,
+        status: 'active',
+      });
+      toast.success('Manning agency saved');
+      setOpenModal('');
+      setManningForm(EMPTY_MANNING_FORM);
+      await refreshAgents();
+    } catch (err) {
+      console.error('[CM] manning agency save failed', err);
+      toast.error(err.response?.data?.message || 'Failed to save manning agency');
+    } finally {
+      setAgentSaving(false);
+    }
+  };
+
+  const handlePortAgentSave = async () => {
+    if (!String(portForm.name || '').trim()) {
+      toast.error('Agent / company name is required');
+      return;
+    }
+    setAgentSaving(true);
+    try {
+      await createAgent({
+        type: 'port',
+        name: portForm.name.trim(),
+        company: portForm.name.trim(),
+        port: portForm.port,
+        country: portForm.country,
+        fee: portForm.fee,
+        phone: portForm.phone,
+        email: portForm.email,
+        contractRef: portForm.contractRef,
+        contractEnd: portForm.contractEnd || undefined,
+        services: portForm.services,
+        status: 'active',
+      });
+      toast.success('Port agent saved');
+      setOpenModal('');
+      setPortForm(EMPTY_PORT_FORM);
+      await refreshAgents();
+    } catch (err) {
+      console.error('[CM] port agent save failed', err);
+      toast.error(err.response?.data?.message || 'Failed to save port agent');
+    } finally {
+      setAgentSaving(false);
+    }
+  };
+
   const openApproveModal = (approvalId) => {
     setSelectedApprovalId(approvalId || '');
     setOpenModal('m-approve');
@@ -888,7 +1032,8 @@ const CrewingManagerPortalDashboard = () => {
     if (activeScreen === 's-crewchange') refreshCrewChanges();
     if (activeScreen === 's-contract' || activeScreen === 's-rotation') refreshContracts();
     if (activeScreen === 's-certdoc' || activeScreen === 's-certexpiry') refreshCertificates();
-  }, [activeScreen, activeTabs.appr, activeTabs.crewchange, activeTabs.certdoc, activeTabs.certexpiry, activeTabs.rotation, refreshApprovals, refreshCrewChanges, refreshContracts, refreshCertificates]);
+    if (activeScreen === 's-manningagent' || activeScreen === 's-portagent') refreshAgents();
+  }, [activeScreen, activeTabs.appr, activeTabs.crewchange, activeTabs.certdoc, activeTabs.certexpiry, activeTabs.rotation, refreshApprovals, refreshCrewChanges, refreshContracts, refreshCertificates, refreshAgents]);
 
   useEffect(() => {
     if (openModal !== 'm-emergency') return undefined;
@@ -2731,11 +2876,24 @@ const CrewingManagerPortalDashboard = () => {
                     </div>
                     {activeTabs.manningagent === 'active' && (
                       <div className="card">
-                        <div className="ch"><h3>Manning Agency Register</h3><div className="ca"><button type="button" className="tbtn pri" onClick={() => setOpenModal('m-manningagency')}><i className="fa-solid fa-plus" /> Add New Agency</button><button type="button" className="tbtn"><i className="fa-solid fa-download" /> Export</button></div></div>
+                        <div className="ch"><h3>Manning Agency Register</h3><div className="ca"><button type="button" className="tbtn pri" onClick={openManningAgencyModal}><i className="fa-solid fa-plus" /> Add New Agency</button><button type="button" className="tbtn"><i className="fa-solid fa-download" /> Export</button></div></div>
                         <div className="tw"><CmTableWrap><table><thead><tr><th>Agency</th><th>Country</th><th>License</th><th>Crew Supplied</th><th>Active Crew</th><th>Contract End</th><th>Performance</th><th>Portal Access</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-                          <tr><td><strong>ABC Manning Corp</strong></td><td>Philippines</td><td>POEA-2024-0042</td><td>842</td><td>312</td><td>31-Dec-26</td><td><span className="b b-green">A+ (94%)</span></td><td><span className="b b-green">Active</span></td><td><span className="b b-green">Active</span></td><td><button type="button" className="tbtn" onClick={() => setOpenModal('m-manningagency')}><i className="fa-solid fa-pen" /></button></td></tr>
-                          <tr><td><strong>XYZ Crew Services</strong></td><td>India</td><td>DGS-2023-0188</td><td>624</td><td>245</td><td>30-Jun-26</td><td><span className="b b-gold">B (82%)</span></td><td><span className="b b-green">Active</span></td><td><span className="b b-gold">Renewing</span></td><td><button type="button" className="tbtn" onClick={() => setOpenModal('m-manningagency')}><i className="fa-solid fa-pen" /></button></td></tr>
-                          <tr><td><strong>Global Maritime HR</strong></td><td>Ukraine</td><td>UMA-2024-0091</td><td>318</td><td>128</td><td>31-Mar-27</td><td><span className="b b-green">A (89%)</span></td><td><span className="b b-green">Active</span></td><td><span className="b b-green">Active</span></td><td><button type="button" className="tbtn" onClick={() => setOpenModal('m-manningagency')}><i className="fa-solid fa-pen" /></button></td></tr>
+                          {manningAgents.length === 0 ? (
+                            <tr><td colSpan={10} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No manning agencies yet. Click Add New Agency to create one.</td></tr>
+                          ) : manningAgents.map((a) => (
+                            <tr key={a._id || a.id}>
+                              <td><strong>{a.name || a.company || '—'}</strong></td>
+                              <td>{a.country || '—'}</td>
+                              <td>{a.licenseNumber || '—'}</td>
+                              <td>—</td>
+                              <td>—</td>
+                              <td>{formatDateShort(a.contractEnd)}</td>
+                              <td>{a.rating || '—'}</td>
+                              <td>{a.portalAccess ? <span className="b b-green">{a.portalAccess}</span> : '—'}</td>
+                              <td><span className={agentStatusBadge(a.status)}>{a.status || 'pending'}</span></td>
+                              <td><button type="button" className="tbtn" onClick={openManningAgencyModal}><i className="fa-solid fa-pen" /></button></td>
+                            </tr>
+                          ))}
                         </tbody></table></CmTableWrap></div>
                       </div>
                     )}
@@ -2756,7 +2914,7 @@ const CrewingManagerPortalDashboard = () => {
                       <div className="card"><h3>Agency Portal Access Management</h3><div className="ca" style={{ marginTop: 8 }}><button type="button" className="tbtn pri" onClick={() => setOpenModal('m-agentaccess')}><i className="fa-solid fa-key" /> Manage Access</button></div><p style={{ color: 'var(--text2)', fontSize: 12, marginTop: 8 }}>Create/manage portal access for manning agency users — view-only or submit candidates</p></div>
                     )}
                     {activeTabs.manningagent === 'setup' && (
-                      <div className="card"><h3>New Agency Setup Wizard</h3><div className="ca" style={{ marginTop: 8 }}><button type="button" className="tbtn pri" onClick={() => setOpenModal('m-manningagency')}><i className="fa-solid fa-plus" /> Setup New Agency</button></div><p style={{ color: 'var(--text2)', fontSize: 12, marginTop: 8 }}>Step-by-step new agency onboarding — due diligence, contract negotiation, access setup</p></div>
+                      <div className="card"><h3>New Agency Setup Wizard</h3><div className="ca" style={{ marginTop: 8 }}><button type="button" className="tbtn pri" onClick={openManningAgencyModal}><i className="fa-solid fa-plus" /> Setup New Agency</button></div><p style={{ color: 'var(--text2)', fontSize: 12, marginTop: 8 }}>Step-by-step new agency onboarding — due diligence, contract negotiation, access setup</p></div>
                     )}
                   </>
                 )}
@@ -2778,11 +2936,23 @@ const CrewingManagerPortalDashboard = () => {
                     </div>
                     {activeTabs.portagent === 'directory' && (
                       <div className="card">
-                        <div className="ch"><h3>Port Agent Directory</h3><div className="ca"><button type="button" className="tbtn pri" onClick={() => setOpenModal('m-portagent')}><i className="fa-solid fa-plus" /> Add Port Agent</button></div></div>
+                        <div className="ch"><h3>Port Agent Directory</h3><div className="ca"><button type="button" className="tbtn pri" onClick={openPortAgentModal}><i className="fa-solid fa-plus" /> Add Port Agent</button></div></div>
                         <div className="tw"><CmTableWrap><table><thead><tr><th>Agent</th><th>Port</th><th>Country</th><th>Contact</th><th>Crew Changes (YTD)</th><th>Avg Cost</th><th>Rating</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-                          <tr><td><strong>Singapore Maritime Svcs</strong></td><td>Singapore</td><td>Singapore</td><td>+65 6789 1234</td><td>42</td><td>$850</td><td><span className="b b-green">A</span></td><td><span className="b b-green">Active</span></td><td><button type="button" className="tbtn" onClick={() => setOpenModal('m-portagent')}><i className="fa-solid fa-pen" /></button></td></tr>
-                          <tr><td><strong>Gulf Crew Agency</strong></td><td>Fujairah</td><td>UAE</td><td>+971 9 222 3456</td><td>28</td><td>$680</td><td><span className="b b-green">A</span></td><td><span className="b b-green">Active</span></td><td><button type="button" className="tbtn" onClick={() => setOpenModal('m-portagent')}><i className="fa-solid fa-pen" /></button></td></tr>
-                          <tr><td><strong>Rotterdam Port Services</strong></td><td>Rotterdam</td><td>Netherlands</td><td>+31 10 456 7890</td><td>15</td><td>$1,200</td><td><span className="b b-gold">B</span></td><td><span className="b b-green">Active</span></td><td><button type="button" className="tbtn" onClick={() => setOpenModal('m-portagent')}><i className="fa-solid fa-pen" /></button></td></tr>
+                          {portAgents.length === 0 ? (
+                            <tr><td colSpan={9} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No port agents yet. Click Add Port Agent to create one.</td></tr>
+                          ) : portAgents.map((a) => (
+                            <tr key={a._id || a.id}>
+                              <td><strong>{a.name || a.company || '—'}</strong></td>
+                              <td>{a.port || '—'}</td>
+                              <td>{a.country || '—'}</td>
+                              <td>{a.phone || a.email || '—'}</td>
+                              <td>—</td>
+                              <td>{a.fee || '—'}</td>
+                              <td>{a.rating ? <span className="b b-green">{a.rating}</span> : '—'}</td>
+                              <td><span className={agentStatusBadge(a.status)}>{a.status || 'pending'}</span></td>
+                              <td><button type="button" className="tbtn" onClick={openPortAgentModal}><i className="fa-solid fa-pen" /></button></td>
+                            </tr>
+                          ))}
                         </tbody></table></CmTableWrap></div>
                       </div>
                     )}
@@ -3688,24 +3858,24 @@ const CrewingManagerPortalDashboard = () => {
           {openModal === 'm-manningagency' && (
             <div className="modal-overlay open"><div className="modal"><div className="mh"><h2><i className="fa-solid fa-building" /> Manning Agency Management</h2><button type="button" className="mx" onClick={() => setOpenModal('')}><i className="fa-solid fa-xmark" /></button></div><div className="mb">
               <div className="form-row">
-                <div className="fg"><label className="fl">AGENCY NAME</label><input type="text" className="fi" placeholder="Manning agency name" /></div>
-                <div className="fg"><label className="fl">COUNTRY</label><input type="text" className="fi" placeholder="Country" /></div>
+                <div className="fg"><label className="fl">AGENCY NAME</label><input type="text" className="fi" placeholder="Manning agency name" value={manningForm.name} onChange={(e) => setManningForm((p) => ({ ...p, name: e.target.value }))} /></div>
+                <div className="fg"><label className="fl">COUNTRY</label><input type="text" className="fi" placeholder="Country" value={manningForm.country} onChange={(e) => setManningForm((p) => ({ ...p, country: e.target.value }))} /></div>
               </div>
               <div className="form-row">
-                <div className="fg"><label className="fl">LICENSE NUMBER</label><input type="text" className="fi" placeholder="POEA, DGS, etc." /></div>
-                <div className="fg"><label className="fl">LICENSE EXPIRY</label><input type="date" className="fi" /></div>
+                <div className="fg"><label className="fl">LICENSE NUMBER</label><input type="text" className="fi" placeholder="POEA, DGS, etc." value={manningForm.licenseNumber} onChange={(e) => setManningForm((p) => ({ ...p, licenseNumber: e.target.value }))} /></div>
+                <div className="fg"><label className="fl">LICENSE EXPIRY</label><input type="date" className="fi" value={manningForm.licenseExpiry} onChange={(e) => setManningForm((p) => ({ ...p, licenseExpiry: e.target.value }))} /></div>
               </div>
               <div className="form-row">
-                <div className="fg"><label className="fl">CONTACT PERSON</label><input type="text" className="fi" placeholder="Primary contact" /></div>
-                <div className="fg"><label className="fl">PHONE</label><input type="text" className="fi" placeholder="Phone number" /></div>
+                <div className="fg"><label className="fl">CONTACT PERSON</label><input type="text" className="fi" placeholder="Primary contact" value={manningForm.contactPerson} onChange={(e) => setManningForm((p) => ({ ...p, contactPerson: e.target.value }))} /></div>
+                <div className="fg"><label className="fl">PHONE</label><input type="text" className="fi" placeholder="Phone number" value={manningForm.phone} onChange={(e) => setManningForm((p) => ({ ...p, phone: e.target.value }))} /></div>
               </div>
               <div className="form-row">
-                <div className="fg"><label className="fl">EMAIL</label><input type="email" className="fi" placeholder="Email address" /></div>
-                <div className="fg"><label className="fl">WEBSITE</label><input type="text" className="fi" placeholder="Website URL" /></div>
+                <div className="fg"><label className="fl">EMAIL</label><input type="email" className="fi" placeholder="Email address" value={manningForm.email} onChange={(e) => setManningForm((p) => ({ ...p, email: e.target.value }))} /></div>
+                <div className="fg"><label className="fl">WEBSITE</label><input type="text" className="fi" placeholder="Website URL" value={manningForm.website} onChange={(e) => setManningForm((p) => ({ ...p, website: e.target.value }))} /></div>
               </div>
               <div className="fg">
                 <label className="fl">SERVICES PROVIDED</label>
-                <select className="fi">
+                <select className="fi" value={manningForm.services} onChange={(e) => setManningForm((p) => ({ ...p, services: e.target.value }))}>
                   <option value="">— Select —</option>
                   <option>Officers Only</option>
                   <option>Ratings Only</option>
@@ -3714,16 +3884,16 @@ const CrewingManagerPortalDashboard = () => {
                 </select>
               </div>
               <div className="form-row">
-                <div className="fg"><label className="fl">FEE STRUCTURE</label><input type="text" className="fi" placeholder="e.g. $500 per crew" /></div>
-                <div className="fg"><label className="fl">CONTRACT VALUE</label><input type="text" className="fi" placeholder="Annual contract value" /></div>
+                <div className="fg"><label className="fl">FEE STRUCTURE</label><input type="text" className="fi" placeholder="e.g. $500 per crew" value={manningForm.feeStructure} onChange={(e) => setManningForm((p) => ({ ...p, feeStructure: e.target.value }))} /></div>
+                <div className="fg"><label className="fl">CONTRACT VALUE</label><input type="text" className="fi" placeholder="Annual contract value" value={manningForm.contractValue} onChange={(e) => setManningForm((p) => ({ ...p, contractValue: e.target.value }))} /></div>
               </div>
               <div className="form-row">
-                <div className="fg"><label className="fl">CONTRACT START</label><input type="date" className="fi" /></div>
-                <div className="fg"><label className="fl">CONTRACT END</label><input type="date" className="fi" /></div>
+                <div className="fg"><label className="fl">CONTRACT START</label><input type="date" className="fi" value={manningForm.contractStart} onChange={(e) => setManningForm((p) => ({ ...p, contractStart: e.target.value }))} /></div>
+                <div className="fg"><label className="fl">CONTRACT END</label><input type="date" className="fi" value={manningForm.contractEnd} onChange={(e) => setManningForm((p) => ({ ...p, contractEnd: e.target.value }))} /></div>
               </div>
               <div className="fg">
                 <label className="fl">EXCLUSIVITY</label>
-                <select className="fi">
+                <select className="fi" value={manningForm.exclusivity} onChange={(e) => setManningForm((p) => ({ ...p, exclusivity: e.target.value }))}>
                   <option value="">— Select —</option>
                   <option>Non-Exclusive</option>
                   <option>Exclusive — All Ranks</option>
@@ -3733,7 +3903,7 @@ const CrewingManagerPortalDashboard = () => {
               </div>
               <div className="fg">
                 <label className="fl">PORTAL ACCESS LEVEL</label>
-                <select className="fi">
+                <select className="fi" value={manningForm.portalAccess} onChange={(e) => setManningForm((p) => ({ ...p, portalAccess: e.target.value }))}>
                   <option value="">— Select —</option>
                   <option>No Access</option>
                   <option>View Only</option>
@@ -3742,9 +3912,9 @@ const CrewingManagerPortalDashboard = () => {
                 </select>
               </div>
               <div className="fg"><label className="fl">UPLOAD CONTRACT</label><input type="file" className="fi" style={{ padding: 8 }} /></div>
-              <div className="fg"><label className="fl">KPI TARGETS</label><textarea className="fi" rows="3" placeholder="Response time, document accuracy, crew quality..." /></div>
-              <div className="fg"><label className="fl">CM NOTES</label><textarea className="fi" rows="3" placeholder="Crewing Manager notes..." /></div>
-            </div><div className="mf"><button type="button" className="tbtn" onClick={() => setOpenModal('')}>Cancel</button><button type="button" className="tbtn pri"><i className="fa-solid fa-save" /> Save</button></div></div></div>
+              <div className="fg"><label className="fl">KPI TARGETS</label><textarea className="fi" rows="3" placeholder="Response time, document accuracy, crew quality..." value={manningForm.kpiTargets} onChange={(e) => setManningForm((p) => ({ ...p, kpiTargets: e.target.value }))} /></div>
+              <div className="fg"><label className="fl">CM NOTES</label><textarea className="fi" rows="3" placeholder="Crewing Manager notes..." value={manningForm.notes} onChange={(e) => setManningForm((p) => ({ ...p, notes: e.target.value }))} /></div>
+            </div><div className="mf"><button type="button" className="tbtn" onClick={() => setOpenModal('')} disabled={agentSaving}>Cancel</button><button type="button" className="tbtn pri" onClick={handleManningAgencySave} disabled={agentSaving}><i className="fa-solid fa-save" /> {agentSaving ? 'Saving…' : 'Save'}</button></div></div></div>
           )}
 
           {openModal === 'm-agentaccess' && (
@@ -3788,12 +3958,12 @@ const CrewingManagerPortalDashboard = () => {
 
           {openModal === 'm-portagent' && (
             <div className="modal-overlay open"><div className="modal"><div className="mh"><h2><i className="fa-solid fa-anchor" /> Port Agent</h2><button type="button" className="mx" onClick={() => setOpenModal('')}><i className="fa-solid fa-xmark" /></button></div><div className="mb">
-              <div className="form-row"><div className="fg"><label className="fl">Agent / Company</label><input type="text" className="fi" placeholder="Legal name" /></div><div className="fg"><label className="fl">Port</label><input type="text" className="fi" placeholder="Port name" /></div></div>
-              <div className="form-row"><div className="fg"><label className="fl">Country</label><input type="text" className="fi" /></div><div className="fg"><label className="fl">Standard Fee (per CC)</label><input type="text" className="fi" placeholder="e.g. $850" /></div></div>
-              <div className="form-row"><div className="fg"><label className="fl">Phone</label><input type="text" className="fi" /></div><div className="fg"><label className="fl">Email</label><input type="email" className="fi" /></div></div>
-              <div className="form-row"><div className="fg"><label className="fl">Contract Ref</label><input type="text" className="fi" placeholder="PA-YYYY-NNN" /></div><div className="fg"><label className="fl">Contract End</label><input type="date" className="fi" /></div></div>
-              <div className="fg"><label className="fl">Services / Terms</label><textarea className="fi" rows="2" placeholder="Immigration, transport, hotel, etc." /></div>
-            </div><div className="mf"><button type="button" className="tbtn" onClick={() => setOpenModal('')}>Cancel</button><button type="button" className="tbtn pri"><i className="fa-solid fa-save" /> Save</button></div></div></div>
+              <div className="form-row"><div className="fg"><label className="fl">Agent / Company</label><input type="text" className="fi" placeholder="Legal name" value={portForm.name} onChange={(e) => setPortForm((p) => ({ ...p, name: e.target.value }))} /></div><div className="fg"><label className="fl">Port</label><input type="text" className="fi" placeholder="Port name" value={portForm.port} onChange={(e) => setPortForm((p) => ({ ...p, port: e.target.value }))} /></div></div>
+              <div className="form-row"><div className="fg"><label className="fl">Country</label><input type="text" className="fi" value={portForm.country} onChange={(e) => setPortForm((p) => ({ ...p, country: e.target.value }))} /></div><div className="fg"><label className="fl">Standard Fee (per CC)</label><input type="text" className="fi" placeholder="e.g. $850" value={portForm.fee} onChange={(e) => setPortForm((p) => ({ ...p, fee: e.target.value }))} /></div></div>
+              <div className="form-row"><div className="fg"><label className="fl">Phone</label><input type="text" className="fi" value={portForm.phone} onChange={(e) => setPortForm((p) => ({ ...p, phone: e.target.value }))} /></div><div className="fg"><label className="fl">Email</label><input type="email" className="fi" value={portForm.email} onChange={(e) => setPortForm((p) => ({ ...p, email: e.target.value }))} /></div></div>
+              <div className="form-row"><div className="fg"><label className="fl">Contract Ref</label><input type="text" className="fi" placeholder="PA-YYYY-NNN" value={portForm.contractRef} onChange={(e) => setPortForm((p) => ({ ...p, contractRef: e.target.value }))} /></div><div className="fg"><label className="fl">Contract End</label><input type="date" className="fi" value={portForm.contractEnd} onChange={(e) => setPortForm((p) => ({ ...p, contractEnd: e.target.value }))} /></div></div>
+              <div className="fg"><label className="fl">Services / Terms</label><textarea className="fi" rows="2" placeholder="Immigration, transport, hotel, etc." value={portForm.services} onChange={(e) => setPortForm((p) => ({ ...p, services: e.target.value }))} /></div>
+            </div><div className="mf"><button type="button" className="tbtn" onClick={() => setOpenModal('')} disabled={agentSaving}>Cancel</button><button type="button" className="tbtn pri" onClick={handlePortAgentSave} disabled={agentSaving}><i className="fa-solid fa-save" /> {agentSaving ? 'Saving…' : 'Save'}</button></div></div></div>
           )}
 
           {openModal === 'm-flagaudit' && (

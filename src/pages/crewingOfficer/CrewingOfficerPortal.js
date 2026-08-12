@@ -86,6 +86,7 @@ const CrewingOfficerPortal = () => {
       return '';
     }
   });
+  const [selectedCrewRow, setSelectedCrewRow] = useState(null);
   const [colorMode, setColorMode] = useState(() => {
     try {
       return localStorage.getItem(THEME_STORAGE_KEY) || 'dark';
@@ -150,7 +151,7 @@ const CrewingOfficerPortal = () => {
       if (vessel?.name) return `Vessel Crew — ${vessel.name}`;
     }
     if (activeScreen === 's-crewprofile-detail' && selectedCrewId) {
-      const crew = getCoCrewProfile(selectedCrewId);
+      const crew = getCoCrewProfile(selectedCrewId, selectedCrewRow);
       return `Crew Profile — ${crew.displayName}`;
     }
     if (activeScreen === FLEET_VESSELS_SCREEN_ID) return 'Fleet Vessels Database';
@@ -159,7 +160,7 @@ const CrewingOfficerPortal = () => {
     }
     const item = portalNav.sections?.flatMap((s) => s.items).find((i) => i.id === activeScreen);
     return item ? getNavLabel(item) : 'Dashboard';
-  }, [activeScreen, selectedCrewId, showProfile, expandedVesselId, vesselStats]);
+  }, [activeScreen, selectedCrewId, selectedCrewRow, showProfile, expandedVesselId, vesselStats]);
 
   const activeIcon = useMemo(() => {
     if (showProfile) return 'fa-solid fa-user';
@@ -263,15 +264,21 @@ const CrewingOfficerPortal = () => {
     scrollContentTop();
   };
 
-  const handleNavigate = (screenId, crewId = '') => {
+  const handleNavigate = (screenId, crewId = '', crewRow = null) => {
     if (screenId === 's-vacation') {
       setScreenTabIndex('s-signonoff', 4);
       screenId = 's-signonoff';
     }
 
     setShowProfile(false);
-    if (crewId) setSelectedCrewId(crewId);
-    if (screenId === 's-crewprofile') setSelectedCrewId('');
+    if (crewId) {
+      setSelectedCrewId(crewId);
+      setSelectedCrewRow(crewRow || null);
+    }
+    if (screenId === 's-crewprofile') {
+      setSelectedCrewId('');
+      setSelectedCrewRow(null);
+    }
     setActiveScreen(screenId);
     setActiveModal('');
     setIsMobileSidebarOpen(false);
@@ -654,6 +661,7 @@ const CrewingOfficerPortal = () => {
           ) : activeScreen === 's-crewprofile-detail' ? (
             <CrewingOfficerProfileDetail
               crewId={selectedCrewId}
+              profileRow={selectedCrewRow}
               onNavigate={handleNavigate}
               onOpenModal={handleOpenModal}
             />

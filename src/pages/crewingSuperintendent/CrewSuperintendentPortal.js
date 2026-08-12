@@ -8,6 +8,7 @@ import PortalCrewProfileDetail from '../../components/portal/PortalCrewProfileDe
 import { getPortalCrewProfile } from '../../components/portal/portalCrewProfiles';
 import SuperintendentProfileView from './SuperintendentProfileView';
 import SuperintendentWorldMapScreen from './SuperintendentWorldMapScreen';
+import SuperintendentAgentsScreen from './SuperintendentAgentsScreen';
 import { CmFleetVesselsDatabaseScreen, CM_TOPBAR_VESSELS } from '../CmFleetVesselsDatabaseScreen';
 import './CrewSuperintendentPortal.css';
 import './CrewSuperintendentPortal.light.css';
@@ -47,6 +48,8 @@ const SCREEN_ICONS = {
   's-crew-calendar': 'fa-solid fa-calendar-days',
   's-pool': 'fa-solid fa-database',
   's-crew-pool': 'fa-solid fa-users-between-lines',
+  's-manningagent': 'fa-solid fa-building',
+  's-portagent': 'fa-solid fa-anchor',
   's-rotation': 'fa-solid fa-rotate',
   's-gantt': 'fa-solid fa-chart-gantt',
   's-budget': 'fa-solid fa-wallet',
@@ -387,6 +390,10 @@ const CrewSuperintendentPortal = () => {
                 structure={screenStructure}
                 onNavigate={handleNavigate}
               />
+            ) : activeScreen === 's-manningagent' ? (
+              <SuperintendentAgentsScreen agentType="manning" />
+            ) : activeScreen === 's-portagent' ? (
+              <SuperintendentAgentsScreen agentType="port" />
             ) : activeScreen === CREW_PROFILE_DETAIL_SCREEN_ID ? (
               <PortalCrewProfileDetail
                 crewId={selectedCrewId}

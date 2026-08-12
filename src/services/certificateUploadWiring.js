@@ -125,6 +125,17 @@ export async function populateCertificateCrewSelect(root) {
     select.value = previous;
   }
 
+  // Pre-select crew when coming from Crew Profile → Add Certificate
+  try {
+    const preselect = sessionStorage.getItem('co-cert-preselect-crew');
+    if (preselect && [...select.options].some((o) => o.value === preselect)) {
+      select.value = preselect;
+      sessionStorage.removeItem('co-cert-preselect-crew');
+    }
+  } catch {
+    // ignore
+  }
+
   select.setAttribute('data-cert-crew-select', '1');
   select.dataset.crewHydrated = '1';
   rebuildCustomSelectMenu(select);

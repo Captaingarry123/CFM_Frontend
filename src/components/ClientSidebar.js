@@ -473,13 +473,13 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
     currentUserName === 'ca';
   const isCrewingOfficerCustomRole = !isCrewingAssistantRole && (currentRole === 'crewing officer' || currentRole.includes('crewing officer') || currentRole.includes('crew officer'));
   const isCrewingManagerRole = !isCrewingAssistantRole && !isCrewingOfficerCustomRole && (currentRole === 'crewing manager' || currentRole.includes('crewing manager'));
-  const isCrewSuperintendentRole = !isCrewingAssistantRole && !isCrewingOfficerCustomRole && !isCrewingManagerRole && !isMarineSuperintendentRole && !isTechSuperintendentRole && (currentRole === 'crew superintendent' || currentRole.includes('crew superintendent') || currentRole.includes('crew supt'));
   const isMarineSuperintendentRole =
     user?.loginRole === 'marine-superintendent' ||
     (currentRole.includes('marine superintendent') && !currentRole.includes('crew'));
   const isTechSuperintendentRole =
     !isMarineSuperintendentRole &&
     (user?.loginRole === 'tech-superintendent' || currentRole.includes('tech superintendent'));
+  const isCrewSuperintendentRole = !isCrewingAssistantRole && !isCrewingOfficerCustomRole && !isCrewingManagerRole && !isMarineSuperintendentRole && !isTechSuperintendentRole && (currentRole === 'crew superintendent' || currentRole.includes('crew superintendent') || currentRole.includes('crew supt'));
   const isDpaRole = !isCrewingAssistantRole && !isCrewingOfficerCustomRole && !isCrewingManagerRole && !isCrewSuperintendentRole && (currentRole === 'dpa' || currentRole.includes('designated person ashore') || currentRole.includes('dpa'));
   const isHrDirectorRole = !isCrewingAssistantRole && !isCrewingOfficerCustomRole && !isCrewingManagerRole && !isCrewSuperintendentRole && !isDpaRole && (currentRole === 'hr director' || currentRole.includes('hr director'));
   const isFleetDirectorRole = !isCrewingAssistantRole && !isCrewingOfficerCustomRole && !isCrewingManagerRole && !isCrewSuperintendentRole && !isDpaRole && !isHrDirectorRole && (currentRole === 'fleet director' || currentRole.includes('fleet director'));

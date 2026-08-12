@@ -98,6 +98,20 @@
           "badgeClass": "bl"
         },
         {
+          "id": "s-manningagent",
+          "icon": "fa-solid fa-building",
+          "label": "Manning Agencies",
+          "badge": null,
+          "badgeClass": ""
+        },
+        {
+          "id": "s-portagent",
+          "icon": "fa-solid fa-anchor",
+          "label": "Port Agents",
+          "badge": null,
+          "badgeClass": ""
+        },
+        {
           "id": "s-rotation",
           "icon": "fa-solid fa-rotate",
           "label": "Rotation Planner",
@@ -384,6 +398,8 @@
     "s-crew-calendar": "Crew Change Calendar",
     "s-pool": "Crew Pool &amp; Availability",
     "s-crew-pool": "Agent Crew Pool",
+    "s-manningagent": "Manning Agencies",
+    "s-portagent": "Port Agents",
     "s-rotation": "Rotation Planner",
     "s-gantt": "Gantt Planner",
     "s-budget": "Budget &amp; Cost Control",

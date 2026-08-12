@@ -35,6 +35,16 @@ export const uploadCertificate = (crewId, formData) =>
     headers: { 'Content-Type': 'multipart/form-data' },
   });
 
+/** Update certificate on crew profile (certKey = _id or index) */
+export const updateCertificate = (crewId, certKey, formData) =>
+  api.put(`/certificates/${encodeURIComponent(crewId)}/${encodeURIComponent(certKey)}`, formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+
+/** JSON create from Crew Profile (scan optional) */
+export const createCertificateJson = (payload) =>
+  api.post('/certificates', payload);
+
 const certificatesApi = {
   listCertificates,
   fetchCertificateTracker,
@@ -43,6 +53,8 @@ const certificatesApi = {
   fetchExpiredCriticalCertificates,
   fetchExpiringCertificates,
   uploadCertificate,
+  updateCertificate,
+  createCertificateJson,
 };
 
 export default certificatesApi;

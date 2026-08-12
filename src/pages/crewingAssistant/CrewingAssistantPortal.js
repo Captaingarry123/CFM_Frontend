@@ -910,9 +910,9 @@ const CrewingAssistantPortal = () => {
     openCrewProfileList,
   };
 
-  const handleCoNavigate = useCallback((nextScreen, crewId) => {
+  const handleCoNavigate = useCallback((nextScreen, crewId, crewRow = null) => {
     if (nextScreen === CREW_PROFILE_DETAIL_SCREEN_ID && crewId) {
-      openCrewProfileDetail(crewId);
+      openCrewProfileDetail(crewId, crewRow);
       return;
     }
     if (nextScreen === 's-crewprofile') {
@@ -955,6 +955,7 @@ const CrewingAssistantPortal = () => {
           {active === CREW_PROFILE_DETAIL_SCREEN_ID ? (
             <CrewingOfficerProfileDetail
               crewId={selectedCrewId || CM_CREW_DIRECTORY_ROWS[0]?.id}
+              profileRow={selectedCrewRow}
               onNavigate={handleCoNavigate}
               onOpenModal={handleCoOpenModal}
             />
