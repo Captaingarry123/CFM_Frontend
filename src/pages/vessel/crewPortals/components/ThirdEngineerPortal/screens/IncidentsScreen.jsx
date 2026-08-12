@@ -116,11 +116,6 @@ const IncidentsScreen = ({ portalHandlers }) => {
       icon="fa-solid fa-gear"
       title="Incident Reporting"
       padding="0"
-      headerActions={
-        <button type="button" className="btn btn-primary" onClick={() => onTab('ir', 1)}>
-          <i className="fa-solid fa-plus" /> Report Incident
-        </button>
-      }
     >
       <PortalTabPanel tabGroup="ir" tabPrefix="ir" activeTabs={activeTabs} onTab={onTab} tabs={[
         { label: 'Recent', content: recentTab },

@@ -63,6 +63,19 @@
 .so-shell .modal-overlay.active { display: block !important; }
 .so-shell .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 200; }
 .so-shell .modal.active { display: flex; align-items: center; justify-content: center; }
+.so-shell .modal.active .modal-overlay {
+  display: block !important;
+  position: absolute !important;
+  inset: 0 !important;
+  background: rgba(15, 23, 42, 0.45) !important;
+  backdrop-filter: blur(6px) !important;
+  -webkit-backdrop-filter: blur(6px) !important;
+  z-index: 0 !important;
+}
+.so-shell .modal-content {
+  position: relative;
+  z-index: 1;
+}
 
 /* === Sidebar (Master Portal style) === */
 .so-shell .sb {

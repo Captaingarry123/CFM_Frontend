@@ -1,7 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
+import SoFormModal from '../SoFormModal';
+import SoTabActions from '../SoTabActions';
 
 const VoyageScreen = ({ portalHandlers }) => {
-  const { activeTabs, activeScreen, activeModal, onTab, onOpenModal, onCloseModal, onNav } = portalHandlers;
+  const { activeTabs, onTab } = portalHandlers;
+  const [openForm, setOpenForm] = useState(null);
 
   return (
     <>
@@ -11,6 +14,13 @@ const VoyageScreen = ({ portalHandlers }) => {
                       <i className="fa-solid fa-route" style={{ color: 'var(--brand)' }}></i>
                       Voyage Planning
                     </h3>
+                    <SoTabActions
+                      tab={activeTabs['vp'] ?? 0}
+                      actions={{
+                        1: { label: 'Submit New Passage Plan', icon: 'fa-solid fa-paper-plane', onClick: () => setOpenForm('passage') },
+                        2: { label: 'Add Waypoint', icon: 'fa-solid fa-plus', onClick: () => setOpenForm('waypoint') },
+                      }}
+                    />
                   </div>
                   <div className="tabs">
                     <button type="button" className={`tb${(activeTabs['vp'] ?? 0) === 0 ? ' active' : ''}`} data-tabindex="0" onClick={() => onTab('vp', 0)}>
@@ -361,65 +371,6 @@ const VoyageScreen = ({ portalHandlers }) => {
                         </tr>
                       </tbody>
                     </table>
-                    <h4 style={{ margin: '16px 0 10px' }}>
-                      Submit New Passage Plan
-                    </h4>
-                    <div className="form-grid">
-                      <div className="form-group">
-                        <label>
-                          From Port
-                        </label>
-                        <input type="text" placeholder="e.g., Busan" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          To Port
-                        </label>
-                        <input type="text" placeholder="e.g., Nagoya" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Planned ETD
-                        </label>
-                        <input type="datetime-local" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Planned ETA
-                        </label>
-                        <input type="datetime-local" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Total Distance (nm)
-                        </label>
-                        <input type="number" placeholder="e.g., 520" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Planned Speed (kn)
-                        </label>
-                        <input type="number" step="0.1" placeholder="e.g., 13.0" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          No. of Waypoints
-                        </label>
-                        <input type="number" placeholder="e.g., 14" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Special Notes
-                        </label>
-                        <textarea placeholder="TSS, restricted areas, weather routing notes..."></textarea>
-                      </div>
-                    </div>
-                    <div className="form-actions">
-                      <button className="btn btn-primary">
-                        <i className="fa-solid fa-paper-plane"></i>
-                        Submit for Master Approval
-                      </button>
-                    </div>
                   </div>
                   <div className={`tp${(activeTabs['vp'] ?? 0) === 2 ? ' active' : ''}`} id="vp-2">
                     <div className="alert-box alert-purple">
@@ -428,59 +379,6 @@ const VoyageScreen = ({ portalHandlers }) => {
                         Active Waypoints:
                       </strong>
                       Current leg WPT 04 → WPT 05 | Course 052° T | Distance 280 nm | ETW: 17 Jun 18:00
-                    </div>
-                    <h4 style={{ margin: '12px 0 10px' }}>
-                      Add Waypoint
-                    </h4>
-                    <div className="form-grid">
-                      <div className="form-group">
-                        <label>
-                          WPT Number
-                        </label>
-                        <input type="number" placeholder="e.g., 7" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Name
-                        </label>
-                        <input type="text" placeholder="e.g., Diversion Point Alpha" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Latitude
-                        </label>
-                        <input type="text" placeholder="e.g., 34°30.0'N" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Longitude
-                        </label>
-                        <input type="text" placeholder="e.g., 128°45.0'E" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Planned Course (°T)
-                        </label>
-                        <input type="number" placeholder="e.g., 052" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Planned Speed (kn)
-                        </label>
-                        <input type="number" step="0.1" placeholder="e.g., 13.0" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Remarks
-                        </label>
-                        <textarea placeholder="Reason for waypoint, navigation notes..."></textarea>
-                      </div>
-                    </div>
-                    <div className="form-actions">
-                      <button className="btn btn-primary">
-                        <i className="fa-solid fa-plus"></i>
-                        Add Waypoint
-                      </button>
                     </div>
                   </div>
                   <div className={`tp${(activeTabs['vp'] ?? 0) === 3 ? ' active' : ''}`} id="vp-3">
@@ -619,6 +517,90 @@ const VoyageScreen = ({ portalHandlers }) => {
                     </table>
                   </div>
                 </div>
+    <SoFormModal
+      open={openForm === 'passage'}
+      title="Submit New Passage Plan"
+      icon="fa-solid fa-route"
+      onClose={() => setOpenForm(null)}
+      saveLabel="Submit for Master Approval"
+      saveIcon="fa-solid fa-paper-plane"
+      saveMessage="Passage plan submitted for Master approval"
+    >
+      <div className="form-grid">
+        <div className="form-group">
+          <label>From Port</label>
+          <input type="text" placeholder="e.g., Busan" />
+        </div>
+        <div className="form-group">
+          <label>To Port</label>
+          <input type="text" placeholder="e.g., Nagoya" />
+        </div>
+        <div className="form-group">
+          <label>Planned ETD</label>
+          <input type="datetime-local" />
+        </div>
+        <div className="form-group">
+          <label>Planned ETA</label>
+          <input type="datetime-local" />
+        </div>
+        <div className="form-group">
+          <label>Total Distance (nm)</label>
+          <input type="number" placeholder="e.g., 520" />
+        </div>
+        <div className="form-group">
+          <label>Planned Speed (kn)</label>
+          <input type="number" step="0.1" placeholder="e.g., 13.0" />
+        </div>
+        <div className="form-group">
+          <label>No. of Waypoints</label>
+          <input type="number" placeholder="e.g., 14" />
+        </div>
+        <div className="form-group">
+          <label>Special Notes</label>
+          <textarea placeholder="TSS, restricted areas, weather routing notes..." />
+        </div>
+      </div>
+    </SoFormModal>
+    <SoFormModal
+      open={openForm === 'waypoint'}
+      title="Add Waypoint"
+      icon="fa-solid fa-location-dot"
+      onClose={() => setOpenForm(null)}
+      saveLabel="Add Waypoint"
+      saveIcon="fa-solid fa-plus"
+      saveMessage="Waypoint added"
+    >
+      <div className="form-grid">
+        <div className="form-group">
+          <label>WPT Number</label>
+          <input type="number" placeholder="e.g., 7" />
+        </div>
+        <div className="form-group">
+          <label>Name</label>
+          <input type="text" placeholder="e.g., Diversion Point Alpha" />
+        </div>
+        <div className="form-group">
+          <label>Latitude</label>
+          <input type="text" placeholder="e.g., 34°30.0'N" />
+        </div>
+        <div className="form-group">
+          <label>Longitude</label>
+          <input type="text" placeholder="e.g., 128°45.0'E" />
+        </div>
+        <div className="form-group">
+          <label>Planned Course (°T)</label>
+          <input type="number" placeholder="e.g., 052" />
+        </div>
+        <div className="form-group">
+          <label>Planned Speed (kn)</label>
+          <input type="number" step="0.1" placeholder="e.g., 13.0" />
+        </div>
+        <div className="form-group">
+          <label>Remarks</label>
+          <textarea placeholder="Reason for waypoint, navigation notes..." />
+        </div>
+      </div>
+    </SoFormModal>
     </>
   );
 };

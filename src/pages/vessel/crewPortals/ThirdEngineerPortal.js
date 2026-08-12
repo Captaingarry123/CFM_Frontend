@@ -1,9 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import './ThirdEngineerPortal.css';
 import './portalModalClickGuard.css';
+import './crewPortalSelects.css';
 import { useCrewPortalShell, useFontAwesomeCdn, buildSessionInfo } from './components/useCrewPortalShell';
 import { PortalShellLayout, PortalSidebarNav } from './components/PortalSidebar';
 import ThirdEngineerPortalMainArea from './components/ThirdEngineerPortal/ThirdEngineerPortalMainArea';
+import { enhanceTeCustomSelects } from './seCustomSelects';
 
 /**
  * ThirdEngineerPortal — vessel portal (React components, no HTML template strings).
@@ -183,6 +185,7 @@ const SIDEBAR_SECTIONS = [
 const PREFIX = 'te';
 
 const ThirdEngineerPortal = ({ onSignOut, session }) => {
+  const rootRef = useRef(null);
   const [isMinimized, setIsMinimized] = useState(false);
   const toggleSidebar = () => setIsMinimized((v) => !v);
 
@@ -210,9 +213,16 @@ const ThirdEngineerPortal = ({ onSignOut, session }) => {
     session
   });
 
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return undefined;
+    return enhanceTeCustomSelects(root);
+  }, [activeScreen, portalHandlers.activeModal, portalHandlers.activeTabs]);
+
   return (
     <PortalShellLayout
       prefix={PREFIX}
+      shellRef={rootRef}
       isMinimized={isMinimized}
       toggleSidebar={toggleSidebar}
       sessionInfo={sessionInfo}

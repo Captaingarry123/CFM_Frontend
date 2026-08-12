@@ -1,7 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
+import SoFormModal from '../SoFormModal';
+import SoTabActions from '../SoTabActions';
 
 const BridgeLogScreen = ({ portalHandlers }) => {
-  const { activeTabs, activeScreen, activeModal, onTab, onOpenModal, onCloseModal, onNav } = portalHandlers;
+  const { activeTabs, onTab } = portalHandlers;
+  const [openForm, setOpenForm] = useState(null);
 
   return (
     <>
@@ -11,6 +14,12 @@ const BridgeLogScreen = ({ portalHandlers }) => {
                       <i className="fa-solid fa-book" style={{ color: 'var(--brand)' }}></i>
                       Bridge Log
                     </h3>
+                    <SoTabActions
+                      tab={activeTabs['bl'] ?? 0}
+                      actions={{
+                        1: { label: 'Record Entry', icon: 'fa-solid fa-save', onClick: () => setOpenForm('entry') },
+                      }}
+                    />
                   </div>
                   <div className="tabs">
                     <button type="button" className={`tb${(activeTabs['bl'] ?? 0) === 0 ? ' active' : ''}`} data-tabindex="0" onClick={() => onTab('bl', 0)}>
@@ -158,107 +167,9 @@ const BridgeLogScreen = ({ portalHandlers }) => {
                     </table>
                   </div>
                   <div className={`tp${(activeTabs['bl'] ?? 0) === 1 ? ' active' : ''}`} id="bl-1">
-                    <h4 style={{ margin: '0 0 10px' }}>
-                      New Bridge Log Entry
-                    </h4>
-                    <div className="form-grid">
-                      <div className="form-group">
-                        <label>
-                          Date / Time (UTC)
-                        </label>
-                        <input type="datetime-local" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Event Type
-                        </label>
-                        <select>
-                          <option>
-                            Weather observation
-                          </option>
-                          <option>
-                            Course alteration
-                          </option>
-                          <option>
-                            Speed change
-                          </option>
-                          <option>
-                            Watch takeover
-                          </option>
-                          <option>
-                            Compass error check
-                          </option>
-                          <option>
-                            Noon position
-                          </option>
-                          <option>
-                            Traffic encounter
-                          </option>
-                          <option>
-                            Navigation warning received
-                          </option>
-                          <option>
-                            Equipment test
-                          </option>
-                          <option>
-                            Master called / informed
-                          </option>
-                          <option>
-                            Drill / Exercise
-                          </option>
-                          <option>
-                            Port approach
-                          </option>
-                          <option>
-                            Pilot boarding / disembarking
-                          </option>
-                          <option>
-                            Anchoring
-                          </option>
-                          <option>
-                            Berthing / Unberthing
-                          </option>
-                          <option>
-                            Other
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Position (Lat/Long)
-                        </label>
-                        <input type="text" placeholder="e.g., 33°15.2'N 127°42.1'E" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Course (°T)
-                        </label>
-                        <input type="number" step="0.1" placeholder="e.g., 068.5" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Speed (kn)
-                        </label>
-                        <input type="number" step="0.1" placeholder="e.g., 13.2" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Details
-                        </label>
-                        <textarea placeholder="Full description of the event..."></textarea>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Entered By
-                        </label>
-                        <input type="text" defaultValue="2/O" />
-                      </div>
-                    </div>
-                    <div className="form-actions">
-                      <button className="btn btn-primary">
-                        <i className="fa-solid fa-save"></i>
-                        Save Entry
-                      </button>
+                    <div className="alert-box alert-info">
+                      <i className="fa-solid fa-info-circle"></i>
+                      Use the button in the top right to record a bridge log entry.
                     </div>
                   </div>
                   <div className={`tp${(activeTabs['bl'] ?? 0) === 2 ? ' active' : ''}`} id="bl-2">
@@ -385,6 +296,109 @@ const BridgeLogScreen = ({ portalHandlers }) => {
                     </table>
                   </div>
                 </div>
+    <SoFormModal
+      open={openForm === 'entry'}
+      title="New Bridge Log Entry"
+      icon="fa-solid fa-book"
+      onClose={() => setOpenForm(null)}
+      saveLabel="Save Entry"
+      saveIcon="fa-solid fa-save"
+      saveMessage="Bridge log entry saved"
+    >
+      <div className="form-grid">
+        <div className="form-group">
+          <label>
+            Date / Time (UTC)
+          </label>
+          <input type="datetime-local" />
+        </div>
+        <div className="form-group">
+          <label>
+            Event Type
+          </label>
+          <select>
+            <option>
+              Weather observation
+            </option>
+            <option>
+              Course alteration
+            </option>
+            <option>
+              Speed change
+            </option>
+            <option>
+              Watch takeover
+            </option>
+            <option>
+              Compass error check
+            </option>
+            <option>
+              Noon position
+            </option>
+            <option>
+              Traffic encounter
+            </option>
+            <option>
+              Navigation warning received
+            </option>
+            <option>
+              Equipment test
+            </option>
+            <option>
+              Master called / informed
+            </option>
+            <option>
+              Drill / Exercise
+            </option>
+            <option>
+              Port approach
+            </option>
+            <option>
+              Pilot boarding / disembarking
+            </option>
+            <option>
+              Anchoring
+            </option>
+            <option>
+              Berthing / Unberthing
+            </option>
+            <option>
+              Other
+            </option>
+          </select>
+        </div>
+        <div className="form-group">
+          <label>
+            Position (Lat/Long)
+          </label>
+          <input type="text" placeholder="e.g., 33°15.2'N 127°42.1'E" />
+        </div>
+        <div className="form-group">
+          <label>
+            Course (°T)
+          </label>
+          <input type="number" step="0.1" placeholder="e.g., 068.5" />
+        </div>
+        <div className="form-group">
+          <label>
+            Speed (kn)
+          </label>
+          <input type="number" step="0.1" placeholder="e.g., 13.2" />
+        </div>
+        <div className="form-group">
+          <label>
+            Details
+          </label>
+          <textarea placeholder="Full description of the event..."></textarea>
+        </div>
+        <div className="form-group">
+          <label>
+            Entered By
+          </label>
+          <input type="text" defaultValue="2/O" />
+        </div>
+      </div>
+    </SoFormModal>
     </>
   );
 };

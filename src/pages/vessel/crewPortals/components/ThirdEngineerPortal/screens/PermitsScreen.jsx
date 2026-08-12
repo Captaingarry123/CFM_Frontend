@@ -148,11 +148,6 @@ const PermitsScreen = ({ portalHandlers }) => {
       icon="fa-solid fa-gear"
       title="Permit to Work"
       padding="0"
-      headerActions={
-        <button type="button" className="btn btn-primary" onClick={() => { onTab('pw', 1); onOpenModal('m-newptw'); }}>
-          <i className="fa-solid fa-plus" /> Request Permit
-        </button>
-      }
     >
       <PortalTabPanel tabGroup="pw" tabPrefix="pw" activeTabs={activeTabs} onTab={onTab} tabs={[
         { label: 'Active Permits', content: activeTab },

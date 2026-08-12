@@ -285,8 +285,6 @@ export const READINGS_STERN_TUBE_OPTIONS = ['Normal', 'Low — Top up needed'];
 
 // ─── s-permits (tabs: pw) ─────────────────────────────────────────────────────
 
-export const PERMITS_HEADER_ACTION = { label: 'Request Permit', icon: 'fa-solid fa-plus' };
-
 export const PERMITS_ACTIVE_ALERT = {
   icon: 'fa-solid fa-file-shield',
   type: 'info',
@@ -375,8 +373,6 @@ export const PERMITS_CLOSED_ROWS = [
 ];
 
 // ─── s-riskassess (tabs: ra) ──────────────────────────────────────────────────
-
-export const RISK_ASSESS_HEADER_ACTION = { label: 'New Assessment', icon: 'fa-solid fa-plus' };
 
 export const RISK_ASSESS_ACTIVE_ALERT = {
   icon: 'fa-solid fa-info-circle',
@@ -478,8 +474,6 @@ export const CERTS_RENEWAL_OPTIONS = ['Panama Endorsement — Expired'];
 export const CERTS_SUBMIT_TO_OPTIONS = ['Master — Capt. Anderson', 'DPA Office'];
 
 // ─── s-incidents (tabs: ir) ───────────────────────────────────────────────────
-
-export const INCIDENTS_HEADER_ACTION = { label: 'Report Incident', icon: 'fa-solid fa-plus' };
 
 export const INCIDENTS_RECENT_ALERT = {
   icon: 'fa-solid fa-triangle-exclamation',

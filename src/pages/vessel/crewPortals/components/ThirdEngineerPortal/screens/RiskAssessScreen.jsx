@@ -127,11 +127,6 @@ const RiskAssessScreen = ({ portalHandlers }) => {
       icon="fa-solid fa-gear"
       title="Risk Assessment"
       padding="0"
-      headerActions={
-        <button type="button" className="btn btn-primary" onClick={() => { onTab('ra', 1); onOpenModal('m-newra'); }}>
-          <i className="fa-solid fa-plus" /> New Assessment
-        </button>
-      }
     >
       <PortalTabPanel tabGroup="ra" tabPrefix="ra" activeTabs={activeTabs} onTab={onTab} tabs={[
         { label: 'Active Assessments', content: activeTab },

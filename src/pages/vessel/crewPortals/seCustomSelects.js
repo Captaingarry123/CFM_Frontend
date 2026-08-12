@@ -1,16 +1,14 @@
 const MAX_VISIBLE_ITEMS = 13;
-const ITEM_HEIGHT = 34;
-const MENU_PADDING = 8;
-const TO_STYLE_PREFIXES = new Set(['to', 'bosun', 'ow', 'abos']);
-const MENU_GAP_PREFIXES = new Set(['to', 'bosun', 'ow', 'abos', 'cook', 'mp', 'ce', 'co', 'se']);
-const TALL_OPTION_PREFIXES = new Set(['to', 'bosun', 'ow', 'abos', 'cook', 'mp', 'ce', 'co', 'se']);
+const ITEM_HEIGHT = 42;
+const MENU_PADDING = 16;
+const MENU_GAP = 6;
+const MIN_MENU_HEIGHT = 160;
 
 const createCustomSelectEnhancer = (prefix) => {
   const cls = (part) => `${prefix}-custom-select${part ? `-${part}` : ''}`;
   const mod = (variant) => `${prefix}-custom-select--${variant}`;
   const dataEnhanced = `${prefix}Enhanced`;
   const dataSkip = `${prefix}Skip`;
-  const isToStyle = TO_STYLE_PREFIXES.has(prefix);
 
   const SCROLL_BOUNDARY_SELECTORS = [
     `.${prefix}-main-host > .main > .content`,
@@ -20,12 +18,8 @@ const createCustomSelectEnhancer = (prefix) => {
 
   const getCompactMenuHeight = (menu) => {
     const optionCount = menu.querySelectorAll(`.${cls('option')}`).length;
-    // 3/O options use taller padding — keep height calc in sync so the list isn't clipped short
-    const itemHeight = TALL_OPTION_PREFIXES.has(prefix) ? 42 : ITEM_HEIGHT;
-    const menuPadding = TALL_OPTION_PREFIXES.has(prefix) ? 16 : MENU_PADDING;
-    const maxVisible = isToStyle ? 8 : MAX_VISIBLE_ITEMS;
-    const contentHeight = optionCount * itemHeight + menuPadding;
-    return Math.min(contentHeight, maxVisible * itemHeight + menuPadding);
+    const contentHeight = optionCount * ITEM_HEIGHT + MENU_PADDING;
+    return Math.min(contentHeight, MAX_VISIBLE_ITEMS * ITEM_HEIGHT + MENU_PADDING);
   };
 
   const getMenu = (wrapper) => {
@@ -41,13 +35,11 @@ const createCustomSelectEnhancer = (prefix) => {
     const triggerRect = trigger.getBoundingClientRect();
     const compactHeight = getCompactMenuHeight(menu);
     const VIEWPORT_GUTTER = 12;
-    const MENU_GAP = MENU_GAP_PREFIXES.has(prefix) ? 6 : 0;
     const spaceBelow = window.innerHeight - triggerRect.bottom - VIEWPORT_GUTTER - MENU_GAP;
     const spaceAbove = triggerRect.top - VIEWPORT_GUTTER - MENU_GAP;
     const openUp = spaceBelow < compactHeight && spaceAbove > spaceBelow;
     const availableSpace = openUp ? spaceAbove : spaceBelow;
-    const minMenuHeight = isToStyle ? 200 : 160;
-    const maxHeight = Math.min(compactHeight, Math.max(minMenuHeight, availableSpace));
+    const maxHeight = Math.min(compactHeight, Math.max(MIN_MENU_HEIGHT, availableSpace));
 
     menu.style.position = 'fixed';
     menu.style.left = `${triggerRect.left}px`;
@@ -57,9 +49,7 @@ const createCustomSelectEnhancer = (prefix) => {
     menu.style.top = openUp
       ? `${Math.max(VIEWPORT_GUTTER, triggerRect.top - maxHeight - MENU_GAP)}px`
       : `${triggerRect.bottom + MENU_GAP}px`;
-    if (isToStyle) {
-      menu.dataset.openDir = openUp ? 'up' : 'down';
-    }
+    menu.dataset.openDir = openUp ? 'up' : 'down';
 
     if (scrollSelectedIntoView) {
       const selected = menu.querySelector(`.${cls('option')}.selected`);
@@ -308,3 +298,5 @@ export const enhanceCookCustomSelects = createCustomSelectEnhancer('cook');
 export const enhanceMpCustomSelects = createCustomSelectEnhancer('mp');
 export const enhanceCeCustomSelects = createCustomSelectEnhancer('ce');
 export const enhanceCoCustomSelects = createCustomSelectEnhancer('co');
+export const enhanceEtoCustomSelects = createCustomSelectEnhancer('eto');
+export const enhanceTeCustomSelects = createCustomSelectEnhancer('te');

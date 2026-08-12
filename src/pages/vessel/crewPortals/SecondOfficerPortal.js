@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import './SecondOfficerPortal.css';
 import './portalModalClickGuard.css';
+import './crewPortalSelects.css';
 import { useCrewPortalShell, useFontAwesomeCdn, buildSessionInfo } from './components/useCrewPortalShell';
 import { PortalShellLayout, PortalSidebarNav } from './components/PortalSidebar';
 import SecondOfficerPortalMainArea from './components/SecondOfficerPortal/SecondOfficerPortalMainArea';
@@ -225,6 +226,7 @@ const SecondOfficerPortal = ({ onSignOut, session }) => {
   const {
     contentRef,
     activeScreen,
+    activeModal,
     pageTitle,
     portalHandlers,
     onNav,
@@ -254,7 +256,7 @@ const SecondOfficerPortal = ({ onSignOut, session }) => {
     if (!root) return undefined;
     const cleanup = enhanceSoCustomSelects(root);
     return cleanup;
-  }, [activeScreen]);
+  }, [activeScreen, activeModal, portalHandlers.activeTabs]);
 
   return (
     <PortalShellLayout

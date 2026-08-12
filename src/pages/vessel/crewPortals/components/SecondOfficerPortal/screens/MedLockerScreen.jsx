@@ -1,7 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
+import SoFormModal from '../SoFormModal';
+import SoTabActions from '../SoTabActions';
 
 const MedLockerScreen = ({ portalHandlers }) => {
-  const { activeTabs, activeScreen, activeModal, onTab, onOpenModal, onCloseModal, onNav } = portalHandlers;
+  const { activeTabs, onTab } = portalHandlers;
+  const [openForm, setOpenForm] = useState(null);
 
   return (
     <>
@@ -11,6 +14,13 @@ const MedLockerScreen = ({ portalHandlers }) => {
                       <i className="fa-solid fa-kit-medical" style={{ color: 'var(--rd)' }}></i>
                       Medical Locker
                     </h3>
+                    <SoTabActions
+                      tab={activeTabs['ml'] ?? 0}
+                      actions={{
+                        1: { label: 'Record Administration', icon: 'fa-solid fa-syringe', onClick: () => setOpenForm('administration') },
+                        3: { label: 'Submit Requisition', icon: 'fa-solid fa-paper-plane', onClick: () => setOpenForm('requisition') },
+                      }}
+                    />
                   </div>
                   <div className="tabs">
                     <button type="button" className={`tb${(activeTabs['ml'] ?? 0) === 0 ? ' active' : ''}`} data-tabindex="0" onClick={() => onTab('ml', 0)}>
@@ -374,69 +384,6 @@ const MedLockerScreen = ({ portalHandlers }) => {
                         </tr>
                       </tbody>
                     </table>
-                    <h4 style={{ margin: '16px 0 10px' }}>
-                      Record Administration
-                    </h4>
-                    <div className="form-grid">
-                      <div className="form-group">
-                        <label>
-                          Drug
-                        </label>
-                        <select>
-                          <option>
-                            Morphine 10mg/ml
-                          </option>
-                          <option>
-                            Diazepam 10mg
-                          </option>
-                          <option>
-                            Codeine 30mg
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Quantity Used
-                        </label>
-                        <input type="number" placeholder="e.g., 1" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Patient Name
-                        </label>
-                        <input type="text" placeholder="Crew member name" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Reason
-                        </label>
-                        <textarea placeholder="Medical reason for administration..."></textarea>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Administered By
-                        </label>
-                        <input type="text" defaultValue="2/O" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Witness
-                        </label>
-                        <input type="text" placeholder="Witness name (required)" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Date / Time
-                        </label>
-                        <input type="datetime-local" />
-                      </div>
-                    </div>
-                    <div className="form-actions">
-                      <button className="btn btn-danger">
-                        <i className="fa-solid fa-syringe"></i>
-                        Record Administration
-                      </button>
-                    </div>
                   </div>
                   <div className={`tp${(activeTabs['ml'] ?? 0) === 2 ? ' active' : ''}`} id="ml-2">
                     <div className="alert-box alert-warning">
@@ -547,78 +494,147 @@ const MedLockerScreen = ({ portalHandlers }) => {
                     </table>
                   </div>
                   <div className={`tp${(activeTabs['ml'] ?? 0) === 3 ? ' active' : ''}`} id="ml-3">
-                    <h4 style={{ margin: '0 0 10px' }}>
-                      Submit Medical Stores Requisition
-                    </h4>
-                    <div className="form-grid">
-                      <div className="form-group">
-                        <label>
-                          Item Required
-                        </label>
-                        <input type="text" placeholder="e.g., Paracetamol 500mg" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Quantity
-                        </label>
-                        <input type="number" placeholder="e.g., 100" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Priority
-                        </label>
-                        <select>
-                          <option>
-                            Routine
-                          </option>
-                          <option>
-                            Urgent — Next Port
-                          </option>
-                          <option>
-                            Emergency — Immediate
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Reason
-                        </label>
-                        <select>
-                          <option>
-                            Stock replenishment
-                          </option>
-                          <option>
-                            Expired — replacement
-                          </option>
-                          <option>
-                            Additional requirement
-                          </option>
-                          <option>
-                            Damaged — replacement
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Preferred Port of Delivery
-                        </label>
-                        <input type="text" placeholder="e.g., Busan" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Remarks
-                        </label>
-                        <textarea placeholder="Additional notes..."></textarea>
-                      </div>
-                    </div>
-                    <div className="form-actions">
-                      <button className="btn btn-primary">
-                        <i className="fa-solid fa-paper-plane"></i>
-                        Submit Requisition
-                      </button>
+                    <div className="alert-box alert-info">
+                      <i className="fa-solid fa-info-circle"></i>
+                      Use the button in the top right to submit a medical stores requisition.
                     </div>
                   </div>
                 </div>
+    <SoFormModal
+      open={openForm === 'administration'}
+      title="Record Administration"
+      icon="fa-solid fa-syringe"
+      onClose={() => setOpenForm(null)}
+      saveLabel="Record Administration"
+      saveIcon="fa-solid fa-syringe"
+      saveMessage="Administration recorded"
+    >
+      <div className="form-grid">
+        <div className="form-group">
+          <label>
+            Drug
+          </label>
+          <select>
+            <option>
+              Morphine 10mg/ml
+            </option>
+            <option>
+              Diazepam 10mg
+            </option>
+            <option>
+              Codeine 30mg
+            </option>
+          </select>
+        </div>
+        <div className="form-group">
+          <label>
+            Quantity Used
+          </label>
+          <input type="number" placeholder="e.g., 1" />
+        </div>
+        <div className="form-group">
+          <label>
+            Patient Name
+          </label>
+          <input type="text" placeholder="Crew member name" />
+        </div>
+        <div className="form-group">
+          <label>
+            Reason
+          </label>
+          <textarea placeholder="Medical reason for administration..."></textarea>
+        </div>
+        <div className="form-group">
+          <label>
+            Administered By
+          </label>
+          <input type="text" defaultValue="2/O" />
+        </div>
+        <div className="form-group">
+          <label>
+            Witness
+          </label>
+          <input type="text" placeholder="Witness name (required)" />
+        </div>
+        <div className="form-group">
+          <label>
+            Date / Time
+          </label>
+          <input type="datetime-local" />
+        </div>
+      </div>
+    </SoFormModal>
+    <SoFormModal
+      open={openForm === 'requisition'}
+      title="Submit Medical Stores Requisition"
+      icon="fa-solid fa-paper-plane"
+      onClose={() => setOpenForm(null)}
+      saveLabel="Submit Requisition"
+      saveIcon="fa-solid fa-paper-plane"
+      saveMessage="Requisition submitted"
+    >
+      <div className="form-grid">
+        <div className="form-group">
+          <label>
+            Item Required
+          </label>
+          <input type="text" placeholder="e.g., Paracetamol 500mg" />
+        </div>
+        <div className="form-group">
+          <label>
+            Quantity
+          </label>
+          <input type="number" placeholder="e.g., 100" />
+        </div>
+        <div className="form-group">
+          <label>
+            Priority
+          </label>
+          <select>
+            <option>
+              Routine
+            </option>
+            <option>
+              Urgent — Next Port
+            </option>
+            <option>
+              Emergency — Immediate
+            </option>
+          </select>
+        </div>
+        <div className="form-group">
+          <label>
+            Reason
+          </label>
+          <select>
+            <option>
+              Stock replenishment
+            </option>
+            <option>
+              Expired — replacement
+            </option>
+            <option>
+              Additional requirement
+            </option>
+            <option>
+              Damaged — replacement
+            </option>
+          </select>
+        </div>
+        <div className="form-group">
+          <label>
+            Preferred Port of Delivery
+          </label>
+          <input type="text" placeholder="e.g., Busan" />
+        </div>
+        <div className="form-group">
+          <label>
+            Remarks
+          </label>
+          <textarea placeholder="Additional notes..."></textarea>
+        </div>
+      </div>
+    </SoFormModal>
     </>
   );
 };

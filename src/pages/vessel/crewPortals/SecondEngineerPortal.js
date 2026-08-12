@@ -7,6 +7,7 @@ import PortalSidebarLogo from '../../../components/PortalSidebarLogo';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
 import './SecondEngineerPortal.css';
 import './portalModalClickGuard.css';
+import './crewPortalSelects.css';
 import { enhanceSeCustomSelects } from './seCustomSelects';
 import { initSeMaintCalendar } from './seMaintCalendar';
 

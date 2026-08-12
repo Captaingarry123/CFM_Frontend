@@ -1,7 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
+import SoFormModal from '../SoFormModal';
+import SoTabActions from '../SoTabActions';
 
 const DeficiencyScreen = ({ portalHandlers }) => {
-  const { activeTabs, activeScreen, activeModal, onTab, onOpenModal, onCloseModal, onNav } = portalHandlers;
+  const { activeTabs, onTab } = portalHandlers;
+  const [openForm, setOpenForm] = useState(null);
 
   return (
     <>
@@ -11,6 +14,12 @@ const DeficiencyScreen = ({ portalHandlers }) => {
                       <i className="fa-solid fa-clipboard-list" style={{ color: 'var(--rd)' }}></i>
                       Deficiency Log
                     </h3>
+                    <SoTabActions
+                      tab={activeTabs['df'] ?? 0}
+                      actions={{
+                        1: { label: 'Log New Deficiency', icon: 'fa-solid fa-save', onClick: () => setOpenForm('deficiency') },
+                      }}
+                    />
                   </div>
                   <div className="tabs">
                     <button type="button" className={`tb${(activeTabs['df'] ?? 0) === 0 ? ' active' : ''}`} data-tabindex="0" onClick={() => onTab('df', 0)}>
@@ -157,90 +166,9 @@ const DeficiencyScreen = ({ portalHandlers }) => {
                     </table>
                   </div>
                   <div className={`tp${(activeTabs['df'] ?? 0) === 1 ? ' active' : ''}`} id="df-1">
-                    <h4 style={{ margin: '0 0 10px' }}>
-                      Log New Deficiency
-                    </h4>
-                    <div className="form-grid">
-                      <div className="form-group">
-                        <label>
-                          Date Found
-                        </label>
-                        <input type="date" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Department
-                        </label>
-                        <select>
-                          <option>
-                            Navigation
-                          </option>
-                          <option>
-                            Safety
-                          </option>
-                          <option>
-                            Medical
-                          </option>
-                          <option>
-                            Deck
-                          </option>
-                          <option>
-                            Hull
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Equipment / Location
-                        </label>
-                        <input type="text" placeholder="e.g., EPIRB, Bridge wing P/S" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Description
-                        </label>
-                        <textarea placeholder="Describe the deficiency in detail..."></textarea>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Priority
-                        </label>
-                        <select>
-                          <option>
-                            High — Safety critical
-                          </option>
-                          <option>
-                            Medium — Affects operations
-                          </option>
-                          <option>
-                            Low — Cosmetic / minor
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Immediate Action
-                        </label>
-                        <textarea placeholder="What was done immediately..."></textarea>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Parts / Stores Required
-                        </label>
-                        <input type="text" placeholder="e.g., EPIRB battery McMurdo E8" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Reported By
-                        </label>
-                        <input type="text" defaultValue="2/O" />
-                      </div>
-                    </div>
-                    <div className="form-actions">
-                      <button className="btn btn-primary">
-                        <i className="fa-solid fa-save"></i>
-                        Log Deficiency
-                      </button>
+                    <div className="alert-box alert-info">
+                      <i className="fa-solid fa-info-circle"></i>
+                      Use the button in the top right to log a new deficiency.
                     </div>
                   </div>
                   <div className={`tp${(activeTabs['df'] ?? 0) === 2 ? ' active' : ''}`} id="df-2">
@@ -341,6 +269,92 @@ const DeficiencyScreen = ({ portalHandlers }) => {
                     </table>
                   </div>
                 </div>
+    <SoFormModal
+      open={openForm === 'deficiency'}
+      title="Log New Deficiency"
+      icon="fa-solid fa-clipboard-list"
+      onClose={() => setOpenForm(null)}
+      saveLabel="Log Deficiency"
+      saveIcon="fa-solid fa-save"
+      saveMessage="Deficiency logged"
+    >
+      <div className="form-grid">
+        <div className="form-group">
+          <label>
+            Date Found
+          </label>
+          <input type="date" />
+        </div>
+        <div className="form-group">
+          <label>
+            Department
+          </label>
+          <select>
+            <option>
+              Navigation
+            </option>
+            <option>
+              Safety
+            </option>
+            <option>
+              Medical
+            </option>
+            <option>
+              Deck
+            </option>
+            <option>
+              Hull
+            </option>
+          </select>
+        </div>
+        <div className="form-group">
+          <label>
+            Equipment / Location
+          </label>
+          <input type="text" placeholder="e.g., EPIRB, Bridge wing P/S" />
+        </div>
+        <div className="form-group">
+          <label>
+            Description
+          </label>
+          <textarea placeholder="Describe the deficiency in detail..."></textarea>
+        </div>
+        <div className="form-group">
+          <label>
+            Priority
+          </label>
+          <select>
+            <option>
+              High — Safety critical
+            </option>
+            <option>
+              Medium — Affects operations
+            </option>
+            <option>
+              Low — Cosmetic / minor
+            </option>
+          </select>
+        </div>
+        <div className="form-group">
+          <label>
+            Immediate Action
+          </label>
+          <textarea placeholder="What was done immediately..."></textarea>
+        </div>
+        <div className="form-group">
+          <label>
+            Parts / Stores Required
+          </label>
+          <input type="text" placeholder="e.g., EPIRB battery McMurdo E8" />
+        </div>
+        <div className="form-group">
+          <label>
+            Reported By
+          </label>
+          <input type="text" defaultValue="2/O" />
+        </div>
+      </div>
+    </SoFormModal>
     </>
   );
 };

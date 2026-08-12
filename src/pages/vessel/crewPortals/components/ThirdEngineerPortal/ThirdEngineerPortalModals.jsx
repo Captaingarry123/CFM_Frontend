@@ -1,4 +1,5 @@
 import React from 'react';
+import toast from 'react-hot-toast';
 import { PortalModal } from '../shared';
 import {
   VIEW_PTW, VIEW_RA, VIEW_DEF, VIEW_INC,
@@ -111,6 +112,67 @@ const ThirdEngineerPortalModals = ({ activeModal, onCloseModal }) => (
       </div>
       <div className="form-group"><label>Subject</label><input type="text" defaultValue={VIEW_MSG.subject} readOnly /></div>
       <div className="form-group"><label>Message</label><textarea readOnly style={{ minHeight: '120px' }} defaultValue={VIEW_MSG.message} /></div>
+    </PortalModal>
+    <PortalModal
+      id="m-upload-renewal"
+      activeModal={activeModal}
+      onClose={onCloseModal}
+      title="Upload Renewal"
+      icon="fa-solid fa-upload"
+      iconColor="var(--brand)"
+      footer={
+        <div className="form-actions" style={{ marginTop: '16px' }}>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => {
+              toast.success('Certificate renewal submitted');
+              onCloseModal();
+            }}
+          >
+            <i className="fa-solid fa-paper-plane" />
+            Submit Renewal
+          </button>
+          <button type="button" className="btn btn-outline" onClick={onCloseModal}>
+            Cancel
+          </button>
+        </div>
+      }
+    >
+      <div className="form-grid">
+        <div className="form-group">
+          <label>Certificate</label>
+          <select defaultValue="Select certificate...">
+            <option>Select certificate...</option>
+            <option>Panama Endorsement — Expired</option>
+          </select>
+        </div>
+        <div className="form-group">
+          <label>New Certificate No.</label>
+          <input type="text" placeholder="New certificate number" />
+        </div>
+        <div className="form-group">
+          <label>Issue Date</label>
+          <input type="date" />
+        </div>
+        <div className="form-group">
+          <label>Expiry Date</label>
+          <input type="date" />
+        </div>
+        <div className="form-group">
+          <label>Certificate Scan</label>
+          <button type="button" className="btn btn-outline">
+            <i className="fa-solid fa-upload" /> Upload Scan
+          </button>
+        </div>
+        <div className="form-group">
+          <label>Submit To</label>
+          <select defaultValue="Master — Capt. Anderson">
+            <option>Master — Capt. Anderson</option>
+            <option>DPA Office</option>
+          </select>
+        </div>
+      </div>
     </PortalModal>
   </>
 );

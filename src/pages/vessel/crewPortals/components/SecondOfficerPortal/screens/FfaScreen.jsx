@@ -1,7 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
+import SoFormModal from '../SoFormModal';
+import SoTabActions from '../SoTabActions';
 
 const FfaScreen = ({ portalHandlers }) => {
-  const { activeTabs, activeScreen, activeModal, onTab, onOpenModal, onCloseModal, onNav } = portalHandlers;
+  const { activeTabs, onTab } = portalHandlers;
+  const [openForm, setOpenForm] = useState(null);
 
   return (
     <>
@@ -11,6 +14,13 @@ const FfaScreen = ({ portalHandlers }) => {
                       <i className="fa-solid fa-fire-extinguisher" style={{ color: 'var(--rd)' }}></i>
                       Fire Fighting Appliances (FFA)
                     </h3>
+                    <SoTabActions
+                      tab={activeTabs['ff'] ?? 0}
+                      actions={{
+                        1: { label: 'Save Check', icon: 'fa-solid fa-save', onClick: () => setOpenForm('extinguisher') },
+                        3: { label: 'Save Inspection', icon: 'fa-solid fa-save', onClick: () => setOpenForm('inspection') },
+                      }}
+                    />
                   </div>
                   <div className="tabs">
                     <button type="button" className={`tb${(activeTabs['ff'] ?? 0) === 0 ? ' active' : ''}`} data-tabindex="0" onClick={() => onTab('ff', 0)}>
@@ -305,81 +315,9 @@ const FfaScreen = ({ portalHandlers }) => {
                     </table>
                   </div>
                   <div className={`tp${(activeTabs['ff'] ?? 0) === 1 ? ' active' : ''}`} id="ff-1">
-                    <h4 style={{ margin: '0 0 10px' }}>
-                      Fire Extinguisher Monthly Check
-                    </h4>
-                    <div className="form-grid">
-                      <div className="form-group">
-                        <label>
-                          Location
-                        </label>
-                        <input type="text" placeholder="e.g., Bridge, A-Deck Corridor" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Type
-                        </label>
-                        <select>
-                          <option>
-                            CO2
-                          </option>
-                          <option>
-                            Foam
-                          </option>
-                          <option>
-                            DCP (Dry Chemical Powder)
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Extinguisher ID
-                        </label>
-                        <input type="text" placeholder="e.g., CO2-B-01" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Weight / Pressure
-                        </label>
-                        <input type="text" placeholder="e.g., 6.2 kg / Green zone" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Condition
-                        </label>
-                        <select>
-                          <option>
-                            Good — no defects
-                          </option>
-                          <option>
-                            Fair — minor cosmetic
-                          </option>
-                          <option>
-                            Needs attention — pin/seal issue
-                          </option>
-                          <option>
-                            Condemned — requires replacement
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Date
-                        </label>
-                        <input type="date" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Checked By
-                        </label>
-                        <input type="text" defaultValue="2/O" />
-                      </div>
-                    </div>
-                    <div className="form-actions">
-                      <button className="btn btn-primary">
-                        <i className="fa-solid fa-save"></i>
-                        Save Check
-                      </button>
+                    <div className="alert-box alert-info">
+                      <i className="fa-solid fa-info-circle"></i>
+                      Use the button in the top right to record a fire extinguisher monthly check.
                     </div>
                   </div>
                   <div className={`tp${(activeTabs['ff'] ?? 0) === 2 ? ' active' : ''}`} id="ff-2">
@@ -590,78 +528,156 @@ const FfaScreen = ({ portalHandlers }) => {
                         </tr>
                       </tbody>
                     </table>
-                    <h4 style={{ margin: '16px 0 10px' }}>
-                      Record FFA Inspection
-                    </h4>
-                    <div className="form-grid">
-                      <div className="form-group">
-                        <label>
-                          Equipment
-                        </label>
-                        <input type="text" placeholder="e.g., Fire hydrants — C deck" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Inspection Type
-                        </label>
-                        <select>
-                          <option>
-                            Weekly
-                          </option>
-                          <option>
-                            Monthly
-                          </option>
-                          <option>
-                            Quarterly
-                          </option>
-                          <option>
-                            Annual
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Date
-                        </label>
-                        <input type="date" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Result
-                        </label>
-                        <select>
-                          <option>
-                            Satisfactory
-                          </option>
-                          <option>
-                            Minor defect noted
-                          </option>
-                          <option>
-                            Major defect — action required
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Details
-                        </label>
-                        <textarea placeholder="Inspection findings..."></textarea>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Inspector
-                        </label>
-                        <input type="text" defaultValue="2/O" />
-                      </div>
-                    </div>
-                    <div className="form-actions">
-                      <button className="btn btn-primary">
-                        <i className="fa-solid fa-save"></i>
-                        Save Inspection
-                      </button>
-                    </div>
                   </div>
                 </div>
+    <SoFormModal
+      open={openForm === 'extinguisher'}
+      title="Fire Extinguisher Monthly Check"
+      icon="fa-solid fa-fire-extinguisher"
+      onClose={() => setOpenForm(null)}
+      saveLabel="Save Check"
+      saveIcon="fa-solid fa-save"
+      saveMessage="Extinguisher check saved"
+    >
+      <div className="form-grid">
+        <div className="form-group">
+          <label>
+            Location
+          </label>
+          <input type="text" placeholder="e.g., Bridge, A-Deck Corridor" />
+        </div>
+        <div className="form-group">
+          <label>
+            Type
+          </label>
+          <select>
+            <option>
+              CO2
+            </option>
+            <option>
+              Foam
+            </option>
+            <option>
+              DCP (Dry Chemical Powder)
+            </option>
+          </select>
+        </div>
+        <div className="form-group">
+          <label>
+            Extinguisher ID
+          </label>
+          <input type="text" placeholder="e.g., CO2-B-01" />
+        </div>
+        <div className="form-group">
+          <label>
+            Weight / Pressure
+          </label>
+          <input type="text" placeholder="e.g., 6.2 kg / Green zone" />
+        </div>
+        <div className="form-group">
+          <label>
+            Condition
+          </label>
+          <select>
+            <option>
+              Good — no defects
+            </option>
+            <option>
+              Fair — minor cosmetic
+            </option>
+            <option>
+              Needs attention — pin/seal issue
+            </option>
+            <option>
+              Condemned — requires replacement
+            </option>
+          </select>
+        </div>
+        <div className="form-group">
+          <label>
+            Date
+          </label>
+          <input type="date" />
+        </div>
+        <div className="form-group">
+          <label>
+            Checked By
+          </label>
+          <input type="text" defaultValue="2/O" />
+        </div>
+      </div>
+    </SoFormModal>
+    <SoFormModal
+      open={openForm === 'inspection'}
+      title="Record FFA Inspection"
+      icon="fa-solid fa-fire-extinguisher"
+      onClose={() => setOpenForm(null)}
+      saveLabel="Save Inspection"
+      saveIcon="fa-solid fa-save"
+      saveMessage="FFA inspection saved"
+    >
+      <div className="form-grid">
+        <div className="form-group">
+          <label>
+            Equipment
+          </label>
+          <input type="text" placeholder="e.g., Fire hydrants — C deck" />
+        </div>
+        <div className="form-group">
+          <label>
+            Inspection Type
+          </label>
+          <select>
+            <option>
+              Weekly
+            </option>
+            <option>
+              Monthly
+            </option>
+            <option>
+              Quarterly
+            </option>
+            <option>
+              Annual
+            </option>
+          </select>
+        </div>
+        <div className="form-group">
+          <label>
+            Date
+          </label>
+          <input type="date" />
+        </div>
+        <div className="form-group">
+          <label>
+            Result
+          </label>
+          <select>
+            <option>
+              Satisfactory
+            </option>
+            <option>
+              Minor defect noted
+            </option>
+            <option>
+              Major defect — action required
+            </option>
+          </select>
+        </div>
+        <div className="form-group">
+          <label>
+            Details
+          </label>
+          <textarea placeholder="Inspection findings..."></textarea>
+        </div>
+        <div className="form-group">
+          <label>
+            Inspector
+          </label>
+          <input type="text" defaultValue="2/O" />
+        </div>
+      </div>
+    </SoFormModal>
     </>
   );
 };

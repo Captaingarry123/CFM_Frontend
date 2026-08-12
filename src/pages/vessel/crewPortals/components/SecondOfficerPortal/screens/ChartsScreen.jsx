@@ -11,6 +11,38 @@ const ChartsScreen = ({ portalHandlers }) => {
                       <i className="fa-solid fa-map" style={{ color: 'var(--brand)' }}></i>
                       Chart Management
                     </h3>
+                    <div className="ca">
+                      {(activeTabs['ch'] ?? 0) === 0 && (
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-primary"
+                          onClick={() => onOpenModal('m-ecdis-update')}
+                        >
+                          <i className="fa-solid fa-upload"></i>
+                          Apply ECDIS Update
+                        </button>
+                      )}
+                      {(activeTabs['ch'] ?? 0) === 1 && (
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-primary"
+                          onClick={() => onOpenModal('m-chart-correction')}
+                        >
+                          <i className="fa-solid fa-pen"></i>
+                          Record Chart Correction
+                        </button>
+                      )}
+                      {(activeTabs['ch'] ?? 0) === 2 && (
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-primary"
+                          onClick={() => onOpenModal('m-log-ntm')}
+                        >
+                          <i className="fa-solid fa-save"></i>
+                          Log NTM Receipt
+                        </button>
+                      )}
+                    </div>
                   </div>
                   <div className="tabs">
                     <button type="button" className={`tb${(activeTabs['ch'] ?? 0) === 0 ? ' active' : ''}`} data-tabindex="0" onClick={() => onTab('ch', 0)}>
@@ -214,51 +246,6 @@ const ChartsScreen = ({ portalHandlers }) => {
                         </tr>
                       </tbody>
                     </table>
-                    <h4 style={{ margin: '16px 0 10px' }}>
-                      Apply ECDIS Update
-                    </h4>
-                    <div className="form-grid">
-                      <div className="form-group">
-                        <label>
-                          Update Source
-                        </label>
-                        <select>
-                          <option>
-                            USB — NTM Weekly
-                          </option>
-                          <option>
-                            ECDIS Online Update
-                          </option>
-                          <option>
-                            CD/DVD Media
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Week / Edition
-                        </label>
-                        <input type="text" placeholder="e.g., Week 24/2024" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Date Applied
-                        </label>
-                        <input type="date" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Applied By
-                        </label>
-                        <input type="text" defaultValue="2/O" />
-                      </div>
-                    </div>
-                    <div className="form-actions">
-                      <button className="btn btn-primary">
-                        <i className="fa-solid fa-upload"></i>
-                        Record Update Applied
-                      </button>
-                    </div>
                   </div>
                   <div className={`tp${(activeTabs['ch'] ?? 0) === 1 ? ' active' : ''}`} id="ch-1">
                     <div className="alert-box alert-info">
@@ -409,60 +396,6 @@ const ChartsScreen = ({ portalHandlers }) => {
                         </tr>
                       </tbody>
                     </table>
-                    <h4 style={{ margin: '16px 0 10px' }}>
-                      Record Chart Correction
-                    </h4>
-                    <div className="form-grid">
-                      <div className="form-group">
-                        <label>
-                          Chart Number
-                        </label>
-                        <input type="text" placeholder="e.g., BA 656" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          NTM Reference
-                        </label>
-                        <input type="text" placeholder="e.g., W24/2024 No. 1234" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Correction Type
-                        </label>
-                        <select>
-                          <option>
-                            NTM Correction
-                          </option>
-                          <option>
-                            T&P Notice
-                          </option>
-                          <option>
-                            New Edition
-                          </option>
-                          <option>
-                            Withdrawn — Replaced
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Date Corrected
-                        </label>
-                        <input type="date" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Corrected By
-                        </label>
-                        <input type="text" defaultValue="2/O" />
-                      </div>
-                    </div>
-                    <div className="form-actions">
-                      <button className="btn btn-primary">
-                        <i className="fa-solid fa-save"></i>
-                        Save Correction
-                      </button>
-                    </div>
                   </div>
                   <div className={`tp${(activeTabs['ch'] ?? 0) === 2 ? ' active' : ''}`} id="ch-2">
                     <table>
@@ -591,60 +524,6 @@ const ChartsScreen = ({ portalHandlers }) => {
                         </tr>
                       </tbody>
                     </table>
-                    <h4 style={{ margin: '16px 0 10px' }}>
-                      Log NTM Receipt
-                    </h4>
-                    <div className="form-grid">
-                      <div className="form-group">
-                        <label>
-                          NTM Week
-                        </label>
-                        <input type="text" placeholder="e.g., Week 24/2024" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Date Received
-                        </label>
-                        <input type="date" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          No. of Charts Affected
-                        </label>
-                        <input type="number" placeholder="e.g., 4" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Source
-                        </label>
-                        <select>
-                          <option>
-                            ADMIRALTY NTM
-                          </option>
-                          <option>
-                            NavArea Warning
-                          </option>
-                          <option>
-                            T&P Notice
-                          </option>
-                          <option>
-                            Local Notice to Mariners
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Remarks
-                        </label>
-                        <textarea placeholder="List chart numbers affected..."></textarea>
-                      </div>
-                    </div>
-                    <div className="form-actions">
-                      <button className="btn btn-primary">
-                        <i className="fa-solid fa-save"></i>
-                        Log NTM
-                      </button>
-                    </div>
                   </div>
                   <div className={`tp${(activeTabs['ch'] ?? 0) === 3 ? ' active' : ''}`} id="ch-3">
                     <div className="form-grid" style={{ marginBottom: '12px' }}>

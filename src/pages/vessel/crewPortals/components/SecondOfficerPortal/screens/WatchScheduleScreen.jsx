@@ -1,7 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
+import SoFormModal from '../SoFormModal';
+import SoTabActions from '../SoTabActions';
 
 const WatchScheduleScreen = ({ portalHandlers }) => {
-  const { activeTabs, activeScreen, activeModal, onTab, onOpenModal, onCloseModal, onNav } = portalHandlers;
+  const { activeTabs, onTab } = portalHandlers;
+  const [openForm, setOpenForm] = useState(null);
 
   return (
     <>
@@ -11,6 +14,13 @@ const WatchScheduleScreen = ({ portalHandlers }) => {
                       <i className="fa-solid fa-clock" style={{ color: 'var(--brand)' }}></i>
                       Watch Schedule
                     </h3>
+                    <SoTabActions
+                      tab={activeTabs['ws'] ?? 0}
+                      actions={{
+                        1: { label: 'Complete Handover', icon: 'fa-solid fa-check-circle', onClick: () => setOpenForm('handover') },
+                        2: { label: 'Update Watch Schedule', icon: 'fa-solid fa-save', onClick: () => setOpenForm('schedule') },
+                      }}
+                    />
                   </div>
                   <div className="tabs">
                     <button type="button" className={`tb${(activeTabs['ws'] ?? 0) === 0 ? ' active' : ''}`} data-tabindex="0" onClick={() => onTab('ws', 0)}>
@@ -276,78 +286,87 @@ const WatchScheduleScreen = ({ portalHandlers }) => {
                         Lookout briefed and posted
                       </span>
                     </div>
-                    <div className="form-grid" style={{ marginTop: '14px' }}>
-                      <div className="form-group">
-                        <label>
-                          Relieving Officer
-                        </label>
-                        <input type="text" placeholder="e.g., 3/O" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Handover Time
-                        </label>
-                        <input type="time" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Remarks
-                        </label>
-                        <textarea placeholder="Any special notes for relieving officer..."></textarea>
-                      </div>
-                    </div>
-                    <div className="form-actions">
-                      <button className="btn btn-primary">
-                        <i className="fa-solid fa-check-circle"></i>
-                        Complete Handover
-                      </button>
-                    </div>
                   </div>
                   <div className={`tp${(activeTabs['ws'] ?? 0) === 2 ? ' active' : ''}`} id="ws-2">
-                    <h4 style={{ margin: '0 0 10px' }}>
-                      Update Watch Schedule
-                    </h4>
-                    <div className="form-grid">
-                      <div className="form-group">
-                        <label>
-                          Effective Date
-                        </label>
-                        <input type="date" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Watch System
-                        </label>
-                        <select>
-                          <option>
-                            4-on / 8-off (3 watch)
-                          </option>
-                          <option>
-                            6-on / 6-off (2 watch)
-                          </option>
-                          <option>
-                            Port Watch
-                          </option>
-                          <option>
-                            Standby — Arrival / Departure
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Reason for Change
-                        </label>
-                        <textarea placeholder="e.g., Port approach, reduced manning, drill schedule..."></textarea>
-                      </div>
-                    </div>
-                    <div className="form-actions">
-                      <button className="btn btn-primary">
-                        <i className="fa-solid fa-save"></i>
-                        Update Schedule
-                      </button>
+                    <div className="alert-box alert-info">
+                      <i className="fa-solid fa-info-circle"></i>
+                      Use the button in the top right to update the watch schedule.
                     </div>
                   </div>
                 </div>
+    <SoFormModal
+      open={openForm === 'handover'}
+      title="Complete Handover"
+      icon="fa-solid fa-check-circle"
+      onClose={() => setOpenForm(null)}
+      saveLabel="Complete Handover"
+      saveIcon="fa-solid fa-check-circle"
+      saveMessage="Watch handover completed"
+    >
+      <div className="form-grid">
+        <div className="form-group">
+          <label>
+            Relieving Officer
+          </label>
+          <input type="text" placeholder="e.g., 3/O" />
+        </div>
+        <div className="form-group">
+          <label>
+            Handover Time
+          </label>
+          <input type="time" />
+        </div>
+        <div className="form-group">
+          <label>
+            Remarks
+          </label>
+          <textarea placeholder="Any special notes for relieving officer..."></textarea>
+        </div>
+      </div>
+    </SoFormModal>
+    <SoFormModal
+      open={openForm === 'schedule'}
+      title="Update Watch Schedule"
+      icon="fa-solid fa-clock"
+      onClose={() => setOpenForm(null)}
+      saveLabel="Update Schedule"
+      saveIcon="fa-solid fa-save"
+      saveMessage="Watch schedule updated"
+    >
+      <div className="form-grid">
+        <div className="form-group">
+          <label>
+            Effective Date
+          </label>
+          <input type="date" />
+        </div>
+        <div className="form-group">
+          <label>
+            Watch System
+          </label>
+          <select>
+            <option>
+              4-on / 8-off (3 watch)
+            </option>
+            <option>
+              6-on / 6-off (2 watch)
+            </option>
+            <option>
+              Port Watch
+            </option>
+            <option>
+              Standby — Arrival / Departure
+            </option>
+          </select>
+        </div>
+        <div className="form-group">
+          <label>
+            Reason for Change
+          </label>
+          <textarea placeholder="e.g., Port approach, reduced manning, drill schedule..."></textarea>
+        </div>
+      </div>
+    </SoFormModal>
     </>
   );
 };

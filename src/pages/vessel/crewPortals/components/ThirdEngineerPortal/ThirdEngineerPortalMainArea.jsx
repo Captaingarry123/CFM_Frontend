@@ -34,7 +34,7 @@ const SCREEN_MAP = {
 };
 
 const SCREENS_WITH_HANDLERS = new Set([
-  's-pms', 's-watchsched', 's-enginelog', 's-readings', 's-permits', 's-riskassess', 's-incidents',
+  's-pms', 's-watchsched', 's-enginelog', 's-readings', 's-permits', 's-riskassess', 's-certs', 's-incidents',
 ]);
 
 const ThirdEngineerPortalMainArea = ({

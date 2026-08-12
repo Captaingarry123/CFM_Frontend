@@ -1,7 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
+import SoFormModal from '../SoFormModal';
+import SoTabActions from '../SoTabActions';
 
 const WeatherScreen = ({ portalHandlers }) => {
-  const { activeTabs, activeScreen, activeModal, onTab, onOpenModal, onCloseModal, onNav } = portalHandlers;
+  const { activeTabs, onTab } = portalHandlers;
+  const [openForm, setOpenForm] = useState(null);
 
   return (
     <>
@@ -11,6 +14,13 @@ const WeatherScreen = ({ portalHandlers }) => {
                       <i className="fa-solid fa-cloud-sun" style={{ color: 'var(--tl)' }}></i>
                       Weather & Routing
                     </h3>
+                    <SoTabActions
+                      tab={activeTabs['wx'] ?? 0}
+                      actions={{
+                        0: { label: 'Record Weather Observation', icon: 'fa-solid fa-save', onClick: () => setOpenForm('observation') },
+                        3: { label: 'Log Heavy Weather Event', icon: 'fa-solid fa-save', onClick: () => setOpenForm('heavyWeather') },
+                      }}
+                    />
                   </div>
                   <div className="tabs">
                     <button type="button" className={`tb${(activeTabs['wx'] ?? 0) === 0 ? ' active' : ''}`} data-tabindex="0" onClick={() => onTab('wx', 0)}>
@@ -196,155 +206,6 @@ const WeatherScreen = ({ portalHandlers }) => {
                         </tr>
                       </tbody>
                     </table>
-                    <h4 style={{ margin: '16px 0 10px' }}>
-                      Record Weather Observation
-                    </h4>
-                    <div className="form-grid">
-                      <div className="form-group">
-                        <label>
-                          Date / Time (UTC)
-                        </label>
-                        <input type="datetime-local" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Wind Direction
-                        </label>
-                        <select>
-                          <option>
-                            N
-                          </option>
-                          <option>
-                            NE
-                          </option>
-                          <option>
-                            E
-                          </option>
-                          <option>
-                            SE
-                          </option>
-                          <option>
-                            S
-                          </option>
-                          <option>
-                            SW
-                          </option>
-                          <option>
-                            W
-                          </option>
-                          <option>
-                            NW
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Wind Speed (kn)
-                        </label>
-                        <input type="number" placeholder="e.g., 18" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Sea Height (m)
-                        </label>
-                        <input type="number" step="0.1" placeholder="e.g., 1.8" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Swell Height (m)
-                        </label>
-                        <input type="number" step="0.1" placeholder="e.g., 1.5" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Swell Direction
-                        </label>
-                        <select>
-                          <option>
-                            N
-                          </option>
-                          <option>
-                            NE
-                          </option>
-                          <option>
-                            E
-                          </option>
-                          <option>
-                            SE
-                          </option>
-                          <option>
-                            S
-                          </option>
-                          <option>
-                            SW
-                          </option>
-                          <option>
-                            W
-                          </option>
-                          <option>
-                            NW
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Barometer (hPa)
-                        </label>
-                        <input type="number" step="0.1" placeholder="e.g., 1012.5" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Visibility (nm)
-                        </label>
-                        <input type="number" step="0.1" placeholder="e.g., 12" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Air Temp (°C)
-                        </label>
-                        <input type="number" step="0.1" placeholder="e.g., 24" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Sea Temp (°C)
-                        </label>
-                        <input type="number" step="0.1" placeholder="e.g., 22" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Cloud Cover (oktas)
-                        </label>
-                        <select>
-                          <option>
-                            0 — Clear
-                          </option>
-                          <option>
-                            1-2 — Few
-                          </option>
-                          <option>
-                            3-4 — Scattered
-                          </option>
-                          <option>
-                            5-7 — Broken
-                          </option>
-                          <option>
-                            8 — Overcast
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Observed By
-                        </label>
-                        <input type="text" defaultValue="2/O" />
-                      </div>
-                    </div>
-                    <div className="form-actions">
-                      <button className="btn btn-primary">
-                        <i className="fa-solid fa-save"></i>
-                        Save Observation
-                      </button>
-                    </div>
                   </div>
                   <div className={`tp${(activeTabs['wx'] ?? 0) === 1 ? ' active' : ''}`} id="wx-1">
                     <div className="alert-box alert-warning">
@@ -647,55 +508,206 @@ const WeatherScreen = ({ portalHandlers }) => {
                         </tr>
                       </tbody>
                     </table>
-                    <h4 style={{ margin: '16px 0 10px' }}>
-                      Log Heavy Weather Event
-                    </h4>
-                    <div className="form-grid">
-                      <div className="form-group">
-                        <label>
-                          Date / Start Time
-                        </label>
-                        <input type="datetime-local" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Date / End Time
-                        </label>
-                        <input type="datetime-local" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Max Wind (kn)
-                        </label>
-                        <input type="number" placeholder="e.g., 40" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Max Sea Height (m)
-                        </label>
-                        <input type="number" step="0.1" placeholder="e.g., 4.5" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Actions Taken
-                        </label>
-                        <textarea placeholder="Speed reduction, course alteration, cargo securing..."></textarea>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Damage / Incidents
-                        </label>
-                        <textarea placeholder="Any damage or incidents during heavy weather..."></textarea>
-                      </div>
-                    </div>
-                    <div className="form-actions">
-                      <button className="btn btn-primary">
-                        <i className="fa-solid fa-save"></i>
-                        Save Heavy Weather Log
-                      </button>
-                    </div>
                   </div>
                 </div>
+    <SoFormModal
+      open={openForm === 'observation'}
+      title="Record Weather Observation"
+      icon="fa-solid fa-cloud-sun"
+      onClose={() => setOpenForm(null)}
+      saveLabel="Save Observation"
+      saveIcon="fa-solid fa-save"
+      saveMessage="Weather observation saved"
+    >
+      <div className="form-grid">
+        <div className="form-group">
+          <label>
+            Date / Time (UTC)
+          </label>
+          <input type="datetime-local" />
+        </div>
+        <div className="form-group">
+          <label>
+            Wind Direction
+          </label>
+          <select>
+            <option>
+              N
+            </option>
+            <option>
+              NE
+            </option>
+            <option>
+              E
+            </option>
+            <option>
+              SE
+            </option>
+            <option>
+              S
+            </option>
+            <option>
+              SW
+            </option>
+            <option>
+              W
+            </option>
+            <option>
+              NW
+            </option>
+          </select>
+        </div>
+        <div className="form-group">
+          <label>
+            Wind Speed (kn)
+          </label>
+          <input type="number" placeholder="e.g., 18" />
+        </div>
+        <div className="form-group">
+          <label>
+            Sea Height (m)
+          </label>
+          <input type="number" step="0.1" placeholder="e.g., 1.8" />
+        </div>
+        <div className="form-group">
+          <label>
+            Swell Height (m)
+          </label>
+          <input type="number" step="0.1" placeholder="e.g., 1.5" />
+        </div>
+        <div className="form-group">
+          <label>
+            Swell Direction
+          </label>
+          <select>
+            <option>
+              N
+            </option>
+            <option>
+              NE
+            </option>
+            <option>
+              E
+            </option>
+            <option>
+              SE
+            </option>
+            <option>
+              S
+            </option>
+            <option>
+              SW
+            </option>
+            <option>
+              W
+            </option>
+            <option>
+              NW
+            </option>
+          </select>
+        </div>
+        <div className="form-group">
+          <label>
+            Barometer (hPa)
+          </label>
+          <input type="number" step="0.1" placeholder="e.g., 1012.5" />
+        </div>
+        <div className="form-group">
+          <label>
+            Visibility (nm)
+          </label>
+          <input type="number" step="0.1" placeholder="e.g., 12" />
+        </div>
+        <div className="form-group">
+          <label>
+            Air Temp (°C)
+          </label>
+          <input type="number" step="0.1" placeholder="e.g., 24" />
+        </div>
+        <div className="form-group">
+          <label>
+            Sea Temp (°C)
+          </label>
+          <input type="number" step="0.1" placeholder="e.g., 22" />
+        </div>
+        <div className="form-group">
+          <label>
+            Cloud Cover (oktas)
+          </label>
+          <select>
+            <option>
+              0 — Clear
+            </option>
+            <option>
+              1-2 — Few
+            </option>
+            <option>
+              3-4 — Scattered
+            </option>
+            <option>
+              5-7 — Broken
+            </option>
+            <option>
+              8 — Overcast
+            </option>
+          </select>
+        </div>
+        <div className="form-group">
+          <label>
+            Observed By
+          </label>
+          <input type="text" defaultValue="2/O" />
+        </div>
+      </div>
+    </SoFormModal>
+    <SoFormModal
+      open={openForm === 'heavyWeather'}
+      title="Log Heavy Weather Event"
+      icon="fa-solid fa-cloud-bolt"
+      onClose={() => setOpenForm(null)}
+      saveLabel="Save Heavy Weather Log"
+      saveIcon="fa-solid fa-save"
+      saveMessage="Heavy weather log saved"
+    >
+      <div className="form-grid">
+        <div className="form-group">
+          <label>
+            Date / Start Time
+          </label>
+          <input type="datetime-local" />
+        </div>
+        <div className="form-group">
+          <label>
+            Date / End Time
+          </label>
+          <input type="datetime-local" />
+        </div>
+        <div className="form-group">
+          <label>
+            Max Wind (kn)
+          </label>
+          <input type="number" placeholder="e.g., 40" />
+        </div>
+        <div className="form-group">
+          <label>
+            Max Sea Height (m)
+          </label>
+          <input type="number" step="0.1" placeholder="e.g., 4.5" />
+        </div>
+        <div className="form-group">
+          <label>
+            Actions Taken
+          </label>
+          <textarea placeholder="Speed reduction, course alteration, cargo securing..."></textarea>
+        </div>
+        <div className="form-group">
+          <label>
+            Damage / Incidents
+          </label>
+          <textarea placeholder="Any damage or incidents during heavy weather..."></textarea>
+        </div>
+      </div>
+    </SoFormModal>
     </>
   );
 };

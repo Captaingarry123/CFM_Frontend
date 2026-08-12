@@ -1,7 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
+import SoFormModal from '../SoFormModal';
+import SoTabActions from '../SoTabActions';
 
 const CabinsScreen = ({ portalHandlers }) => {
-  const { activeTabs, activeScreen, activeModal, onTab, onOpenModal, onCloseModal, onNav } = portalHandlers;
+  const { activeTabs, onTab } = portalHandlers;
+  const [openForm, setOpenForm] = useState(null);
 
   return (
     <>
@@ -11,12 +14,13 @@ const CabinsScreen = ({ portalHandlers }) => {
                       <i className="fa-solid fa-door-open" style={{ color: 'var(--brand)' }}></i>
                       Cabin Assignment
                     </h3>
-                    <div className="ca">
-                      <button className="btn btn-sm btn-primary">
-                        <i className="fa-solid fa-user-plus"></i>
-                        Quick Assign
-                      </button>
-                    </div>
+                    <SoTabActions
+                      tab={activeTabs['cb'] ?? 0}
+                      actions={{
+                        1: { label: 'Assign Cabin', icon: 'fa-solid fa-user-plus', onClick: () => setOpenForm('assign') },
+                        3: { label: 'Report Cabin Issue', icon: 'fa-solid fa-wrench', onClick: () => setOpenForm('maintenance') },
+                      }}
+                    />
                   </div>
                   <div className="tabs">
                     <button type="button" className={`tb${(activeTabs['cb'] ?? 0) === 0 ? ' active' : ''}`} data-tabindex="0" onClick={() => onTab('cb', 0)}>
@@ -342,138 +346,7 @@ const CabinsScreen = ({ portalHandlers }) => {
                       <strong>
                         Cabin Assignment:
                       </strong>
-                      2/O can assign cabins when C/O or Master is busy. Select a crew member and available cabin to create the assignment.
-                    </div>
-                    <h4 style={{ margin: '12px 0 10px' }}>
-                      Assign Cabin to Crew Member
-                    </h4>
-                    <div className="form-grid">
-                      <div className="form-group">
-                        <label>
-                          Crew Member
-                        </label>
-                        <select>
-                          <option>
-                            — Select Crew Member —
-                          </option>
-                          <option>
-                            Rajesh Kumar (AB) — Joining Busan 18 Jun
-                          </option>
-                          <option>
-                            Ahmed Hassan (OS) — Joining Busan 18 Jun
-                          </option>
-                          <option>
-                            Wei Chen (Cook) — Joining Nagoya 25 Jun
-                          </option>
-                          <option>
-                            Carlos Mendez (Fitter) — Joining Nagoya 25 Jun
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Available Cabin
-                        </label>
-                        <select>
-                          <option>
-                            — Select Cabin —
-                          </option>
-                          <option>
-                            C-14 (B Deck — Single Rating)
-                          </option>
-                          <option>
-                            C-22 (C Deck — Single Rating)
-                          </option>
-                          <option>
-                            C-25 (C Deck — Single Rating)
-                          </option>
-                          <option>
-                            C-12 (B Deck — Available after sign-off 18 Jun)
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Joining Port
-                        </label>
-                        <select>
-                          <option>
-                            Busan
-                          </option>
-                          <option>
-                            Nagoya
-                          </option>
-                          <option>
-                            Other
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Joining Date
-                        </label>
-                        <input type="date" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Cabin Readiness
-                        </label>
-                        <select>
-                          <option>
-                            Ready — Cleaned & prepared
-                          </option>
-                          <option>
-                            Needs cleaning
-                          </option>
-                          <option>
-                            Needs linen change
-                          </option>
-                          <option>
-                            Minor repair needed
-                          </option>
-                          <option>
-                            Not yet vacated
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Special Requirements
-                        </label>
-                        <textarea placeholder="Any special cabin requirements (medical, dietary, accessibility)..."></textarea>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Assigned By
-                        </label>
-                        <input type="text" defaultValue="2/O" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Approved By
-                        </label>
-                        <select>
-                          <option>
-                            Pending Approval
-                          </option>
-                          <option>
-                            Master
-                          </option>
-                          <option>
-                            C/O
-                          </option>
-                        </select>
-                      </div>
-                    </div>
-                    <div className="form-actions">
-                      <button className="btn btn-primary">
-                        <i className="fa-solid fa-user-plus"></i>
-                        Assign Cabin
-                      </button>
-                      <button className="btn btn-outline">
-                        <i className="fa-solid fa-save"></i>
-                        Save Draft
-                      </button>
+                      2/O can assign cabins when C/O or Master is busy. Use the <strong>Assign Cabin</strong> button above to select a crew member and available cabin.
                     </div>
                   </div>
                   <div className={`tp${(activeTabs['cb'] ?? 0) === 2 ? ' active' : ''}`} id="cb-2">
@@ -798,88 +671,123 @@ const CabinsScreen = ({ portalHandlers }) => {
                         All new crew cabins: Safety card posted, muster station info displayed
                       </span>
                     </div>
-                    <h4 style={{ margin: '16px 0 10px' }}>
-                      Report Cabin Issue
-                    </h4>
-                    <div className="form-grid">
-                      <div className="form-group">
-                        <label>
-                          Cabin Number
-                        </label>
-                        <select>
-                          <option>
-                            C-12
-                          </option>
-                          <option>
-                            C-14
-                          </option>
-                          <option>
-                            C-22
-                          </option>
-                          <option>
-                            C-25
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Issue Type
-                        </label>
-                        <select>
-                          <option>
-                            Plumbing
-                          </option>
-                          <option>
-                            Electrical
-                          </option>
-                          <option>
-                            A/C — Ventilation
-                          </option>
-                          <option>
-                            Furniture
-                          </option>
-                          <option>
-                            Cleanliness
-                          </option>
-                          <option>
-                            Pest Control
-                          </option>
-                          <option>
-                            Other
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Description
-                        </label>
-                        <textarea placeholder="Describe the issue..."></textarea>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Priority
-                        </label>
-                        <select>
-                          <option>
-                            Low — Next convenient
-                          </option>
-                          <option>
-                            Medium — Before crew joining
-                          </option>
-                          <option>
-                            High — Immediate attention
-                          </option>
-                        </select>
-                      </div>
-                    </div>
-                    <div className="form-actions">
-                      <button className="btn btn-primary">
-                        <i className="fa-solid fa-save"></i>
-                        Submit Cabin Issue
-                      </button>
-                    </div>
                   </div>
                 </div>
+    <SoFormModal
+      open={openForm === 'assign'}
+      title="Assign Cabin"
+      icon="fa-solid fa-user-plus"
+      onClose={() => setOpenForm(null)}
+      saveLabel="Assign Cabin"
+      saveIcon="fa-solid fa-user-plus"
+      saveMessage="Cabin assigned successfully"
+    >
+      <div className="form-grid">
+        <div className="form-group">
+          <label>Crew Member</label>
+          <select>
+            <option>— Select Crew Member —</option>
+            <option>Rajesh Kumar (AB) — Joining Busan 18 Jun</option>
+            <option>Ahmed Hassan (OS) — Joining Busan 18 Jun</option>
+            <option>Wei Chen (Cook) — Joining Nagoya 25 Jun</option>
+            <option>Carlos Mendez (Fitter) — Joining Nagoya 25 Jun</option>
+          </select>
+        </div>
+        <div className="form-group">
+          <label>Available Cabin</label>
+          <select>
+            <option>— Select Cabin —</option>
+            <option>C-14 (B Deck — Single Rating)</option>
+            <option>C-22 (C Deck — Single Rating)</option>
+            <option>C-25 (C Deck — Single Rating)</option>
+            <option>C-12 (B Deck — Available after sign-off 18 Jun)</option>
+          </select>
+        </div>
+        <div className="form-group">
+          <label>Joining Port</label>
+          <select>
+            <option>Busan</option>
+            <option>Nagoya</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div className="form-group">
+          <label>Joining Date</label>
+          <input type="date" />
+        </div>
+        <div className="form-group">
+          <label>Cabin Readiness</label>
+          <select>
+            <option>Ready — Cleaned & prepared</option>
+            <option>Needs cleaning</option>
+            <option>Needs linen change</option>
+            <option>Minor repair needed</option>
+            <option>Not yet vacated</option>
+          </select>
+        </div>
+        <div className="form-group">
+          <label>Special Requirements</label>
+          <textarea placeholder="Any special cabin requirements (medical, dietary, accessibility)..." />
+        </div>
+        <div className="form-group">
+          <label>Assigned By</label>
+          <input type="text" defaultValue="2/O" />
+        </div>
+        <div className="form-group">
+          <label>Approved By</label>
+          <select>
+            <option>Pending Approval</option>
+            <option>Master</option>
+            <option>C/O</option>
+          </select>
+        </div>
+      </div>
+    </SoFormModal>
+    <SoFormModal
+      open={openForm === 'maintenance'}
+      title="Report Cabin Issue"
+      icon="fa-solid fa-wrench"
+      onClose={() => setOpenForm(null)}
+      saveLabel="Submit Cabin Issue"
+      saveIcon="fa-solid fa-save"
+      saveMessage="Cabin issue submitted"
+    >
+      <div className="form-grid">
+        <div className="form-group">
+          <label>Cabin Number</label>
+          <select>
+            <option>C-12</option>
+            <option>C-14</option>
+            <option>C-22</option>
+            <option>C-25</option>
+          </select>
+        </div>
+        <div className="form-group">
+          <label>Issue Type</label>
+          <select>
+            <option>Plumbing</option>
+            <option>Electrical</option>
+            <option>A/C — Ventilation</option>
+            <option>Furniture</option>
+            <option>Cleanliness</option>
+            <option>Pest Control</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div className="form-group">
+          <label>Description</label>
+          <textarea placeholder="Describe the issue..." />
+        </div>
+        <div className="form-group">
+          <label>Priority</label>
+          <select>
+            <option>Low — Next convenient</option>
+            <option>Medium — Before crew joining</option>
+            <option>High — Immediate attention</option>
+          </select>
+        </div>
+      </div>
+    </SoFormModal>
     </>
   );
 };

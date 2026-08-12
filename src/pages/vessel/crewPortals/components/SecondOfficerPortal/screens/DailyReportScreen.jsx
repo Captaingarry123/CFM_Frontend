@@ -1,7 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
+import SoFormModal from '../SoFormModal';
+import SoTabActions from '../SoTabActions';
 
 const DailyReportScreen = ({ portalHandlers }) => {
-  const { activeTabs, activeScreen, activeModal, onTab, onOpenModal, onCloseModal, onNav } = portalHandlers;
+  const { activeTabs, onTab } = portalHandlers;
+  const [openForm, setOpenForm] = useState(null);
 
   return (
     <>
@@ -11,6 +14,12 @@ const DailyReportScreen = ({ portalHandlers }) => {
                       <i className="fa-solid fa-file-lines" style={{ color: 'var(--brand)' }}></i>
                       Daily Report (2/O)
                     </h3>
+                    <SoTabActions
+                      tab={activeTabs['dy'] ?? 0}
+                      actions={{
+                        1: { label: 'Submit Report', icon: 'fa-solid fa-paper-plane', onClick: () => setOpenForm('report') },
+                      }}
+                    />
                   </div>
                   <div className="tabs">
                     <button type="button" className={`tb${(activeTabs['dy'] ?? 0) === 0 ? ' active' : ''}`} data-tabindex="0" onClick={() => onTab('dy', 0)}>
@@ -144,99 +153,9 @@ const DailyReportScreen = ({ portalHandlers }) => {
                     </table>
                   </div>
                   <div className={`tp${(activeTabs['dy'] ?? 0) === 1 ? ' active' : ''}`} id="dy-1">
-                    <h4 style={{ margin: '0 0 10px' }}>
-                      Submit Daily Report to Master / Shore
-                    </h4>
-                    <div className="form-grid">
-                      <div className="form-group">
-                        <label>
-                          Report Date
-                        </label>
-                        <input type="date" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Vessel Position (Noon)
-                        </label>
-                        <input type="text" placeholder="e.g., 33°15.2'N 127°42.1'E" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Course / Speed
-                        </label>
-                        <input type="text" placeholder="e.g., 068° T / 13.2 kn" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Weather Summary
-                        </label>
-                        <textarea placeholder="Wind, sea, swell, visibility, barometer..."></textarea>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Navigation Status
-                        </label>
-                        <textarea placeholder="Nav equipment status, compass errors, ECDIS updates..."></textarea>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Chart Corrections Status
-                        </label>
-                        <textarea placeholder="NTMs received/applied, charts pending..."></textarea>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Medical Report
-                        </label>
-                        <textarea placeholder="Active cases, treatments, fitness for duty..."></textarea>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Safety Equipment Status
-                        </label>
-                        <textarea placeholder="LSA/FFA status, deficiencies, tests conducted..."></textarea>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Crew Rest Hours Compliance
-                        </label>
-                        <select>
-                          <option>
-                            All Compliant
-                          </option>
-                          <option>
-                            Exception(s) — see remarks
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Drills Conducted / Upcoming
-                        </label>
-                        <textarea placeholder="Drills done today, upcoming drill schedule..."></textarea>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Deficiencies Update
-                        </label>
-                        <textarea placeholder="New deficiencies, progress on existing ones..."></textarea>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Other Remarks
-                        </label>
-                        <textarea placeholder="Any other matters to report..."></textarea>
-                      </div>
-                    </div>
-                    <div className="form-actions">
-                      <button className="btn btn-primary">
-                        <i className="fa-solid fa-paper-plane"></i>
-                        Submit to Master
-                      </button>
-                      <button className="btn btn-outline">
-                        <i className="fa-solid fa-save"></i>
-                        Save Draft
-                      </button>
+                    <div className="alert-box alert-info">
+                      <i className="fa-solid fa-info-circle"></i>
+                      Use the button in the top right to submit a daily report.
                     </div>
                   </div>
                   <div className={`tp${(activeTabs['dy'] ?? 0) === 2 ? ' active' : ''}`} id="dy-2">
@@ -353,6 +272,97 @@ const DailyReportScreen = ({ portalHandlers }) => {
                     </table>
                   </div>
                 </div>
+    <SoFormModal
+      open={openForm === 'report'}
+      title="Submit Daily Report to Master / Shore"
+      icon="fa-solid fa-file-lines"
+      onClose={() => setOpenForm(null)}
+      saveLabel="Submit to Master"
+      saveIcon="fa-solid fa-paper-plane"
+      saveMessage="Daily report submitted to Master"
+    >
+      <div className="form-grid">
+        <div className="form-group">
+          <label>
+            Report Date
+          </label>
+          <input type="date" />
+        </div>
+        <div className="form-group">
+          <label>
+            Vessel Position (Noon)
+          </label>
+          <input type="text" placeholder="e.g., 33°15.2'N 127°42.1'E" />
+        </div>
+        <div className="form-group">
+          <label>
+            Course / Speed
+          </label>
+          <input type="text" placeholder="e.g., 068° T / 13.2 kn" />
+        </div>
+        <div className="form-group">
+          <label>
+            Weather Summary
+          </label>
+          <textarea placeholder="Wind, sea, swell, visibility, barometer..."></textarea>
+        </div>
+        <div className="form-group">
+          <label>
+            Navigation Status
+          </label>
+          <textarea placeholder="Nav equipment status, compass errors, ECDIS updates..."></textarea>
+        </div>
+        <div className="form-group">
+          <label>
+            Chart Corrections Status
+          </label>
+          <textarea placeholder="NTMs received/applied, charts pending..."></textarea>
+        </div>
+        <div className="form-group">
+          <label>
+            Medical Report
+          </label>
+          <textarea placeholder="Active cases, treatments, fitness for duty..."></textarea>
+        </div>
+        <div className="form-group">
+          <label>
+            Safety Equipment Status
+          </label>
+          <textarea placeholder="LSA/FFA status, deficiencies, tests conducted..."></textarea>
+        </div>
+        <div className="form-group">
+          <label>
+            Crew Rest Hours Compliance
+          </label>
+          <select>
+            <option>
+              All Compliant
+            </option>
+            <option>
+              Exception(s) — see remarks
+            </option>
+          </select>
+        </div>
+        <div className="form-group">
+          <label>
+            Drills Conducted / Upcoming
+          </label>
+          <textarea placeholder="Drills done today, upcoming drill schedule..."></textarea>
+        </div>
+        <div className="form-group">
+          <label>
+            Deficiencies Update
+          </label>
+          <textarea placeholder="New deficiencies, progress on existing ones..."></textarea>
+        </div>
+        <div className="form-group">
+          <label>
+            Other Remarks
+          </label>
+          <textarea placeholder="Any other matters to report..."></textarea>
+        </div>
+      </div>
+    </SoFormModal>
     </>
   );
 };

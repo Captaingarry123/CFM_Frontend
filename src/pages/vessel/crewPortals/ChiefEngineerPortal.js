@@ -7,6 +7,7 @@ import PortalLogoutButton from '../../../components/PortalLogoutButton';
 import { enhanceCeCustomSelects } from './seCustomSelects';
 import './ChiefEngineerPortal.css';
 import './portalModalClickGuard.css';
+import './crewPortalSelects.css';
 
 /**
  * ChiefEngineerPortal

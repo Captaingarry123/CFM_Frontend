@@ -1,7 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
+import SoFormModal from '../SoFormModal';
+import SoTabActions from '../SoTabActions';
 
 const MarpolScreen = ({ portalHandlers }) => {
-  const { activeTabs, activeScreen, activeModal, onTab, onOpenModal, onCloseModal, onNav } = portalHandlers;
+  const { activeTabs, onTab } = portalHandlers;
+  const [openForm, setOpenForm] = useState(null);
 
   return (
     <>
@@ -11,6 +14,14 @@ const MarpolScreen = ({ portalHandlers }) => {
                       <i className="fa-solid fa-leaf" style={{ color: 'var(--gn)' }}></i>
                       MARPOL Compliance
                     </h3>
+                    <SoTabActions
+                      tab={activeTabs['mp'] ?? 0}
+                      actions={{
+                        1: { label: 'Record Garbage Disposal', icon: 'fa-solid fa-save', onClick: () => setOpenForm('garbage') },
+                        2: { label: 'Record Oil / Bilge Operation', icon: 'fa-solid fa-save', onClick: () => setOpenForm('oil') },
+                        3: { label: 'Record Ballast Operation', icon: 'fa-solid fa-save', onClick: () => setOpenForm('ballast') },
+                      }}
+                    />
                   </div>
                   <div className="tabs">
                     <button type="button" className={`tb${(activeTabs['mp'] ?? 0) === 0 ? ' active' : ''}`} data-tabindex="0" onClick={() => onTab('mp', 0)}>
@@ -284,161 +295,11 @@ const MarpolScreen = ({ portalHandlers }) => {
                         </tr>
                       </tbody>
                     </table>
-                    <h4 style={{ margin: '16px 0 10px' }}>
-                      Record Garbage Disposal
-                    </h4>
-                    <div className="form-grid">
-                      <div className="form-group">
-                        <label>
-                          Date
-                        </label>
-                        <input type="date" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Category
-                        </label>
-                        <select>
-                          <option>
-                            A — Plastics
-                          </option>
-                          <option>
-                            B — Food waste
-                          </option>
-                          <option>
-                            C — Domestic waste
-                          </option>
-                          <option>
-                            D — Cooking oil
-                          </option>
-                          <option>
-                            E — Incinerator ashes
-                          </option>
-                          <option>
-                            F — Operational waste
-                          </option>
-                          <option>
-                            I — E-waste
-                          </option>
-                          <option>
-                            J — Cargo residues (non-HME)
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Estimated Quantity (m³)
-                        </label>
-                        <input type="number" step="0.01" placeholder="e.g., 0.3" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Disposal Method
-                        </label>
-                        <select>
-                          <option>
-                            Discharged to sea
-                          </option>
-                          <option>
-                            Discharged to port reception facility
-                          </option>
-                          <option>
-                            Incinerated
-                          </option>
-                          <option>
-                            Retained onboard
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Position (if at sea)
-                        </label>
-                        <input type="text" placeholder="e.g., 33°15'N 127°42'E" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Distance from Land (nm)
-                        </label>
-                        <input type="number" placeholder="e.g., 45" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Remarks
-                        </label>
-                        <textarea placeholder="Additional details..."></textarea>
-                      </div>
-                    </div>
-                    <div className="form-actions">
-                      <button className="btn btn-primary">
-                        <i className="fa-solid fa-save"></i>
-                        Save Garbage Record
-                      </button>
-                    </div>
                   </div>
                   <div className={`tp${(activeTabs['mp'] ?? 0) === 2 ? ' active' : ''}`} id="mp-2">
-                    <h4 style={{ margin: '0 0 10px' }}>
-                      Record Oil / Bilge Operation
-                    </h4>
-                    <div className="form-grid">
-                      <div className="form-group">
-                        <label>
-                          Date
-                        </label>
-                        <input type="date" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Operation Type
-                        </label>
-                        <select>
-                          <option>
-                            Internal transfer of fuel oil
-                          </option>
-                          <option>
-                            Bunkering
-                          </option>
-                          <option>
-                            Discharge of bilge water through OWS
-                          </option>
-                          <option>
-                            Accidental discharge
-                          </option>
-                          <option>
-                            Disposal of oil residue
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Tank / Space
-                        </label>
-                        <input type="text" placeholder="e.g., Bilge well E/R" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Quantity (m³)
-                        </label>
-                        <input type="number" step="0.01" placeholder="e.g., 2.5" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          OWS ppm Reading
-                        </label>
-                        <input type="number" placeholder="e.g., 8" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Remarks
-                        </label>
-                        <textarea placeholder="Details of operation..."></textarea>
-                      </div>
-                    </div>
-                    <div className="form-actions">
-                      <button className="btn btn-primary">
-                        <i className="fa-solid fa-save"></i>
-                        Save ORB Entry
-                      </button>
+                    <div className="alert-box alert-info">
+                      <i className="fa-solid fa-info-circle"></i>
+                      Use the button in the top right to record an oil / bilge operation.
                     </div>
                   </div>
                   <div className={`tp${(activeTabs['mp'] ?? 0) === 3 ? ' active' : ''}`} id="mp-3">
@@ -520,103 +381,260 @@ const MarpolScreen = ({ portalHandlers }) => {
                         </tr>
                       </tbody>
                     </table>
-                    <h4 style={{ margin: '16px 0 10px' }}>
-                      Record Ballast Operation
-                    </h4>
-                    <div className="form-grid">
-                      <div className="form-group">
-                        <label>
-                          Date / Time
-                        </label>
-                        <input type="datetime-local" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Tank
-                        </label>
-                        <select>
-                          <option>
-                            Fore Peak
-                          </option>
-                          <option>
-                            Aft Peak
-                          </option>
-                          <option>
-                            No.1 DB(P)
-                          </option>
-                          <option>
-                            No.1 DB(S)
-                          </option>
-                          <option>
-                            No.2 DB(P)
-                          </option>
-                          <option>
-                            No.2 DB(S)
-                          </option>
-                          <option>
-                            No.3 DB(P)
-                          </option>
-                          <option>
-                            No.3 DB(S)
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Operation
-                        </label>
-                        <select>
-                          <option>
-                            Ballast
-                          </option>
-                          <option>
-                            De-ballast
-                          </option>
-                          <option>
-                            Transfer
-                          </option>
-                          <option>
-                            Exchange
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Volume (m³)
-                        </label>
-                        <input type="number" placeholder="e.g., 450" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Position
-                        </label>
-                        <input type="text" placeholder="e.g., 31°00'N 123°30'E" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          BWTS Status
-                        </label>
-                        <select>
-                          <option>
-                            BWTS Treatment — Active
-                          </option>
-                          <option>
-                            Exchange Method — D-2
-                          </option>
-                          <option>
-                            Not treated (exempt)
-                          </option>
-                        </select>
-                      </div>
-                    </div>
-                    <div className="form-actions">
-                      <button className="btn btn-primary">
-                        <i className="fa-solid fa-save"></i>
-                        Save Ballast Record
-                      </button>
-                    </div>
                   </div>
                 </div>
+    <SoFormModal
+      open={openForm === 'garbage'}
+      title="Record Garbage Disposal"
+      icon="fa-solid fa-leaf"
+      onClose={() => setOpenForm(null)}
+      saveLabel="Save Garbage Record"
+      saveIcon="fa-solid fa-save"
+      saveMessage="Garbage record saved"
+    >
+      <div className="form-grid">
+        <div className="form-group">
+          <label>
+            Date
+          </label>
+          <input type="date" />
+        </div>
+        <div className="form-group">
+          <label>
+            Category
+          </label>
+          <select>
+            <option>
+              A — Plastics
+            </option>
+            <option>
+              B — Food waste
+            </option>
+            <option>
+              C — Domestic waste
+            </option>
+            <option>
+              D — Cooking oil
+            </option>
+            <option>
+              E — Incinerator ashes
+            </option>
+            <option>
+              F — Operational waste
+            </option>
+            <option>
+              I — E-waste
+            </option>
+            <option>
+              J — Cargo residues (non-HME)
+            </option>
+          </select>
+        </div>
+        <div className="form-group">
+          <label>
+            Estimated Quantity (m³)
+          </label>
+          <input type="number" step="0.01" placeholder="e.g., 0.3" />
+        </div>
+        <div className="form-group">
+          <label>
+            Disposal Method
+          </label>
+          <select>
+            <option>
+              Discharged to sea
+            </option>
+            <option>
+              Discharged to port reception facility
+            </option>
+            <option>
+              Incinerated
+            </option>
+            <option>
+              Retained onboard
+            </option>
+          </select>
+        </div>
+        <div className="form-group">
+          <label>
+            Position (if at sea)
+          </label>
+          <input type="text" placeholder="e.g., 33°15'N 127°42'E" />
+        </div>
+        <div className="form-group">
+          <label>
+            Distance from Land (nm)
+          </label>
+          <input type="number" placeholder="e.g., 45" />
+        </div>
+        <div className="form-group">
+          <label>
+            Remarks
+          </label>
+          <textarea placeholder="Additional details..."></textarea>
+        </div>
+      </div>
+    </SoFormModal>
+    <SoFormModal
+      open={openForm === 'oil'}
+      title="Record Oil / Bilge Operation"
+      icon="fa-solid fa-leaf"
+      onClose={() => setOpenForm(null)}
+      saveLabel="Save ORB Entry"
+      saveIcon="fa-solid fa-save"
+      saveMessage="ORB entry saved"
+    >
+      <div className="form-grid">
+        <div className="form-group">
+          <label>
+            Date
+          </label>
+          <input type="date" />
+        </div>
+        <div className="form-group">
+          <label>
+            Operation Type
+          </label>
+          <select>
+            <option>
+              Internal transfer of fuel oil
+            </option>
+            <option>
+              Bunkering
+            </option>
+            <option>
+              Discharge of bilge water through OWS
+            </option>
+            <option>
+              Accidental discharge
+            </option>
+            <option>
+              Disposal of oil residue
+            </option>
+          </select>
+        </div>
+        <div className="form-group">
+          <label>
+            Tank / Space
+          </label>
+          <input type="text" placeholder="e.g., Bilge well E/R" />
+        </div>
+        <div className="form-group">
+          <label>
+            Quantity (m³)
+          </label>
+          <input type="number" step="0.01" placeholder="e.g., 2.5" />
+        </div>
+        <div className="form-group">
+          <label>
+            OWS ppm Reading
+          </label>
+          <input type="number" placeholder="e.g., 8" />
+        </div>
+        <div className="form-group">
+          <label>
+            Remarks
+          </label>
+          <textarea placeholder="Details of operation..."></textarea>
+        </div>
+      </div>
+    </SoFormModal>
+    <SoFormModal
+      open={openForm === 'ballast'}
+      title="Record Ballast Operation"
+      icon="fa-solid fa-leaf"
+      onClose={() => setOpenForm(null)}
+      saveLabel="Save Ballast Record"
+      saveIcon="fa-solid fa-save"
+      saveMessage="Ballast record saved"
+    >
+      <div className="form-grid">
+        <div className="form-group">
+          <label>
+            Date / Time
+          </label>
+          <input type="datetime-local" />
+        </div>
+        <div className="form-group">
+          <label>
+            Tank
+          </label>
+          <select>
+            <option>
+              Fore Peak
+            </option>
+            <option>
+              Aft Peak
+            </option>
+            <option>
+              No.1 DB(P)
+            </option>
+            <option>
+              No.1 DB(S)
+            </option>
+            <option>
+              No.2 DB(P)
+            </option>
+            <option>
+              No.2 DB(S)
+            </option>
+            <option>
+              No.3 DB(P)
+            </option>
+            <option>
+              No.3 DB(S)
+            </option>
+          </select>
+        </div>
+        <div className="form-group">
+          <label>
+            Operation
+          </label>
+          <select>
+            <option>
+              Ballast
+            </option>
+            <option>
+              De-ballast
+            </option>
+            <option>
+              Transfer
+            </option>
+            <option>
+              Exchange
+            </option>
+          </select>
+        </div>
+        <div className="form-group">
+          <label>
+            Volume (m³)
+          </label>
+          <input type="number" placeholder="e.g., 450" />
+        </div>
+        <div className="form-group">
+          <label>
+            Position
+          </label>
+          <input type="text" placeholder="e.g., 31°00'N 123°30'E" />
+        </div>
+        <div className="form-group">
+          <label>
+            BWTS Status
+          </label>
+          <select>
+            <option>
+              BWTS Treatment — Active
+            </option>
+            <option>
+              Exchange Method — D-2
+            </option>
+            <option>
+              Not treated (exempt)
+            </option>
+          </select>
+        </div>
+      </div>
+    </SoFormModal>
     </>
   );
 };

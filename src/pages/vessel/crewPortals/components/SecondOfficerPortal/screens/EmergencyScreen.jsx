@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
+import SoFormModal from '../SoFormModal';
 
 const EmergencyScreen = ({ portalHandlers }) => {
-  const { activeTabs, activeScreen, activeModal, onTab, onOpenModal, onCloseModal, onNav } = portalHandlers;
+  const { activeTabs, onTab } = portalHandlers;
+  const [openForm, setOpenForm] = useState(null);
 
   return (
     <>
@@ -12,7 +14,7 @@ const EmergencyScreen = ({ portalHandlers }) => {
                       Emergency Situations
                     </h3>
                     <div className="ca">
-                      <button className="btn btn-sm btn-danger" style={{ fontSize: '13px' }}>
+                      <button type="button" className="btn btn-sm btn-danger" style={{ fontSize: '13px' }} onClick={() => setOpenForm('emergency')}>
                         <i className="fa-solid fa-exclamation-triangle"></i>
                         RAISE EMERGENCY
                       </button>
@@ -40,180 +42,9 @@ const EmergencyScreen = ({ portalHandlers }) => {
                       </strong>
                       Use this form to raise an emergency situation. This will immediately notify the Master, Bridge Team, and Shore Office. Use only for genuine emergencies.
                     </div>
-                    <h4 style={{ margin: '12px 0 10px' }}>
-                      Raise Emergency Situation
-                    </h4>
-                    <div className="form-grid">
-                      <div className="form-group">
-                        <label>
-                          Emergency Type
-                        </label>
-                        <select>
-                          <option>
-                            — Select Emergency Type —
-                          </option>
-                          <option>
-                            Man Overboard (MOB)
-                          </option>
-                          <option>
-                            Fire / Explosion
-                          </option>
-                          <option>
-                            Collision
-                          </option>
-                          <option>
-                            Grounding
-                          </option>
-                          <option>
-                            Flooding / Hull Breach
-                          </option>
-                          <option>
-                            Abandon Ship
-                          </option>
-                          <option>
-                            Medical Emergency — Life Threatening
-                          </option>
-                          <option>
-                            Piracy / Armed Robbery / Stowaway
-                          </option>
-                          <option>
-                            Oil Spill / Pollution
-                          </option>
-                          <option>
-                            Cargo Shift / Structural Failure
-                          </option>
-                          <option>
-                            SAR — Distress Signal Received
-                          </option>
-                          <option>
-                            Navigation Equipment Total Failure
-                          </option>
-                          <option>
-                            Steering Failure
-                          </option>
-                          <option>
-                            Blackout — Total Power Failure
-                          </option>
-                          <option>
-                            Security Threat (ISPS)
-                          </option>
-                          <option>
-                            Other — Specify in description
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Severity Level
-                        </label>
-                        <select>
-                          <option>
-                            LEVEL 1 — Shipboard Emergency (vessel resources)
-                          </option>
-                          <option>
-                            LEVEL 2 — Shore Assistance Required
-                          </option>
-                          <option>
-                            LEVEL 3 — Abandon Ship / Immediate Danger to Life
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Location / Position
-                        </label>
-                        <input type="text" placeholder="e.g., 33°15.2'N 127°42.1'E or Engine Room, Frame 45" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Date / Time of Incident
-                        </label>
-                        <input type="datetime-local" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Number of Persons Affected
-                        </label>
-                        <input type="number" placeholder="e.g., 0" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Injuries / Casualties
-                        </label>
-                        <select>
-                          <option>
-                            None
-                          </option>
-                          <option>
-                            Minor injuries — no medical evac
-                          </option>
-                          <option>
-                            Serious injury — medical evac may be needed
-                          </option>
-                          <option>
-                            Critical / Life threatening
-                          </option>
-                          <option>
-                            Fatality
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Description of Emergency
-                        </label>
-                        <textarea placeholder="Describe the emergency situation in detail — what happened, when, how it was discovered..." style={{ minHeight: '100px' }}></textarea>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Immediate Actions Taken
-                        </label>
-                        <textarea placeholder="What actions have been taken so far — alarms raised, muster, containment..." style={{ minHeight: '80px' }}></textarea>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Assistance Required
-                        </label>
-                        <textarea placeholder="What assistance is needed — SAR, tug, medical evac, firefighting..."></textarea>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Weather Conditions
-                        </label>
-                        <input type="text" placeholder="Wind, sea state, visibility at time of incident" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Raised By
-                        </label>
-                        <input type="text" defaultValue="2/O" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Master Notified
-                        </label>
-                        <select>
-                          <option>
-                            Yes — Master on bridge
-                          </option>
-                          <option>
-                            Yes — Master informed by phone
-                          </option>
-                          <option>
-                            Not yet — attempting to contact
-                          </option>
-                        </select>
-                      </div>
-                    </div>
-                    <div className="form-actions">
-                      <button className="btn btn-danger" style={{ fontSize: '15px', padding: '12px 28px' }}>
-                        <i className="fa-solid fa-exclamation-triangle"></i>
-                        RAISE EMERGENCY
-                      </button>
-                      <button className="btn btn-outline">
-                        <i className="fa-solid fa-save"></i>
-                        Save Draft
-                      </button>
+                    <div className="alert-box alert-info" style={{ marginTop: '12px' }}>
+                      <i className="fa-solid fa-info-circle"></i>
+                      Use the <strong>RAISE EMERGENCY</strong> button above to submit an emergency report.
                     </div>
                   </div>
                   <div className={`tp${(activeTabs['em'] ?? 0) === 1 ? ' active' : ''}`} id="em-1">
@@ -639,6 +470,98 @@ const EmergencyScreen = ({ portalHandlers }) => {
                     </table>
                   </div>
                 </div>
+    <SoFormModal
+      open={openForm === 'emergency'}
+      title="Raise Emergency"
+      icon="fa-solid fa-exclamation-triangle"
+      onClose={() => setOpenForm(null)}
+      saveLabel="RAISE EMERGENCY"
+      saveIcon="fa-solid fa-exclamation-triangle"
+      saveMessage="Emergency raised — Master and Bridge Team notified"
+    >
+      <div className="form-grid">
+        <div className="form-group">
+          <label>Emergency Type</label>
+          <select>
+            <option>— Select Emergency Type —</option>
+            <option>Man Overboard (MOB)</option>
+            <option>Fire / Explosion</option>
+            <option>Collision</option>
+            <option>Grounding</option>
+            <option>Flooding / Hull Breach</option>
+            <option>Abandon Ship</option>
+            <option>Medical Emergency — Life Threatening</option>
+            <option>Piracy / Armed Robbery / Stowaway</option>
+            <option>Oil Spill / Pollution</option>
+            <option>Cargo Shift / Structural Failure</option>
+            <option>SAR — Distress Signal Received</option>
+            <option>Navigation Equipment Total Failure</option>
+            <option>Steering Failure</option>
+            <option>Blackout — Total Power Failure</option>
+            <option>Security Threat (ISPS)</option>
+            <option>Other — Specify in description</option>
+          </select>
+        </div>
+        <div className="form-group">
+          <label>Severity Level</label>
+          <select>
+            <option>LEVEL 1 — Shipboard Emergency (vessel resources)</option>
+            <option>LEVEL 2 — Shore Assistance Required</option>
+            <option>LEVEL 3 — Abandon Ship / Immediate Danger to Life</option>
+          </select>
+        </div>
+        <div className="form-group">
+          <label>Location / Position</label>
+          <input type="text" placeholder="e.g., 33°15.2'N 127°42.1'E or Engine Room, Frame 45" />
+        </div>
+        <div className="form-group">
+          <label>Date / Time of Incident</label>
+          <input type="datetime-local" />
+        </div>
+        <div className="form-group">
+          <label>Number of Persons Affected</label>
+          <input type="number" placeholder="e.g., 0" />
+        </div>
+        <div className="form-group">
+          <label>Injuries / Casualties</label>
+          <select>
+            <option>None</option>
+            <option>Minor injuries — no medical evac</option>
+            <option>Serious injury — medical evac may be needed</option>
+            <option>Critical / Life threatening</option>
+            <option>Fatality</option>
+          </select>
+        </div>
+        <div className="form-group">
+          <label>Description of Emergency</label>
+          <textarea placeholder="Describe the emergency situation in detail — what happened, when, how it was discovered..." style={{ minHeight: '100px' }} />
+        </div>
+        <div className="form-group">
+          <label>Immediate Actions Taken</label>
+          <textarea placeholder="What actions have been taken so far — alarms raised, muster, containment..." style={{ minHeight: '80px' }} />
+        </div>
+        <div className="form-group">
+          <label>Assistance Required</label>
+          <textarea placeholder="What assistance is needed — SAR, tug, medical evac, firefighting..." />
+        </div>
+        <div className="form-group">
+          <label>Weather Conditions</label>
+          <input type="text" placeholder="Wind, sea state, visibility at time of incident" />
+        </div>
+        <div className="form-group">
+          <label>Raised By</label>
+          <input type="text" defaultValue="2/O" />
+        </div>
+        <div className="form-group">
+          <label>Master Notified</label>
+          <select>
+            <option>Yes — Master on bridge</option>
+            <option>Yes — Master informed by phone</option>
+            <option>Not yet — attempting to contact</option>
+          </select>
+        </div>
+      </div>
+    </SoFormModal>
     </>
   );
 };

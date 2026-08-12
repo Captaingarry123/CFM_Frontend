@@ -1,7 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
+import SoFormModal from '../SoFormModal';
+import SoTabActions from '../SoTabActions';
 
 const NightOrdersScreen = ({ portalHandlers }) => {
-  const { activeTabs, activeScreen, activeModal, onTab, onOpenModal, onCloseModal, onNav } = portalHandlers;
+  const { activeTabs, onTab } = portalHandlers;
+  const [openForm, setOpenForm] = useState(null);
 
   return (
     <>
@@ -11,6 +14,13 @@ const NightOrdersScreen = ({ portalHandlers }) => {
                       <i className="fa-solid fa-moon" style={{ color: 'var(--purple)' }}></i>
                       Night Orders
                     </h3>
+                    <SoTabActions
+                      tab={activeTabs['no'] ?? 0}
+                      actions={{
+                        0: { label: 'Acknowledge Night Orders', icon: 'fa-solid fa-check', onClick: () => setOpenForm('acknowledge') },
+                        1: { label: 'Issue Night Orders', icon: 'fa-solid fa-paper-plane', onClick: () => setOpenForm('issue') },
+                      }}
+                    />
                   </div>
                   <div className="tabs">
                     <button type="button" className={`tb${(activeTabs['no'] ?? 0) === 0 ? ' active' : ''}`} data-tabindex="0" onClick={() => onTab('no', 0)}>
@@ -95,68 +105,11 @@ const NightOrdersScreen = ({ portalHandlers }) => {
                         </span>
                       </div>
                     </div>
-                    <div className="form-grid" style={{ marginTop: '14px' }}>
-                      <div className="form-group">
-                        <label>
-                          Watch Officer Acknowledgement
-                        </label>
-                        <input type="text" defaultValue="2/O" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Acknowledged At
-                        </label>
-                        <input type="time" />
-                      </div>
-                    </div>
-                    <div className="form-actions">
-                      <button className="btn btn-primary">
-                        <i className="fa-solid fa-check"></i>
-                        Acknowledge Night Orders
-                      </button>
-                    </div>
                   </div>
                   <div className={`tp${(activeTabs['no'] ?? 0) === 1 ? ' active' : ''}`} id="no-1">
-                    <h4 style={{ margin: '0 0 10px' }}>
-                      Draft Night Orders (Master Only)
-                    </h4>
-                    <div className="form-grid">
-                      <div className="form-group">
-                        <label>
-                          Date
-                        </label>
-                        <input type="date" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Expected Weather
-                        </label>
-                        <textarea placeholder="Wind, sea state, visibility forecast..."></textarea>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Navigation Concerns
-                        </label>
-                        <textarea placeholder="Traffic, shoals, TSS, waypoints..."></textarea>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Special Instructions
-                        </label>
-                        <textarea placeholder="Any specific orders for tonight's watch officers..."></textarea>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Call Master Conditions (additional)
-                        </label>
-                        <textarea placeholder="Any additional conditions beyond standing orders..."></textarea>
-                      </div>
-                    </div>
-                    <div className="form-actions">
-                      <button className="btn btn-primary">
-                        <i className="fa-solid fa-paper-plane"></i>
-                        Issue Night Orders
-                      </button>
+                    <div className="alert-box alert-info">
+                      <i className="fa-solid fa-info-circle"></i>
+                      Use the button in the top right to issue night orders.
                     </div>
                   </div>
                   <div className={`tp${(activeTabs['no'] ?? 0) === 2 ? ' active' : ''}`} id="no-2">
@@ -212,6 +165,72 @@ const NightOrdersScreen = ({ portalHandlers }) => {
                     </table>
                   </div>
                 </div>
+    <SoFormModal
+      open={openForm === 'acknowledge'}
+      title="Acknowledge Night Orders"
+      icon="fa-solid fa-check"
+      onClose={() => setOpenForm(null)}
+      saveLabel="Acknowledge Night Orders"
+      saveIcon="fa-solid fa-check"
+      saveMessage="Night orders acknowledged"
+    >
+      <div className="form-grid">
+        <div className="form-group">
+          <label>
+            Watch Officer Acknowledgement
+          </label>
+          <input type="text" defaultValue="2/O" />
+        </div>
+        <div className="form-group">
+          <label>
+            Acknowledged At
+          </label>
+          <input type="time" />
+        </div>
+      </div>
+    </SoFormModal>
+    <SoFormModal
+      open={openForm === 'issue'}
+      title="Issue Night Orders"
+      icon="fa-solid fa-moon"
+      onClose={() => setOpenForm(null)}
+      saveLabel="Issue Night Orders"
+      saveIcon="fa-solid fa-paper-plane"
+      saveMessage="Night orders issued"
+    >
+      <div className="form-grid">
+        <div className="form-group">
+          <label>
+            Date
+          </label>
+          <input type="date" />
+        </div>
+        <div className="form-group">
+          <label>
+            Expected Weather
+          </label>
+          <textarea placeholder="Wind, sea state, visibility forecast..."></textarea>
+        </div>
+        <div className="form-group">
+          <label>
+            Navigation Concerns
+          </label>
+          <textarea placeholder="Traffic, shoals, TSS, waypoints..."></textarea>
+        </div>
+        <div className="form-group">
+          <label>
+            Special Instructions
+          </label>
+          <textarea placeholder="Any specific orders for tonight's watch officers..."></textarea>
+        </div>
+        <div className="form-group">
+          <label>
+            Call Master Conditions (additional)
+          </label>
+          <textarea placeholder="Any additional conditions beyond standing orders..."></textarea>
+        </div>
+      </div>
+    </SoFormModal>
     </>
   );
 };

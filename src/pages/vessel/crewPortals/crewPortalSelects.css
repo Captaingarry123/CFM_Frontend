@@ -1,0 +1,422 @@
+/* Shared Master-portal dropdown UI for every vessel crew portal. */
+
+.mp-shell, .ce-shell, .co-shell, .se-shell, .so-shell, .to-shell,
+.bosun-shell, .ow-shell, .abos-shell, .cook-shell, .eto-shell, .te-shell {
+  --input-bg: #FAFAFA;
+  --input-border: #D1D5DB;
+  --input-border-hover: #9CA3AF;
+}
+
+.mp-shell .mp-custom-select,
+.ce-shell .ce-custom-select,
+.co-shell .co-custom-select,
+.se-shell .se-custom-select,
+.so-shell .so-custom-select,
+.to-shell .to-custom-select,
+.bosun-shell .bosun-custom-select,
+.ow-shell .ow-custom-select,
+.abos-shell .abos-custom-select,
+.cook-shell .cook-custom-select,
+.eto-shell .eto-custom-select,
+.te-shell .te-custom-select {
+  position: relative;
+  width: 100%;
+  z-index: 1;
+}
+
+.mp-shell .mp-custom-select.open,
+.ce-shell .ce-custom-select.open,
+.co-shell .co-custom-select.open,
+.se-shell .se-custom-select.open,
+.so-shell .so-custom-select.open,
+.to-shell .to-custom-select.open,
+.bosun-shell .bosun-custom-select.open,
+.ow-shell .ow-custom-select.open,
+.abos-shell .abos-custom-select.open,
+.cook-shell .cook-custom-select.open,
+.eto-shell .eto-custom-select.open,
+.te-shell .te-custom-select.open {
+  z-index: 40;
+}
+
+.mp-shell .mp-custom-select-native,
+.ce-shell .ce-custom-select-native,
+.co-shell .co-custom-select-native,
+.se-shell .se-custom-select-native,
+.so-shell .so-custom-select-native,
+.to-shell .to-custom-select-native,
+.bosun-shell .bosun-custom-select-native,
+.ow-shell .ow-custom-select-native,
+.abos-shell .abos-custom-select-native,
+.cook-shell .cook-custom-select-native,
+.eto-shell .eto-custom-select-native,
+.te-shell .te-custom-select-native {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+  min-height: 0 !important;
+  box-shadow: none !important;
+  background: none !important;
+}
+
+.mp-shell .mp-custom-select-trigger,
+.ce-shell .ce-custom-select-trigger,
+.co-shell .co-custom-select-trigger,
+.se-shell .se-custom-select-trigger,
+.so-shell .so-custom-select-trigger,
+.to-shell .to-custom-select-trigger,
+.bosun-shell .bosun-custom-select-trigger,
+.ow-shell .ow-custom-select-trigger,
+.abos-shell .abos-custom-select-trigger,
+.cook-shell .cook-custom-select-trigger,
+.eto-shell .eto-custom-select-trigger,
+.te-shell .te-custom-select-trigger {
+  width: 100%;
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--input-bg);
+  border: 1.5px solid var(--input-border);
+  border-radius: 10px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.mp-shell .mp-custom-select-trigger:hover,
+.ce-shell .ce-custom-select-trigger:hover,
+.co-shell .co-custom-select-trigger:hover,
+.se-shell .se-custom-select-trigger:hover,
+.so-shell .so-custom-select-trigger:hover,
+.to-shell .to-custom-select-trigger:hover,
+.bosun-shell .bosun-custom-select-trigger:hover,
+.ow-shell .ow-custom-select-trigger:hover,
+.abos-shell .abos-custom-select-trigger:hover,
+.cook-shell .cook-custom-select-trigger:hover,
+.eto-shell .eto-custom-select-trigger:hover,
+.te-shell .te-custom-select-trigger:hover {
+  border-color: var(--input-border-hover);
+  background: #FFFFFF;
+  box-shadow: 0 2px 6px rgba(15, 44, 90, 0.08);
+}
+
+.mp-shell .mp-custom-select-value,
+.ce-shell .ce-custom-select-value,
+.co-shell .co-custom-select-value,
+.se-shell .se-custom-select-value,
+.so-shell .so-custom-select-value,
+.to-shell .to-custom-select-value,
+.bosun-shell .bosun-custom-select-value,
+.ow-shell .ow-custom-select-value,
+.abos-shell .abos-custom-select-value,
+.cook-shell .cook-custom-select-value,
+.eto-shell .eto-custom-select-value,
+.te-shell .te-custom-select-value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mp-shell .mp-custom-select-chevron,
+.ce-shell .ce-custom-select-chevron,
+.co-shell .co-custom-select-chevron,
+.se-shell .se-custom-select-chevron,
+.so-shell .so-custom-select-chevron,
+.to-shell .to-custom-select-chevron,
+.bosun-shell .bosun-custom-select-chevron,
+.ow-shell .ow-custom-select-chevron,
+.abos-shell .abos-custom-select-chevron,
+.cook-shell .cook-custom-select-chevron,
+.eto-shell .eto-custom-select-chevron,
+.te-shell .te-custom-select-chevron {
+  width: auto;
+  height: auto;
+  min-width: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0;
+  background: transparent;
+  font-size: 11px;
+  color: #757575;
+  flex-shrink: 0;
+  transition: transform 0.2s ease, color 0.18s ease;
+}
+
+.mp-shell .mp-custom-select.open .mp-custom-select-trigger,
+.ce-shell .ce-custom-select.open .ce-custom-select-trigger,
+.co-shell .co-custom-select.open .co-custom-select-trigger,
+.se-shell .se-custom-select.open .se-custom-select-trigger,
+.so-shell .so-custom-select.open .so-custom-select-trigger,
+.to-shell .to-custom-select.open .to-custom-select-trigger,
+.bosun-shell .bosun-custom-select.open .bosun-custom-select-trigger,
+.ow-shell .ow-custom-select.open .ow-custom-select-trigger,
+.abos-shell .abos-custom-select.open .abos-custom-select-trigger,
+.cook-shell .cook-custom-select.open .cook-custom-select-trigger,
+.eto-shell .eto-custom-select.open .eto-custom-select-trigger,
+.te-shell .te-custom-select.open .te-custom-select-trigger {
+  border-color: var(--brand-light, #1E40AF);
+  background: #FFFFFF;
+  box-shadow: 0 0 0 3px rgba(30, 64, 175, 0.14), 0 2px 8px rgba(15, 44, 90, 0.08);
+  border-bottom-left-radius: 10px;
+  border-bottom-right-radius: 10px;
+}
+
+.mp-shell .mp-custom-select.open .mp-custom-select-chevron,
+.ce-shell .ce-custom-select.open .ce-custom-select-chevron,
+.co-shell .co-custom-select.open .co-custom-select-chevron,
+.se-shell .se-custom-select.open .se-custom-select-chevron,
+.so-shell .so-custom-select.open .so-custom-select-chevron,
+.to-shell .to-custom-select.open .to-custom-select-chevron,
+.bosun-shell .bosun-custom-select.open .bosun-custom-select-chevron,
+.ow-shell .ow-custom-select.open .ow-custom-select-chevron,
+.abos-shell .abos-custom-select.open .abos-custom-select-chevron,
+.cook-shell .cook-custom-select.open .cook-custom-select-chevron,
+.eto-shell .eto-custom-select.open .eto-custom-select-chevron,
+.te-shell .te-custom-select.open .te-custom-select-chevron {
+  transform: rotate(180deg);
+  color: var(--brand-light, #1E40AF);
+  background: transparent;
+}
+
+.mp-custom-select-menu,
+.ce-custom-select-menu,
+.co-custom-select-menu,
+.se-custom-select-menu,
+.so-custom-select-menu,
+.to-custom-select-menu,
+.bosun-custom-select-menu,
+.ow-custom-select-menu,
+.abos-custom-select-menu,
+.cook-custom-select-menu,
+.eto-custom-select-menu,
+.te-custom-select-menu {
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: #FFFFFF;
+  border: 1px solid #E0E0E0;
+  border-radius: 10px;
+  box-shadow:
+    0 4px 6px rgba(0, 0, 0, 0.04),
+    0 20px 40px rgba(0, 0, 0, 0.12),
+    0 0 0 1px rgba(15, 44, 90, 0.06);
+  padding: 6px;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  transform-origin: top center;
+  animation: crewPortalSelectMenuIn 0.16s ease-out;
+  z-index: 50000;
+}
+
+@keyframes crewPortalSelectMenuIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.mp-custom-select-menu::-webkit-scrollbar,
+.ce-custom-select-menu::-webkit-scrollbar,
+.co-custom-select-menu::-webkit-scrollbar,
+.se-custom-select-menu::-webkit-scrollbar,
+.so-custom-select-menu::-webkit-scrollbar,
+.to-custom-select-menu::-webkit-scrollbar,
+.bosun-custom-select-menu::-webkit-scrollbar,
+.ow-custom-select-menu::-webkit-scrollbar,
+.abos-custom-select-menu::-webkit-scrollbar,
+.cook-custom-select-menu::-webkit-scrollbar,
+.eto-custom-select-menu::-webkit-scrollbar,
+.te-custom-select-menu::-webkit-scrollbar {
+  width: 8px;
+}
+
+.mp-custom-select-menu::-webkit-scrollbar-track,
+.ce-custom-select-menu::-webkit-scrollbar-track,
+.co-custom-select-menu::-webkit-scrollbar-track,
+.se-custom-select-menu::-webkit-scrollbar-track,
+.so-custom-select-menu::-webkit-scrollbar-track,
+.to-custom-select-menu::-webkit-scrollbar-track,
+.bosun-custom-select-menu::-webkit-scrollbar-track,
+.ow-custom-select-menu::-webkit-scrollbar-track,
+.abos-custom-select-menu::-webkit-scrollbar-track,
+.cook-custom-select-menu::-webkit-scrollbar-track,
+.eto-custom-select-menu::-webkit-scrollbar-track,
+.te-custom-select-menu::-webkit-scrollbar-track {
+  background: #F9FAFB;
+  border-radius: 8px;
+}
+
+.mp-custom-select-menu::-webkit-scrollbar-thumb,
+.ce-custom-select-menu::-webkit-scrollbar-thumb,
+.co-custom-select-menu::-webkit-scrollbar-thumb,
+.se-custom-select-menu::-webkit-scrollbar-thumb,
+.so-custom-select-menu::-webkit-scrollbar-thumb,
+.to-custom-select-menu::-webkit-scrollbar-thumb,
+.bosun-custom-select-menu::-webkit-scrollbar-thumb,
+.ow-custom-select-menu::-webkit-scrollbar-thumb,
+.abos-custom-select-menu::-webkit-scrollbar-thumb,
+.cook-custom-select-menu::-webkit-scrollbar-thumb,
+.eto-custom-select-menu::-webkit-scrollbar-thumb,
+.te-custom-select-menu::-webkit-scrollbar-thumb {
+  background: rgba(30, 64, 175, 0.35);
+  border-radius: 8px;
+  border: 2px solid #F9FAFB;
+}
+
+.mp-custom-select-option,
+.ce-custom-select-option,
+.co-custom-select-option,
+.se-custom-select-option,
+.so-custom-select-option,
+.to-custom-select-option,
+.bosun-custom-select-option,
+.ow-custom-select-option,
+.abos-custom-select-option,
+.cook-custom-select-option,
+.eto-custom-select-option,
+.te-custom-select-option {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 11px 14px;
+  margin: 1px 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text, #212121);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  cursor: pointer;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  position: relative;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.mp-custom-select-option:hover,
+.ce-custom-select-option:hover,
+.co-custom-select-option:hover,
+.se-custom-select-option:hover,
+.so-custom-select-option:hover,
+.to-custom-select-option:hover,
+.bosun-custom-select-option:hover,
+.ow-custom-select-option:hover,
+.abos-custom-select-option:hover,
+.cook-custom-select-option:hover,
+.eto-custom-select-option:hover,
+.te-custom-select-option:hover {
+  background: #F5F5F5;
+  color: var(--text, #212121);
+  padding-left: 14px;
+}
+
+.mp-custom-select-option.selected,
+.ce-custom-select-option.selected,
+.co-custom-select-option.selected,
+.se-custom-select-option.selected,
+.so-custom-select-option.selected,
+.to-custom-select-option.selected,
+.bosun-custom-select-option.selected,
+.ow-custom-select-option.selected,
+.abos-custom-select-option.selected,
+.cook-custom-select-option.selected,
+.eto-custom-select-option.selected,
+.te-custom-select-option.selected {
+  background: rgba(30, 64, 175, 0.08);
+  color: var(--brand-dark, #06122B);
+  font-weight: 600;
+}
+
+.mp-custom-select-option.selected::before,
+.ce-custom-select-option.selected::before,
+.co-custom-select-option.selected::before,
+.se-custom-select-option.selected::before,
+.so-custom-select-option.selected::before,
+.to-custom-select-option.selected::before,
+.bosun-custom-select-option.selected::before,
+.ow-custom-select-option.selected::before,
+.abos-custom-select-option.selected::before,
+.cook-custom-select-option.selected::before,
+.eto-custom-select-option.selected::before,
+.te-custom-select-option.selected::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--brand-light, #1E40AF);
+}
+
+.mp-custom-select-option:focus-visible,
+.ce-custom-select-option:focus-visible,
+.co-custom-select-option:focus-visible,
+.se-custom-select-option:focus-visible,
+.so-custom-select-option:focus-visible,
+.to-custom-select-option:focus-visible,
+.bosun-custom-select-option:focus-visible,
+.ow-custom-select-option:focus-visible,
+.abos-custom-select-option:focus-visible,
+.cook-custom-select-option:focus-visible,
+.eto-custom-select-option:focus-visible,
+.te-custom-select-option:focus-visible {
+  outline: 2px solid var(--brand-light, #1E40AF);
+  outline-offset: -2px;
+}
+
+.mp-shell table .mp-custom-select,
+.ce-shell table .ce-custom-select,
+.co-shell table .co-custom-select,
+.se-shell table .se-custom-select,
+.so-shell table .so-custom-select,
+.to-shell table .to-custom-select,
+.bosun-shell table .bosun-custom-select,
+.ow-shell table .ow-custom-select,
+.abos-shell table .abos-custom-select,
+.cook-shell table .cook-custom-select,
+.eto-shell table .eto-custom-select,
+.te-shell table .te-custom-select {
+  width: auto;
+  min-width: 120px;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.mp-shell table .mp-custom-select-trigger,
+.ce-shell table .ce-custom-select-trigger,
+.co-shell table .co-custom-select-trigger,
+.se-shell table .se-custom-select-trigger,
+.so-shell table .so-custom-select-trigger,
+.to-shell table .to-custom-select-trigger,
+.bosun-shell table .bosun-custom-select-trigger,
+.ow-shell table .ow-custom-select-trigger,
+.abos-shell table .abos-custom-select-trigger,
+.cook-shell table .cook-custom-select-trigger,
+.eto-shell table .eto-custom-select-trigger,
+.te-shell table .te-custom-select-trigger {
+  min-height: 34px;
+  padding: 6px 10px;
+  font-size: 12px;
+  border-radius: 8px;
+}

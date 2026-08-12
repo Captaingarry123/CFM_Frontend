@@ -81,7 +81,7 @@ const SecondOfficerPortalMainArea = ({
   sessionInfo,
   handleRootClick,
 }) => {
-  const { activeScreen, activeModal } = portalHandlers;
+  const { activeScreen, activeModal, onCloseModal } = portalHandlers;
 
   return (
     <div className="main" onClick={handleRootClick}>
@@ -121,7 +121,7 @@ const SecondOfficerPortalMainArea = ({
         <PortalRestHoursScreen portalHandlers={portalHandlers} />
       </div>
 
-      <SecondOfficerPortalModals activeModal={activeModal} />
+      <SecondOfficerPortalModals activeModal={activeModal} onCloseModal={onCloseModal} />
     </div>
   );
 };

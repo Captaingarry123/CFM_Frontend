@@ -7,6 +7,7 @@ import PortalLogoutButton from '../../../components/PortalLogoutButton';
 import { enhanceMpCustomSelects } from './seCustomSelects';
 import './MasterPortal.css';
 import './portalModalClickGuard.css';
+import './crewPortalSelects.css';
 
 /**
  * MasterPortal

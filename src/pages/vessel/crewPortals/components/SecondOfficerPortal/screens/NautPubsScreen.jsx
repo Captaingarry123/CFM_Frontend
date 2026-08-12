@@ -1,7 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
+import SoFormModal from '../SoFormModal';
+import SoTabActions from '../SoTabActions';
 
 const NautPubsScreen = ({ portalHandlers }) => {
-  const { activeTabs, activeScreen, activeModal, onTab, onOpenModal, onCloseModal, onNav } = portalHandlers;
+  const { activeTabs, onTab } = portalHandlers;
+  const [openForm, setOpenForm] = useState(null);
 
   return (
     <>
@@ -11,6 +14,13 @@ const NautPubsScreen = ({ portalHandlers }) => {
                       <i className="fa-solid fa-book-atlas" style={{ color: 'var(--purple)' }}></i>
                       Nautical Publications
                     </h3>
+                    <SoTabActions
+                      tab={activeTabs['np'] ?? 0}
+                      actions={{
+                        1: { label: 'Record Publication Correction', icon: 'fa-solid fa-save', onClick: () => setOpenForm('correction') },
+                        2: { label: 'Submit Order Request', icon: 'fa-solid fa-paper-plane', onClick: () => setOpenForm('order') },
+                      }}
+                    />
                   </div>
                   <div className="tabs">
                     <button type="button" className={`tb${(activeTabs['np'] ?? 0) === 0 ? ' active' : ''}`} data-tabindex="0" onClick={() => onTab('np', 0)}>
@@ -376,69 +386,6 @@ const NautPubsScreen = ({ portalHandlers }) => {
                         </tr>
                       </tbody>
                     </table>
-                    <h4 style={{ margin: '16px 0 10px' }}>
-                      Record Publication Correction
-                    </h4>
-                    <div className="form-grid">
-                      <div className="form-group">
-                        <label>
-                          Publication
-                        </label>
-                        <select>
-                          <option>
-                            ALRS Vol 1
-                          </option>
-                          <option>
-                            ALRS Vol 2
-                          </option>
-                          <option>
-                            ALRS Vol 3
-                          </option>
-                          <option>
-                            ALRS Vol 6
-                          </option>
-                          <option>
-                            Sailing Directions NP42
-                          </option>
-                          <option>
-                            Sailing Directions NP44
-                          </option>
-                          <option>
-                            Other
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          NTM Reference
-                        </label>
-                        <input type="text" placeholder="e.g., W24/2024 No. 456" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Correction Description
-                        </label>
-                        <textarea placeholder="Describe the correction applied..."></textarea>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Date Applied
-                        </label>
-                        <input type="date" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Applied By
-                        </label>
-                        <input type="text" defaultValue="2/O" />
-                      </div>
-                    </div>
-                    <div className="form-actions">
-                      <button className="btn btn-primary">
-                        <i className="fa-solid fa-save"></i>
-                        Save Correction
-                      </button>
-                    </div>
                   </div>
                   <div className={`tp${(activeTabs['np'] ?? 0) === 2 ? ' active' : ''}`} id="np-2">
                     <div className="alert-box alert-info">
@@ -448,56 +395,121 @@ const NautPubsScreen = ({ portalHandlers }) => {
                       </strong>
                       Submit publication requirements for next year 90 days before current editions expire. Office will arrange procurement and delivery to next convenient port.
                     </div>
-                    <h4 style={{ margin: '12px 0 10px' }}>
-                      Submit Publication Order
-                    </h4>
-                    <div className="form-grid">
-                      <div className="form-group">
-                        <label>
-                          Publication
-                        </label>
-                        <input type="text" placeholder="e.g., Nautical Almanac 2025" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Type
-                        </label>
-                        <select>
-                          <option>
-                            New Edition
-                          </option>
-                          <option>
-                            Replacement (damaged)
-                          </option>
-                          <option>
-                            Additional Copy
-                          </option>
-                          <option>
-                            New Requirement
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Required By
-                        </label>
-                        <input type="date" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Justification
-                        </label>
-                        <textarea placeholder="Reason for order..."></textarea>
-                      </div>
-                    </div>
-                    <div className="form-actions">
-                      <button className="btn btn-primary">
-                        <i className="fa-solid fa-paper-plane"></i>
-                        Submit Order Request
-                      </button>
-                    </div>
                   </div>
                 </div>
+    <SoFormModal
+      open={openForm === 'correction'}
+      title="Record Publication Correction"
+      icon="fa-solid fa-book-atlas"
+      onClose={() => setOpenForm(null)}
+      saveLabel="Save Correction"
+      saveIcon="fa-solid fa-save"
+      saveMessage="Publication correction saved"
+    >
+      <div className="form-grid">
+        <div className="form-group">
+          <label>
+            Publication
+          </label>
+          <select>
+            <option>
+              ALRS Vol 1
+            </option>
+            <option>
+              ALRS Vol 2
+            </option>
+            <option>
+              ALRS Vol 3
+            </option>
+            <option>
+              ALRS Vol 6
+            </option>
+            <option>
+              Sailing Directions NP42
+            </option>
+            <option>
+              Sailing Directions NP44
+            </option>
+            <option>
+              Other
+            </option>
+          </select>
+        </div>
+        <div className="form-group">
+          <label>
+            NTM Reference
+          </label>
+          <input type="text" placeholder="e.g., W24/2024 No. 456" />
+        </div>
+        <div className="form-group">
+          <label>
+            Correction Description
+          </label>
+          <textarea placeholder="Describe the correction applied..."></textarea>
+        </div>
+        <div className="form-group">
+          <label>
+            Date Applied
+          </label>
+          <input type="date" />
+        </div>
+        <div className="form-group">
+          <label>
+            Applied By
+          </label>
+          <input type="text" defaultValue="2/O" />
+        </div>
+      </div>
+    </SoFormModal>
+    <SoFormModal
+      open={openForm === 'order'}
+      title="Submit Publication Order"
+      icon="fa-solid fa-paper-plane"
+      onClose={() => setOpenForm(null)}
+      saveLabel="Submit Order Request"
+      saveIcon="fa-solid fa-paper-plane"
+      saveMessage="Publication order request submitted"
+    >
+      <div className="form-grid">
+        <div className="form-group">
+          <label>
+            Publication
+          </label>
+          <input type="text" placeholder="e.g., Nautical Almanac 2025" />
+        </div>
+        <div className="form-group">
+          <label>
+            Type
+          </label>
+          <select>
+            <option>
+              New Edition
+            </option>
+            <option>
+              Replacement (damaged)
+            </option>
+            <option>
+              Additional Copy
+            </option>
+            <option>
+              New Requirement
+            </option>
+          </select>
+        </div>
+        <div className="form-group">
+          <label>
+            Required By
+          </label>
+          <input type="date" />
+        </div>
+        <div className="form-group">
+          <label>
+            Justification
+          </label>
+          <textarea placeholder="Reason for order..."></textarea>
+        </div>
+      </div>
+    </SoFormModal>
     </>
   );
 };

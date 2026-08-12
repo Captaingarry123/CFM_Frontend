@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import './ETOPortal.css';
 import './portalModalClickGuard.css';
+import './crewPortalSelects.css';
 import { useCrewPortalShell, useFontAwesomeCdn, buildSessionInfo } from './components/useCrewPortalShell';
 import { PortalShellLayout, PortalSidebarNav } from './components/PortalSidebar';
 import ETOPortalMainArea from './components/ETOPortal/ETOPortalMainArea';
+import { enhanceEtoCustomSelects } from './seCustomSelects';
 
 /**
  * ETOPortal — vessel portal (React components, no HTML template strings).
@@ -176,6 +178,12 @@ const ETOPortal = ({ onSignOut, session }) => {
   useEffect(() => {
     enhancePortalForms(rootRef.current, session);
   }, [session, activeScreen]);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return undefined;
+    return enhanceEtoCustomSelects(root);
+  }, [activeScreen, portalHandlers.activeModal, portalHandlers.activeTabs]);
 
   return (
     <PortalShellLayout

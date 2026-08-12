@@ -1,7 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
+import SoFormModal from '../SoFormModal';
+import SoTabActions from '../SoTabActions';
 
 const LsaScreen = ({ portalHandlers }) => {
-  const { activeTabs, activeScreen, activeModal, onTab, onOpenModal, onCloseModal, onNav } = portalHandlers;
+  const { activeTabs, onTab } = portalHandlers;
+  const [openForm, setOpenForm] = useState(null);
 
   return (
     <>
@@ -11,6 +14,13 @@ const LsaScreen = ({ portalHandlers }) => {
                       <i className="fa-solid fa-life-ring" style={{ color: 'var(--am)' }}></i>
                       LSA Equipment
                     </h3>
+                    <SoTabActions
+                      tab={activeTabs['ls'] ?? 0}
+                      actions={{
+                        1: { label: 'Save Lifeboat Check', icon: 'fa-solid fa-save', onClick: () => setOpenForm('lifeboat') },
+                        2: { label: 'Save Raft Inspection', icon: 'fa-solid fa-save', onClick: () => setOpenForm('raft') },
+                      }}
+                    />
                   </div>
                   <div className="tabs">
                     <button type="button" className={`tb${(activeTabs['ls'] ?? 0) === 0 ? ' active' : ''}`} data-tabindex="0" onClick={() => onTab('ls', 0)}>
@@ -333,54 +343,6 @@ const LsaScreen = ({ portalHandlers }) => {
                         Navigation lights tested
                       </span>
                     </div>
-                    <div className="form-grid" style={{ marginTop: '14px' }}>
-                      <div className="form-group">
-                        <label>
-                          Lifeboat
-                        </label>
-                        <select>
-                          <option>
-                            Lifeboat #1 (Port)
-                          </option>
-                          <option>
-                            Lifeboat #2 (Stbd)
-                          </option>
-                          <option>
-                            Rescue Boat
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Date
-                        </label>
-                        <input type="date" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Engine Run Time (min)
-                        </label>
-                        <input type="number" placeholder="e.g., 5" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Defects Found
-                        </label>
-                        <textarea placeholder="Any defects noted..."></textarea>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Checked By
-                        </label>
-                        <input type="text" defaultValue="2/O" />
-                      </div>
-                    </div>
-                    <div className="form-actions">
-                      <button className="btn btn-primary">
-                        <i className="fa-solid fa-save"></i>
-                        Save Lifeboat Check
-                      </button>
-                    </div>
                   </div>
                   <div className={`tp${(activeTabs['ls'] ?? 0) === 2 ? ' active' : ''}`} id="ls-2">
                     <h4 style={{ margin: '0 0 10px' }}>
@@ -415,57 +377,6 @@ const LsaScreen = ({ portalHandlers }) => {
                       <span>
                         Container — no damage, drain holes clear
                       </span>
-                    </div>
-                    <div className="form-grid" style={{ marginTop: '14px' }}>
-                      <div className="form-group">
-                        <label>
-                          Raft Number
-                        </label>
-                        <select>
-                          <option>
-                            Raft #1 (P Fwd)
-                          </option>
-                          <option>
-                            Raft #2 (P Aft)
-                          </option>
-                          <option>
-                            Raft #3 (S Fwd)
-                          </option>
-                          <option>
-                            Raft #4 (S Aft)
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Date
-                        </label>
-                        <input type="date" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          HRU Expiry
-                        </label>
-                        <input type="date" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Remarks
-                        </label>
-                        <textarea placeholder="Any findings..."></textarea>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Checked By
-                        </label>
-                        <input type="text" defaultValue="2/O" />
-                      </div>
-                    </div>
-                    <div className="form-actions">
-                      <button className="btn btn-primary">
-                        <i className="fa-solid fa-save"></i>
-                        Save Raft Inspection
-                      </button>
                     </div>
                   </div>
                   <div className={`tp${(activeTabs['ls'] ?? 0) === 3 ? ' active' : ''}`} id="ls-3">
@@ -579,6 +490,113 @@ const LsaScreen = ({ portalHandlers }) => {
                     </table>
                   </div>
                 </div>
+    <SoFormModal
+      open={openForm === 'lifeboat'}
+      title="Lifeboat Weekly Check"
+      icon="fa-solid fa-life-ring"
+      onClose={() => setOpenForm(null)}
+      saveLabel="Save Lifeboat Check"
+      saveIcon="fa-solid fa-save"
+      saveMessage="Lifeboat check saved"
+    >
+      <div className="form-grid">
+        <div className="form-group">
+          <label>
+            Lifeboat
+          </label>
+          <select>
+            <option>
+              Lifeboat #1 (Port)
+            </option>
+            <option>
+              Lifeboat #2 (Stbd)
+            </option>
+            <option>
+              Rescue Boat
+            </option>
+          </select>
+        </div>
+        <div className="form-group">
+          <label>
+            Date
+          </label>
+          <input type="date" />
+        </div>
+        <div className="form-group">
+          <label>
+            Engine Run Time (min)
+          </label>
+          <input type="number" placeholder="e.g., 5" />
+        </div>
+        <div className="form-group">
+          <label>
+            Defects Found
+          </label>
+          <textarea placeholder="Any defects noted..."></textarea>
+        </div>
+        <div className="form-group">
+          <label>
+            Checked By
+          </label>
+          <input type="text" defaultValue="2/O" />
+        </div>
+      </div>
+    </SoFormModal>
+    <SoFormModal
+      open={openForm === 'raft'}
+      title="Life Raft Inspection"
+      icon="fa-solid fa-life-ring"
+      onClose={() => setOpenForm(null)}
+      saveLabel="Save Raft Inspection"
+      saveIcon="fa-solid fa-save"
+      saveMessage="Raft inspection saved"
+    >
+      <div className="form-grid">
+        <div className="form-group">
+          <label>
+            Raft Number
+          </label>
+          <select>
+            <option>
+              Raft #1 (P Fwd)
+            </option>
+            <option>
+              Raft #2 (P Aft)
+            </option>
+            <option>
+              Raft #3 (S Fwd)
+            </option>
+            <option>
+              Raft #4 (S Aft)
+            </option>
+          </select>
+        </div>
+        <div className="form-group">
+          <label>
+            Date
+          </label>
+          <input type="date" />
+        </div>
+        <div className="form-group">
+          <label>
+            HRU Expiry
+          </label>
+          <input type="date" />
+        </div>
+        <div className="form-group">
+          <label>
+            Remarks
+          </label>
+          <textarea placeholder="Any findings..."></textarea>
+        </div>
+        <div className="form-group">
+          <label>
+            Checked By
+          </label>
+          <input type="text" defaultValue="2/O" />
+        </div>
+      </div>
+    </SoFormModal>
     </>
   );
 };

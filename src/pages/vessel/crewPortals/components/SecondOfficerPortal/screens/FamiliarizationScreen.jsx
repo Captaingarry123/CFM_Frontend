@@ -1,7 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
+import SoFormModal from '../SoFormModal';
+import SoTabActions from '../SoTabActions';
 
 const FamiliarizationScreen = ({ portalHandlers }) => {
-  const { activeTabs, activeScreen, activeModal, onTab, onOpenModal, onCloseModal, onNav } = portalHandlers;
+  const { activeTabs, onTab } = portalHandlers;
+  const [openForm, setOpenForm] = useState(null);
 
   return (
     <>
@@ -11,6 +14,12 @@ const FamiliarizationScreen = ({ portalHandlers }) => {
                       <i className="fa-solid fa-chalkboard-user" style={{ color: 'var(--tl)' }}></i>
                       Familiarization
                     </h3>
+                    <SoTabActions
+                      tab={activeTabs['fm'] ?? 0}
+                      actions={{
+                        2: { label: 'Record Session', icon: 'fa-solid fa-save', onClick: () => setOpenForm('session') },
+                      }}
+                    />
                   </div>
                   <div className="tabs">
                     <button type="button" className={`tb${(activeTabs['fm'] ?? 0) === 0 ? ' active' : ''}`} data-tabindex="0" onClick={() => onTab('fm', 0)}>
@@ -197,59 +206,64 @@ const FamiliarizationScreen = ({ portalHandlers }) => {
                     </table>
                   </div>
                   <div className={`tp${(activeTabs['fm'] ?? 0) === 2 ? ' active' : ''}`} id="fm-2">
-                    <h4 style={{ margin: '0 0 10px' }}>
-                      Record Familiarization Session
-                    </h4>
-                    <div className="form-grid">
-                      <div className="form-group">
-                        <label>
-                          Crew Member
-                        </label>
-                        <input type="text" placeholder="Name" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Rank
-                        </label>
-                        <select>
-                          <option>
-                            AB
-                          </option>
-                          <option>
-                            OS
-                          </option>
-                          <option>
-                            Cadet
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Date
-                        </label>
-                        <input type="date" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Topics Covered
-                        </label>
-                        <textarea placeholder="List familiarization topics covered..."></textarea>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Conducted By
-                        </label>
-                        <input type="text" defaultValue="2/O" />
-                      </div>
-                    </div>
-                    <div className="form-actions">
-                      <button className="btn btn-primary">
-                        <i className="fa-solid fa-save"></i>
-                        Save Record
-                      </button>
+                    <div className="alert-box alert-info">
+                      <i className="fa-solid fa-info-circle"></i>
+                      Use the button in the top right to record a familiarization session.
                     </div>
                   </div>
                 </div>
+    <SoFormModal
+      open={openForm === 'session'}
+      title="Record Familiarization Session"
+      icon="fa-solid fa-chalkboard-user"
+      onClose={() => setOpenForm(null)}
+      saveLabel="Save Record"
+      saveIcon="fa-solid fa-save"
+      saveMessage="Familiarization session recorded"
+    >
+      <div className="form-grid">
+        <div className="form-group">
+          <label>
+            Crew Member
+          </label>
+          <input type="text" placeholder="Name" />
+        </div>
+        <div className="form-group">
+          <label>
+            Rank
+          </label>
+          <select>
+            <option>
+              AB
+            </option>
+            <option>
+              OS
+            </option>
+            <option>
+              Cadet
+            </option>
+          </select>
+        </div>
+        <div className="form-group">
+          <label>
+            Date
+          </label>
+          <input type="date" />
+        </div>
+        <div className="form-group">
+          <label>
+            Topics Covered
+          </label>
+          <textarea placeholder="List familiarization topics covered..."></textarea>
+        </div>
+        <div className="form-group">
+          <label>
+            Conducted By
+          </label>
+          <input type="text" defaultValue="2/O" />
+        </div>
+      </div>
+    </SoFormModal>
     </>
   );
 };

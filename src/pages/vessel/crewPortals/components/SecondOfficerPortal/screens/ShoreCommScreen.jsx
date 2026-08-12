@@ -1,7 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
+import SoFormModal from '../SoFormModal';
+import SoTabActions from '../SoTabActions';
 
 const ShoreCommScreen = ({ portalHandlers }) => {
-  const { activeTabs, activeScreen, activeModal, onTab, onOpenModal, onCloseModal, onNav } = portalHandlers;
+  const { activeTabs, onTab } = portalHandlers;
+  const [openForm, setOpenForm] = useState(null);
 
   return (
     <>
@@ -11,6 +14,13 @@ const ShoreCommScreen = ({ portalHandlers }) => {
                       <i className="fa-solid fa-satellite" style={{ color: 'var(--tl)' }}></i>
                       Shore Communication
                     </h3>
+                    <SoTabActions
+                      tab={activeTabs['sc'] ?? 0}
+                      actions={{
+                        1: { label: 'Send Message', icon: 'fa-solid fa-paper-plane', onClick: () => setOpenForm('message') },
+                        2: { label: 'Submit Escalation', icon: 'fa-solid fa-arrow-up-right-from-square', onClick: () => setOpenForm('escalation') },
+                      }}
+                    />
                   </div>
                   <div className="tabs">
                     <button type="button" className={`tb${(activeTabs['sc'] ?? 0) === 0 ? ' active' : ''}`} data-tabindex="0" onClick={() => onTab('sc', 0)}>
@@ -164,107 +174,9 @@ const ShoreCommScreen = ({ portalHandlers }) => {
                     </table>
                   </div>
                   <div className={`tp${(activeTabs['sc'] ?? 0) === 1 ? ' active' : ''}`} id="sc-1">
-                    <h4 style={{ margin: '0 0 10px' }}>
-                      Compose Message to Shore
-                    </h4>
-                    <div className="form-grid">
-                      <div className="form-group">
-                        <label>
-                          To
-                        </label>
-                        <select>
-                          <option>
-                            Marine Superintendent
-                          </option>
-                          <option>
-                            DPA Office
-                          </option>
-                          <option>
-                            Crewing Manager
-                          </option>
-                          <option>
-                            Technical Superintendent
-                          </option>
-                          <option>
-                            Shore Office (General)
-                          </option>
-                          <option>
-                            P&I Club
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          CC
-                        </label>
-                        <input type="text" placeholder="e.g., Master, C/O" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Subject
-                        </label>
-                        <input type="text" placeholder="Message subject" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Priority
-                        </label>
-                        <select>
-                          <option>
-                            Normal
-                          </option>
-                          <option>
-                            Urgent
-                          </option>
-                          <option>
-                            Emergency
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Category
-                        </label>
-                        <select>
-                          <option>
-                            Navigation
-                          </option>
-                          <option>
-                            Medical
-                          </option>
-                          <option>
-                            Safety Equipment
-                          </option>
-                          <option>
-                            Deficiency Report
-                          </option>
-                          <option>
-                            Crew Welfare
-                          </option>
-                          <option>
-                            Administrative
-                          </option>
-                          <option>
-                            Other
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Message
-                        </label>
-                        <textarea placeholder="Compose your message..." style={{ minHeight: '120px' }}></textarea>
-                      </div>
-                    </div>
-                    <div className="form-actions">
-                      <button className="btn btn-primary">
-                        <i className="fa-solid fa-paper-plane"></i>
-                        Send Message
-                      </button>
-                      <button className="btn btn-outline">
-                        <i className="fa-solid fa-save"></i>
-                        Save Draft
-                      </button>
+                    <div className="alert-box alert-info">
+                      <i className="fa-solid fa-info-circle"></i>
+                      Use the button in the top right to send a message to shore.
                     </div>
                   </div>
                   <div className={`tp${(activeTabs['sc'] ?? 0) === 2 ? ' active' : ''}`} id="sc-2">
@@ -275,99 +187,206 @@ const ShoreCommScreen = ({ portalHandlers }) => {
                       </strong>
                       Use this form to escalate issues directly to shore management when immediate action is required.
                     </div>
-                    <div className="form-grid">
-                      <div className="form-group">
-                        <label>
-                          Escalation Category
-                        </label>
-                        <select>
-                          <option>
-                            Safety — Equipment deficiency critical
-                          </option>
-                          <option>
-                            Medical — Crew evacuation required
-                          </option>
-                          <option>
-                            Navigation — Equipment failure affecting seaworthiness
-                          </option>
-                          <option>
-                            Regulatory — PSC / Flag State detention risk
-                          </option>
-                          <option>
-                            Crew Welfare — Urgent intervention needed
-                          </option>
-                          <option>
-                            Security — ISPS threat
-                          </option>
-                          <option>
-                            Environmental — Pollution risk
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Escalate To
-                        </label>
-                        <select>
-                          <option>
-                            DPA (Designated Person Ashore)
-                          </option>
-                          <option>
-                            Marine Superintendent
-                          </option>
-                          <option>
-                            Fleet Director
-                          </option>
-                          <option>
-                            Managing Director
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Summary
-                        </label>
-                        <input type="text" placeholder="One-line summary of escalation" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Full Description
-                        </label>
-                        <textarea placeholder="Detailed description of the issue requiring escalation..." style={{ minHeight: '100px' }}></textarea>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Immediate Risk
-                        </label>
-                        <textarea placeholder="What is at risk if not addressed immediately..."></textarea>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Action Requested from Shore
-                        </label>
-                        <textarea placeholder="What specific action do you need from shore management..."></textarea>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Supporting Evidence
-                        </label>
-                        <input type="text" placeholder="Reference photos, documents, incident reports..." />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Raised By
-                        </label>
-                        <input type="text" defaultValue="2/O" />
-                      </div>
-                    </div>
-                    <div className="form-actions">
-                      <button className="btn btn-danger">
-                        <i className="fa-solid fa-arrow-up-right-from-square"></i>
-                        Submit Escalation
-                      </button>
+                    <div className="alert-box alert-info">
+                      <i className="fa-solid fa-info-circle"></i>
+                      Use the button in the top right to submit an escalation to shore.
                     </div>
                   </div>
                 </div>
+    <SoFormModal
+      open={openForm === 'message'}
+      title="Compose Message to Shore"
+      icon="fa-solid fa-satellite"
+      onClose={() => setOpenForm(null)}
+      saveLabel="Send Message"
+      saveIcon="fa-solid fa-paper-plane"
+      saveMessage="Message sent to shore"
+    >
+      <div className="form-grid">
+        <div className="form-group">
+          <label>
+            To
+          </label>
+          <select>
+            <option>
+              Marine Superintendent
+            </option>
+            <option>
+              DPA Office
+            </option>
+            <option>
+              Crewing Manager
+            </option>
+            <option>
+              Technical Superintendent
+            </option>
+            <option>
+              Shore Office (General)
+            </option>
+            <option>
+              P&I Club
+            </option>
+          </select>
+        </div>
+        <div className="form-group">
+          <label>
+            CC
+          </label>
+          <input type="text" placeholder="e.g., Master, C/O" />
+        </div>
+        <div className="form-group">
+          <label>
+            Subject
+          </label>
+          <input type="text" placeholder="Message subject" />
+        </div>
+        <div className="form-group">
+          <label>
+            Priority
+          </label>
+          <select>
+            <option>
+              Normal
+            </option>
+            <option>
+              Urgent
+            </option>
+            <option>
+              Emergency
+            </option>
+          </select>
+        </div>
+        <div className="form-group">
+          <label>
+            Category
+          </label>
+          <select>
+            <option>
+              Navigation
+            </option>
+            <option>
+              Medical
+            </option>
+            <option>
+              Safety Equipment
+            </option>
+            <option>
+              Deficiency Report
+            </option>
+            <option>
+              Crew Welfare
+            </option>
+            <option>
+              Administrative
+            </option>
+            <option>
+              Other
+            </option>
+          </select>
+        </div>
+        <div className="form-group">
+          <label>
+            Message
+          </label>
+          <textarea placeholder="Compose your message..." style={{ minHeight: '120px' }}></textarea>
+        </div>
+      </div>
+    </SoFormModal>
+    <SoFormModal
+      open={openForm === 'escalation'}
+      title="Escalation to Shore"
+      icon="fa-solid fa-arrow-up-right-from-square"
+      onClose={() => setOpenForm(null)}
+      saveLabel="Submit Escalation"
+      saveIcon="fa-solid fa-arrow-up-right-from-square"
+      saveMessage="Escalation submitted to shore"
+    >
+      <div className="form-grid">
+        <div className="form-group">
+          <label>
+            Escalation Category
+          </label>
+          <select>
+            <option>
+              Safety — Equipment deficiency critical
+            </option>
+            <option>
+              Medical — Crew evacuation required
+            </option>
+            <option>
+              Navigation — Equipment failure affecting seaworthiness
+            </option>
+            <option>
+              Regulatory — PSC / Flag State detention risk
+            </option>
+            <option>
+              Crew Welfare — Urgent intervention needed
+            </option>
+            <option>
+              Security — ISPS threat
+            </option>
+            <option>
+              Environmental — Pollution risk
+            </option>
+          </select>
+        </div>
+        <div className="form-group">
+          <label>
+            Escalate To
+          </label>
+          <select>
+            <option>
+              DPA (Designated Person Ashore)
+            </option>
+            <option>
+              Marine Superintendent
+            </option>
+            <option>
+              Fleet Director
+            </option>
+            <option>
+              Managing Director
+            </option>
+          </select>
+        </div>
+        <div className="form-group">
+          <label>
+            Summary
+          </label>
+          <input type="text" placeholder="One-line summary of escalation" />
+        </div>
+        <div className="form-group">
+          <label>
+            Full Description
+          </label>
+          <textarea placeholder="Detailed description of the issue requiring escalation..." style={{ minHeight: '100px' }}></textarea>
+        </div>
+        <div className="form-group">
+          <label>
+            Immediate Risk
+          </label>
+          <textarea placeholder="What is at risk if not addressed immediately..."></textarea>
+        </div>
+        <div className="form-group">
+          <label>
+            Action Requested from Shore
+          </label>
+          <textarea placeholder="What specific action do you need from shore management..."></textarea>
+        </div>
+        <div className="form-group">
+          <label>
+            Supporting Evidence
+          </label>
+          <input type="text" placeholder="Reference photos, documents, incident reports..." />
+        </div>
+        <div className="form-group">
+          <label>
+            Raised By
+          </label>
+          <input type="text" defaultValue="2/O" />
+        </div>
+      </div>
+    </SoFormModal>
     </>
   );
 };

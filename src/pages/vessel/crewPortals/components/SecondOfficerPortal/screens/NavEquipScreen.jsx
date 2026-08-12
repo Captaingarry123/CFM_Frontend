@@ -1,7 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
+import SoFormModal from '../SoFormModal';
+import SoTabActions from '../SoTabActions';
 
 const NavEquipScreen = ({ portalHandlers }) => {
-  const { activeTabs, activeScreen, activeModal, onTab, onOpenModal, onCloseModal, onNav } = portalHandlers;
+  const { activeTabs, onTab } = portalHandlers;
+  const [openForm, setOpenForm] = useState(null);
 
   return (
     <>
@@ -11,6 +14,13 @@ const NavEquipScreen = ({ portalHandlers }) => {
                       <i className="fa-solid fa-satellite-dish" style={{ color: 'var(--tl)' }}></i>
                       Navigation Equipment
                     </h3>
+                    <SoTabActions
+                      tab={activeTabs['ne'] ?? 0}
+                      actions={{
+                        0: { label: 'Record Equipment Test', icon: 'fa-solid fa-save', onClick: () => setOpenForm('equipTest') },
+                        3: { label: 'Record Compass Error', icon: 'fa-solid fa-save', onClick: () => setOpenForm('compassError') },
+                      }}
+                    />
                   </div>
                   <div className="tabs">
                     <button type="button" className={`tb${(activeTabs['ne'] ?? 0) === 0 ? ' active' : ''}`} data-tabindex="0" onClick={() => onTab('ne', 0)}>
@@ -328,97 +338,6 @@ const NavEquipScreen = ({ portalHandlers }) => {
                         </tr>
                       </tbody>
                     </table>
-                    <h4 style={{ margin: '16px 0 10px' }}>
-                      Record Equipment Test
-                    </h4>
-                    <div className="form-grid">
-                      <div className="form-group">
-                        <label>
-                          Equipment
-                        </label>
-                        <select>
-                          <option>
-                            ECDIS #1
-                          </option>
-                          <option>
-                            ECDIS #2
-                          </option>
-                          <option>
-                            X-Band Radar
-                          </option>
-                          <option>
-                            S-Band Radar
-                          </option>
-                          <option>
-                            GPS #1
-                          </option>
-                          <option>
-                            GPS #2
-                          </option>
-                          <option>
-                            Gyro Compass
-                          </option>
-                          <option>
-                            Magnetic Compass
-                          </option>
-                          <option>
-                            Echo Sounder
-                          </option>
-                          <option>
-                            AIS
-                          </option>
-                          <option>
-                            Speed Log
-                          </option>
-                          <option>
-                            NAVTEX
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Test Date
-                        </label>
-                        <input type="date" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Result
-                        </label>
-                        <select>
-                          <option>
-                            Operational — No defects
-                          </option>
-                          <option>
-                            Operational — Minor defect noted
-                          </option>
-                          <option>
-                            Defective — Workaround available
-                          </option>
-                          <option>
-                            Defective — Out of service
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Remarks
-                        </label>
-                        <textarea placeholder="Test observations, readings, defects..."></textarea>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Tested By
-                        </label>
-                        <input type="text" defaultValue="2/O" />
-                      </div>
-                    </div>
-                    <div className="form-actions">
-                      <button className="btn btn-primary">
-                        <i className="fa-solid fa-save"></i>
-                        Save Test Record
-                      </button>
-                    </div>
                   </div>
                   <div className={`tp${(activeTabs['ne'] ?? 0) === 1 ? ' active' : ''}`} id="ne-1">
                     <div className="kpi-grid">
@@ -883,80 +802,173 @@ const NavEquipScreen = ({ portalHandlers }) => {
                         </tr>
                       </tbody>
                     </table>
-                    <h4 style={{ margin: '16px 0 10px' }}>
-                      Record Compass Error
-                    </h4>
-                    <div className="form-grid">
-                      <div className="form-group">
-                        <label>
-                          Date
-                        </label>
-                        <input type="date" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Time (UTC)
-                        </label>
-                        <input type="time" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Method
-                        </label>
-                        <select>
-                          <option>
-                            Sun azimuth
-                          </option>
-                          <option>
-                            Sun amplitude
-                          </option>
-                          <option>
-                            Celestial (Polaris)
-                          </option>
-                          <option>
-                            Celestial (Star)
-                          </option>
-                          <option>
-                            Transit bearing
-                          </option>
-                          <option>
-                            Terrestrial
-                          </option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          True Bearing (°)
-                        </label>
-                        <input type="number" step="0.1" placeholder="e.g., 175.2" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Gyro Bearing (°)
-                        </label>
-                        <input type="number" step="0.1" placeholder="e.g., 175.4" />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Gyro Error
-                        </label>
-                        <input type="text" placeholder="Auto-calculated" readOnly />
-                      </div>
-                      <div className="form-group">
-                        <label>
-                          Observed By
-                        </label>
-                        <input type="text" defaultValue="2/O" />
-                      </div>
-                    </div>
-                    <div className="form-actions">
-                      <button className="btn btn-primary">
-                        <i className="fa-solid fa-save"></i>
-                        Save Compass Error
-                      </button>
-                    </div>
                   </div>
                 </div>
+    <SoFormModal
+      open={openForm === 'equipTest'}
+      title="Record Equipment Test"
+      icon="fa-solid fa-satellite-dish"
+      onClose={() => setOpenForm(null)}
+      saveLabel="Save Test Record"
+      saveIcon="fa-solid fa-save"
+      saveMessage="Equipment test record saved"
+    >
+      <div className="form-grid">
+        <div className="form-group">
+          <label>
+            Equipment
+          </label>
+          <select>
+            <option>
+              ECDIS #1
+            </option>
+            <option>
+              ECDIS #2
+            </option>
+            <option>
+              X-Band Radar
+            </option>
+            <option>
+              S-Band Radar
+            </option>
+            <option>
+              GPS #1
+            </option>
+            <option>
+              GPS #2
+            </option>
+            <option>
+              Gyro Compass
+            </option>
+            <option>
+              Magnetic Compass
+            </option>
+            <option>
+              Echo Sounder
+            </option>
+            <option>
+              AIS
+            </option>
+            <option>
+              Speed Log
+            </option>
+            <option>
+              NAVTEX
+            </option>
+          </select>
+        </div>
+        <div className="form-group">
+          <label>
+            Test Date
+          </label>
+          <input type="date" />
+        </div>
+        <div className="form-group">
+          <label>
+            Result
+          </label>
+          <select>
+            <option>
+              Operational — No defects
+            </option>
+            <option>
+              Operational — Minor defect noted
+            </option>
+            <option>
+              Defective — Workaround available
+            </option>
+            <option>
+              Defective — Out of service
+            </option>
+          </select>
+        </div>
+        <div className="form-group">
+          <label>
+            Remarks
+          </label>
+          <textarea placeholder="Test observations, readings, defects..."></textarea>
+        </div>
+        <div className="form-group">
+          <label>
+            Tested By
+          </label>
+          <input type="text" defaultValue="2/O" />
+        </div>
+      </div>
+    </SoFormModal>
+    <SoFormModal
+      open={openForm === 'compassError'}
+      title="Record Compass Error"
+      icon="fa-solid fa-compass"
+      onClose={() => setOpenForm(null)}
+      saveLabel="Save Compass Error"
+      saveIcon="fa-solid fa-save"
+      saveMessage="Compass error saved"
+    >
+      <div className="form-grid">
+        <div className="form-group">
+          <label>
+            Date
+          </label>
+          <input type="date" />
+        </div>
+        <div className="form-group">
+          <label>
+            Time (UTC)
+          </label>
+          <input type="time" />
+        </div>
+        <div className="form-group">
+          <label>
+            Method
+          </label>
+          <select>
+            <option>
+              Sun azimuth
+            </option>
+            <option>
+              Sun amplitude
+            </option>
+            <option>
+              Celestial (Polaris)
+            </option>
+            <option>
+              Celestial (Star)
+            </option>
+            <option>
+              Transit bearing
+            </option>
+            <option>
+              Terrestrial
+            </option>
+          </select>
+        </div>
+        <div className="form-group">
+          <label>
+            True Bearing (°)
+          </label>
+          <input type="number" step="0.1" placeholder="e.g., 175.2" />
+        </div>
+        <div className="form-group">
+          <label>
+            Gyro Bearing (°)
+          </label>
+          <input type="number" step="0.1" placeholder="e.g., 175.4" />
+        </div>
+        <div className="form-group">
+          <label>
+            Gyro Error
+          </label>
+          <input type="text" placeholder="Auto-calculated" readOnly />
+        </div>
+        <div className="form-group">
+          <label>
+            Observed By
+          </label>
+          <input type="text" defaultValue="2/O" />
+        </div>
+      </div>
+    </SoFormModal>
     </>
   );
 };
