@@ -4,6 +4,7 @@ import PortalRestHoursScreen from '../PortalRestHoursScreen';
 import PortalMyProfileScreen from '../PortalMyProfileScreen';
 import { PortalScreen, PortalSuccessModal } from '../shared';
 import { ABOS_USER, ABOS_PROFILE_CERTIFICATES } from './data/abosPortalData';
+import ABOSPortalModals from './ABOSPortalModals';
 import {
   DashboardScreen,
   MyTasksScreen,
@@ -23,6 +24,12 @@ const SCREEN_MAP = {
   's-certs': CertificatesScreen,
   's-emergency': EmergencyScreen,
 };
+
+const SCREENS_WITH_HANDLERS = new Set([
+  's-taskreport',
+  's-defreport',
+  's-incident',
+]);
 
 const ABOSPortalMainArea = ({
   portalHandlers,
@@ -52,7 +59,11 @@ const ABOSPortalMainArea = ({
             screenId={screenId}
             activeScreen={activeScreen}
           >
-            <ScreenComponent />
+            {SCREENS_WITH_HANDLERS.has(screenId) ? (
+              <ScreenComponent portalHandlers={portalHandlers} />
+            ) : (
+              <ScreenComponent />
+            )}
           </PortalScreen>
         ))}
 
@@ -85,6 +96,8 @@ const ABOSPortalMainArea = ({
           certificates={ABOS_PROFILE_CERTIFICATES}
         />
       </div>
+
+      <ABOSPortalModals activeModal={activeModal} onCloseModal={onCloseModal} />
 
       <PortalSuccessModal
         activeModal={activeModal}

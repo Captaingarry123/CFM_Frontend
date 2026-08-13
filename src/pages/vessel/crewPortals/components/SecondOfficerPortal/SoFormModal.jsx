@@ -10,6 +10,7 @@ const SoFormModal = ({
   saveLabel,
   saveIcon = 'fa-solid fa-save',
   saveMessage,
+  showSaveDraft = true,
   children,
 }) => {
   if (!open) return null;
@@ -18,6 +19,10 @@ const SoFormModal = ({
   const handleSave = () => {
     toast.success(saveMessage || `${saveLabel} — saved successfully`);
     onClose();
+  };
+
+  const handleDraft = () => {
+    toast.success('Draft saved');
   };
 
   return createPortal(
@@ -34,6 +39,12 @@ const SoFormModal = ({
             <i className={saveIcon} />
             {saveLabel}
           </button>
+          {showSaveDraft && (
+            <button type="button" className="btn btn-outline" onClick={handleDraft}>
+              <i className="fa-solid fa-save" />
+              Save Draft
+            </button>
+          )}
           <button type="button" className="btn btn-outline" onClick={onClose}>
             Cancel
           </button>

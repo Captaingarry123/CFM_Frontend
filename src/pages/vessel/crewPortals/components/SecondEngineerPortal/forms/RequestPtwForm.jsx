@@ -64,21 +64,34 @@ const RequestPtwForm = ({ onSubmit, onCancel }) => (
       </div>
     ))}
 
+    <div className="form-group" style={{ marginTop: '14px' }}>
+      <label>Related Risk Assessment</label>
+      <input type="text" placeholder="e.g., RA-E-2026-042 (optional)" />
+    </div>
+    <div className="form-group">
+      <label>Submit To</label>
+      <select defaultValue="C/E — Chief Engineer (Approval Required)">
+        <option>C/E — Chief Engineer (Approval Required)</option>
+        <option>Master — Capt. Anderson</option>
+      </select>
+    </div>
+
     <div className="form-actions">
       <button
         type="button"
         className="btn btn-primary"
         {...(onSubmit ? { onClick: onSubmit } : {})}
       >
-        <i className="fa-solid fa-paper-plane" /> Submit PTW Request to C/E
+        <i className="fa-solid fa-paper-plane" /> Submit PTW Request
       </button>
-      <button
-        type="button"
-        className="btn btn-outline"
-        {...(onCancel ? { onClick: onCancel } : {})}
-      >
-        Save Draft
+      <button type="button" className="btn btn-outline">
+        <i className="fa-solid fa-save" /> Save Draft
       </button>
+      {onCancel && (
+        <button type="button" className="btn btn-outline" onClick={onCancel}>
+          Cancel
+        </button>
+      )}
     </div>
   </>
 );

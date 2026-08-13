@@ -42,10 +42,6 @@ const ReportDeficiencyForm = ({ onSubmit, onCancel }) => (
           <option>Other</option>
         </select>
       </div>
-      <div className="form-group full">
-        <label>Detailed Description</label>
-        <textarea placeholder="Describe the deficiency, when noticed, impact on operations..." />
-      </div>
       <div className="form-group">
         <label>Target Rectification Date</label>
         <input type="date" />
@@ -60,20 +56,44 @@ const ReportDeficiencyForm = ({ onSubmit, onCancel }) => (
         </select>
       </div>
     </div>
+    <div className="form-group">
+      <label>Detailed Description</label>
+      <textarea placeholder="Describe the deficiency, when noticed, impact on operations..." style={{ minHeight: '80px' }} />
+    </div>
+    <div className="form-group">
+      <label>Immediate Action Taken</label>
+      <textarea placeholder="Actions taken immediately..." style={{ minHeight: '70px' }} />
+    </div>
+    <div className="form-group"><label>Evidence</label></div>
+    <div className="form-grid">
+      <div className="form-group">
+        <label>Photo Evidence</label>
+        <button type="button" className="btn btn-outline">
+          <i className="fa-solid fa-camera" /> Upload Photos
+        </button>
+      </div>
+      <div className="form-group">
+        <label>Documents</label>
+        <button type="button" className="btn btn-outline">
+          <i className="fa-solid fa-paperclip" /> Attach Documents
+        </button>
+      </div>
+    </div>
+    <div className="form-group">
+      <label>Submit To</label>
+      <select defaultValue="C/E — Chief Engineer">
+        <option>C/E — Chief Engineer</option>
+        <option>Master — Capt. Anderson</option>
+      </select>
+    </div>
     <div className="form-actions">
-      <button
-        type="button"
-        className="btn btn-primary"
-        {...(onSubmit ? { onClick: onSubmit } : {})}
-      >
-        <i className="fa-solid fa-plus" />
-        {' '}Submit Deficiency
+      <button type="button" className="btn btn-primary" {...(onSubmit ? { onClick: onSubmit } : {})}>
+        <i className="fa-solid fa-paper-plane" /> Submit Deficiency
       </button>
-      <button
-        type="button"
-        className="btn btn-outline"
-        {...(onCancel ? { onClick: onCancel } : {})}
-      >
+      <button type="button" className="btn btn-outline">
+        <i className="fa-solid fa-save" /> Save Draft
+      </button>
+      <button type="button" className="btn btn-outline" {...(onCancel ? { onClick: onCancel } : {})}>
         Cancel
       </button>
     </div>

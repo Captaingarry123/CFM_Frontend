@@ -67,12 +67,23 @@ const DeficiencyReportScreen = ({ portalHandlers }) => {
       <label>What Did You Do Right Away?</label>
       <textarea placeholder="e.g. Placed drip tray, secured area, informed OOW verbally..." />
     </div>
-    <div className="form-group">
-      <label>Photo</label>
-      <input type="file" accept="image/*" />
+    <div className="form-group"><label>Evidence</label></div>
+    <div className="form-grid">
+      <div className="form-group">
+        <label>Photo Evidence</label>
+        <button type="button" className="btn btn-outline">
+          <i className="fa-solid fa-camera" /> Upload Photos
+        </button>
+      </div>
+      <div className="form-group">
+        <label>Documents</label>
+        <button type="button" className="btn btn-outline">
+          <i className="fa-solid fa-paperclip" /> Attach Documents
+        </button>
+      </div>
     </div>
     <div className="form-group">
-      <label>Report To</label>
+      <label>Submit To</label>
       <select defaultValue={OW_USER.thirdEngineer}>
         <option>{OW_USER.thirdEngineer}</option>
         <option>{OW_USER.secondEngineer}</option>
@@ -83,6 +94,10 @@ const DeficiencyReportScreen = ({ portalHandlers }) => {
       <button type="button" className="btn btn-primary">
         <i className="fa-solid fa-paper-plane" />
         Submit Report
+      </button>
+      <button type="button" className="btn btn-outline">
+        <i className="fa-solid fa-save" />
+        Save Draft
       </button>
     </div>
   </>

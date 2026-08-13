@@ -82,12 +82,23 @@ const IncidentReportScreen = ({ portalHandlers }) => {
       <label>How to Prevent It?</label>
       <textarea placeholder="e.g. More frequent cleaning, better lighting, warning signs..." />
     </div>
-    <div className="form-group">
-      <label>Photo</label>
-      <input type="file" accept="image/*" />
+    <div className="form-group"><label>Evidence</label></div>
+    <div className="form-grid">
+      <div className="form-group">
+        <label>Photo Evidence</label>
+        <button type="button" className="btn btn-outline">
+          <i className="fa-solid fa-camera" /> Upload Photos
+        </button>
+      </div>
+      <div className="form-group">
+        <label>Documents</label>
+        <button type="button" className="btn btn-outline">
+          <i className="fa-solid fa-paperclip" /> Attach Documents
+        </button>
+      </div>
     </div>
     <div className="form-group">
-      <label>Report To</label>
+      <label>Submit To</label>
       <select defaultValue={OW_USER.thirdEngineer}>
         <option>{OW_USER.thirdEngineer}</option>
         <option>{OW_USER.secondEngineer}</option>
@@ -98,6 +109,10 @@ const IncidentReportScreen = ({ portalHandlers }) => {
       <button type="button" className="btn btn-danger">
         <i className="fa-solid fa-paper-plane" />
         Submit Incident Report
+      </button>
+      <button type="button" className="btn btn-outline">
+        <i className="fa-solid fa-save" />
+        Save Draft
       </button>
     </div>
   </>

@@ -313,7 +313,10 @@ const MeetingsScreen = ({ portalHandlers }) => {
                           <label>
                             Required Attendees
                           </label>
-                          <select multiple style={{ height: '80px' }}>
+                          <select defaultValue="All Engine Dept">
+                            <option>
+                              All Engine Dept
+                            </option>
                             <option>
                               Master
                             </option>
@@ -337,9 +340,6 @@ const MeetingsScreen = ({ portalHandlers }) => {
                             </option>
                             <option>
                               Bosun
-                            </option>
-                            <option>
-                              All Engine Dept
                             </option>
                             <option>
                               All Crew

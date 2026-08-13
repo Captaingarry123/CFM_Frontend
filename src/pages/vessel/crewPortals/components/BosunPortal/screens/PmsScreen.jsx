@@ -53,8 +53,8 @@ const PmsScreen = ({ portalHandlers }) => {
       <div className="form-grid">
         <div className="form-group">
           <label>Job ID</label>
-          <select defaultValue="PMS-DK-0301">
-            <option>Select job...</option>
+          <select defaultValue="">
+            <option value="" disabled>Select job...</option>
             {PMS_JOBS.slice(0, 5).map((j) => (
               <option key={j.jobId}>{j.jobId} — {j.task}</option>
             ))}
@@ -79,19 +79,22 @@ const PmsScreen = ({ portalHandlers }) => {
       </div>
       <div className="form-group">
         <label>Work Done / Findings</label>
-        <textarea placeholder="Describe work completed and findings..." />
+        <textarea placeholder="Describe what was done, any findings, measurements taken..." style={{ minHeight: '80px' }} />
       </div>
       <div className="form-group">
         <label>Materials / Parts Used</label>
-        <textarea placeholder="List materials used..." />
+        <textarea placeholder="List paint, stores, spare parts, consumables used..." style={{ minHeight: '70px' }} />
       </div>
       <div className="form-group">
         <label>Condition Assessment</label>
-        <select defaultValue="Good — no defect">
-          {['Good — no defect', 'Satisfactory — minor wear', 'Fair — needs monitoring', 'Poor — needs repair', 'Defective — report immediately'].map((o) => (
+        <select defaultValue="Good — No issues found">
+          {['Good — No issues found', 'Satisfactory — minor wear', 'Fair — needs monitoring', 'Poor — needs repair', 'Defective — report immediately'].map((o) => (
             <option key={o}>{o}</option>
           ))}
         </select>
+      </div>
+      <div className="form-group">
+        <label>Evidence</label>
       </div>
       <div className="form-grid">
         <div className="form-group">
@@ -102,15 +105,22 @@ const PmsScreen = ({ portalHandlers }) => {
           </button>
         </div>
         <div className="form-group">
-          <label>Submit To</label>
-          <select defaultValue={SUBMIT_TO_OPTIONS[0]}>
-            {SUBMIT_TO_OPTIONS.map((o) => <option key={o}>{o}</option>)}
-          </select>
+          <label>Inspection Reports</label>
+          <button type="button" className="btn btn-outline">
+            <i className="fa-solid fa-paperclip" />
+            Attach Reports
+          </button>
         </div>
+      </div>
+      <div className="form-group">
+        <label>Submit To</label>
+        <select defaultValue={SUBMIT_TO_OPTIONS[0]}>
+          {SUBMIT_TO_OPTIONS.map((o) => <option key={o}>{o}</option>)}
+        </select>
       </div>
       <div className="form-actions">
         <button type="button" className="btn btn-primary">
-          <i className="fa-solid fa-check-circle" />
+          <i className="fa-solid fa-paper-plane" />
           Submit Job Completion
         </button>
         <button type="button" className="btn btn-outline">

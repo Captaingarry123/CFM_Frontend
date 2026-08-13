@@ -223,7 +223,7 @@ const OrdersScreen = ({ portalHandlers }) => {
                       <label>
                         To
                       </label>
-                      <select multiple style={{ height: '60px' }}>
+                      <select defaultValue="All Deck Officers">
                         <option>
                           All Deck Officers
                         </option>

@@ -11,12 +11,6 @@ const EnclosedSpaceScreen = ({ portalHandlers }) => {
                       <i className="fa-solid fa-shield-halved"></i>
                       Enclosed Space Entry
                     </h3>
-                    <div className="ca">
-                      <button className="btn btn-primary">
-                        <i className="fa-solid fa-plus"></i>
-                        Request Entry Permit
-                      </button>
-                    </div>
                   </div>
                   <div className="tabs">
                     <button type="button" className={`tb${(activeTabs['es'] ?? 0) === 0 ? ' active' : ''}`} data-tabindex="0" onClick={() => onTab('es', 0)}>

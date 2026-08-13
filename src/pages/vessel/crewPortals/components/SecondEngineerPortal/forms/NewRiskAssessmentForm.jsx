@@ -81,13 +81,26 @@ const NewRiskAssessmentForm = ({ onSubmit, onCancel }) => {
         <i className="fa-solid fa-plus" /> Add Hazard Row
       </button>
 
+      <div className="form-group" style={{ marginTop: '14px' }}>
+        <label>Submit To</label>
+        <select defaultValue="C/E — Chief Engineer (Approval Required)">
+          <option>C/E — Chief Engineer (Approval Required)</option>
+          <option>Master — Capt. Anderson</option>
+        </select>
+      </div>
+
       <div className="form-actions">
         <button type="button" className="btn btn-primary" {...(onSubmit ? { onClick: onSubmit } : {})}>
-          Submit Risk Assessment
+          <i className="fa-solid fa-paper-plane" /> Submit Risk Assessment
         </button>
-        <button type="button" className="btn btn-outline" {...(onCancel ? { onClick: onCancel } : {})}>
-          Save Draft
+        <button type="button" className="btn btn-outline">
+          <i className="fa-solid fa-save" /> Save Draft
         </button>
+        {onCancel && (
+          <button type="button" className="btn btn-outline" onClick={onCancel}>
+            Cancel
+          </button>
+        )}
       </div>
     </>
   );

@@ -60,7 +60,9 @@ const TaskReportScreen = ({ portalHandlers }) => {
     </div>
     <div className="form-group">
       <label>Photo Evidence</label>
-      <input type="file" accept="image/*" />
+      <button type="button" className="btn btn-outline">
+        <i className="fa-solid fa-camera" /> Upload Photos
+      </button>
     </div>
     <div className="form-group">
       <label>Submit To</label>
@@ -73,6 +75,10 @@ const TaskReportScreen = ({ portalHandlers }) => {
       <button type="button" className="btn btn-primary">
         <i className="fa-solid fa-paper-plane" />
         Submit Report
+      </button>
+      <button type="button" className="btn btn-outline">
+        <i className="fa-solid fa-save" />
+        Save Draft
       </button>
     </div>
   </>

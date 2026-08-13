@@ -1,7 +1,31 @@
 import React from 'react';
+import toast from 'react-hot-toast';
 import { PortalModal } from '../shared';
+import {
+  ACTIVE_PERMITS,
+  CREW_LOCATIONS,
+  CREW_MEMBERS,
+  TIME_SLOTS,
+} from './data/bosunPortalData';
 
-const BosunPortalModals = ({ activeModal, onCloseModal }) => (
+const PPE_OPTIONS = [
+  'Safety Helmet',
+  'Safety Goggles',
+  'Work Gloves',
+  'Safety Harness',
+  'Safety Shoes',
+  'Life Jacket',
+  'Welding Mask',
+  'Hearing Protection',
+];
+
+const BosunPortalModals = ({ activeModal, onCloseModal }) => {
+  const handleSave = (message) => {
+    toast.success(message);
+    onCloseModal();
+  };
+
+  return (
   <>
     <PortalModal
       id="m-success"
@@ -14,6 +38,128 @@ const BosunPortalModals = ({ activeModal, onCloseModal }) => (
       <p style={{ textAlign: 'center', color: 'var(--text2)' }}>
         Your submission has been saved and forwarded to the responsible officer.
       </p>
+    </PortalModal>
+
+    <PortalModal
+      id="m-add-task"
+      activeModal={activeModal}
+      onClose={onCloseModal}
+      title="Add Task"
+      icon="fa-solid fa-plus"
+      iconColor="var(--brand)"
+      footer={
+        <div className="form-actions" style={{ marginTop: '16px' }}>
+          <button type="button" className="btn btn-primary" onClick={() => handleSave('Task added to plan')}>
+            <i className="fa-solid fa-plus" />
+            Add to Plan
+          </button>
+          <button type="button" className="btn btn-outline" onClick={onCloseModal}>
+            Cancel
+          </button>
+        </div>
+      }
+    >
+      <div className="form-grid">
+        <div className="form-group">
+          <label>Task Description</label>
+          <input type="text" placeholder="e.g. Deck painting fwd bollards" />
+        </div>
+        <div className="form-group">
+          <label>Time</label>
+          <select defaultValue={TIME_SLOTS[0]}>
+            {TIME_SLOTS.map((t) => <option key={t}>{t}</option>)}
+          </select>
+        </div>
+        <div className="form-group">
+          <label>Location</label>
+          <select defaultValue={CREW_LOCATIONS[0]}>
+            {CREW_LOCATIONS.map((l) => <option key={l}>{l}</option>)}
+          </select>
+        </div>
+        <div className="form-group">
+          <label>Crew</label>
+          <select defaultValue={CREW_MEMBERS[0]}>
+            {CREW_MEMBERS.map((c) => <option key={c}>{c}</option>)}
+          </select>
+        </div>
+        <div className="form-group">
+          <label>Equipment Needed</label>
+          <input type="text" placeholder="e.g. Needle gun, primer" />
+        </div>
+        <div className="form-group">
+          <label>Priority</label>
+          <select defaultValue="Urgent">
+            {['Urgent', 'Normal', 'Routine'].map((p) => <option key={p}>{p}</option>)}
+          </select>
+        </div>
+        <div className="form-group">
+          <label>Related Permit</label>
+          <select defaultValue="None">
+            <option>None</option>
+            {ACTIVE_PERMITS.map((p) => (
+              <option key={p.ptwNo}>{p.ptwNo} — {p.type}</option>
+            ))}
+          </select>
+        </div>
+      </div>
+    </PortalModal>
+
+    <PortalModal
+      id="m-assign-task"
+      activeModal={activeModal}
+      onClose={onCloseModal}
+      title="Assign Task"
+      icon="fa-solid fa-user-plus"
+      iconColor="var(--brand)"
+      footer={
+        <div className="form-actions" style={{ marginTop: '16px' }}>
+          <button type="button" className="btn btn-primary" onClick={() => handleSave('Task assigned')}>
+            <i className="fa-solid fa-user-plus" />
+            Assign Task
+          </button>
+          <button type="button" className="btn btn-outline" onClick={onCloseModal}>
+            Cancel
+          </button>
+        </div>
+      }
+    >
+      <div className="form-grid">
+        <div className="form-group">
+          <label>Crew Member</label>
+          <select defaultValue={CREW_MEMBERS[0]}>
+            {CREW_MEMBERS.map((c) => <option key={c}>{c}</option>)}
+          </select>
+        </div>
+        <div className="form-group">
+          <label>Task</label>
+          <input type="text" placeholder="e.g. Chipping forecastle deck" />
+        </div>
+        <div className="form-group">
+          <label>Location</label>
+          <select defaultValue={CREW_LOCATIONS[0]}>
+            {CREW_LOCATIONS.map((l) => <option key={l}>{l}</option>)}
+          </select>
+        </div>
+        <div className="form-group">
+          <label>Time</label>
+          <select defaultValue={TIME_SLOTS[0]}>
+            {TIME_SLOTS.map((t) => <option key={t}>{t}</option>)}
+          </select>
+        </div>
+        <div className="form-group">
+          <label>PPE Required</label>
+          <select defaultValue="Safety Helmet">
+            {PPE_OPTIONS.map((p) => <option key={p}>{p}</option>)}
+          </select>
+        </div>
+        <div className="form-group">
+          <label>Buddy / Partner</label>
+          <select defaultValue="None (solo)">
+            <option>None (solo)</option>
+            {CREW_MEMBERS.map((c) => <option key={c}>{c}</option>)}
+          </select>
+        </div>
+      </div>
     </PortalModal>
 
     <PortalModal
@@ -127,6 +273,7 @@ const BosunPortalModals = ({ activeModal, onCloseModal }) => (
       </p>
     </PortalModal>
   </>
-);
+  );
+};
 
 export default BosunPortalModals;

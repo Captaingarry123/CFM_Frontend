@@ -171,15 +171,49 @@ const PtwScreen = ({ portalHandlers }) => {
                         </div>
                         <div className="fi">
                           <label>
-                            Remarks
+                            Closure Date
                           </label>
-                          <input type="text" placeholder="Notes..." />
+                          <input type="date" defaultValue="2026-06-19" />
                         </div>
                       </div>
-                      <button type="button" className="tbtn tbtn-p">
-                        <i className="fa-solid fa-check"></i>
-                        Process
-                      </button>
+                      <div className="form-row">
+                        <div className="fi" style={{ gridColumn: '1/-1' }}>
+                          <label>
+                            Work Summary / Remarks
+                          </label>
+                          <textarea placeholder="Describe work completed, any deviations, and final status..."></textarea>
+                        </div>
+                      </div>
+                      <div className="form-row">
+                        <div className="fi">
+                          <label>
+                            Photo Evidence
+                          </label>
+                          <button type="button" className="tbtn tbtn-s" style={{ width: '100%' }}>
+                            <i className="fa-solid fa-camera"></i>
+                            Upload Photos
+                          </button>
+                        </div>
+                        <div className="fi">
+                          <label>
+                            Documents
+                          </label>
+                          <button type="button" className="tbtn tbtn-s" style={{ width: '100%' }}>
+                            <i className="fa-solid fa-paperclip"></i>
+                            Attach Documents
+                          </button>
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                        <button type="button" className="tbtn tbtn-p">
+                          <i className="fa-solid fa-check"></i>
+                          Process Action
+                        </button>
+                        <button type="button" className="tbtn tbtn-s">
+                          <i className="fa-solid fa-save"></i>
+                          Save Draft
+                        </button>
+                      </div>
                     </div>
 
                     <div className={`tp${(activeTabs['ptw'] ?? 0) === 1 ? ' active' : ''}`} id="ptw-1">

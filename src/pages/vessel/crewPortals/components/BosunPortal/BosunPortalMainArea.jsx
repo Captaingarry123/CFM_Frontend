@@ -34,7 +34,7 @@ const SCREEN_MAP = {
 };
 
 const SCREENS_WITH_HANDLERS = new Set([
-  's-pms', 's-toolbox', 's-permits', 's-riskassess', 's-deficiency', 's-incidents',
+  's-pms', 's-workplan', 's-crewassign', 's-toolbox', 's-permits', 's-riskassess', 's-deficiency', 's-incidents',
 ]);
 
 const BosunPortalMainArea = ({

@@ -346,10 +346,36 @@ const DeficiencyScreen = ({ portalHandlers }) => {
                         Pending upload
                       </span>
                     </div>
+                    <div className="df-form-grid" style={{ marginTop: '12px' }}>
+                      <div className="fi df-fi">
+                        <label>
+                          <i className="fa-solid fa-camera"></i>
+                          Upload Photo Evidence
+                        </label>
+                        <button type="button" className="tbtn tbtn-s" style={{ width: '100%' }}>
+                          <i className="fa-solid fa-camera"></i>
+                          Upload Photos (Before / After)
+                        </button>
+                      </div>
+                      <div className="fi df-fi">
+                        <label>
+                          <i className="fa-solid fa-paperclip"></i>
+                          Attach Documents
+                        </label>
+                        <button type="button" className="tbtn tbtn-s" style={{ width: '100%' }}>
+                          <i className="fa-solid fa-paperclip"></i>
+                          Attach Reports / Test Records
+                        </button>
+                      </div>
+                    </div>
                     <div className="df-form-actions">
                       <button className="tbtn tbtn-p">
                         <i className="fa-solid fa-floppy-disk"></i>
                         Update Rectification Plan
+                      </button>
+                      <button className="tbtn tbtn-s">
+                        <i className="fa-solid fa-save"></i>
+                        Save Draft
                       </button>
                       <button className="tbtn tbtn-s">
                         <i className="fa-solid fa-paper-plane"></i>

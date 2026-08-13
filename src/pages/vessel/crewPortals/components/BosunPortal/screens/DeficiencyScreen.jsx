@@ -1,8 +1,12 @@
 import React from 'react';
 import { PortalCard, AlertBox, DataTable, StatusBadge, PortalTabPanel } from '../../shared';
 import {
-  BOSUN_USER, CLOSED_DEFICIENCIES, CREW_LOCATIONS, DEF_CLOSE_CHECKLIST,
-  OPEN_DEFICIENCIES, SUBMIT_TO_OPTIONS,
+  BOSUN_USER,
+  CLOSED_DEFICIENCIES,
+  CREW_LOCATIONS,
+  DEF_CLOSE_CHECKLIST,
+  OPEN_DEFICIENCIES,
+  SUBMIT_TO_OPTIONS,
 } from '../data/bosunPortalData';
 
 const DeficiencyScreen = ({ portalHandlers }) => {
@@ -37,6 +41,10 @@ const DeficiencyScreen = ({ portalHandlers }) => {
           </select>
         </div>
         <div className="form-group">
+          <label>Equipment / System</label>
+          <input type="text" placeholder="e.g. Mooring winch No.2, Fire hydrant..." />
+        </div>
+        <div className="form-group">
           <label>Reported By</label>
           <input type="text" defaultValue={BOSUN_USER.fullName} readOnly />
         </div>
@@ -50,18 +58,53 @@ const DeficiencyScreen = ({ portalHandlers }) => {
             {['Low', 'Medium', 'Critical'].map((s) => <option key={s}>{s}</option>)}
           </select>
         </div>
+        <div className="form-group">
+          <label>Target Rectification Date</label>
+          <input type="date" />
+        </div>
       </div>
       <div className="form-group">
         <label>Description</label>
-        <textarea placeholder="Describe the deficiency..." />
+        <textarea placeholder="Describe the deficiency..." style={{ minHeight: '80px' }} />
       </div>
       <div className="form-group">
         <label>Immediate Action Taken</label>
-        <textarea placeholder="Actions taken immediately..." />
+        <textarea placeholder="Actions taken immediately..." style={{ minHeight: '70px' }} />
+      </div>
+      <div className="form-group">
+        <label>Evidence</label>
+      </div>
+      <div className="form-grid">
+        <div className="form-group">
+          <label>Photo Evidence</label>
+          <button type="button" className="btn btn-outline">
+            <i className="fa-solid fa-camera" />
+            Upload Photos
+          </button>
+        </div>
+        <div className="form-group">
+          <label>Documents</label>
+          <button type="button" className="btn btn-outline">
+            <i className="fa-solid fa-paperclip" />
+            Attach Documents
+          </button>
+        </div>
+      </div>
+      <div className="form-group">
+        <label>Submit To</label>
+        <select defaultValue={SUBMIT_TO_OPTIONS[0]}>
+          {SUBMIT_TO_OPTIONS.map((o) => <option key={o}>{o}</option>)}
+        </select>
       </div>
       <div className="form-actions">
-        <button type="button" className="btn btn-primary">Submit Deficiency Report</button>
-        <button type="button" className="btn btn-outline">Save Draft</button>
+        <button type="button" className="btn btn-primary">
+          <i className="fa-solid fa-paper-plane" />
+          Submit Deficiency Report
+        </button>
+        <button type="button" className="btn btn-outline">
+          <i className="fa-solid fa-save" />
+          Save Draft
+        </button>
       </div>
     </>
   );
@@ -75,7 +118,9 @@ const DeficiencyScreen = ({ portalHandlers }) => {
         <div className="form-group">
           <label>Select Deficiency</label>
           <select defaultValue={OPEN_DEFICIENCIES[0].defNo}>
-            {OPEN_DEFICIENCIES.map((d) => <option key={d.defNo}>{d.defNo}</option>)}
+            {OPEN_DEFICIENCIES.map((d) => (
+              <option key={d.defNo}>{d.defNo} — {d.description}</option>
+            ))}
           </select>
         </div>
         <div className="form-group">
@@ -87,14 +132,52 @@ const DeficiencyScreen = ({ portalHandlers }) => {
           <input type="date" defaultValue={BOSUN_USER.reportDate} />
         </div>
       </div>
+      <h4 style={{ margin: '14px 0 10px', fontSize: '14px' }}>Verification Checklist</h4>
       {DEF_CLOSE_CHECKLIST.map((item) => (
         <div key={item} className="checklist-item">
           <input type="checkbox" />
           {item}
         </div>
       ))}
+      <div className="form-group" style={{ marginTop: '14px' }}>
+        <label>Repair / Rectification Summary</label>
+        <textarea placeholder="Describe repair work completed and verification results..." style={{ minHeight: '70px' }} />
+      </div>
+      <div className="form-group">
+        <label>Evidence</label>
+      </div>
+      <div className="form-grid">
+        <div className="form-group">
+          <label>Before / After Photos</label>
+          <button type="button" className="btn btn-outline">
+            <i className="fa-solid fa-camera" />
+            Upload Photos
+          </button>
+        </div>
+        <div className="form-group">
+          <label>Documents</label>
+          <button type="button" className="btn btn-outline">
+            <i className="fa-solid fa-paperclip" />
+            Attach Documents
+          </button>
+        </div>
+      </div>
+      <div className="form-group">
+        <label>Submit To</label>
+        <select defaultValue={`${SUBMIT_TO_OPTIONS[0]} (Acknowledgment)`}>
+          <option>{SUBMIT_TO_OPTIONS[0]} (Acknowledgment)</option>
+          {SUBMIT_TO_OPTIONS.slice(1).map((o) => <option key={o}>{o}</option>)}
+        </select>
+      </div>
       <div className="form-actions">
-        <button type="button" className="btn btn-primary">Submit Closure</button>
+        <button type="button" className="btn btn-primary">
+          <i className="fa-solid fa-check-circle" />
+          Submit Closure
+        </button>
+        <button type="button" className="btn btn-outline">
+          <i className="fa-solid fa-save" />
+          Save Draft
+        </button>
       </div>
     </>
   );

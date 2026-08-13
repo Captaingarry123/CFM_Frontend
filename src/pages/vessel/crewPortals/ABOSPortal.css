@@ -276,6 +276,13 @@
   display: block !important;
 }
 
+.abos-shell .modal.active .modal-overlay {
+  display: block !important;
+  background: rgba(15, 23, 42, 0.45) !important;
+  backdrop-filter: blur(6px) !important;
+  -webkit-backdrop-filter: blur(6px) !important;
+}
+
 .abos-shell .modal {
   display: none;
   position: fixed;
@@ -290,6 +297,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.abos-shell .modal.active .modal-content {
+  max-height: 90vh;
+  overflow-y: auto;
+  z-index: 1001;
+  position: relative;
 }
 
 .abos-shell .abos-logout-btn {

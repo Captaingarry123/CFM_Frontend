@@ -916,14 +916,38 @@ const ThirdOfficerPortalModals = ({ activeModal, onCloseModal }) => (
               <label>Corrective Actions Proposed</label>
               <textarea placeholder="What should be done to prevent recurrence?"></textarea>
             </div>
+            <div className="form-group"><label>Evidence</label></div>
+            <div className="form-grid">
+              <div className="form-group">
+                <label>Photo Evidence</label>
+                <button type="button" className="btn btn-outline">
+                  <i className="fa-solid fa-camera"></i>
+                  Upload Photos
+                </button>
+              </div>
+              <div className="form-group">
+                <label>Documents</label>
+                <button type="button" className="btn btn-outline">
+                  <i className="fa-solid fa-paperclip"></i>
+                  Attach Documents
+                </button>
+              </div>
+            </div>
+            <div className="form-group">
+              <label>Submit To</label>
+              <select defaultValue="C/O — Chief Officer">
+                <option>C/O — Chief Officer</option>
+                <option>Master — Capt. Anderson</option>
+              </select>
+            </div>
             <div className="form-actions">
               <button type="button" className="btn btn-danger" onClick={onCloseModal}>
-                <i className="fa-solid fa-save"></i>
+                <i className="fa-solid fa-paper-plane"></i>
                 Submit Report
               </button>
               <button type="button" className="btn btn-outline">
-                <i className="fa-solid fa-camera"></i>
-                Attach Photos
+                <i className="fa-solid fa-save"></i>
+                Save Draft
               </button>
               <button type="button" className="btn btn-outline" onClick={onCloseModal}>
                 Cancel
@@ -988,14 +1012,38 @@ const ThirdOfficerPortalModals = ({ activeModal, onCloseModal }) => (
               <label>Immediate Action Taken</label>
               <textarea placeholder="Any immediate corrective action..."></textarea>
             </div>
+            <div className="form-group"><label>Evidence</label></div>
+            <div className="form-grid">
+              <div className="form-group">
+                <label>Photo Evidence</label>
+                <button type="button" className="btn btn-outline">
+                  <i className="fa-solid fa-camera"></i>
+                  Upload Photos
+                </button>
+              </div>
+              <div className="form-group">
+                <label>Documents</label>
+                <button type="button" className="btn btn-outline">
+                  <i className="fa-solid fa-paperclip"></i>
+                  Attach Documents
+                </button>
+              </div>
+            </div>
+            <div className="form-group">
+              <label>Submit To</label>
+              <select defaultValue="C/O — Chief Officer">
+                <option>C/O — Chief Officer</option>
+                <option>Master — Capt. Anderson</option>
+              </select>
+            </div>
             <div className="form-actions">
               <button type="button" className="btn btn-primary" onClick={onCloseModal}>
-                <i className="fa-solid fa-save"></i>
+                <i className="fa-solid fa-paper-plane"></i>
                 Submit Deficiency
               </button>
               <button type="button" className="btn btn-outline">
-                <i className="fa-solid fa-camera"></i>
-                Attach Photo
+                <i className="fa-solid fa-save"></i>
+                Save Draft
               </button>
               <button type="button" className="btn btn-outline" onClick={onCloseModal}>
                 Cancel

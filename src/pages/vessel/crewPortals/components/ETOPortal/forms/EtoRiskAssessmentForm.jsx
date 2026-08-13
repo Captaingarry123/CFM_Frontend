@@ -83,13 +83,32 @@ const EtoRiskAssessmentForm = ({ onSubmit, onCancel }) => {
         </tbody>
       </table>
 
+      <div className="form-group" style={{ marginTop: '14px' }}>
+        <label>PPE / Equipment Required</label>
+        <input type="text" placeholder="e.g. Insulated gloves, face shield, LOTO kit..." />
+      </div>
+      <div className="form-group">
+        <label>Submit To</label>
+        <select defaultValue="C/E — Chief Engineer (Approval Required)">
+          <option>C/E — Chief Engineer (Approval Required)</option>
+          <option>Master — Capt. Anderson</option>
+        </select>
+      </div>
       <div className="form-actions">
         <button type="button" className="btn btn-outline" onClick={addRow}>
           <i className="fa-solid fa-plus" /> Add Hazard Row
         </button>
         <button type="button" className="btn btn-primary" {...(onSubmit ? { onClick: onSubmit } : {})}>
-          <i className="fa-solid fa-save" /> Submit Risk Assessment
+          <i className="fa-solid fa-paper-plane" /> Submit Risk Assessment
         </button>
+        <button type="button" className="btn btn-outline">
+          <i className="fa-solid fa-save" /> Save Draft
+        </button>
+        {onCancel && (
+          <button type="button" className="btn btn-outline" onClick={onCancel}>
+            Cancel
+          </button>
+        )}
       </div>
     </>
   );

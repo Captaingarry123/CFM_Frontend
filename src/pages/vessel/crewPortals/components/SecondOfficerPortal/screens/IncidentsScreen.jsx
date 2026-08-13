@@ -353,6 +353,28 @@ const IncidentsScreen = ({ portalHandlers }) => {
           <input type="text" defaultValue="2/O" />
         </div>
       </div>
+      <div className="form-group"><label>Evidence</label></div>
+      <div className="form-grid">
+        <div className="form-group">
+          <label>Photo Evidence</label>
+          <button type="button" className="btn btn-outline">
+            <i className="fa-solid fa-camera" /> Upload Photos
+          </button>
+        </div>
+        <div className="form-group">
+          <label>Documents</label>
+          <button type="button" className="btn btn-outline">
+            <i className="fa-solid fa-paperclip" /> Attach Documents
+          </button>
+        </div>
+      </div>
+      <div className="form-group">
+        <label>Submit To</label>
+        <select defaultValue="C/O — Chief Officer">
+          <option>C/O — Chief Officer</option>
+          <option>Master — Capt. Anderson</option>
+        </select>
+      </div>
     </SoFormModal>
     <SoFormModal
       open={openForm === 'nearMiss'}
@@ -419,6 +441,28 @@ const IncidentsScreen = ({ portalHandlers }) => {
           </label>
           <input type="text" defaultValue="2/O" />
         </div>
+      </div>
+      <div className="form-group"><label>Evidence</label></div>
+      <div className="form-grid">
+        <div className="form-group">
+          <label>Photo Evidence</label>
+          <button type="button" className="btn btn-outline">
+            <i className="fa-solid fa-camera" /> Upload Photos
+          </button>
+        </div>
+        <div className="form-group">
+          <label>Documents</label>
+          <button type="button" className="btn btn-outline">
+            <i className="fa-solid fa-paperclip" /> Attach Documents
+          </button>
+        </div>
+      </div>
+      <div className="form-group">
+        <label>Submit To</label>
+        <select defaultValue="C/O — Chief Officer">
+          <option>C/O — Chief Officer</option>
+          <option>Master — Capt. Anderson</option>
+        </select>
       </div>
     </SoFormModal>
     <SoFormModal
@@ -492,6 +536,32 @@ const IncidentsScreen = ({ portalHandlers }) => {
           </label>
           <input type="text" defaultValue="2/O" />
         </div>
+      </div>
+      <div className="form-group">
+        <label>Preventive Measures</label>
+        <textarea placeholder="Long-term measures to prevent recurrence..." />
+      </div>
+      <div className="form-group"><label>Evidence</label></div>
+      <div className="form-grid">
+        <div className="form-group">
+          <label>Supporting Evidence</label>
+          <button type="button" className="btn btn-outline">
+            <i className="fa-solid fa-camera" /> Upload Photos
+          </button>
+        </div>
+        <div className="form-group">
+          <label>Documents</label>
+          <button type="button" className="btn btn-outline">
+            <i className="fa-solid fa-paperclip" /> Attach Documents
+          </button>
+        </div>
+      </div>
+      <div className="form-group">
+        <label>Submit To</label>
+        <select defaultValue="C/O — Chief Officer (Acknowledgment)">
+          <option>C/O — Chief Officer (Acknowledgment)</option>
+          <option>Master — Capt. Anderson</option>
+        </select>
       </div>
     </SoFormModal>
     </>

@@ -59,9 +59,19 @@ const IncidentScreen = ({ portalHandlers }) => {
       <div className="form-group"><label>Immediate Action Taken</label><textarea placeholder="First aid applied, area secured, equipment shut down..." /></div>
       <div className="form-group"><label>Root Cause (if known)</label><textarea placeholder="e.g. Wet floor without warning sign, dull knife, distraction..." /></div>
       <div className="form-group"><label>Preventive Measures</label><textarea placeholder="What should be done to prevent this from happening again?" /></div>
-      <div className="form-group"><label>Photo Evidence</label><input type="file" accept="image/*" /></div>
+      <div className="form-group"><label>Evidence</label></div>
+      <div className="form-grid">
+        <div className="form-group">
+          <label>Photo Evidence</label>
+          <button type="button" className="btn btn-outline"><i className="fa-solid fa-camera" /> Upload Photos</button>
+        </div>
+        <div className="form-group">
+          <label>Documents</label>
+          <button type="button" className="btn btn-outline"><i className="fa-solid fa-paperclip" /> Attach Documents</button>
+        </div>
+      </div>
       <div className="form-group">
-        <label>Report To</label>
+        <label>Submit To</label>
         <select defaultValue="Master — Capt. Anderson">
           <option>Master — Capt. Anderson</option>
           <option>C/O — Chief Officer</option>
@@ -69,6 +79,7 @@ const IncidentScreen = ({ portalHandlers }) => {
       </div>
       <div className="form-actions">
         <button type="button" className="btn btn-danger"><i className="fa-solid fa-paper-plane" /> Submit Incident Report</button>
+        <button type="button" className="btn btn-outline"><i className="fa-solid fa-save" /> Save Draft</button>
       </div>
     </>
   );

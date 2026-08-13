@@ -192,10 +192,21 @@ const PtwScreen = ({ portalHandlers }) => {
                     </tr>
                   </tbody>
                 </table>
+                <div className="form-group" style={{ marginTop: '12px' }}>
+                  <label>Submit To</label>
+                  <select defaultValue="C/E — Chief Engineer (Approval Required)">
+                    <option>C/E — Chief Engineer (Approval Required)</option>
+                    <option>Master — Capt. Anderson</option>
+                  </select>
+                </div>
                 <div className="form-actions">
                   <button className="btn btn-primary">
                     <i className="fa-solid fa-paper-plane"></i>
-                    Submit PTW Request to C/E
+                    Submit PTW Request
+                  </button>
+                  <button className="btn btn-outline">
+                    <i className="fa-solid fa-save"></i>
+                    Save Draft
                   </button>
                 </div>
               </div>
@@ -265,6 +276,61 @@ const PtwScreen = ({ portalHandlers }) => {
                 <div className="alert-box alert-success">
                   <i className="fa-solid fa-check-circle"></i>
                   1 active permit. All safety conditions met.
+                </div>
+                <h4 style={{ margin: '16px 0 10px' }}>Close / Request Close Job</h4>
+                <div className="alert-box alert-info">
+                  <i className="fa-solid fa-info-circle"></i>
+                  Verify work complete, attach evidence, and submit closure request to C/E.
+                </div>
+                <div className="form-grid">
+                  <div className="form-group">
+                    <label>Select Permit</label>
+                    <select defaultValue="PTW-2024-045 — Electrical (MSB Room)">
+                      <option>PTW-2024-045 — Electrical (MSB Room)</option>
+                    </select>
+                  </div>
+                  <div className="form-group">
+                    <label>Closed By</label>
+                    <input type="text" defaultValue="ETO" readOnly />
+                  </div>
+                  <div className="form-group">
+                    <label>Closure Date</label>
+                    <input type="date" defaultValue="2026-06-19" />
+                  </div>
+                </div>
+                <div className="form-group">
+                  <label>Work Summary</label>
+                  <textarea placeholder="Describe what was done, any deviations, final status..." style={{ minHeight: '70px' }} />
+                </div>
+                <div className="form-group"><label>Evidence</label></div>
+                <div className="form-grid">
+                  <div className="form-group">
+                    <label>Photo Evidence</label>
+                    <button type="button" className="btn btn-outline">
+                      <i className="fa-solid fa-camera"></i> Upload Photos
+                    </button>
+                  </div>
+                  <div className="form-group">
+                    <label>Documents</label>
+                    <button type="button" className="btn btn-outline">
+                      <i className="fa-solid fa-paperclip"></i> Attach Documents
+                    </button>
+                  </div>
+                </div>
+                <div className="form-group">
+                  <label>Submit To</label>
+                  <select defaultValue="C/E — Chief Engineer (Acknowledgment)">
+                    <option>C/E — Chief Engineer (Acknowledgment)</option>
+                    <option>Master — Capt. Anderson</option>
+                  </select>
+                </div>
+                <div className="form-actions">
+                  <button type="button" className="btn btn-primary">
+                    <i className="fa-solid fa-check-circle"></i> Submit Closure Request
+                  </button>
+                  <button type="button" className="btn btn-outline">
+                    <i className="fa-solid fa-save"></i> Save Draft
+                  </button>
                 </div>
               </div>
               <div className={`tp${(activeTabs['pw'] ?? 0) === 2 ? ' active' : ''}`} id="pw-2">

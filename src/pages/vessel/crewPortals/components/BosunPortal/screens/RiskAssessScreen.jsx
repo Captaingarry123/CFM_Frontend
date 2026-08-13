@@ -1,6 +1,13 @@
 import React from 'react';
 import { PortalCard, AlertBox, DataTable, StatusBadge, PortalTabPanel } from '../../shared';
-import { BOSUN_USER, CREW_LOCATIONS, RA_CLOSE_CHECKLIST, RISK_ASSESSMENTS } from '../data/bosunPortalData';
+import {
+  BOSUN_USER,
+  CREW_LOCATIONS,
+  CREW_MEMBERS,
+  RA_CLOSE_CHECKLIST,
+  RISK_ASSESSMENTS,
+  SUBMIT_TO_OPTIONS,
+} from '../data/bosunPortalData';
 
 const RiskAssessScreen = ({ portalHandlers }) => {
   const { activeTabs, onTab } = portalHandlers;
@@ -43,24 +50,65 @@ const RiskAssessScreen = ({ portalHandlers }) => {
           <label>Date</label>
           <input type="date" defaultValue="2026-06-20" />
         </div>
+        <div className="form-group">
+          <label>Likelihood</label>
+          <select defaultValue="Possible">
+            {['Rare', 'Unlikely', 'Possible', 'Likely', 'Almost Certain'].map((o) => <option key={o}>{o}</option>)}
+          </select>
+        </div>
+        <div className="form-group">
+          <label>Severity</label>
+          <select defaultValue="Moderate">
+            {['Insignificant', 'Minor', 'Moderate', 'Major', 'Catastrophic'].map((o) => <option key={o}>{o}</option>)}
+          </select>
+        </div>
+        <div className="form-group">
+          <label>Initial Risk Level</label>
+          <select defaultValue="Medium">
+            {['Low', 'Medium', 'High'].map((r) => <option key={r}>{r}</option>)}
+          </select>
+        </div>
+        <div className="form-group">
+          <label>Residual Risk</label>
+          <select defaultValue="Low">
+            {['Low', 'Medium', 'High'].map((r) => <option key={r}>{r}</option>)}
+          </select>
+        </div>
       </div>
       <div className="form-group">
-        <label>Hazards Identified</label>
-        <textarea placeholder="List hazards..." />
-      </div>
-      <div className="form-group">
-        <label>Risk Level</label>
-        <select defaultValue="Medium">
-          {['Low', 'Medium', 'High'].map((r) => <option key={r}>{r}</option>)}
+        <label>Persons Involved</label>
+        <select defaultValue={CREW_MEMBERS[0]}>
+          {CREW_MEMBERS.map((c) => <option key={c}>{c}</option>)}
         </select>
       </div>
       <div className="form-group">
+        <label>Hazards Identified</label>
+        <textarea placeholder="List hazards..." style={{ minHeight: '70px' }} />
+      </div>
+      <div className="form-group">
         <label>Control Measures</label>
-        <textarea placeholder="Control measures to mitigate risk..." />
+        <textarea placeholder="Control measures to mitigate risk..." style={{ minHeight: '70px' }} />
+      </div>
+      <div className="form-group">
+        <label>PPE / Equipment Required</label>
+        <input type="text" placeholder="e.g. Safety harness, helmet, gloves..." />
+      </div>
+      <div className="form-group">
+        <label>Submit To</label>
+        <select defaultValue={`${SUBMIT_TO_OPTIONS[0]} (Approval Required)`}>
+          <option>{SUBMIT_TO_OPTIONS[0]} (Approval Required)</option>
+          {SUBMIT_TO_OPTIONS.slice(1).map((o) => <option key={o}>{o}</option>)}
+        </select>
       </div>
       <div className="form-actions">
-        <button type="button" className="btn btn-primary">Submit Risk Assessment</button>
-        <button type="button" className="btn btn-outline">Save Draft</button>
+        <button type="button" className="btn btn-primary">
+          <i className="fa-solid fa-paper-plane" />
+          Submit Risk Assessment
+        </button>
+        <button type="button" className="btn btn-outline">
+          <i className="fa-solid fa-save" />
+          Save Draft
+        </button>
       </div>
     </>
   );
@@ -74,7 +122,9 @@ const RiskAssessScreen = ({ portalHandlers }) => {
         <div className="form-group">
           <label>Select Assessment</label>
           <select defaultValue={RISK_ASSESSMENTS[0].raNo}>
-            {RISK_ASSESSMENTS.slice(0, 2).map((r) => <option key={r.raNo}>{r.raNo}</option>)}
+            {RISK_ASSESSMENTS.slice(0, 2).map((r) => (
+              <option key={r.raNo}>{r.raNo} — {r.activity}</option>
+            ))}
           </select>
         </div>
         <div className="form-group">
@@ -86,14 +136,52 @@ const RiskAssessScreen = ({ portalHandlers }) => {
           <input type="date" defaultValue={BOSUN_USER.reportDate} />
         </div>
       </div>
+      <h4 style={{ margin: '14px 0 10px', fontSize: '14px' }}>Closure Checklist</h4>
       {RA_CLOSE_CHECKLIST.map((item) => (
         <div key={item} className="checklist-item">
           <input type="checkbox" />
           {item}
         </div>
       ))}
+      <div className="form-group" style={{ marginTop: '14px' }}>
+        <label>Lessons Learned</label>
+        <textarea placeholder="Document lessons learned and any follow-up actions..." style={{ minHeight: '70px' }} />
+      </div>
+      <div className="form-group">
+        <label>Evidence</label>
+      </div>
+      <div className="form-grid">
+        <div className="form-group">
+          <label>Photo Evidence</label>
+          <button type="button" className="btn btn-outline">
+            <i className="fa-solid fa-camera" />
+            Upload Photos
+          </button>
+        </div>
+        <div className="form-group">
+          <label>Documents</label>
+          <button type="button" className="btn btn-outline">
+            <i className="fa-solid fa-paperclip" />
+            Attach Documents
+          </button>
+        </div>
+      </div>
+      <div className="form-group">
+        <label>Submit To</label>
+        <select defaultValue={`${SUBMIT_TO_OPTIONS[0]} (Acknowledgment)`}>
+          <option>{SUBMIT_TO_OPTIONS[0]} (Acknowledgment)</option>
+          {SUBMIT_TO_OPTIONS.slice(1).map((o) => <option key={o}>{o}</option>)}
+        </select>
+      </div>
       <div className="form-actions">
-        <button type="button" className="btn btn-primary">Submit Closure</button>
+        <button type="button" className="btn btn-primary">
+          <i className="fa-solid fa-check-circle" />
+          Submit Closure
+        </button>
+        <button type="button" className="btn btn-outline">
+          <i className="fa-solid fa-save" />
+          Save Draft
+        </button>
       </div>
     </>
   );

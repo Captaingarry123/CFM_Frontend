@@ -243,10 +243,58 @@ const IncidentsScreen = ({ portalHandlers }) => {
                       <textarea placeholder="What led to this incident..."></textarea>
                     </div>
                   </div>
-                  <button className="tbtn tbtn-d" style={{ marginTop: '8px' }}>
-                    <i className="fa-solid fa-paper-plane"></i>
-                    Submit Incident Report
-                  </button>
+                  <div className="form-row">
+                    <div className="fi">
+                      <label>
+                        Photo Evidence
+                      </label>
+                      <button type="button" className="tbtn tbtn-s" style={{ width: '100%' }}>
+                        <i className="fa-solid fa-camera"></i>
+                        Upload Photos
+                      </button>
+                    </div>
+                    <div className="fi">
+                      <label>
+                        Documents
+                      </label>
+                      <button type="button" className="tbtn tbtn-s" style={{ width: '100%' }}>
+                        <i className="fa-solid fa-paperclip"></i>
+                        Attach Documents
+                      </button>
+                    </div>
+                  </div>
+                  <div className="form-row">
+                    <div className="fi">
+                      <label>
+                        Submit To
+                      </label>
+                      <select defaultValue="Master — Capt. Anderson">
+                        <option>Master — Capt. Anderson</option>
+                        <option>DPA / Company</option>
+                      </select>
+                    </div>
+                    <div className="fi">
+                      <label>
+                        Severity
+                      </label>
+                      <select defaultValue="Medium">
+                        <option>Low</option>
+                        <option>Medium</option>
+                        <option>High</option>
+                        <option>Critical</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', gap: '8px', marginTop: '8px', flexWrap: 'wrap' }}>
+                    <button className="tbtn tbtn-d">
+                      <i className="fa-solid fa-paper-plane"></i>
+                      Submit Incident Report
+                    </button>
+                    <button className="tbtn tbtn-s">
+                      <i className="fa-solid fa-save"></i>
+                      Save Draft
+                    </button>
+                  </div>
                 </div>
                 <div className={`tp${(activeTabs['ir'] ?? 0) === 2 ? ' active' : ''}`} id="ir-2">
                   <h4 style={{ marginBottom: '10px' }}>
