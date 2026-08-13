@@ -26,6 +26,7 @@ import {
   statusBadgeClass,
   vesselNameOf,
 } from '../services/crewChangeWiring';
+import CMRecruitmentOversightScreen from './CMRecruitmentOversightScreen';
 import {
   loadExpiringAssignments,
   loadRotationAssignments,
@@ -3243,56 +3244,7 @@ const CrewingManagerPortalDashboard = () => {
                 )}
 
                 {activeScreen === 's-recruit' && (
-                  <>
-                    <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Recruitment handled by Crewing Officers &amp; Manning Agencies. Crewing Manager defines recruitment strategy, approves hiring, and sets crew matrices.</CollapsibleNotice>
-                    <div className="row">
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#303F9F,#1A237E)', color: '#fff' }}><i className="fa-solid fa-user-plus" /></div><div className="sl">Open Positions</div><div className="sv">18</div><div className="ss" /></div></div>
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#1a8fe3,#1565c0)', color: '#fff' }}><i className="fa-solid fa-users" /></div><div className="sl">Applicants</div><div className="sv">124</div><div className="ss" /></div></div>
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#f39c12,#e67e22)', color: '#fff' }}><i className="fa-solid fa-clipboard-check" /></div><div className="sl">Pending Approval</div><div className="sv">4</div><div className="ss">Hiring decisions</div></div></div>
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#2ecc71,#27ae60)', color: '#fff' }}><i className="fa-solid fa-check-circle" /></div><div className="sl">Hired (MTD)</div><div className="sv">8</div><div className="ss" /></div></div>
-                    </div>
-                    <div className="tabs">
-                      <button type="button" className={`tb ${activeTabs.recruit === 'pipeline' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, recruit: 'pipeline' }))}>Pipeline Overview</button>
-                      <button type="button" className={`tb ${activeTabs.recruit === 'positions' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, recruit: 'positions' }))}>Open Positions</button>
-                      <button type="button" className={`tb ${activeTabs.recruit === 'agency' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, recruit: 'agency' }))}>Agency Performance</button>
-                      <button type="button" className={`tb ${activeTabs.recruit === 'approvals' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, recruit: 'approvals' }))}>Hiring Approvals</button>
-                      <button type="button" className={`tb ${activeTabs.recruit === 'strategy' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, recruit: 'strategy' }))}>Strategy</button>
-                    </div>
-                    {activeTabs.recruit === 'pipeline' && (
-                      <div className="card">
-                        <div className="ch"><h3>Pipeline Overview</h3><div className="ca"><button type="button" className="tbtn brand" onClick={() => setActiveScreen('s-ai-match')}><i className="fa-solid fa-robot" /> AI Match</button></div></div>
-                        <div className="tw"><CmTableWrap><table><thead><tr><th>Req ID</th><th>Vessel</th><th>Rank</th><th>Manning Agent</th><th>Candidates</th><th>Submitted By</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-                          <tr><td>REQ-0042</td><td>MV Horizon</td><td>3/O</td><td>ABC Manning</td><td>8</td><td>Anna Kim</td><td><span className="b b-gold">Pending CM</span></td><td><button type="button" className="tbtn green" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-check" /> Approve</button></td></tr>
-                        </tbody></table></CmTableWrap></div>
-                      </div>
-                    )}
-                    {activeTabs.recruit === 'positions' && (
-                      <div className="card"><h3>Open Positions</h3><div className="tw" style={{ marginTop: 10 }}><CmTableWrap><table><thead><tr><th>Req ID</th><th>Vessel</th><th>Rank</th><th>Source</th><th>Posted</th><th>Candidates</th><th>Priority</th><th>Status</th></tr></thead><tbody>
-                        <tr><td>REQ-0042</td><td>MV Horizon</td><td>3/O</td><td>ABC Manning</td><td>20-Apr-26</td><td>8</td><td><span className="b b-gold">High</span></td><td><span className="b b-gold">Sourcing</span></td></tr>
-                        <tr><td>REQ-0043</td><td>MV Dragon</td><td>C/E</td><td>All Agencies</td><td>25-Apr-26</td><td>3</td><td><span className="b b-red">Urgent</span></td><td><span className="b b-red">Critical</span></td></tr>
-                      </tbody></table></CmTableWrap></div></div>
-                    )}
-                    {activeTabs.recruit === 'agency' && (
-                      <div className="card"><h3>Agency Performance</h3><div className="tw" style={{ marginTop: 10 }}><CmTableWrap><table><thead><tr><th>Agency</th><th>Positions Filled</th><th>Avg Time</th><th>Rejection Rate</th><th>Quality</th><th>Cost/Hire</th></tr></thead><tbody>
-                        <tr><td>ABC Manning</td><td>42</td><td>14 days</td><td>8%</td><td><span className="b b-green">9.2/10</span></td><td>$520</td></tr>
-                        <tr><td>XYZ Crew Services</td><td>28</td><td>21 days</td><td>15%</td><td><span className="b b-gold">7.8/10</span></td><td>$480</td></tr>
-                      </tbody></table></CmTableWrap></div></div>
-                    )}
-                    {activeTabs.recruit === 'approvals' && (
-                      <div className="card"><h3>Hiring Approvals</h3><div className="tw cm-table-dense" style={{ marginTop: 10 }}><CmTableWrap><table><thead><tr><th>Req ID</th><th>Candidate</th><th>Rank</th><th>Vessel</th><th>Agency</th><th>Match Score</th><th>Experience</th><th>Submitted By</th><th>Cost</th><th>Actions</th></tr></thead><tbody>
-                        <tr><td>REQ-0042</td><td>Kim Sung-Ho</td><td>3/E</td><td>MV Dragon Bulk</td><td>Manila Crew Inc</td><td>94%</td><td>8 yrs</td><td>Sarah Lee</td><td>$5,800/m</td><td><button type="button" className="tbtn green" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-check" /> Approve</button><button type="button" className="tbtn danger" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-xmark" /> Reject</button></td></tr>
-                        <tr><td>REQ-0043</td><td>Andrei Volkov</td><td>AB</td><td>MV Nordic Wave</td><td>Odessa Maritime</td><td>88%</td><td>5 yrs</td><td>Mark Chen</td><td>$2,000/m</td><td><button type="button" className="tbtn green" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-check" /> Approve</button><button type="button" className="tbtn danger" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-xmark" /> Reject</button></td></tr>
-                        <tr><td>REQ-0044</td><td>Jose Reyes</td><td>Wiper</td><td>MV Atlantic</td><td>Cebu Shipping</td><td>91%</td><td>3 yrs</td><td>Anna Kim</td><td>$1,400/m</td><td><button type="button" className="tbtn green" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-check" /> Approve</button><button type="button" className="tbtn danger" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-xmark" /> Reject</button></td></tr>
-                      </tbody></table></CmTableWrap></div></div>
-                    )}
-                    {activeTabs.recruit === 'strategy' && (
-                      <div className="card"><h3>Strategy</h3><div style={{ fontSize: 12, color: 'var(--text2)', marginTop: 10 }}><div className="tw" style={{ marginTop: 10 }}><CmTableWrap><table><thead><tr><th>Strategy Area</th><th>Current</th><th>Target</th><th>Action Plan</th><th>Owner</th><th>Status</th></tr></thead><tbody>
-                        <tr><td>Filipino Officers</td><td>35%</td><td>40%</td><td>Increase ABC Manning allocation</td><td>Crewing Manager</td><td><span className="b b-blue">Active</span></td></tr>
-                        <tr><td>Internal Promotions</td><td>20%</td><td>30%</td><td>Fast-track cadets program</td><td>Crewing Supt</td><td><span className="b b-gold">Planning</span></td></tr>
-                        <tr><td>LNG Specialists</td><td>28</td><td>36</td><td>Partner with LNG training centers</td><td>Crewing Manager</td><td><span className="b b-blue">Active</span></td></tr>
-                      </tbody></table></CmTableWrap></div></div></div>
-                    )}
-                  </>
+                  <CMRecruitmentOversightScreen />
                 )}
 
                 {activeScreen === 's-appraisal' && (

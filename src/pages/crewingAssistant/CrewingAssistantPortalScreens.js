@@ -33,6 +33,7 @@ import {
 } from '../../services/assignmentsWiring';
 import { uploadCertificateFromForm, populateCertificateCrewSelect } from '../../services/certificateUploadWiring';
 import { submitCrewChange } from '../../services/crewChangesApi';
+import JoiningFormalitiesScreen from '../../components/onboarding/JoiningFormalitiesScreen';
 import toast from 'react-hot-toast';
 
 /* The Crew Database (`s-crewdb`), Crew Profile (`s-crewprofile`), and Crew
@@ -266,52 +267,12 @@ SCREEN_REGISTRY['s-crewchange'] = function CrewChangeScreen({ getTab, setTab }) 
   );
 };
 
-/* ----------- Joining Formalities ----------- */
-SCREEN_REGISTRY['s-joining'] = function JoiningScreen({ getTab, setTab, openModal }) {
-  const t = getTab('jfm');
+/* ----------- Joining Formalities (STEP 9 — live /api/onboarding) ----------- */
+SCREEN_REGISTRY['s-joining'] = function JoiningScreen() {
   return (
-    <Card>
-      <CardHeader
-        title="Joining Formalities"
-        icon="fa-plane-arrival"
-        iconColor="var(--ca-gn)"
-        actions={
-          t === 0
-            ? <Btn tone="p" sm icon="fa-plus" onClick={() => openModal && openModal('processjoining')}>Add</Btn>
-            : null
-        }
-      />
-      <Tabs tabs={['Pending Joinings', 'History']} current={t} onChange={(i) => setTab('jfm', i)} />
-      <TabPanel active={t === 0}>
-        <InfoBar icon="fa-plane-arrival">Process all joining formalities: document verification, kit preparation, sign-on procedures, P&amp;I club notification.</InfoBar>
-        <Table>
-          <tbody>
-            <tr><th>Crew</th><th>Rank</th><th>Vessel</th><th>Join Date</th><th>Port</th><th>Docs</th><th>Kit</th><th>Sign-On</th><th>Status</th><th>Action</th></tr>
-            <tr><td>2/E Ramesh K.</td><td>2nd Engineer</td><td>MV Neptune</td><td>May 30</td><td>Singapore</td><td><Badge tone="yl">Partial</Badge></td><td><Badge tone="rd">Pending</Badge></td><td><Badge tone="gy">—</Badge></td><td><Badge tone="yl">In Progress</Badge></td><td><Btn tone="s" sm>Process</Btn></td></tr>
-            <tr><td>AB D. Nair</td><td>AB</td><td>MV Horizon</td><td>Jun 02</td><td>Fujairah</td><td><Badge tone="gn">Complete</Badge></td><td><Badge tone="yl">Preparing</Badge></td><td><Badge tone="gy">—</Badge></td><td><Badge tone="yl">In Progress</Badge></td><td><Btn tone="s" sm>Process</Btn></td></tr>
-            <tr><td>Fitter S. Rao</td><td>Fitter</td><td>MV Oceanic Star</td><td>Jun 05</td><td>Mumbai</td><td><Badge tone="rd">Missing</Badge></td><td><Badge tone="rd">Pending</Badge></td><td><Badge tone="gy">—</Badge></td><td><Badge tone="rd">Delayed</Badge></td><td><Btn tone="s" sm>Process</Btn></td></tr>
-          </tbody>
-        </Table>
-        <h4 style={{ marginTop: 16 }}>Quick Joining Action</h4>
-        <FormRow>
-          <Field label="Crew Member"><select><option>2/E Ramesh K. — MV Neptune</option><option>AB D. Nair — MV Horizon</option><option>Fitter S. Rao — MV Oceanic Star</option></select></Field>
-          <Field label="Action"><select><option>Mark Docs Complete</option><option>Mark Kit Prepared</option><option>Mark Sign-On Done</option><option>Update Status</option></select></Field>
-          <Field label="Notes"><input type="text" placeholder="Notes..." /></Field>
-        </FormRow>
-        <div style={{ marginTop: 10 }}><Btn tone="p" sm icon="fa-check">Apply</Btn></div>
-      </TabPanel>
-      <TabPanel active={t === 1}>
-        <h4>Recent Joinings Processed</h4>
-        <Table>
-          <tbody>
-            <tr><th>Crew</th><th>Rank</th><th>Vessel</th><th>Joined</th><th>Port</th><th>Processed By</th><th>Notes</th></tr>
-            <tr><td>OS M. Varma</td><td>OS</td><td>MV Neptune</td><td>May 20</td><td>Mumbai</td><td>Rajesh Kumar</td><td>All docs verified, smooth joining</td></tr>
-            <tr><td>Oiler P. Reddy</td><td>Oiler</td><td>MV Atlantic Pride</td><td>May 18</td><td>Chennai</td><td>Rajesh Kumar</td><td>Medical had minor delay — resolved</td></tr>
-            <tr><td>AB S. George</td><td>AB</td><td>MV Horizon</td><td>May 15</td><td>Fujairah</td><td>Rajesh Kumar</td><td>Visa processing took extra day</td></tr>
-          </tbody>
-        </Table>
-      </TabPanel>
-    </Card>
+    <div className="ca-card" style={{ padding: 16 }}>
+      <JoiningFormalitiesScreen embedded title="Joining Formalities" />
+    </div>
   );
 };
 

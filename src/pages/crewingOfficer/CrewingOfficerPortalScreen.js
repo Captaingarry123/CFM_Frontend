@@ -38,6 +38,29 @@ import {
   populateCertificateCrewSelect,
   uploadCertificateFromForm,
 } from '../../services/certificateUploadWiring';
+import {
+  submitScreeningFromForm,
+  loadScreeningCandidates,
+  paintCandidateSelect as paintScreeningCandidateSelect,
+  paintPendingScreeningTable,
+  updateScreeningStatCards,
+} from '../../services/screeningWiring';
+import {
+  paintCandidateSelect,
+  paintPipelineTable,
+  paintInterviewTable,
+  paintRejectionReports,
+  submitCreateCandidateFromForm,
+  submitScheduleInterviewFromForm,
+  submitInterviewOutcomeFromForm,
+  passToInterview,
+  rejectWithPrompt,
+  acceptWithConfirm,
+  loadAllPipelineCandidates,
+  listInterviews,
+  listRejections,
+} from '../../services/recruitmentWiring';
+import { moveCandidateStage } from '../../services/recruitmentApi';
 import toast from 'react-hot-toast';
 
 const TAB_STATE_STORAGE_KEY = 'co-portal-tab-state';
@@ -99,7 +122,7 @@ const activateNestedTab = (tabBtn) => {
 /** Screens that use the same tab layout as the Crewing Superintendent portal (no co-screen-card wrapper). */
 const SUPT_LAYOUT_SCREEN_IDS = new Set(['s-rotation']);
 
-const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenModal, refreshKey = 0 }) => {
+const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenModal, refreshKey = 0, user = null }) => {
   const panelRef = useRef(null);
   const [detailCcId, setDetailCcId] = useState('');
   const [refreshTick, setRefreshTick] = useState(0);
@@ -173,15 +196,100 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
   useEffect(() => {
     const root = panelRef.current;
     if (!root) return undefined;
-    if (!['s-crewchange', 's-approvals', 's-signonoff', 's-crewdb'].includes(screenId)) return undefined;
+    if (!['s-crewchange', 's-approvals', 's-signonoff', 's-crewdb', 's-screening', 's-interviews', 's-talent'].includes(screenId)) return undefined;
 
     let cancelled = false;
     const panel = () => root.querySelector('.tp.active') || root;
 
     const load = async () => {
-      if (screenId === 's-crewdb' && activeTabIndex !== 0) return;
-      paintLoadingTable(panel(), 'Loading live data…');
+        if (screenId === 's-crewdb' && activeTabIndex !== 0) return;
+      if (screenId === 's-screening') {
+        // Don't wipe Screening Form with loading table
+      } else {
+        paintLoadingTable(panel(), 'Loading live data…');
+      }
       try {
+        if (screenId === 's-screening') {
+          const candidates = await loadScreeningCandidates();
+          if (cancelled) return;
+          updateScreeningStatCards(root, candidates);
+          // 0 Add Candidate — form only
+          // 1 Pending Screening
+          if (activeTabIndex === 1) {
+            paintPipelineTable(
+              panel(),
+              candidates.filter((c) => c.stage === 'screening' || c.stage === 'applied'),
+              { showMoveScreening: true, showPassReject: true }
+            );
+            enhanceTables(panel(), { force: true });
+          }
+          // 2 Screening Form
+          if (activeTabIndex === 2) {
+            paintScreeningCandidateSelect(
+              panel(),
+              candidates.filter((c) => ['applied', 'screening', 'pooled'].includes(c.stage))
+            );
+          }
+          // 4 Screened History
+          if (activeTabIndex === 4) {
+            paintPendingScreeningTable(
+              panel(),
+              candidates.filter((c) => !['applied', 'screening'].includes(c.stage))
+            );
+            enhanceTables(panel(), { force: true });
+          }
+          return;
+        }
+
+        if (screenId === 's-talent') {
+          const candidates = await loadAllPipelineCandidates();
+          if (cancelled) return;
+          if (activeTabIndex === 0) {
+            paintPipelineTable(
+              panel(),
+              candidates.filter((c) => ['interview', 'offer', 'pooled'].includes(c.stage)),
+              { showAccept: true }
+            );
+            enhanceTables(panel(), { force: true });
+          } else if (activeTabIndex === 1) {
+            paintPipelineTable(
+              panel(),
+              candidates.filter((c) => c.stage === 'pooled'),
+              { readOnly: true }
+            );
+            enhanceTables(panel(), { force: true });
+          }
+          // tab 2 = Add Candidate form
+          return;
+        }
+
+        if (screenId === 's-interviews') {
+          const [interviewsRes, pipeline] = await Promise.all([
+            listInterviews({ limit: 100 }).catch(() => ({ data: { interviews: [] } })),
+            loadAllPipelineCandidates(),
+          ]);
+          if (cancelled) return;
+          const interviews = interviewsRes?.data?.interviews || [];
+          if (activeTabIndex === 0) {
+            paintInterviewTable(panel(), interviews.filter((c) => !c.interview?.outcome));
+            enhanceTables(panel(), { force: true });
+          } else if (activeTabIndex === 1) {
+            paintCandidateSelect(
+              panel(),
+              pipeline.filter((c) => ['interview', 'screening', 'offer'].includes(c.stage))
+            );
+          } else if (activeTabIndex === 2) {
+            paintCandidateSelect(panel(), interviews);
+          } else if (activeTabIndex === 3) {
+            paintInterviewTable(
+              panel(),
+              interviews.filter((c) => c.interview?.outcome)
+            );
+            enhanceTables(panel(), { force: true });
+          }
+          return;
+        }
+
         if (screenId === 's-crewdb') {
           const { crews } = await loadClientCrewList();
           if (cancelled) return;
@@ -534,6 +642,203 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
               }
             } catch (err) {
               console.error('[CO] add crew failed', err);
+            } finally {
+              actionBtn.disabled = false;
+            }
+            return;
+          }
+        }
+      }
+
+      // Candidate Screening / Talent / Interviews — Phase 2 recruitment
+      if (['s-screening', 's-talent', 's-interviews'].includes(screenId)) {
+        const recruitBtn = event.target.closest('[data-recruit-act]');
+        if (recruitBtn && root.contains(recruitBtn)) {
+          event.preventDefault();
+          const act = recruitBtn.getAttribute('data-recruit-act');
+          const candId = recruitBtn.getAttribute('data-candidate-id');
+          const panel = root.querySelector('.tp.active') || root;
+          try {
+            recruitBtn.disabled = true;
+            if (act === 'create-candidate') {
+              const created = await submitCreateCandidateFromForm(panel, { moveToScreening: false });
+              if (created) {
+                setRefreshTick((n) => n + 1);
+                if (screenId === 's-screening') setActiveTabIndex(1);
+              }
+            } else if (act === 'create-and-screen') {
+              const created = await submitCreateCandidateFromForm(panel, { moveToScreening: true });
+              if (created) {
+                setRefreshTick((n) => n + 1);
+                if (screenId === 's-screening') setActiveTabIndex(1);
+              }
+            } else if (act === 'to-screening' && candId) {
+              await moveCandidateStage(candId, { stage: 'screening' });
+              toast.success('Moved to screening');
+              setRefreshTick((n) => n + 1);
+            } else if (act === 'pass' && candId) {
+              await passToInterview(candId);
+              setRefreshTick((n) => n + 1);
+            } else if (act === 'reject' && candId) {
+              await rejectWithPrompt(candId);
+              setRefreshTick((n) => n + 1);
+            } else if (act === 'accept' && candId) {
+              const result = await acceptWithConfirm(candId);
+              if (result) {
+                setRefreshTick((n) => n + 1);
+                if (onNavigate) onNavigate('s-crewdb');
+              }
+            } else if (act === 'screen' && candId) {
+              setActiveTabIndex(2);
+              window.setTimeout(() => {
+                const formPanel = root.querySelector('.tp.active') || root;
+                loadScreeningCandidates().then((candidates) => {
+                  paintScreeningCandidateSelect(formPanel, candidates);
+                  const candSelect = Array.from(formPanel.querySelectorAll('select')).find((el) => {
+                    const block = el.closest('.fi, .fg');
+                    const label = (block?.querySelector('label, .fl')?.textContent || '').toLowerCase();
+                    return label.includes('candidate');
+                  });
+                  if (candSelect && candId) candSelect.value = candId;
+                });
+              }, 50);
+            } else if (act === 'schedule' && candId) {
+              setActiveTabIndex(1);
+              window.setTimeout(() => {
+                const formPanel = root.querySelector('.tp.active') || root;
+                loadAllPipelineCandidates().then((pipeline) => {
+                  paintCandidateSelect(
+                    formPanel,
+                    pipeline.filter((c) => ['interview', 'screening', 'offer'].includes(c.stage))
+                  );
+                  const candSelect = Array.from(formPanel.querySelectorAll('select')).find((el) => {
+                    const block = el.closest('.fi, .fg');
+                    const label = (block?.querySelector('label, .fl')?.textContent || '').toLowerCase();
+                    return label.includes('candidate');
+                  });
+                  if (candSelect && candId) candSelect.value = candId;
+                });
+              }, 50);
+            } else if (act === 'outcome' && candId) {
+              setActiveTabIndex(2);
+              window.setTimeout(() => {
+                const formPanel = root.querySelector('.tp.active') || root;
+                listInterviews({ limit: 100 }).then((res) => {
+                  const interviews = res?.data?.interviews || [];
+                  paintCandidateSelect(formPanel, interviews);
+                  const candSelect = Array.from(formPanel.querySelectorAll('select')).find((el) => {
+                    const block = el.closest('.fi, .fg');
+                    const label = (block?.querySelector('label, .fl')?.textContent || '').toLowerCase();
+                    return label.includes('candidate');
+                  });
+                  if (candSelect && candId) candSelect.value = candId;
+                });
+              }, 50);
+            }
+          } catch (err) {
+            console.error('[CO] recruit action failed', err);
+          } finally {
+            recruitBtn.disabled = false;
+          }
+          return;
+        }
+
+        const openBtn = event.target.closest('[data-screening-open]');
+        if (openBtn && root.contains(openBtn)) {
+          event.preventDefault();
+          const candId = openBtn.getAttribute('data-screening-open');
+          setActiveTabIndex(2);
+          window.setTimeout(() => {
+            const formPanel = root.querySelector('.tp.active') || root;
+            loadScreeningCandidates().then((candidates) => {
+              paintScreeningCandidateSelect(formPanel, candidates);
+              const candSelect = Array.from(formPanel.querySelectorAll('select')).find((el) => {
+                const block = el.closest('.fi, .fg');
+                const label = (block?.querySelector('label, .fl')?.textContent || '').toLowerCase();
+                return label.includes('candidate');
+              });
+              if (candSelect && candId) candSelect.value = candId;
+            });
+          }, 50);
+          return;
+        }
+
+        const actionBtn = event.target.closest('button.tbtn, button');
+        if (actionBtn && root.contains(actionBtn)) {
+          const text = buttonText(actionBtn);
+          const panel = root.querySelector('.tp.active') || root;
+
+          if (text.includes('save candidate') || text.includes('save & move')) {
+            event.preventDefault();
+            try {
+              actionBtn.disabled = true;
+              const created = await submitCreateCandidateFromForm(panel, {
+                moveToScreening: text.includes('move'),
+              });
+              if (created) {
+                setRefreshTick((n) => n + 1);
+                if (screenId === 's-screening') setActiveTabIndex(1);
+              }
+            } catch (err) {
+              console.error('[CO] create candidate failed', err);
+            } finally {
+              actionBtn.disabled = false;
+            }
+            return;
+          }
+
+          if (text.includes('schedule interview') || text.includes('schedule & send')) {
+            event.preventDefault();
+            try {
+              actionBtn.disabled = true;
+              const scheduled = await submitScheduleInterviewFromForm(panel, user || {});
+              if (scheduled) {
+                setRefreshTick((n) => n + 1);
+                setActiveTabIndex(0);
+              }
+            } catch (err) {
+              console.error('[CO] schedule interview failed', err);
+            } finally {
+              actionBtn.disabled = false;
+            }
+            return;
+          }
+
+          if (text.includes('submit evaluation') || text.includes('save draft')) {
+            if (screenId === 's-interviews' && text.includes('submit evaluation')) {
+              event.preventDefault();
+              try {
+                actionBtn.disabled = true;
+                const result = await submitInterviewOutcomeFromForm(panel);
+                if (result) {
+                  setRefreshTick((n) => n + 1);
+                  setActiveTabIndex(3);
+                }
+              } catch (err) {
+                console.error('[CO] interview outcome failed', err);
+              } finally {
+                actionBtn.disabled = false;
+              }
+              return;
+            }
+          }
+
+          let action = null;
+          if (text.includes('save screening')) action = 'save';
+          else if (text.includes('shortlist')) action = 'shortlist';
+          else if (text === 'reject' || (text.includes('reject') && screenId === 's-screening')) action = 'reject';
+
+          if (action && screenId === 's-screening') {
+            event.preventDefault();
+            try {
+              actionBtn.disabled = true;
+              const result = await submitScreeningFromForm(panel, action);
+              if (result) {
+                setRefreshTick((n) => n + 1);
+                if (action === 'shortlist' || action === 'reject') setActiveTabIndex(1);
+              }
+            } catch (err) {
+              console.error('[CO] screening save failed', err);
             } finally {
               actionBtn.disabled = false;
             }

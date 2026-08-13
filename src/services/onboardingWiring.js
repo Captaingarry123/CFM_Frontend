@@ -1,0 +1,99 @@
+/**
+ * STEP 9 — Onboarding / Joining Formalities wiring helpers
+ */
+import {
+  listOnboarding,
+  getOnboarding,
+  createOnboarding,
+  updateOnboarding,
+} from './onboardingApi';
+import { listSharedCrew } from './sharedCrewApi';
+
+export function formatJoinDate(value) {
+  if (!value) return '—';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+export function statusTone(status) {
+  const s = String(status || '').toLowerCase();
+  if (s === 'completed') return 'gn';
+  if (s === 'in_progress' || s === 'in progress') return 'yl';
+  if (s === 'cancelled') return 'rd';
+  return 'bl';
+}
+
+export function statusLabel(status) {
+  const s = String(status || 'pending').replace(/_/g, ' ');
+  return s.replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+export function docsSummary(documents = []) {
+  const list = Array.isArray(documents) ? documents : [];
+  if (!list.length) return { label: '—', tone: 'gy' };
+  const required = list.filter((d) => d.required !== false);
+  const verified = required.filter((d) => d.status === 'verified').length;
+  const uploaded = required.filter((d) => d.status === 'uploaded' || d.status === 'verified').length;
+  if (verified === required.length) return { label: 'Complete', tone: 'gn' };
+  if (uploaded > 0) return { label: 'Partial', tone: 'yl' };
+  return { label: 'Missing', tone: 'rd' };
+}
+
+export function checklistSummary(checklist) {
+  if (!checklist || !Array.isArray(checklist.items)) {
+    return { label: '—', tone: 'gy', completed: 0, total: 0 };
+  }
+  const total = checklist.totalCount ?? checklist.items.length;
+  const completed = checklist.completedCount
+    ?? checklist.items.filter((i) => i.completed).length;
+  if (total > 0 && completed >= total) return { label: 'Done', tone: 'gn', completed, total };
+  if (completed > 0) return { label: 'Preparing', tone: 'yl', completed, total };
+  return { label: 'Pending', tone: 'rd', completed, total };
+}
+
+export async function loadOnboardingList(params = {}) {
+  const res = await listOnboarding(params);
+  return Array.isArray(res.data?.data) ? res.data.data : [];
+}
+
+export async function loadOnboardingDetail(id) {
+  const res = await getOnboarding(id);
+  return res.data?.data || null;
+}
+
+export async function saveOnboarding(id, payload) {
+  const res = await updateOnboarding(id, payload);
+  return res.data;
+}
+
+export async function startOnboarding(payload) {
+  const res = await createOnboarding(payload);
+  return res.data;
+}
+
+export async function loadCrewOptions() {
+  try {
+    const res = await listSharedCrew({ limit: 200 });
+    const rows =
+      res.data?.crews
+      || res.data?.data
+      || res.data?.crew
+      || res.data
+      || [];
+    return Array.isArray(rows) ? rows : [];
+  } catch (err) {
+    console.error('[onboarding] load crew options failed', err);
+    return [];
+  }
+}
+
+export function crewOptionLabel(c) {
+  const name = c.fullName || c.name || [c.firstName, c.lastName].filter(Boolean).join(' ') || 'Crew';
+  const rank = c.rank || '';
+  return rank ? `${name} — ${rank}` : name;
+}
+
+export function crewIdOf(c) {
+  return String(c._id || c.id || '');
+}

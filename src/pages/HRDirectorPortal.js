@@ -27,7 +27,8 @@ import {
   loadCertificates,
   daysUntil,
 } from '../services/assignmentsWiring';
-
+import HRRecruitmentTalentScreen from './HRRecruitmentTalentScreen';
+import JoiningFormalitiesScreen from '../components/onboarding/JoiningFormalitiesScreen';
 /** Demo pending leave queue — pagination on Leave Management screen. */
 const PENDING_LEAVE_REQUESTS_DEMO = [
   { id: 'PL-001', name: 'Capt. Rodriguez', rank: 'Master', vessel: 'MV Crystal Bay', type: 'Annual Leave', dur: '28 days', from: 'Dec 15', ava: 'CR' },
@@ -1592,81 +1593,17 @@ const HRDirectorPortal = () => {
   );
 
   const renderRecruitment = () => (
-      <div className="screen active">
-        <div className="sh">
-          <div><h2>Recruitment Management</h2><div className="sub">Active requisitions, candidate pipeline, and hiring workflow</div></div>
-          <div className="sh-actions">
-            <button type="button" className="tbtn pri" onClick={() => openModal('m-recruitment')}><i className="fa-solid fa-plus"></i> New Requisition</button>
-            <button type="button" className="tbtn green"><i className="fa-solid fa-download"></i> Export Report</button>
-          </div>
-        </div>
-
-        <div className="kpi-row">
-          <div className="kpi"><div className="kl">Open Requisitions</div><div className="kv" style={{ color: 'var(--brand)' }}>{HR_METRICS.openRequisitions}</div></div>
-          <div className="kpi"><div className="kl">Total Candidates</div><div className="kv">93</div></div>
-          <div className="kpi"><div className="kl">Avg Time-to-Fill</div><div className="kv" style={{ color: 'var(--gold)' }}>28d</div></div>
-          <div className="kpi"><div className="kl">Offer Acceptance</div><div className="kv" style={{ color: 'var(--success)' }}>87%</div></div>
-          <div className="kpi"><div className="kl">Monthly Hires</div><div className="kv" style={{ color: 'var(--brand)' }}>5</div></div>
-        </div>
-
-        <div className="card">
-          <div className="tw">
-            <table>
-              <thead><tr><th>Req ID</th><th>Position</th><th>Vessel</th><th>Priority</th><th>Candidates</th><th>Stage</th><th>Created</th><th>Status</th><th>Actions</th></tr></thead>
-              <tbody>
-                <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>REQ-2026-042</td><td>Chief Engineer</td><td>MT Pacific Star</td><td><span className="b b-red">Critical</span></td><td>8</td><td>Interview</td><td>Apr 10</td><td><span className="b b-green">Active</span></td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i> View</button><button type="button" className="tbtn" title="Edit"><i className="fa-solid fa-pen"></i></button></div></td></tr>
-                <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>REQ-2026-041</td><td>AB Seaman (x3)</td><td>MV Oceanic Pride</td><td><span className="b b-gold">High</span></td><td>15</td><td>Screening</td><td>Apr 08</td><td><span className="b b-green">Active</span></td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i> View</button><button type="button" className="tbtn" title="Edit"><i className="fa-solid fa-pen"></i></button></div></td></tr>
-                <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>REQ-2026-040</td><td>2nd Officer</td><td>MV Sea Venture</td><td><span className="b b-blue">Medium</span></td><td>6</td><td>Offer Stage</td><td>Apr 02</td><td><span className="b b-gold">Pending Approval</span></td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i> View</button><button type="button" className="tbtn" title="Edit"><i className="fa-solid fa-pen"></i></button></div></td></tr>
-                <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>REQ-2026-039</td><td>Chief Cook</td><td>MT Global Horizon</td><td><span className="b b-gray">Normal</span></td><td>4</td><td>Sourcing</td><td>Mar 28</td><td><span className="b b-green">Active</span></td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i> View</button><button type="button" className="tbtn" title="Edit"><i className="fa-solid fa-pen"></i></button></div></td></tr>
-                <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>REQ-2026-038</td><td>Electrician</td><td>MV Crystal Bay</td><td><span className="b b-blue">Medium</span></td><td>3</td><td>Interview</td><td>Mar 25</td><td><span className="b b-green">Active</span></td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i> View</button><button type="button" className="tbtn" title="Edit"><i className="fa-solid fa-pen"></i></button></div></td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
+    <HRRecruitmentTalentScreen
+      onNavigateCrewDb={() => {
+        setActiveScreen('crew-db');
+        setActiveTabs((p) => ({ ...p, crew: 'Available' }));
+      }}
+    />
   );
 
   const renderOnboarding = () => (
     <div className="screen active">
-      <div className="sh">
-        <div><h2>Onboarding Pipeline</h2><div className="sub">New crew member processing and vessel assignment workflow</div></div>
-        <div className="sh-actions"><button className="tbtn pri" onClick={() => openModal('m-onboarding')}><i className="fa-solid fa-plus"></i> New Onboarding</button></div>
-      </div>
-
-      <div className="kpi-row">
-        <div className="kpi"><div className="kl">In Progress</div><div className="kv" style={{ color: 'var(--brand)' }}>{HR_METRICS.onboardingInProgress}</div></div>
-        <div className="kpi"><div className="kl">Completed (MTD)</div><div className="kv" style={{ color: 'var(--success)' }}>7</div></div>
-        <div className="kpi"><div className="kl">Avg Processing Time</div><div className="kv" style={{ color: 'var(--gold)' }}>12d</div></div>
-        <div className="kpi"><div className="kl">Pending Documents</div><div className="kv" style={{ color: 'var(--danger)' }}>{HR_METRICS.onboardingPendingDocs}</div></div>
-      </div>
-
-      <div className="card" style={{ marginBottom: '14px' }}>
-        <div className="ch"><h3>Active Onboarding — Pedro Martinez (AB Seaman → MV Oceanic Pride)</h3></div>
-        <div className="stepper">
-          <div className="step done"><div className="sn"><i className="fa-solid fa-check"></i></div> Application</div>
-          <div className="step done"><div className="sn"><i className="fa-solid fa-check"></i></div> Documents</div>
-          <div className="step done"><div className="sn"><i className="fa-solid fa-check"></i></div> Medical Exam</div>
-          <div className="step current"><div className="sn">4</div> Training</div>
-          <div className="step"><div className="sn">5</div> Contract</div>
-          <div className="step"><div className="sn">6</div> Visa/Travel</div>
-          <div className="step"><div className="sn">7</div> Embarkation</div>
-        </div>
-      </div>
-
-      <div className="card">
-        <div className="tw">
-          <table>
-            <thead><tr><th>Name</th><th>Rank</th><th>Target Vessel</th><th>Stage</th><th>Progress</th><th>Start Date</th><th>Status</th><th>Actions</th></tr></thead>
-            <tbody>
-              <tr><td style={{ fontWeight: 600 }}>Pedro Martinez</td><td>AB Seaman</td><td>MV Oceanic Pride</td><td>Training</td><td><div className="pb" style={{ width: '120px' }}><div className="pf brand" style={{ width: '57%' }}></div></div></td><td>May 05</td><td><span className="b b-brand">In Progress</span></td><td><div className="ca"><button className="tbtn" title="View"><i className="fa-solid fa-eye"></i></button><button className="tbtn" title="Edit"><i className="fa-solid fa-pen"></i></button></div></td></tr>
-              <tr><td style={{ fontWeight: 600 }}>Nguyen Van Hai</td><td>Oiler</td><td>MT Pacific Star</td><td>Documents</td><td><div className="pb" style={{ width: '120px' }}><div className="pf brand" style={{ width: '28%' }}></div></div></td><td>May 12</td><td><span className="b b-gold">Pending Docs</span></td><td><div className="ca"><button className="tbtn" title="View"><i className="fa-solid fa-eye"></i></button><button className="tbtn" title="Edit"><i className="fa-solid fa-pen"></i></button></div></td></tr>
-              <tr><td style={{ fontWeight: 600 }}>Igor Volkov</td><td>3rd Engineer</td><td>MV Crystal Bay</td><td>Medical</td><td><div className="pb" style={{ width: '120px' }}><div className="pf brand" style={{ width: '42%' }}></div></div></td><td>May 08</td><td><span className="b b-brand">In Progress</span></td><td><div className="ca"><button className="tbtn" title="View"><i className="fa-solid fa-eye"></i></button><button className="tbtn" title="Edit"><i className="fa-solid fa-pen"></i></button></div></td></tr>
-              <tr><td style={{ fontWeight: 600 }}>Kumar Singh</td><td>Cook</td><td>MT Global Horizon</td><td>Contract</td><td><div className="pb" style={{ width: '120px' }}><div className="pf brand" style={{ width: '71%' }}></div></div></td><td>May 01</td><td><span className="b b-brand">In Progress</span></td><td><div className="ca"><button className="tbtn" title="View"><i className="fa-solid fa-eye"></i></button><button className="tbtn" title="Edit"><i className="fa-solid fa-pen"></i></button></div></td></tr>
-
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <JoiningFormalitiesScreen title="Onboarding / Joining Formalities" />
     </div>
   );
 

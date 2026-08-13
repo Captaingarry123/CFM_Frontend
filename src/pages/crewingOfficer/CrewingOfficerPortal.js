@@ -14,6 +14,7 @@ import { CmGanttPlannerScreen } from '../CmGanttPlannerScreen';
 import CoCrewActionRequestForm from './CoCrewActionRequestForm';
 import CoGanttLegendPanel from './CoGanttLegendPanel';
 import CrewContractsScreen from './CrewContractsScreen';
+import JoiningFormalitiesScreen from '../../components/onboarding/JoiningFormalitiesScreen';
 /* CrewingOfficerPortal CSS loaded once via App.js (fixed order) */
 import '../../components/PortalSidebar.css';
 import PortalLogoutButton from '../../components/PortalLogoutButton';
@@ -33,6 +34,7 @@ const THEME_STORAGE_KEY = 'co-portal-theme';
 const FLEET_VESSELS_SCREEN_ID = 's-fleet-vessels';
 const GANTT_SCREEN_ID = 's-gantt';
 const CONTRACTS_SCREEN_ID = 's-contracts';
+const JOINING_SCREEN_ID = 's-joining';
 
 const decodeHtml = (value = '') =>
   String(value)
@@ -173,13 +175,15 @@ const CrewingOfficerPortal = () => {
     activeScreen === 's-crewprofile-detail' ||
     activeScreen === FLEET_VESSELS_SCREEN_ID ||
     activeScreen === GANTT_SCREEN_ID ||
-    activeScreen === CONTRACTS_SCREEN_ID
+    activeScreen === CONTRACTS_SCREEN_ID ||
+    activeScreen === JOINING_SCREEN_ID
       ? null
       : portalScreensStructured[activeScreen] || portalScreensStructured['s-dash'];
 
   const hasScreenHeader =
     activeScreen === 's-crewprofile-detail' ||
     activeScreen === CONTRACTS_SCREEN_ID ||
+    activeScreen === JOINING_SCREEN_ID ||
     Boolean(screenStructure?.header);
 
   const liveBadges = useMemo(() => {
@@ -699,6 +703,8 @@ const CrewingOfficerPortal = () => {
             />
           ) : activeScreen === CONTRACTS_SCREEN_ID ? (
             <CrewContractsScreen screenId={CONTRACTS_SCREEN_ID} />
+          ) : activeScreen === JOINING_SCREEN_ID ? (
+            <JoiningFormalitiesScreen title="Joining Formalities" />
           ) : (
             <CrewingOfficerPortalScreen
               screenId={activeScreen}
@@ -706,6 +712,7 @@ const CrewingOfficerPortal = () => {
               onNavigate={handleNavigate}
               onOpenModal={handleOpenModal}
               refreshKey={crewRefreshKey}
+              user={user}
             />
           )}
         </div>

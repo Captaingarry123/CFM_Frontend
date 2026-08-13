@@ -77,6 +77,13 @@
           "badgeClass": ""
         },
         {
+          "id": "s-joining",
+          "icon": "fa-solid fa-plane-arrival",
+          "label": "Joining Formalities",
+          "badge": null,
+          "badgeClass": ""
+        },
+        {
           "id": "s-crew-calendar",
           "icon": "fa-solid fa-calendar-days",
           "label": "Crew Change Calendar",
@@ -395,6 +402,7 @@
     "s-fleet": "Fleet Crew Overview",
     "s-manning": "Manning Planning &amp; Forecast",
     "s-crewchange": "Crew Change Plan",
+    "s-joining": "Joining Formalities",
     "s-crew-calendar": "Crew Change Calendar",
     "s-pool": "Crew Pool &amp; Availability",
     "s-crew-pool": "Agent Crew Pool",
