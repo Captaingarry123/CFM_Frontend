@@ -27,6 +27,7 @@ import {
   vesselNameOf,
 } from '../services/crewChangeWiring';
 import CMRecruitmentOversightScreen from './CMRecruitmentOversightScreen';
+import ComplianceReadinessScreen from '../components/compliance/ComplianceReadinessScreen';
 import {
   loadExpiringAssignments,
   loadRotationAssignments,
@@ -385,7 +386,7 @@ const menu = [
   { label: 'Strategic Overview', items: [{ id: 's-dash', icon: 'gauge-high', text: 'Dashboard', badge: 'Live', badgeClass: 'bl' }, { id: 's-approvals', icon: 'clipboard-check', text: 'Approval Queue', badge: '14' }, { id: 's-staff', icon: 'users-gear', text: 'Staff Activity Monitor' }] },
   { label: 'Fleet & Manning', items: [{ id: 's-gantt', icon: 'bars-staggered', text: 'Gantt Planner' }, { id: 's-crewmatrix', icon: 'table-cells', text: 'Crew Matrix & Budget' }, { id: 's-manning', icon: 'ship', text: 'Vessel Manning Status' }, { id: 's-manning-detail', icon: 'users-rectangle', text: 'Vessel Manning Detail' }, { id: 's-pool', icon: 'database', text: 'Crew Pool (View)' }, { id: 's-profile', icon: 'id-card', text: 'Crew Profile (View)' }] },
   { label: 'Operations Oversight', items: [{ id: 's-crewchange', icon: 'right-left', text: 'Crew Changes', badge: '12' }, { id: 's-rotation', icon: 'rotate', text: 'Rotation Overview' }, { id: 's-signon', icon: 'arrow-right-to-bracket', text: 'Sign-On / Sign-Off' }, { id: 's-contract', icon: 'file-signature', text: 'Contracts (Review)' }] },
-  { label: 'Documents & Compliance', items: [{ id: 's-certdoc', icon: 'certificate', text: 'Certificates & Docs' }, { id: 's-certexpiry', icon: 'clock-rotate-left', text: 'Certificate Expiry', badge: '28', badgeClass: 'w' }, { id: 's-training', icon: 'graduation-cap', text: 'Training & Competency' }, { id: 's-psc', icon: 'passport', text: 'PSC (Crew Related)' }, { id: 's-flag', icon: 'flag', text: 'Flag State Compliance' }] },
+  { label: 'Documents & Compliance', items: [{ id: 's-certdoc', icon: 'certificate', text: 'Certificates & Docs' }, { id: 's-certexpiry', icon: 'clock-rotate-left', text: 'Certificate Expiry', badge: '28', badgeClass: 'w' }, { id: 's-training', icon: 'graduation-cap', text: 'Training & Competency' }, { id: 's-psc', icon: 'passport', text: 'STCW / MLC / Flag / PSC' }, { id: 's-flag', icon: 'flag', text: 'Flag State Compliance' }] },
   { label: 'Budget & Finance', items: [{ id: 's-wage', icon: 'money-bill-wave', text: 'Wage & Payroll' }, { id: 's-travel', icon: 'plane', text: 'Travel & Logistics' }] },
   { label: 'Agencies & Agents', items: [{ id: 's-manningagent', icon: 'building', text: 'Manning Agencies' }, { id: 's-portagent', icon: 'anchor', text: 'Port Agents' }] },
   { label: 'HR & Welfare', items: [{ id: 's-leave', icon: 'calendar-check', text: 'Leave & Vacation' }, { id: 's-medical', icon: 'heart-pulse', text: 'Medical & Fitness' }, { id: 's-provisions', icon: 'utensils', text: 'Provisions & Accommodation' }, { id: 's-complaints', icon: 'comment-dots', text: 'Complaints & Grievances' }, { id: 's-discipline', icon: 'gavel', text: 'Disciplinary Actions' }, { id: 's-recruit', icon: 'user-plus', text: 'Recruitment Oversight' }, { id: 's-appraisal', icon: 'star-half-stroke', text: 'Crew Appraisals' }, { id: 's-insurance', icon: 'shield-heart', text: 'Insurance & P&I' }] },
@@ -414,7 +415,7 @@ const titles = {
   's-certdoc': 'Certificates & Docs',
   's-certexpiry': 'Certificate Expiry',
   's-training': 'Training & Competency',
-  's-psc': 'PSC (Crew Related)',
+  's-psc': 'STCW / MLC / Flag / PSC',
   's-flag': 'Flag State Compliance',
   's-wage': 'Wage & Payroll',
   's-travel': 'Travel & Logistics',
@@ -2715,17 +2716,8 @@ const CrewingManagerPortalDashboard = () => {
 
                 {activeScreen === 's-psc' && (
                   <>
-                    <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> PSC findings logged by vessels and Crewing Officers. Crewing Manager monitors fleet PSC status, approves corrective actions, and escalates to DPA.</CollapsibleNotice>
-                    <div className="tabs">
-                      <button className={`tb ${activeTabs.psc === 'inspections' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, psc: 'inspections' }))}>PSC Inspections</button>
-                      <button className={`tb ${activeTabs.psc === 'def' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, psc: 'def' }))}>Crew Deficiencies</button>
-                      <button className={`tb ${activeTabs.psc === 'readiness' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, psc: 'readiness' }))}>Readiness</button>
-                      <button className={`tb ${activeTabs.psc === 'stats' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, psc: 'stats' }))}>Statistics</button>
-                    </div>
-                    {activeTabs.psc === 'inspections' && <div className="card"><div className="ch"><h3>PSC Inspections</h3><div className="ca"><button className="tbtn orange" onClick={() => setOpenModal('m-escalateup')}><i className="fa-solid fa-arrow-up" /> Escalate to DPA</button></div></div><div className="tw"><CmTableWrap><table><thead><tr><th>Vessel</th><th>Port</th><th>Date</th><th>Crew Deficiencies</th><th>Detention</th><th>Handled By</th><th>Status</th><th>Actions</th></tr></thead><tbody><tr><td>MV Horizon Trader</td><td>Busan</td><td>22-Apr-26</td><td>2</td><td><span className="b b-red">Yes</span></td><td>Anna Kim</td><td><span className="b b-red">Open</span></td><td><button className="tbtn"><i className="fa-solid fa-eye" /></button></td></tr><tr><td>MV Pacific Star</td><td>Singapore</td><td>15-Apr-26</td><td>0</td><td><span className="b b-green">No</span></td><td>Sarah Lee</td><td><span className="b b-green">Clear</span></td><td><button className="tbtn"><i className="fa-solid fa-eye" /></button></td></tr></tbody></table></CmTableWrap></div></div>}
-                    {activeTabs.psc === 'def' && <div className="card"><h3>Crew Deficiencies</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Vessel</th><th>Port</th><th>Date</th><th>Deficiency</th><th>Code</th><th>Corrective Action</th><th>Status</th></tr></thead><tbody><tr><td>MV Horizon</td><td>Busan</td><td>22-Apr-26</td><td>Crew rest hours non-compliance</td><td>ISM 10</td><td>Schedule review + manning increase</td><td><span className="b b-gold">In Progress</span></td></tr><tr><td>MV Horizon</td><td>Busan</td><td>22-Apr-26</td><td>STCW cert expired for 1 AB</td><td>STCW I/2</td><td>Immediate renewal arranged</td><td><span className="b b-green">Closed</span></td></tr></tbody></table></CmTableWrap></div></div>}
-                    {activeTabs.psc === 'readiness' && <div className="card"><h3>Readiness</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Vessel</th><th>Last PSC</th><th>Crew Docs</th><th>Rest Hours</th><th>Training</th><th>STCW</th><th>Overall</th><th>Risk</th></tr></thead><tbody><tr><td>MV Pacific Star</td><td>15-Apr-26</td><td><span className="b b-green">OK</span></td><td><span className="b b-green">OK</span></td><td><span className="b b-green">OK</span></td><td><span className="b b-green">OK</span></td><td><span className="b b-green">Ready</span></td><td><span className="b b-green">Low</span></td></tr><tr><td>MV Horizon</td><td>22-Apr-26</td><td><span className="b b-red">Issue</span></td><td><span className="b b-red">Issue</span></td><td><span className="b b-green">OK</span></td><td><span className="b b-red">Issue</span></td><td><span className="b b-red">Fail</span></td><td><span className="b b-red">High</span></td></tr></tbody></table></CmTableWrap></div></div>}
-                    {activeTabs.psc === 'stats' && <div className="card"><h3>Statistics</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Year</th><th>Inspections</th><th>Deficiencies</th><th>Detentions</th><th>Avg Score</th><th>Trend</th></tr></thead><tbody><tr><td>2026 (YTD)</td><td>12</td><td>4</td><td>1</td><td>2.8</td><td style={{ color: '#e84545' }}>Worse</td></tr><tr><td>2025</td><td>38</td><td>8</td><td>0</td><td>1.2</td><td style={{ color: '#2ecc71' }}>Better</td></tr></tbody></table></CmTableWrap></div></div>}
+                    <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Read-only:</strong> STCW / MLC / Flag / PSC readiness from GET /api/compliance — same Certificate, Assignment, and Rest Hours data as Coordinator, DPA, and HR Director.</CollapsibleNotice>
+                    <ComplianceReadinessScreen embedded />
                   </>
                 )}
 

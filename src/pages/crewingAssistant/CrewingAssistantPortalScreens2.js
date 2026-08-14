@@ -1,5 +1,6 @@
 import React from 'react';
 import SCREEN_REGISTRY from './screenRegistry';
+import ComplianceReadinessScreen from '../../components/compliance/ComplianceReadinessScreen';
 import {
   Card,
   CardHeader,
@@ -497,69 +498,12 @@ SCREEN_REGISTRY['s-training'] = function TrainingScreen({ getTab, setTab }) {
   );
 };
 
-/* ----------- Compliance Checklist ----------- */
-SCREEN_REGISTRY['s-compliance'] = function ComplianceScreen({ getTab, setTab }) {
-  const t = getTab('cmp');
+/* ----------- STCW / MLC / Flag / PSC Compliance ----------- */
+SCREEN_REGISTRY['s-compliance'] = function ComplianceScreen() {
   return (
     <Card>
-      <CardHeader title="Compliance Checklist" icon="fa-clipboard-check" iconColor="var(--ca-gn)" />
-      <Tabs tabs={['Compliance Overview', 'By Document Type', 'Generate Report']} current={t} onChange={(i) => setTab('cmp', i)} />
-      <TabPanel active={t === 0}>
-        <InfoBar icon="fa-clipboard-check">Track document compliance across the fleet. ISM Code, STCW, MLC 2006 require all crew to have valid mandatory documents before sailing. Your role is to ensure 100% compliance at all times.</InfoBar>
-        <div className="ca-sg">
-          <Stat name="Overall Compliance" value="94%" color="var(--ca-gn)" />
-          <Stat name="MV Horizon" value="97%" color="var(--ca-gn)" />
-          <Stat name="MV Neptune" value="92%" color="var(--ca-yl)" />
-          <Stat name="MV Oceanic Star" value="89%" color="var(--ca-yl)" />
-          <Stat name="MV Pacific Voyager" value="96%" color="var(--ca-gn)" />
-          <Stat name="MV Atlantic Pride" value="98%" color="var(--ca-gn)" />
-        </div>
-        <h4>Non-Compliant Items</h4>
-        <Table>
-          <tbody>
-            <tr><th>Vessel</th><th>Crew</th><th>Missing / Expired</th><th>Required By</th><th>Impact</th><th>Action</th></tr>
-            <tr><td>MV Horizon</td><td>Bosun Fernandes</td><td>Medical expiring in 7 days</td><td>Before next voyage</td><td><Badge tone="rd">Critical</Badge></td><td><Btn tone="d" sm>Resolve</Btn></td></tr>
-            <tr><td>MV Pacific Voyager</td><td>3/E Gupta</td><td>Panama flag endorsement expired</td><td>Immediately</td><td><Badge tone="rd">Critical</Badge></td><td><Btn tone="d" sm>Resolve</Btn></td></tr>
-            <tr><td>MV Oceanic Star</td><td>2/O Patel</td><td>Marshall Islands endorsement pending</td><td>Before vessel sails MI flag</td><td><Badge tone="yl">High</Badge></td><td><Btn tone="w" sm>Track</Btn></td></tr>
-            <tr><td>MV Atlantic Pride</td><td>AB Thomas</td><td>BST expiring Jun 01</td><td>Jun 01, 2026</td><td><Badge tone="yl">Medium</Badge></td><td><Btn tone="s" sm>Check</Btn></td></tr>
-          </tbody>
-        </Table>
-        <h4 style={{ marginTop: 20 }}>Quick Resolve Non-Compliance</h4>
-        <FormRow>
-          <Field label="Select Item"><select><option>Bosun Fernandes — Medical expiring 7d</option><option>3/E Gupta — Panama flag endorsement expired</option><option>2/O Patel — Marshall Islands endorsement pending</option><option>AB Thomas — BST expiring Jun 01</option></select></Field>
-          <Field label="Action Taken"><select><option>Renewal Initiated</option><option>Document Requested from Crew</option><option>Application Submitted</option><option>Escalated to CO</option><option>Crew Off-Signed</option><option>Resolved</option></select></Field>
-        </FormRow>
-        <FormRow><Field label="Notes"><textarea placeholder="Details..." /></Field></FormRow>
-        <div style={{ marginTop: 10 }}>
-          <Btn tone="p" icon="fa-save">Update</Btn>
-        </div>
-      </TabPanel>
-      <TabPanel active={t === 1}>
-        <h4>Compliance by Document Type</h4>
-        <Table>
-          <tbody>
-            <tr><th>Document Type</th><th>Total Required</th><th>Valid</th><th>Expiring</th><th>Expired</th><th>Compliance %</th></tr>
-            <tr><td>COC (Officers)</td><td>28</td><td>27</td><td>1</td><td>0</td><td><Badge tone="gn">96%</Badge></td></tr>
-            <tr><td>Medical Fitness</td><td>142</td><td>134</td><td>4</td><td>4</td><td><Badge tone="yl">94%</Badge></td></tr>
-            <tr><td>Flag Endorsements</td><td>89</td><td>76</td><td>6</td><td>7</td><td><Badge tone="yl">85%</Badge></td></tr>
-            <tr><td>STCW Certificates</td><td>456</td><td>448</td><td>8</td><td>0</td><td><Badge tone="gn">98%</Badge></td></tr>
-            <tr><td>Passports</td><td>142</td><td>142</td><td>0</td><td>0</td><td><Badge tone="gn">100%</Badge></td></tr>
-            <tr><td>CDC</td><td>142</td><td>142</td><td>0</td><td>0</td><td><Badge tone="gn">100%</Badge></td></tr>
-          </tbody>
-        </Table>
-      </TabPanel>
-      <TabPanel active={t === 2}>
-        <h4>Generate Compliance Report</h4>
-        <FormRow>
-          <Field label="Report Type"><select><option>Full Fleet Compliance Report</option><option>Per-Vessel Compliance</option><option>Document Type Report</option><option>Non-Compliance Summary</option><option>Expiry Forecast (90 days)</option></select></Field>
-          <Field label="Vessel"><select><option>All Vessels</option><option>MV Horizon</option><option>MV Neptune</option><option>MV Oceanic Star</option><option>MV Pacific Voyager</option><option>MV Atlantic Pride</option></select></Field>
-          <Field label="Format"><select><option>PDF Report</option><option>Excel Spreadsheet</option><option>Print-Ready</option></select></Field>
-        </FormRow>
-        <div style={{ marginTop: 10 }}>
-          <Btn tone="p" icon="fa-file-pdf">Generate Report</Btn>{' '}
-          <Btn tone="w" icon="fa-arrow-up">Send to CO (L7)</Btn>
-        </div>
-      </TabPanel>
+      <CardHeader title="STCW / MLC / Flag / PSC Compliance" icon="fa-clipboard-check" iconColor="var(--ca-gn)" />
+      <ComplianceReadinessScreen embedded />
     </Card>
   );
 };
@@ -641,65 +585,6 @@ SCREEN_REGISTRY['s-audit'] = function AuditScreen({ getTab, setTab }) {
         <div style={{ marginTop: 10 }}>
           <Btn tone="p" icon="fa-check">Close Finding</Btn>{' '}
           <Btn tone="w" icon="fa-arrow-up">Submit to CO for Verification</Btn>
-        </div>
-      </TabPanel>
-    </Card>
-  );
-};
-
-/* ----------- SIRE / CDI / PSC Preparation ----------- */
-SCREEN_REGISTRY['s-sire'] = function SireScreen({ getTab, setTab }) {
-  const t = getTab('sir');
-  return (
-    <Card>
-      <CardHeader title="SIRE / CDI / PSC Preparation" icon="fa-ship" iconColor="var(--ca-brand-dark)" />
-      <Tabs tabs={['Readiness Check', 'Generate Document Pack']} current={t} onChange={(i) => setTab('sir', i)} />
-      <TabPanel active={t === 0}>
-        <InfoBar icon="fa-ship">Dedicated preparation screen for vetting inspections. SIRE 2.0 (OCIMF), CDI (Chemical Distribution Institute), and PSC (Port State Control) all check crew documentation thoroughly.</InfoBar>
-        <div className="ca-sg">
-          <Stat name="Next SIRE" value={<>MV Horizon<br />Jun 03</>} color="var(--ca-yl)" />
-          <Stat name="Next PSC" value={<>MV Neptune<br />Jul (Est)</>} color="var(--ca-bl)" />
-          <Stat name="Last SIRE Score" value="91%" color="var(--ca-gn)" />
-          <Stat name="Open Observations" value="2" color="var(--ca-yl)" />
-        </div>
-        <h4>SIRE 2.0 — Crew Documentation Requirements</h4>
-        <Table>
-          <tbody>
-            <tr><th>Requirement</th><th>VIQ Chapter</th><th>Status</th><th>Notes</th></tr>
-            <tr><td>Safe Manning Document</td><td>Ch. 2</td><td><Badge tone="gn">Ready</Badge></td><td>Current version on board</td></tr>
-            <tr><td>Officers COC + Flag Endorsements</td><td>Ch. 2.3</td><td><Badge tone="yl">1 pending</Badge></td><td>C/E Das Panama endorsement applied</td></tr>
-            <tr><td>Crew Medical Fitness Certificates</td><td>Ch. 2.4</td><td><Badge tone="yl">1 expiring</Badge></td><td>Bosun Fernandes — 7 days</td></tr>
-            <tr><td>STCW Training Records</td><td>Ch. 2.5</td><td><Badge tone="gn">Ready</Badge></td><td>All current</td></tr>
-            <tr><td>Rest Hour Records (3 months)</td><td>Ch. 2.7</td><td><Badge tone="gn">Ready</Badge></td><td>Compiled from PMS</td></tr>
-            <tr><td>Familiarization Records</td><td>Ch. 2.8 (ISM 6.3)</td><td><Badge tone="rd">2 missing</Badge></td><td>New joiners not yet completed</td></tr>
-            <tr><td>Drug &amp; Alcohol Policy + Records</td><td>Ch. 2.9</td><td><Badge tone="gn">Ready</Badge></td><td>All tests current</td></tr>
-            <tr><td>Contracts of Employment (MLC)</td><td>Ch. 2.10</td><td><Badge tone="gn">Ready</Badge></td><td>All signed and filed</td></tr>
-          </tbody>
-        </Table>
-      </TabPanel>
-      <TabPanel active={t === 1}>
-        <h4>Generate SIRE Document Pack</h4>
-        <FormRow>
-          <Field label="Vessel"><select><option>MV Horizon</option><option>MV Neptune</option><option>MV Oceanic Star</option><option>MV Pacific Voyager</option></select></Field>
-          <Field label="Inspection Type"><select><option>SIRE 2.0 (OCIMF)</option><option>CDI Inspection</option><option>PSC Inspection</option><option>Internal ISM Audit</option><option>Flag State Inspection</option></select></Field>
-          <Field label="Inspection Date"><input type="date" /></Field>
-        </FormRow>
-        <h4>Include Sections</h4>
-        {[
-          'Crew list with certificate matrix',
-          'Safe Manning Document',
-          'All officer COCs and endorsements',
-          'Medical fitness certificates',
-          'STCW training records',
-          'Rest hour records',
-          'Familiarization records',
-          'Drug & alcohol records',
-          'Contracts of employment',
-        ].map((label) => <Check key={label} checked label={label} />)}
-        <div style={{ marginTop: 14 }}>
-          <Btn tone="p" icon="fa-file-zipper">Generate Pack</Btn>{' '}
-          <Btn tone="s" icon="fa-print">Print Bundle</Btn>{' '}
-          <Btn tone="w" icon="fa-paper-plane">Send to Master</Btn>
         </div>
       </TabPanel>
     </Card>

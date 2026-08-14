@@ -10,6 +10,7 @@ import SuperintendentProfileView from './SuperintendentProfileView';
 import SuperintendentWorldMapScreen from './SuperintendentWorldMapScreen';
 import SuperintendentAgentsScreen from './SuperintendentAgentsScreen';
 import JoiningFormalitiesScreen from '../../components/onboarding/JoiningFormalitiesScreen';
+import ComplianceReadinessScreen from '../../components/compliance/ComplianceReadinessScreen';
 import { CmFleetVesselsDatabaseScreen, CM_TOPBAR_VESSELS } from '../CmFleetVesselsDatabaseScreen';
 import './CrewSuperintendentPortal.css';
 import './CrewSuperintendentPortal.light.css';
@@ -397,6 +398,8 @@ const CrewSuperintendentPortal = () => {
               <SuperintendentAgentsScreen agentType="port" />
             ) : activeScreen === 's-joining' ? (
               <JoiningFormalitiesScreen title="Onboarding / Joining Formalities" readOnly />
+            ) : activeScreen === 's-mlc' || activeScreen === 's-flagpsc' ? (
+              <ComplianceReadinessScreen title="STCW / MLC / Flag / PSC Compliance" />
             ) : activeScreen === CREW_PROFILE_DETAIL_SCREEN_ID ? (
               <PortalCrewProfileDetail
                 crewId={selectedCrewId}

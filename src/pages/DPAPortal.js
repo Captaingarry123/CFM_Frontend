@@ -20,6 +20,7 @@ import {
   paintLoadingTable as paintCertLoading,
 } from '../services/assignmentsWiring';
 import { listApprovals } from '../services/crewChangesApi';
+import ComplianceReadinessScreen from '../components/compliance/ComplianceReadinessScreen';
 
 const DPA_PREDEFINED_BANNERS = [
   { id: 1, name: 'Deep Sea', url: 'https://images.unsplash.com/photo-1551244072-5d12893278ab?auto=format&fit=crop&q=80' },
@@ -69,7 +70,7 @@ function riskMatrixScoreBand(score) {
 
 const DPA_ALLOWED_SCREENS = new Set([
   'dash', 'ism', 'sms', 'doc-control', 'incidents', 'near-miss', 'safety-obs', 'risk', 'drills', 'emergency',
-  'ncr', 'int-audit', 'ext-audit', 'capa', 'psc', 'flag', 'class', 'fleet-vessels', 'vessel-board', 'inspections', 'vessel-certs',
+  'ncr', 'int-audit', 'ext-audit', 'capa', 'psc', 'flag', 'compliance', 'class', 'fleet-vessels', 'vessel-board', 'inspections', 'vessel-certs',
   'safety-equip', 'environmental', 'crew-comp', 'mgmt-review', 'kpi-analytics', 'reports', 'budget', 'approvals',
   'escalation', 'settings', 'profile'
 ]);
@@ -937,6 +938,15 @@ const DPAPortal = () => {
             <i className="fa-solid fa-flag"></i> Flag State
           </div>
           <div
+            className={`ni ${activeScreen === 'compliance' ? 'active' : ''}`}
+            onClick={() => nav('compliance')}
+            onKeyDown={(e) => e.key === 'Enter' && nav('compliance')}
+            role="button"
+            tabIndex={0}
+          >
+            <i className="fa-solid fa-clipboard-check"></i> STCW / MLC / Flag / PSC
+          </div>
+          <div
             className={`ni ${activeScreen === 'class' ? 'active' : ''}`}
             onClick={() => nav('class')}
             onKeyDown={(e) => e.key === 'Enter' && nav('class')}
@@ -1102,6 +1112,7 @@ const DPAPortal = () => {
                                         activeScreen === 'capa' ? 'fa-wrench' :
                                           activeScreen === 'psc' ? 'fa-anchor' :
                                             activeScreen === 'flag' ? 'fa-flag' :
+                                              activeScreen === 'compliance' ? 'fa-clipboard-check' :
                                               activeScreen === 'class' ? 'fa-building-columns' :
                                                 activeScreen === 'fleet-vessels' ? 'fa-ship' :
                                                   activeScreen === 'vessel-board' ? 'fa-ship' :
@@ -1169,6 +1180,8 @@ const DPAPortal = () => {
                     ? 'Environmental Compliance'
                   : activeScreen === 'crew-comp'
                     ? 'Crew Competency'
+                  : activeScreen === 'compliance'
+                    ? 'STCW / MLC / Flag / PSC Compliance'
                   : activeScreen.charAt(0).toUpperCase() + activeScreen.slice(1).replace(/-/g, ' ')}
             </span>
           </div>
@@ -2166,6 +2179,18 @@ const DPAPortal = () => {
             </div>
           )}
 
+          {activeScreen === 'compliance' && (
+            <div className="screen active" id="sc-compliance">
+              <div className="sh">
+                <div>
+                  <h2>STCW / MLC / Flag / PSC Compliance</h2>
+                  <div className="sub">Readiness Check from GET /api/compliance — same Certificate, Assignment, and Rest Hours data as Coordinator</div>
+                </div>
+              </div>
+              <ComplianceReadinessScreen embedded />
+            </div>
+          )}
+
           {/* ==================== SCREEN 17: CLASS SOCIETY ==================== */}
           {activeScreen === 'class' && (
             <div className="screen active">
@@ -3045,7 +3070,7 @@ const DPAPortal = () => {
           )}
 
           {/* Placeholder for unimplemented screens */}
-          {!['dash', 'ism', 'sms', 'doc-control', 'incidents', 'near-miss', 'safety-obs', 'risk', 'drills', 'emergency', 'ncr', 'int-audit', 'ext-audit', 'capa', 'psc', 'flag', 'class', 'vessel-board', 'inspections', 'vessel-certs', 'safety-equip', 'environmental', 'crew-comp', 'settings', 'profile'].includes(activeScreen) && (
+          {!['dash', 'ism', 'sms', 'doc-control', 'incidents', 'near-miss', 'safety-obs', 'risk', 'drills', 'emergency', 'ncr', 'int-audit', 'ext-audit', 'capa', 'psc', 'flag', 'compliance', 'class', 'vessel-board', 'inspections', 'vessel-certs', 'safety-equip', 'environmental', 'crew-comp', 'settings', 'profile'].includes(activeScreen) && (
             <div className="screen active">
               <div className="sh">
                 <div><h2>{activeScreen.toUpperCase().replace('-', ' ')}</h2></div>

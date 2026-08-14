@@ -29,6 +29,7 @@ import {
 } from '../services/assignmentsWiring';
 import HRRecruitmentTalentScreen from './HRRecruitmentTalentScreen';
 import JoiningFormalitiesScreen from '../components/onboarding/JoiningFormalitiesScreen';
+import ComplianceReadinessScreen from '../components/compliance/ComplianceReadinessScreen';
 /** Demo pending leave queue — pagination on Leave Management screen. */
 const PENDING_LEAVE_REQUESTS_DEMO = [
   { id: 'PL-001', name: 'Capt. Rodriguez', rank: 'Master', vessel: 'MV Crystal Bay', type: 'Annual Leave', dur: '28 days', from: 'Dec 15', ava: 'CR' },
@@ -2736,38 +2737,9 @@ const HRDirectorPortal = () => {
   const renderCompliance = () => (
     <div className="screen active">
       <div className="sh">
-        <div><h2>Compliance & Audit</h2><div className="sub">STCW, MLC, ISM Code, ISPS compliance tracking</div></div>
-        <div className="sh-actions"><button className="tbtn pri" onClick={() => openModal('m-audit')}><i className="fa-solid fa-plus"></i> New Audit</button><button className="tbtn green"><i className="fa-solid fa-file-pdf"></i> Compliance Report</button></div>
+        <div><h2>STCW / MLC / Flag / PSC Compliance</h2><div className="sub">Readiness Check from GET /api/compliance — same Certificate, Assignment, and Rest Hours data as Coordinator</div></div>
       </div>
-      <CollapsibleNotice className="al al-i" style={{ marginBottom: '14px' }}><i className="fa-solid fa-shield-halved"></i> Next PSC inspection: <strong>MV Oceanic Pride — May 15, 2026</strong>.</CollapsibleNotice>
-      <div className="kpi-row">
-        <div className="kpi"><div className="kl">Overall Compliance</div><div className="kv" style={{ color: 'var(--success)' }}>97.3%</div><div className="pb"><div className="pf g" style={{ width: '97.3%' }}></div></div></div>
-        <div className="kpi"><div className="kl">Open Findings</div><div className="kv" style={{ color: 'var(--gold)' }}>{HR_METRICS.complianceOpenFindings}</div></div>
-        <div className="kpi"><div className="kl">Audit Score</div><div className="kv" style={{ color: 'var(--success)' }}>94/100</div></div>
-        <div className="kpi"><div className="kl">PSC Deficiencies</div><div className="kv" style={{ color: 'var(--brand)' }}>0</div></div>
-      </div>
-      <div className="row">
-        <div className="c2 card">
-          <div className="ch"><h3>Compliance by Framework</h3></div>
-          <div className="tw">
-            <table>
-              <thead><tr><th>Framework</th><th>Score</th><th>Status</th><th>Last Audit</th><th>Next Due</th></tr></thead>
-              <tbody>
-                <tr><td style={{ fontWeight: 600 }}>STCW 2010</td><td><div className="pb" style={{ width: '100px' }}><div className="pf g" style={{ width: '98.1%' }}></div></div></td><td><span className="b b-green">98.1%</span></td><td>Mar 2026</td><td>Sep 2026</td></tr>
-                <tr><td style={{ fontWeight: 600 }}>MLC 2006</td><td><div className="pb" style={{ width: '100px' }}><div className="pf g" style={{ width: '96.5%' }}></div></div></td><td><span className="b b-green">96.5%</span></td><td>Feb 2026</td><td>Aug 2026</td></tr>
-                <tr><td style={{ fontWeight: 600 }}>ISM Code</td><td><div className="pb" style={{ width: '100px' }}><div className="pf g" style={{ width: '97.8%' }}></div></div></td><td><span className="b b-green">97.8%</span></td><td>Jan 2026</td><td>Jul 2026</td></tr>
-                <tr><td style={{ fontWeight: 600 }}>ISPS Code</td><td><div className="pb" style={{ width: '100px' }}><div className="pf g" style={{ width: '99%' }}></div></div></td><td><span className="b b-green">99.0%</span></td><td>Apr 2026</td><td>Oct 2026</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-        <div className="c2 card">
-          <div className="ch"><h3>Open Audit Findings</h3></div>
-          <div className="tl-item"><div className="tl-dot" style={{ borderColor: 'var(--danger)', color: 'var(--danger)', background: 'rgba(232,69,69,.1)' }}><i className="fa-solid fa-exclamation"></i></div><div className="tl-body"><div className="tt">MLC Rest Hour Non-Compliance — MV Sea Venture</div><div className="tm">#AUD-2026-018 | Due: May 10 | Severity: High</div></div></div>
-          <div className="tl-item"><div className="tl-dot" style={{ borderColor: 'var(--gold)', color: 'var(--gold)', background: 'rgba(244,185,66,.1)' }}><i className="fa-solid fa-file"></i></div><div className="tl-body"><div className="tt">Incomplete Crew Records — MT Global Horizon</div><div className="tm">#AUD-2026-016 | Due: May 20 | Severity: Medium</div></div></div>
-          <div className="tl-item"><div className="tl-dot" style={{ borderColor: 'var(--brand)', color: 'var(--brand)', background: 'var(--brand-glow)' }}><i className="fa-solid fa-graduation-cap"></i></div><div className="tl-body"><div className="tt">Overdue STCW Refresher — 3 crew members</div><div className="tm">#AUD-2026-014 | Due: May 30 | Severity: Medium</div></div></div>
-        </div>
-      </div>
+      <ComplianceReadinessScreen embedded />
     </div>
   );
 

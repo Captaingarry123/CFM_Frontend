@@ -63,6 +63,7 @@ import {
 } from "lucide-react";
 import "./MDDirectorPortal.css";
 import { CollapsibleNotice } from "./DPAPortalModals";
+import ComplianceReadinessScreen from "../components/compliance/ComplianceReadinessScreen";
 import { CmFleetVesselsDatabaseScreen } from "./CmFleetVesselsDatabaseScreen";
 import PortalLogoutButton from "../components/PortalLogoutButton";
 import PortalSidebarLogo from "../components/PortalSidebarLogo";
@@ -2024,23 +2025,8 @@ const MDDirectorPortal = () => {
 
           {/*  SCREEN 9: COMPLIANCE STATUS  */}
           <div className={`screen ${isScreenActive('compliance') ? 'active' : ''}`} id="sc-compliance">
-            <div className="sh"><div><h2>Compliance Status</h2><div className="sub">ISM, MLC, STCW, MARPOL — fleet-wide compliance overview</div></div></div>
-            <div className="row">
-              <div className="sc c4"><div className="sl">ISM COMPLIANCE</div><div className="sv" style={{ color: "var(--success)" }}>98.4%</div><div className="pb"><div className="pf g" style={{ width: "98%" }}></div></div></div>
-              <div className="sc c4"><div className="sl">MLC COMPLIANCE</div><div className="sv" style={{ color: "var(--success)" }}>99.1%</div><div className="pb"><div className="pf g" style={{ width: "99%" }}></div></div></div>
-              <div className="sc c4"><div className="sl">STCW COMPLIANCE</div><div className="sv" style={{ color: "var(--success)" }}>97.8%</div><div className="pb"><div className="pf g" style={{ width: "98%" }}></div></div></div>
-              <div className="sc c4"><div className="sl">OVERDUE CERTIFICATES</div><div className="sv" style={{ color: "var(--danger)" }}>7</div><div className="ss">Requires immediate attention</div></div>
-            </div>
-            <div className="card"><div className="ch"><h3>Compliance Summary by Convention</h3></div>
-              <div className="tw"><table><thead><tr><th>Convention</th><th>Vessels Compliant</th><th>Observations</th><th>NCRs</th><th>Overall</th><th>Last Audit</th></tr></thead>
-                <tbody>
-                  <tr><td><strong>ISM Code</strong></td><td>46/47</td><td>4</td><td>3</td><td><span className="b b-green">98.4%</span></td><td>Feb 2026</td></tr>
-                  <tr><td><strong>MLC 2006</strong></td><td>47/47</td><td>1</td><td>0</td><td><span className="b b-green">99.1%</span></td><td>Jan 2026</td></tr>
-                  <tr><td><strong>STCW 2010</strong></td><td>45/47</td><td>6</td><td>2</td><td><span className="b b-gold">97.8%</span></td><td>Mar 2026</td></tr>
-                  <tr><td><strong>ISPS Code</strong></td><td>47/47</td><td>0</td><td>0</td><td><span className="b b-green">100%</span></td><td>Jan 2026</td></tr>
-                  <tr><td><strong>MARPOL I-VI</strong></td><td>46/47</td><td>2</td><td>1</td><td><span className="b b-green">98.9%</span></td><td>Feb 2026</td></tr>
-                </tbody></table></div>
-            </div>
+            <div className="sh"><div><h2>STCW / MLC / Flag / PSC Compliance</h2><div className="sub">Readiness Check from GET /api/compliance — same backend data as Coordinator</div></div></div>
+            {isScreenActive('compliance') ? <ComplianceReadinessScreen embedded /> : null}
           </div>
 
           {/*  SCREEN 10: SAFETY & INCIDENTS  */}
@@ -2064,15 +2050,8 @@ const MDDirectorPortal = () => {
 
           {/*  SCREEN 11: PSC READINESS  */}
           <div className={`screen ${isScreenActive('psc') ? 'active' : ''}`} id="sc-psc">
-            <div className="sh"><div><h2>PSC Readiness</h2><div className="sub">Port State Control inspection preparedness — fleet risk scoring</div></div></div>
-            <div className="card"><div className="ch"><h3>PSC Risk Score by Vessel</h3></div>
-              <div className="tw"><table><thead><tr><th>Vessel</th><th>Flag</th><th>Last PSC</th><th>Deficiencies</th><th>Detainable?</th><th>Risk Score</th><th>Next Port</th><th>Readiness</th></tr></thead>
-                <tbody>
-                  <tr><td><strong>MT Coral Sea</strong></td><td>Panama</td><td>15 Feb 2026</td><td>3</td><td>No</td><td><span className="b b-gold">Medium (62)</span></td><td>Fujairah</td><td><span className="b b-gold">Action Needed</span></td></tr>
-                  <tr><td><strong>MV Atlantic Pioneer</strong></td><td>Bahamas</td><td>10 Mar 2026</td><td>1</td><td>No</td><td><span className="b b-green">Low (28)</span></td><td>Rotterdam</td><td><span className="b b-green">Ready</span></td></tr>
-                  <tr><td><strong>MV Pacific Dawn</strong></td><td>Marshall Is.</td><td>22 Jan 2026</td><td>0</td><td>No</td><td><span className="b b-green">Low (15)</span></td><td>Singapore</td><td><span className="b b-green">Ready</span></td></tr>
-                </tbody></table></div>
-            </div>
+            <div className="sh"><div><h2>PSC Readiness</h2><div className="sub">Same GET /api/compliance payload as Compliance Status</div></div></div>
+            {isScreenActive('psc') ? <ComplianceReadinessScreen embedded /> : null}
           </div>
 
           {/*  SCREEN 12: KPI & TARGETS  */}

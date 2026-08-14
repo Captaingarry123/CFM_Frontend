@@ -60,9 +60,8 @@ const SCREEN_TITLES = {
   's-travel': 'Travel Coordination',
   's-visa': 'Visa & Immigration',
   's-training': 'Training Records',
-  's-compliance': 'Compliance Checklist',
+  's-compliance': 'STCW / MLC / Flag / PSC Compliance',
   's-audit': 'Audit Support',
-  's-sire': 'SIRE / CDI / PSC Preparation',
   's-comms': 'Communication Hub',
   's-masters': 'Master Requests',
   's-reports': 'Reports & Analytics',
@@ -120,9 +119,8 @@ const NAV_SECTIONS = [
   {
     label: 'Compliance & Audit',
     items: [
-      { id: 's-compliance', icon: 'fa-clipboard-check', label: 'Compliance Checklist', badge: { text: '94%', tone: 'gn' } },
+      { id: 's-compliance', icon: 'fa-clipboard-check', label: 'STCW / MLC / Flag / PSC', badge: { text: 'Live', tone: 'gn' } },
       { id: 's-audit', icon: 'fa-magnifying-glass', label: 'Audit Support', badge: { text: '2', tone: 'bl' } },
-      { id: 's-sire', icon: 'fa-ship', label: 'SIRE / CDI / PSC Prep' },
     ],
   },
   {

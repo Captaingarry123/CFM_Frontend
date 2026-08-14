@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { api, getFullApiUrl } from '../utils/api';
 import './FleetDirectorPortal.css';
 import { CollapsibleNotice } from './DPAPortalModals';
+import ComplianceReadinessScreen from '../components/compliance/ComplianceReadinessScreen';
 import { CmFleetVesselsDatabaseScreen } from './CmFleetVesselsDatabaseScreen';
 import PortalLogoutButton from '../components/PortalLogoutButton';
 import PortalSidebarLogo from '../components/PortalSidebarLogo';
@@ -1829,16 +1830,8 @@ const FleetDirectorPortal = () => {
 
           {/* SCREEN 16: PSC READINESS */}
           <div className={`screen ${activeScreen === 'psc' ? 'active' : ''}`} id="sc-psc">
-            <div className="sh"><div><h2>PSC Readiness</h2><div className="sub">Port State Control inspection preparedness — fleet-wide</div></div></div>
-            <div className="row"><div className="sc c4"><div className="sl">INSPECTIONS YTD</div><div className="sv">12</div></div><div className="sc c4"><div className="sl">DEFICIENCIES</div><div className="sv" style={{ color: 'var(--gold)' }}>8</div></div><div className="sc c4"><div className="sl">DETENTIONS</div><div className="sv" style={{ color: 'var(--success)' }}>0</div></div><div className="sc c4"><div className="sl">HIGH RISK VESSELS</div><div className="sv" style={{ color: 'var(--danger)' }}>2</div></div></div>
-            <div className="card"><div className="ch"><h3>PSC Risk Assessment</h3></div>
-              <div className="tw"><table><thead><tr><th>Vessel</th><th>Flag</th><th>Last PSC</th><th>Deficiencies</th><th>Risk Score</th><th>Next Port</th><th>Readiness</th><th>Actions</th></tr></thead>
-                <tbody>
-                  <tr><td><strong>MT Crimson Tide</strong></td><td>Panama</td><td>15 Feb 2026</td><td>3</td><td><span className="b b-gold">Medium (62)</span></td><td>Rotterdam</td><td><span className="b b-gold">Action Needed</span></td><td><button className="tbtn gold">Prep Checklist</button></td></tr>
-                  <tr><td><strong>MT Desert Falcon</strong></td><td>Panama</td><td>28 Jan 2026</td><td>2</td><td><span className="b b-gold">Medium (48)</span></td><td>Antwerp</td><td><span className="b b-blue">In Progress</span></td><td><button className="tbtn">Prep Checklist</button></td></tr>
-                  <tr><td><strong>MV Ocean Voyager</strong></td><td>Bahamas</td><td>10 Mar 2026</td><td>1</td><td><span className="b b-green">Low (28)</span></td><td>Rotterdam</td><td><span className="b b-green">Ready</span></td><td><button className="tbtn">View</button></td></tr>
-                </tbody></table></div>
-            </div>
+            <div className="sh"><div><h2>STCW / MLC / Flag / PSC Compliance</h2><div className="sub">Readiness Check from GET /api/compliance — same backend data as Coordinator</div></div></div>
+            {activeScreen === 'psc' ? <ComplianceReadinessScreen embedded /> : null}
           </div>
 
           {/* SCREEN 17: SAFETY & INCIDENTS */}
