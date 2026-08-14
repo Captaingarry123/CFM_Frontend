@@ -9,7 +9,7 @@ import {
   DollarSign, BookOpen, ClipboardCheck, AlertOctagon, Wrench,
   AlertTriangle, Layers, Activity, Package, HardHat, X, Cog,
 } from 'lucide-react';
-import './PortEngineerPortal.css';
+/* PortEngineerPortal.css loaded once via App.js (fixed order) */
 import PortalLogoutButton from '../components/PortalLogoutButton';
 import PortalSidebarLogo from '../components/PortalSidebarLogo';
 import UnifiedProfileCard from '../components/UnifiedProfileCard';

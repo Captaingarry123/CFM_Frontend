@@ -17,8 +17,7 @@ import CrewContractsScreen from './CrewContractsScreen';
 import JoiningFormalitiesScreen from '../../components/onboarding/JoiningFormalitiesScreen';
 import ComplianceReadinessScreen from '../../components/compliance/ComplianceReadinessScreen';
 import ReportsAnalyticsScreen from '../../components/reports/ReportsAnalyticsScreen';
-/* CrewingOfficerPortal CSS loaded once via App.js (fixed order) */
-import '../../components/PortalSidebar.css';
+/* CrewingOfficerPortal + PortalSidebar CSS loaded once via App.js (fixed order) */
 import PortalLogoutButton from '../../components/PortalLogoutButton';
 import PortalSidebarLogo from '../../components/PortalSidebarLogo';
 import { enhanceCoModalSelects } from './coModalSelects';

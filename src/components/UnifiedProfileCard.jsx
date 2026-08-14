@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
-import './UnifiedProfileCard.css';
+/* UnifiedProfileCard.css loaded once via App.js (fixed order) */
 
 const predefinedBanners = [
   { id: 1, name: 'Crystal Coast Aerial', url: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1600&q=80' },
