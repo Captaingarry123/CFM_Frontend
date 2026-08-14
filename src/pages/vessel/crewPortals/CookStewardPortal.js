@@ -23,7 +23,8 @@ const SCREEN_TITLES = {
   's-incident': 'Incident Report',
   's-resthours': 'Hours of Rest',
   's-certs': 'My Certificates',
-  's-emergency': 'Emergency Procedures'
+  's-emergency': 'Emergency Procedures',
+  's-myprofile': 'My Profile'
 };
 
 const SIDEBAR_SECTIONS = [
@@ -151,6 +152,7 @@ const CookStewardPortal = ({ onSignOut, session }) => {
     pageTitle,
     portalHandlers,
     onNav,
+    onTab,
     handleSignOut,
     handleRootClick,
     pmsLaunchOverlay
@@ -161,6 +163,11 @@ const CookStewardPortal = ({ onSignOut, session }) => {
     onSignOut,
     session
   });
+
+  const handleProfileClick = () => {
+    onNav('s-myprofile');
+    onTab('myp', 0);
+  };
 
   useEffect(() => {
     const root = rootRef.current;
@@ -178,6 +185,7 @@ const CookStewardPortal = ({ onSignOut, session }) => {
       departmentLabel="Catering • Cook/Steward Portal"
       topbarUserId={`${PREFIX}-topbar-user`}
       onSignOut={handleSignOut}
+      onProfileClick={handleProfileClick}
       overlay={pmsLaunchOverlay}
       sidebarNav={
         <PortalSidebarNav
@@ -193,6 +201,7 @@ const CookStewardPortal = ({ onSignOut, session }) => {
         pageTitle={pageTitle}
         sessionInfo={sessionInfo}
         handleRootClick={handleRootClick}
+        onProfileClick={handleProfileClick}
       />
     </PortalShellLayout>
   );

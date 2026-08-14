@@ -1,9 +1,9 @@
 import React from 'react';
 import { PortalCard, AlertBox, DataTable, StatusBadge, PortalTabPanel } from '../../shared';
-import { COOK_USER, INVENTORY_COLD_STORE, INVENTORY_DRY_STORE, INVENTORY_FROZEN_STORE, TEMP_LOG_HISTORY } from '../data/cookStewardPortalData';
+import { INVENTORY_COLD_STORE, INVENTORY_DRY_STORE, INVENTORY_FROZEN_STORE, TEMP_LOG_HISTORY } from '../data/cookStewardPortalData';
 
 const InventoryScreen = ({ portalHandlers }) => {
-  const { activeTabs, onTab } = portalHandlers;
+  const { activeTabs, onTab, onOpenModal } = portalHandlers;
 
   const stockTab = (
     <>
@@ -76,32 +76,27 @@ const InventoryScreen = ({ portalHandlers }) => {
           return row[keyMap[col]];
         }}
       />
-
-      <div className="form-section form-section--spaced">
-        <h4 className="form-section-title">
-          <i className="fa-solid fa-thermometer-half" />
-          Record Temperature
-        </h4>
-        <div className="form-grid">
-          <div className="form-group"><label>Date</label><input type="date" defaultValue={COOK_USER.reportDate} /></div>
-          <div className="form-group">
-            <label>Time</label>
-            <select defaultValue="1800"><option>0600</option><option>1800</option></select>
-          </div>
-          <div className="form-group"><label>Fridge #1 (°C)</label><input type="number" step="0.1" placeholder="2-4°C normal" /></div>
-          <div className="form-group"><label>Fridge #2 (°C)</label><input type="number" step="0.1" placeholder="2-4°C normal" /></div>
-          <div className="form-group"><label>Freezer #1 (°C)</label><input type="number" step="0.1" placeholder="-18°C or below" /></div>
-          <div className="form-group"><label>Freezer #2 (°C)</label><input type="number" step="0.1" placeholder="-18°C or below" /></div>
-        </div>
-        <div className="form-actions">
-          <button type="button" className="btn btn-primary"><i className="fa-solid fa-floppy-disk" /> Save Temperature Log</button>
-        </div>
-      </div>
     </>
   );
 
   return (
-    <PortalCard icon="fa-solid fa-boxes-stacked" title="Provisions Inventory" padding="0">
+    <PortalCard
+      icon="fa-solid fa-boxes-stacked"
+      title="Provisions Inventory"
+      padding="0"
+      headerActions={
+        (activeTabs['iv'] ?? 0) === 1 ? (
+          <button
+            type="button"
+            className="btn btn-sm btn-primary"
+            onClick={() => onOpenModal?.('m-record-temp')}
+          >
+            <i className="fa-solid fa-thermometer-half" />
+            Record Temperature
+          </button>
+        ) : null
+      }
+    >
       <PortalTabPanel tabGroup="iv" tabPrefix="iv" activeTabs={activeTabs} onTab={onTab} tabs={[
         { label: 'Stock Levels', content: stockTab },
         { label: 'Temperature Log', content: tempTab },

@@ -1000,3 +1000,85 @@
   background: #ffffff;
   color: #212121;
 }
+
+.cook-shell .content:has(#s-myprofile.active) {
+  background: linear-gradient(180deg, #fff5f0 0%, #f7ece6 45%, #f3e4dc 100%);
+}
+
+.cook-shell #s-myprofile .status-good {
+  background: color-mix(in srgb, var(--gn) 14%, #ffffff);
+  border: 1px solid color-mix(in srgb, var(--gn) 28%, #ffffff);
+}
+
+.cook-shell #m-record-temp.modal.active {
+  z-index: 2000;
+}
+
+.cook-shell #m-record-temp .modal-overlay {
+  z-index: 1 !important;
+}
+
+.cook-shell #m-record-temp .modal-content,
+.cook-shell #m-record-temp .record-temp-modal {
+  position: relative;
+  z-index: 2 !important;
+  max-width: 720px;
+  width: min(720px, 94vw);
+  padding: 24px 26px 22px;
+  max-height: 90vh;
+  overflow: visible;
+  overflow-y: auto;
+}
+
+.cook-shell .record-temp-close {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: transparent;
+  color: #9CA3AF;
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.cook-shell .record-temp-close:hover {
+  color: var(--text);
+}
+
+.cook-shell .record-temp-heading {
+  margin: 0 32px 18px 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: #212121;
+}
+
+.cook-shell .record-temp-grid {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 16px 18px;
+  margin-bottom: 0;
+}
+
+.cook-shell .record-temp-notes {
+  grid-column: 1 / -1;
+}
+
+.cook-shell .record-temp-notes textarea {
+  min-height: 88px;
+}
+
+.cook-shell .record-temp-actions {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  justify-content: flex-start;
+}
+
+@media (max-width: 560px) {
+  .cook-shell .record-temp-grid {
+    grid-template-columns: 1fr !important;
+  }
+}

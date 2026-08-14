@@ -161,6 +161,14 @@ export const CERTIFICATES = [
   { name: 'Panama Endorsement', number: 'PAN-R-2024-9923', issued: '01-Jul-2024', expires: '01-Jul-2029', authority: 'Panama Maritime Auth', status: 'good', statusLabel: 'Valid' },
 ];
 
+export const COOK_PROFILE_CERTIFICATES = CERTIFICATES.map(({ name, number, issued, expires, statusLabel }) => ({
+  name,
+  number,
+  issued,
+  expiry: expires,
+  status: statusLabel || 'Valid',
+}));
+
 export const EMERGENCY_KPIS = [
   { color: 'red', title: 'Fire — Galley', icon: 'fa-solid fa-fire', subtitle: 'Shut gas, activate suppression, evacuate' },
   { color: 'amber', title: 'Abandon Ship', icon: 'fa-solid fa-life-ring', subtitle: 'Lifeboat No.2 — crew' },
