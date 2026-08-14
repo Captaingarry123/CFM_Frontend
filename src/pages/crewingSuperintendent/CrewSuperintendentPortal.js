@@ -11,6 +11,7 @@ import SuperintendentWorldMapScreen from './SuperintendentWorldMapScreen';
 import SuperintendentAgentsScreen from './SuperintendentAgentsScreen';
 import JoiningFormalitiesScreen from '../../components/onboarding/JoiningFormalitiesScreen';
 import ComplianceReadinessScreen from '../../components/compliance/ComplianceReadinessScreen';
+import ReportsAnalyticsScreen from '../../components/reports/ReportsAnalyticsScreen';
 import { CmFleetVesselsDatabaseScreen, CM_TOPBAR_VESSELS } from '../CmFleetVesselsDatabaseScreen';
 import './CrewSuperintendentPortal.css';
 import './CrewSuperintendentPortal.light.css';
@@ -65,6 +66,7 @@ const SCREEN_ICONS = {
   's-kpi': 'fa-solid fa-chart-line',
   's-perf': 'fa-solid fa-star-half-stroke',
   's-vessel-perf': 'fa-solid fa-ship',
+  's-reports': 'fa-solid fa-file-export',
   's-retention': 'fa-solid fa-person-walking-arrow-loop-left',
   's-recruit': 'fa-solid fa-user-plus',
   's-training': 'fa-solid fa-graduation-cap',
@@ -400,6 +402,11 @@ const CrewSuperintendentPortal = () => {
               <JoiningFormalitiesScreen title="Onboarding / Joining Formalities" readOnly />
             ) : activeScreen === 's-mlc' || activeScreen === 's-flagpsc' ? (
               <ComplianceReadinessScreen title="STCW / MLC / Flag / PSC Compliance" />
+            ) : activeScreen === 's-kpi' || activeScreen === 's-vessel-perf' || activeScreen === 's-reports' ? (
+              <ReportsAnalyticsScreen
+                title={activeScreen === 's-vessel-perf' ? 'Vessel Performance' : 'Reports & Analytics'}
+                subtitle="Dashboard, monthly trends, and vessel performance from GET /api/reports"
+              />
             ) : activeScreen === CREW_PROFILE_DETAIL_SCREEN_ID ? (
               <PortalCrewProfileDetail
                 crewId={selectedCrewId}

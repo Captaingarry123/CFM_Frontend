@@ -30,6 +30,7 @@ import {
 import HRRecruitmentTalentScreen from './HRRecruitmentTalentScreen';
 import JoiningFormalitiesScreen from '../components/onboarding/JoiningFormalitiesScreen';
 import ComplianceReadinessScreen from '../components/compliance/ComplianceReadinessScreen';
+import ReportsAnalyticsScreen from '../components/reports/ReportsAnalyticsScreen';
 /** Demo pending leave queue — pagination on Leave Management screen. */
 const PENDING_LEAVE_REQUESTS_DEMO = [
   { id: 'PL-001', name: 'Capt. Rodriguez', rank: 'Master', vessel: 'MV Crystal Bay', type: 'Annual Leave', dur: '28 days', from: 'Dec 15', ava: 'CR' },
@@ -2938,20 +2939,7 @@ const HRDirectorPortal = () => {
 
   const renderReports = () => (
     <div className="screen active">
-      <div className="sh">
-        <div><h2>Reports Center</h2><div className="sub">Generate, schedule, and download reports</div></div>
-        <div className="sh-actions"><button className="tbtn pri" onClick={() => openModal('m-new-report')}><i className="fa-solid fa-plus"></i> New Report</button></div>
-      </div>
-      <div className="row">
-        <div className="c3 sc" onClick={() => nav('crew-db')}><div className="si" style={{ background: 'var(--brand-glow)', color: 'var(--brand)' }}><i className="fa-solid fa-users"></i></div><div className="sl">Crew Report</div><div className="sv" style={{ fontSize: '16px' }}>Crew Roster & Status</div><div className="ss">Full crew list with contract and cert details</div></div>
-        <div className="c3 sc" onClick={() => nav('payroll')}><div className="si" style={{ background: 'rgba(244,185,66,.12)', color: 'var(--gold)' }}><i className="fa-solid fa-money-check"></i></div><div className="sl">Financial</div><div className="sv" style={{ fontSize: '16px' }}>Payroll Summary</div><div className="ss">Breakdown by vessel, rank, and cost center</div></div>
-        <div className="c3 sc" onClick={() => nav('compliance')}><div className="si" style={{ background: 'rgba(46,204,113,.12)', color: 'var(--success)' }}><i className="fa-solid fa-shield-halved"></i></div><div className="sl">Compliance</div><div className="sv" style={{ fontSize: '16px' }}>STCW/MLC Audit</div><div className="ss">Certificate validity and compliance gaps</div></div>
-      </div>
-      <div className="row">
-        <div className="c3 sc" onClick={() => nav('training')}><div className="si" style={{ background: 'rgba(245,158,11,.12)', color: '#f59e0b' }}><i className="fa-solid fa-graduation-cap"></i></div><div className="sl">Training</div><div className="sv" style={{ fontSize: '16px' }}>Training Matrix</div><div className="ss">Certification expiry timeline and schedule</div></div>
-        <div className="c3 sc" onClick={() => nav('analytics')}><div className="si" style={{ background: 'rgba(142,68,173,.12)', color: 'var(--purple)' }}><i className="fa-solid fa-chart-pie"></i></div><div className="sl">Analytics</div><div className="sv" style={{ fontSize: '16px' }}>Workforce Demographics</div><div className="ss">Nationality, rank, age distribution analysis</div></div>
-        <div className="c3 sc" onClick={() => nav('grievances')}><div className="si" style={{ background: 'rgba(232,69,69,.12)', color: 'var(--danger)' }}><i className="fa-solid fa-gavel"></i></div><div className="sl">Relations</div><div className="sv" style={{ fontSize: '16px' }}>Grievance & Disciplinary</div><div className="ss">Open cases and resolution trends</div></div>
-      </div>
+      <ReportsAnalyticsScreen title="Reports Center" subtitle="Generate, schedule, and download reports — GET /api/reports" />
     </div>
   );
 

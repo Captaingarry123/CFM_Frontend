@@ -28,6 +28,7 @@ import {
 } from '../services/crewChangeWiring';
 import CMRecruitmentOversightScreen from './CMRecruitmentOversightScreen';
 import ComplianceReadinessScreen from '../components/compliance/ComplianceReadinessScreen';
+import ReportsAnalyticsScreen from '../components/reports/ReportsAnalyticsScreen';
 import {
   loadExpiringAssignments,
   loadRotationAssignments,
@@ -3413,47 +3414,7 @@ const CrewingManagerPortalDashboard = () => {
                 )}
 
                 {activeScreen === 's-reports' && (
-                  <>
-                    <CollapsibleNotice className="info-bar"><i className="fa-solid fa-chart-pie" /> Comprehensive reporting and analytics for strategic decision-making.</CollapsibleNotice>
-                    <div className="tabs">
-                      <button type="button" className={`tb ${activeTabs.reports === 'dashboard' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, reports: 'dashboard' }))}>Dashboard</button>
-                      <button type="button" className={`tb ${activeTabs.reports === 'standard' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, reports: 'standard' }))}>Standard Reports</button>
-                      <button type="button" className={`tb ${activeTabs.reports === 'custom' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, reports: 'custom' }))}>Custom Reports</button>
-                      <button type="button" className={`tb ${activeTabs.reports === 'scheduled' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, reports: 'scheduled' }))}>Scheduled</button>
-                      <button type="button" className={`tb ${activeTabs.reports === 'kpi' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, reports: 'kpi' }))}>KPI</button>
-                    </div>
-                    {activeTabs.reports === 'dashboard' && (
-                      <div className="row">
-                        <div className="c3"><div className="card"><div className="ch"><h3>Manning Reports</h3><div className="ca" /></div><div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}><button type="button" className="tbtn" style={{ width: '100%', justifyContent: 'flex-start' }}><i className="fa-solid fa-file-lines" /> Fleet Manning Status</button><button type="button" className="tbtn" style={{ width: '100%', justifyContent: 'flex-start' }}><i className="fa-solid fa-file-lines" /> Manning Gap Analysis</button><button type="button" className="tbtn" style={{ width: '100%', justifyContent: 'flex-start' }}><i className="fa-solid fa-file-lines" /> Crew Change Summary</button><button type="button" className="tbtn" style={{ width: '100%', justifyContent: 'flex-start' }}><i className="fa-solid fa-file-lines" /> Agency Performance</button></div></div></div>
-                        <div className="c3"><div className="card"><div className="ch"><h3>Compliance Reports</h3><div className="ca" /></div><div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}><button type="button" className="tbtn" style={{ width: '100%', justifyContent: 'flex-start' }}><i className="fa-solid fa-file-lines" /> Certificate Expiry</button><button type="button" className="tbtn" style={{ width: '100%', justifyContent: 'flex-start' }}><i className="fa-solid fa-file-lines" /> Flag State Compliance</button><button type="button" className="tbtn" style={{ width: '100%', justifyContent: 'flex-start' }}><i className="fa-solid fa-file-lines" /> MLC Compliance</button><button type="button" className="tbtn" style={{ width: '100%', justifyContent: 'flex-start' }}><i className="fa-solid fa-file-lines" /> PSC Deficiencies</button></div></div></div>
-                        <div className="c3"><div className="card"><div className="ch"><h3>Financial Reports</h3><div className="ca" /></div><div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}><button type="button" className="tbtn" style={{ width: '100%', justifyContent: 'flex-start' }}><i className="fa-solid fa-file-lines" /> Crew Cost per Vessel</button><button type="button" className="tbtn" style={{ width: '100%', justifyContent: 'flex-start' }}><i className="fa-solid fa-file-lines" /> Travel Budget</button><button type="button" className="tbtn" style={{ width: '100%', justifyContent: 'flex-start' }}><i className="fa-solid fa-file-lines" /> Training Budget</button><button type="button" className="tbtn" style={{ width: '100%', justifyContent: 'flex-start' }}><i className="fa-solid fa-file-lines" /> Agency Fees</button></div></div></div>
-                      </div>
-                    )}
-                    {activeTabs.reports === 'standard' && (
-                      <div className="card"><h3>Standard Reports</h3><div className="tw" style={{ marginTop: 10 }}><CmTableWrap><table><thead><tr><th>Report</th><th>Category</th><th>Frequency</th><th>Last Run</th><th>Format</th><th>Actions</th></tr></thead><tbody>
-                        <tr><td>Fleet Manning Status</td><td>Manning</td><td>Weekly</td><td>28-Apr-26</td><td>PDF/Excel</td><td><button type="button" className="tbtn"><i className="fa-solid fa-play" /> Run</button></td></tr>
-                        <tr><td>Certificate Expiry Report</td><td>Compliance</td><td>Monthly</td><td>01-Apr-26</td><td>PDF/Excel</td><td><button type="button" className="tbtn"><i className="fa-solid fa-play" /> Run</button></td></tr>
-                        <tr><td>Crew Cost per Vessel</td><td>Finance</td><td>Monthly</td><td>01-Apr-26</td><td>Excel</td><td><button type="button" className="tbtn"><i className="fa-solid fa-play" /> Run</button></td></tr>
-                      </tbody></table></CmTableWrap></div></div>
-                    )}
-                    {activeTabs.reports === 'custom' && (
-                      <div className="card"><h3>Custom Report Builder</h3><div style={{ fontSize: 12, marginTop: 10 }}><p style={{ color: 'var(--text2)' }}>Build custom reports with drag-and-drop fields:</p><div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}><button type="button" className="tbtn"><i className="fa-solid fa-user" /> Crew Fields</button><button type="button" className="tbtn"><i className="fa-solid fa-ship" /> Vessel Fields</button><button type="button" className="tbtn"><i className="fa-solid fa-certificate" /> Cert Fields</button><button type="button" className="tbtn"><i className="fa-solid fa-money-bill" /> Financial Fields</button></div><button type="button" className="tbtn pri" style={{ marginTop: 12 }}><i className="fa-solid fa-plus" /> Create Report</button></div></div>
-                    )}
-                    {activeTabs.reports === 'scheduled' && (
-                      <div className="card"><h3>Scheduled Reports</h3><div className="tw" style={{ marginTop: 10 }}><CmTableWrap><table><thead><tr><th>Report</th><th>Frequency</th><th>Recipients</th><th>Next Run</th><th>Format</th><th>Status</th></tr></thead><tbody>
-                        <tr><td>Weekly Manning Summary</td><td>Weekly (Mon)</td><td>CM, Fleet Dir</td><td>05-May-26</td><td>PDF</td><td><span className="b b-green">Active</span></td></tr>
-                        <tr><td>Monthly Crew Cost</td><td>Monthly (1st)</td><td>CM, MD, Finance</td><td>01-Jun-26</td><td>Excel</td><td><span className="b b-green">Active</span></td></tr>
-                      </tbody></table></CmTableWrap></div></div>
-                    )}
-                    {activeTabs.reports === 'kpi' && (
-                      <div className="card"><h3>KPI Dashboard</h3><div className="tw" style={{ marginTop: 10 }}><CmTableWrap><table><thead><tr><th>KPI</th><th>Target</th><th>Actual</th><th>Trend</th><th>Status</th></tr></thead><tbody>
-                        <tr><td>Manning Coverage</td><td>98%</td><td>96.2%</td><td><span style={{ color: '#f39c12' }}>— flat</span></td><td><span className="b b-gold">Below</span></td></tr>
-                        <tr><td>Crew Change on Time</td><td>95%</td><td>92%</td><td><span style={{ color: '#2ecc71' }}>▲ improving</span></td><td><span className="b b-gold">Below</span></td></tr>
-                        <tr><td>Cert Compliance</td><td>100%</td><td>99.8%</td><td><span style={{ color: '#2ecc71' }}>▲ improving</span></td><td><span className="b b-green">On Target</span></td></tr>
-                        <tr><td>Budget Variance</td><td>±5%</td><td>+3.2%</td><td><span style={{ color: '#f39c12' }}>— flat</span></td><td><span className="b b-green">Within</span></td></tr>
-                      </tbody></table></CmTableWrap></div></div>
-                    )}
-                  </>
+                  <ReportsAnalyticsScreen embedded title="Reports & Analytics" />
                 )}
 
                 {activeScreen === 's-escalation' && (

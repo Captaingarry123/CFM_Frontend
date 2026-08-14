@@ -16,6 +16,7 @@ import CoGanttLegendPanel from './CoGanttLegendPanel';
 import CrewContractsScreen from './CrewContractsScreen';
 import JoiningFormalitiesScreen from '../../components/onboarding/JoiningFormalitiesScreen';
 import ComplianceReadinessScreen from '../../components/compliance/ComplianceReadinessScreen';
+import ReportsAnalyticsScreen from '../../components/reports/ReportsAnalyticsScreen';
 /* CrewingOfficerPortal CSS loaded once via App.js (fixed order) */
 import '../../components/PortalSidebar.css';
 import PortalLogoutButton from '../../components/PortalLogoutButton';
@@ -37,6 +38,7 @@ const GANTT_SCREEN_ID = 's-gantt';
 const CONTRACTS_SCREEN_ID = 's-contracts';
 const JOINING_SCREEN_ID = 's-joining';
 const COMPLIANCE_SCREEN_ID = 's-mlc';
+const REPORTS_SCREEN_ID = 's-reports';
 
 const decodeHtml = (value = '') =>
   String(value)
@@ -709,6 +711,8 @@ const CrewingOfficerPortal = () => {
             <JoiningFormalitiesScreen title="Joining Formalities" />
           ) : activeScreen === COMPLIANCE_SCREEN_ID ? (
             <ComplianceReadinessScreen title="STCW / MLC / Flag / PSC Compliance" />
+          ) : activeScreen === REPORTS_SCREEN_ID ? (
+            <ReportsAnalyticsScreen title="Reports" subtitle="Quick Reports, Custom Report Builder, and History from GET /api/reports" />
           ) : (
             <CrewingOfficerPortalScreen
               screenId={activeScreen}

@@ -225,6 +225,13 @@
           "badgeClass": ""
         },
         {
+          "id": "s-reports",
+          "icon": "fa-solid fa-file-export",
+          "label": "Reports",
+          "badge": null,
+          "badgeClass": ""
+        },
+        {
           "id": "s-retention",
           "icon": "fa-solid fa-person-walking-arrow-loop-left",
           "label": "Retention &amp; Attrition",
@@ -421,6 +428,7 @@
     "s-kpi": "KPI Dashboard",
     "s-perf": "Crew Performance",
     "s-vessel-perf": "Vessel Performance",
+    "s-reports": "Reports",
     "s-retention": "Retention &amp; Attrition",
     "s-recruit": "Recruitment Pipeline",
     "s-training": "Training &amp; Development",

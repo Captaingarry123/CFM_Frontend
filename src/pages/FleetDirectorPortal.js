@@ -5,6 +5,7 @@ import { api, getFullApiUrl } from '../utils/api';
 import './FleetDirectorPortal.css';
 import { CollapsibleNotice } from './DPAPortalModals';
 import ComplianceReadinessScreen from '../components/compliance/ComplianceReadinessScreen';
+import ReportsAnalyticsScreen from '../components/reports/ReportsAnalyticsScreen';
 import { CmFleetVesselsDatabaseScreen } from './CmFleetVesselsDatabaseScreen';
 import PortalLogoutButton from '../components/PortalLogoutButton';
 import PortalSidebarLogo from '../components/PortalSidebarLogo';
@@ -1864,20 +1865,7 @@ const FleetDirectorPortal = () => {
 
           {/* SCREEN 19: REPORTS */}
           <div className={`screen ${activeScreen === 'reports' ? 'active' : ''}`} id="sc-reports">
-            <div className="sh"><div><h2>Reports</h2><div className="sub">Generate fleet reports for MD and board</div></div>
-              <div className="sh-actions"><button className="tbtn blue"><i className="fa-solid fa-magic-wand-sparkles"></i> AI Generate Report</button></div>
-            </div>
-            <div className="card"><div className="ch"><h3>Generate Report</h3></div>
-              <div className="fg">
-                <div className="fgroup"><label>Report Type</label><select className="fc" defaultValue="Weekly Fleet Summary"><option>Weekly Fleet Summary</option><option>Monthly Operations Report</option><option>Crew Change Report</option><option>Manning Status Report</option><option>Cost Analysis Report</option><option>PSC Readiness Report</option><option>CII Fleet Report</option></select></div>
-                <div className="fgroup"><label>Period</label><select className="fc" defaultValue="This Week"><option>This Week</option><option>This Month</option><option>Q2 2026</option><option>Q1 2026</option><option>Custom</option></select></div>
-                <div className="fgroup"><label>Prepared By</label><select className="fc" defaultValue="Marcus Sterling — Fleet Director"><option>Marcus Sterling — Fleet Director</option><option>Julian Vance — Crewing Manager</option><option>System Auto-generated</option></select></div>
-                <div className="fgroup"><label>Submitted To</label><select className="fc" defaultValue="Alistair Reed — Managing Director"><option>Alistair Reed — Managing Director</option><option>Board of Directors</option><option>HR Director</option><option>DPA</option></select></div>
-                <div className="fgroup"><label>Include Sections</label><select className="fc" defaultValue="Fleet Status Summary"><option>Fleet Status Summary</option><option>Manning & Crew Changes</option><option>Cost Analysis</option><option>CII / Environmental</option><option>PSC & Safety</option><option>Vessel Ranking</option></select></div>
-                <div className="fgroup"><label>Format</label><select className="fc" defaultValue="PDF + DOCX"><option>PDF + DOCX</option><option>PDF Only</option><option>PowerPoint</option></select></div>
-              </div>
-              <div style={{ marginTop: '14px', display: 'flex', gap: '8px' }}><button className="tbtn pri"><i className="fa-solid fa-magic-wand-sparkles"></i> Generate</button><button className="tbtn"><i className="fa-solid fa-eye"></i> Preview</button></div>
-            </div>
+            <ReportsAnalyticsScreen title="Reports" subtitle="Generate fleet reports for MD and board — same GET /api/reports data" />
           </div>
 
           {/* SCREEN 20: SETTINGS */}

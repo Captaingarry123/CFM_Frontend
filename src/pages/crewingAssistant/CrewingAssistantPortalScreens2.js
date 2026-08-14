@@ -1,6 +1,7 @@
 import React from 'react';
 import SCREEN_REGISTRY from './screenRegistry';
 import ComplianceReadinessScreen from '../../components/compliance/ComplianceReadinessScreen';
+import ReportsAnalyticsScreen from '../../components/reports/ReportsAnalyticsScreen';
 import {
   Card,
   CardHeader,
@@ -684,43 +685,11 @@ SCREEN_REGISTRY['s-masters'] = function MastersScreen({ openModal, getTab, setTa
 };
 
 /* ----------- Reports & Analytics ----------- */
-SCREEN_REGISTRY['s-reports'] = function ReportsScreen({ getTab, setTab }) {
-  const t = getTab('rpt');
+SCREEN_REGISTRY['s-reports'] = function ReportsScreen() {
   return (
     <Card>
       <CardHeader title="Reports & Analytics" icon="fa-chart-bar" iconColor="var(--ca-pp)" />
-      <Tabs tabs={['Dashboard', 'Generate Report']} current={t} onChange={(i) => setTab('rpt', i)} />
-      <TabPanel active={t === 0}>
-        <div className="ca-sg">
-          <Stat name="Documents Processed (MTD)" value="87" color="var(--ca-bl)" />
-          <Stat name="Avg Processing Time" value="1.2 days" color="var(--ca-gn)" />
-          <Stat name="Tasks Completed (MTD)" value="34" color="var(--ca-gn)" />
-          <Stat name="Escalations" value="3" color="var(--ca-yl)" />
-        </div>
-        <h4>Monthly Document Processing</h4>
-        <Table>
-          <tbody>
-            <tr><th>Month</th><th>Uploaded</th><th>Verified</th><th>Archived</th><th>Renewals Tracked</th><th>Avg Time</th></tr>
-            <tr><td>May 2026</td><td>87</td><td>82</td><td>15</td><td>8</td><td>1.2 days</td></tr>
-            <tr><td>Apr 2026</td><td>95</td><td>91</td><td>22</td><td>12</td><td>1.4 days</td></tr>
-            <tr><td>Mar 2026</td><td>78</td><td>76</td><td>18</td><td>6</td><td>1.1 days</td></tr>
-            <tr><td>Feb 2026</td><td>82</td><td>80</td><td>20</td><td>9</td><td>1.3 days</td></tr>
-          </tbody>
-        </Table>
-      </TabPanel>
-      <TabPanel active={t === 1}>
-        <h4>Generate Report</h4>
-        <FormRow>
-          <Field label="Report Type"><select><option>Document Processing Summary</option><option>Expiry Forecast Report</option><option>Compliance Status Report</option><option>Crew Change Activity Report</option><option>Travel Expenditure Report</option><option>Audit Readiness Report</option><option>My Performance Report</option></select></Field>
-          <Field label="Period"><select><option>This Month</option><option>Last Month</option><option>This Quarter</option><option>Last Quarter</option><option>This Year</option><option>Custom Range</option></select></Field>
-          <Field label="Vessel"><select><option>All Vessels</option><option>MV Horizon</option><option>MV Neptune</option><option>MV Oceanic Star</option></select></Field>
-        </FormRow>
-        <FormRow><Field label="Format"><select><option>PDF</option><option>Excel</option><option>Print</option></select></Field></FormRow>
-        <div style={{ marginTop: 10 }}>
-          <Btn tone="p" icon="fa-file-pdf">Generate</Btn>{' '}
-          <Btn tone="w" icon="fa-arrow-up">Send to CO</Btn>
-        </div>
-      </TabPanel>
+      <ReportsAnalyticsScreen embedded />
     </Card>
   );
 };

@@ -21,6 +21,7 @@ import {
 } from '../services/assignmentsWiring';
 import { listApprovals } from '../services/crewChangesApi';
 import ComplianceReadinessScreen from '../components/compliance/ComplianceReadinessScreen';
+import ReportsAnalyticsScreen from '../components/reports/ReportsAnalyticsScreen';
 
 const DPA_PREDEFINED_BANNERS = [
   { id: 1, name: 'Deep Sea', url: 'https://images.unsplash.com/photo-1551244072-5d12893278ab?auto=format&fit=crop&q=80' },
@@ -2638,18 +2639,7 @@ const DPAPortal = () => {
           {/* ==================== SCREEN 26: REPORTS CENTER ==================== */}
           {activeScreen === 'reports' && (
             <div className="screen active">
-              <div className="sh">
-                <div><h2>Reports Center</h2><div className="sub">Generate safety reports, analytics exports & regulatory submissions</div></div>
-                <div className="sh-actions"><button className="tbtn pri" onClick={() => openModal('m-report')}><i className="fa-solid fa-plus"></i> New Report</button></div>
-              </div>
-              <div className="fg">
-                <div className="sc" onClick={() => openModal('m-report')}><div className="si" style={{ background: 'rgba(230,81,0,.15)', color: 'var(--brand)' }}><i className="fa-solid fa-chart-line"></i></div><div className="sl">Monthly</div><div className="sv" style={{ fontSize: '16px' }}>Fleet Safety Report</div><div className="ss">Incident summary, NCR status, drill completion, KPIs</div></div>
-                <div className="sc" onClick={() => openModal('m-report')}><div className="si" style={{ background: 'rgba(232,69,69,.15)', color: 'var(--danger)' }}><i className="fa-solid fa-triangle-exclamation"></i></div><div className="sl">As Needed</div><div className="sv" style={{ fontSize: '16px' }}>Incident Investigation</div><div className="ss">Root cause analysis, CAPA, lessons learned</div></div>
-                <div className="sc" onClick={() => openModal('m-report')}><div className="si" style={{ background: 'rgba(46,204,113,.15)', color: 'var(--success)' }}><i className="fa-solid fa-certificate"></i></div><div className="sl">Quarterly</div><div className="sv" style={{ fontSize: '16px' }}>ISM Compliance Report</div><div className="ss">Element scores, audit findings, DOC/SMC status</div></div>
-                <div className="sc" onClick={() => openModal('m-report')}><div className="si" style={{ background: 'rgba(26,143,227,.15)', color: '#1a8fe3' }}><i className="fa-solid fa-anchor"></i></div><div className="sl">After Inspection</div><div className="sv" style={{ fontSize: '16px' }}>PSC Inspection Report</div><div className="ss">Deficiency details, corrective actions, follow-up</div></div>
-                <div className="sc" onClick={() => openModal('m-report')}><div className="si" style={{ background: 'rgba(142,68,173,.15)', color: 'var(--purple)' }}><i className="fa-solid fa-leaf"></i></div><div className="sl">Annual</div><div className="sv" style={{ fontSize: '16px' }}>Environmental Report</div><div className="ss">MARPOL compliance, emissions, CII ratings</div></div>
-                <div className="sc" onClick={() => openModal('m-report')}><div className="si" style={{ background: 'rgba(244,185,66,.15)', color: 'var(--gold)' }}><i className="fa-solid fa-users-rectangle"></i></div><div className="sl">Quarterly</div><div className="sv" style={{ fontSize: '16px' }}>Management Review</div><div className="ss">MR minutes, action items, performance review</div></div>
-              </div>
+              <ReportsAnalyticsScreen title="Reports Center" subtitle="Generate safety reports, analytics exports & regulatory submissions — GET /api/reports" />
             </div>
           )}
 
