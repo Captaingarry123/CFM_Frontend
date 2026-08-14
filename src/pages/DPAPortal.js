@@ -655,10 +655,14 @@ const DPAPortal = () => {
             'tp-app-esc': 'pending',
             'tp-app-hist': undefined,
           };
-          const res = await listApprovals({
-            status: statusMap[tab],
-            mineOnly: 'false',
-          });
+          const res = await listApprovals(
+            tab === 'tp-app-hist'
+              ? { includeHistory: true, mineOnly: 'false' }
+              : {
+                  status: statusMap[tab],
+                  mineOnly: 'false',
+                }
+          );
           if (cancelled) return;
           const items = res?.data?.data || res?.data?.approvals || [];
           paintApprovalTable(panel, items);

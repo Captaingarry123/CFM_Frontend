@@ -7,6 +7,7 @@ import {
   createFromForm,
   decideApproval,
   fetchApprovalInbox,
+  fetchApprovalHistory,
   fetchCrewChangesForTab,
   fetchCrewChangeHistory,
   paintApprovalTable,
@@ -26,7 +27,7 @@ import {
   paintAssignmentsTable,
   paintCertificatesTable,
 } from '../../services/assignmentsWiring';
-import { listApprovals, submitCrewChange } from '../../services/crewChangesApi';
+import { submitCrewChange } from '../../services/crewChangesApi';
 import { enhanceTables } from '../crewingOfficer/coTableEnhance';
 import CrewChangeActionModal from '../../components/CrewChangeActionModal';
 import toast from 'react-hot-toast';
@@ -671,13 +672,9 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
         if (screenId === 's-approvals') {
           // Crew Changes tab and All Pending → live inbox; Completed → approved history
           if (activeTabIndex === 5) {
-            const res = await listApprovals({
-              status: 'approved',
-              mineOnly: 'false',
-              type: 'crew_change',
-            });
+            const items = await fetchApprovalHistory();
             if (cancelled) return;
-            paintApprovalTable(panel(), res?.data?.data || []);
+            paintApprovalTable(panel(), items);
           } else if (activeTabIndex === 0 || activeTabIndex === 1) {
             const items = await fetchApprovalInbox();
             if (cancelled) return;

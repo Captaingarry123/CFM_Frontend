@@ -323,7 +323,13 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
           // Officer: my submissions + pending list from crew-changes/approvals
           if (activeTabIndex === 0 || activeTabIndex === 2 || activeTabIndex === 3) {
             const [pending, allCc] = await Promise.all([
-              listApprovals({ status: activeTabIndex === 3 ? 'approved' : 'pending', mineOnly: 'false', type: 'crew_change' }).then((r) => r?.data?.data || []),
+              listApprovals({
+                ...(activeTabIndex === 3
+                  ? { includeHistory: true }
+                  : { status: 'pending' }),
+                mineOnly: 'false',
+                type: 'crew_change',
+              }).then((r) => r?.data?.data || []),
               fetchCrewChangesForTab(activeTabIndex === 3 ? 'completed' : 'upcoming'),
             ]);
             if (cancelled) return;

@@ -641,11 +641,15 @@ const FleetDirectorPortal = () => {
             3: 'pending',
             4: undefined,
           };
-          const res = await listApprovals({
-            status: statusMap[tab],
-            type: 'crew_change',
-            mineOnly: 'false',
-          });
+          const res = await listApprovals(
+            tab === 4
+              ? { includeHistory: true, mineOnly: 'false', type: 'crew_change' }
+              : {
+                  status: statusMap[tab],
+                  type: 'crew_change',
+                  mineOnly: 'false',
+                }
+          );
           if (cancelled) return;
           const items = res?.data?.data || res?.data?.approvals || [];
           paintApprovalTable(panel, items);

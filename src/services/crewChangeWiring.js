@@ -10,6 +10,7 @@ import {
   listCrewChanges,
   actOnApproval,
   getMyApprovalInbox,
+  getApprovalHistory,
   completeCrewChange,
 } from './crewChangesApi';
 
@@ -254,8 +255,13 @@ export async function decideApproval(approvalId, action, comments = '') {
     toast.error('No approval selected.');
     return null;
   }
-  const res = await actOnApproval(approvalId, { action, comments });
-  toast.success(res?.data?.message || `Approval ${action}`);
+  const isApprove = action === true || action === 'approved' || action === 'approve';
+  const res = await actOnApproval(approvalId, {
+    approved: isApprove,
+    action: isApprove ? 'approved' : 'rejected',
+    comments,
+  });
+  toast.success(res?.data?.message || `Approval ${isApprove ? 'approved' : 'rejected'}`);
   return res?.data;
 }
 
@@ -305,6 +311,11 @@ export async function fetchAllCrewChanges() {
 
 export async function fetchApprovalInbox() {
   const res = await getMyApprovalInbox();
+  return res?.data?.data || [];
+}
+
+export async function fetchApprovalHistory() {
+  const res = await getApprovalHistory({ type: 'crew_change' });
   return res?.data?.data || [];
 }
 

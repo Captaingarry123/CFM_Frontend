@@ -40,10 +40,18 @@ export const getApproval = (id) =>
 
 /**
  * @param {string} id - Approval id
- * @param {{ action: 'approved'|'rejected', comments?: string }} body
+ * @param {{ approved?: boolean, action?: 'approved'|'rejected', comments?: string }} body
  */
-export const actOnApproval = (id, body) =>
-  api.post(`/approvals/${id}/act`, body);
+export const actOnApproval = (id, body) => {
+  const action = body?.action
+    || (body?.approved === false || body?.approved === 'false' ? 'rejected' : 'approved');
+  const approved = body?.approved === true || body?.approved === 'true' || action === 'approved';
+  return api.post(`/approvals/${id}/act`, {
+    approved,
+    action,
+    comments: body?.comments || body?.reason || '',
+  });
+};
 
 /** Convenience helpers for portal tabs */
 export const getUpcomingCrewChanges = (params = {}) =>
@@ -57,6 +65,12 @@ export const getCompletedCrewChanges = (params = {}) =>
 
 export const getMyApprovalInbox = (params = {}) =>
   listApprovals({ status: 'pending', mineOnly: 'true', type: 'crew_change', ...params });
+
+export const getPendingApprovals = (params = {}) =>
+  listApprovals({ status: 'pending', mineOnly: 'false', ...params });
+
+export const getApprovalHistory = (params = {}) =>
+  listApprovals({ includeHistory: true, mineOnly: 'false', ...params });
 
 const crewChangesApi = {
   listCrewChanges,
@@ -73,6 +87,8 @@ const crewChangesApi = {
   getInProgressCrewChanges,
   getCompletedCrewChanges,
   getMyApprovalInbox,
+  getPendingApprovals,
+  getApprovalHistory,
 };
 
 export default crewChangesApi;
