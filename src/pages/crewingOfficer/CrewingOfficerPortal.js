@@ -17,7 +17,6 @@ import CrewContractsScreen from './CrewContractsScreen';
 import JoiningFormalitiesScreen from '../../components/onboarding/JoiningFormalitiesScreen';
 import ComplianceReadinessScreen from '../../components/compliance/ComplianceReadinessScreen';
 import ReportsAnalyticsScreen from '../../components/reports/ReportsAnalyticsScreen';
-import SuperintendentAgentsScreen from '../crewingSuperintendent/SuperintendentAgentsScreen';
 /* CrewingOfficerPortal + PortalSidebar CSS loaded once via App.js (fixed order) */
 import PortalLogoutButton from '../../components/PortalLogoutButton';
 import PortalSidebarLogo from '../../components/PortalSidebarLogo';
@@ -39,8 +38,6 @@ const CONTRACTS_SCREEN_ID = 's-contracts';
 const JOINING_SCREEN_ID = 's-joining';
 const COMPLIANCE_SCREEN_ID = 's-mlc';
 const REPORTS_SCREEN_ID = 's-reports';
-const MANNING_AGENTS_SCREEN_ID = 's-manningagents';
-const PORT_AGENTS_SCREEN_ID = 's-portagents';
 
 const decodeHtml = (value = '') =>
   String(value)
@@ -182,9 +179,7 @@ const CrewingOfficerPortal = () => {
     activeScreen === FLEET_VESSELS_SCREEN_ID ||
     activeScreen === GANTT_SCREEN_ID ||
     activeScreen === CONTRACTS_SCREEN_ID ||
-    activeScreen === JOINING_SCREEN_ID ||
-    activeScreen === MANNING_AGENTS_SCREEN_ID ||
-    activeScreen === PORT_AGENTS_SCREEN_ID
+    activeScreen === JOINING_SCREEN_ID
       ? null
       : portalScreensStructured[activeScreen] || portalScreensStructured['s-dash'];
 
@@ -717,20 +712,6 @@ const CrewingOfficerPortal = () => {
             <ComplianceReadinessScreen title="STCW / MLC / Flag / PSC Compliance" />
           ) : activeScreen === REPORTS_SCREEN_ID ? (
             <ReportsAnalyticsScreen title="Reports" subtitle="Quick Reports, Custom Report Builder, and History from GET /api/reports" />
-          ) : activeScreen === MANNING_AGENTS_SCREEN_ID ? (
-            <SuperintendentAgentsScreen
-              agentType="manning"
-              readOnly
-              roleLabel="Crewing Officer"
-              screenId={MANNING_AGENTS_SCREEN_ID}
-            />
-          ) : activeScreen === PORT_AGENTS_SCREEN_ID ? (
-            <SuperintendentAgentsScreen
-              agentType="port"
-              readOnly
-              roleLabel="Crewing Officer"
-              screenId={PORT_AGENTS_SCREEN_ID}
-            />
           ) : (
             <CrewingOfficerPortalScreen
               screenId={activeScreen}
