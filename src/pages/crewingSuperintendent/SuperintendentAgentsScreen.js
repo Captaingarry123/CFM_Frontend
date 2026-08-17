@@ -51,12 +51,17 @@ function statusBadge(status) {
 }
 
 /**
- * STEP 7 — Manning / Port Agents for Crew Superintendent
- * Same shared /api/agents data as Crew Manager (write + list).
+ * STEP 7 — Manning / Port Agents
+ * Shared GET /api/agents list for Crew Superintendent (write) and Crewing Officer (VIEW ONLY).
  */
-export default function SuperintendentAgentsScreen({ agentType = 'port' }) {
+export default function SuperintendentAgentsScreen({
+  agentType = 'port',
+  readOnly = false,
+  roleLabel = 'Crewing Superintendent',
+  screenId,
+}) {
   const isManning = agentType === 'manning';
-  const [tab, setTab] = useState(isManning ? 'directory' : 'directory');
+  const [tab, setTab] = useState('all');
   const [agents, setAgents] = useState([]);
   const [activeAgents, setActiveAgents] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -84,17 +89,25 @@ export default function SuperintendentAgentsScreen({ agentType = 'port' }) {
   }, [isManning]);
 
   useEffect(() => {
-    setTab('directory');
+    setTab('all');
     refresh();
   }, [refresh]);
 
   const openNewRequest = () => {
+    if (readOnly) {
+      toast.error('Not Authorized');
+      return;
+    }
     if (isManning) setManningForm(EMPTY_MANNING);
     else setPortForm(EMPTY_PORT);
     setModalOpen(true);
   };
 
   const handleSave = async () => {
+    if (readOnly) {
+      toast.error('Not Authorized');
+      return;
+    }
     if (isManning) {
       if (!String(manningForm.name || '').trim()) {
         toast.error('Agency name is required');
@@ -161,28 +174,46 @@ export default function SuperintendentAgentsScreen({ agentType = 'port' }) {
   const list = tab === 'assignments' ? activeAgents : agents;
 
   return (
-    <div id={isManning ? 's-manningagent' : 's-portagent'}>
+    <div id={screenId || (isManning ? 's-manningagent' : 's-portagent')}>
       <div className="info-bar">
         <i className={`fa-solid ${isManning ? 'fa-building' : 'fa-anchor'}`} />{' '}
-        <strong>Crewing Superintendent</strong> — same shared Agent data as Crew Manager
-        (GET/POST <code>/api/agents</code>). Create/update is immediately visible across portals.
+        {readOnly ? (
+          <>
+            <strong>VIEW ONLY</strong> — {roleLabel} sees the same shared Agent Directory as Crew Manager
+            (GET <code>/api/agents</code>). Write actions return 403 / Not Authorized.
+          </>
+        ) : (
+          <>
+            <strong>{roleLabel}</strong> — same shared Agent data as Crew Manager
+            (GET/POST <code>/api/agents</code>). Create/update is immediately visible across portals.
+          </>
+        )}
       </div>
 
       <div className="tabs" style={{ marginBottom: 12 }}>
         <button
           type="button"
-          className={`tb ${tab === 'directory' ? 'active' : ''}`}
-          onClick={() => setTab('directory')}
+          className={`tb ${tab === 'all' ? 'active' : ''}`}
+          onClick={() => setTab('all')}
         >
           {isManning ? 'All Manning Agents' : 'All Port Agents'}
         </button>
         <button
           type="button"
-          className={`tb ${tab === 'assignments' ? 'active' : ''}`}
-          onClick={() => setTab('assignments')}
+          className={`tb ${tab === 'directory' ? 'active' : ''}`}
+          onClick={() => setTab('directory')}
         >
-          Active Assignments
+          Agent Directory
         </button>
+        {!readOnly && (
+          <button
+            type="button"
+            className={`tb ${tab === 'assignments' ? 'active' : ''}`}
+            onClick={() => setTab('assignments')}
+          >
+            Active Assignments
+          </button>
+        )}
       </div>
 
       <div className="card">
@@ -190,14 +221,21 @@ export default function SuperintendentAgentsScreen({ agentType = 'port' }) {
           <h3>
             {tab === 'assignments'
               ? 'Active Assignments'
-              : isManning
-                ? 'Manning Agency Register'
-                : 'Port Agent Directory'}
+              : tab === 'all'
+                ? (isManning ? 'All Manning Agents' : 'All Port Agents')
+                : isManning
+                  ? 'Manning Agency Register'
+                  : 'Port Agent Directory'}
+            {readOnly && (
+              <span className="b b-gold" style={{ marginLeft: 8 }}>VIEW ONLY</span>
+            )}
           </h3>
           <div className="ca">
-            <button type="button" className="tbtn pri" onClick={openNewRequest}>
-              <i className="fa-solid fa-plus" /> New Request
-            </button>
+            {!readOnly && (
+              <button type="button" className="tbtn pri" onClick={openNewRequest}>
+                <i className="fa-solid fa-plus" /> New Request
+              </button>
+            )}
             <button type="button" className="tbtn" onClick={refresh} disabled={loading}>
               <i className="fa-solid fa-rotate" /> Refresh
             </button>
@@ -250,7 +288,9 @@ export default function SuperintendentAgentsScreen({ agentType = 'port' }) {
               ) : list.length === 0 ? (
                 <tr>
                   <td colSpan={8} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>
-                    No agents yet. Click New Request to create one (or create from Crew Manager — same data).
+                    {readOnly
+                      ? 'No agents yet. Agents created by Crew Manager appear here immediately.'
+                      : 'No agents yet. Click New Request to create one (or create from Crew Manager — same data).'}
                   </td>
                 </tr>
               ) : isManning ? (
@@ -296,7 +336,7 @@ export default function SuperintendentAgentsScreen({ agentType = 'port' }) {
         </div>
       </div>
 
-      {modalOpen && (
+      {modalOpen && !readOnly && (
         <div className="modal-overlay open">
           <div className="modal">
             <div className="mh">

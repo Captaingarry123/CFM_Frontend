@@ -2915,7 +2915,7 @@ const CrewingManagerPortalDashboard = () => {
 
                 {activeScreen === 's-portagent' && (
                   <>
-                    <CollapsibleNotice className="info-bar"><i className="fa-solid fa-anchor" /> Port agent management — coordinate crew changes at ports worldwide. Crewing Manager maintains port agent relationships.</CollapsibleNotice>
+                    <CollapsibleNotice className="info-bar"><i className="fa-solid fa-anchor" /> Port agent management — Add Port Agent saves via POST /api/agents. The same Agent Directory is immediately visible to Crew Superintendent and Crewing Officer (VIEW ONLY).</CollapsibleNotice>
                     <div className="row">
                       <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#303F9F,#1A237E)', color: '#fff' }}><i className="fa-solid fa-anchor" /></div><div className="sl">Active Agents</div><div className="sv">12</div><div className="ss">Across 9 ports</div></div></div>
                       <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#1a8fe3,#1565c0)', color: '#fff' }}><i className="fa-solid fa-ship" /></div><div className="sl">CCs (YTD)</div><div className="sv">186</div><div className="ss">Fleet-wide</div></div></div>
