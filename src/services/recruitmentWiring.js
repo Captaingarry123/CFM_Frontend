@@ -122,9 +122,17 @@ export function paintPipelineTable(root, candidates = [], options = {}) {
     readOnly = false,
   } = options;
 
+  const thead = table.querySelector('thead');
+  if (thead) {
+    thead.innerHTML = `<tr>
+      <th>Name</th><th>Rank</th><th>Nationality</th><th>Stage</th>
+      <th>Email</th><th>Phone</th><th>Updated</th><th>Actions</th>
+    </tr>`;
+  }
+
   if (!candidates.length) {
     tbody.innerHTML =
-      '<tr><td colspan="10" style="text-align:center;opacity:.7">No candidates</td></tr>';
+      '<tr><td colspan="8" style="text-align:center;opacity:.7">No candidates</td></tr>';
     return;
   }
 
@@ -136,6 +144,9 @@ export function paintPipelineTable(root, candidates = [], options = {}) {
         actions.push(
           `<button type="button" class="tbtn" data-recruit-act="to-screening" data-candidate-id="${id}">Move to Screening</button>`
         );
+      }
+      if (!readOnly && showMoveScreening && c.stage === 'screening' && !showPassReject) {
+        actions.push('<span class="b b-gold">Awaiting HR</span>');
       }
       if (!readOnly && showPassReject && c.stage === 'screening') {
         actions.push(
@@ -190,9 +201,16 @@ export function paintInterviewTable(root, interviews = []) {
     tbody = document.createElement('tbody');
     table.appendChild(tbody);
   }
+  const thead = table.querySelector('thead');
+  if (thead) {
+    thead.innerHTML = `<tr>
+      <th>Date</th><th>Time</th><th>Candidate</th><th>Rank</th>
+      <th>Mode</th><th>Interviewer</th><th>Status</th><th>Acted By</th><th>Actions</th>
+    </tr>`;
+  }
   if (!interviews.length) {
     tbody.innerHTML =
-      '<tr><td colspan="8" style="text-align:center;opacity:.7">No interviews scheduled</td></tr>';
+      '<tr><td colspan="9" style="text-align:center;opacity:.7">No interviews scheduled</td></tr>';
     return;
   }
   tbody.innerHTML = interviews
@@ -203,6 +221,8 @@ export function paintInterviewTable(root, interviews = []) {
         : null;
       const date = when ? when.toLocaleDateString() : '—';
       const time = when ? when.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—';
+      const outcome = c.interview?.outcome;
+      const actedBy = c.interview?.actedByName || (c.interview?.actedBy ? 'Interviewer' : '—');
       return `<tr data-candidate-id="${id}">
         <td>${date}</td>
         <td>${time}</td>
@@ -210,7 +230,8 @@ export function paintInterviewTable(root, interviews = []) {
         <td>${c.rank || c.screening?.positionApplied || '—'}</td>
         <td>${c.interview?.mode || '—'}</td>
         <td>${c.interview?.interviewerName || c.interview?.interviewerId || '—'}</td>
-        <td><span class="b b-gold">${c.interview?.outcome || 'Scheduled'}</span></td>
+        <td><span class="b ${outcome ? 'b-green' : 'b-gold'}">${outcome || 'Scheduled'}</span></td>
+        <td>${outcome ? actedBy : '—'}</td>
         <td><div class="ca">
           <button type="button" class="tbtn" data-recruit-act="outcome" data-candidate-id="${id}">Record Outcome</button>
           <button type="button" class="tbtn green" data-recruit-act="accept" data-candidate-id="${id}">Accept</button>
@@ -219,6 +240,35 @@ export function paintInterviewTable(root, interviews = []) {
       </tr>`;
     })
     .join('');
+}
+
+export function currentStaffIdentity(user = {}) {
+  return {
+    staffId: user?.staffId || user?.staff_id || '',
+    staffName: user?.staffName || user?.name || user?.contactPerson || 'Interviewer',
+  };
+}
+
+export function ensureInterviewerSelect(root, currentUser = {}) {
+  const select = findFieldControl(root, ['interviewer', 'interview panel']);
+  if (!select || select.tagName !== 'SELECT') return;
+  const block = select.closest('.fi, .fg');
+  const label = block?.querySelector('label, .fl');
+  if (label && /interview panel/i.test(label.textContent || '')) {
+    label.textContent = 'Interviewer *';
+  }
+  const { staffId, staffName } = currentStaffIdentity(currentUser);
+  const previous = select.value;
+  const opts = ['<option value="">Select</option>'];
+  if (staffId) {
+    opts.push(`<option value="${staffId}">${staffName} (Me)</option>`);
+  }
+  select.innerHTML = opts.join('');
+  if (previous && [...select.options].some((o) => o.value === previous)) {
+    select.value = previous;
+  } else if (staffId) {
+    select.value = staffId;
+  }
 }
 
 export function paintRejectionReports(root, report = {}) {
@@ -293,6 +343,14 @@ export async function submitCreateCandidateFromForm(root, { moveToScreening = fa
   const source = readFieldByLabel(root, ['source']);
   const notes = readFieldByLabel(root, ['notes']);
 
+  if (!firstName) {
+    toast.error('First Name is required');
+    return null;
+  }
+  if (!lastName) {
+    toast.error('Last Name is required');
+    return null;
+  }
   if (!fullName) {
     toast.error('Name is required');
     return null;
@@ -338,7 +396,7 @@ export async function submitCreateCandidateFromForm(root, { moveToScreening = fa
       candidate = moved?.data?.candidate || candidate;
       toast.success('Candidate created and moved to screening');
     } else {
-      toast.success('Candidate created (stage = applied)');
+      toast.success('Candidate saved — stage = Applied');
     }
     return candidate;
   } catch (err) {
@@ -351,20 +409,24 @@ export async function submitScheduleInterviewFromForm(root, currentUser = {}) {
   const candidateControl = findFieldControl(root, ['candidate']);
   const candidateId = candidateControl?.value;
   if (!candidateId || !/^[a-f\d]{24}$/i.test(candidateId)) {
-    toast.error('Select a shortlisted candidate');
+    toast.error('Select a candidate');
     return null;
   }
   const date = readFieldByLabel(root, ['date']);
   const time = readFieldByLabel(root, ['time']);
   const modeRaw = readFieldByLabel(root, ['mode']);
-  const panel = readFieldByLabel(root, ['interview panel', 'panel', 'interviewer']);
+  const interviewerControl = findFieldControl(root, ['interviewer', 'interview panel']);
   const notes = readFieldByLabel(root, ['notes']);
 
   if (!date) {
     toast.error('Date is required');
     return null;
   }
-  const scheduledAt = new Date(`${date}T${time || '10:00'}:00`);
+  if (!time) {
+    toast.error('Time is required');
+    return null;
+  }
+  const scheduledAt = new Date(`${date}T${time}:00`);
   if (Number.isNaN(scheduledAt.getTime())) {
     toast.error('Invalid date/time');
     return null;
@@ -375,9 +437,18 @@ export async function submitScheduleInterviewFromForm(root, currentUser = {}) {
   if (m.includes('phone')) mode = 'phone';
   else if (m.includes('person') || m.includes('office')) mode = 'in_person';
 
-  const interviewerId = currentUser?.staffId || currentUser?.id || undefined;
+  const identity = currentStaffIdentity(currentUser);
+  const interviewerId =
+    (interviewerControl?.value && /^[a-f\d]{24}$/i.test(interviewerControl.value)
+      ? interviewerControl.value
+      : '')
+    || identity.staffId
+    || undefined;
+  const interviewerOpt = interviewerControl?.options?.[interviewerControl.selectedIndex];
   const interviewerName =
-    currentUser?.staffName || currentUser?.name || panel || 'Interviewer';
+    String(interviewerOpt?.textContent || '').replace(/\s*\(Me\)\s*$/, '').trim()
+    || identity.staffName
+    || 'Interviewer';
 
   try {
     const { data } = await scheduleInterview(candidateId, {
@@ -423,7 +494,10 @@ export async function submitInterviewOutcomeFromForm(root) {
       reject: outcome === 'rejected',
       rejectionReason: outcome === 'rejected' ? notes : undefined,
     });
-    toast.success(data?.message || 'Interview outcome recorded');
+    const actedBy = data?.candidate?.interview?.actedByName
+      || data?.candidate?.interview?.actedBy
+      || 'Interviewer';
+    toast.success(`Outcome saved — actedBy = ${actedBy}`);
     return data;
   } catch (err) {
     toast.error(err?.response?.data?.message || 'Failed to record outcome');
@@ -433,8 +507,56 @@ export async function submitInterviewOutcomeFromForm(root) {
 
 export async function passToInterview(candidateId) {
   const { data } = await moveCandidateStage(candidateId, { stage: 'interview' });
-  toast.success('Candidate moved to Interview');
+  toast.success('Passed to Interview — candidate left Pending Screening');
   return data?.candidate;
+}
+
+export function buildInterviewSchedulePayload({
+  date,
+  time,
+  modeRaw,
+  interviewerId,
+  interviewerName,
+  notes,
+  currentUser,
+} = {}) {
+  if (!date) {
+    toast.error('Date is required');
+    return null;
+  }
+  if (!time) {
+    toast.error('Time is required');
+    return null;
+  }
+  const scheduledAt = new Date(`${date}T${time}:00`);
+  if (Number.isNaN(scheduledAt.getTime())) {
+    toast.error('Invalid date/time');
+    return null;
+  }
+  let mode = 'online';
+  const m = String(modeRaw || '').toLowerCase();
+  if (m.includes('phone')) mode = 'phone';
+  else if (m.includes('person') || m.includes('office')) mode = 'in_person';
+  else if (m.includes('online') || m.includes('video') || m.includes('zoom') || m.includes('teams')) {
+    mode = 'online';
+  }
+  const identity = currentStaffIdentity(currentUser);
+  return {
+    scheduledAt: scheduledAt.toISOString(),
+    interviewerId: interviewerId || identity.staffId || undefined,
+    interviewerName: interviewerName || identity.staffName,
+    mode,
+    notes: notes || '',
+    clearOutcome: true,
+  };
+}
+
+export function mapRecommendationToOutcome(recommendation) {
+  const r = String(recommendation || '').toLowerCase();
+  if (r.includes('do not') || r.includes('not recommend')) return 'rejected';
+  if (r.includes('reserve')) return 'hold';
+  if (r.includes('hire') || r.includes('recommend') || r.includes('pass')) return 'pass';
+  return 'pass';
 }
 
 export async function rejectWithPrompt(candidateId) {

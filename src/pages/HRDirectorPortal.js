@@ -1596,6 +1596,7 @@ const HRDirectorPortal = () => {
 
   const renderRecruitment = () => (
     <HRRecruitmentTalentScreen
+      user={user}
       onNavigateCrewDb={() => {
         setActiveScreen('crew-db');
         setActiveTabs((p) => ({ ...p, crew: 'Available' }));

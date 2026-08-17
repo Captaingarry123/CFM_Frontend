@@ -59,6 +59,7 @@ import {
   loadAllPipelineCandidates,
   listInterviews,
   listRejections,
+  ensureInterviewerSelect,
 } from '../../services/recruitmentWiring';
 import { moveCandidateStage } from '../../services/recruitmentApi';
 import toast from 'react-hot-toast';
@@ -216,12 +217,35 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
           // 0 Add Candidate — form only
           // 1 Pending Screening
           if (activeTabIndex === 1) {
+            const pending = candidates
+              .filter((c) => c.stage === 'screening' || c.stage === 'applied')
+              .sort((a, b) => {
+                if (a.stage === 'applied' && b.stage !== 'applied') return -1;
+                if (b.stage === 'applied' && a.stage !== 'applied') return 1;
+                return new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0);
+              });
             paintPipelineTable(
               panel(),
-              candidates.filter((c) => c.stage === 'screening' || c.stage === 'applied'),
-              { showMoveScreening: true, showPassReject: true }
+              pending,
+              { showMoveScreening: true, showPassReject: false }
             );
             enhanceTables(panel(), { force: true });
+            const wrap = panel();
+            if (wrap && !wrap.querySelector('[data-pending-find]')) {
+              const box = document.createElement('input');
+              box.setAttribute('data-pending-find', '1');
+              box.placeholder = 'Find candidate…';
+              box.style.cssText = 'margin:8px 0 12px;padding:8px 10px;width:100%;max-width:360px;border-radius:6px';
+              const table = wrap.querySelector('table');
+              if (table?.parentElement) table.parentElement.insertBefore(box, table);
+              else wrap.insertBefore(box, wrap.firstChild);
+              box.addEventListener('input', () => {
+                const q = String(box.value || '').toLowerCase();
+                wrap.querySelectorAll('tbody tr').forEach((tr) => {
+                  tr.style.display = tr.textContent.toLowerCase().includes(q) ? '' : 'none';
+                });
+              });
+            }
           }
           // 2 Screening Form
           if (activeTabIndex === 2) {
@@ -278,6 +302,7 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
               panel(),
               pipeline.filter((c) => ['interview', 'screening', 'offer'].includes(c.stage))
             );
+            ensureInterviewerSelect(panel(), user || {});
           } else if (activeTabIndex === 2) {
             paintCandidateSelect(panel(), interviews);
           } else if (activeTabIndex === 3) {
@@ -369,7 +394,7 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
       cancelled = true;
       window.cancelAnimationFrame(frame);
     };
-  }, [screenId, activeTabIndex, structure, refreshTick, refreshKey]);
+  }, [screenId, activeTabIndex, structure, refreshTick, refreshKey, user]);
 
   // Crew Database filters (client-side over live cache)
   useEffect(() => {
@@ -680,7 +705,7 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
               }
             } else if (act === 'to-screening' && candId) {
               await moveCandidateStage(candId, { stage: 'screening' });
-              toast.success('Moved to screening');
+              toast.success('Stage = Screening — visible to HR in Pending Screening');
               setRefreshTick((n) => n + 1);
             } else if (act === 'pass' && candId) {
               await passToInterview(candId);
@@ -717,6 +742,7 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
                     formPanel,
                     pipeline.filter((c) => ['interview', 'screening', 'offer'].includes(c.stage))
                   );
+                  ensureInterviewerSelect(formPanel, user || {});
                   const candSelect = Array.from(formPanel.querySelectorAll('select')).find((el) => {
                     const block = el.closest('.fi, .fg');
                     const label = (block?.querySelector('label, .fl')?.textContent || '').toLowerCase();
