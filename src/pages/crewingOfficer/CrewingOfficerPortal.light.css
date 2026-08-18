@@ -844,6 +844,15 @@
   background:rgba(230,81,0,.10);border-color:rgba(230,81,0,.4);color:#e65100
 }
 
+/* Certificate view modal — light theme */
+.co-modal-overlay.co-theme-light .co-cert-field{
+  background:#f8fafc;
+  border-color:#e2e8f0;
+}
+.co-modal-overlay.co-theme-light .co-cert-field-label{color:#64748b}
+.co-modal-overlay.co-theme-light .co-cert-field-value{color:#0f2540}
+.co-modal-overlay.co-theme-light .co-cert-block-divider{border-bottom-color:#e2e8f0}
+
 /* ===== Sortable headers + table pager (light theme) ===== */
 .crewing-co-portal.co-theme-light thead th.co-sortable-th:hover,
 .co-modal-overlay.co-theme-light thead th.co-sortable-th:hover{

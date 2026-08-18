@@ -802,13 +802,38 @@
 .crewing-co-portal tbody td:has(.tbtn) .tbtn{white-space:nowrap;flex-shrink:0}
 .crewing-co-portal tbody td:has(.tbtn) .tbtn+.tbtn{margin-left:6px}
 
+/* Table action buttons — always one horizontal row */
+.crewing-co-portal .co-table-actions-cell,
+.crewing-supt-portal .co-table-actions-cell,
+.co-modal-overlay .co-table-actions-cell {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 6px;
+  white-space: nowrap;
+  max-width: 100%;
+}
+.crewing-co-portal td:has(.co-table-actions-cell),
+.crewing-supt-portal td:has(.co-table-actions-cell),
+.co-modal-overlay td:has(.co-table-actions-cell) {
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.crewing-co-portal .co-table-actions-cell .tbtn,
+.crewing-supt-portal .co-table-actions-cell .tbtn,
+.co-modal-overlay .co-table-actions-cell .tbtn {
+  margin: 0 !important;
+  flex-shrink: 0;
+}
+
 /* Live crew-change / approval action buttons aligned under Actions column */
 .crewing-co-portal .cc-actions-cell,
 .crewing-supt-portal .cc-actions-cell {
   display: inline-flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 6px;
+  white-space: nowrap;
   max-width: 100%;
 }
 .crewing-co-portal td:has(.cc-actions-cell),
@@ -1123,22 +1148,37 @@
 .crewing-co-portal .co-sort-indicator,
 .co-modal-overlay .co-sort-indicator{
   display:inline-flex;
+  flex-direction:column;
   align-items:center;
   justify-content:center;
   margin-left:6px;
-  width:12px;
-  height:12px;
+  width:10px;
+  height:14px;
+  flex:0 0 10px;
   vertical-align:middle;
   opacity:.55;
+  overflow:hidden;
+  pointer-events:none;
   transition:opacity .15s ease,color .15s ease;
+}
+.crewing-co-portal .co-sort-stack,
+.co-modal-overlay .co-sort-stack{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  height:14px;
+  line-height:0;
 }
 .crewing-co-portal thead th.co-sortable-th:hover .co-sort-indicator,
 .co-modal-overlay thead th.co-sortable-th:hover .co-sort-indicator{opacity:.9}
 .crewing-co-portal .co-sort-indicator .co-sort-icon,
 .co-modal-overlay .co-sort-indicator .co-sort-icon{
-  font-size:10px;
+  font-size:8px;
   color:var(--text2);
-  line-height:1;
+  line-height:6px;
+  height:6px;
+  display:block;
 }
 .crewing-co-portal .co-sort-indicator .co-sort-icon.active,
 .co-modal-overlay .co-sort-indicator .co-sort-icon.active{
@@ -1151,6 +1191,38 @@
 }
 .crewing-co-portal thead th.co-sortable-th:has(.co-sort-icon.active) .co-sort-indicator,
 .co-modal-overlay thead th.co-sortable-th:has(.co-sort-icon.active) .co-sort-indicator{opacity:1}
+
+/* Certificate view modal fields */
+.co-cert-detail-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+  gap:10px;
+}
+.co-cert-field{
+  padding:10px 12px;
+  border-radius:8px;
+  border:1px solid var(--border);
+  background:var(--card2);
+}
+.co-cert-field-label{
+  font-size:10.5px;
+  font-weight:600;
+  color:var(--text2);
+  margin-bottom:4px;
+  text-transform:uppercase;
+  letter-spacing:.3px;
+}
+.co-cert-field-value{
+  font-weight:600;
+  color:var(--text);
+  font-size:12.5px;
+}
+.co-cert-block-divider{
+  margin-bottom:16px;
+  padding-bottom:16px;
+  border-bottom:1px solid var(--border);
+}
+.co-cert-scan-row{margin-top:12px}
 
 /* ===== Table pager ===== */
 .crewing-co-portal .co-table-block,

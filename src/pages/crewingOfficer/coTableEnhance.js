@@ -6,6 +6,7 @@ import { enhanceCoModalSelects } from './coModalSelects';
 
 const DEFAULT_PAGE_SIZE = 10;
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
+const SORT_HANDLER_KEY = '_coSortClick';
 
 const parseSortValue = (raw) => {
   const text = (raw || '').trim();
@@ -43,10 +44,36 @@ const compareValues = (a, b) => {
   return 0;
 };
 
-const renderSortIndicator = (state) => {
-  if (state === 'asc') return '<i class="fa-solid fa-sort-up co-sort-icon active"></i>';
-  if (state === 'desc') return '<i class="fa-solid fa-sort-down co-sort-icon active"></i>';
-  return '<i class="fa-solid fa-sort co-sort-icon"></i>';
+const SORT_INDICATOR_HTML =
+  '<span class="co-sort-stack" aria-hidden="true">'
+  + '<i class="fa-solid fa-caret-up co-sort-icon co-sort-up"></i>'
+  + '<i class="fa-solid fa-caret-down co-sort-icon co-sort-down"></i>'
+  + '</span>';
+
+const headerLabel = (th) =>
+  Array.from(th.childNodes)
+    .filter((n) => n.nodeType === Node.TEXT_NODE)
+    .map((n) => n.textContent)
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+const applySortState = (th, state) => {
+  const wrap = th.querySelector('.co-sort-indicator');
+  if (!wrap) return;
+  wrap.dataset.state = state;
+  wrap.querySelector('.co-sort-up')?.classList.toggle('active', state === 'asc');
+  wrap.querySelector('.co-sort-down')?.classList.toggle('active', state === 'desc');
+};
+
+const unbindSortHandlers = (table) => {
+  table.querySelectorAll('thead th').forEach((th) => {
+    const handler = th[SORT_HANDLER_KEY];
+    if (handler) {
+      th.removeEventListener('click', handler);
+      delete th[SORT_HANDLER_KEY];
+    }
+  });
 };
 
 const enhanceTable = (table) => {
@@ -75,7 +102,12 @@ const enhanceTable = (table) => {
     && (dataRows[0].querySelector(':scope > td')?.colSpan || 1) > 1;
   if (onlyEmptyState) return null;
 
+  // Invalidate any leftover click handlers from a previous enhance on the
+  // same <th> nodes (live paint replaces tbody, not thead).
+  unbindSortHandlers(table);
   table.dataset.coTableEnhanced = 'true';
+  table.dataset.coSortGen = String(Number(table.dataset.coSortGen || '0') + 1);
+  const sortGen = table.dataset.coSortGen;
 
   const originalOrder = dataRows.slice();
   let sortedRows = dataRows.slice();
@@ -83,6 +115,9 @@ const enhanceTable = (table) => {
   let sortDir = 0; // 0 = none, 1 = asc, -1 = desc
   let pageSize = DEFAULT_PAGE_SIZE;
   let currentPage = 1;
+
+  const isLiveRow = (row) => row?.parentNode === tbody;
+  const liveRowsOf = (rows) => rows.filter(isLiveRow);
 
   // Pager element — always BELOW the table.
   // Prefer appending inside `.co-table-block` so React unmounts pager with the
@@ -162,58 +197,16 @@ const enhanceTable = (table) => {
   const selectCleanup = enhanceCoModalSelects(pager);
   pager._coSelectCleanup = selectCleanup;
 
-  // Sort handlers on column headers
-  const headers = thead ? Array.from(thead.querySelectorAll('th')) : [];
-  headers.forEach((th, idx) => {
-    if (th.dataset.coNoSort === 'true') return;
-    if (th.colSpan > 1 || th.rowSpan > 1) return;
-    th.classList.add('co-sortable-th');
-    if (!th.querySelector('.co-sort-icon')) {
-      const wrap = document.createElement('span');
-      wrap.className = 'co-sort-indicator';
-      wrap.innerHTML = renderSortIndicator('none');
-      th.appendChild(wrap);
-    }
-    th.addEventListener('click', () => {
-      if (sortColIdx === idx) {
-        if (sortDir === 1) sortDir = -1;
-        else if (sortDir === -1) {
-          sortDir = 0;
-          sortColIdx = -1;
-        } else sortDir = 1;
-      } else {
-        sortColIdx = idx;
-        sortDir = 1;
-      }
-      // Update header indicators
-      headers.forEach((h, i) => {
-        const indWrap = h.querySelector('.co-sort-indicator');
-        if (!indWrap) return;
-        let state = 'none';
-        if (i === sortColIdx) state = sortDir === 1 ? 'asc' : sortDir === -1 ? 'desc' : 'none';
-        indWrap.innerHTML = renderSortIndicator(state);
-      });
-      // Resort rows
-      if (sortDir === 0) {
-        sortedRows = originalOrder.slice();
-      } else {
-        const decorated = originalOrder.map((row) => {
-          const cell = row.cells[sortColIdx];
-          return { row, val: parseSortValue(cell?.textContent || '') };
-        });
-        decorated.sort((a, b) => sortDir * compareValues(a.val, b.val));
-        sortedRows = decorated.map((d) => d.row);
-      }
-      currentPage = 1;
-      render();
-    });
-  });
-
   const render = () => {
-    // Append rows in sorted order so DOM order matches.
-    sortedRows.forEach((row) => tbody.appendChild(row));
-    // Hide all data rows; we'll show only the current page.
-    dataRows.forEach((row) => {
+    // Stale enhance (tbody was replaced by a live paint) must not resurrect
+    // detached rows — that was duplicating content on sort clicks.
+    if (table.dataset.coSortGen !== sortGen) return;
+    const liveSorted = liveRowsOf(sortedRows);
+    if (liveSorted.length === 0) return;
+    sortedRows = liveSorted;
+
+    liveSorted.forEach((row) => tbody.appendChild(row));
+    liveRowsOf(dataRows).forEach((row) => {
       row.style.display = 'none';
     });
 
@@ -241,6 +234,60 @@ const enhanceTable = (table) => {
     lastBtn.disabled = currentPage === totalPages;
   };
 
+  // Sort handlers on column headers
+  const headers = thead ? Array.from(thead.querySelectorAll('th')) : [];
+  headers.forEach((th, idx) => {
+    if (th.dataset.coNoSort === 'true') return;
+    if (th.colSpan > 1 || th.rowSpan > 1) return;
+    if (/^actions?$/i.test(headerLabel(th))) return;
+    th.classList.add('co-sortable-th');
+    if (!th.querySelector('.co-sort-indicator')) {
+      const wrap = document.createElement('span');
+      wrap.className = 'co-sort-indicator';
+      wrap.innerHTML = SORT_INDICATOR_HTML;
+      th.appendChild(wrap);
+    }
+    applySortState(th, 'none');
+
+    const onSortClick = (event) => {
+      if (event.target.closest('button, a, input, select, textarea, label')) return;
+      if (table.dataset.coSortGen !== sortGen) return;
+
+      if (sortColIdx === idx) {
+        if (sortDir === 1) sortDir = -1;
+        else if (sortDir === -1) {
+          sortDir = 0;
+          sortColIdx = -1;
+        } else sortDir = 1;
+      } else {
+        sortColIdx = idx;
+        sortDir = 1;
+      }
+      headers.forEach((h, i) => {
+        let state = 'none';
+        if (i === sortColIdx) state = sortDir === 1 ? 'asc' : sortDir === -1 ? 'desc' : 'none';
+        applySortState(h, state);
+      });
+
+      const liveOriginal = liveRowsOf(originalOrder);
+      if (liveOriginal.length === 0) return;
+      if (sortDir === 0) {
+        sortedRows = liveOriginal.slice();
+      } else {
+        const decorated = liveOriginal.map((row) => {
+          const cell = row.cells[sortColIdx];
+          return { row, val: parseSortValue(cell?.textContent || '') };
+        });
+        decorated.sort((a, b) => sortDir * compareValues(a.val, b.val));
+        sortedRows = decorated.map((d) => d.row);
+      }
+      currentPage = 1;
+      render();
+    };
+    th.addEventListener('click', onSortClick);
+    th[SORT_HANDLER_KEY] = onSortClick;
+  });
+
   render();
 
   return pager;
@@ -249,6 +296,9 @@ const enhanceTable = (table) => {
 const teardownTableEnhance = (table) => {
   if (!table) return;
   delete table.dataset.coTableEnhanced;
+  // Bump generation so any missed click handler becomes a no-op.
+  table.dataset.coSortGen = String(Number(table.dataset.coSortGen || '0') + 1);
+  unbindSortHandlers(table);
   table.querySelectorAll('tbody tr').forEach((row) => {
     row.style.display = '';
   });

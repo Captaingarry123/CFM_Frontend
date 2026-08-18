@@ -7,19 +7,24 @@ import { readFieldByLabel } from './crewChangeWiring';
 import { loadClientCrewList } from './clientCrewWiring';
 
 function mapCertificateType(raw = '') {
-  const s = String(raw || '').toLowerCase();
-  if (['coc', 'stcwtraining', 'gmdss', 'medicalfitness', 'flagstateendorsement', 'tankerendorsement'].includes(s)) {
-    if (s === 'stcwtraining') return 'stcwTraining';
-    if (s === 'medicalfitness') return 'medicalFitness';
-    if (s === 'flagstateendorsement') return 'flagStateEndorsement';
-    if (s === 'tankerendorsement') return 'tankerEndorsement';
-    return s;
-  }
-  if (s.includes('gmdss')) return 'gmdss';
-  if (s.includes('medical') || s.includes('mfa')) return 'medicalFitness';
-  if (s.includes('coc') || s.includes('competency')) return 'coc';
-  if (s.includes('flag') || s.includes('endors')) return 'flagStateEndorsement';
-  if (s.includes('tanker')) return 'tankerEndorsement';
+  const s = String(raw || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+  if (['bst', 'aff', 'mfa', 'pssr', 'psc', 'sso', 'coc', 'gmdss'].includes(s)) return s;
+  if (s === 'stcwtraining') return 'stcwTraining';
+  if (s === 'medicalfitness') return 'medicalFitness';
+  if (s === 'flagstateendorsement') return 'flagStateEndorsement';
+  if (s === 'tankerendorsement') return 'tankerEndorsement';
+  const label = String(raw || '').toLowerCase();
+  if (label.includes('gmdss')) return 'gmdss';
+  if (/\bmfa\b/.test(label) || label.includes('medical first aid')) return 'mfa';
+  if (label.includes('medical')) return 'medicalFitness';
+  if (label.includes('coc') || label.includes('competency')) return 'coc';
+  if (label.includes('flag') || label.includes('endors')) return 'flagStateEndorsement';
+  if (label.includes('tanker')) return 'tankerEndorsement';
+  if (/\bbst\b/.test(label) || label.includes('basic safety')) return 'bst';
+  if (/\baff\b/.test(label) || label.includes('advanced fire')) return 'aff';
+  if (/\bpssr\b/.test(label) || label.includes('personal safety')) return 'pssr';
+  if (/\bpsc\b/.test(label) || label.includes('survival craft')) return 'psc';
+  if (/\bsso\b/.test(label) || label.includes('ship security')) return 'sso';
   return 'stcwTraining';
 }
 
@@ -37,6 +42,19 @@ function findCrewSelect(root) {
         || el.closest('.fi, .fg')?.querySelector('label')?.textContent
         || '';
       return /crew/i.test(label);
+    }) || null
+  );
+}
+
+function findVesselSelect(root) {
+  if (!root) return null;
+  const byAttr = root.querySelector('select[data-cert-vessel-select]');
+  if (byAttr) return byAttr;
+  return (
+    Array.from(root.querySelectorAll('select')).find((el) => {
+      const label =
+        el.closest('.fi, .fg')?.querySelector('label')?.textContent || '';
+      return /^vessel/i.test(String(label).trim());
     }) || null
   );
 }
@@ -190,10 +208,14 @@ export async function uploadCertificateFromForm(root) {
   const formRoot = root.querySelector?.('.tp.active') || root;
   const crewSelect = findCrewSelect(formRoot) || findCrewSelect(root);
   const typeSelect = findTypeSelect(formRoot) || findTypeSelect(root);
+  const vesselSelect = findVesselSelect(formRoot) || findVesselSelect(root);
 
   const crewId = String(crewSelect?.value || '').trim();
   const typeValue = String(typeSelect?.value || '').trim();
   const typeLabel = String(typeSelect?.selectedOptions?.[0]?.text || typeValue || '').trim();
+  const vesselLabel = String(
+    vesselSelect?.selectedOptions?.[0]?.text || vesselSelect?.value || ''
+  ).trim();
 
   // Search full screen root so fields are found even if tab/panel markup shifts
   const certificateNumber = readCertField(
@@ -226,6 +248,10 @@ export async function uploadCertificateFromForm(root) {
     toast.error('Select certificate type');
     throw new Error('type required');
   }
+  if (!vesselLabel || /^select/i.test(vesselLabel)) {
+    toast.error('Select a vessel');
+    throw new Error('vessel required');
+  }
   if (!certificateNumber) {
     toast.error('Certificate number is required');
     throw new Error('number required');
@@ -244,10 +270,14 @@ export async function uploadCertificateFromForm(root) {
   }
 
   const fd = new FormData();
+  const mappedType = mapCertificateType(typeValue || typeLabel);
   fd.append('crewId', crewId);
   fd.append('certificateFor', 'Crew Member');
   fd.append('crewMemberOrVessel', crewSelect?.selectedOptions?.[0]?.text || '');
-  fd.append('certificateType', mapCertificateType(typeValue || typeLabel));
+  fd.append('vessel', vesselLabel);
+  fd.append('vesselName', vesselLabel);
+  fd.append('certificateType', mappedType);
+  fd.append('certificateTypeLabel', typeLabel);
   fd.append('certificateNumber', certificateNumber);
   fd.append('issuingAuthority', issuingAuthority);
   fd.append('issueDate', issueDate);

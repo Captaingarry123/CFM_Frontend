@@ -3,6 +3,7 @@ import { populateRankSelects } from '../../constants/crewRanks';
 import { populateVesselSelects, getClientVessels } from '../../constants/clientFleet';
 import { enhanceTables } from './coTableEnhance';
 import CrewChangeActionModal from '../../components/CrewChangeActionModal';
+import CertificateViewModal from '../../components/CertificateViewModal';
 import {
   buttonText,
   createFromForm,
@@ -126,8 +127,10 @@ const SUPT_LAYOUT_SCREEN_IDS = new Set(['s-rotation']);
 const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenModal, refreshKey = 0, user = null }) => {
   const panelRef = useRef(null);
   const [detailCcId, setDetailCcId] = useState('');
+  const [certView, setCertView] = useState(null);
   const [refreshTick, setRefreshTick] = useState(0);
   const crewCacheRef = useRef([]);
+  const certCacheRef = useRef([]);
   const tabCount = structure?.tabs?.length ?? 0;
   const clampTabIndex = (idx) => {
     if (tabCount <= 0) return 0;
@@ -446,9 +449,13 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
           if (activeTabIndex === 1) {
             // Upload form — hydrate ALL crew into dropdown (rebuild custom select menu)
             await populateCertificateCrewSelect(root);
+            populateVesselSelects(root, { force: true });
             // Parent enhanceCoModalSelects may wrap selects after first paint — refresh once more
             await new Promise((r) => window.requestAnimationFrame(() => window.requestAnimationFrame(r)));
-            if (!cancelled) await populateCertificateCrewSelect(root);
+            if (!cancelled) {
+              await populateCertificateCrewSelect(root);
+              populateVesselSelects(root, { force: true });
+            }
             return;
           }
           paintLoadingTable(panel(), 'Loading live data…');
@@ -458,6 +465,7 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
               ? await loadExpiringCertificates(90)
               : await loadCertificates();
           if (cancelled) return;
+          certCacheRef.current = items;
           paintCertificatesTable(panel(), items);
           enhanceTables(panel(), { force: true });
           return;
@@ -499,6 +507,7 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
             filtered = (all || []).filter((c) => c.status === 'Valid');
           }
           paintCertificatesTable(panel(), filtered);
+          certCacheRef.current = filtered;
           enhanceTables(panel(), { force: true });
         }
       } catch (err) {
@@ -537,6 +546,31 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
           event.preventDefault();
           setActiveTabIndex(idx);
         }
+        return;
+      }
+
+      // View certificate details
+      const certViewBtn = event.target.closest('[data-cert-view]');
+      if (certViewBtn && root.contains(certViewBtn)) {
+        event.preventDefault();
+        event.stopPropagation();
+        const crewId = certViewBtn.getAttribute('data-cert-view-crew') || '';
+        const certId = certViewBtn.getAttribute('data-cert-view-id') || '';
+        const cache = certCacheRef.current || [];
+        let selected = [];
+        if (certId) {
+          selected = cache.filter((c) => String(c.id) === String(certId));
+        } else if (crewId) {
+          selected = cache.filter((c) => String(c.crewId) === String(crewId));
+        }
+        if (!selected.length) {
+          toast.error('Certificate details not found');
+          return;
+        }
+        setCertView({
+          crewMember: selected[0].crewMember || 'Crew',
+          certificates: selected,
+        });
         return;
       }
 
@@ -961,13 +995,21 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
   }, [onNavigate, onOpenModal, screenId, activeTabIndex, setActiveTabIndex]);
 
   const detailModal = (
-    <CrewChangeActionModal
-      open={Boolean(detailCcId)}
-      crewChangeId={detailCcId}
-      mode="officer"
-      onClose={() => setDetailCcId('')}
-      onChanged={() => setRefreshTick((n) => n + 1)}
-    />
+    <>
+      <CrewChangeActionModal
+        open={Boolean(detailCcId)}
+        crewChangeId={detailCcId}
+        mode="officer"
+        onClose={() => setDetailCcId('')}
+        onChanged={() => setRefreshTick((n) => n + 1)}
+      />
+      <CertificateViewModal
+        open={Boolean(certView)}
+        crewMember={certView?.crewMember || ''}
+        certificates={certView?.certificates || []}
+        onClose={() => setCertView(null)}
+      />
+    </>
   );
 
   if (!structure) {

@@ -127,17 +127,107 @@ export function paintAssignmentsTable(root, items = [], mode = 'active') {
     .join('');
 }
 
+const STCW_MATRIX_CODES = ['bst', 'aff', 'mfa', 'pssr', 'psc', 'sso'];
+
+function headerKey(th) {
+  const raw = Array.from(th.childNodes)
+    .filter((n) => n.nodeType === Node.TEXT_NODE)
+    .map((n) => n.textContent)
+    .join(' ');
+  return String(raw || th.textContent || '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+function certMatchesStcwCode(code, item) {
+  const type = String(item.certificateType || '').toLowerCase();
+  if (type === code) return true;
+  const blob = `${item.certificateTypeLabel || ''} ${item.stcwRegulation || ''}`.toLowerCase();
+  if (code === 'bst') return /\bbst\b|basic safety/.test(blob);
+  if (code === 'aff') return /\baff\b|advanced fire/.test(blob);
+  if (code === 'mfa') return /\bmfa\b|medical first aid/.test(blob);
+  if (code === 'pssr') return /\bpssr\b|personal safety/.test(blob);
+  if (code === 'psc') return /\bpsc\b|survival craft|pscrb/.test(blob);
+  if (code === 'sso') return /\bsso\b|ship security/.test(blob);
+  return false;
+}
+
+function latestMatchingCert(certs, code) {
+  const matches = (certs || []).filter((c) => certMatchesStcwCode(code, c));
+  if (!matches.length) return null;
+  return matches.slice().sort((a, b) => String(b.expiryDate || '').localeCompare(String(a.expiryDate || '')))[0];
+}
+
+function paintStcwMatrix(tbody, headers, items) {
+  const grouped = new Map();
+  items.forEach((item) => {
+    const key = item.crewId || item.crewMember || Math.random();
+    if (!grouped.has(key)) {
+      grouped.set(key, {
+        crewId: item.crewId || '',
+        crewMember: item.crewMember || '—',
+        rank: item.rank || '—',
+        vessel: item.vessel && item.vessel !== '—' ? item.vessel : '',
+        certs: [],
+      });
+    }
+    const row = grouped.get(key);
+    row.certs.push(item);
+    if (item.crewId) row.crewId = item.crewId;
+    if (item.vessel && item.vessel !== '—') row.vessel = item.vessel;
+  });
+
+  const rows = [...grouped.values()];
+  tbody.innerHTML = rows
+    .map((row) => {
+      const cells = headers.map((h) => {
+        if (h.includes('crew') || h.includes('name')) return row.crewMember;
+        if (h.includes('rank')) return row.rank;
+        if (h.includes('vessel')) return row.vessel || '—';
+        if (h.includes('action')) {
+          const needsRenew = row.certs.some((c) => {
+            const s = String(c.status || '').toLowerCase();
+            return s === 'expired' || s === 'expiring';
+          });
+          if (needsRenew) {
+            return '<div class="co-table-actions-cell"><button type="button" class="tbtn" data-cert-renew="1">Renew</button></div>';
+          }
+          if (row.certs.length > 0) {
+            const crewAttr = row.crewId ? ` data-cert-view-crew="${row.crewId}"` : '';
+            return `<div class="co-table-actions-cell"><button type="button" class="tbtn" data-cert-view="1"${crewAttr}>View</button></div>`;
+          }
+          return '<div class="co-table-actions-cell"><button type="button" class="tbtn" data-cert-renew="1">Renew</button></div>';
+        }
+        const code = STCW_MATRIX_CODES.find((c) => h === c || h.startsWith(`${c} `) || h.includes(`(${c})`));
+        if (code) {
+          const cert = latestMatchingCert(row.certs, code);
+          if (!cert) return '—';
+          const label = formatDateShort(cert.expiryDate);
+          return `<span class="${certStatusBadge(cert.status)}">${label || cert.status}</span>`;
+        }
+        return '—';
+      });
+      return `<tr>${cells.map((c) => `<td>${c}</td>`).join('')}</tr>`;
+    })
+    .join('');
+}
+
 export function paintCertificatesTable(root, items = []) {
   const tbody = findTableBody(root);
   if (!tbody) return;
   const table = tbody.closest('table');
-  const headers = Array.from(table?.querySelectorAll('thead th') || []).map((th) =>
-    String(th.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase()
-  );
+  const headers = Array.from(table?.querySelectorAll('thead th') || []).map(headerKey);
   const colCount = headers.length || 6;
 
   if (!items.length) {
     tbody.innerHTML = `<tr><td colspan="${colCount}" style="text-align:center;padding:16px;color:var(--text2)">No certificates found.</td></tr>`;
+    return;
+  }
+
+  const isStcwMatrix = STCW_MATRIX_CODES.filter((code) => headers.includes(code)).length >= 2;
+  if (isStcwMatrix) {
+    paintStcwMatrix(tbody, headers, items);
     return;
   }
 
@@ -165,9 +255,11 @@ export function paintCertificatesTable(root, items = []) {
     if (h.includes('action')) {
       const s = String(item.status || '').toLowerCase();
       if (s === 'expired' || s === 'expiring') {
-        return '<button type="button" class="tbtn" data-cert-renew="1">Renew</button>';
+        return '<div class="co-table-actions-cell"><button type="button" class="tbtn" data-cert-renew="1">Renew</button></div>';
       }
-      return '<button type="button" class="tbtn">View</button>';
+      const crewAttr = item.crewId ? ` data-cert-view-crew="${item.crewId}"` : '';
+      const certAttr = item.id ? ` data-cert-view-id="${item.id}"` : '';
+      return `<div class="co-table-actions-cell"><button type="button" class="tbtn" data-cert-view="1"${crewAttr}${certAttr}>View</button></div>`;
     }
     return '—';
   };
