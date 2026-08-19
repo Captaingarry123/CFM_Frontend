@@ -16,6 +16,7 @@ import CoGanttLegendPanel from './CoGanttLegendPanel';
 import CrewContractsScreen from './CrewContractsScreen';
 import JoiningFormalitiesScreen from '../../components/onboarding/JoiningFormalitiesScreen';
 import ComplianceReadinessScreen from '../../components/compliance/ComplianceReadinessScreen';
+import ManningPlanScreen from '../../components/manning/ManningPlanScreen';
 import ReportsAnalyticsScreen from '../../components/reports/ReportsAnalyticsScreen';
 /* CrewingOfficerPortal + PortalSidebar CSS loaded once via App.js (fixed order) */
 import PortalLogoutButton from '../../components/PortalLogoutButton';
@@ -38,6 +39,8 @@ const CONTRACTS_SCREEN_ID = 's-contracts';
 const JOINING_SCREEN_ID = 's-joining';
 const COMPLIANCE_SCREEN_ID = 's-mlc';
 const REPORTS_SCREEN_ID = 's-reports';
+const MANNING_SCREEN_ID = 's-manning';
+const MANNING_POOL_SCREEN_ID = 's-manningpool';
 
 const decodeHtml = (value = '') =>
   String(value)
@@ -179,7 +182,9 @@ const CrewingOfficerPortal = () => {
     activeScreen === FLEET_VESSELS_SCREEN_ID ||
     activeScreen === GANTT_SCREEN_ID ||
     activeScreen === CONTRACTS_SCREEN_ID ||
-    activeScreen === JOINING_SCREEN_ID
+    activeScreen === JOINING_SCREEN_ID ||
+    activeScreen === MANNING_SCREEN_ID ||
+    activeScreen === MANNING_POOL_SCREEN_ID
       ? null
       : portalScreensStructured[activeScreen] || portalScreensStructured['s-dash'];
 
@@ -710,6 +715,13 @@ const CrewingOfficerPortal = () => {
             <JoiningFormalitiesScreen title="Joining Formalities" />
           ) : activeScreen === COMPLIANCE_SCREEN_ID ? (
             <ComplianceReadinessScreen title="STCW / MLC / Flag / PSC Compliance" />
+          ) : activeScreen === MANNING_SCREEN_ID || activeScreen === MANNING_POOL_SCREEN_ID ? (
+            <ManningPlanScreen
+              canWrite={false}
+              initialSection={activeScreen === MANNING_POOL_SCREEN_ID ? 'pool' : 'requirements'}
+              title={activeScreen === MANNING_POOL_SCREEN_ID ? 'Manning Pool' : 'Manning Scale'}
+              subtitle="Read-only GET /api/manning — same Manning data as Crew Manager"
+            />
           ) : activeScreen === REPORTS_SCREEN_ID ? (
             <ReportsAnalyticsScreen title="Reports" subtitle="Quick Reports, Custom Report Builder, and History from GET /api/reports" />
           ) : (

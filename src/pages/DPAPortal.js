@@ -21,6 +21,7 @@ import {
 } from '../services/assignmentsWiring';
 import { listApprovals } from '../services/crewChangesApi';
 import ComplianceReadinessScreen from '../components/compliance/ComplianceReadinessScreen';
+import ManningPlanScreen from '../components/manning/ManningPlanScreen';
 import ReportsAnalyticsScreen from '../components/reports/ReportsAnalyticsScreen';
 
 const DPA_PREDEFINED_BANNERS = [
@@ -71,7 +72,7 @@ function riskMatrixScoreBand(score) {
 
 const DPA_ALLOWED_SCREENS = new Set([
   'dash', 'ism', 'sms', 'doc-control', 'incidents', 'near-miss', 'safety-obs', 'risk', 'drills', 'emergency',
-  'ncr', 'int-audit', 'ext-audit', 'capa', 'psc', 'flag', 'compliance', 'class', 'fleet-vessels', 'vessel-board', 'inspections', 'vessel-certs',
+  'ncr', 'int-audit', 'ext-audit', 'capa', 'psc', 'flag', 'compliance', 'manning', 'class', 'fleet-vessels', 'vessel-board', 'inspections', 'vessel-certs',
   'safety-equip', 'environmental', 'crew-comp', 'mgmt-review', 'kpi-analytics', 'reports', 'budget', 'approvals',
   'escalation', 'settings', 'profile'
 ]);
@@ -952,6 +953,15 @@ const DPAPortal = () => {
             <i className="fa-solid fa-clipboard-check"></i> STCW / MLC / Flag / PSC
           </div>
           <div
+            className={`ni ${activeScreen === 'manning' ? 'active' : ''}`}
+            onClick={() => nav('manning')}
+            onKeyDown={(e) => e.key === 'Enter' && nav('manning')}
+            role="button"
+            tabIndex={0}
+          >
+            <i className="fa-solid fa-users-rectangle"></i> Manning Status
+          </div>
+          <div
             className={`ni ${activeScreen === 'class' ? 'active' : ''}`}
             onClick={() => nav('class')}
             onKeyDown={(e) => e.key === 'Enter' && nav('class')}
@@ -1118,6 +1128,7 @@ const DPAPortal = () => {
                                           activeScreen === 'psc' ? 'fa-anchor' :
                                             activeScreen === 'flag' ? 'fa-flag' :
                                               activeScreen === 'compliance' ? 'fa-clipboard-check' :
+                                              activeScreen === 'manning' ? 'fa-users-rectangle' :
                                               activeScreen === 'class' ? 'fa-building-columns' :
                                                 activeScreen === 'fleet-vessels' ? 'fa-ship' :
                                                   activeScreen === 'vessel-board' ? 'fa-ship' :
@@ -1187,6 +1198,8 @@ const DPAPortal = () => {
                     ? 'Crew Competency'
                   : activeScreen === 'compliance'
                     ? 'STCW / MLC / Flag / PSC Compliance'
+                  : activeScreen === 'manning'
+                    ? 'Manning Status'
                   : activeScreen.charAt(0).toUpperCase() + activeScreen.slice(1).replace(/-/g, ' ')}
             </span>
           </div>
@@ -2193,6 +2206,18 @@ const DPAPortal = () => {
                 </div>
               </div>
               <ComplianceReadinessScreen embedded />
+            </div>
+          )}
+
+          {activeScreen === 'manning' && (
+            <div className="screen active" id="sc-manning">
+              <div className="sh">
+                <div>
+                  <h2>Manning Status</h2>
+                  <div className="sub">Read-only GET /api/manning — same Vessel.manningScale as Crew Manager. Update Manning Scale returns 403 for DPA.</div>
+                </div>
+              </div>
+              <ManningPlanScreen embedded canWrite={false} initialSection="status" />
             </div>
           )}
 

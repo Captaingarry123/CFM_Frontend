@@ -30,6 +30,7 @@ import {
 import HRRecruitmentTalentScreen from './HRRecruitmentTalentScreen';
 import JoiningFormalitiesScreen from '../components/onboarding/JoiningFormalitiesScreen';
 import ComplianceReadinessScreen from '../components/compliance/ComplianceReadinessScreen';
+import ManningPlanScreen from '../components/manning/ManningPlanScreen';
 import ReportsAnalyticsScreen from '../components/reports/ReportsAnalyticsScreen';
 /** Demo pending leave queue — pagination on Leave Management screen. */
 const PENDING_LEAVE_REQUESTS_DEMO = [
@@ -1713,51 +1714,13 @@ const HRDirectorPortal = () => {
 
       {(!activeTabs.plan || activeTabs.plan === 'Manning Board') && (
         <div className="tp active">
-          <div className="kpi-row">
-            <div className="kpi">
-              <div className="kl">Fleet Manning</div>
-              <div className="kv" style={{ color: 'var(--brand)' }}>96.2%</div>
-              <div className="pb"><div className="pf brand" style={{ width: '96.2%' }}></div></div>
-            </div>
-            <div className="kpi"><div className="kl">Crew Changes (30d)</div><div className="kv" style={{ color: 'var(--gold)' }}>24</div></div>
-            <div className="kpi"><div className="kl">Pending Rotations</div><div className="kv">18</div></div>
-            <div className="kpi"><div className="kl">Vessels Below Min</div><div className="kv" style={{ color: 'var(--danger)' }}>3</div></div>
-          </div>
-          <div className="row">
-            <div className="col card">
-              <div className="ch"><h3><i className="fa-solid fa-ship" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Vessel Manning Board</h3></div>
-              <div className="row" style={{ marginBottom: 0 }}>
-                <div className="c3 crew-card" style={{ borderLeft: '3px solid var(--danger)' }}>
-                  <div className="cn">MV Oceanic Pride</div><div className="cr">Bulk Carrier — Pacific Route</div>
-                  <div className="cm"><span>Required: <strong>24</strong></span><span>Onboard: <strong style={{ color: 'var(--danger)' }}>22</strong></span><span>Gap: <strong style={{ color: 'var(--danger)' }}>-2</strong></span></div>
-                  <div className="pb" style={{ marginTop: '8px' }}><div className="pf r" style={{ width: '92%' }}></div></div>
-                </div>
-                <div className="c3 crew-card" style={{ borderLeft: '3px solid var(--success)' }}>
-                  <div className="cn">MT Pacific Star</div><div className="cr">Tanker — Asia-Europe</div>
-                  <div className="cm"><span>Required: <strong>28</strong></span><span>Onboard: <strong>28</strong></span><span>Gap: <strong style={{ color: 'var(--success)' }}>0</strong></span></div>
-                  <div className="pb" style={{ marginTop: '8px' }}><div className="pf g" style={{ width: '100%' }}></div></div>
-                </div>
-                <div className="c3 crew-card" style={{ borderLeft: '3px solid var(--success)' }}>
-                  <div className="cn">MV Crystal Bay</div><div className="cr">Container — Trans-Pacific</div>
-                  <div className="cm"><span>Required: <strong>22</strong></span><span>Onboard: <strong>22</strong></span><span>Gap: <strong style={{ color: 'var(--success)' }}>0</strong></span></div>
-                  <div className="pb" style={{ marginTop: '8px' }}><div className="pf g" style={{ width: '100%' }}></div></div>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div className="card">
-            <div className="ch"><h3>Upcoming Crew Changes</h3></div>
-            <div className="tw">
-              <table>
-                <thead><tr><th>Date</th><th>Vessel</th><th>Sign-Off</th><th>Replacement</th><th>Rank</th><th>Port</th><th>Status</th></tr></thead>
-                <tbody>
-                  <tr><td>May 02</td><td>MV Oceanic Pride</td><td>Carlos Reyes</td><td>Pedro Martinez</td><td>AB Seaman</td><td>Manila</td><td><span className="b b-green">Confirmed</span></td></tr>
-                  <tr><td>May 05</td><td>MT Pacific Star</td><td>David Okonkwo</td><td>TBD</td><td>Oiler</td><td>Singapore</td><td><span className="b b-gold">Pending</span></td></tr>
-                  <tr><td>May 10</td><td>MV Sea Venture</td><td>Rajiv Patel</td><td>Anil Kumar</td><td>Bosun</td><td>Mumbai</td><td><span className="b b-green">Confirmed</span></td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
+          <ManningPlanScreen
+            embedded
+            canWrite={false}
+            initialSection="status"
+            title="Manning Board"
+            subtitle="Read-only GET /api/manning — same Vessel.manningScale as Crew Manager"
+          />
         </div>
       )}
 

@@ -5,6 +5,7 @@ import { api, getFullApiUrl } from '../utils/api';
 import './FleetDirectorPortal.css';
 import { CollapsibleNotice } from './DPAPortalModals';
 import ComplianceReadinessScreen from '../components/compliance/ComplianceReadinessScreen';
+import ManningPlanScreen from '../components/manning/ManningPlanScreen';
 import ReportsAnalyticsScreen from '../components/reports/ReportsAnalyticsScreen';
 import { CmFleetVesselsDatabaseScreen } from './CmFleetVesselsDatabaseScreen';
 import PortalLogoutButton from '../components/PortalLogoutButton';
@@ -1636,25 +1637,10 @@ const FleetDirectorPortal = () => {
 
           {/* SCREEN 9: MANNING STATUS */}
           <div className={`screen ${activeScreen === 'manning' ? 'active' : ''}`} id="sc-manning">
-            <div className="sh"><div><h2>Manning Status</h2><div className="sub">Fleet-wide manning matrix — 1,284 crew across 47 vessels</div></div></div>
-            <div className="row">
-              <div className="sc c4"><div className="sl">AUTHORIZED</div><div className="sv">1,332</div></div>
-              <div className="sc c4"><div className="sl">FILLED</div><div className="sv">1,284</div></div>
-              <div className="sc c4"><div className="sl">VACANCIES</div><div className="sv" style={{ color: 'var(--danger)' }}>48</div></div>
-              <div className="sc c4"><div className="sl">FILL RATE</div><div className="sv">96.4%</div><div className="pb"><div className="pf o" style={{ width: '96%' }}></div></div></div>
-            </div>
-            <div className="card"><div className="ch"><h3>Vacancies by Rank</h3></div>
-              <div className="tw"><table><thead><tr><th>Rank Category</th><th>Authorized</th><th>Filled</th><th>Vacant</th><th>Fill Rate</th><th>Critical?</th></tr></thead>
-                <tbody>
-                  <tr><td><strong>Masters</strong></td><td>47</td><td>47</td><td>0</td><td><span className="b b-green">100%</span></td><td>—</td></tr>
-                  <tr><td><strong>Chief Officers</strong></td><td>47</td><td>45</td><td style={{ color: 'var(--danger)' }}>2</td><td><span className="b b-gold">96%</span></td><td><span className="b b-red">Yes — MT Crimson Tide</span></td></tr>
-                  <tr><td><strong>Chief Engineers</strong></td><td>47</td><td>46</td><td>1</td><td><span className="b b-gold">98%</span></td><td>—</td></tr>
-                  <tr><td><strong>2nd/3rd Officers</strong></td><td>141</td><td>134</td><td>7</td><td><span className="b b-gold">95%</span></td><td>—</td></tr>
-                  <tr><td><strong>Ratings (Deck)</strong></td><td>376</td><td>362</td><td>14</td><td><span className="b b-gold">96%</span></td><td><span className="b b-gold">1 Bosun — MT Crimson Tide</span></td></tr>
-                  <tr><td><strong>Ratings (Engine)</strong></td><td>235</td><td>228</td><td>7</td><td><span className="b b-gold">97%</span></td><td>—</td></tr>
-                  <tr><td><strong>Catering</strong></td><td>141</td><td>135</td><td>6</td><td><span className="b b-gold">96%</span></td><td>—</td></tr>
-                </tbody></table></div>
-            </div>
+            <div className="sh"><div><h2>Manning Status</h2><div className="sub">Read-only GET /api/manning — same Vessel.manningScale / Assignment / CrewMember data as Crew Manager</div></div></div>
+            {activeScreen === 'manning' ? (
+              <ManningPlanScreen embedded canWrite={false} initialSection="status" title="Manning Status" />
+            ) : null}
           </div>
 
           {/* SCREEN 10: ROTATION PLANNING */}

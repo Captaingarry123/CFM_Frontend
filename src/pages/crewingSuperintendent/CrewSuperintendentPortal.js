@@ -11,6 +11,7 @@ import SuperintendentWorldMapScreen from './SuperintendentWorldMapScreen';
 import SuperintendentAgentsScreen from './SuperintendentAgentsScreen';
 import JoiningFormalitiesScreen from '../../components/onboarding/JoiningFormalitiesScreen';
 import ComplianceReadinessScreen from '../../components/compliance/ComplianceReadinessScreen';
+import ManningPlanScreen from '../../components/manning/ManningPlanScreen';
 import ReportsAnalyticsScreen from '../../components/reports/ReportsAnalyticsScreen';
 import { CmFleetVesselsDatabaseScreen, CM_TOPBAR_VESSELS } from '../CmFleetVesselsDatabaseScreen';
 import './CrewSuperintendentPortal.css';
@@ -402,6 +403,13 @@ const CrewSuperintendentPortal = () => {
               <JoiningFormalitiesScreen title="Onboarding / Joining Formalities" readOnly />
             ) : activeScreen === 's-mlc' || activeScreen === 's-flagpsc' ? (
               <ComplianceReadinessScreen title="STCW / MLC / Flag / PSC Compliance" />
+            ) : activeScreen === 's-manning' || activeScreen === 's-pool' ? (
+              <ManningPlanScreen
+                canWrite
+                initialSection={activeScreen === 's-pool' ? 'pool' : 'status'}
+                title={activeScreen === 's-pool' ? 'Crew Pool & Availability' : 'Manning Planning & Forecast'}
+                subtitle="GET /api/manning — same Vessel.manningScale / Assignment / CrewMember data as Crew Manager"
+              />
             ) : activeScreen === 's-kpi' || activeScreen === 's-vessel-perf' || activeScreen === 's-reports' ? (
               <ReportsAnalyticsScreen
                 title={activeScreen === 's-vessel-perf' ? 'Vessel Performance' : 'Reports & Analytics'}
