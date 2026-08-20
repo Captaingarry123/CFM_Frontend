@@ -13,6 +13,7 @@ import JoiningFormalitiesScreen from '../../components/onboarding/JoiningFormali
 import ComplianceReadinessScreen from '../../components/compliance/ComplianceReadinessScreen';
 import ManningPlanScreen from '../../components/manning/ManningPlanScreen';
 import ReportsAnalyticsScreen from '../../components/reports/ReportsAnalyticsScreen';
+import TravelLogisticsScreen from '../../components/travel/TravelLogisticsScreen';
 import { CmFleetVesselsDatabaseScreen, CM_TOPBAR_VESSELS } from '../CmFleetVesselsDatabaseScreen';
 import './CrewSuperintendentPortal.css';
 import './CrewSuperintendentPortal.light.css';
@@ -409,6 +410,25 @@ const CrewSuperintendentPortal = () => {
                 initialSection={activeScreen === 's-pool' ? 'pool' : 'status'}
                 title={activeScreen === 's-pool' ? 'Crew Pool & Availability' : 'Manning Planning & Forecast'}
                 subtitle="GET /api/manning — same Vessel.manningScale / Assignment / CrewMember data as Crew Manager"
+              />
+            ) : activeScreen === 's-travel' || activeScreen === 's-travel-approvals' || activeScreen === 's-skynav' ? (
+              <TravelLogisticsScreen
+                canWrite={false}
+                initialSection={
+                  activeScreen === 's-travel-approvals'
+                    ? 'approvals'
+                    : activeScreen === 's-skynav'
+                      ? 'skynav'
+                      : 'overview'
+                }
+                title={
+                  activeScreen === 's-travel-approvals'
+                    ? 'Travel Approvals'
+                    : activeScreen === 's-skynav'
+                      ? 'SkyNav Book Flight'
+                      : 'Travel & Logistics'
+                }
+                subtitle="Read-only GET /api/travel — same Travel records as Officer / Coordinator. Writes return 403."
               />
             ) : activeScreen === 's-kpi' || activeScreen === 's-vessel-perf' || activeScreen === 's-reports' ? (
               <ReportsAnalyticsScreen

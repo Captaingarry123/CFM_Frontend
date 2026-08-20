@@ -18,6 +18,7 @@ import JoiningFormalitiesScreen from '../../components/onboarding/JoiningFormali
 import ComplianceReadinessScreen from '../../components/compliance/ComplianceReadinessScreen';
 import ManningPlanScreen from '../../components/manning/ManningPlanScreen';
 import ReportsAnalyticsScreen from '../../components/reports/ReportsAnalyticsScreen';
+import TravelLogisticsScreen from '../../components/travel/TravelLogisticsScreen';
 /* CrewingOfficerPortal + PortalSidebar CSS loaded once via App.js (fixed order) */
 import PortalLogoutButton from '../../components/PortalLogoutButton';
 import PortalSidebarLogo from '../../components/PortalSidebarLogo';
@@ -41,6 +42,10 @@ const COMPLIANCE_SCREEN_ID = 's-mlc';
 const REPORTS_SCREEN_ID = 's-reports';
 const MANNING_SCREEN_ID = 's-manning';
 const MANNING_POOL_SCREEN_ID = 's-manningpool';
+const TRAVEL_SCREEN_ID = 's-travel';
+const SKYNAV_SCREEN_ID = 's-skynav';
+const IMMIGRATION_SCREEN_ID = 's-immigration';
+const LOGISTICS_SCREEN_ID = 's-logistics';
 
 const decodeHtml = (value = '') =>
   String(value)
@@ -721,6 +726,29 @@ const CrewingOfficerPortal = () => {
               initialSection={activeScreen === MANNING_POOL_SCREEN_ID ? 'pool' : 'requirements'}
               title={activeScreen === MANNING_POOL_SCREEN_ID ? 'Manning Pool' : 'Manning Scale'}
               subtitle="Read-only GET /api/manning — same Manning data as Crew Manager"
+            />
+          ) : activeScreen === TRAVEL_SCREEN_ID || activeScreen === SKYNAV_SCREEN_ID || activeScreen === IMMIGRATION_SCREEN_ID || activeScreen === LOGISTICS_SCREEN_ID ? (
+            <TravelLogisticsScreen
+              canWrite
+              initialSection={
+                activeScreen === SKYNAV_SCREEN_ID
+                  ? 'skynav'
+                  : activeScreen === IMMIGRATION_SCREEN_ID
+                    ? 'immigration'
+                    : activeScreen === LOGISTICS_SCREEN_ID
+                      ? 'booking'
+                      : 'overview'
+              }
+              title={
+                activeScreen === SKYNAV_SCREEN_ID
+                  ? 'SkyNav B2B Flights'
+                  : activeScreen === IMMIGRATION_SCREEN_ID
+                    ? 'Visa & Immigration'
+                    : activeScreen === LOGISTICS_SCREEN_ID
+                      ? 'Hotel & Transfer'
+                      : 'Travel Management'
+              }
+              subtitle="GET/POST /api/travel — same Travel records as Coordinator, Manager, Superintendent, and Senior Officer"
             />
           ) : activeScreen === REPORTS_SCREEN_ID ? (
             <ReportsAnalyticsScreen title="Reports" subtitle="Quick Reports, Custom Report Builder, and History from GET /api/reports" />
