@@ -2,13 +2,13 @@ import React from 'react';
 import PortalRestHoursScreen from '../PortalRestHoursScreen';
 import { PortalScreen } from '../shared';
 import ChiefOfficerPortalModals from './ChiefOfficerPortalModals';
+import FamiliarizationScreen from '../shared/VesselTrainingScreen';
 import {
   DashboardScreen,
   PmsScreen,
   DeckCrewScreen,
   WatchScheduleScreen,
   CrewChangeScreen,
-  FamiliarizationScreen,
   AppraisalScreen,
   MusterListScreen,
   CabinsScreen,

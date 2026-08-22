@@ -6,6 +6,7 @@ import {
   fetchExpiringAssignments,
   fetchRotationAssignments,
   createAssignment,
+  updateAssignment,
   listAssignments,
 } from './assignmentsApi';
 import {
@@ -16,7 +17,16 @@ import {
   uploadCertificate,
 } from './certificatesApi';
 
-export { createAssignment, uploadCertificate };
+export { createAssignment, updateAssignment, uploadCertificate };
+
+function unwrapAssignmentList(res) {
+  const body = res?.data;
+  if (Array.isArray(body?.data?.assignments)) return body.data.assignments;
+  if (Array.isArray(body?.data?.records)) return body.data.records;
+  if (Array.isArray(body?.assignments)) return body.assignments;
+  if (Array.isArray(body?.data) && body.data.every((item) => item && item.id)) return body.data;
+  return [];
+}
 
 export function formatDateShort(value) {
   if (!value) return '—';
@@ -286,17 +296,17 @@ export function paintCertificatesTable(root, items = []) {
 
 export async function loadActiveAssignments() {
   const res = await fetchActiveAssignments();
-  return res.data?.assignments || [];
+  return unwrapAssignmentList(res);
 }
 
 export async function loadExpiringAssignments(days = 90) {
   const res = await fetchExpiringAssignments(days);
-  return res.data?.assignments || [];
+  return unwrapAssignmentList(res);
 }
 
 export async function loadRotationAssignments() {
   const res = await fetchRotationAssignments();
-  return res.data?.assignments || [];
+  return unwrapAssignmentList(res);
 }
 
 export async function loadCertificates(params = {}) {
@@ -398,5 +408,5 @@ export function filterContractsOnly(items = []) {
 
 export async function loadAllAssignments() {
   const res = await listAssignments();
-  return res.data?.assignments || [];
+  return unwrapAssignmentList(res);
 }

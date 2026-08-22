@@ -31,6 +31,7 @@ import HRRecruitmentTalentScreen from './HRRecruitmentTalentScreen';
 import JoiningFormalitiesScreen from '../components/onboarding/JoiningFormalitiesScreen';
 import ComplianceReadinessScreen from '../components/compliance/ComplianceReadinessScreen';
 import ManningPlanScreen from '../components/manning/ManningPlanScreen';
+import TrainingCompetencyScreen from '../components/training/TrainingCompetencyScreen';
 import ReportsAnalyticsScreen from '../components/reports/ReportsAnalyticsScreen';
 /** Demo pending leave queue — pagination on Leave Management screen. */
 const PENDING_LEAVE_REQUESTS_DEMO = [
@@ -3255,7 +3256,23 @@ const HRDirectorPortal = () => {
       case 'payroll': return renderPayroll();
       case 'crew-planning': return renderCrewPlanning();
       case 'leave': return renderLeave();
-      case 'training': return renderTraining();
+      case 'training': return (
+        <div className="screen active">
+          <div className="sh">
+            <div>
+              <h2>Training and Certifications</h2>
+              <div className="sub">Read-only GET /api/training — same Training records as Officer / Master / HOD. Writes return 403.</div>
+            </div>
+          </div>
+          <TrainingCompetencyScreen
+            embedded
+            canWrite={false}
+            preset="hr"
+            title="Training and Certifications"
+            subtitle="GET /api/training — shared Training collection with DPA, Crew Manager, and Crew Superintendent"
+          />
+        </div>
+      );
       case 'performance': return renderPerformance();
       case 'compliance': return renderCompliance();
       case 'grievances': return renderGrievances();

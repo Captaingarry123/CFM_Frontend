@@ -2,6 +2,7 @@ import React from 'react';
 import PortalRestHoursScreen from '../PortalRestHoursScreen';
 import { PortalScreen } from '../shared';
 import MasterPortalModals from './MasterPortalModals';
+import FamiliarizationScreen from '../shared/VesselTrainingScreen';
 import '../PmsLoginHistoryModal.css';
 import {
   DashboardScreen,
@@ -11,7 +12,6 @@ import {
   MusterListScreen,
   CabinsScreen,
   CrewChangeScreen,
-  FamiliarizationScreen,
   AppraisalScreen,
   EmergencyScreen,
   IsmScreen,

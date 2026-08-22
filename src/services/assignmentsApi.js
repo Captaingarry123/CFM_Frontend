@@ -1,8 +1,11 @@
 /**
- * Shared Assignment / Contract API (STEP 2)
- * GET /api/assignments?status=active
- * GET /api/assignments?expiringDays=90
+ * STEP 21 — Contracts, Rotation & Planner
+ * GET  /api/assignments
+ * GET  /api/assignments?overdue=true
+ * GET  /api/assignments?status=active
+ * GET  /api/assignments?expiringDays=90
  * POST /api/assignments
+ * PUT  /api/assignments
  */
 import { api } from '../utils/api';
 
@@ -18,15 +21,23 @@ export const fetchExpiringAssignments = (days = 90, params = {}) =>
 export const fetchRotationAssignments = (params = {}) =>
   listAssignments({ ...params });
 
+export const fetchOverdueAssignments = (params = {}) =>
+  listAssignments({ overdue: true, ...params });
+
 export const createAssignment = (payload) =>
   api.post('/assignments', payload);
+
+export const updateAssignment = (payload) =>
+  api.put('/assignments', payload);
 
 const assignmentsApi = {
   listAssignments,
   fetchActiveAssignments,
   fetchExpiringAssignments,
   fetchRotationAssignments,
+  fetchOverdueAssignments,
   createAssignment,
+  updateAssignment,
 };
 
 export default assignmentsApi;

@@ -1,6 +1,7 @@
 import React from 'react';
 import SCREEN_REGISTRY from './screenRegistry';
 import TravelLogisticsScreen from '../../components/travel/TravelLogisticsScreen';
+import TrainingCompetencyScreen from '../../components/training/TrainingCompetencyScreen';
 import ComplianceReadinessScreen from '../../components/compliance/ComplianceReadinessScreen';
 import ReportsAnalyticsScreen from '../../components/reports/ReportsAnalyticsScreen';
 import {
@@ -49,90 +50,17 @@ SCREEN_REGISTRY['s-visa'] = function VisaScreen() {
 };
 
 /* ----------- Training Records ----------- */
-SCREEN_REGISTRY['s-training'] = function TrainingScreen({ getTab, setTab }) {
-  const t = getTab('trn');
+SCREEN_REGISTRY['s-training'] = function TrainingScreen() {
   return (
-    <Card>
-      <CardHeader title="Training Records" icon="fa-graduation-cap" iconColor="var(--ca-brand)" />
-      <Tabs tabs={['Training Overview', 'Register Training', 'Enrollment & Matrix']} current={t} onChange={(i) => setTab('trn', i)} />
-      <TabPanel active={t === 0}>
-        <InfoBar icon="fa-graduation-cap">Track mandatory and optional training records for all crew. STCW mandates refresher courses every 5 years for BST, AFF, MFA, PST. Coordinate enrollment as assigned by CO.</InfoBar>
-        <div className="ca-sg">
-          <Stat name="Training Records" value="456" color="var(--ca-bl)" />
-          <Stat name="Refreshers Due (90d)" value="8" color="var(--ca-yl)" />
-          <Stat name="Currently Enrolled" value="3" color="var(--ca-gn)" />
-          <Stat name="Completed This Year" value="22" color="var(--ca-gn)" />
-        </div>
-        <Table>
-          <tbody>
-            <tr><th>Crew</th><th>Course</th><th>Institute</th><th>Completed</th><th>Certificate No.</th><th>Expiry</th><th>Status</th><th>Action</th></tr>
-            <tr><td>Capt. Mehta</td><td>BRM (Bridge Resource Mgmt)</td><td>MASSA Pune</td><td>Mar 2024</td><td>BRM-24-0456</td><td>Mar 2029</td><td><Badge tone="gn">Valid</Badge></td><td><Btn tone="s" sm>View</Btn></td></tr>
-            <tr><td>C/O Desai</td><td>ECDIS Generic</td><td>MMTI Mumbai</td><td>Feb 2024</td><td>ECD-24-0789</td><td>Feb 2029</td><td><Badge tone="gn">Valid</Badge></td><td><Btn tone="s" sm>View</Btn></td></tr>
-            <tr><td>C/E Das</td><td>ERM (Engine Resource Mgmt)</td><td>MASSA Pune</td><td>Jan 2024</td><td>ERM-24-0123</td><td>Jan 2029</td><td><Badge tone="gn">Valid</Badge></td><td><Btn tone="s" sm>View</Btn></td></tr>
-            <tr><td>AB Thomas</td><td>BST Refresher</td><td>MERI Mumbai</td><td>—</td><td>—</td><td>Jun 2026</td><td><Badge tone="yl">Enrolled</Badge></td><td><Btn tone="s" sm>Track</Btn></td></tr>
-            <tr><td>Bosun Fernandes</td><td>AFF Refresher</td><td>LBS Nautical College</td><td>—</td><td>—</td><td>—</td><td><Badge tone="rd">Due</Badge></td><td><Btn tone="w" sm>Enroll</Btn></td></tr>
-          </tbody>
-        </Table>
-        <h4 style={{ marginTop: 20 }}>Quick Training Action</h4>
-        <FormRow>
-          <Field label="Crew Member"><select><option>Bosun Fernandes — AFF Refresher DUE</option><option>AB Thomas — BST Refresher Enrolled</option><option>OS Varma — BST Refresher due Aug 26</option><option>Capt. Mehta — BRM Valid</option><option>C/O Desai — ECDIS Valid</option><option>C/E Das — ERM Valid</option></select></Field>
-          <Field label="Action"><select><option>Enroll in Course</option><option>Confirm Booking</option><option>Mark Completed</option><option>Reschedule</option><option>Cancel Enrollment</option><option>Issue Certificate</option></select></Field>
-        </FormRow>
-        <FormRow><Field label="Institute / Date"><input type="text" placeholder="Institute and date..." /></Field></FormRow>
-        <div style={{ marginTop: 10 }}>
-          <Btn tone="p" icon="fa-graduation-cap">Apply Action</Btn>
-        </div>
-      </TabPanel>
-      <TabPanel active={t === 1}>
-        <h4>Register Training / Certificate</h4>
-        <FormRow>
-          <Field label="Crew Member"><select><option>Select crew...</option><option>Capt. A. Mehta</option><option>C/O R. Desai</option><option>C/E M. Das</option><option>2/O S. Patel</option><option>AB R. Thomas</option><option>Bosun Fernandes</option></select></Field>
-          <Field label="Course / Training"><select><option>BST (Basic Safety Training)</option><option>BST Refresher</option><option>PST</option><option>PSCRB Refresher</option><option>AFF (Advanced Fire Fighting)</option><option>AFF Refresher</option><option>MFA (Medical First Aid)</option><option>SSO (Ship Security Officer)</option><option>ECDIS Generic</option><option>ECDIS Type-Specific</option><option>BRM</option><option>ERM</option><option>Tanker Familiarization</option><option>Oil Tanker Ops</option><option>Chemical Tanker Ops</option><option>Gas Tanker Ops</option><option>DP Induction</option><option>DP Operator</option><option>BOSIET</option><option>HUET</option><option>Other</option></select></Field>
-        </FormRow>
-        <FormRow>
-          <Field label="Training Institute"><input type="text" placeholder="Institute name and location" /></Field>
-          <Field label="Completion Date"><input type="date" /></Field>
-          <Field label="Certificate Number"><input type="text" placeholder="Certificate reference" /></Field>
-        </FormRow>
-        <FormRow>
-          <Field label="Expiry Date"><input type="date" /></Field>
-          <Field label="Grade / Result"><select><option>Pass</option><option>Pass with Distinction</option><option>Fail — Needs Re-attempt</option><option>Not Applicable</option></select></Field>
-        </FormRow>
-        <FormRow>
-          <Field label="Upload Certificate"><input type="file" accept=".pdf,.jpg,.png" /></Field>
-          <Field label="Notes"><textarea placeholder="Any remarks..." /></Field>
-        </FormRow>
-        <div style={{ marginTop: 12 }}><Btn tone="p" icon="fa-save">Register Training</Btn></div>
-      </TabPanel>
-      <TabPanel active={t === 2}>
-        <h4>Enrollment Requests</h4>
-        <FormRow>
-          <Field label="Crew Member"><select><option>Bosun Fernandes — AFF Refresher due</option><option>OS Varma — BST Refresher due</option><option>Other...</option></select></Field>
-          <Field label="Course"><select><option>BST Refresher</option><option>AFF Refresher</option><option>MFA Refresher</option><option>ECDIS</option><option>BRM</option><option>ERM</option></select></Field>
-        </FormRow>
-        <FormRow>
-          <Field label="Preferred Institute"><select><option>MERI Mumbai</option><option>MASSA Pune</option><option>MMTI Mumbai</option><option>LBS Nautical College</option><option>AMET Chennai</option><option>IMU Kolkata</option></select></Field>
-          <Field label="Preferred Date"><input type="date" /></Field>
-          <Field label="Budget Estimate"><input type="number" placeholder="INR" /></Field>
-        </FormRow>
-        <FormRow><Field label="Notes / Justification"><textarea placeholder="Why this training is needed now..." /></Field></FormRow>
-        <div style={{ marginTop: 12 }}>
-          <Btn tone="p" icon="fa-graduation-cap">Submit Enrollment Request</Btn>{' '}
-          <Btn tone="w" icon="fa-arrow-up">Request CO Approval</Btn>
-        </div>
-        <h4 style={{ marginTop: 20 }}>Training Matrix — STCW Refresher Due</h4>
-        <Table>
-          <tbody>
-            <tr><th>Crew</th><th>Rank</th><th>BST</th><th>AFF</th><th>MFA</th><th>PST</th><th>SSO</th></tr>
-            <tr><td>Capt. Mehta</td><td>Master</td><td><Badge tone="gn">2029</Badge></td><td><Badge tone="gn">2029</Badge></td><td><Badge tone="gn">2029</Badge></td><td><Badge tone="gn">2028</Badge></td><td><Badge tone="gn">2029</Badge></td></tr>
-            <tr><td>C/O Desai</td><td>C/O</td><td><Badge tone="gn">2029</Badge></td><td><Badge tone="gn">2028</Badge></td><td><Badge tone="gn">2028</Badge></td><td><Badge tone="gn">2028</Badge></td><td><Badge tone="gn">2029</Badge></td></tr>
-            <tr><td>Bosun Fernandes</td><td>Bosun</td><td><Badge tone="gn">2029</Badge></td><td><Badge tone="rd">Due</Badge></td><td><Badge tone="gn">2028</Badge></td><td><Badge tone="gn">2029</Badge></td><td>N/A</td></tr>
-            <tr><td>AB Thomas</td><td>AB</td><td><Badge tone="yl">Jun 26</Badge></td><td><Badge tone="gn">2029</Badge></td><td><Badge tone="gn">2028</Badge></td><td><Badge tone="gn">2028</Badge></td><td>N/A</td></tr>
-            <tr><td>OS Varma</td><td>OS</td><td><Badge tone="yl">Aug 26</Badge></td><td><Badge tone="gn">2029</Badge></td><td><Badge tone="gn">2028</Badge></td><td><Badge tone="gn">2028</Badge></td><td>N/A</td></tr>
-          </tbody>
-        </Table>
-      </TabPanel>
-    </Card>
+    <div className="ca-card" style={{ padding: 16 }}>
+      <TrainingCompetencyScreen
+        embedded
+        canWrite
+        preset="assistant"
+        title="Training and Competency"
+        subtitle="GET/POST /api/training — same Training records as DPA, Crew Manager, Superintendent, Senior Officer, and Officer"
+      />
+    </div>
   );
 };
 

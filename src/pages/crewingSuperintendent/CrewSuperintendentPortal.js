@@ -14,6 +14,7 @@ import ComplianceReadinessScreen from '../../components/compliance/ComplianceRea
 import ManningPlanScreen from '../../components/manning/ManningPlanScreen';
 import ReportsAnalyticsScreen from '../../components/reports/ReportsAnalyticsScreen';
 import TravelLogisticsScreen from '../../components/travel/TravelLogisticsScreen';
+import TrainingCompetencyScreen from '../../components/training/TrainingCompetencyScreen';
 import { CmFleetVesselsDatabaseScreen, CM_TOPBAR_VESSELS } from '../CmFleetVesselsDatabaseScreen';
 import './CrewSuperintendentPortal.css';
 import './CrewSuperintendentPortal.light.css';
@@ -410,6 +411,20 @@ const CrewSuperintendentPortal = () => {
                 initialSection={activeScreen === 's-pool' ? 'pool' : 'status'}
                 title={activeScreen === 's-pool' ? 'Crew Pool & Availability' : 'Manning Planning & Forecast'}
                 subtitle="GET /api/manning — same Vessel.manningScale / Assignment / CrewMember data as Crew Manager"
+              />
+            ) : activeScreen === 's-training' ? (
+              <TrainingCompetencyScreen
+                canWrite={false}
+                preset="manager"
+                title="Training and Development"
+                subtitle="Read-only GET /api/training — same Training records as Officer / Master / HOD. Writes return 403."
+              />
+            ) : activeScreen === 's-competency' ? (
+              <TrainingCompetencyScreen
+                canWrite={false}
+                preset="competency"
+                title="Competency Management"
+                subtitle="GET /api/training — Framework and Assessments from the shared Training collection"
               />
             ) : activeScreen === 's-travel' || activeScreen === 's-travel-approvals' || activeScreen === 's-skynav' ? (
               <TravelLogisticsScreen

@@ -22,6 +22,7 @@ import {
 import { listApprovals } from '../services/crewChangesApi';
 import ComplianceReadinessScreen from '../components/compliance/ComplianceReadinessScreen';
 import ManningPlanScreen from '../components/manning/ManningPlanScreen';
+import TrainingCompetencyScreen from '../components/training/TrainingCompetencyScreen';
 import ReportsAnalyticsScreen from '../components/reports/ReportsAnalyticsScreen';
 
 const DPA_PREDEFINED_BANNERS = [
@@ -626,17 +627,6 @@ const DPAPortal = () => {
 
     const paint = async () => {
       if (activeScreen === 'crew-comp') {
-        const panel = document.getElementById('sc-crew-comp') || document.querySelector('.screen.active');
-        if (!panel) return;
-        paintCertLoading(panel, 'Loading certificates…');
-        try {
-          const certs = await loadCertificates();
-          if (cancelled) return;
-          paintCertificatesTable(panel, certs);
-        } catch (err) {
-          console.error('[DPA] crew-comp load failed', err);
-          if (!cancelled) paintCertLoading(panel, 'Failed to load certificates.');
-        }
         return;
       }
 
@@ -2548,14 +2538,15 @@ const DPAPortal = () => {
           {/* ==================== SCREEN 23: CREW COMPETENCY ==================== */}
           {activeScreen === 'crew-comp' && (
             <div className="screen active" id="sc-crew-comp">
-              <div className="sh"><div><h2>Crew Competency & Safety Training</h2><div className="sub">Safety-related crew competency tracking — linked to HR Director Portal</div></div></div>
-              <CollapsibleNotice className="al al-i"><i className="fa-solid fa-link"></i> <strong>Inter-Portal:</strong> Full crew training data synced from <strong>HR Director Portal</strong>. DPA view shows safety-specific competencies only.</CollapsibleNotice>
-              <table>
-                <thead><tr><th><div className="th-content"><span>Crew</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Rank</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Vessel</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Certificate</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Number</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Issue</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Expiry</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Status</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th></tr></thead>
-                <tbody>
-                  <tr><td colSpan={8} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>Loading certificates…</td></tr>
-                </tbody>
-              </table>
+              <div className="sh"><div><h2>Crew Competency & Safety Training</h2><div className="sub">Read-only GET /api/training — same Training collection as Officer / Master / HOD. Writes return 403.</div></div></div>
+              <CollapsibleNotice className="al al-i"><i className="fa-solid fa-link"></i> <strong>Inter-Portal:</strong> Training records created by Officer / Master / HOD. DPA sees the same backend Training data.</CollapsibleNotice>
+              <TrainingCompetencyScreen
+                embedded
+                canWrite={false}
+                preset="dpa"
+                title="Crew Competency and Safety Training"
+                subtitle="GET /api/training — same Training records as Crew Manager, Superintendent, and HR Director"
+              />
             </div>
           )}
 
