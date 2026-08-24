@@ -73,7 +73,9 @@ const ClientDashboard = () => {
   const isCrewingOfficerRole =
     currentRole === 'crewing officer' ||
     currentRole.includes('crewing officer') ||
-    currentRole.includes('crew officer');
+    currentRole.includes('crew officer') ||
+    currentRole.includes('senior officer') ||
+    currentRole.includes('senior crewing');
   const currentName = normalizeRoleText(user?.staffName || user?.fullName || '');
   const isCrewingAssistantRole =
     currentRole === 'crewing assistant' ||

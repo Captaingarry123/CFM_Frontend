@@ -77,7 +77,7 @@ const isSidebarScreenActive = (navId, activeScreen) =>
 
 const CrewingOfficerPortal = () => {
   const { user, logout } = useAuth();
-  const isSeniorOfficer = /senior\s*crewing|sr\.?\s*crewing/i.test(
+  const isSeniorOfficer = /senior\s*crewing|sr\.?\s*crewing|senior\s*officer/i.test(
     String(user?.staffDesignation || user?.designation || user?.role || '')
   );
   const contentRef = useRef(null);

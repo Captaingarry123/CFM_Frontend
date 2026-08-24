@@ -471,7 +471,13 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
     currentUserName.includes('crewing asst') ||
     currentUserName.includes('crewing assistant') ||
     currentUserName === 'ca';
-  const isCrewingOfficerCustomRole = !isCrewingAssistantRole && (currentRole === 'crewing officer' || currentRole.includes('crewing officer') || currentRole.includes('crew officer'));
+  const isCrewingOfficerCustomRole = !isCrewingAssistantRole && (
+    currentRole === 'crewing officer'
+    || currentRole.includes('crewing officer')
+    || currentRole.includes('crew officer')
+    || currentRole.includes('senior officer')
+    || currentRole.includes('senior crewing')
+  );
   const isCrewingManagerRole = !isCrewingAssistantRole && !isCrewingOfficerCustomRole && (currentRole === 'crewing manager' || currentRole.includes('crewing manager'));
   const isMarineSuperintendentRole =
     user?.loginRole === 'marine-superintendent' ||

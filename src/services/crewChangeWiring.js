@@ -21,6 +21,20 @@ const normalizeLabel = (value = '') =>
     .replace(/[*:]/g, '')
     .trim();
 
+/** Word-boundary match so matcher "date" does not hit label "Candidate". */
+export function labelFieldMatches(label, matcher) {
+  const l = normalizeLabel(label);
+  const m = normalizeLabel(matcher);
+  if (!l || !m) return false;
+  if (l === m) return true;
+  try {
+    const escaped = m.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
+    return new RegExp(`(?:^|\\s)${escaped}(?:\\s|$)`).test(l);
+  } catch {
+    return l.includes(m);
+  }
+}
+
 export function readFieldByLabel(root, labelMatchers = []) {
   if (!root) return '';
   const matchers = (Array.isArray(labelMatchers) ? labelMatchers : [labelMatchers]).map(normalizeLabel);
@@ -28,7 +42,7 @@ export function readFieldByLabel(root, labelMatchers = []) {
   for (const block of blocks) {
     const labelEl = block.querySelector('label, .fl');
     const label = normalizeLabel(labelEl?.textContent || '');
-    if (!label || !matchers.some((m) => label.includes(m))) continue;
+    if (!label || !matchers.some((m) => labelFieldMatches(label, m))) continue;
     const input = block.querySelector('input, select, textarea');
     if (!input) continue;
     return String(input.value || '').trim();

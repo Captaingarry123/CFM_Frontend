@@ -41,7 +41,7 @@ const PRESET_SECTIONS = {
 
 const OPEN_STAGES = ['applied', 'screening', 'interview', 'offer'];
 const ONBOARDING_STAGES = ['offer', 'accepted'];
-const TABLE_COLUMNS = ['Candidate', 'Rank', 'Email', 'Stage', 'Interview', 'Source'];
+const TABLE_COLUMNS = ['Candidate ID', 'Candidate', 'Rank', 'Email', 'Stage', 'Interview', 'Source'];
 
 const emptyCandidate = {
   firstName: '',
@@ -137,17 +137,21 @@ function formatDate(value) {
 }
 
 function candidateRows(items) {
-  return (items || []).map((row) => ({
-    key: row.id || row._id,
-    cells: [
-      row.fullName || `${row.firstName || ''} ${row.lastName || ''}`.trim() || '—',
-      row.rank || row.screening?.positionApplied || '—',
-      row.email || '—',
-      <Badge key="st" tone={stageTone(row.stage)}>{row.stage || '—'}</Badge>,
-      row.interview?.scheduledAt ? formatDate(row.interview.scheduledAt) : '—',
-      row.source || '—',
-    ],
-  }));
+  return (items || []).map((row) => {
+    const id = row.id || row._id || '';
+    return {
+      key: id,
+      cells: [
+        id || '—',
+        row.fullName || `${row.firstName || ''} ${row.lastName || ''}`.trim() || '—',
+        row.rank || row.screening?.positionApplied || '—',
+        row.email || '—',
+        <Badge key="st" tone={stageTone(row.stage)}>{row.stage || '—'}</Badge>,
+        row.interview?.scheduledAt ? formatDate(row.interview.scheduledAt) : '—',
+        row.source || '—',
+      ],
+    };
+  });
 }
 
 export default function RecruitmentTalentScreen({
@@ -165,6 +169,7 @@ export default function RecruitmentTalentScreen({
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState(emptyCandidate);
+  const [lastSavedId, setLastSavedId] = useState('');
 
   const refresh = useCallback(async (tab = section) => {
     setLoading(true);
@@ -246,7 +251,13 @@ export default function RecruitmentTalentScreen({
         email,
         stage: 'applied',
       });
-      toast.success(saved?.fullName ? `Candidate saved — ${saved.fullName}` : 'Candidate saved — stage = Applied');
+      const savedId = saved?.id || saved?._id || '';
+      if (savedId) setLastSavedId(String(savedId));
+      toast.success(
+        savedId
+          ? `Candidate saved — ID ${savedId} — stage = Applied`
+          : 'Candidate saved — stage = Applied'
+      );
       setForm(emptyCandidate);
       await refresh('pipeline');
       setSection('pipeline');
@@ -295,6 +306,16 @@ export default function RecruitmentTalentScreen({
         ))}
         <Btn icon="fa-rotate" onClick={() => refresh(section)}>Refresh</Btn>
       </div>
+
+      {lastSavedId ? (
+        <div className="card" style={{ padding: 12, marginBottom: 12, borderColor: 'var(--brand, #2563eb)' }}>
+          <strong>Saved Candidate ID:</strong>{' '}
+          <code style={{ fontSize: 13 }}>{lastSavedId}</code>
+          <span style={{ marginLeft: 8, color: 'var(--text2, #64748b)', fontSize: 12 }}>
+            Same ID is visible in HR Director, Crew Manager, Senior Officer, and Officer Pipeline Overview.
+          </span>
+        </div>
+      ) : null}
 
       {loading && ((section === 'open' && !openPayload) || (section !== 'open' && !payload)) ? (
         <div className="card" style={{ padding: 20 }}>

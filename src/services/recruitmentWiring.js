@@ -70,7 +70,15 @@ export function findFieldControl(root, labelMatchers = []) {
       .replace(/\s+/g, ' ')
       .replace(/[*:]/g, '')
       .trim();
-    if (!label || !matchers.some((m) => label.includes(m))) continue;
+    if (!label || !matchers.some((m) => {
+      if (label === m) return true;
+      try {
+        const escaped = m.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
+        return new RegExp(`(?:^|\\s)${escaped}(?:\\s|$)`).test(label);
+      } catch {
+        return label.includes(m);
+      }
+    })) continue;
     return block.querySelector('input, select, textarea');
   }
   return null;
@@ -141,14 +149,14 @@ export function paintPipelineTable(root, candidates = [], options = {}) {
   const thead = table.querySelector('thead');
   if (thead) {
     thead.innerHTML = `<tr>
-      <th>Name</th><th>Rank</th><th>Nationality</th><th>Stage</th>
+      <th>Candidate ID</th><th>Name</th><th>Rank</th><th>Nationality</th><th>Stage</th>
       <th>Email</th><th>Phone</th><th>Updated</th><th>Actions</th>
     </tr>`;
   }
 
   if (!candidates.length) {
     tbody.innerHTML =
-      '<tr><td colspan="8" style="text-align:center;opacity:.7">No candidates</td></tr>';
+      '<tr><td colspan="9" style="text-align:center;opacity:.7">No candidates</td></tr>';
     return;
   }
 
@@ -195,6 +203,7 @@ export function paintPipelineTable(root, candidates = [], options = {}) {
         actions.push(`<button type="button" class="tbtn" data-recruit-act="view" data-candidate-id="${id}"><i class="fa-solid fa-eye"></i> View</button>`);
       }
       return `<tr data-candidate-id="${id}">
+        <td><code>${id || '—'}</code></td>
         <td style="font-weight:600">${c.fullName || '—'}</td>
         <td>${c.rank || '—'}</td>
         <td>${c.nationality || '—'}</td>
@@ -407,18 +416,85 @@ export async function submitCreateCandidateFromForm(root, { moveToScreening = fa
       stage: 'applied',
     });
     let candidate = data?.data?.candidate || data?.candidate;
-    if (moveToScreening && candidate?.id) {
-      const moved = await moveCandidateStage(candidate.id, { stage: 'screening' });
+    const savedId = candidate?.id || candidate?._id;
+    if (moveToScreening && savedId) {
+      const moved = await moveCandidateStage(savedId, { stage: 'screening' });
       candidate = moved?.data?.candidate || candidate;
-      toast.success('Candidate created and moved to screening');
+      toast.success(`Candidate created and moved to screening — ID ${savedId}`);
     } else {
-      toast.success('Candidate saved — stage = Applied');
+      toast.success(savedId ? `Candidate saved — ID ${savedId} — stage = Applied` : 'Candidate saved — stage = Applied');
     }
     return candidate;
   } catch (err) {
     toast.error(err?.response?.data?.error || err?.response?.data?.message || 'Failed to create candidate');
     throw err;
   }
+}
+
+export function parseInterviewDateTime(dateRaw, timeRaw) {
+  const date = String(dateRaw || '').trim();
+  const time = String(timeRaw || '').trim();
+  if (!date || !time) return null;
+
+  let year;
+  let month;
+  let day;
+  const iso = date.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  const dmy = date.match(/^(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{4})$/);
+  if (iso) {
+    year = Number(iso[1]);
+    month = Number(iso[2]);
+    day = Number(iso[3]);
+  } else if (dmy) {
+    const first = Number(dmy[1]);
+    const second = Number(dmy[2]);
+    year = Number(dmy[3]);
+    if (first > 12 && second <= 12) {
+      day = first;
+      month = second;
+    } else if (second > 12 && first <= 12) {
+      month = first;
+      day = second;
+    } else {
+      day = first;
+      month = second;
+    }
+  } else {
+    const fallback = new Date(date);
+    if (Number.isNaN(fallback.getTime())) return null;
+    year = fallback.getFullYear();
+    month = fallback.getMonth() + 1;
+    day = fallback.getDate();
+  }
+
+  let timePart = time.replace(/\s+/g, ' ');
+  let ampm = '';
+  const ampmMatch = timePart.match(/\s*(am|pm)\s*$/i);
+  if (ampmMatch) {
+    ampm = ampmMatch[1].toLowerCase();
+    timePart = timePart.replace(/\s*(am|pm)\s*$/i, '').trim();
+  }
+  const tm = timePart.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+  if (!tm) return null;
+  let hours = Number(tm[1]);
+  const minutes = Number(tm[2]);
+  const seconds = Number(tm[3] || 0);
+  if (ampm === 'pm' && hours < 12) hours += 12;
+  if (ampm === 'am' && hours === 12) hours = 0;
+  if (
+    year < 1970
+    || month < 1 || month > 12
+    || day < 1 || day > 31
+    || hours < 0 || hours > 23
+    || minutes < 0 || minutes > 59
+    || seconds < 0 || seconds > 59
+  ) {
+    return null;
+  }
+
+  const scheduledAt = new Date(year, month - 1, day, hours, minutes, seconds);
+  if (Number.isNaN(scheduledAt.getTime())) return null;
+  return scheduledAt;
 }
 
 export async function submitScheduleInterviewFromForm(root, currentUser = {}) {
@@ -428,8 +504,10 @@ export async function submitScheduleInterviewFromForm(root, currentUser = {}) {
     toast.error('Select a candidate');
     return null;
   }
-  const date = readFieldByLabel(root, ['date']);
-  const time = readFieldByLabel(root, ['time']);
+  const dateInput = root.querySelector('input[type="date"]');
+  const timeInput = root.querySelector('input[type="time"]');
+  const date = String(dateInput?.value || '').trim() || readFieldByLabel(root, ['interview date', 'date']);
+  const time = String(timeInput?.value || '').trim() || readFieldByLabel(root, ['time']);
   const modeRaw = readFieldByLabel(root, ['mode']);
   const interviewerControl = findFieldControl(root, ['interviewer', 'interview panel']);
   const notes = readFieldByLabel(root, ['notes']);
@@ -442,8 +520,8 @@ export async function submitScheduleInterviewFromForm(root, currentUser = {}) {
     toast.error('Time is required');
     return null;
   }
-  const scheduledAt = new Date(`${date}T${time}:00`);
-  if (Number.isNaN(scheduledAt.getTime())) {
+  const scheduledAt = parseInterviewDateTime(date, time);
+  if (!scheduledAt) {
     toast.error('Invalid date/time');
     return null;
   }
@@ -544,8 +622,8 @@ export function buildInterviewSchedulePayload({
     toast.error('Time is required');
     return null;
   }
-  const scheduledAt = new Date(`${date}T${time}:00`);
-  if (Number.isNaN(scheduledAt.getTime())) {
+  const scheduledAt = parseInterviewDateTime(date, time);
+  if (!scheduledAt) {
     toast.error('Invalid date/time');
     return null;
   }
