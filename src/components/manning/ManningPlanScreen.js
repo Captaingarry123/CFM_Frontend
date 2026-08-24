@@ -10,6 +10,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
+import ScreenTabs from '../shared/ScreenTabs';
 import {
   loadManning,
   saveManningScale,
@@ -247,27 +248,12 @@ export default function ManningPlanScreen({
         </div>
       )}
 
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
-        {SECTIONS.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            className={`tb ${section === tab.id ? 'active' : ''}`}
-            onClick={() => setSection(tab.id)}
-            style={{
-              padding: '8px 12px',
-              borderRadius: 6,
-              border: section === tab.id ? '1px solid var(--brand, #2563eb)' : '1px solid var(--border, #cbd5e1)',
-              background: section === tab.id ? 'rgba(37,99,235,.08)' : 'transparent',
-              fontWeight: 600,
-              cursor: 'pointer',
-            }}
-          >
-            {tab.label}
-          </button>
-        ))}
-        <Btn icon="fa-rotate" onClick={refresh}>Refresh</Btn>
-      </div>
+      <ScreenTabs
+        tabs={SECTIONS}
+        current={section}
+        onChange={setSection}
+        actions={<Btn icon="fa-rotate" onClick={refresh}>Refresh</Btn>}
+      />
 
       {loading && !data ? (
         <div className="card" style={{ padding: 20 }}>Loading Manning from GET /api/manning…</div>
@@ -358,18 +344,7 @@ export default function ManningPlanScreen({
           {section === 'pool' && (
             <div className="card">
               <div className="ch"><h3>Crew Pool</h3></div>
-              <div className="tabs" style={{ display: 'flex', gap: 6, marginBottom: 12 }}>
-                {POOL_TABS.map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    className={`tb ${poolTab === tab.id ? 'active' : ''}`}
-                    onClick={() => setPoolTab(tab.id)}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
+              <ScreenTabs size="sm" tabs={POOL_TABS} current={poolTab} onChange={setPoolTab} />
               <Table
                 columns={['Name', 'Rank', 'Status', 'Vessel', 'Availability', 'Assignment']}
                 rows={poolRows.map((c) => ({
@@ -453,18 +428,7 @@ export default function ManningPlanScreen({
                   ))}
                 </select>
               </div>
-              <div className="tabs" style={{ display: 'flex', gap: 6, marginBottom: 12, flexWrap: 'wrap' }}>
-                {DETAIL_TABS.map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    className={`tb ${detailTab === tab.id ? 'active' : ''}`}
-                    onClick={() => setDetailTab(tab.id)}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
+              <ScreenTabs size="sm" tabs={DETAIL_TABS} current={detailTab} onChange={setDetailTab} />
 
               {detailTab === 'manifest' && (
                 <Table

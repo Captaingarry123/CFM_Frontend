@@ -15,6 +15,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
+import ScreenTabs from '../shared/ScreenTabs';
 import {
   loadTravel,
   createTravelRecord,
@@ -341,28 +342,12 @@ export default function TravelLogisticsScreen({
         </div>
       )}
 
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
-        {SECTIONS.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            className={`tb ${section === tab.id ? 'active' : ''}`}
-            onClick={() => setSection(tab.id)}
-            style={{
-              padding: '8px 12px',
-              borderRadius: 6,
-              border: section === tab.id ? '1px solid var(--brand, #2563eb)' : '1px solid var(--border, #cbd5e1)',
-              background: section === tab.id ? 'rgba(37,99,235,.08)' : 'var(--card, transparent)',
-              color: 'var(--text, inherit)',
-              fontWeight: 600,
-              cursor: 'pointer',
-            }}
-          >
-            {tab.label}
-          </button>
-        ))}
-        <Btn icon="fa-rotate" onClick={() => refresh(section)}>Refresh</Btn>
-      </div>
+      <ScreenTabs
+        tabs={SECTIONS}
+        current={section}
+        onChange={setSection}
+        actions={<Btn icon="fa-rotate" onClick={() => refresh(section)}>Refresh</Btn>}
+      />
 
       {loading && !data ? (
         <div className="card" style={{ padding: 20 }}>Loading Travel from GET /api/travel…</div>
@@ -458,39 +443,25 @@ export default function TravelLogisticsScreen({
           {section === 'immigration' && (
             <div className="card">
               <h3>Immigration & Visas</h3>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
-                {[
+              <ScreenTabs
+                size="sm"
+                tabs={[
                   { id: 'otb', label: 'OTB Letters' },
                   { id: 'transit', label: 'Transit Visas' },
                   { id: 'permit', label: 'Entry Permits' },
                   { id: 'application', label: 'New Application Form' },
-                ].map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    className={`tb ${immTab === tab.id ? 'active' : ''}`}
-                    onClick={() => {
-                      setImmTab(tab.id);
-                      if (tab.id === 'permit') {
-                        setVisaForm((p) => ({ ...p, visaTypeLabel: 'Entry Permit' }));
-                      }
-                      if (tab.id === 'application') {
-                        setVisaForm((p) => ({ ...p, visaTypeLabel: 'Transit Visa' }));
-                      }
-                    }}
-                    style={{
-                      padding: '6px 10px',
-                      borderRadius: 6,
-                      border: immTab === tab.id ? '1px solid var(--brand, #2563eb)' : '1px solid var(--border, #cbd5e1)',
-                      background: immTab === tab.id ? 'rgba(37,99,235,.08)' : 'transparent',
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
+                ]}
+                current={immTab}
+                onChange={(id) => {
+                  setImmTab(id);
+                  if (id === 'permit') {
+                    setVisaForm((p) => ({ ...p, visaTypeLabel: 'Entry Permit' }));
+                  }
+                  if (id === 'application') {
+                    setVisaForm((p) => ({ ...p, visaTypeLabel: 'Transit Visa' }));
+                  }
+                }}
+              />
               {(immTab === 'otb' || immTab === 'transit') && (
                 <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>Read-only GET /api/travel</p>
               )}
@@ -542,34 +513,20 @@ export default function TravelLogisticsScreen({
           {section === 'approvals' && (
             <div className="card">
               <h3>Travel Approvals</h3>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
-                {[
+              <ScreenTabs
+                size="sm"
+                tabs={[
                   { id: 'pending', label: 'Pending Approvals' },
                   { id: 'tickets', label: 'Ticket Approvals' },
                   { id: 'hotels', label: 'Hotel Approvals' },
                   { id: 'budget', label: 'Budget Allocation' },
-                ].map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    className={`tb ${approvalTab === tab.id ? 'active' : ''}`}
-                    onClick={() => {
-                      setApprovalTab(tab.id);
-                      refresh('approvals', tab.id);
-                    }}
-                    style={{
-                      padding: '6px 10px',
-                      borderRadius: 6,
-                      border: approvalTab === tab.id ? '1px solid var(--brand, #2563eb)' : '1px solid var(--border, #cbd5e1)',
-                      background: approvalTab === tab.id ? 'rgba(37,99,235,.08)' : 'transparent',
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
+                ]}
+                current={approvalTab}
+                onChange={(id) => {
+                  setApprovalTab(id);
+                  refresh('approvals', id);
+                }}
+              />
               {approvalTab === 'pending' && (
                 <>
                   <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>GET /api/travel?status=pending</p>

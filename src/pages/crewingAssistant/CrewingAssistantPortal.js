@@ -58,7 +58,6 @@ const SCREEN_TITLES = {
   's-upload': 'Scan & Upload',
   's-archive': 'Archive & Filing',
   's-travel': 'Travel Coordination',
-  's-visa': 'Visa & Immigration',
   's-training': 'Training Records',
   's-compliance': 'STCW / MLC / Flag / PSC Compliance',
   's-audit': 'Audit Support',
@@ -112,7 +111,6 @@ const NAV_SECTIONS = [
     label: 'Travel & Logistics',
     items: [
       { id: 's-travel', icon: 'fa-plane', label: 'Travel Coordination', badge: { text: '7', tone: 'yl' } },
-      { id: 's-visa', icon: 'fa-passport', label: 'Visa & Immigration', badge: { text: '3', tone: 'yl' } },
       { id: 's-training', icon: 'fa-graduation-cap', label: 'Training Records' },
     ],
   },
@@ -155,8 +153,8 @@ const NAV_SECTIONS = [
 
 /* --------------------------- Reusable atoms --------------------------- */
 
-const Card = ({ children, style }) => (
-  <div className="ca-card" style={style}>{children}</div>
+const Card = ({ children, style, className = '' }) => (
+  <div className={`ca-card${className ? ` ${className}` : ''}`} style={style}>{children}</div>
 );
 
 const CardHeader = ({ title, icon, iconColor, actions }) => (
@@ -175,11 +173,13 @@ const InfoBar = ({ children, tone, icon }) => {
     yl: { background: 'var(--ca-info-yl-bg)', borderColor: 'var(--ca-info-yl-border)' },
     bl: { background: 'var(--ca-info-bl-bg)', borderColor: 'var(--ca-info-bl-border)' },
     rd: { background: 'var(--ca-rd-bg)', borderColor: 'var(--ca-rd)' },
+    gn: { background: 'var(--ca-gn-bg)', borderColor: 'var(--ca-gn)' },
   };
   const iconColorMap = {
     yl: 'var(--ca-info-yl-icon)',
     bl: 'var(--ca-info-bl-icon)',
     rd: 'var(--ca-rd)',
+    gn: 'var(--ca-gn)',
   };
   return (
     <div className="ca-info-bar" style={tone ? styleMap[tone] : undefined}>

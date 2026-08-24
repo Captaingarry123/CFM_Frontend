@@ -8,6 +8,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
+import ScreenTabs from '../shared/ScreenTabs';
 import {
   loadOnboardingList,
   loadOnboardingDetail,
@@ -341,26 +342,11 @@ export default function JoiningFormalitiesScreen({
 
       {mode === 'list' && (
         <>
-          <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
-            {['Pending Joinings', 'History'].map((label, i) => (
-              <button
-                key={label}
-                type="button"
-                onClick={() => setTab(i)}
-                style={{
-                  padding: '6px 12px',
-                  borderRadius: 6,
-                  border: tab === i ? '1px solid var(--brand, #2563eb)' : '1px solid var(--border, #e2e8f0)',
-                  background: tab === i ? 'rgba(37,99,235,.1)' : 'transparent',
-                  fontWeight: 600,
-                  fontSize: 12,
-                  cursor: 'pointer',
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <ScreenTabs
+            tabs={['Pending Joinings', 'History']}
+            current={tab}
+            onChange={setTab}
+          />
           {tab === 0 ? renderTable(pendingRows) : renderTable(historyRows)}
         </>
       )}

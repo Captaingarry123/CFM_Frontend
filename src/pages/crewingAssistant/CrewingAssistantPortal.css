@@ -33,6 +33,7 @@
   --border: var(--ca-border);
   --card: var(--ca-card);
   --card2: #F8F9FA;
+  --brand: var(--ca-brand);
   font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
   background: var(--ca-bg);
   color: var(--ca-text);
@@ -880,34 +881,49 @@
 .ca-sv { font-size: 26px; font-weight: 800; }
 .ca-sv-sub { font-size: 11px; color: var(--ca-text2); margin-top: 2px; }
 
-/* TABS */
+/* TABS — segmented strip, same pattern as shared ScreenTabs */
 .ca-tabs {
-  display: flex;
-  gap: 4px;
+  display: inline-flex;
+  gap: 3px;
   margin-bottom: 16px;
-  border-bottom: 2px solid var(--ca-border);
-  padding-bottom: 0;
+  padding: 4px;
   flex-wrap: wrap;
+  width: fit-content;
+  max-width: 100%;
+  background: var(--card2, #F8F9FA);
+  border: 1px solid var(--ca-border);
+  border-radius: 10px;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.06);
 }
 .ca-tb {
-  padding: 8px 16px;
+  padding: 7px 14px;
   border: none;
   background: transparent;
   cursor: pointer;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--ca-text2);
-  border-bottom: 2px solid transparent;
-  margin-bottom: -2px;
-  transition: all 0.15s;
+  border-radius: 7px;
+  margin-bottom: 0;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
   white-space: nowrap;
   font-family: inherit;
+  line-height: 1.3;
 }
-.ca-tb:hover { color: var(--ca-brand); }
+.ca-tb:hover {
+  color: var(--ca-text);
+  background: rgba(15, 23, 42, 0.06);
+}
 .ca-tb.active {
-  color: var(--ca-brand);
-  border-bottom-color: var(--ca-brand);
-  background: var(--ca-brand-bg);
+  color: #fff;
+  background: var(--ca-brand);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.18);
+}
+.ca-tb:focus {
+  outline: none;
+}
+.ca-tb:focus-visible {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--ca-brand);
 }
 .ca-tp { display: none; }
 .ca-tp.active { display: block; }
@@ -998,6 +1014,12 @@
 }
 .ca-tbtn-w:hover { background: var(--ca-yl); color: #fff; }
 .ca-tbtn-sm { padding: 4px 10px; font-size: 11px; }
+.ca-tbtn-gn {
+  background: transparent;
+  color: #2E7D32;
+  border: 1px solid #4CAF50;
+}
+.ca-tbtn-gn:hover { background: var(--ca-gn-bg); color: #1B5E20; }
 
 /* FORMS */
 .ca-form-row {
@@ -1363,7 +1385,31 @@
 .ca-doc-name { font-size: 13px; font-weight: 600; word-break: break-word; }
 .ca-doc-meta { font-size: 11px; color: var(--ca-text2); margin-top: 2px; }
 
-/* Itinerary preview block */
+/* Itinerary builder steps */
+.ca-itin-block {
+  margin-bottom: 6px;
+}
+.ca-itin-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0 14px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ca-text);
+}
+.ca-itin-ico {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--ca-gn-bg);
+  color: var(--ca-gn);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  flex-shrink: 0;
+}
 .ca-itin-step {
   display: flex;
   gap: 10px;
@@ -1371,6 +1417,7 @@
   margin-bottom: 12px;
 }
 .ca-itin-step-num {
+  background: var(--ca-gn);
   color: #fff;
   border-radius: 50%;
   width: 28px;
@@ -1381,6 +1428,342 @@
   font-size: 12px;
   font-weight: 700;
   flex-shrink: 0;
+}
+.ca-itin-leg {
+  border: 1px solid var(--ca-border);
+  border-radius: 12px;
+  padding: 14px 16px 4px;
+  margin-bottom: 14px;
+  background: #F8FAFC;
+}
+.ca-itin-leg-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ca-bl);
+  margin: 0 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ca-itin-contacts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin: 4px 0 16px;
+}
+.ca-itin-contact {
+  background: #F8FAFC;
+  border: 1px solid var(--ca-border);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+.ca-itin-contact-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--ca-text2);
+}
+.ca-itin-contact-val {
+  font-size: 13px;
+  font-weight: 600;
+  margin-top: 4px;
+  color: var(--ca-text);
+}
+.ca-itin-preview-row {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  gap: 8px;
+  font-size: 13px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--ca-border);
+}
+.ca-itin-preview-row strong {
+  color: var(--ca-text2);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+/* Travel Coordination — same green UI as Training Records (CSS only) */
+.ca-travel-ui {
+  --ca-brand: #2E7D32;
+  --ca-brand-light: #66BB6A;
+  --ca-brand-dark: #1B5E20;
+  --ca-brand-deep: #145A1E;
+  --ca-brand-bg: #E8F5E9;
+}
+.ca-travel-ui .ca-ch {
+  margin-bottom: 12px;
+}
+.ca-travel-ui .ca-ch h3 {
+  color: var(--ca-text);
+  font-size: 16px;
+  font-weight: 700;
+}
+.ca-travel-ui .ca-ch h3 i {
+  color: #2E7D32 !important;
+}
+.ca-travel-ui .ca-tabs {
+  margin-bottom: 18px;
+}
+.ca-travel-ui .ca-info-bar {
+  background: #E8F5E9;
+  border-left: 4px solid #1B5E20;
+  color: var(--ca-text);
+  border-radius: 8px;
+}
+.ca-travel-ui h4 {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ca-text);
+}
+.ca-travel-ui .ca-sc {
+  background: #ffffff;
+  border: 1px solid #E0E0E0;
+  border-radius: 10px;
+  box-shadow: none;
+}
+.ca-travel-ui .ca-form-row {
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px 20px;
+  margin-bottom: 16px;
+}
+.ca-travel-ui .ca-fi label {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #616161;
+  letter-spacing: 0.4px;
+}
+.ca-travel-ui .ca-fi input,
+.ca-travel-ui .ca-fi select,
+.ca-travel-ui .ca-fi textarea {
+  background: #ffffff;
+  border: 1px solid #E0E0E0;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 13px;
+  box-shadow: none;
+}
+.ca-travel-ui .ca-fi textarea {
+  min-height: 88px;
+}
+.ca-travel-ui .ca-tbl-wrap {
+  border: 1px solid #E0E0E0;
+  border-radius: 10px;
+  overflow-x: auto;
+}
+.ca-travel-ui .ca-tbl {
+  font-size: 13px;
+}
+.ca-travel-ui .ca-tbl th {
+  background: #F5F5F5;
+  color: #616161;
+  text-transform: uppercase;
+  letter-spacing: 0.45px;
+  font-size: 10.5px;
+  font-weight: 700;
+  border-bottom: 1px solid #E0E0E0;
+  padding: 12px 14px;
+}
+.ca-travel-ui .ca-tbl td {
+  padding: 12px 14px;
+  border-bottom: 1px solid #EEEEEE;
+}
+.ca-travel-ui .ca-tbl tr:nth-child(even) {
+  background: #FAFAFA;
+}
+.ca-travel-ui .ca-tbl tr:hover {
+  background: #F1F8E9;
+}
+.ca-travel-ui .ca-b {
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 11px;
+}
+.ca-travel-ui .ca-tbtn-p {
+  background: #2E7D32;
+  color: #fff;
+  border: 1px solid #2E7D32;
+  box-shadow: none;
+  border-radius: 8px;
+  padding: 8px 14px;
+}
+.ca-travel-ui .ca-tbtn-p:hover {
+  background: #1B5E20;
+  border-color: #1B5E20;
+  transform: none;
+  box-shadow: none;
+}
+.ca-travel-ui .ca-tbtn-s {
+  background: #ffffff;
+  color: #2E7D32;
+  border: 1px solid #2E7D32;
+  border-radius: 8px;
+}
+.ca-travel-ui .ca-tbtn-s:hover {
+  background: #E8F5E9;
+  color: #1B5E20;
+}
+.ca-travel-ui .ca-tbtn-gn {
+  background: #ffffff;
+  color: #2E7D32;
+  border: 1px solid #43A047;
+  border-radius: 8px;
+}
+.ca-travel-ui .ca-tbtn-w {
+  background: #FFF3E0;
+  color: #E65100;
+  border: 1px solid #FB8C00;
+  border-radius: 8px;
+}
+.ca-travel-ui .ca-tbtn-w:hover {
+  background: #FFE0B2;
+  color: #BF360C;
+}
+.ca-travel-ui .ca-fi input:focus,
+.ca-travel-ui .ca-fi select:focus,
+.ca-travel-ui .ca-fi textarea:focus {
+  border-color: #2E7D32;
+  box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.16);
+  outline: none;
+}
+.ca-travel-ui .portal-select-trigger {
+  background: #ffffff;
+  border: 1px solid #E0E0E0;
+  border-radius: 8px;
+  min-height: 40px;
+  box-shadow: none;
+}
+.ca-travel-ui .portal-select-shell.open .portal-select-trigger {
+  border-color: #2E7D32;
+  box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.16);
+}
+.ca-travel-ui .portal-select-option.selected {
+  background: rgba(46, 125, 50, 0.12);
+  color: #1B5E20;
+}
+
+/* Training Records — Enrollment Requests form */
+.ca-training-ui {
+  --brand: var(--ca-brand);
+  --brand-dark: var(--ca-brand-dark);
+}
+.ca-training-ui .trn-enroll-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px 20px;
+  margin: 12px 0 16px;
+}
+.ca-training-ui .trn-enroll-grid > :nth-child(3),
+.ca-training-ui .trn-enroll-grid > :nth-child(4),
+.ca-training-ui .trn-enroll-grid > :nth-child(5) {
+  grid-column: auto;
+}
+@media (min-width: 720px) {
+  .ca-training-ui .trn-enroll-grid {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .ca-training-ui .trn-enroll-grid > :nth-child(1),
+  .ca-training-ui .trn-enroll-grid > :nth-child(2) {
+    grid-column: span 3;
+  }
+  .ca-training-ui .trn-enroll-grid > :nth-child(3),
+  .ca-training-ui .trn-enroll-grid > :nth-child(4),
+  .ca-training-ui .trn-enroll-grid > :nth-child(5) {
+    grid-column: span 2;
+  }
+}
+.ca-training-ui .trn-enroll label {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #616161;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+.ca-training-ui .trn-enroll-grid > label {
+  min-width: 0;
+  width: 100%;
+  flex: none;
+}
+.ca-training-ui .trn-enroll-inr {
+  display: flex;
+  align-items: center;
+  border: 1px solid #E0E0E0;
+  border-radius: 8px;
+  background: #fff;
+  overflow: hidden;
+}
+.ca-training-ui .trn-enroll-inr span {
+  padding: 8px 12px;
+  background: #F5F5F5;
+  color: #616161;
+  font-size: 12px;
+  font-weight: 700;
+  border-right: 1px solid #E0E0E0;
+}
+.ca-training-ui .trn-enroll h3 {
+  font-size: 15px;
+  font-weight: 700;
+}
+.ca-itin-doc {
+  border: 1.5px solid #81C784;
+  border-radius: 12px;
+  padding: 18px 20px;
+  background: #fff;
+  margin: 18px 0 8px;
+  box-shadow: 0 1px 4px rgba(46, 125, 50, 0.08);
+}
+.ca-itin-doc-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--ca-brand-dark);
+  margin: 0 0 4px;
+}
+.ca-itin-doc-title i { color: #2E7D32; }
+.ca-itin-doc-issued {
+  font-size: 12px;
+  color: var(--ca-text2);
+  margin-bottom: 14px;
+}
+.ca-itin-doc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px 16px;
+  margin-bottom: 16px;
+  font-size: 13px;
+}
+.ca-itin-doc-grid span { color: var(--ca-text2); }
+.ca-itin-doc-grid strong { color: var(--ca-text); }
+.ca-itin-doc-step {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 14px;
+  align-items: flex-start;
+}
+.ca-itin-doc-step h4 {
+  font-size: 13px;
+  font-weight: 800;
+  margin: 0 0 4px;
+  color: var(--ca-text);
+  letter-spacing: 0.2px;
+}
+.ca-itin-doc-step p {
+  font-size: 12.5px;
+  color: var(--ca-text);
+  margin: 0 0 2px;
+  line-height: 1.5;
+}
+.ca-itin-doc-foot {
+  font-size: 12px;
+  color: var(--ca-text);
+  line-height: 1.55;
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--ca-border);
 }
 
 /* RESPONSIVE */
@@ -1813,6 +2196,7 @@
   --ca-pp-bg: rgba(167, 139, 250, 0.18);
 
   --card2: #0F172A;
+  --brand: var(--ca-brand);
   color-scheme: dark;
 }
 
@@ -2049,6 +2433,56 @@
   background: rgba(34, 211, 238, 0.10);
   border-color: var(--ca-brand);
   color: var(--ca-text);
+}
+.ca-portal.ca-theme-dark .ca-travel-ui {
+  --ca-brand: #66BB6A;
+  --ca-brand-light: #A5D6A7;
+  --ca-brand-dark: #81C784;
+  --ca-brand-bg: rgba(46, 125, 50, 0.16);
+}
+.ca-portal.ca-theme-dark .ca-travel-ui .ca-tb {
+  color: var(--ca-text2);
+}
+.ca-portal.ca-theme-dark .ca-travel-ui .ca-tb.active {
+  color: #082f49;
+  background: var(--ca-brand);
+  box-shadow: 0 4px 14px rgba(34, 211, 238, 0.28);
+}
+.ca-portal.ca-theme-dark .ca-travel-ui .ca-info-bar {
+  background: rgba(46, 125, 50, 0.16);
+  border-left-color: #66BB6A;
+  color: var(--ca-text);
+}
+.ca-portal.ca-theme-dark .ca-travel-ui .ca-sc {
+  background: var(--ca-card);
+  border-color: var(--ca-border);
+}
+.ca-portal.ca-theme-dark .ca-travel-ui .ca-tbl th {
+  background: #0F172A;
+  color: var(--ca-text2);
+}
+.ca-portal.ca-theme-dark .ca-travel-ui .ca-tbtn-p {
+  background: #2E7D32;
+  color: #fff;
+}
+.ca-portal.ca-theme-dark .ca-travel-ui .ca-tbtn-s,
+.ca-portal.ca-theme-dark .ca-travel-ui .ca-tbtn-gn {
+  background: transparent;
+  color: #81C784;
+  border-color: #66BB6A;
+}
+.ca-portal.ca-theme-dark .ca-itin-ico {
+  background: rgba(76, 175, 80, 0.18);
+  color: #86efac;
+}
+.ca-portal.ca-theme-dark .ca-itin-leg,
+.ca-portal.ca-theme-dark .ca-itin-contact {
+  background: rgba(15, 23, 42, 0.45);
+  border-color: var(--ca-border);
+}
+.ca-portal.ca-theme-dark .ca-itin-doc {
+  background: var(--ca-card);
+  border-color: rgba(129, 199, 132, 0.45);
 }
 
 /* Upload zone */
@@ -2440,40 +2874,30 @@
 }
 
 /* --- Tabs ---
-   Dark-mode tab strip lives inside `.ca-card` (#131C2E). The light theme's
-   sharp-edged hover/active fill and washed-out cyan text read poorly on that
-   surface, so dark mode swaps in a pill-shaped, brand-tinted treatment:
-     • strip divider strengthened so the underline rail is actually visible
-       against the card,
-     • inactive tab tone stays muted but readable,
-     • hover uses a clearly visible cyan wash with rounded top corners and a
-       hairline bottom guide so the cursor target reads as a tab card sitting
-       on the rail (not a flat rectangle bleeding into the underline),
-     • active tab uses bright body text + brand underline + slightly stronger
-       wash so it pops without relying on the low-contrast `--ca-brand-light`
-       fill alone. */
+   Segmented pill strip. Dark mode keeps the same shape as light,
+   with a raised cyan active pill on the dark track. */
 .ca-portal.ca-theme-dark .ca-tabs {
-  border-bottom-color: rgba(148, 163, 184, 0.18);
+  background: #0F172A;
+  border-color: var(--ca-border);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 .ca-portal.ca-theme-dark .ca-tb {
   color: var(--ca-text2);
-  border-radius: 8px 8px 0 0;
-  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+  border-radius: 7px;
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
 }
 .ca-portal.ca-theme-dark .ca-tb:hover {
   color: var(--ca-text);
   background: rgba(34, 211, 238, 0.10);
-  border-bottom-color: rgba(34, 211, 238, 0.45);
 }
 .ca-portal.ca-theme-dark .ca-tb.active {
-  color: var(--ca-text);
-  background: rgba(34, 211, 238, 0.14);
-  border-bottom-color: var(--ca-brand);
-  box-shadow: inset 0 1px 0 rgba(34, 211, 238, 0.30);
+  color: #082F49;
+  background: var(--ca-brand);
+  box-shadow: 0 4px 14px rgba(34, 211, 238, 0.28);
 }
 .ca-portal.ca-theme-dark .ca-tb:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.45);
+  box-shadow: 0 0 0 2px #0F172A, 0 0 0 4px var(--ca-brand);
 }
 
 /* --- Tables --- */

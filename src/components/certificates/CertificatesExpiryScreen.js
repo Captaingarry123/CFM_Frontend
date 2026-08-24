@@ -11,6 +11,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
+import ScreenTabs from '../shared/ScreenTabs';
 import {
   loadCertificateDashboard,
   loadCriticalCertificates,
@@ -263,27 +264,12 @@ export default function CertificatesExpiryScreen({
         </div>
       )}
 
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
-        {sections.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            className={`tb ${section === tab.id ? 'active' : ''}`}
-            onClick={() => setSection(tab.id)}
-            style={{
-              padding: '8px 12px',
-              borderRadius: 6,
-              border: section === tab.id ? '1px solid var(--brand, #2563eb)' : '1px solid var(--border, #cbd5e1)',
-              background: section === tab.id ? 'rgba(37,99,235,.08)' : 'transparent',
-              fontWeight: 600,
-              cursor: 'pointer',
-            }}
-          >
-            {tab.label}
-          </button>
-        ))}
-        <Btn icon="fa-rotate" onClick={() => refresh(section)}>Refresh</Btn>
-      </div>
+      <ScreenTabs
+        tabs={sections}
+        current={section}
+        onChange={setSection}
+        actions={<Btn icon="fa-rotate" onClick={() => refresh(section)}>Refresh</Btn>}
+      />
 
       {loading && !payload ? (
         <div className="card" style={{ padding: 20 }}>Loading Certificates from GET /api/certificates…</div>

@@ -9,6 +9,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
+import ScreenTabs from '../shared/ScreenTabs';
 import {
   loadCompliance,
   formatDate,
@@ -146,27 +147,11 @@ export default function ComplianceReadinessScreen({
 
   const inner = (
     <>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
-        {['Readiness Check', 'Generate Document Pack'].map((label, i) => (
-          <button
-            key={label}
-            type="button"
-            onClick={() => setTab(i)}
-            style={{
-              padding: '6px 12px',
-              borderRadius: 6,
-              fontSize: 13,
-              fontWeight: 600,
-              cursor: 'pointer',
-              border: tab === i ? '1px solid var(--brand, #2563eb)' : '1px solid var(--border, #cbd5e1)',
-              background: tab === i ? 'rgba(37,99,235,.12)' : 'transparent',
-              color: 'inherit',
-            }}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <ScreenTabs
+        tabs={['Readiness Check', 'Generate Document Pack']}
+        current={tab}
+        onChange={setTab}
+      />
 
       {loading ? (
         <div style={{ padding: 16, textAlign: 'center', opacity: 0.7 }}>Loading compliance…</div>

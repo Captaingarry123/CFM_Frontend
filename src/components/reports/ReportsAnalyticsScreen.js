@@ -10,6 +10,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
+import ScreenTabs from '../shared/ScreenTabs';
 import {
   loadReports,
   loadReportHistory,
@@ -196,27 +197,7 @@ export default function ReportsAnalyticsScreen({
 
   const inner = (
     <>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
-        {TABS.map((label, i) => (
-          <button
-            key={label}
-            type="button"
-            onClick={() => setTab(i)}
-            style={{
-              padding: '6px 12px',
-              borderRadius: 6,
-              fontSize: 13,
-              fontWeight: 600,
-              cursor: 'pointer',
-              border: tab === i ? '1px solid var(--brand, #2563eb)' : '1px solid var(--border, #cbd5e1)',
-              background: tab === i ? 'rgba(37,99,235,.12)' : 'transparent',
-              color: 'inherit',
-            }}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <ScreenTabs tabs={TABS} current={tab} onChange={setTab} />
 
       {loading ? (
         <div style={{ padding: 16, textAlign: 'center', opacity: 0.7 }}>Loading reports…</div>
@@ -237,27 +218,7 @@ export default function ReportsAnalyticsScreen({
                 Same GET /api/reports data for Fleet Director, HR Director, DPA, Crew Manager,
                 Superintendent, Senior Officer, and Coordinator. Vessel-scoped users keep their own vessel.
               </div>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
-                {QUICK_VIEWS.map((label, i) => (
-                  <button
-                    key={label}
-                    type="button"
-                    onClick={() => setQuickView(i)}
-                    style={{
-                      padding: '5px 10px',
-                      borderRadius: 6,
-                      fontSize: 12,
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                      border: quickView === i ? '1px solid var(--brand, #2563eb)' : '1px solid var(--border, #cbd5e1)',
-                      background: quickView === i ? 'rgba(37,99,235,.08)' : 'transparent',
-                      color: 'inherit',
-                    }}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
+              <ScreenTabs size="sm" tabs={QUICK_VIEWS} current={quickView} onChange={setQuickView} />
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 16 }}>
                 <Stat name="Crew" value={kpis.totalCrew ?? 0} />
                 <Stat name="Onboard" value={kpis.onboard ?? 0} color="#16a34a" />

@@ -16,6 +16,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
+import ScreenTabs from '../shared/ScreenTabs';
 import {
   loadPayroll,
   createPayrollRecord,
@@ -367,18 +368,7 @@ export default function WagePayrollScreen({
         </div>
       ) : null}
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-        {sections.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            className={`tb ${section === tab.id ? 'active' : ''}`}
-            onClick={() => setSection(tab.id)}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      <ScreenTabs tabs={sections} current={section} onChange={setSection} />
 
       {loading ? (
         <div className="card" style={{ padding: 18, color: 'var(--text2, #64748b)' }}>Loading payroll…</div>

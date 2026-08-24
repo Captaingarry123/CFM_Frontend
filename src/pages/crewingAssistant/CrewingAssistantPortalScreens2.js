@@ -1,6 +1,5 @@
-import React from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import SCREEN_REGISTRY from './screenRegistry';
-import TravelLogisticsScreen from '../../components/travel/TravelLogisticsScreen';
 import TrainingCompetencyScreen from '../../components/training/TrainingCompetencyScreen';
 import CertificatesExpiryScreen from '../../components/certificates/CertificatesExpiryScreen';
 import ComplianceReadinessScreen from '../../components/compliance/ComplianceReadinessScreen';
@@ -19,41 +18,915 @@ import {
   Table,
   Check,
 } from './CrewingAssistantPortal';
+import {
+  loadTravel,
+  createTravelRecord,
+  formatDate,
+  statusTone,
+  statusLabel,
+  routeOf,
+} from '../../services/travelWiring';
+import toast from 'react-hot-toast';
 
-/* ----------- Travel Coordination (STEP 20 — live /api/travel) ----------- */
-SCREEN_REGISTRY['s-travel'] = function TravelScreen() {
-  return (
-    <div className="ca-card" style={{ padding: 16 }}>
-      <TravelLogisticsScreen
-        embedded
-        canWrite
-        initialSection="overview"
-        title="Travel Coordination"
-        subtitle="GET/POST /api/travel — same Travel records as Officer, Manager, Superintendent, and Senior Officer"
-      />
-    </div>
-  );
+const TRAVEL_TABS = ['Active Bookings', 'Book Travel', 'Crew Itinerary Builder', 'Issued Itineraries', 'History'];
+
+const CREW_OPTIONS = [
+  '2/E Ramesh K. — Joining MV Neptune',
+  'AB D. Nair — Joining MV Horizon',
+  'Fitter S. Rao — Joining MV Oceanic Star',
+  '3/E P. Joshi — Joining Platform Alpha',
+  'C/O V. Menon — Joining Platform Alpha',
+  '3/O K. Iyer — Leaving MV Pacific Voyager',
+  'Cook R. D\'Souza — Leaving MV Neptune',
+];
+
+const emptyBooking = {
+  crewMember: '2/E Ramesh K. — Joining MV Neptune',
+  travelDate: '',
+  from: '',
+  to: '',
+  travelType: 'Joining — Home to Port',
+  class: 'Economy',
+  airline: '',
+  bookingDetails: '',
 };
 
-/* ----------- Visa & Immigration (STEP 20 — live /api/travel) ----------- */
-SCREEN_REGISTRY['s-visa'] = function VisaScreen() {
-  return (
-    <div className="ca-card" style={{ padding: 16 }}>
-      <TravelLogisticsScreen
-        embedded
-        canWrite
-        initialSection="immigration"
-        title="Visa & Immigration"
-        subtitle="GET/POST /api/travel — OTB Letters, Transit Visas, Entry Permits, New Application Form"
-      />
+const emptyItinerary = {
+  crewMember: '2/E Ramesh K. — Joining MV Neptune',
+  itineraryType: 'Joining — Home to Vessel/Platform',
+  vesselName: 'MV Neptune — Singapore',
+  pickupAddress: '',
+  pickupDate: '',
+  pickupTime: '',
+  pickupArrangedBy: 'Company — Will send vehicle',
+  driverName: '',
+  driverContact: '',
+  vehicleNumber: '',
+  pickupNotes: '',
+  leg1Airline: 'Air India',
+  leg1FlightNo: '',
+  leg1Pnr: '',
+  leg1DepAirport: '',
+  leg1DepDate: '',
+  leg1DepTime: '',
+  leg1ArrAirport: '',
+  leg1ArrDate: '',
+  leg1ArrTime: '',
+  leg1Terminal: 'Terminal 2',
+  leg1Baggage: '',
+  leg1BoardingTime: '',
+  leg1ETicket: '098-1234567890',
+  leg2Airline: 'N/A — Direct Flight',
+  leg2FlightNo: '',
+  leg2Pnr: '',
+  leg2DepAirport: '',
+  leg2DepTime: '',
+  leg2ArrAirport: '',
+  leg2ArrDate: '',
+  leg2ArrTime: '',
+  leg2Transit: '',
+  destPickupBy: 'Port Agent',
+  portAgentName: '',
+  portAgentContact: '',
+  destDriverName: '',
+  destDriverContact: '',
+  destVehicle: '',
+  meetingPoint: '',
+  dropPoint: 'Shore Accommodation — Company House',
+  accommodationRequired: 'Yes — Company Shore House',
+  accommodationName: '',
+  accommodationAddress: '',
+  accommodationContact: '',
+  checkInAt: '',
+  checkOutAt: '',
+  waitingFor: 'Offshore ID / Badge Processing',
+  expectedWaitDays: '',
+  finalMode: 'Vehicle — Port Transfer',
+  finalDepartureFrom: '',
+  boardingDate: '',
+  boardingTime: '',
+  vehicleHeliDetails: '',
+  vesselContact: '',
+  notifyPortAgent: 'Yes — Send arrival alert with itinerary',
+  portAgentEmail: 'agent@portservices.com',
+  notifyMaster: 'Yes — Send ETA notification',
+  notifyCrew: 'Yes — Send full itinerary to crew',
+  crewMobile: '',
+  crewEmail: '',
+  company24hr: '+91 22 4000 1234',
+  coordinatorPhone: '+91 99887 76655',
+  coPhone: '+91 98765 43210',
+  specialInstructions: '',
+};
+
+const ItinStep = ({ icon, title, children }) => (
+  <div className="ca-itin-block">
+    <div className="ca-itin-head">
+      <span className="ca-itin-ico"><i className={`fa-solid ${icon}`}></i></span>
+      {title}
     </div>
+    {children}
+  </div>
+);
+
+function itinerarySummary(form) {
+  return [
+    `Type: ${form.itineraryType}`,
+    `Vessel: ${form.vesselName}`,
+    form.pickupAddress && `Home pickup: ${form.pickupAddress}`,
+    form.leg1FlightNo && `Leg 1: ${form.leg1Airline} ${form.leg1FlightNo} ${form.leg1DepAirport} → ${form.leg1ArrAirport}`,
+    form.leg2Airline !== 'N/A — Direct Flight' && form.leg2FlightNo && `Leg 2: ${form.leg2Airline} ${form.leg2FlightNo}`,
+    form.dropPoint && `Drop: ${form.dropPoint}`,
+    form.accommodationName && `Stay: ${form.accommodationName}`,
+    form.finalMode && `Final leg: ${form.finalMode}`,
+  ].filter(Boolean).join(' | ');
+}
+
+const SAMPLE_ISSUED = [
+  {
+    id: 'ITN-2026-0045',
+    crew: '2/E Ramesh K.',
+    crewFull: '2/E Ramesh Kumar',
+    rank: '2nd Engineer',
+    route: 'Mumbai → Singapore → MV Neptune',
+    travelDate: 'May 30',
+    flights: 'AI-456 (BOM→SIN)',
+    agent: 'SeaPort SG',
+    agentStatus: { label: 'Acknowledged', tone: 'gn' },
+    crewViewed: { label: 'Yes', tone: 'gn' },
+    boarding: 'May 30 PM',
+    status: { label: 'Confirmed', tone: 'gn' },
+    label: 'ITN-2026-0045 — 2/E Ramesh (Joining MV Neptune)',
+  },
+  {
+    id: 'ITN-2026-0046',
+    crew: 'AB D. Nair',
+    crewFull: 'AB D. Nair',
+    rank: 'AB',
+    route: 'Kochi → Fujairah → MV Horizon',
+    travelDate: 'May 28',
+    flights: '6E-789 (COK→DXB)',
+    agent: 'Al Fattan',
+    agentStatus: { label: 'Pending', tone: 'yl' },
+    crewViewed: { label: 'Not Yet', tone: 'yl' },
+    boarding: 'May 29 AM',
+    status: { label: 'Pending Badge', tone: 'yl' },
+    label: 'ITN-2026-0046 — AB D. Nair (Joining MV Horizon)',
+  },
+  {
+    id: 'ITN-2026-0047',
+    crew: 'C/O V. Menon',
+    crewFull: 'C/O V. Menon',
+    rank: 'Chief Officer',
+    route: 'Mumbai → Abu Dhabi → Platform Alpha',
+    travelDate: 'May 29',
+    flights: 'EK-501 (BOM→AUH)',
+    agent: 'ADNOC Agent',
+    agentStatus: { label: 'Acknowledged', tone: 'gn' },
+    crewViewed: { label: 'Yes', tone: 'gn' },
+    boarding: 'May 29',
+    status: { label: 'Confirmed', tone: 'gn' },
+    label: 'ITN-2026-0047 — C/O V. Menon (Joining Platform Alpha)',
+  },
+  {
+    id: 'ITN-2026-0048',
+    crew: 'Fitter S. Rao',
+    crewFull: 'Fitter S. Rao',
+    rank: 'Fitter',
+    route: 'Vizag → Jebel Ali → MV Oceanic Star',
+    travelDate: 'Jun 02',
+    flights: 'AI-912 (VTZ→DXB)',
+    agent: '—',
+    agentStatus: { label: 'N/A', tone: 'gy' },
+    crewViewed: { label: 'Yes', tone: 'gn' },
+    boarding: 'Jun 05',
+    status: { label: 'Docs Incomplete', tone: 'rd' },
+    label: 'ITN-2026-0048 — Fitter S. Rao (Joining MV Oceanic Star)',
+  },
+];
+
+const RAMESH_STEPS = [
+  {
+    title: 'HOME PICKUP — May 29, 2026',
+    lines: [
+      'Pickup Time: 18:00 from home address (Visakhapatnam)',
+      'Driver: Mr. Suresh | Mobile: +91 98765 00001',
+      'Vehicle: AP-31-AB-4521 (Sedan)',
+      'Drop: Visakhapatnam Airport (VTZ)',
+    ],
+  },
+  {
+    title: 'FLIGHT — May 29, 2026',
+    lines: [
+      'Air India AI-456 | PNR: ABC123 | E-Ticket: 098-1234567890',
+      'Depart: VTZ 21:30 (Terminal 1, Boarding: 21:00)',
+      'Arrive: BOM 23:45 (Mumbai)',
+      'Baggage: 30 kg check-in + 7 kg cabin',
+    ],
+  },
+  {
+    title: 'CONNECTING FLIGHT — May 30, 2026',
+    lines: [
+      'Air India AI-342 | PNR: ABC123',
+      'Depart: BOM 02:30 (Terminal 2, Boarding: 02:00)',
+      'Arrive: SIN 10:15 (Singapore Changi T3)',
+      'Transit: 2h 45min at Mumbai',
+    ],
+  },
+  {
+    title: 'ARRIVAL PICKUP — Singapore, May 30',
+    lines: [
+      'Port Agent: SeaPort Services SG | Contact: +65 9123 4567',
+      'Driver: Mr. Tan | Mobile: +65 8765 4321',
+      'Vehicle: SGP-1234A (Van)',
+      'Meeting Point: Changi T3 Arrival Hall, Gate 3 — holding name board',
+    ],
+  },
+  {
+    title: 'ACCOMMODATION — (If port clearance pending)',
+    lines: [
+      'Shore House: SeaStay Lodge, 12 Maritime Drive, Singapore',
+      'Contact: +65 6789 0123',
+      'Check-in: May 30, ~11:00 | Expected stay: 0–1 day',
+      'Waiting for: Port clearance / immigration',
+    ],
+  },
+  {
+    title: 'VESSEL BOARDING — May 30 (PM)',
+    lines: [
+      'Vessel: MV Neptune | Berth: Jurong Port, Berth 7',
+      'Master: Capt. Singh | Contact: +65 9876 5432',
+      'Transport: Company vehicle from shore house to port gate',
+      'Expected boarding: 15:00 – 16:00 local time',
+    ],
+  },
+];
+
+function travelTone(status) {
+  const mapped = statusTone(status);
+  return mapped === 'gn' || mapped === 'yl' || mapped === 'rd' || mapped === 'bl' ? mapped : 'gy';
+}
+
+/* ----------- Travel Coordination (native CA UI, live /api/travel) ----------- */
+SCREEN_REGISTRY['s-travel'] = function TravelScreen({ getTab, setTab, openModal }) {
+  const t = getTab('trv');
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [bookingForm, setBookingForm] = useState(emptyBooking);
+  const [itinForm, setItinForm] = useState(emptyItinerary);
+  const [showPreview, setShowPreview] = useState(false);
+  const [selectedIssued, setSelectedIssued] = useState('ITN-2026-0045');
+  const [updateField, setUpdateField] = useState('Flight Details Changed');
+  const [updateDetails, setUpdateDetails] = useState('');
+  const [renotify, setRenotify] = useState('Yes — Notify crew + port agent + Master');
+
+  const queryForTab = useCallback((idx) => {
+    if (idx === 0) return { status: 'active' };
+    if (idx === 4) return { includeHistory: true };
+    return {};
+  }, []);
+
+  const refresh = useCallback(async (idx = t) => {
+    setLoading(true);
+    try {
+      const payload = await loadTravel(queryForTab(idx));
+      setData(payload);
+    } catch (err) {
+      console.error('[Assistant] travel load failed', err);
+      toast.error(err.response?.data?.error || err.message || 'Failed to load travel');
+      setData(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [t, queryForTab]);
+
+  useEffect(() => {
+    refresh(t);
+  }, [t, refresh]);
+
+  const handleSave = async (payload, successMessage, reset) => {
+    setSaving(true);
+    try {
+      const saved = await createTravelRecord(payload);
+      toast.success(saved?.message || successMessage || 'Travel record created');
+      if (reset) reset();
+      await refresh(t);
+    } catch (err) {
+      toast.error(err.response?.data?.error || err.message || 'Save failed');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const saveBooking = () => {
+    if (!String(bookingForm.crewMember || '').trim()) {
+      toast.error('Crew Member is required');
+      return;
+    }
+    handleSave({ kind: 'booking', ...bookingForm }, 'Travel record created', () => setBookingForm(emptyBooking));
+  };
+
+  const itineraryPayload = (extra = {}) => ({
+    kind: 'itinerary',
+    crewMember: itinForm.crewMember,
+    itineraryType: itinForm.itineraryType,
+    vesselName: itinForm.vesselName,
+    travelDate: itinForm.pickupDate || itinForm.leg1DepDate || itinForm.boardingDate,
+    from: itinForm.leg1DepAirport || itinForm.pickupAddress,
+    to: itinForm.leg1ArrAirport || itinForm.dropPoint || itinForm.vesselName,
+    airline: itinForm.leg1Airline,
+    pnr: itinForm.leg1Pnr,
+    hotelRequired: itinForm.accommodationRequired,
+    hotelName: itinForm.accommodationName,
+    transfer: itinForm.destPickupBy,
+    bookingDetails: itinerarySummary(itinForm),
+    notes: itinForm.specialInstructions,
+    ...extra,
+  });
+
+  const issueItinerary = () => {
+    if (!String(itinForm.crewMember || '').trim()) {
+      toast.error('Crew Member is required');
+      return;
+    }
+    handleSave(itineraryPayload(), 'Itinerary issued', () => setItinForm(emptyItinerary));
+  };
+
+  const saveDraft = () => {
+    if (!String(itinForm.crewMember || '').trim()) {
+      toast.error('Crew Member is required');
+      return;
+    }
+    handleSave(itineraryPayload({ status: 'draft' }), 'Draft saved');
+  };
+
+  const sendAlerts = () => {
+    toast.success('Alerts sent to Port Agent & Master');
+  };
+
+  const bookings = data?.overview?.bookings || data?.records || [];
+  const active = data?.active || bookings;
+  const history = (data?.records && data.records.length) ? data.records : (data?.history || []);
+
+  const setBook = (key) => (e) => setBookingForm((p) => ({ ...p, [key]: e.target.value }));
+  const setItin = (key) => (e) => setItinForm((p) => ({ ...p, [key]: e.target.value }));
+
+  return (
+    <Card className="ca-travel-ui">
+      <CardHeader title="Travel Coordination" icon="fa-plane" iconColor="var(--ca-bl)" />
+      <Tabs tabs={TRAVEL_TABS} current={t} onChange={(i) => setTab('trv', i)} />
+
+      <TabPanel active={t === 0}>
+        <InfoBar icon="fa-plane">
+          Active flight, hotel, and transfer bookings for joining and leaving crew. Same Travel records as Officer, Manager, and Superintendent.
+        </InfoBar>
+        {loading && !data ? (
+          <p style={{ fontSize: 13, color: 'var(--ca-text2)' }}>Loading bookings…</p>
+        ) : (
+          <Table>
+            <tbody>
+              <tr><th>Ref</th><th>Crew Member</th><th>Route</th><th>Travel Date</th><th>Details</th><th>Status</th></tr>
+              {active.length === 0 ? (
+                <tr><td colSpan={6} style={{ color: 'var(--ca-text2)' }}>No active bookings</td></tr>
+              ) : active.map((row) => (
+                <tr key={row.id || row.travelCode}>
+                  <td>{row.travelCode || row.itineraryNo || '—'}</td>
+                  <td>{row.crewMember || '—'}</td>
+                  <td>{routeOf(row)}</td>
+                  <td>{formatDate(row.travelDate)}</td>
+                  <td>{row.bookingDetails || row.itineraryType || '—'}</td>
+                  <td><Badge tone={travelTone(row.status)}>{statusLabel(row.status)}</Badge></td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        )}
+      </TabPanel>
+
+      <TabPanel active={t === 1}>
+        <InfoBar icon="fa-ticket">
+          Book joining / leaving travel. Record appears immediately in Active Bookings and in Officer / Superintendent portals.
+        </InfoBar>
+        <FormRow>
+          <Field label="Crew Member">
+            <select value={bookingForm.crewMember} onChange={setBook('crewMember')}>
+              {CREW_OPTIONS.map((opt) => <option key={opt}>{opt}</option>)}
+            </select>
+          </Field>
+          <Field label="Travel Type">
+            <select value={bookingForm.travelType} onChange={setBook('travelType')}>
+              <option>Joining — Home to Port</option>
+              <option>Leaving — Port to Home</option>
+              <option>Emergency Repatriation</option>
+              <option>Medical Travel</option>
+            </select>
+          </Field>
+          <Field label="Travel Date"><input type="date" value={bookingForm.travelDate} onChange={setBook('travelDate')} /></Field>
+        </FormRow>
+        <FormRow>
+          <Field label="From"><input type="text" placeholder="Origin city / airport" value={bookingForm.from} onChange={setBook('from')} /></Field>
+          <Field label="To"><input type="text" placeholder="Destination city / port" value={bookingForm.to} onChange={setBook('to')} /></Field>
+          <Field label="Class">
+            <select value={bookingForm.class} onChange={setBook('class')}>
+              <option>Economy</option>
+              <option>Premium Economy</option>
+              <option>Business</option>
+            </select>
+          </Field>
+        </FormRow>
+        <FormRow>
+          <Field label="Airline"><input type="text" placeholder="e.g. Air India / Emirates" value={bookingForm.airline} onChange={setBook('airline')} /></Field>
+          <Field label="Booking Details"><input type="text" placeholder="Flight no, PNR, hotel..." value={bookingForm.bookingDetails} onChange={setBook('bookingDetails')} /></Field>
+        </FormRow>
+        <div style={{ marginTop: 4, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <Btn tone="p" icon="fa-paper-plane" disabled={saving} onClick={saveBooking}>Submit Booking</Btn>
+          <Btn tone="w" icon="fa-arrow-up" onClick={() => openModal && openModal('escalate')}>Request CO Approval</Btn>
+        </div>
+      </TabPanel>
+
+      <TabPanel active={t === 2}>
+        <InfoBar icon="fa-route">
+          <strong>Door-to-Door Itinerary:</strong> Build a complete travel itinerary for crew — from home pickup to vessel/platform arrival. Once issued, the itinerary is visible on the Crew Self-Service Portal and shared with the Port Agent Portal for arrival coordination.
+        </InfoBar>
+
+        <ItinStep icon="fa-user" title="Step 1 — Crew & Assignment Details">
+          <FormRow>
+            <Field label="Crew Member">
+              <select value={itinForm.crewMember} onChange={setItin('crewMember')}>
+                {CREW_OPTIONS.map((opt) => <option key={opt}>{opt}</option>)}
+              </select>
+            </Field>
+            <Field label="Itinerary Type">
+              <select value={itinForm.itineraryType} onChange={setItin('itineraryType')}>
+                <option>Joining — Home to Vessel/Platform</option>
+                <option>Leaving — Vessel/Platform to Home</option>
+                <option>Emergency Repatriation</option>
+                <option>Medical Sign-off Travel</option>
+              </select>
+            </Field>
+            <Field label="Vessel / Platform">
+              <select value={itinForm.vesselName} onChange={setItin('vesselName')}>
+                <option>MV Neptune — Singapore</option>
+                <option>MV Horizon — Fujairah</option>
+                <option>MV Oceanic Star — Jebel Ali</option>
+                <option>MV Pacific Voyager — Mumbai</option>
+                <option>MV Atlantic Pride — Chennai</option>
+                <option>Platform Alpha — Offshore</option>
+                <option>Platform Bravo — Offshore</option>
+              </select>
+            </Field>
+          </FormRow>
+        </ItinStep>
+
+        <ItinStep icon="fa-house" title="Step 2 — Home Pickup">
+          <FormRow>
+            <Field label="Pickup Address">
+              <textarea placeholder="Full home address for pickup..." value={itinForm.pickupAddress} onChange={setItin('pickupAddress')} />
+            </Field>
+          </FormRow>
+          <FormRow>
+            <Field label="Pickup Date"><input type="date" value={itinForm.pickupDate} onChange={setItin('pickupDate')} /></Field>
+            <Field label="Pickup Time"><input type="time" value={itinForm.pickupTime} onChange={setItin('pickupTime')} /></Field>
+            <Field label="Pickup Arranged By">
+              <select value={itinForm.pickupArrangedBy} onChange={setItin('pickupArrangedBy')}>
+                <option>Company — Will send vehicle</option>
+                <option>Manning Agent</option>
+                <option>Local Agent</option>
+                <option>Self-arrange / Taxi</option>
+                <option>Family drop</option>
+              </select>
+            </Field>
+          </FormRow>
+          <FormRow>
+            <Field label="Driver Name"><input type="text" placeholder="Driver name..." value={itinForm.driverName} onChange={setItin('driverName')} /></Field>
+            <Field label="Driver Contact Number"><input type="text" placeholder="+91 xxxxx xxxxx" value={itinForm.driverContact} onChange={setItin('driverContact')} /></Field>
+            <Field label="Vehicle Number / Type"><input type="text" placeholder="e.g. MH-02-AB-1234 / Sedan" value={itinForm.vehicleNumber} onChange={setItin('vehicleNumber')} /></Field>
+          </FormRow>
+          <FormRow>
+            <Field label="Pickup Notes"><input type="text" placeholder="Landmark, gate number, early morning note..." value={itinForm.pickupNotes} onChange={setItin('pickupNotes')} /></Field>
+          </FormRow>
+        </ItinStep>
+
+        <ItinStep icon="fa-plane" title="Step 3 — Flight / Travel Details">
+          <InfoBar icon="fa-info-circle">
+            For multi-leg journeys (e.g. domestic + international), fill Leg 1 and Leg 2 separately. Crew will see all legs in their itinerary.
+          </InfoBar>
+          <div className="ca-itin-leg">
+            <div className="ca-itin-leg-title">✈ Flight Leg 1 (Primary)</div>
+            <FormRow>
+              <Field label="Airline">
+                <select value={itinForm.leg1Airline} onChange={setItin('leg1Airline')}>
+                  <option>Air India</option>
+                  <option>Emirates</option>
+                  <option>Singapore Airlines</option>
+                  <option>IndiGo</option>
+                  <option>Qatar Airways</option>
+                  <option>Other</option>
+                </select>
+              </Field>
+              <Field label="Flight Number"><input type="text" placeholder="e.g. AI-456" value={itinForm.leg1FlightNo} onChange={setItin('leg1FlightNo')} /></Field>
+              <Field label="PNR / Booking Ref"><input type="text" placeholder="e.g. ABC123" value={itinForm.leg1Pnr} onChange={setItin('leg1Pnr')} /></Field>
+            </FormRow>
+            <FormRow>
+              <Field label="Departure Airport"><input type="text" placeholder="e.g. Mumbai (BOM)" value={itinForm.leg1DepAirport} onChange={setItin('leg1DepAirport')} /></Field>
+              <Field label="Departure Date"><input type="date" value={itinForm.leg1DepDate} onChange={setItin('leg1DepDate')} /></Field>
+              <Field label="Departure Time"><input type="time" value={itinForm.leg1DepTime} onChange={setItin('leg1DepTime')} /></Field>
+            </FormRow>
+            <FormRow>
+              <Field label="Arrival Airport"><input type="text" placeholder="e.g. Singapore (SIN)" value={itinForm.leg1ArrAirport} onChange={setItin('leg1ArrAirport')} /></Field>
+              <Field label="Arrival Date"><input type="date" value={itinForm.leg1ArrDate} onChange={setItin('leg1ArrDate')} /></Field>
+              <Field label="Arrival Time (Local)"><input type="time" value={itinForm.leg1ArrTime} onChange={setItin('leg1ArrTime')} /></Field>
+            </FormRow>
+            <FormRow>
+              <Field label="Terminal"><input type="text" placeholder="Terminal 2" value={itinForm.leg1Terminal} onChange={setItin('leg1Terminal')} /></Field>
+              <Field label="Baggage Allowance"><input type="text" placeholder="e.g. 30 kg + 7 kg cabin" value={itinForm.leg1Baggage} onChange={setItin('leg1Baggage')} /></Field>
+              <Field label="Boarding Time"><input type="time" value={itinForm.leg1BoardingTime} onChange={setItin('leg1BoardingTime')} /></Field>
+              <Field label="E-Ticket Number"><input type="text" placeholder="098-1234567890" value={itinForm.leg1ETicket} onChange={setItin('leg1ETicket')} /></Field>
+            </FormRow>
+          </div>
+          <div className="ca-itin-leg">
+            <div className="ca-itin-leg-title">✈ Flight Leg 2 (Connecting — if applicable)</div>
+            <FormRow>
+              <Field label="Airline">
+                <select value={itinForm.leg2Airline} onChange={setItin('leg2Airline')}>
+                  <option>N/A — Direct Flight</option>
+                  <option>Emirates</option>
+                  <option>Singapore Airlines</option>
+                  <option>Air India</option>
+                  <option>Qatar Airways</option>
+                  <option>Other</option>
+                </select>
+              </Field>
+              <Field label="Flight Number"><input type="text" placeholder="e.g. EK-502" value={itinForm.leg2FlightNo} onChange={setItin('leg2FlightNo')} /></Field>
+              <Field label="PNR"><input type="text" placeholder="Same or different PNR" value={itinForm.leg2Pnr} onChange={setItin('leg2Pnr')} /></Field>
+            </FormRow>
+            <FormRow>
+              <Field label="Departure Airport"><input type="text" placeholder="e.g. Dubai (DXB)" value={itinForm.leg2DepAirport} onChange={setItin('leg2DepAirport')} /></Field>
+              <Field label="Departure Time"><input type="time" value={itinForm.leg2DepTime} onChange={setItin('leg2DepTime')} /></Field>
+              <Field label="Arrival Airport"><input type="text" placeholder="e.g. Singapore (SIN)" value={itinForm.leg2ArrAirport} onChange={setItin('leg2ArrAirport')} /></Field>
+            </FormRow>
+            <FormRow>
+              <Field label="Arrival Date"><input type="date" value={itinForm.leg2ArrDate} onChange={setItin('leg2ArrDate')} /></Field>
+              <Field label="Arrival Time (Local)"><input type="time" value={itinForm.leg2ArrTime} onChange={setItin('leg2ArrTime')} /></Field>
+              <Field label="Transit Time"><input type="text" placeholder="e.g. 3 hours layover" value={itinForm.leg2Transit} onChange={setItin('leg2Transit')} /></Field>
+            </FormRow>
+          </div>
+        </ItinStep>
+
+        <ItinStep icon="fa-map-location-dot" title="Step 4 — Arrival & Pickup at Destination">
+          <FormRow>
+            <Field label="Pickup Arranged By">
+              <select value={itinForm.destPickupBy} onChange={setItin('destPickupBy')}>
+                <option>Port Agent</option>
+                <option>Company Driver</option>
+                <option>Hotel Shuttle</option>
+                <option>Self-arrange / Taxi</option>
+              </select>
+            </Field>
+            <Field label="Port Agent Name"><input type="text" placeholder="Agent company name..." value={itinForm.portAgentName} onChange={setItin('portAgentName')} /></Field>
+            <Field label="Port Agent Contact"><input type="text" placeholder="+65 xxxx xxxx or +971 xx xxx xxxx" value={itinForm.portAgentContact} onChange={setItin('portAgentContact')} /></Field>
+          </FormRow>
+          <FormRow>
+            <Field label="Driver Name (Destination)"><input type="text" placeholder="Driver picking up at arrival airport" value={itinForm.destDriverName} onChange={setItin('destDriverName')} /></Field>
+            <Field label="Driver Contact"><input type="text" placeholder="Driver mobile number" value={itinForm.destDriverContact} onChange={setItin('destDriverContact')} /></Field>
+            <Field label="Vehicle Number / Type"><input type="text" placeholder="e.g. SG-1234A / Van" value={itinForm.destVehicle} onChange={setItin('destVehicle')} /></Field>
+          </FormRow>
+          <FormRow>
+            <Field label="Meeting Point"><input type="text" placeholder="e.g. Arrival Hall, Gate 3, holding sign" value={itinForm.meetingPoint} onChange={setItin('meetingPoint')} /></Field>
+            <Field label="Drop Point">
+              <select value={itinForm.dropPoint} onChange={setItin('dropPoint')}>
+                <option>Shore Accommodation — Company House</option>
+                <option>Hotel Transit</option>
+                <option>Port Gate</option>
+                <option>Heliport</option>
+                <option>Direct to Vessel</option>
+              </select>
+            </Field>
+          </FormRow>
+        </ItinStep>
+
+        <ItinStep icon="fa-building" title="Step 5 — Accommodation / Waiting Details">
+          <FormRow>
+            <Field label="Accommodation Required">
+              <select value={itinForm.accommodationRequired} onChange={setItin('accommodationRequired')}>
+                <option>Yes — Company Shore House</option>
+                <option>Yes — Hotel</option>
+                <option>No — Direct to vessel</option>
+              </select>
+            </Field>
+            <Field label="Accommodation Name"><input type="text" placeholder="Shore House Fujairah / Hotel name" value={itinForm.accommodationName} onChange={setItin('accommodationName')} /></Field>
+            <Field label="Accommodation Address"><input type="text" placeholder="Full address for driver" value={itinForm.accommodationAddress} onChange={setItin('accommodationAddress')} /></Field>
+            <Field label="Accommodation Contact"><input type="text" placeholder="Reception / caretaker number" value={itinForm.accommodationContact} onChange={setItin('accommodationContact')} /></Field>
+          </FormRow>
+          <FormRow>
+            <Field label="Check-In Date & Time"><input type="datetime-local" value={itinForm.checkInAt} onChange={setItin('checkInAt')} /></Field>
+            <Field label="Expected Check-Out"><input type="datetime-local" value={itinForm.checkOutAt} onChange={setItin('checkOutAt')} /></Field>
+            <Field label="Waiting For">
+              <select value={itinForm.waitingFor} onChange={setItin('waitingFor')}>
+                <option>Offshore ID / Badge Processing</option>
+                <option>Port Clearance</option>
+                <option>Helicopter Slot</option>
+                <option>Vessel Berthing</option>
+                <option>Return Flight</option>
+                <option>Direct — No wait</option>
+              </select>
+            </Field>
+            <Field label="Expected Wait (days)"><input type="text" placeholder="0 if direct" value={itinForm.expectedWaitDays} onChange={setItin('expectedWaitDays')} /></Field>
+          </FormRow>
+        </ItinStep>
+
+        <ItinStep icon="fa-ship" title="Step 6 — Final Leg to Vessel / Platform">
+          <FormRow>
+            <Field label="Mode">
+              <select value={itinForm.finalMode} onChange={setItin('finalMode')}>
+                <option>Vehicle — Port Transfer</option>
+                <option>Helicopter</option>
+                <option>Launch / Boat</option>
+                <option>Agent Vehicle</option>
+              </select>
+            </Field>
+            <Field label="Departure From"><input type="text" placeholder="Shore house, heliport, port gate..." value={itinForm.finalDepartureFrom} onChange={setItin('finalDepartureFrom')} /></Field>
+            <Field label="Expected Boarding Date"><input type="date" value={itinForm.boardingDate} onChange={setItin('boardingDate')} /></Field>
+            <Field label="Expected Boarding Time"><input type="time" value={itinForm.boardingTime} onChange={setItin('boardingTime')} /></Field>
+          </FormRow>
+          <FormRow>
+            <Field label="Vehicle / Heli Details"><input type="text" placeholder="Vehicle no, helicopter flight no..." value={itinForm.vehicleHeliDetails} onChange={setItin('vehicleHeliDetails')} /></Field>
+            <Field label="Vessel / Platform Contact"><input type="text" placeholder="Master phone, platform radio ch." value={itinForm.vesselContact} onChange={setItin('vesselContact')} /></Field>
+          </FormRow>
+        </ItinStep>
+
+        <ItinStep icon="fa-bell" title="Step 7 — Notifications & Alerts">
+          <FormRow>
+            <Field label="Notify Port Agent">
+              <select value={itinForm.notifyPortAgent} onChange={setItin('notifyPortAgent')}>
+                <option>Yes — Send arrival alert with itinerary</option>
+                <option>No</option>
+              </select>
+            </Field>
+            <Field label="Port Agent Email"><input type="email" placeholder="agent@portservices.com" value={itinForm.portAgentEmail} onChange={setItin('portAgentEmail')} /></Field>
+            <Field label="Notify Master / Platform OIM">
+              <select value={itinForm.notifyMaster} onChange={setItin('notifyMaster')}>
+                <option>Yes — Send ETA notification</option>
+                <option>No</option>
+              </select>
+            </Field>
+          </FormRow>
+          <FormRow>
+            <Field label="Notify Crew (via SMS/Email)">
+              <select value={itinForm.notifyCrew} onChange={setItin('notifyCrew')}>
+                <option>Yes — Send full itinerary to crew</option>
+                <option>No</option>
+              </select>
+            </Field>
+            <Field label="Crew Mobile"><input type="text" placeholder="Crew member's mobile for itinerary" value={itinForm.crewMobile} onChange={setItin('crewMobile')} /></Field>
+            <Field label="Crew Email"><input type="email" placeholder="Crew member's email" value={itinForm.crewEmail} onChange={setItin('crewEmail')} /></Field>
+          </FormRow>
+
+          <h4 style={{ margin: '8px 0 10px' }}>Emergency Contacts</h4>
+          <div className="ca-itin-contacts">
+            <div className="ca-itin-contact">
+              <div className="ca-itin-contact-label">Company 24hr Contact</div>
+              <div className="ca-itin-contact-val">{itinForm.company24hr}</div>
+            </div>
+            <div className="ca-itin-contact">
+              <div className="ca-itin-contact-label">Coordinator (You)</div>
+              <div className="ca-itin-contact-val">{itinForm.coordinatorPhone}</div>
+            </div>
+            <div className="ca-itin-contact">
+              <div className="ca-itin-contact-label">CO — Priya Sharma</div>
+              <div className="ca-itin-contact-val">{itinForm.coPhone}</div>
+            </div>
+          </div>
+          <FormRow>
+            <Field label="Special Instructions for Crew">
+              <textarea
+                placeholder="Carry original COC, passport, CDC. Wear company uniform at airport. Do not check in toolbox as cabin baggage. Keep this itinerary printed and carry a copy..."
+                value={itinForm.specialInstructions}
+                onChange={setItin('specialInstructions')}
+                style={{ minHeight: 90 }}
+              />
+            </Field>
+          </FormRow>
+        </ItinStep>
+
+        <div style={{ marginTop: 16, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <Btn tone="p" icon="fa-paper-plane" disabled={saving} onClick={issueItinerary}>Issue Itinerary</Btn>
+          <Btn tone="w" icon="fa-arrow-up" onClick={() => openModal && openModal('escalate')}>Request CO Approval</Btn>
+          <Btn tone="s" icon="fa-floppy-disk" disabled={saving} onClick={saveDraft}>Save Draft</Btn>
+          <Btn tone="s" icon="fa-eye" onClick={() => setShowPreview(true)}>Preview Itinerary</Btn>
+          <Btn tone="s" icon="fa-print" onClick={() => { setShowPreview(true); setTimeout(() => window.print(), 250); }}>Print Itinerary</Btn>
+          <Btn tone="s" icon="fa-bell" onClick={sendAlerts}>Send Alerts to Port Agent &amp; Master</Btn>
+        </div>
+      </TabPanel>
+
+      <TabPanel active={t === 3}>
+        <InfoBar tone="gn" icon="fa-file-lines">
+          Issued itineraries are visible on the Crew Self-Service Portal and shared with the Port Agent Portal for arrival coordination.
+        </InfoBar>
+        <div className="ca-sg">
+          <Stat name="Active Itineraries" value="4" color="var(--ca-bl)" />
+          <Stat name="Agent Acknowledged" value="2" color="var(--ca-gn)" />
+          <Stat name="Crew Viewed" value="3" color="var(--ca-gn)" />
+          <Stat name="Pending Alerts" value="1" color="var(--ca-yl)" />
+        </div>
+        <Table>
+          <tbody>
+            <tr>
+              <th>Crew</th>
+              <th>Route</th>
+              <th>Travel Date</th>
+              <th>Flight(s)</th>
+              <th>Port Agent</th>
+              <th>Agent Status</th>
+              <th>Crew Viewed</th>
+              <th>Boarding</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+            {SAMPLE_ISSUED.map((row) => (
+              <tr key={row.id} style={selectedIssued === row.id ? { background: 'var(--ca-gn-bg)' } : undefined}>
+                <td>{row.crew}</td>
+                <td>{row.route}</td>
+                <td>{row.travelDate}</td>
+                <td>{row.flights}</td>
+                <td>{row.agent}</td>
+                <td><Badge tone={row.agentStatus.tone}>{row.agentStatus.label}</Badge></td>
+                <td><Badge tone={row.crewViewed.tone}>{row.crewViewed.label}</Badge></td>
+                <td>{row.boarding}</td>
+                <td><Badge tone={row.status.tone}>{row.status.label}</Badge></td>
+                <td>
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    <Btn tone="gn" sm onClick={() => setSelectedIssued(row.id)}>View</Btn>
+                    <Btn tone="gn" sm onClick={() => setSelectedIssued(row.id)}>Edit</Btn>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+
+        <h4 style={{ margin: '20px 0 8px' }}>Itinerary Preview — 2/E Ramesh K. (Sample)</h4>
+        <div className="ca-itin-doc">
+          <div className="ca-itin-doc-title">
+            <i className="fa-solid fa-ship"></i>
+            CrewDex — Crew Travel Itinerary
+          </div>
+          <div className="ca-itin-doc-issued">
+            Issued by: Rajesh Kumar (Crewing Coordinator) | Date: May 28, 2026
+          </div>
+          <div className="ca-itin-doc-grid">
+            <div><span>Crew:</span> <strong>2/E Ramesh Kumar</strong></div>
+            <div><span>Rank:</span> <strong>2nd Engineer</strong></div>
+            <div><span>Vessel:</span> <strong>MV Neptune</strong></div>
+            <div><span>Port:</span> <strong>Singapore</strong></div>
+            <div><span>Itinerary No:</span> <strong>ITN-2026-0045</strong></div>
+            <div><span>Type:</span> <strong>Joining</strong></div>
+          </div>
+          {RAMESH_STEPS.map((step, idx) => (
+            <div className="ca-itin-doc-step" key={step.title}>
+              <span className="ca-itin-step-num">{idx + 1}</span>
+              <div>
+                <h4>{step.title}</h4>
+                {step.lines.map((line) => <p key={line}>{line}</p>)}
+              </div>
+            </div>
+          ))}
+          <div className="ca-itin-doc-foot">
+            <p><strong>Emergency Contacts:</strong> Company 24hr: +91 22 4000 1234 | Coordinator (Rajesh): +91 99887 76655 | CO (Priya): +91 98765 43210</p>
+            <p><strong>Instructions:</strong> Carry original COC, passport, CDC, medical certificate. Wear company uniform. Do not check in tools as cabin baggage. Keep this itinerary printed.</p>
+          </div>
+        </div>
+
+        <h4 style={{ margin: '18px 0 12px' }}>Update Itinerary</h4>
+        <FormRow>
+          <Field label="Select Itinerary">
+            <select value={selectedIssued} onChange={(e) => setSelectedIssued(e.target.value)}>
+              {SAMPLE_ISSUED.map((row) => <option key={row.id} value={row.id}>{row.label}</option>)}
+            </select>
+          </Field>
+          <Field label="Update Field">
+            <select value={updateField} onChange={(e) => setUpdateField(e.target.value)}>
+              <option>Flight Details Changed</option>
+              <option>Pickup / Driver Changed</option>
+              <option>Port Agent Changed</option>
+              <option>Accommodation Changed</option>
+              <option>Boarding Time Changed</option>
+              <option>Other</option>
+            </select>
+          </Field>
+        </FormRow>
+        <FormRow>
+          <Field label="Updated Details">
+            <textarea
+              placeholder="Describe the change — new flight number, new driver, etc."
+              value={updateDetails}
+              onChange={(e) => setUpdateDetails(e.target.value)}
+            />
+          </Field>
+        </FormRow>
+        <FormRow>
+          <Field label="Re-notify">
+            <select value={renotify} onChange={(e) => setRenotify(e.target.value)}>
+              <option>Yes — Notify crew + port agent + Master</option>
+              <option>Crew only</option>
+              <option>Port Agent only</option>
+              <option>Master only</option>
+              <option>No — Do not re-notify</option>
+            </select>
+          </Field>
+        </FormRow>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <Btn
+            tone="p"
+            icon="fa-paper-plane"
+            onClick={() => {
+              toast.success('Itinerary updated and re-issued');
+              setUpdateDetails('');
+            }}
+          >
+            Update &amp; Re-issue
+          </Btn>
+          <Btn tone="w" icon="fa-arrow-up" onClick={() => openModal && openModal('escalate')}>Request CO Approval</Btn>
+          <Btn tone="s" icon="fa-print" onClick={() => window.print()}>Print Updated</Btn>
+        </div>
+      </TabPanel>
+
+      <TabPanel active={t === 4}>
+        <InfoBar icon="fa-clock-rotate-left">Completed, cancelled, and archived travel movements.</InfoBar>
+        {loading && !data ? (
+          <p style={{ fontSize: 13, color: 'var(--ca-text2)' }}>Loading history…</p>
+        ) : (
+          <Table>
+            <tbody>
+              <tr><th>Ref</th><th>Crew Member</th><th>Route</th><th>Travel Date</th><th>Details</th><th>Status</th></tr>
+              {history.length === 0 ? (
+                <tr><td colSpan={6} style={{ color: 'var(--ca-text2)' }}>No travel history</td></tr>
+              ) : history.map((row) => (
+                <tr key={row.id || row.travelCode}>
+                  <td>{row.travelCode || row.itineraryNo || '—'}</td>
+                  <td>{row.crewMember || '—'}</td>
+                  <td>{routeOf(row)}</td>
+                  <td>{formatDate(row.travelDate)}</td>
+                  <td>{row.bookingDetails || row.itineraryType || '—'}</td>
+                  <td><Badge tone={travelTone(row.status)}>{statusLabel(row.status)}</Badge></td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        )}
+      </TabPanel>
+
+      {showPreview && (
+        <div
+          className="ca-modal-overlay active"
+          onClick={(e) => { if (e.target === e.currentTarget) setShowPreview(false); }}
+        >
+          <div className="ca-modal" style={{ maxWidth: 720 }}>
+            <h3>
+              <i className="fa-solid fa-route" style={{ color: 'var(--ca-bl)' }}></i>
+              {' '}Itinerary Preview
+              <button type="button" className="ca-modal-close" onClick={() => setShowPreview(false)}>×</button>
+            </h3>
+            {[
+              ['Crew Member', itinForm.crewMember],
+              ['Itinerary Type', itinForm.itineraryType],
+              ['Vessel / Platform', itinForm.vesselName],
+              ['Home Pickup', [itinForm.pickupAddress, itinForm.pickupDate, itinForm.pickupTime].filter(Boolean).join(' · ') || '—'],
+              ['Pickup By', itinForm.pickupArrangedBy],
+              ['Driver', [itinForm.driverName, itinForm.driverContact, itinForm.vehicleNumber].filter(Boolean).join(' · ') || '—'],
+              ['Flight Leg 1', `${itinForm.leg1Airline} ${itinForm.leg1FlightNo || ''} ${itinForm.leg1DepAirport || ''} → ${itinForm.leg1ArrAirport || ''}`.trim()],
+              ['PNR / E-Ticket', [itinForm.leg1Pnr, itinForm.leg1ETicket].filter(Boolean).join(' · ') || '—'],
+              ['Flight Leg 2', itinForm.leg2Airline],
+              ['Destination Pickup', `${itinForm.destPickupBy}${itinForm.portAgentName ? ` — ${itinForm.portAgentName}` : ''}`],
+              ['Meeting / Drop', [itinForm.meetingPoint, itinForm.dropPoint].filter(Boolean).join(' → ') || itinForm.dropPoint],
+              ['Accommodation', [itinForm.accommodationRequired, itinForm.accommodationName].filter(Boolean).join(' — ')],
+              ['Waiting For', `${itinForm.waitingFor}${itinForm.expectedWaitDays ? ` (${itinForm.expectedWaitDays} days)` : ''}`],
+              ['Final Leg', `${itinForm.finalMode}${itinForm.boardingDate ? ` — ${itinForm.boardingDate} ${itinForm.boardingTime || ''}` : ''}`],
+              ['Notify', [itinForm.notifyPortAgent, itinForm.notifyMaster, itinForm.notifyCrew].join(' | ')],
+              ['Emergency', `24hr ${itinForm.company24hr} · Coordinator ${itinForm.coordinatorPhone} · CO ${itinForm.coPhone}`],
+              ['Special Instructions', itinForm.specialInstructions || '—'],
+            ].map(([label, value]) => (
+              <div className="ca-itin-preview-row" key={label}>
+                <strong>{label}</strong>
+                <span>{value || '—'}</span>
+              </div>
+            ))}
+            <div style={{ marginTop: 16, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <Btn tone="p" icon="fa-print" onClick={() => window.print()}>Print Itinerary</Btn>
+              <Btn tone="s" onClick={() => setShowPreview(false)}>Close</Btn>
+            </div>
+          </div>
+        </div>
+      )}
+    </Card>
   );
 };
 
 /* ----------- Training Records ----------- */
 SCREEN_REGISTRY['s-training'] = function TrainingScreen() {
   return (
-    <div className="ca-card" style={{ padding: 16 }}>
+    <div className="ca-card ca-training-ui" style={{ padding: 16 }}>
       <TrainingCompetencyScreen
         embedded
         canWrite

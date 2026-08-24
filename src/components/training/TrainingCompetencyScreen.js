@@ -13,6 +13,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
+import ScreenTabs from '../shared/ScreenTabs';
 import {
   loadTraining,
   createTrainingRecord,
@@ -140,6 +141,31 @@ const emptyAssess = {
   assessedBy: '',
 };
 
+const emptyEnrollment = {
+  crewMember: 'Bosun Fernandes — AFF Refresher due',
+  course: 'BST Refresher',
+  institute: 'MERI Mumbai',
+  preferredDate: '',
+  budgetEstimate: '',
+  notes: '',
+};
+
+const ENROLL_CREW = [
+  'Bosun Fernandes — AFF Refresher due',
+  'Capt. A. Mehta — ECDIS Type-Specific due',
+  'C/O R. Desai — BST Refresher due',
+  '2/E Ramesh K. — MFA Refresher due',
+  'AB D. Nair — PST Refresher due',
+];
+
+const INSTITUTES = [
+  'MERI Mumbai',
+  'MMTI Mumbai',
+  'Tolani Maritime Institute',
+  'Great Eastern Academy',
+  'Manila Training Center',
+];
+
 function Badge({ tone = 'gy', children }) {
   const colors = {
     gn: { bg: 'rgba(34,197,94,.15)', color: '#16a34a' },
@@ -168,8 +194,9 @@ function Badge({ tone = 'gy', children }) {
 
 function Btn({ tone = 's', icon, disabled, onClick, children }) {
   const styles = {
-    p: { background: 'var(--brand, #2563eb)', color: '#fff', border: 'none' },
+    p: { background: 'var(--brand, #2E7D32)', color: '#fff', border: '1px solid var(--brand, #2E7D32)' },
     s: { background: 'transparent', color: 'inherit', border: '1px solid var(--border, #cbd5e1)' },
+    w: { background: '#FFF3E0', color: '#E65100', border: '1px solid #FB8C00' },
   };
   const s = styles[tone] || styles.s;
   return (
@@ -325,6 +352,7 @@ export default function TrainingCompetencyScreen({
   const [recordForm, setRecordForm] = useState(emptyRecord);
   const [famForm, setFamForm] = useState(emptyFam);
   const [assessForm, setAssessForm] = useState(emptyAssess);
+  const [enrollForm, setEnrollForm] = useState(emptyEnrollment);
 
   const queryForSection = useCallback((id) => {
     if (id === 'pending') return { status: 'pending' };
@@ -409,31 +437,15 @@ export default function TrainingCompetencyScreen({
         </div>
       )}
 
-      {sections.length > 1 && (
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
-          {sections.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              className={`tb ${section === tab.id ? 'active' : ''}`}
-              onClick={() => setSection(tab.id)}
-              style={{
-                padding: '8px 12px',
-                borderRadius: 6,
-                border: section === tab.id ? '1px solid var(--brand, #2563eb)' : '1px solid var(--border, #cbd5e1)',
-                background: section === tab.id ? 'rgba(37,99,235,.08)' : 'transparent',
-                fontWeight: 600,
-                cursor: 'pointer',
-              }}
-            >
-              {tab.label}
-            </button>
-          ))}
-          <Btn icon="fa-rotate" onClick={() => refresh(section)}>Refresh</Btn>
-        </div>
-      )}
-      {sections.length <= 1 && (
-        <div style={{ marginBottom: 14 }}>
+      {sections.length > 1 ? (
+        <ScreenTabs
+          tabs={sections}
+          current={section}
+          onChange={setSection}
+          actions={<Btn icon="fa-rotate" onClick={() => refresh(section)}>Refresh</Btn>}
+        />
+      ) : (
+        <div className="screen-tabs-row">
           <Btn icon="fa-rotate" onClick={() => refresh(section)}>Refresh</Btn>
         </div>
       )}
@@ -508,14 +520,97 @@ export default function TrainingCompetencyScreen({
           )}
 
           {section === 'enrollment' && (
-            <div className="card">
-              <h3>Enrollment & Matrix</h3>
+            <div className="card trn-enroll">
+              <h3>Enrollment Requests</h3>
+              <div className="trn-enroll-grid">
+                <Field label="Crew Member">
+                  <select style={inputStyle()} value={enrollForm.crewMember} onChange={(e) => setEnrollForm((p) => ({ ...p, crewMember: e.target.value }))}>
+                    {ENROLL_CREW.map((opt) => <option key={opt}>{opt}</option>)}
+                  </select>
+                </Field>
+                <Field label="Course">
+                  <select style={inputStyle()} value={enrollForm.course} onChange={(e) => setEnrollForm((p) => ({ ...p, course: e.target.value }))}>
+                    {COURSES.map((c) => <option key={c}>{c}</option>)}
+                  </select>
+                </Field>
+                <Field label="Preferred Institute">
+                  <select style={inputStyle()} value={enrollForm.institute} onChange={(e) => setEnrollForm((p) => ({ ...p, institute: e.target.value }))}>
+                    {INSTITUTES.map((opt) => <option key={opt}>{opt}</option>)}
+                  </select>
+                </Field>
+                <Field label="Preferred Date">
+                  <input type="date" style={inputStyle()} value={enrollForm.preferredDate} onChange={(e) => setEnrollForm((p) => ({ ...p, preferredDate: e.target.value }))} />
+                </Field>
+                <Field label="Budget Estimate">
+                  <div className="trn-enroll-inr">
+                    <span>INR</span>
+                    <input
+                      style={{ ...inputStyle(), border: 'none', boxShadow: 'none', background: 'transparent', flex: 1, minWidth: 0, padding: '8px 10px' }}
+                      value={enrollForm.budgetEstimate}
+                      onChange={(e) => setEnrollForm((p) => ({ ...p, budgetEstimate: e.target.value }))}
+                      placeholder="0"
+                    />
+                  </div>
+                </Field>
+              </div>
+              <div style={{ margin: '0 0 14px' }}>
+                <Field label="Notes / Justification">
+                  <textarea
+                    style={{ ...inputStyle(), minHeight: 88, width: '100%' }}
+                    value={enrollForm.notes}
+                    onChange={(e) => setEnrollForm((p) => ({ ...p, notes: e.target.value }))}
+                    placeholder="Why this training is needed now..."
+                  />
+                </Field>
+              </div>
+              {canWrite ? (
+                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 4 }}>
+                  <Btn
+                    tone="p"
+                    icon="fa-graduation-cap"
+                    disabled={saving}
+                    onClick={() => handleSave({
+                      kind: 'enrollment',
+                      crewMember: enrollForm.crewMember,
+                      course: enrollForm.course,
+                      institute: enrollForm.institute,
+                      preferredDate: enrollForm.preferredDate,
+                      budgetEstimate: enrollForm.budgetEstimate,
+                      notes: enrollForm.notes,
+                    }, 'Training record created')}
+                  >
+                    Submit Enrollment Request
+                  </Btn>
+                  <Btn
+                    tone="w"
+                    icon="fa-arrow-up"
+                    disabled={saving}
+                    onClick={() => handleSave({
+                      kind: 'enrollment',
+                      crewMember: enrollForm.crewMember,
+                      course: enrollForm.course,
+                      institute: enrollForm.institute,
+                      preferredDate: enrollForm.preferredDate,
+                      budgetEstimate: enrollForm.budgetEstimate,
+                      notes: enrollForm.notes,
+                      approvalRequired: 'Crewing Officer',
+                      status: 'pending',
+                    }, 'CO approval requested')}
+                  >
+                    Request CO Approval
+                  </Btn>
+                </div>
+              ) : (
+                <p style={{ fontSize: 13, color: 'var(--text2, #64748b)' }}>Read-only. Officer / Coordinator submit enrollment requests.</p>
+              )}
+
+              <h3 style={{ marginTop: 28 }}>Enrollment &amp; Matrix</h3>
               <Table
                 columns={['ID', 'Crew', 'Rank', 'Course', 'Institute', 'Date', 'Status']}
                 rows={trainingRows(enrollment.length ? enrollment : allRecords)}
                 empty="No enrollment records"
               />
-              <h4 style={{ marginTop: 20 }}>Training Matrix</h4>
+              <h4 style={{ marginTop: 20 }}>Training Matrix — STCW Refresher Due</h4>
               <Table
                 columns={['Crew', 'Rank', 'Vessel', 'Courses']}
                 rows={matrix.map((row) => ({
@@ -704,26 +799,19 @@ export default function TrainingCompetencyScreen({
           {section === 'familiarization' && (
             <div className="card">
               <h3>Familiarization & Evaluation</h3>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
-                {[
+              <ScreenTabs
+                size="sm"
+                tabs={[
                   { id: 'overview', label: 'Overview' },
                   { id: 'vessel', label: 'Vessel Familiarization Form' },
                   { id: 'offshore', label: 'Offshore / DP Familiarization' },
                   { id: 'assessment', label: 'Competency Assessment' },
                   { id: 'evaluation', label: 'Oil Major Evaluation' },
                   { id: 'history', label: 'History' },
-                ].map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    className={`tb ${famTab === tab.id ? 'active' : ''}`}
-                    onClick={() => setFamTab(tab.id)}
-                    style={{ padding: '6px 10px', borderRadius: 6, cursor: 'pointer' }}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
+                ]}
+                current={famTab}
+                onChange={setFamTab}
+              />
               {canWrite && (famTab === 'vessel' || famTab === 'offshore') && (
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, margin: '12px 0' }}>
                   <Field label="Crew Member"><input style={inputStyle()} value={famForm.crewMember} onChange={(e) => setFamForm((p) => ({ ...p, crewMember: e.target.value }))} /></Field>
@@ -800,10 +888,15 @@ export default function TrainingCompetencyScreen({
           {section === 'competency' && (
             <div className="card">
               <h3>Competency Management</h3>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
-                <button type="button" className={`tb ${compTab === 'framework' ? 'active' : ''}`} onClick={() => setCompTab('framework')}>Framework</button>
-                <button type="button" className={`tb ${compTab === 'assessments' ? 'active' : ''}`} onClick={() => setCompTab('assessments')}>Assessments</button>
-              </div>
+              <ScreenTabs
+                size="sm"
+                tabs={[
+                  { id: 'framework', label: 'Framework' },
+                  { id: 'assessments', label: 'Assessments' },
+                ]}
+                current={compTab}
+                onChange={setCompTab}
+              />
               {compTab === 'framework' && (
                 <Table
                   columns={['Competency Area', 'Regulation', 'Required', 'Total', 'Qualified', 'Gap']}
