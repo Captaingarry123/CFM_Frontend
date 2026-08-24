@@ -108,19 +108,23 @@ function Btn({ tone, icon, disabled, onClick, children }) {
 function Table({ columns, rows, empty }) {
   return (
     <div className="tw" style={{ overflowX: 'auto' }}>
-      <table>
+      <table style={{ width: '100%', borderCollapse: 'collapse', color: 'var(--text, inherit)' }}>
         <thead>
-          <tr>{columns.map((col) => <th key={col}>{col}</th>)}</tr>
+          <tr>
+            {columns.map((col) => (
+              <th key={col} style={{ color: 'var(--text2, inherit)', background: 'transparent' }}>{col}</th>
+            ))}
+          </tr>
         </thead>
         <tbody>
           {!rows.length ? (
             <tr>
-              <td colSpan={columns.length} style={{ textAlign: 'center', padding: 16, color: 'var(--text2, #64748b)' }}>
+              <td colSpan={columns.length} style={{ textAlign: 'center', padding: 16, color: 'var(--text2, inherit)' }}>
                 {empty}
               </td>
             </tr>
           ) : rows.map((row) => (
-            <tr key={row.key}>{row.cells.map((cell, i) => <td key={i}>{cell}</td>)}</tr>
+            <tr key={row.key}>{row.cells.map((cell, i) => <td key={i} style={{ color: 'var(--text, inherit)' }}>{cell}</td>)}</tr>
           ))}
         </tbody>
       </table>

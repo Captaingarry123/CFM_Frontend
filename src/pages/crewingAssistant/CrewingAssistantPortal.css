@@ -24,6 +24,15 @@
   --ca-pp: #7B1FA2;
   --ca-pp-bg: #F3E5F5;
   --ca-sidebar-w: 260px;
+  /* Crewing Officer CSS is loaded globally and sets :root --card to navy.
+     Shared live screens (Travel, Training, Certificates, Payroll, …) use
+     class="card" with var(--card)/var(--text) — remap those tokens here so
+     labels, headings, and tables stay readable in both themes. */
+  --text: var(--ca-text);
+  --text2: var(--ca-text2);
+  --border: var(--ca-border);
+  --card: var(--ca-card);
+  --card2: #F8F9FA;
   font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
   background: var(--ca-bg);
   color: var(--ca-text);
@@ -37,6 +46,133 @@
 .ca-portal *::before,
 .ca-portal *::after {
   box-sizing: border-box;
+}
+
+/* Shared live screens (Travel Coordination, Training, Certificates, …)
+   render inner `.card` / tables / `.ch h3` using Crewing Officer classes.
+   Force portal text+surface colors so nothing is dark-on-navy or white-on-white. */
+.ca-portal .card {
+  background: var(--ca-card);
+  color: var(--ca-text);
+  border: 1px solid var(--ca-border);
+  border-radius: 12px;
+  padding: 20px 22px;
+  margin-bottom: 16px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+.ca-portal .card h2,
+.ca-portal .card h3,
+.ca-portal .card h4,
+.ca-portal .ch h3 {
+  color: var(--ca-text);
+}
+.ca-portal .card p,
+.ca-portal .card label {
+  color: inherit;
+}
+.ca-portal .card > h3,
+.ca-portal .card > h4 {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin: 4px 0 12px;
+}
+.ca-portal .tw,
+.ca-portal .card .tw {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 12px;
+  border: 1px solid var(--ca-border);
+  background: var(--ca-card);
+  margin-top: 12px;
+  scrollbar-width: thin;
+}
+.ca-portal .tw table,
+.ca-portal .card table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  margin: 0;
+  font-size: 13px;
+  color: var(--ca-text);
+}
+.ca-portal .tw thead th,
+.ca-portal .card thead th {
+  background: var(--card2) !important;
+  color: var(--ca-text2) !important;
+  font-size: 10.5px !important;
+  font-weight: 700 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.45px;
+  padding: 12px 16px !important;
+  text-align: left !important;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--ca-border) !important;
+  border-top: none !important;
+}
+.ca-portal .tw thead th:first-child,
+.ca-portal .card thead th:first-child {
+  border-radius: 11px 0 0 0;
+}
+.ca-portal .tw thead th:last-child,
+.ca-portal .card thead th:last-child {
+  border-radius: 0 11px 0 0;
+}
+.ca-portal .tw tbody td,
+.ca-portal .card tbody td {
+  padding: 13px 16px !important;
+  color: var(--ca-text) !important;
+  font-size: 13px !important;
+  line-height: 1.45;
+  border-bottom: 1px solid var(--ca-border) !important;
+  vertical-align: middle;
+  background: transparent !important;
+}
+.ca-portal .tw tbody tr:nth-child(even) td,
+.ca-portal .card tbody tr:nth-child(even) td {
+  background: var(--card2) !important;
+}
+.ca-portal .tw tbody tr:hover td,
+.ca-portal .card tbody tr:hover td,
+.ca-portal #s-travel-logistics .tw tbody tr:hover td,
+.ca-portal #s-training-competency .tw tbody tr:hover td,
+.ca-portal #s-manning-plan .tw tbody tr:hover td {
+  background: rgba(14, 116, 144, 0.10) !important;
+}
+.ca-portal .tw tbody tr:last-child td,
+.ca-portal .card tbody tr:last-child td {
+  border-bottom: none !important;
+}
+.ca-portal .tw tbody td:first-child,
+.ca-portal .card tbody td:first-child {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.ca-portal .tw tbody td[colspan],
+.ca-portal .card tbody td[colspan] {
+  text-align: center;
+  padding: 28px 16px !important;
+  color: var(--ca-text2) !important;
+  font-weight: 500;
+}
+.ca-portal .sc .sl,
+.ca-portal .sc h4,
+.ca-portal .sc .ss,
+.ca-portal .sc p {
+  color: var(--ca-text2);
+}
+.ca-portal .sc .sv {
+  color: var(--ca-text);
+  font-size: 28px;
+  font-weight: 800;
+  margin: 4px 0;
+}
+.ca-portal .card input,
+.ca-portal .card select,
+.ca-portal .card textarea {
+  background: var(--ca-card);
+  color: var(--ca-text);
+  border-color: var(--ca-border);
 }
 
 /* SIDEBAR */
@@ -1676,6 +1812,7 @@
   --ca-bl-bg: rgba(25, 118, 210, 0.20);
   --ca-pp-bg: rgba(167, 139, 250, 0.18);
 
+  --card2: #0F172A;
   color-scheme: dark;
 }
 
@@ -1858,10 +1995,50 @@
 
 /* Cards & shadows */
 .ca-portal.ca-theme-dark .ca-card,
-.ca-portal.ca-theme-dark .ca-sc {
+.ca-portal.ca-theme-dark .ca-sc,
+.ca-portal.ca-theme-dark .card {
   background: var(--ca-card);
   border-color: var(--ca-border);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+.ca-portal.ca-theme-dark .card thead th,
+.ca-portal.ca-theme-dark .tw thead th {
+  background: #0F172A !important;
+  color: var(--ca-text2) !important;
+  border-bottom-color: var(--ca-border) !important;
+}
+.ca-portal.ca-theme-dark .card tbody td,
+.ca-portal.ca-theme-dark .tw tbody td {
+  color: var(--ca-text) !important;
+  border-bottom-color: var(--ca-border) !important;
+}
+.ca-portal.ca-theme-dark .tw tbody tr:nth-child(even) td,
+.ca-portal.ca-theme-dark .card tbody tr:nth-child(even) td {
+  background: #0F172A !important;
+}
+.ca-portal.ca-theme-dark .card tbody tr:hover td,
+.ca-portal.ca-theme-dark .tw tbody tr:hover td,
+.ca-portal.ca-theme-dark #s-travel-logistics .tw tbody tr:hover td {
+  background: rgba(34, 211, 238, 0.10) !important;
+}
+.ca-portal.ca-theme-dark .ch h3 {
+  color: var(--ca-text);
+}
+.ca-portal.ca-theme-dark .sc .sv {
+  color: var(--ca-text);
+}
+.ca-portal.ca-theme-dark .sc .sl,
+.ca-portal.ca-theme-dark .sc h4,
+.ca-portal.ca-theme-dark .sc .ss,
+.ca-portal.ca-theme-dark .sc p {
+  color: var(--ca-text2);
+}
+.ca-portal.ca-theme-dark .card input,
+.ca-portal.ca-theme-dark .card select,
+.ca-portal.ca-theme-dark .card textarea {
+  background: #0F172A;
+  color: var(--ca-text);
+  border-color: var(--ca-border);
 }
 .ca-portal.ca-theme-dark .ca-card:hover {
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.4);

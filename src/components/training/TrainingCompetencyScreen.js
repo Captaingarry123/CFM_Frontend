@@ -205,11 +205,12 @@ function Stat({ name, value, color }) {
         padding: '12px 14px',
         borderRadius: 8,
         border: '1px solid var(--border, #e2e8f0)',
-        background: 'var(--card, #fff)',
+        background: 'var(--card2, var(--card, #fff))',
+        color: 'var(--text, inherit)',
       }}
     >
-      <div style={{ fontSize: 11, color: 'var(--text2, #64748b)', fontWeight: 600 }}>{name}</div>
-      <div style={{ fontSize: 22, fontWeight: 700, color: color || 'inherit', marginTop: 4 }}>{value}</div>
+      <div style={{ fontSize: 11, color: 'var(--text2, #94a3b8)', fontWeight: 600 }}>{name}</div>
+      <div style={{ fontSize: 22, fontWeight: 700, color: color || 'var(--text, inherit)', marginTop: 4 }}>{value}</div>
     </div>
   );
 }
@@ -238,11 +239,20 @@ function inputStyle() {
 function Table({ columns, rows, empty = 'No training records' }) {
   return (
     <div className="tw" style={{ overflowX: 'auto' }}>
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, color: 'var(--text, inherit)' }}>
         <thead>
           <tr>
             {columns.map((col) => (
-              <th key={col} style={{ textAlign: 'left', padding: '8px 10px', borderBottom: '1px solid var(--border, #e2e8f0)' }}>
+              <th
+                key={col}
+                style={{
+                  textAlign: 'left',
+                  padding: '8px 10px',
+                  borderBottom: '1px solid var(--border, #e2e8f0)',
+                  color: 'var(--text2, inherit)',
+                  background: 'transparent',
+                }}
+              >
                 {col}
               </th>
             ))}
@@ -253,7 +263,14 @@ function Table({ columns, rows, empty = 'No training records' }) {
             rows.map((row, i) => (
               <tr key={row.key || i}>
                 {row.cells.map((cell, j) => (
-                  <td key={j} style={{ padding: '8px 10px', borderBottom: '1px solid var(--border, #f1f5f9)' }}>
+                  <td
+                    key={j}
+                    style={{
+                      padding: '8px 10px',
+                      borderBottom: '1px solid var(--border, #e2e8f0)',
+                      color: 'var(--text, inherit)',
+                    }}
+                  >
                     {cell}
                   </td>
                 ))}
@@ -261,7 +278,7 @@ function Table({ columns, rows, empty = 'No training records' }) {
             ))
           ) : (
             <tr>
-              <td colSpan={columns.length} style={{ padding: 16, color: 'var(--text2, #64748b)' }}>
+              <td colSpan={columns.length} style={{ padding: 16, color: 'var(--text2, inherit)' }}>
                 {empty}
               </td>
             </tr>

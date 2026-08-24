@@ -74,7 +74,7 @@ function Badge({ tone = 'gy', children }) {
     yl: { bg: 'rgba(234,179,8,.15)', color: '#ca8a04' },
     rd: { bg: 'rgba(239,68,68,.15)', color: '#dc2626' },
     bl: { bg: 'rgba(59,130,246,.15)', color: '#2563eb' },
-    gy: { bg: 'rgba(148,163,184,.2)', color: '#64748b' },
+    gy: { bg: 'rgba(148,163,184,.2)', color: 'var(--text2, #64748b)' },
   };
   const c = colors[tone] || colors.gy;
   return (
@@ -133,18 +133,19 @@ function Stat({ name, value, color }) {
         padding: '12px 14px',
         borderRadius: 8,
         border: '1px solid var(--border, #e2e8f0)',
-        background: 'var(--card, #fff)',
+        background: 'var(--card2, var(--card, #fff))',
+        color: 'var(--text, inherit)',
       }}
     >
-      <div style={{ fontSize: 11, color: 'var(--text2, #64748b)', fontWeight: 600 }}>{name}</div>
-      <div style={{ fontSize: 22, fontWeight: 700, color: color || 'inherit', marginTop: 4 }}>{value}</div>
+      <div style={{ fontSize: 11, color: 'var(--text2, #94a3b8)', fontWeight: 600 }}>{name}</div>
+      <div style={{ fontSize: 22, fontWeight: 700, color: color || 'var(--text, inherit)', marginTop: 4 }}>{value}</div>
     </div>
   );
 }
 
 function Field({ label, children }) {
   return (
-    <label style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: '1 1 180px', minWidth: 160, fontSize: 12, fontWeight: 600 }}>
+    <label style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: '1 1 180px', minWidth: 160, fontSize: 12, fontWeight: 600, color: 'var(--text, inherit)' }}>
       {label}
       {children}
     </label>
@@ -166,11 +167,20 @@ function inputStyle() {
 function Table({ columns, rows, empty = 'No travel records' }) {
   return (
     <div className="tw" style={{ overflowX: 'auto' }}>
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, color: 'var(--text, inherit)' }}>
         <thead>
           <tr>
             {columns.map((col) => (
-              <th key={col} style={{ textAlign: 'left', padding: '8px 10px', borderBottom: '1px solid var(--border, #e2e8f0)' }}>
+              <th
+                key={col}
+                style={{
+                  textAlign: 'left',
+                  padding: '8px 10px',
+                  borderBottom: '1px solid var(--border, #e2e8f0)',
+                  color: 'var(--text2, inherit)',
+                  background: 'transparent',
+                }}
+              >
                 {col}
               </th>
             ))}
@@ -181,7 +191,14 @@ function Table({ columns, rows, empty = 'No travel records' }) {
             rows.map((row, i) => (
               <tr key={row.key || i}>
                 {row.cells.map((cell, j) => (
-                  <td key={j} style={{ padding: '8px 10px', borderBottom: '1px solid var(--border, #f1f5f9)' }}>
+                  <td
+                    key={j}
+                    style={{
+                      padding: '8px 10px',
+                      borderBottom: '1px solid var(--border, #e2e8f0)',
+                      color: 'var(--text, inherit)',
+                    }}
+                  >
                     {cell}
                   </td>
                 ))}
@@ -189,7 +206,7 @@ function Table({ columns, rows, empty = 'No travel records' }) {
             ))
           ) : (
             <tr>
-              <td colSpan={columns.length} style={{ padding: 16, color: 'var(--text2, #64748b)' }}>
+              <td colSpan={columns.length} style={{ padding: 16, color: 'var(--text2, inherit)' }}>
                 {empty}
               </td>
             </tr>
@@ -316,10 +333,10 @@ export default function TravelLogisticsScreen({
   }, [immTab, otb, transit, permits, applications]);
 
   return (
-    <div id="s-travel-logistics" style={{ padding: embedded ? 0 : '4px 0 24px' }}>
+    <div id="s-travel-logistics" style={{ padding: embedded ? 0 : '4px 0 24px', color: 'var(--text, inherit)' }}>
       {!embedded && (
         <div style={{ marginBottom: 14 }}>
-          <h2 style={{ margin: 0 }}>{title}</h2>
+          <h2 style={{ margin: 0, color: 'var(--text, inherit)' }}>{title}</h2>
           <div style={{ color: 'var(--text2, #64748b)', fontSize: 13, marginTop: 4 }}>{subtitle}</div>
         </div>
       )}
@@ -335,7 +352,8 @@ export default function TravelLogisticsScreen({
               padding: '8px 12px',
               borderRadius: 6,
               border: section === tab.id ? '1px solid var(--brand, #2563eb)' : '1px solid var(--border, #cbd5e1)',
-              background: section === tab.id ? 'rgba(37,99,235,.08)' : 'transparent',
+              background: section === tab.id ? 'rgba(37,99,235,.08)' : 'var(--card, transparent)',
+              color: 'var(--text, inherit)',
               fontWeight: 600,
               cursor: 'pointer',
             }}
