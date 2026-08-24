@@ -141,7 +141,11 @@ export const validateForm = (formId) => {
   let firstInvalid = null;
   form.querySelectorAll('[required]').forEach((el) => {
     const fg = el.closest('.fg');
-    if (!el.value || !String(el.value).trim()) {
+    const isFile = el.type === 'file';
+    const empty = isFile
+      ? !(el.files && el.files.length > 0)
+      : !el.value || !String(el.value).trim();
+    if (empty) {
       valid = false;
       if (fg) fg.classList.add('error');
       if (!firstInvalid) firstInvalid = el;
@@ -411,9 +415,13 @@ const DdScheduleTab = () => {
           <div className="fg"><label>Survey Type *</label><select required><option value="">Select...</option><option>Special Survey</option><option>Intermediate Survey</option><option>Emergency Dry Dock</option></select><div className="err-msg">Required</div></div>
           <div className="fg"><label>Planned Start *</label><input type="date" required /><div className="err-msg">Required</div></div>
           <div className="fg"><label>Planned Duration (days) *</label><input type="number" required placeholder="e.g. 25" /><div className="err-msg">Required</div></div>
+          <div className="fg"><label>Preferred Yard / Region *</label><select required defaultValue=""><option value="">Select...</option><option>Middle East (Fujairah/Dubai)</option><option>Southeast Asia (Singapore)</option><option>China</option><option>Europe</option></select><div className="err-msg">Required</div></div>
+          <div className="fg"><label>Estimated Budget ($) *</label><input type="number" required placeholder="e.g. 1400000" /><div className="err-msg">Required</div></div>
         </div>
+        <div className="fg"><label>Scope Notes *</label><textarea required placeholder="Key work packages, class items, CAPEX notes..."></textarea><div className="err-msg">Required</div></div>
         <div className="om-form-modal-actions">
           <button type="button" className="btn btn-ts" onClick={handleSubmit}>Save Schedule</button>
+          <button type="button" className="btn btn-o" onClick={() => { toast.success('Dry dock draft saved.'); setShowDd(false); }}>Save as Draft</button>
           <button type="button" className="btn btn-o" onClick={() => setShowDd(false)}>Cancel</button>
         </div>
       </form>
@@ -479,7 +487,7 @@ const CreateJobOrderButton = () => {
               <div className="form-grid">
                 <div className="fg">
                   <label>Vessel *</label>
-                  <select required>
+                  <select required defaultValue="">
                     <option value="">Select vessel...</option>
                     {VESSELS.map((v) => <option key={v.name}>{v.name}</option>)}
                   </select>
@@ -487,7 +495,7 @@ const CreateJobOrderButton = () => {
                 </div>
                 <div className="fg">
                   <label>System *</label>
-                  <select required>
+                  <select required defaultValue="">
                     <option value="">Select system...</option>
                     <option>Main Engine</option>
                     <option>Auxiliary Engines</option>
@@ -506,7 +514,7 @@ const CreateJobOrderButton = () => {
                 </div>
                 <div className="fg">
                   <label>Priority *</label>
-                  <select required>
+                  <select required defaultValue="">
                     <option value="">Select priority...</option>
                     <option>Emergency</option>
                     <option>High</option>
@@ -522,22 +530,47 @@ const CreateJobOrderButton = () => {
                 </div>
                 <div className="fg">
                   <label>Estimated Hours *</label>
-                  <input type="number" required placeholder="e.g. 8" />
+                  <input type="number" required min="1" placeholder="e.g. 8" />
                   <div className="err-msg">Estimated hours required</div>
                 </div>
               </div>
               <div className="fg">
                 <label>Job Description *</label>
-                <textarea required placeholder="Describe the task, scope, and required checks..." />
+                <textarea required rows={3} placeholder="Describe the task, scope, and required checks..." />
                 <div className="err-msg">Description is required</div>
               </div>
               <div className="fg">
                 <label>Parts Required</label>
-                <textarea placeholder="e.g. Cylinder head gasket (Part# CH-S60-004) Qty: 1, Exhaust valve seat Qty: 2" />
+                <textarea rows={2} placeholder="e.g. Cylinder head gasket (Part# CH-S60-004) Qty: 1, Exhaust valve seat Qty: 2" />
+              </div>
+              <div className="fg">
+                <label>Assign To *</label>
+                <select required defaultValue="">
+                  <option value="">Select...</option>
+                  <option>Tech Superintendent (L3)</option>
+                  <option>Tech Officer (L4)</option>
+                  <option>Chief Engineer (Vessel)</option>
+                  <option>2nd Engineer (Vessel)</option>
+                  <option>Workshop / Vendor</option>
+                </select>
+                <div className="err-msg">Required</div>
+              </div>
+              <div className="fg">
+                <label>Attachments</label>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <label className="btn btn-o btn-sm" style={{ cursor: 'pointer' }}>
+                    Upload Photos
+                    <input type="file" accept="image/*" multiple hidden />
+                  </label>
+                  <label className="btn btn-o btn-sm" style={{ cursor: 'pointer' }}>
+                    Upload Docs
+                    <input type="file" accept=".pdf,.doc,.docx,.xls,.xlsx" multiple hidden />
+                  </label>
+                </div>
               </div>
               <div className="om-form-modal-actions">
                 <button type="button" className="btn btn-ts" onClick={handleSubmit}>Submit Job Order</button>
-                <button type="button" className="btn btn-o" onClick={() => setShow(false)}>Save as Draft</button>
+                <button type="button" className="btn btn-o" onClick={() => { toast.success('Job draft saved.'); setShow(false); }}>Save as Draft</button>
                 <button type="button" className="btn btn-o" onClick={() => setShow(false)}>Cancel</button>
               </div>
             </form>
@@ -653,9 +686,30 @@ const ReportNewDefectButton = () => {
                 <label>Corrective Action Proposed</label>
                 <textarea placeholder="e.g. Order replacement seal kit, schedule repair at next port" />
               </div>
+              <div className="fg">
+                <label>Submit To *</label>
+                <select required defaultValue="">
+                  <option value="">Select...</option>
+                  <option>Tech Superintendent (L3)</option>
+                  <option>Tech Director (L1)</option>
+                  <option>MD (Managing Director)</option>
+                </select>
+                <div className="err-msg">Required</div>
+              </div>
+              <div className="fg">
+                <label>Evidence</label>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <label className="btn btn-o btn-sm" style={{ cursor: 'pointer' }}>
+                    Upload Photos<input type="file" accept="image/*" multiple hidden />
+                  </label>
+                  <label className="btn btn-o btn-sm" style={{ cursor: 'pointer' }}>
+                    Upload Documents<input type="file" accept=".pdf,.doc,.docx" multiple hidden />
+                  </label>
+                </div>
+              </div>
               <div className="om-form-modal-actions">
                 <button type="button" className="btn btn-ts" onClick={handleSubmit}>Submit Defect Report</button>
-                <button type="button" className="btn btn-o" onClick={() => setShow(false)}>Save as Draft</button>
+                <button type="button" className="btn btn-o" onClick={() => { toast.success('Defect draft saved.'); setShow(false); }}>Save as Draft</button>
                 <button type="button" className="btn btn-o" onClick={() => setShow(false)}>Cancel</button>
               </div>
             </form>
@@ -690,8 +744,37 @@ const NcrOpenTab = () => {
       </div>
       <div className="fg"><label>NCR Description *</label><textarea required placeholder="Describe the non-conformity..."></textarea><div className="err-msg">Required</div></div>
       <div className="fg"><label>Immediate Corrective Action Taken</label><textarea placeholder="What was done immediately to address the issue..."></textarea></div>
+      <div className="form-grid">
+        <div className="fg">
+          <label>Submit To *</label>
+          <select required defaultValue="">
+            <option value="">Select...</option>
+            <option>Tech Director (L1)</option>
+            <option>DPA</option>
+            <option>MD (Managing Director)</option>
+          </select>
+          <div className="err-msg">Required</div>
+        </div>
+        <div className="fg">
+          <label>Target Close-Out Date *</label>
+          <input type="date" required />
+          <div className="err-msg">Required</div>
+        </div>
+      </div>
+      <div className="fg">
+        <label>Evidence</label>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <label className="btn btn-o btn-sm" style={{ cursor: 'pointer' }}>
+            Upload Photos<input type="file" accept="image/*" multiple hidden />
+          </label>
+          <label className="btn btn-o btn-sm" style={{ cursor: 'pointer' }}>
+            Upload Documents<input type="file" accept=".pdf,.doc,.docx" multiple hidden />
+          </label>
+        </div>
+      </div>
       <div className="form-actions">
         <button type="button" className="btn btn-ts" onClick={() => validateForm('form-ncr')}>Submit NCR</button>
+        <button type="button" className="btn btn-o" onClick={() => toast.success('NCR draft saved.')}>Save as Draft</button>
         <button type="button" className="btn btn-o" onClick={() => setShowNcr(false)}>Cancel</button>
       </div>
     </form>
@@ -1060,7 +1143,14 @@ export const CONTENT_MAP = {
 </div>
 <div className="fg"><label>Hull Work Scope *</label><textarea required placeholder="Blasting, painting, anode renewal, tailshaft survey..."></textarea><div className="err-msg">Required</div></div>
 <div className="fg"><label>Machinery Work Scope</label><textarea placeholder="Main Engine top overhaul, turbocharger survey, tank coating renewal..."></textarea></div>
-<div className="form-actions"><button type="button" className="btn btn-ts" onClick={() => validateForm('form-dd-spec')}>Save Specification</button><button type="button" className="btn btn-o">Save as Draft</button></div>
+<div className="fg">
+  <label>Attachments</label>
+  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+    <label className="btn btn-o btn-sm" style={{ cursor: 'pointer' }}>Upload Spec PDF<input type="file" accept=".pdf,.doc,.docx" multiple hidden /></label>
+    <label className="btn btn-o btn-sm" style={{ cursor: 'pointer' }}>Upload Drawings<input type="file" accept=".pdf,image/*" multiple hidden /></label>
+  </div>
+</div>
+<div className="form-actions"><button type="button" className="btn btn-ts" onClick={() => validateForm('form-dd-spec')}>Save Specification</button><button type="button" className="btn btn-o" onClick={() => toast.success('Specification draft saved.')}>Save as Draft</button></div>
 </form></div>
 <div className="card"><div className="card-h"><h3>MV Gulf Pioneer — Approved Specification Summary</h3></div>
 <div className="tbl-w"><table><thead><tr><th>Item</th><th>Scope</th><th>Est. Cost</th></tr></thead><tbody>
@@ -1111,7 +1201,14 @@ export const CONTENT_MAP = {
   <div className="fg"><label>End Date *</label><input type="date" required /><div className="err-msg">Required</div></div>
 </div>
 <div className="fg"><label>Description *</label><textarea required placeholder="Describe the repair scope and reason..."></textarea><div className="err-msg">Required</div></div>
-<div className="form-actions"><button type="button" className="btn btn-ts" onClick={() => validateForm('form-repair')}>Submit Repair Order</button><button type="button" className="btn btn-o">Save as Draft</button></div>
+<div className="fg">
+  <label>Evidence / Quotes</label>
+  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+    <label className="btn btn-o btn-sm" style={{ cursor: 'pointer' }}>Upload Quote<input type="file" accept=".pdf,.doc,.docx,.xls,.xlsx" multiple hidden /></label>
+    <label className="btn btn-o btn-sm" style={{ cursor: 'pointer' }}>Upload Photos<input type="file" accept="image/*" multiple hidden /></label>
+  </div>
+</div>
+<div className="form-actions"><button type="button" className="btn btn-ts" onClick={() => validateForm('form-repair')}>Submit Repair Order</button><button type="button" className="btn btn-o" onClick={() => toast.success('Repair draft saved.')}>Save as Draft</button></div>
 </form></div>
 <div className="card"><div className="card-h"><h3>Active Repair Orders</h3></div>
 <div className="tbl-w"><table><thead><tr><th>RO #</th><th>Vessel</th><th>System</th><th>Yard/Contractor</th><th>Est. Cost</th><th>Start</th><th>End</th><th>Status</th><th>Action</th></tr></thead><tbody>
@@ -1375,7 +1472,17 @@ export const CONTENT_MAP = {
 </div>
 <div className="fg"><label>Items *</label><textarea required placeholder="Item 1: ME Cylinder Liner (Qty: 2, Part#: CL-S60-001)\nItem 2: Piston Ring Set (Qty: 6, Part#: PR-S60-008)"></textarea><div className="err-msg">Required</div></div>
 <div className="fg"><label>Justification *</label><textarea required placeholder="Reason for purchase..."></textarea><div className="err-msg">Required</div></div>
-<button type="button" className="btn btn-ts" onClick={() => validateForm('form-pr-create')}>Submit Requisition</button>
+<div className="fg">
+  <label>Supporting Documents</label>
+  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+    <label className="btn btn-o btn-sm" style={{ cursor: 'pointer' }}>Upload Quote / Spec<input type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,image/*" multiple hidden /></label>
+    <label className="btn btn-o btn-sm" style={{ cursor: 'pointer' }}>Upload Photos<input type="file" accept="image/*" multiple hidden /></label>
+  </div>
+</div>
+<div className="form-actions">
+  <button type="button" className="btn btn-ts" onClick={() => validateForm('form-pr-create')}>Submit Requisition</button>
+  <button type="button" className="btn btn-o" onClick={() => toast.success('Draft saved.')}>Save as Draft</button>
+</div>
 </form></div>
 <div className="card"><div className="card-h"><h3>My Submitted Requisitions</h3></div>
 <div className="tbl-w"><table><thead><tr><th>PR #</th><th>Vessel</th><th>Description</th><th>Amount</th><th>Status</th></tr></thead><tbody>
@@ -1427,7 +1534,20 @@ export const CONTENT_MAP = {
 <div className="fg"><label>Delivery Port</label><input type="text" placeholder="e.g. Singapore" /></div>
 </div>
 <div className="fg"><label>Items, Quantities &amp; Prices *</label><textarea required placeholder="Item 1: Cylinder Liner, Qty 2, Unit Price $12,500\nItem 2: Piston Ring Set, Qty 6, Unit Price $580"></textarea><div className="err-msg">Required</div></div>
-<button type="button" className="btn btn-ts" onClick={() => validateForm('form-po')}>Issue Purchase Order</button>
+<div className="fg">
+  <label>Linked PR / Quote</label>
+  <input type="text" placeholder="e.g. PR-0847 / Quote-MAN-2026-12" />
+</div>
+<div className="fg">
+  <label>Attachments</label>
+  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+    <label className="btn btn-o btn-sm" style={{ cursor: 'pointer' }}>Upload Quote<input type="file" accept=".pdf,.doc,.docx,.xls,.xlsx" multiple hidden /></label>
+  </div>
+</div>
+<div className="form-actions">
+  <button type="button" className="btn btn-ts" onClick={() => validateForm('form-po')}>Issue Purchase Order</button>
+  <button type="button" className="btn btn-o" onClick={() => toast.success('PO draft saved.')}>Save as Draft</button>
+</div>
 </form></div>
 <FilterBar><input type="text" placeholder="Search POs..." /><VesselSelect/><select><option>All Status</option><option>Placed</option><option>Shipped</option><option>Delivered</option></select></FilterBar>
 <div className="card"><div className="card-h"><h3>Active Purchase Orders</h3></div>
@@ -1481,8 +1601,32 @@ export const CONTENT_MAP = {
 <div className="fg"><label>Part Number *</label><input type="text" required placeholder="e.g. CL-S60-001" /><div className="err-msg">Required</div></div>
 <div className="fg"><label>Description *</label><input type="text" required placeholder="e.g. Cylinder Liner" /><div className="err-msg">Required</div></div>
 <div className="fg"><label>Quantity *</label><input type="number" required placeholder="e.g. 2" /><div className="err-msg">Required</div></div>
+<div className="fg"><label>Required By Date *</label><input type="date" required /><div className="err-msg">Required</div></div>
+<div className="fg">
+  <label>Priority *</label>
+  <select required defaultValue="">
+    <option value="">Select...</option>
+    <option>Normal</option>
+    <option>Urgent</option>
+    <option>Emergency</option>
+  </select>
+  <div className="err-msg">Required</div>
 </div>
-<button type="button" className="btn btn-ts" onClick={() => validateForm('form-spares-req')}>Submit Requisition</button>
+<div className="fg">
+  <label>Submit To *</label>
+  <select required defaultValue="">
+    <option value="">Select...</option>
+    <option>Tech Superintendent (L3)</option>
+    <option>Tech Director (L1)</option>
+  </select>
+  <div className="err-msg">Required</div>
+</div>
+</div>
+<div className="fg"><label>Justification *</label><textarea required placeholder="Why is this spare needed? Operational impact if delayed..."></textarea><div className="err-msg">Required</div></div>
+<div className="form-actions">
+  <button type="button" className="btn btn-ts" onClick={() => validateForm('form-spares-req')}>Submit Requisition</button>
+  <button type="button" className="btn btn-o" onClick={() => toast.success('Spares draft saved.')}>Save as Draft</button>
+</div>
 </form></div>
 <div className="tbl-w"><table><thead><tr><th>Req #</th><th>Vessel</th><th>Item</th><th>Qty</th><th>Requested</th><th>Status</th></tr></thead><tbody>
 <tr><td>SR-6621</td><td>MV Pacific Dawn</td><td>Cylinder Liner CL-S60-001</td><td>2</td><td>2026-06-25</td><td><St cls="st-warn">Pending PO</St></td></tr>
@@ -1560,8 +1704,18 @@ export const CONTENT_MAP = {
 <div className="fg"><label>Category *</label><select required><option value="">Select...</option><option>Insurance</option><option>Management Fee</option><option>Communications</option><option>Stores</option><option>Crew Wages</option></select><div className="err-msg">Required</div></div>
 <div className="fg"><label>Amount ($) *</label><input type="number" required placeholder="e.g. 850" /><div className="err-msg">Required</div></div>
 <div className="fg"><label>Date *</label><input type="date" required /><div className="err-msg">Required</div></div>
+<div className="fg"><label>Cost Centre</label><input type="text" placeholder="e.g. TECH-OPEX-01" /></div>
+<div className="fg"><label>Invoice / Ref</label><input type="text" placeholder="e.g. INV-9012" /></div>
 </div>
-<button type="button" className="btn btn-ts" onClick={() => validateForm('form-opex')}>Save Entry</button>
+<div className="fg"><label>Description / Notes *</label><textarea required placeholder="Brief description of the cost entry..."></textarea><div className="err-msg">Required</div></div>
+<div className="fg">
+  <label>Supporting Document</label>
+  <label className="btn btn-o btn-sm" style={{ cursor: 'pointer' }}>Upload Invoice / Receipt<input type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,image/*" multiple hidden /></label>
+</div>
+<div className="form-actions">
+  <button type="button" className="btn btn-ts" onClick={() => validateForm('form-opex')}>Save Entry</button>
+  <button type="button" className="btn btn-o" onClick={() => toast.success('OPEX draft saved.')}>Save as Draft</button>
+</div>
 </form></div>
 <div className="tbl-w"><table><thead><tr><th>Vessel</th><th>Insurance</th><th>Management Fee</th><th>Comms</th><th>Stores</th><th>Total/Day</th></tr></thead><tbody>
 {VESSELS.map(v => <tr key={v.name}><td>{v.name}</td><td>{"$"+(800+Math.random()*400).toFixed(0)}</td><td>{"$"+(300+Math.random()*200).toFixed(0)}</td><td>{"$"+(50+Math.random()*100).toFixed(0)}</td><td>{"$"+(200+Math.random()*300).toFixed(0)}</td><td><strong>{"$"+(2000+Math.random()*2000).toFixed(0)}</strong></td></tr>)}
@@ -1642,8 +1796,14 @@ export const CONTENT_MAP = {
 <div className="fg"><label>Classification Society *</label><input type="text" required placeholder="e.g. Lloyd's Register" /><div className="err-msg">Required</div></div>
 <div className="fg"><label>DWT (MT)</label><input type="number" placeholder="e.g. 47000" /></div>
 <div className="fg"><label>Year Built</label><input type="number" placeholder="e.g. 2016" /></div>
+<div className="fg"><label>Call Sign</label><input type="text" placeholder="e.g. V7AB2" /></div>
+<div className="fg"><label>Official Number</label><input type="text" placeholder="e.g. 12345" /></div>
 </div>
-<button type="button" className="btn btn-ts" onClick={() => validateForm('form-vsl-particulars')}>Save Changes</button>
+<div className="fg"><label>Remarks</label><textarea placeholder="Additional particulars / change notes..."></textarea></div>
+<div className="form-actions">
+  <button type="button" className="btn btn-ts" onClick={() => validateForm('form-vsl-particulars')}>Save Changes</button>
+  <button type="button" className="btn btn-o" onClick={() => toast.success('Particulars draft saved.')}>Save as Draft</button>
+</div>
 </form></div>
 <div className="card"><div className="card-h"><h3>Vessel Group — General Particulars</h3></div>
 <div className="tbl-w"><table><thead><tr><th>Vessel</th><th>Type</th><th>IMO</th><th>Flag</th><th>DWT</th><th>Built</th><th>Class</th></tr></thead><tbody>
@@ -1697,8 +1857,14 @@ export const CONTENT_MAP = {
 <div className="fg"><label>Document Type *</label><select required><option value="">Select...</option><option>ISM Doc</option><option>SMS Manual</option><option>Drawing</option><option>Circular</option></select><div className="err-msg">Required</div></div>
 <div className="fg"><label>Document Title *</label><input type="text" required placeholder="e.g. Emergency Response Procedure Rev 5" /><div className="err-msg">Required</div></div>
 <div className="fg"><label>File Upload *</label><input type="file" required /><div className="err-msg">Required</div></div>
+<div className="fg"><label>Version / Revision *</label><input type="text" required placeholder="e.g. Rev 5" /><div className="err-msg">Required</div></div>
+<div className="fg"><label>Effective Date *</label><input type="date" required /><div className="err-msg">Required</div></div>
 </div>
-<button type="button" className="btn btn-ts" onClick={() => validateForm('form-tech-doc')}>Upload Document</button>
+<div className="fg"><label>Description / Change Notes</label><textarea placeholder="Summary of document purpose or revision notes..."></textarea></div>
+<div className="form-actions">
+  <button type="button" className="btn btn-ts" onClick={() => validateForm('form-tech-doc')}>Upload Document</button>
+  <button type="button" className="btn btn-o" onClick={() => toast.success('Document draft saved.')}>Save as Draft</button>
+</div>
 </form></div>
 <div className="tbl-w"><table><thead><tr><th>Document</th><th>Vessel</th><th>Version</th><th>Uploaded</th></tr></thead><tbody>
 <tr><td>ISM Emergency Response Procedure</td><td>Fleet-wide</td><td>Rev 5</td><td>2026-05-10</td></tr>
@@ -1741,9 +1907,18 @@ export const CONTENT_MAP = {
 <div className="fg"><label>Operation Code *</label><select required><option value="">Select...</option><option>Code A — Ballasting Fuel Tanks</option><option>Code C — Bilge Water Discharge</option><option>Code H — Sludge Discharge</option></select><div className="err-msg">Required</div></div>
 <div className="fg"><label>Date *</label><input type="date" required /><div className="err-msg">Required</div></div>
 <div className="fg"><label>Position</label><input type="text" placeholder="e.g. 12°45'N 044°22'E" /></div>
-<div className="fg"><label>Quantity (m³)</label><input type="number" placeholder="e.g. 4.2" /></div>
+<div className="fg"><label>Quantity (m³) *</label><input type="number" required placeholder="e.g. 4.2" /><div className="err-msg">Required</div></div>
+<div className="fg"><label>Recorded By *</label><input type="text" required placeholder="e.g. C/E Santos" /><div className="err-msg">Required</div></div>
 </div>
-<button type="button" className="btn btn-ts" onClick={() => validateForm('form-orb')}>Save ORB Entry</button>
+<div className="fg"><label>Remarks *</label><textarea required placeholder="Operation details, reception facility, receipt number..."></textarea><div className="err-msg">Required</div></div>
+<div className="fg">
+  <label>Evidence</label>
+  <label className="btn btn-o btn-sm" style={{ cursor: 'pointer' }}>Upload Receipt / Photos<input type="file" accept=".pdf,image/*" multiple hidden /></label>
+</div>
+<div className="form-actions">
+  <button type="button" className="btn btn-ts" onClick={() => validateForm('form-orb')}>Save ORB Entry</button>
+  <button type="button" className="btn btn-o" onClick={() => toast.success('ORB draft saved.')}>Save as Draft</button>
+</div>
 </form></div>
 <div className="tbl-w"><table><thead><tr><th>Vessel</th><th>Last Entry</th><th>Code</th><th>Status</th></tr></thead><tbody>
 <tr><td>MV Pacific Dawn</td><td>2026-06-28</td><td>Code H</td><td><St cls="st-ok">Current</St></td></tr>
@@ -1759,10 +1934,19 @@ export const CONTENT_MAP = {
 <div className="fg"><label>Vessel *</label><select required><option value="">Select...</option>{VESSELS.map(v => <option key={v.name}>{v.name}</option>)}</select><div className="err-msg">Required</div></div>
 <div className="fg"><label>Garbage Category *</label><select required><option value="">Select...</option><option>Plastics</option><option>Food Waste</option><option>Domestic Waste</option><option>Cooking Oil</option><option>Operational Waste</option></select><div className="err-msg">Required</div></div>
 <div className="fg"><label>Date *</label><input type="date" required /><div className="err-msg">Required</div></div>
-<div className="fg"><label>Quantity (m³)</label><input type="number" placeholder="e.g. 0.5" /></div>
-<div className="fg"><label>Disposal Method</label><select><option>Discharge to Port Reception</option><option>Incineration</option><option>Discharge to Sea (per MARPOL limits)</option></select></div>
+<div className="fg"><label>Quantity (m³) *</label><input type="number" required placeholder="e.g. 0.5" /><div className="err-msg">Required</div></div>
+<div className="fg"><label>Disposal Method *</label><select required defaultValue=""><option value="">Select...</option><option>Discharge to Port Reception</option><option>Incineration</option><option>Discharge to Sea (per MARPOL limits)</option></select><div className="err-msg">Required</div></div>
+<div className="fg"><label>Recorded By *</label><input type="text" required placeholder="e.g. C/E Santos" /><div className="err-msg">Required</div></div>
 </div>
-<button type="button" className="btn btn-ts" onClick={() => validateForm('form-grb')}>Save GRB Entry</button>
+<div className="fg"><label>Remarks *</label><textarea required placeholder="Disposal details, facility name, receipt number..."></textarea><div className="err-msg">Required</div></div>
+<div className="fg">
+  <label>Evidence</label>
+  <label className="btn btn-o btn-sm" style={{ cursor: 'pointer' }}>Upload Receipt / Photos<input type="file" accept=".pdf,image/*" multiple hidden /></label>
+</div>
+<div className="form-actions">
+  <button type="button" className="btn btn-ts" onClick={() => validateForm('form-grb')}>Save GRB Entry</button>
+  <button type="button" className="btn btn-o" onClick={() => toast.success('GRB draft saved.')}>Save as Draft</button>
+</div>
 </form></div>
 <div className="tbl-w"><table><thead><tr><th>Vessel</th><th>Last Entry</th><th>Category</th><th>Status</th></tr></thead><tbody>
 <tr><td>MV Atlantic Star</td><td>2026-06-27</td><td>Domestic Waste</td><td><St cls="st-ok">Current</St></td></tr>
@@ -1808,10 +1992,38 @@ export const CONTENT_MAP = {
 <div className="fg"><label>Port / Location *</label><input type="text" required placeholder="e.g. Rotterdam" /><div className="err-msg">Required</div></div>
 <div className="fg"><label>Date *</label><input type="date" required /><div className="err-msg">Required</div></div>
 <div className="fg"><label>Deficiency Code</label><input type="text" placeholder="e.g. 07118" /></div>
-<div className="fg"><label>Severity</label><select><option>Observation</option><option>Deficiency</option><option>Detainable</option></select></div>
+<div className="fg"><label>Severity *</label><select required defaultValue=""><option value="">Select...</option><option>Observation</option><option>Deficiency</option><option>Detainable</option></select><div className="err-msg">Required</div></div>
 </div>
 <div className="fg"><label>Finding Description *</label><textarea required placeholder="Describe the finding..."></textarea><div className="err-msg">Required</div></div>
-<button type="button" className="btn btn-ts" onClick={() => validateForm('form-inspection')}>Log Finding</button>
+<div className="fg"><label>Immediate Action Taken *</label><textarea required placeholder="What was done / planned to rectify..."></textarea><div className="err-msg">Required</div></div>
+<div className="form-grid">
+  <div className="fg">
+    <label>Submit To *</label>
+    <select required defaultValue="">
+      <option value="">Select...</option>
+      <option>Tech Superintendent (L3)</option>
+      <option>Tech Director (L1)</option>
+      <option>DPA</option>
+    </select>
+    <div className="err-msg">Required</div>
+  </div>
+  <div className="fg">
+    <label>Target Rectification Date *</label>
+    <input type="date" required />
+    <div className="err-msg">Required</div>
+  </div>
+</div>
+<div className="fg">
+  <label>Evidence</label>
+  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+    <label className="btn btn-o btn-sm" style={{ cursor: 'pointer' }}>Upload Photos<input type="file" accept="image/*" multiple hidden /></label>
+    <label className="btn btn-o btn-sm" style={{ cursor: 'pointer' }}>Upload Report<input type="file" accept=".pdf,.doc,.docx" multiple hidden /></label>
+  </div>
+</div>
+<div className="form-actions">
+  <button type="button" className="btn btn-ts" onClick={() => validateForm('form-inspection')}>Log Finding</button>
+  <button type="button" className="btn btn-o" onClick={() => toast.success('Inspection draft saved.')}>Save as Draft</button>
+</div>
 </form></div>
 <div className="card"><div className="card-h"><h3>PSC Inspections — Vessel Group</h3></div>
 <div className="tbl-w"><table><thead><tr><th>Vessel</th><th>Port</th><th>Date</th><th>Deficiencies</th><th>Status</th><th>Action</th></tr></thead><tbody>
@@ -1874,10 +2086,35 @@ export const CONTENT_MAP = {
 <div className="fg"><label>Date *</label><input type="date" required /><div className="err-msg">Required</div></div>
 </div>
 <div className="fg"><label>Finding Description *</label><textarea required placeholder="Describe the audit finding..."></textarea><div className="err-msg">Required</div></div>
-<div className="fg"><label>Corrective Action Required</label><textarea placeholder="Recommended corrective action..."></textarea></div>
+<div className="fg"><label>Corrective Action Required *</label><textarea required placeholder="Recommended corrective action..."></textarea><div className="err-msg">Required</div></div>
+<div className="form-grid">
+  <div className="fg">
+    <label>Assign To *</label>
+    <select required defaultValue="">
+      <option value="">Select...</option>
+      <option>Tech Superintendent (L3)</option>
+      <option>Tech Officer (L4)</option>
+      <option>Vessel Master / C/E</option>
+      <option>DPA</option>
+    </select>
+    <div className="err-msg">Required</div>
+  </div>
+  <div className="fg">
+    <label>Due Date *</label>
+    <input type="date" required />
+    <div className="err-msg">Required</div>
+  </div>
+</div>
+<div className="fg">
+  <label>Evidence</label>
+  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+    <label className="btn btn-o btn-sm" style={{ cursor: 'pointer' }}>Upload Photos<input type="file" accept="image/*" multiple hidden /></label>
+    <label className="btn btn-o btn-sm" style={{ cursor: 'pointer' }}>Upload Documents<input type="file" accept=".pdf,.doc,.docx" multiple hidden /></label>
+  </div>
+</div>
 <div className="form-actions">
   <button type="button" className="btn btn-ts" onClick={() => validateForm('form-audit-finding')}>Save Finding</button>
-  <button type="button" className="btn btn-o">Cancel</button>
+  <button type="button" className="btn btn-o" onClick={() => toast.success('Finding draft saved.')}>Save as Draft</button>
 </div></form></div>
 <div className="card"><div className="card-h"><h3>Open Audit Findings</h3></div>
 <div className="tbl-w"><table><thead><tr><th>Finding #</th><th>Vessel</th><th>Audit</th><th>Category</th><th>Description</th><th>Due Date</th><th>Status</th><th>Action</th></tr></thead><tbody>

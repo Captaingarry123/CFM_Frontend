@@ -57,7 +57,11 @@ export const validateForm = (formId) => {
   let firstInvalid = null;
   form.querySelectorAll('[required]').forEach((el) => {
     const fg = el.closest('.fg');
-    if (!el.value || !String(el.value).trim()) {
+    const isFile = el.type === 'file';
+    const empty = isFile
+      ? !(el.files && el.files.length > 0)
+      : !el.value || !String(el.value).trim();
+    if (empty) {
       valid = false;
       if (fg) fg.classList.add('error');
       if (!firstInvalid) firstInvalid = el;
@@ -136,9 +140,9 @@ export const ReviewPanel = ({
               </div>
             )}
             <div className="rv-note-label">TD Review Note (Required) *</div>
-            <textarea className="rv-note" placeholder="Enter your review observations, instructions, or decision rationale..." />
-            <div className="rv-note-label">Action Decision</div>
-            <select className="rv-select">
+            <textarea id={`rv-note-${ref_}`} className="rv-note" required placeholder="Enter your review observations, instructions, or decision rationale..." />
+            <div className="rv-note-label">Action Decision *</div>
+            <select id={`rv-action-${ref_}`} className="rv-select" required defaultValue="">
               <option value="">Select action...</option>
               {canClose && (
                 <>
@@ -156,7 +160,7 @@ export const ReviewPanel = ({
               <option value="return">Return to Submitter — Insufficient information, resubmit</option>
             </select>
             <div className="rv-note-label" style={{ marginTop: 6 }}>Assign Follow-up To (if applicable)</div>
-            <select className="rv-select">
+            <select id={`rv-assign-${ref_}`} className="rv-select" defaultValue="">
               <option value="">No follow-up assignment</option>
               <option>Tech Supt. Ramirez (L3) — MV Pacific Dawn group</option>
               <option>Tech Supt. Lee (L3) — MV Nordic Breeze group</option>
@@ -168,22 +172,84 @@ export const ReviewPanel = ({
               <option>Ops Manager Maria Santos (L2)</option>
               <option>Port Captain (L2)</option>
             </select>
+            <div className="rv-note-label" style={{ marginTop: 6 }}>Supporting Evidence (optional)</div>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
+              <label className="btn btn-o btn-sm" style={{ cursor: 'pointer' }}>
+                Upload Photos<input type="file" accept="image/*" multiple hidden />
+              </label>
+              <label className="btn btn-o btn-sm" style={{ cursor: 'pointer' }}>
+                Upload Documents<input type="file" accept=".pdf,.doc,.docx,.xls,.xlsx" multiple hidden />
+              </label>
+            </div>
             <div className="rv-actions">
-              <button type="button" className="rv-btn rv-save rv-btn-primary" onClick={() => { toast.success('Note saved. Action recorded in audit trail.'); setOpen(false); }}>
+              <button
+                type="button"
+                className="rv-btn rv-save rv-btn-primary"
+                onClick={() => {
+                  const note = document.getElementById(`rv-note-${ref_}`);
+                  const action = document.getElementById(`rv-action-${ref_}`);
+                  if (!note?.value?.trim() || !action?.value) {
+                    toast.error('Review note and action decision are required.');
+                    (note?.value?.trim() ? action : note)?.focus?.();
+                    return;
+                  }
+                  toast.success('Note saved. Action recorded in audit trail.');
+                  setOpen(false);
+                }}
+              >
                 Save Note &amp; Execute Action
               </button>
               <div className="rv-actions-row">
                 {canClose && (
-                  <button type="button" className="rv-btn rv-close" onClick={() => { toast.success('Item closed with TD note. Notification sent to submitter.'); setOpen(false); }}>
+                  <button
+                    type="button"
+                    className="rv-btn rv-close"
+                    onClick={() => {
+                      const note = document.getElementById(`rv-note-${ref_}`);
+                      if (!note?.value?.trim()) {
+                        toast.error('Review note is required to close.');
+                        note?.focus?.();
+                        return;
+                      }
+                      toast.success('Item closed with TD note. Notification sent to submitter.');
+                      setOpen(false);
+                    }}
+                  >
                     Close with Note
                   </button>
                 )}
                 {canClose && (
-                  <button type="button" className="rv-btn rv-instruct" onClick={() => { toast.success('Instructions sent to assigned person with your note.'); setOpen(false); }}>
+                  <button
+                    type="button"
+                    className="rv-btn rv-instruct"
+                    onClick={() => {
+                      const note = document.getElementById(`rv-note-${ref_}`);
+                      const assign = document.getElementById(`rv-assign-${ref_}`);
+                      if (!note?.value?.trim() || !assign?.value) {
+                        toast.error('Note and follow-up assignee are required.');
+                        return;
+                      }
+                      toast.success('Instructions sent to assigned person with your note.');
+                      setOpen(false);
+                    }}
+                  >
                     Send Instructions
                   </button>
                 )}
-                <button type="button" className="rv-btn rv-esc" onClick={() => { toast.success(`Escalated to ${escalateTo} with your note attached.`); setOpen(false); }}>
+                <button
+                  type="button"
+                  className="rv-btn rv-esc"
+                  onClick={() => {
+                    const note = document.getElementById(`rv-note-${ref_}`);
+                    if (!note?.value?.trim()) {
+                      toast.error('Review note is required to escalate.');
+                      note?.focus?.();
+                      return;
+                    }
+                    toast.success(`Escalated to ${escalateTo} with your note attached.`);
+                    setOpen(false);
+                  }}
+                >
                   Escalate to MD
                 </button>
                 <button type="button" className="rv-btn rv-cancel" onClick={() => setOpen(false)}>Cancel</button>
@@ -458,114 +524,6 @@ export const CONTENT_MAP = {
         </div>
       </>
     ),
-    'Escalation Matrix': () => (
-      <>
-        <div className="card">
-          <div className="card-h"><h3>Operations &amp; Technical Wing â€” Escalation Hierarchy</h3></div>
-          <div style={{ background: 'var(--bg)', borderRadius: 8, padding: 20, marginBottom: 16, textAlign: 'center' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0 }}>
-              <div style={{ background: 'var(--acc)', color: '#fff', padding: '12px 24px', borderRadius: 8, fontWeight: 700, fontSize: 14 }}>
-                Managing Director (MD)<br />
-                <span style={{ fontSize: 10, fontWeight: 400 }}>Final authority â€¢ CAPEX &gt;$500K â€¢ Board-level decisions</span>
-              </div>
-              <div style={{ width: 2, height: 24, background: 'var(--bdr)' }} />
-              <div style={{ fontSize: 10, color: 'var(--err)', fontWeight: 600 }}>
-                TD escalates UP to MD when: Budget &gt;$50K, CAPEX approvals, Fleet-critical safety, Class society disputes
-              </div>
-              <div style={{ width: 2, height: 24, background: 'var(--bdr)' }} />
-              <div style={{ background: 'var(--ok)', color: '#fff', padding: '12px 24px', borderRadius: 8, fontWeight: 700, fontSize: 14 }}>
-                TECHNICAL DIRECTOR (Level 1) â€” YOU<br />
-                <span style={{ fontSize: 10, fontWeight: 400 }}>Highest technical authority â€¢ CAPEX â€¢ Class decisions â€¢ Admin</span>
-              </div>
-              <div style={{ width: 2, height: 24, background: 'var(--bdr)' }} />
-              <div style={{ display: 'flex', gap: 20, justifyContent: 'center', flexWrap: 'wrap' }}>
-                <div style={{ textAlign: 'center' }}>
-                  <div style={{ fontSize: 10, color: 'var(--ok)', fontWeight: 600, marginBottom: 8 }}>Reports TO you (Technical)</div>
-                  <div style={{ background: 'var(--info)', color: '#fff', padding: '10px 18px', borderRadius: 8, fontWeight: 600, fontSize: 12 }}>
-                    Tech Superintendent (L3)<br /><span style={{ fontSize: 9, fontWeight: 400 }}>PMS, Defects, Repairs, Class prep</span>
-                  </div>
-                  <div style={{ width: 2, height: 16, background: 'var(--bdr)', margin: '0 auto' }} />
-                  <div style={{ background: 'var(--info-bg)', color: 'var(--info)', padding: '8px 14px', borderRadius: 6, fontWeight: 600, fontSize: 11 }}>
-                    Tech Officer (L4)<br /><span style={{ fontSize: 9, fontWeight: 400 }}>Job orders, PRs, Doc mgmt</span>
-                  </div>
-                  <div style={{ width: 2, height: 16, background: 'var(--bdr)', margin: '0 auto' }} />
-                  <div style={{ background: 'var(--bg)', color: 'var(--txt-l)', padding: '6px 12px', borderRadius: 6, fontSize: 10, fontWeight: 500 }}>Tech Assistant (L5) â€” Data entry</div>
-                </div>
-                <div style={{ textAlign: 'center' }}>
-                  <div style={{ fontSize: 10, color: 'var(--ok)', fontWeight: 600, marginBottom: 8 }}>Reports TO you (Operations)</div>
-                  <div style={{ background: 'var(--warn)', color: '#fff', padding: '10px 18px', borderRadius: 8, fontWeight: 600, fontSize: 12 }}>
-                    Ops Manager (L2)<br /><span style={{ fontSize: 9, fontWeight: 400 }}>Voyages, Bunkers, Port Ops</span>
-                  </div>
-                  <div style={{ width: 2, height: 16, background: 'var(--bdr)', margin: '0 auto' }} />
-                  <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
-                    <div style={{ background: 'var(--warn-bg)', color: 'var(--warn)', padding: '8px 14px', borderRadius: 6, fontWeight: 600, fontSize: 11 }}>
-                      Port Captain (L2)<br /><span style={{ fontSize: 9 }}>Port operations</span>
-                    </div>
-                    <div style={{ background: 'var(--warn-bg)', color: 'var(--warn)', padding: '8px 14px', borderRadius: 6, fontWeight: 600, fontSize: 11 }}>
-                      Ops Officer (L3)<br /><span style={{ fontSize: 9 }}>Voyage docs</span>
-                    </div>
-                  </div>
-                </div>
-                <div style={{ textAlign: 'center' }}>
-                  <div style={{ fontSize: 10, color: 'var(--ok)', fontWeight: 600, marginBottom: 8 }}>Vessel Side (Reports via Tech Supt)</div>
-                  <div style={{ background: '#7C3AED', color: '#fff', padding: '10px 18px', borderRadius: 8, fontWeight: 600, fontSize: 12 }}>
-                    Chief Engineer (Vessel L1)<br /><span style={{ fontSize: 9, fontWeight: 400 }}>Creates: Defects, PRs, PMS jobs</span>
-                  </div>
-                  <div style={{ width: 2, height: 16, background: 'var(--bdr)', margin: '0 auto' }} />
-                  <div style={{ background: 'var(--appr-bg)', color: 'var(--appr)', padding: '8px 14px', borderRadius: 6, fontWeight: 600, fontSize: 11 }}>
-                    2nd Engineer (Vessel L2)<br /><span style={{ fontSize: 9 }}>Machinery logs, Watch records</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="card">
-          <div className="card-h"><h3>Who Creates What â€” Workflow Matrix</h3></div>
-          <div className="tbl-w">
-            <table>
-              <thead>
-                <tr><th>Item Type</th><th>Created By</th><th>Reviewed By</th><th>Approved By</th><th>Escalated To</th></tr>
-              </thead>
-              <tbody>
-                <tr><td><strong>Defect Reports</strong></td><td>C/E (Vessel L1), 2/E (Vessel L2), Tech Supt (L3), Tech Officer (L4)</td><td>Tech Superintendent (L3)</td><td>Tech Director (L1) â€” for critical</td><td>MD â€” if safety-critical or fleet-wide</td></tr>
-                <tr><td><strong>Job Orders</strong></td><td>Tech Officer (L4), Tech Supt (L3), C/E (Vessel)</td><td>Tech Superintendent (L3)</td><td>Tech Director (L1) â€” for major work</td><td>MD â€” if budget &gt;$50K</td></tr>
-                <tr><td><strong>Purchase Requisitions</strong></td><td>Tech Officer (L4), C/E (Vessel L1)</td><td>Tech Superintendent (L3)</td><td>Tech Director (L1) â€” APPROVE access</td><td>MD â€” if &gt;$50K threshold</td></tr>
-                <tr><td><strong>Purchase Orders</strong></td><td>Tech Director (L1), Tech Supt (L3)</td><td>Tech Director (L1)</td><td>Tech Director (L1)</td><td>MD â€” for major procurement</td></tr>
-                <tr><td><strong>Repair Orders</strong></td><td>Tech Superintendent (L3)</td><td>Tech Director (L1)</td><td>Tech Director (L1)</td><td>MD â€” if &gt;$50K or safety-critical</td></tr>
-                <tr><td><strong>Dry Dock Spec</strong></td><td>Tech Superintendent (L3)</td><td>Tech Director (L1)</td><td>Tech Director (L1) + MD (CAPEX)</td><td>Board â€” for major CAPEX</td></tr>
-                <tr><td><strong>NCR (Non-Conformity)</strong></td><td>Tech Director (L1), DPA, Auditors</td><td>Tech Director (L1)</td><td>Tech Director (L1)</td><td>MD â€” if Major NC or detention risk</td></tr>
-                <tr><td><strong>CAPEX Projects</strong></td><td>Tech Director (L1)</td><td>Tech Director (L1)</td><td>MD / Board</td><td>Board â€” all CAPEX decisions</td></tr>
-                <tr><td><strong>Technical Circulars</strong></td><td>Tech Director (L1)</td><td>â€”</td><td>Tech Director (L1)</td><td>â€”</td></tr>
-                <tr><td><strong>ISM Audit Findings</strong></td><td>Auditors (External/Internal)</td><td>Tech Director (L1)</td><td>Tech Director (L1)</td><td>MD â€” if major findings</td></tr>
-                <tr><td><strong>Environmental Records</strong></td><td>C/E (Vessel L1), 2/E (Vessel L2)</td><td>Tech Superintendent (L3)</td><td>Tech Director (L1) â€” oversight</td><td>DPA â€” if MARPOL violation</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div className="card">
-          <div className="card-h"><h3>Escalation Thresholds</h3></div>
-          <div className="tbl-w">
-            <table>
-              <thead>
-                <tr><th>Trigger</th><th>Condition</th><th>Escalate From</th><th>Escalate To</th><th>Response Time</th></tr>
-              </thead>
-              <tbody>
-                <tr><td style={{ color: 'var(--err)', fontWeight: 600 }}>Critical Defect</td><td>Affects vessel seaworthiness or safety</td><td>Tech Supt (L3) â†’ TD (L1)</td><td>TD (L1) â†’ MD</td><td>Immediate (2 hrs)</td></tr>
-                <tr><td style={{ color: 'var(--err)', fontWeight: 600 }}>PSC Detention Risk</td><td>Deficiencies likely to cause detention</td><td>Port Captain (L2) â†’ TD (L1)</td><td>TD (L1) â†’ MD</td><td>Immediate (1 hr)</td></tr>
-                <tr><td style={{ color: 'var(--warn)', fontWeight: 600 }}>PMS Overdue &gt;30 days</td><td>Critical maintenance overdue beyond 30 days</td><td>Tech Supt (L3) â†’ TD (L1)</td><td>TD (L1) â†’ MD (if safety item)</td><td>24 hours</td></tr>
-                <tr><td style={{ color: 'var(--warn)', fontWeight: 600 }}>Budget Overrun &gt;15%</td><td>Vessel OPEX exceeds budget by 15%+</td><td>Tech Supt (L3) â†’ TD (L1)</td><td>TD (L1) â†’ MD</td><td>48 hours</td></tr>
-                <tr><td style={{ color: 'var(--info)', fontWeight: 600 }}>CAPEX Request &gt;$100K</td><td>Capital expenditure above threshold</td><td>TD (L1)</td><td>TD (L1) â†’ MD / Board</td><td>1 week</td></tr>
-                <tr><td style={{ color: 'var(--info)', fontWeight: 600 }}>Class Condition Overdue</td><td>Condition of class not rectified in window</td><td>Tech Supt (L3) â†’ TD (L1)</td><td>TD (L1) â†’ MD + Class Society</td><td>48 hours</td></tr>
-                <tr><td style={{ color: 'var(--warn)', fontWeight: 600 }}>CII Rating D or E</td><td>Vessel CII declining to unacceptable level</td><td>Tech Supt (L3) â†’ TD (L1)</td><td>TD (L1) â†’ MD (SEEMP revision)</td><td>1 week</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </>
-    ),
   },
 
   'ce-portal': {
@@ -724,15 +682,104 @@ export const CONTENT_MAP = {
           <div className="card-h"><h3>Create Purchase Requisition</h3></div>
           <form id="form-td-pr-create">
             <div className="form-grid">
-              <div className="fg"><label>Vessel *</label><select required><option value="">Select...</option>{VESSELS.map((v) => <option key={v.name}>{v.name}</option>)}</select></div>
-              <div className="fg"><label>Category *</label><select required><option>Spares</option><option>Stores</option><option>Services</option><option>Provisions</option></select></div>
-              <div className="fg"><label>Priority</label><select><option>Normal</option><option>Urgent</option><option>Emergency</option></select></div>
-              <div className="fg"><label>Required By Date</label><input type="date" /></div>
+              <div className="fg">
+                <label>Vessel *</label>
+                <select required defaultValue="">
+                  <option value="">Select...</option>
+                  {VESSELS.map((v) => <option key={v.name}>{v.name}</option>)}
+                </select>
+                <div className="err-msg">Required</div>
+              </div>
+              <div className="fg">
+                <label>Category *</label>
+                <select required defaultValue="">
+                  <option value="">Select...</option>
+                  <option>Spares</option>
+                  <option>Stores</option>
+                  <option>Services</option>
+                  <option>Provisions</option>
+                </select>
+                <div className="err-msg">Required</div>
+              </div>
+              <div className="fg">
+                <label>Priority *</label>
+                <select required defaultValue="">
+                  <option value="">Select...</option>
+                  <option>Normal</option>
+                  <option>Urgent</option>
+                  <option>Emergency</option>
+                </select>
+                <div className="err-msg">Required</div>
+              </div>
+              <div className="fg">
+                <label>Required By Date *</label>
+                <input type="date" required />
+                <div className="err-msg">Required</div>
+              </div>
+              <div className="fg">
+                <label>Estimated Amount (USD) *</label>
+                <input type="number" required placeholder="e.g. 28500" min="0" step="0.01" />
+                <div className="err-msg">Required</div>
+              </div>
+              <div className="fg">
+                <label>Linked Defect / Job (optional)</label>
+                <input type="text" placeholder="e.g. DEF-089 / PMS-ME-001" />
+              </div>
+              <div className="fg">
+                <label>Preferred Vendor</label>
+                <input type="text" placeholder="e.g. MAN PrimeServ" />
+              </div>
+              <div className="fg">
+                <label>Submit To *</label>
+                <select required defaultValue="">
+                  <option value="">Select...</option>
+                  <option>Tech Superintendent (L3) — Review first</option>
+                  <option>Tech Director (L1) — Direct TD approval</option>
+                  <option>MD (Managing Director) — &gt;$50K escalation</option>
+                </select>
+                <div className="err-msg">Required</div>
+              </div>
             </div>
-            <div className="fg"><label>Items</label><textarea rows={4} placeholder="Item 1: ME Cylinder Liner (Qty: 2, Part#: CL-S60-001)" /></div>
-            <div className="fg"><label>Justification</label><textarea placeholder="Reason for purchase..." /></div>
-            <button type="button" className="btn btn-p" onClick={() => validateForm('form-td-pr-create')}>Submit Requisition</button>
+            <div className="fg">
+              <label>Items *</label>
+              <textarea rows={4} required placeholder={'Item 1: ME Cylinder Liner (Qty: 2, Part#: CL-S60-001)\nItem 2: Piston Ring Set (Qty: 6, Part#: PR-S60-008)'} />
+              <div className="err-msg">Required</div>
+            </div>
+            <div className="fg">
+              <label>Justification *</label>
+              <textarea rows={3} required placeholder="Reason for purchase, operational impact if delayed..." />
+              <div className="err-msg">Required</div>
+            </div>
+            <div className="fg">
+              <label>Supporting Documents</label>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <label className="btn btn-o btn-sm" style={{ cursor: 'pointer' }}>
+                  Upload Quote / Spec<input type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,image/*" multiple hidden />
+                </label>
+                <label className="btn btn-o btn-sm" style={{ cursor: 'pointer' }}>
+                  Upload Photos<input type="file" accept="image/*" multiple hidden />
+                </label>
+              </div>
+            </div>
+            <div className="form-actions">
+              <button type="button" className="btn btn-p" onClick={() => validateForm('form-td-pr-create')}>Submit Requisition</button>
+              <button type="button" className="btn btn-o" onClick={() => toast.success('Draft saved.')}>Save as Draft</button>
+            </div>
           </form>
+        </div>
+        <div className="card" style={{ marginTop: 16 }}>
+          <div className="card-h"><h3>My Submitted Requisitions</h3></div>
+          <div className="tbl-w">
+            <table>
+              <thead>
+                <tr><th>PR #</th><th>Vessel</th><th>Description</th><th>Amount</th><th>Status</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>PR-0840</td><td>MV Eastern Fortune</td><td>Navigation Equipment</td><td>$15,000</td><td><St cls="st-ok">Approved</St></td></tr>
+                <tr><td>PR-0838</td><td>MT Horizon Blue</td><td>BWTS UV Lamp Assembly</td><td>$12,000</td><td><St cls="st-info">Pending PO</St></td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </>
     ),
@@ -876,14 +923,43 @@ export const CONTENT_MAP = {
             <tr>
               <td>BWTS Installation</td><td>MT Horizon Blue</td><td>$420,000</td>
               <td><span style={{ color: 'var(--info)' }}>Tech Supt. Chen (L3)</span></td>
-              <td><span style={{ fontSize: 10, color: 'var(--err)' }}>CAPEX &gt;$100K â€” Requires MD + Board approval after TD recommendation</span></td>
-              <td><button type="button" className="btn-approve-sm">Recommend to MD</button>{' '}<button type="button" className="btn-reject-sm">Reject</button></td>
+              <td><span style={{ fontSize: 10, color: 'var(--err)' }}>CAPEX &gt;$100K — Requires MD + Board approval after TD recommendation</span></td>
+              <td>
+                <ReviewPanel
+                  ref_="CAPEX-0034"
+                  title="BWTS Installation — MT Horizon Blue ($420,000)"
+                  reportedBy="Tech Supt. Chen"
+                  level="Shore L3"
+                  canClose={false}
+                  escalateTo="MD + Board"
+                  type="capex"
+                  buttonLabel="Review & Recommend"
+                  notes={[
+                    { by: 'Tech Supt. Chen', date: 'Jun 01', text: 'BWTS retrofit required for upcoming USCG compliance window. Prefer Alfa Laval PureBallast 3.0.' },
+                    { by: 'Tech Officer Park', date: 'Jun 03', text: 'Yard slot available Aug 2026 Singapore. Quotation package attached.' },
+                  ]}
+                />
+              </td>
             </tr>
             <tr>
               <td>ME Overhaul</td><td>MV Nordic Breeze</td><td>$650,000</td>
               <td><span style={{ color: 'var(--info)' }}>Tech Supt. Lee (L3)</span></td>
-              <td><span style={{ fontSize: 10, color: 'var(--err)' }}>CAPEX &gt;$100K â€” Requires MD + Board approval after TD recommendation</span></td>
-              <td><button type="button" className="btn-approve-sm">Recommend to MD</button>{' '}<button type="button" className="btn-reject-sm">Reject</button></td>
+              <td><span style={{ fontSize: 10, color: 'var(--err)' }}>CAPEX &gt;$100K — Requires MD + Board approval after TD recommendation</span></td>
+              <td>
+                <ReviewPanel
+                  ref_="CAPEX-0038"
+                  title="ME Overhaul — MV Nordic Breeze ($650,000)"
+                  reportedBy="Tech Supt. Lee"
+                  level="Shore L3"
+                  canClose={false}
+                  escalateTo="MD + Board"
+                  type="capex"
+                  buttonLabel="Review & Recommend"
+                  notes={[
+                    { by: 'Tech Supt. Lee', date: 'Jun 05', text: 'Special Survey dry dock scope includes full ME top overhaul. MAN PrimeServ estimate $650K.' },
+                  ]}
+                />
+              </td>
             </tr>
           </tbody>
         </table>
@@ -899,14 +975,82 @@ export const CONTENT_MAP = {
           <div className="card-h"><h3>Issue New Circular</h3></div>
           <form id="form-td-circular">
             <div className="form-grid">
-              <div className="fg"><label>Subject *</label><input type="text" placeholder="Circular subject" required /></div>
-              <div className="fg"><label>Category</label><select><option>Technical</option><option>Safety</option><option>Environmental</option><option>Operations</option></select></div>
-              <div className="fg"><label>Priority</label><select><option>Normal</option><option>Urgent</option></select></div>
-              <div className="fg"><label>Applicable Vessels</label><select><option>All Vessels</option>{VESSELS.map((v) => <option key={v.name}>{v.name}</option>)}</select></div>
+              <div className="fg">
+                <label>Subject *</label>
+                <input type="text" placeholder="Circular subject" required />
+                <div className="err-msg">Required</div>
+              </div>
+              <div className="fg">
+                <label>Circular Ref *</label>
+                <input type="text" placeholder="e.g. CIR-2026-046" required />
+                <div className="err-msg">Required</div>
+              </div>
+              <div className="fg">
+                <label>Category *</label>
+                <select required defaultValue="">
+                  <option value="">Select...</option>
+                  <option>Technical</option>
+                  <option>Safety</option>
+                  <option>Environmental</option>
+                  <option>Operations</option>
+                </select>
+                <div className="err-msg">Required</div>
+              </div>
+              <div className="fg">
+                <label>Priority *</label>
+                <select required defaultValue="">
+                  <option value="">Select...</option>
+                  <option>Normal</option>
+                  <option>Urgent</option>
+                  <option>Critical</option>
+                </select>
+                <div className="err-msg">Required</div>
+              </div>
+              <div className="fg">
+                <label>Effective Date *</label>
+                <input type="date" required />
+                <div className="err-msg">Required</div>
+              </div>
+              <div className="fg">
+                <label>Applicable Vessels *</label>
+                <select required defaultValue="">
+                  <option value="">Select...</option>
+                  <option>All Vessels</option>
+                  {VESSELS.map((v) => <option key={v.name}>{v.name}</option>)}
+                </select>
+                <div className="err-msg">Required</div>
+              </div>
+              <div className="fg">
+                <label>Acknowledge By *</label>
+                <select required defaultValue="">
+                  <option value="">Select...</option>
+                  <option>All Shore Technical Staff</option>
+                  <option>Tech Superintendents + Vessel C/E</option>
+                  <option>Fleet-wide (Shore + Vessel)</option>
+                  <option>MD + Ops Manager</option>
+                </select>
+                <div className="err-msg">Required</div>
+              </div>
+              <div className="fg">
+                <label>Acknowledgement Due *</label>
+                <input type="date" required />
+                <div className="err-msg">Required</div>
+              </div>
             </div>
-            <div className="fg"><label>Content *</label><textarea rows={5} placeholder="Circular content..." required /></div>
-            <div className="fg"><label>Attachment</label><input type="file" /></div>
-            <button type="button" className="btn btn-p" onClick={() => validateForm('form-td-circular')}>Issue Circular</button>
+            <div className="fg">
+              <label>Content *</label>
+              <textarea rows={5} placeholder="Circular content, instructions, and compliance requirements..." required />
+              <div className="err-msg">Required</div>
+            </div>
+            <div className="fg">
+              <label>Attachment *</label>
+              <input type="file" required accept=".pdf,.doc,.docx,.xls,.xlsx,image/*" />
+              <div className="err-msg">Required</div>
+            </div>
+            <div className="form-actions">
+              <button type="button" className="btn btn-p" onClick={() => validateForm('form-td-circular')}>Issue Circular</button>
+              <button type="button" className="btn btn-o" onClick={() => toast.success('Circular draft saved.')}>Save as Draft</button>
+            </div>
           </form>
         </div>
         <div className="card" style={{ marginTop: 16 }}>
@@ -931,16 +1075,128 @@ export const CONTENT_MAP = {
     ...TS_CONTENT_MAP.ncrs,
     'Root Cause': () => (
       <div className="card">
-        <div className="card-h"><h3>Root Cause Analysis Template</h3></div>
+        <div className="card-h"><h3>Root Cause Analysis (5-Why)</h3></div>
         <form id="form-td-5why">
-          <div className="fg"><label>NCR Reference</label><select><option>NCR-024 â€” Steering gear maintenance</option><option>NCR-023 â€” ORB entries</option></select></div>
-          <div className="fg"><label>Why 1</label><input type="text" placeholder="Why did this happen?" /></div>
-          <div className="fg"><label>Why 2</label><input type="text" placeholder="Why did that happen?" /></div>
-          <div className="fg"><label>Why 3</label><input type="text" placeholder="Why?" /></div>
-          <div className="fg"><label>Why 4</label><input type="text" placeholder="Why?" /></div>
-          <div className="fg"><label>Why 5 (Root Cause)</label><input type="text" placeholder="Fundamental root cause" /></div>
-          <div className="fg"><label>Contributing Factors</label><textarea placeholder="List contributing factors..." /></div>
-          <button type="button" className="btn btn-p" onClick={() => validateForm('form-td-5why')}>Save Analysis</button>
+          <div className="form-grid">
+            <div className="fg">
+              <label>NCR Reference *</label>
+              <select required defaultValue="">
+                <option value="">Select...</option>
+                <option>NCR-024 — Steering gear maintenance</option>
+                <option>NCR-023 — ORB entries</option>
+                <option>NCR-022 — PMS overdue critical item</option>
+              </select>
+              <div className="err-msg">Required</div>
+            </div>
+            <div className="fg">
+              <label>Vessel *</label>
+              <select required defaultValue="">
+                <option value="">Select...</option>
+                {VESSELS.map((v) => <option key={v.name}>{v.name}</option>)}
+              </select>
+              <div className="err-msg">Required</div>
+            </div>
+            <div className="fg">
+              <label>Analyzed By *</label>
+              <input type="text" required defaultValue="Tech Director" placeholder="Analyst name" />
+              <div className="err-msg">Required</div>
+            </div>
+            <div className="fg">
+              <label>Analysis Date *</label>
+              <input type="date" required />
+              <div className="err-msg">Required</div>
+            </div>
+          </div>
+          <div className="fg">
+            <label>Problem Statement *</label>
+            <textarea rows={2} required placeholder="What went wrong? Summarize the non-conformity..." />
+            <div className="err-msg">Required</div>
+          </div>
+          <div className="fg">
+            <label>Why 1 *</label>
+            <input type="text" required placeholder="Why did this happen?" />
+            <div className="err-msg">Required</div>
+          </div>
+          <div className="fg">
+            <label>Why 2 *</label>
+            <input type="text" required placeholder="Why did that happen?" />
+            <div className="err-msg">Required</div>
+          </div>
+          <div className="fg">
+            <label>Why 3 *</label>
+            <input type="text" required placeholder="Why?" />
+            <div className="err-msg">Required</div>
+          </div>
+          <div className="fg">
+            <label>Why 4 *</label>
+            <input type="text" required placeholder="Why?" />
+            <div className="err-msg">Required</div>
+          </div>
+          <div className="fg">
+            <label>Why 5 (Root Cause) *</label>
+            <input type="text" required placeholder="Fundamental root cause" />
+            <div className="err-msg">Required</div>
+          </div>
+          <div className="fg">
+            <label>Contributing Factors *</label>
+            <textarea rows={2} required placeholder="List contributing factors..." />
+            <div className="err-msg">Required</div>
+          </div>
+          <div className="fg">
+            <label>Corrective Action *</label>
+            <textarea rows={2} required placeholder="Immediate actions to correct the non-conformity..." />
+            <div className="err-msg">Required</div>
+          </div>
+          <div className="fg">
+            <label>Preventive Action *</label>
+            <textarea rows={2} required placeholder="Actions to prevent recurrence..." />
+            <div className="err-msg">Required</div>
+          </div>
+          <div className="form-grid">
+            <div className="fg">
+              <label>Assign CAP Owner *</label>
+              <select required defaultValue="">
+                <option value="">Select...</option>
+                <option>Tech Supt. Ramirez (L3)</option>
+                <option>Tech Supt. Lee (L3)</option>
+                <option>Tech Supt. Chen (L3)</option>
+                <option>Tech Officer Park (L4)</option>
+                <option>C/E Santos — Vessel</option>
+                <option>DPA</option>
+              </select>
+              <div className="err-msg">Required</div>
+            </div>
+            <div className="fg">
+              <label>Target Close-Out Date *</label>
+              <input type="date" required />
+              <div className="err-msg">Required</div>
+            </div>
+            <div className="fg">
+              <label>Submit To *</label>
+              <select required defaultValue="">
+                <option value="">Select...</option>
+                <option>Tech Superintendent (L3)</option>
+                <option>DPA</option>
+                <option>MD (Managing Director)</option>
+              </select>
+              <div className="err-msg">Required</div>
+            </div>
+          </div>
+          <div className="fg">
+            <label>Evidence</label>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <label className="btn btn-o btn-sm" style={{ cursor: 'pointer' }}>
+                Upload Photos<input type="file" accept="image/*" multiple hidden />
+              </label>
+              <label className="btn btn-o btn-sm" style={{ cursor: 'pointer' }}>
+                Upload Documents<input type="file" accept=".pdf,.doc,.docx,.xls,.xlsx" multiple hidden />
+              </label>
+            </div>
+          </div>
+          <div className="form-actions">
+            <button type="button" className="btn btn-p" onClick={() => validateForm('form-td-5why')}>Save Analysis</button>
+            <button type="button" className="btn btn-o" onClick={() => toast.success('RCA draft saved.')}>Save as Draft</button>
+          </div>
         </form>
       </div>
     ),
@@ -953,12 +1209,92 @@ export const CONTENT_MAP = {
         <div className="card-h"><h3>Schedule Internal Inspection</h3></div>
         <form id="form-td-internal-insp">
           <div className="form-grid">
-            <div className="fg"><label>Vessel</label><select>{VESSELS.map((v) => <option key={v.name}>{v.name}</option>)}</select></div>
-            <div className="fg"><label>Inspector</label><input type="text" placeholder="Superintendent name" /></div>
-            <div className="fg"><label>Date</label><input type="date" /></div>
-            <div className="fg"><label>Type</label><select><option>Technical</option><option>ISM</option><option>Pre-PSC</option><option>Pre-Vetting</option></select></div>
+            <div className="fg">
+              <label>Vessel *</label>
+              <select required defaultValue="">
+                <option value="">Select...</option>
+                {VESSELS.map((v) => <option key={v.name}>{v.name}</option>)}
+              </select>
+              <div className="err-msg">Required</div>
+            </div>
+            <div className="fg">
+              <label>Inspection Type *</label>
+              <select required defaultValue="">
+                <option value="">Select...</option>
+                <option>Technical</option>
+                <option>ISM</option>
+                <option>Pre-PSC</option>
+                <option>Pre-Vetting</option>
+                <option>Condition Survey</option>
+              </select>
+              <div className="err-msg">Required</div>
+            </div>
+            <div className="fg">
+              <label>Inspector *</label>
+              <input type="text" required placeholder="Superintendent / auditor name" />
+              <div className="err-msg">Required</div>
+            </div>
+            <div className="fg">
+              <label>Inspection Date *</label>
+              <input type="date" required />
+              <div className="err-msg">Required</div>
+            </div>
+            <div className="fg">
+              <label>Port / Location *</label>
+              <input type="text" required placeholder="e.g. Singapore Anchorage" />
+              <div className="err-msg">Required</div>
+            </div>
+            <div className="fg">
+              <label>Duration (hours) *</label>
+              <input type="number" required min="1" placeholder="e.g. 8" />
+              <div className="err-msg">Required</div>
+            </div>
+            <div className="fg">
+              <label>Priority *</label>
+              <select required defaultValue="">
+                <option value="">Select...</option>
+                <option>Normal</option>
+                <option>Urgent</option>
+                <option>Critical</option>
+              </select>
+              <div className="err-msg">Required</div>
+            </div>
+            <div className="fg">
+              <label>Notify *</label>
+              <select required defaultValue="">
+                <option value="">Select...</option>
+                <option>Tech Superintendent (L3)</option>
+                <option>Vessel Master + C/E</option>
+                <option>Ops Manager (L2)</option>
+                <option>Fleet Technical Team</option>
+              </select>
+              <div className="err-msg">Required</div>
+            </div>
           </div>
-          <button type="button" className="btn btn-p" onClick={() => validateForm('form-td-internal-insp')}>Schedule</button>
+          <div className="fg">
+            <label>Scope / Areas to Inspect *</label>
+            <textarea rows={3} required placeholder="e.g. Engine room PMS compliance, steering gear, ORB entries, critical spares..." />
+            <div className="err-msg">Required</div>
+          </div>
+          <div className="fg">
+            <label>Special Instructions</label>
+            <textarea rows={2} placeholder="Access requirements, documents to prepare, safety notes..." />
+          </div>
+          <div className="fg">
+            <label>Checklist / Reference Docs</label>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <label className="btn btn-o btn-sm" style={{ cursor: 'pointer' }}>
+                Upload Checklist<input type="file" accept=".pdf,.doc,.docx,.xls,.xlsx" multiple hidden />
+              </label>
+              <label className="btn btn-o btn-sm" style={{ cursor: 'pointer' }}>
+                Upload Previous Report<input type="file" accept=".pdf,.doc,.docx,image/*" multiple hidden />
+              </label>
+            </div>
+          </div>
+          <div className="form-actions">
+            <button type="button" className="btn btn-p" onClick={() => validateForm('form-td-internal-insp')}>Schedule Inspection</button>
+            <button type="button" className="btn btn-o" onClick={() => toast.success('Inspection draft saved.')}>Save as Draft</button>
+          </div>
         </form>
       </div>
     ),
@@ -1048,14 +1384,51 @@ export const CONTENT_MAP = {
         <div className="card-h"><h3>System Configuration</h3></div>
         <form id="form-td-sys-config">
           <div className="form-grid">
-            <div className="fg"><label>Company Name</label><input type="text" defaultValue="DexCentral Maritime" /></div>
-            <div className="fg"><label>Default Currency</label><select><option>USD</option><option>EUR</option><option>GBP</option></select></div>
-            <div className="fg"><label>Date Format</label><select><option>YYYY-MM-DD</option><option>DD/MM/YYYY</option><option>MM/DD/YYYY</option></select></div>
-            <div className="fg"><label>Time Zone</label><select><option>UTC</option><option>UTC+8 (Singapore)</option><option>UTC+1 (CET)</option></select></div>
-            <div className="fg"><label>PMS Overdue Threshold (days)</label><input type="number" defaultValue={7} /></div>
-            <div className="fg"><label>Auto-Escalation</label><select><option>Enabled</option><option>Disabled</option></select></div>
+            <div className="fg">
+              <label>Company Name *</label>
+              <input type="text" required defaultValue="DexCentral Maritime" />
+              <div className="err-msg">Required</div>
+            </div>
+            <div className="fg">
+              <label>Default Currency *</label>
+              <select required defaultValue="USD"><option value="">Select...</option><option>USD</option><option>EUR</option><option>GBP</option></select>
+              <div className="err-msg">Required</div>
+            </div>
+            <div className="fg">
+              <label>Date Format *</label>
+              <select required defaultValue="YYYY-MM-DD"><option value="">Select...</option><option>YYYY-MM-DD</option><option>DD/MM/YYYY</option><option>MM/DD/YYYY</option></select>
+              <div className="err-msg">Required</div>
+            </div>
+            <div className="fg">
+              <label>Time Zone *</label>
+              <select required defaultValue="UTC"><option value="">Select...</option><option>UTC</option><option>UTC+8 (Singapore)</option><option>UTC+1 (CET)</option></select>
+              <div className="err-msg">Required</div>
+            </div>
+            <div className="fg">
+              <label>PMS Overdue Threshold (days) *</label>
+              <input type="number" required defaultValue={7} min="1" />
+              <div className="err-msg">Required</div>
+            </div>
+            <div className="fg">
+              <label>Auto-Escalation *</label>
+              <select required defaultValue="Enabled"><option value="">Select...</option><option>Enabled</option><option>Disabled</option></select>
+              <div className="err-msg">Required</div>
+            </div>
+            <div className="fg">
+              <label>PR Approval Limit (USD) *</label>
+              <input type="number" required defaultValue={50000} min="0" />
+              <div className="err-msg">Required</div>
+            </div>
+            <div className="fg">
+              <label>CAPEX Escalation Threshold (USD) *</label>
+              <input type="number" required defaultValue={100000} min="0" />
+              <div className="err-msg">Required</div>
+            </div>
           </div>
-          <button type="button" className="btn btn-p" onClick={() => validateForm('form-td-sys-config')}>Save Configuration</button>
+          <div className="form-actions">
+            <button type="button" className="btn btn-p" onClick={() => validateForm('form-td-sys-config')}>Save Configuration</button>
+            <button type="button" className="btn btn-o" onClick={() => toast.success('Config draft saved.')}>Save as Draft</button>
+          </div>
         </form>
       </div>
     ),
@@ -1077,7 +1450,8 @@ export const CONTENT_MAP = {
             </tbody>
           </table>
         </div>
-        <button type="button" className="btn btn-p" style={{ marginTop: 12 }}>Save Preferences</button>
+        <button type="button" className="btn btn-p" style={{ marginTop: 12 }} onClick={() => toast.success('Notification preferences saved.')}>Save Preferences</button>
+        <button type="button" className="btn btn-o" style={{ marginTop: 12, marginLeft: 8 }} onClick={() => toast.success('Preferences draft saved.')}>Save as Draft</button>
       </div>
     ),
     'Integrations': () => (
@@ -1100,12 +1474,31 @@ export const CONTENT_MAP = {
         <div className="card-h"><h3>Appearance Settings</h3></div>
         <form id="form-td-appearance">
           <div className="form-grid">
-            <div className="fg"><label>Theme</label><select><option>Light</option><option>Dark</option><option>System Default</option></select></div>
-            <div className="fg"><label>Primary Color</label><input type="color" defaultValue="#0EA5E9" style={{ height: 38 }} /></div>
-            <div className="fg"><label>Sidebar Style</label><select><option>Full</option><option>Compact</option><option>Icons Only</option></select></div>
-            <div className="fg"><label>Dashboard Layout</label><select><option>Default</option><option>Compact</option><option>Expanded</option></select></div>
+            <div className="fg">
+              <label>Theme *</label>
+              <select required defaultValue="Light"><option value="">Select...</option><option>Light</option><option>Dark</option><option>System Default</option></select>
+              <div className="err-msg">Required</div>
+            </div>
+            <div className="fg">
+              <label>Primary Color *</label>
+              <input type="color" required defaultValue="#0EA5E9" style={{ height: 38 }} />
+              <div className="err-msg">Required</div>
+            </div>
+            <div className="fg">
+              <label>Sidebar Style *</label>
+              <select required defaultValue="Full"><option value="">Select...</option><option>Full</option><option>Compact</option><option>Icons Only</option></select>
+              <div className="err-msg">Required</div>
+            </div>
+            <div className="fg">
+              <label>Dashboard Layout *</label>
+              <select required defaultValue="Default"><option value="">Select...</option><option>Default</option><option>Compact</option><option>Expanded</option></select>
+              <div className="err-msg">Required</div>
+            </div>
           </div>
-          <button type="button" className="btn btn-p" onClick={() => validateForm('form-td-appearance')}>Apply Changes</button>
+          <div className="form-actions">
+            <button type="button" className="btn btn-p" onClick={() => validateForm('form-td-appearance')}>Apply Changes</button>
+            <button type="button" className="btn btn-o" onClick={() => toast.success('Appearance draft saved.')}>Save as Draft</button>
+          </div>
         </form>
       </div>
     ),

@@ -28,7 +28,7 @@ import { CreateJobOrderButton, ReportNewDefectButton } from './TechSuperintenden
 // ────────────────────────────────────────────────
 const MODULES = [
   { section: 'Management Hierarchy', id: 'td-portal', name: 'Tech Director Portal', icon: <Anchor size={14} />, access: 'FULL',
-    tabs: ['Fleet Technical Overview', 'CAPEX Dashboard', 'Class Calendar', 'KPI Reports', 'Escalation Matrix'] },
+    tabs: ['Fleet Technical Overview', 'CAPEX Dashboard', 'Class Calendar', 'KPI Reports'] },
   { section: 'Management Hierarchy', id: 'ce-portal', name: 'Chief Engineer Portal', icon: <Eye size={14} />, access: 'VIEW',
     tabs: ['Engine Room PMS', 'Lube Oil Records', 'Bunker ROB', 'Machinery Defects'] },
 
