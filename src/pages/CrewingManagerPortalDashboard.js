@@ -26,12 +26,13 @@ import {
   statusBadgeClass,
   vesselNameOf,
 } from '../services/crewChangeWiring';
-import CMRecruitmentOversightScreen from './CMRecruitmentOversightScreen';
+import RecruitmentTalentScreen from '../components/recruitment/RecruitmentTalentScreen';
 import ComplianceReadinessScreen from '../components/compliance/ComplianceReadinessScreen';
 import ManningPlanScreen from '../components/manning/ManningPlanScreen';
 import ReportsAnalyticsScreen from '../components/reports/ReportsAnalyticsScreen';
 import TravelLogisticsScreen from '../components/travel/TravelLogisticsScreen';
 import TrainingCompetencyScreen from '../components/training/TrainingCompetencyScreen';
+import CertificatesExpiryScreen from '../components/certificates/CertificatesExpiryScreen';
 import {
   loadExpiringAssignments,
   loadRotationAssignments,
@@ -393,7 +394,7 @@ const menu = [
   { label: 'Documents & Compliance', items: [{ id: 's-certdoc', icon: 'certificate', text: 'Certificates & Docs' }, { id: 's-certexpiry', icon: 'clock-rotate-left', text: 'Certificate Expiry', badge: '28', badgeClass: 'w' }, { id: 's-training', icon: 'graduation-cap', text: 'Training & Competency' }, { id: 's-psc', icon: 'passport', text: 'STCW / MLC / Flag / PSC' }, { id: 's-flag', icon: 'flag', text: 'Flag State Compliance' }] },
   { label: 'Budget & Finance', items: [{ id: 's-wage', icon: 'money-bill-wave', text: 'Wage & Payroll' }, { id: 's-travel', icon: 'plane', text: 'Travel & Logistics' }] },
   { label: 'Agencies & Agents', items: [{ id: 's-manningagent', icon: 'building', text: 'Manning Agencies' }, { id: 's-portagent', icon: 'anchor', text: 'Port Agents' }] },
-  { label: 'HR & Welfare', items: [{ id: 's-leave', icon: 'calendar-check', text: 'Leave & Vacation' }, { id: 's-medical', icon: 'heart-pulse', text: 'Medical & Fitness' }, { id: 's-provisions', icon: 'utensils', text: 'Provisions & Accommodation' }, { id: 's-complaints', icon: 'comment-dots', text: 'Complaints & Grievances' }, { id: 's-discipline', icon: 'gavel', text: 'Disciplinary Actions' }, { id: 's-recruit', icon: 'user-plus', text: 'Recruitment Oversight' }, { id: 's-appraisal', icon: 'star-half-stroke', text: 'Crew Appraisals' }, { id: 's-insurance', icon: 'shield-heart', text: 'Insurance & P&I' }] },
+  { label: 'HR & Welfare', items: [{ id: 's-leave', icon: 'calendar-check', text: 'Leave & Vacation' }, { id: 's-medical', icon: 'heart-pulse', text: 'Medical & Fitness' }, { id: 's-provisions', icon: 'utensils', text: 'Provisions & Accommodation' }, { id: 's-complaints', icon: 'comment-dots', text: 'Complaints & Grievances' }, { id: 's-discipline', icon: 'gavel', text: 'Disciplinary Actions' }, { id: 's-recruit', icon: 'user-plus', text: 'Recruitment & Talent' }, { id: 's-appraisal', icon: 'star-half-stroke', text: 'Crew Appraisals' }, { id: 's-insurance', icon: 'shield-heart', text: 'Insurance & P&I' }] },
   { label: 'Policy & Strategy', items: [{ id: 's-policy', icon: 'book', text: 'Policy & SOP' }, { id: 's-comms', icon: 'tower-broadcast', text: 'Crew Communication' }, { id: 's-reports', icon: 'chart-pie', text: 'Reports & Analytics' }] },
   { label: 'AI Features', items: [{ id: 's-ai-match', icon: 'brain', text: 'AI Crew Match' }, { id: 's-ai-schedule', icon: 'calendar-check', text: 'AI Crew Scheduler' }, { id: 's-ai-chat', icon: 'comments', text: 'AI Chat' }, { id: 's-ai-compliance', icon: 'shield-halved', text: 'AI Compliance' }] },
   { label: 'System', items: [{ id: 's-escalation', icon: 'arrows-up-down', text: 'Inter-Portal Escalations', badge: '5' }, { id: 's-audit', icon: 'list-check', text: 'Audit Trail & Logs' }, { id: 's-settings', icon: 'sliders', text: 'Settings & Config' }] },
@@ -430,7 +431,7 @@ const titles = {
   's-provisions': 'Provisions & Accommodation',
   's-complaints': 'Complaints & Grievances',
   's-discipline': 'Disciplinary Actions',
-  's-recruit': 'Recruitment Oversight',
+  's-recruit': 'Recruitment & Talent',
   's-appraisal': 'Crew Appraisals',
   's-insurance': 'Insurance & P&I',
   's-policy': 'Policy & SOP',
@@ -2508,101 +2509,14 @@ const CrewingManagerPortalDashboard = () => {
 
                 {activeScreen === 's-certexpiry' && (
                   <>
-                    <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Expiry tracking automated. Crewing Manager monitors critical expirations and approves renewal budgets. Renewals coordinated by Crewing Officers.</CollapsibleNotice>
-                    <div className="row">
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#e84545,#c0392b)', color: '#fff' }}><i className="fa-solid fa-triangle-exclamation" /></div><div className="sl">Expired</div><div className="sv">{certStats.expired}</div></div></div>
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#f39c12,#e67e22)', color: '#fff' }}><i className="fa-solid fa-clock" /></div><div className="sl">30 Days</div><div className="sv">{certStats.expiring30}</div></div></div>
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#1a8fe3,#1565c0)', color: '#fff' }}><i className="fa-solid fa-hourglass-half" /></div><div className="sl">90 Days</div><div className="sv">{certStats.expiring90}</div></div></div>
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#2ecc71,#27ae60)', color: '#fff' }}><i className="fa-solid fa-check-circle" /></div><div className="sl">Valid</div><div className="sv">{certStats.valid}</div></div></div>
-                    </div>
-                    <div className="tabs">
-                      <button className={`tb ${activeTabs.certexpiry === 'dashboard' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, certexpiry: 'dashboard' }))}>Dashboard</button>
-                      <button className={`tb ${activeTabs.certexpiry === 'critical' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, certexpiry: 'critical' }))}>Critical</button>
-                      <button className={`tb ${activeTabs.certexpiry === '30d' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, certexpiry: '30d' }))}>Expiring 30d</button>
-                      <button className={`tb ${activeTabs.certexpiry === '90d' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, certexpiry: '90d' }))}>Expiring 90d</button>
-                      <button className={`tb ${activeTabs.certexpiry === 'progress' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, certexpiry: 'progress' }))}>Renewal Progress</button>
-                    </div>
-                    {activeTabs.certexpiry === 'dashboard' && <div className="card"><div className="ch"><h3>Dashboard</h3></div><div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>Certificate</th><th>Expiry</th><th>Days Left</th><th>Status</th></tr></thead><tbody>
-                      {certificateRows.length === 0 ? (
-                        <tr><td colSpan={6} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No certificates.</td></tr>
-                      ) : certificateRows.map((c) => {
-                        const d = daysUntil(c.expiryDate);
-                        return (
-                          <tr key={c.id}>
-                            <td>{c.crewMember}</td>
-                            <td>{c.rank}</td>
-                            <td>{c.certificateTypeLabel || c.certificateType}</td>
-                            <td>{formatDateShort(c.expiryDate)}</td>
-                            <td><span className={certStatusBadge(c.status)}>{d == null ? '—' : d < 0 ? 'EXPIRED' : `${d} days`}</span></td>
-                            <td><span className={certStatusBadge(c.status)}>{c.status}</span></td>
-                          </tr>
-                        );
-                      })}
-                    </tbody></table></CmTableWrap></div></div>}
-                    {activeTabs.certexpiry === 'critical' && <div className="card"><h3>Critical</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>Certificate</th><th>Expiry</th><th>Days Left</th><th>Status</th></tr></thead><tbody>
-                      {criticalCertRows.length === 0 ? (
-                        <tr><td colSpan={6} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No critical certificates.</td></tr>
-                      ) : criticalCertRows.map((c) => (
-                        <tr key={c.id}>
-                          <td>{c.crewMember}</td>
-                          <td>{c.rank}</td>
-                          <td>{c.certificateTypeLabel || c.certificateType}</td>
-                          <td>{formatDateShort(c.expiryDate)}</td>
-                          <td>{daysUntil(c.expiryDate) ?? '—'}</td>
-                          <td><span className={certStatusBadge(c.status)}>{c.status}</span></td>
-                        </tr>
-                      ))}
-                    </tbody></table></CmTableWrap></div></div>}
-                    {activeTabs.certexpiry === '30d' && <div className="card"><h3>Expiring 30d</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>Certificate</th><th>Expiry</th><th>Days Left</th><th>Status</th></tr></thead><tbody>
-                      {filterCertificates(certificateRows, '30d').length === 0 ? (
-                        <tr><td colSpan={6} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No certificates expiring in 30 days.</td></tr>
-                      ) : filterCertificates(certificateRows, '30d').map((c) => (
-                        <tr key={c.id}>
-                          <td>{c.crewMember}</td>
-                          <td>{c.rank}</td>
-                          <td>{c.certificateTypeLabel || c.certificateType}</td>
-                          <td>{formatDateShort(c.expiryDate)}</td>
-                          <td>{daysUntil(c.expiryDate) ?? '—'}</td>
-                          <td><span className={certStatusBadge(c.status)}>{c.status}</span></td>
-                        </tr>
-                      ))}
-                    </tbody></table></CmTableWrap></div></div>}
-                    {activeTabs.certexpiry === '90d' && <div className="card"><h3>Expiring 90d</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>Certificate</th><th>Expiry</th><th>Days Left</th><th>Status</th></tr></thead><tbody>
-                      {expiring90CertRows.length === 0 ? (
-                        <tr><td colSpan={6} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No certificates expiring in 90 days.</td></tr>
-                      ) : expiring90CertRows.map((c) => (
-                        <tr key={c.id}>
-                          <td>{c.crewMember}</td>
-                          <td>{c.rank}</td>
-                          <td>{c.certificateTypeLabel || c.certificateType}</td>
-                          <td>{formatDateShort(c.expiryDate)}</td>
-                          <td>{daysUntil(c.expiryDate) ?? '—'}</td>
-                          <td><span className={certStatusBadge(c.status)}>{c.status}</span></td>
-                        </tr>
-                      ))}
-                    </tbody></table></CmTableWrap></div></div>}
-                    {activeTabs.certexpiry === 'progress' && (
-                      <div className="card">
-                        <h3>Renewal Progress</h3>
-                        <p style={{ padding: '0 16px 8px', color: 'var(--text2)', fontSize: 13 }}>
-                          Certificates due for renewal. Officers / Coordinators upload a new certificate via POST /api/certificates — no separate approval chain.
-                        </p>
-                        <div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>Certificate</th><th>Expiry</th><th>Days Left</th><th>Status</th></tr></thead><tbody>
-                          {expiring90CertRows.length === 0 ? (
-                            <tr><td colSpan={6} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No certificates in renewal window.</td></tr>
-                          ) : expiring90CertRows.map((c) => (
-                            <tr key={`ren-${c.id}`}>
-                              <td>{c.crewMember}</td>
-                              <td>{c.rank}</td>
-                              <td>{c.certificateTypeLabel || c.certificateType}</td>
-                              <td>{formatDateShort(c.expiryDate)}</td>
-                              <td>{daysUntil(c.expiryDate) ?? '—'}</td>
-                              <td><span className={certStatusBadge(c.status)}>{c.status}</span></td>
-                            </tr>
-                          ))}
-                        </tbody></table></CmTableWrap></div>
-                      </div>
-                    )}
+                    <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Expiry tracking automated. Crewing Manager reviews the same Certificate collection (read-only GET /api/certificates). Writes return 403.</CollapsibleNotice>
+                    <CertificatesExpiryScreen
+                      embedded
+                      canWrite={false}
+                      preset="reader"
+                      title="Certificate Expiry"
+                      subtitle="Read-only GET /api/certificates — same Certificate records as Officer / Coordinator / Senior Officer. Writes return 403."
+                    />
                   </>
                 )}
 
@@ -3093,7 +3007,16 @@ const CrewingManagerPortalDashboard = () => {
                 )}
 
                 {activeScreen === 's-recruit' && (
-                  <CMRecruitmentOversightScreen />
+                  <>
+                    <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Read-only oversight:</strong> Crew Manager views the same Candidate collection (GET /api/recruitment). Writes return 403.</CollapsibleNotice>
+                    <RecruitmentTalentScreen
+                      embedded
+                      canWrite={false}
+                      preset="reader"
+                      title="Recruitment & Talent"
+                      subtitle="Read-only GET /api/recruitment — same Candidate records as Senior Officer, Officer, and HR Director. Writes return 403."
+                    />
+                  </>
                 )}
 
                 {activeScreen === 's-appraisal' && (

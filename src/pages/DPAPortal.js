@@ -23,6 +23,7 @@ import { listApprovals } from '../services/crewChangesApi';
 import ComplianceReadinessScreen from '../components/compliance/ComplianceReadinessScreen';
 import ManningPlanScreen from '../components/manning/ManningPlanScreen';
 import TrainingCompetencyScreen from '../components/training/TrainingCompetencyScreen';
+import CertificatesExpiryScreen from '../components/certificates/CertificatesExpiryScreen';
 import ReportsAnalyticsScreen from '../components/reports/ReportsAnalyticsScreen';
 
 const DPA_PREDEFINED_BANNERS = [
@@ -2330,6 +2331,19 @@ const DPAPortal = () => {
 
           {/* ==================== SCREEN 20: VESSEL CERTIFICATES ==================== */}
           {activeScreen === 'vessel-certs' && (
+            <div className="screen active">
+              <div className="sh"><div><h2>Certificates</h2><div className="sub">Read-only GET /api/certificates — same Certificate collection as Officer / Coordinator / Senior Officer. Writes return 403.</div></div></div>
+              <CollapsibleNotice className="al al-i"><i className="fa-solid fa-link"></i> <strong>Inter-Portal:</strong> Certificates written by Officer / Coordinator / Senior Officer. DPA sees the same backend Certificate data.</CollapsibleNotice>
+              <CertificatesExpiryScreen
+                embedded
+                canWrite={false}
+                preset="reader"
+                title="Certificates"
+                subtitle="GET /api/certificates — same Certificate records as Fleet Director, HR Director, Crew Manager, Officer, and Coordinator"
+              />
+            </div>
+          )}
+          {false && activeScreen === 'vessel-certs-legacy' && (
             <div className="screen active">
               <div className="sh"><div><h2>Vessel Certificates</h2><div className="sub">Statutory &amp; class certificate tracking for all managed vessels</div></div></div>
               <div className="tabs">

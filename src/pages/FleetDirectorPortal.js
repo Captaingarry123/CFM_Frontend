@@ -7,6 +7,7 @@ import { CollapsibleNotice } from './DPAPortalModals';
 import ComplianceReadinessScreen from '../components/compliance/ComplianceReadinessScreen';
 import ManningPlanScreen from '../components/manning/ManningPlanScreen';
 import ReportsAnalyticsScreen from '../components/reports/ReportsAnalyticsScreen';
+import CertificatesExpiryScreen from '../components/certificates/CertificatesExpiryScreen';
 import { CmFleetVesselsDatabaseScreen } from './CmFleetVesselsDatabaseScreen';
 import PortalLogoutButton from '../components/PortalLogoutButton';
 import PortalSidebarLogo from '../components/PortalSidebarLogo';
@@ -606,25 +607,6 @@ const FleetDirectorPortal = () => {
       }
 
       if (activeScreen === 'certificates') {
-        const panel = document.getElementById('sc-certificates');
-        if (!panel) return;
-        paintCertLoading(panel, 'Loading certificates…');
-        try {
-          const certs = await loadCertificates();
-          if (cancelled) return;
-          const stats = computeCertificateStats(certs);
-          panel.querySelectorAll('.sc .sv').forEach((el) => {
-            const label = el.closest('.sc')?.querySelector('.sl')?.textContent?.toLowerCase() || '';
-            if (label.includes('total')) el.textContent = String(stats.total);
-            if (label.includes('valid')) el.textContent = String(stats.valid);
-            if (label.includes('expiring')) el.textContent = String(stats.expiring30);
-            if (label.includes('expired')) el.textContent = String(stats.expired);
-          });
-          paintCertificatesTable(panel, certs);
-        } catch (err) {
-          console.error('[FleetDir] certificates load failed', err);
-          if (!cancelled) paintCertLoading(panel, 'Failed to load certificates.');
-        }
         return;
       }
 
@@ -1841,16 +1823,16 @@ const FleetDirectorPortal = () => {
 
           {/* SCREEN 18: CERTIFICATES */}
           <div className={`screen ${activeScreen === 'certificates' ? 'active' : ''}`} id="sc-certificates">
-            <div className="sh"><div><h2>Certificates</h2><div className="sub">Fleet-wide crew certification status — 37 expiring within 30 days</div></div></div>
-            <div className="row"><div className="sc c4"><div className="sl">TOTAL CERTIFICATES</div><div className="sv">4,820</div></div><div className="sc c4"><div className="sl">VALID</div><div className="sv" style={{ color: 'var(--success)' }}>4,776</div></div><div className="sc c4"><div className="sl">EXPIRING ≤30D</div><div className="sv" style={{ color: 'var(--gold)' }}>37</div></div><div className="sc c4"><div className="sl">EXPIRED</div><div className="sv" style={{ color: 'var(--danger)' }}>7</div></div></div>
-            <div className="card"><div className="ch"><h3>Expired & Expiring Certificates</h3></div>
-              <div className="fbar"><select className="fsel" defaultValue="All Status"><option>All Status</option><option>Expired</option><option>Expiring ≤30 days</option></select><select className="fsel" defaultValue="All Vessels"><option>All Vessels</option><option>MT Crimson Tide</option><option>MV Ocean Voyager</option></select></div>
-              <div className="tw"><table><thead><tr><th>Crew</th><th>Rank</th><th>Vessel</th><th>Certificate</th><th>Expiry</th><th>Days Left</th><th>Status</th><th>Renewal Plan</th><th>Actions</th></tr></thead>
-                <tbody>
-                  <tr><td>R. Sharma</td><td>3/O</td><td>MT Crimson Tide</td><td>ECDIS Type-Specific</td><td>10 Jan 2026</td><td style={{ color: 'var(--danger)' }}>Expired</td><td><span className="b b-red">Expired</span></td><td><span className="b b-gold">Training scheduled</span></td><td><button className="tbtn danger">Urgent</button></td></tr>
-                  <tr><td>R. Sharma</td><td>3/O</td><td>MT Crimson Tide</td><td>STCW COC</td><td>18 May 2026</td><td style={{ color: 'var(--gold)' }}>26</td><td><span className="b b-gold">Expiring</span></td><td><span className="b b-blue">Planned</span></td><td><button className="tbtn">Schedule</button></td></tr>
-                </tbody></table></div>
-            </div>
+            <div className="sh"><div><h2>Certificates</h2><div className="sub">Read-only GET /api/certificates — same Certificate collection as Officer / Coordinator / Senior Officer. Writes return 403.</div></div></div>
+            {activeScreen === 'certificates' ? (
+              <CertificatesExpiryScreen
+                embedded
+                canWrite={false}
+                preset="reader"
+                title="Certificates"
+                subtitle="GET /api/certificates — same Certificate records as HR Director, DPA, Crew Manager, Senior Officer, Officer, and Coordinator"
+              />
+            ) : null}
           </div>
 
           {/* SCREEN 19: REPORTS */}

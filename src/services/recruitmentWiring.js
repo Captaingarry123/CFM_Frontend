@@ -1,5 +1,5 @@
 /**
- * Phase 2 recruitment wiring helpers — Officer / HR / CM portals.
+ * STEP 24 recruitment wiring helpers — Officer / HR / CM portals.
  */
 import toast from 'react-hot-toast';
 import { readFieldByLabel } from './crewChangeWiring';
@@ -17,6 +17,41 @@ import {
   listAccepted,
   listPendingScreening,
 } from './recruitmentApi';
+
+export function unwrapRecruitmentPayload(res) {
+  return res?.data?.data || res?.data || null;
+}
+
+export function unwrapRecruitmentRecords(res) {
+  const body = res?.data;
+  const data = body?.data || body;
+  if (Array.isArray(data?.records)) return data.records;
+  if (Array.isArray(data?.candidates)) return data.candidates;
+  if (Array.isArray(data?.pipeline)) return data.pipeline;
+  if (Array.isArray(body?.candidates)) return body.candidates;
+  return [];
+}
+
+export function unwrapCandidate(res) {
+  const body = res?.data;
+  const data = body?.data || body;
+  return data?.candidate || body?.candidate || null;
+}
+
+export async function loadRecruitmentDashboard(params = {}) {
+  const res = await listCandidates(params);
+  return unwrapRecruitmentPayload(res);
+}
+
+export async function loadOpenPositions(params = {}) {
+  const res = await listCandidates({ status: 'open', ...params });
+  return unwrapRecruitmentPayload(res);
+}
+
+export async function createCandidateRecord(payload) {
+  const res = await createCandidate(payload);
+  return unwrapCandidate(res);
+}
 
 export function findFieldControl(root, labelMatchers = []) {
   if (!root) return null;
@@ -50,33 +85,14 @@ function selectText(selectEl) {
 }
 
 export async function loadAllPipelineCandidates(params = {}) {
-  const stages = ['applied', 'screening', 'interview', 'offer', 'pooled', 'rejected', 'accepted'];
-  const results = await Promise.all(
-    stages.map((stage) =>
-      listCandidates({
-        stage,
-        limit: 100,
-        includeArchived: stage === 'accepted' ? 'true' : undefined,
-        ...params,
-      }).catch(() => ({ data: { candidates: [] } }))
-    )
-  );
-  const map = new Map();
-  results.forEach((res) => {
-    (res?.data?.candidates || []).forEach((c) => {
-      if (c?.id) map.set(String(c.id), c);
-    });
-  });
-  // accepted list endpoint for archived
   try {
-    const accepted = await listAccepted({ limit: 100 });
-    (accepted?.data?.accepted || []).forEach((c) => {
-      if (c?.id) map.set(String(c.id), c);
-    });
+    const res = await listCandidates({ limit: 100, ...params });
+    const payload = unwrapRecruitmentPayload(res);
+    if (Array.isArray(payload?.pipeline)) return payload.pipeline;
+    return unwrapRecruitmentRecords(res);
   } catch {
-    // ignore if not authorized
+    return [];
   }
-  return [...map.values()];
 }
 
 export async function loadPendingForHr() {
@@ -390,7 +406,7 @@ export async function submitCreateCandidateFromForm(root, { moveToScreening = fa
       notes,
       stage: 'applied',
     });
-    let candidate = data?.candidate;
+    let candidate = data?.data?.candidate || data?.candidate;
     if (moveToScreening && candidate?.id) {
       const moved = await moveCandidateStage(candidate.id, { stage: 'screening' });
       candidate = moved?.data?.candidate || candidate;
@@ -400,7 +416,7 @@ export async function submitCreateCandidateFromForm(root, { moveToScreening = fa
     }
     return candidate;
   } catch (err) {
-    toast.error(err?.response?.data?.message || 'Failed to create candidate');
+    toast.error(err?.response?.data?.error || err?.response?.data?.message || 'Failed to create candidate');
     throw err;
   }
 }

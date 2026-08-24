@@ -248,7 +248,7 @@ export function paintCertificatesTable(root, items = []) {
     if (h.includes('rank')) return item.rank || '—';
     if (h.includes('vessel')) return item.vessel || '—';
     if (h.includes('certificate') || h.includes('type') || h.includes('cert')) {
-      return item.certificateTypeLabel || item.certificateType || '—';
+      return item.certificateName || item.certificateTypeLabel || item.certificateType || '—';
     }
     if (h.includes('number') || h.includes('no')) return item.certificateNumber || '—';
     if (h.includes('issue')) return formatDateShort(item.issueDate);
@@ -309,27 +309,36 @@ export async function loadRotationAssignments() {
   return unwrapAssignmentList(res);
 }
 
+function unwrapCertificateRows(res) {
+  const body = res?.data;
+  const data = body?.data || body;
+  if (Array.isArray(data?.certificates)) return data.certificates;
+  if (Array.isArray(data?.records)) return data.records;
+  if (Array.isArray(body?.certificates)) return body.certificates;
+  return [];
+}
+
 export async function loadCertificates(params = {}) {
   const res = await fetchCertificateTracker(params);
-  return res.data?.certificates || [];
+  return unwrapCertificateRows(res);
 }
 
 /** 🔴 GET /api/certificates?severity=critical */
 export async function loadCriticalCertificates(params = {}) {
   const res = await fetchCriticalCertificates(params);
-  return res.data?.certificates || [];
+  return unwrapCertificateRows(res);
 }
 
 /** 🔴 GET /api/certificates?expiryBefore=today&severity=critical */
 export async function loadExpiredCriticalCertificates(params = {}) {
   const res = await fetchExpiredCriticalCertificates(params);
-  return res.data?.certificates || [];
+  return unwrapCertificateRows(res);
 }
 
 /** 🟡 GET /api/certificates?expiringDays=90 */
 export async function loadExpiringCertificates(days = 90, params = {}) {
   const res = await fetchExpiringCertificates(days, params);
-  return res.data?.certificates || [];
+  return unwrapCertificateRows(res);
 }
 
 export function updateAssignmentKpis(root, items = [], expiringDays = 90) {
@@ -372,7 +381,7 @@ export function computeCertificateStats(certs = []) {
 }
 
 export function filterCertificates(certs = [], category = 'all') {
-  const labelOf = (c) => `${c.certificateTypeLabel || ''} ${c.certificateType || ''}`.toLowerCase();
+  const labelOf = (c) => `${c.certificateTypeLabel || ''} ${c.certificateType || ''} ${c.certificateName || ''} ${c.category || ''}`.toLowerCase();
   if (category === 'stcw') {
     return certs.filter((c) => /stcw|coc|gmdss|bst|aff|mfa|pssr|psc|sso|survival|fire/.test(labelOf(c)));
   }

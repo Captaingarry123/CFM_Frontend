@@ -59,7 +59,11 @@ const ClientDashboard = () => {
   const isFleetDirectorRole = currentRole === 'fleet director' || currentRole.includes('fleet director');
   const isHrDirectorRole = currentRole === 'hr director' || currentRole.includes('hr director');
   const isDpaRole = currentRole === 'dpa' || currentRole.includes('designated person ashore');
-  const isCrewingManagerRole = currentRole === 'crewing manager' || currentRole.includes('crewing manager');
+  const isCrewingManagerRole =
+    user?.loginRole === 'crewing-manager' ||
+    currentRole === 'crewing manager' ||
+    currentRole.includes('crewing manager') ||
+    currentRole.includes('crew manager');
   const isCrewSuperintendentRole =
     !isTechSuperintendentRole &&
     !isMarineSuperintendentRole &&

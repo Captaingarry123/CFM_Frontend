@@ -272,6 +272,18 @@ export async function uploadCertificateFromForm(root) {
   const fd = new FormData();
   const mappedType = mapCertificateType(typeValue || typeLabel);
   fd.append('crewId', crewId);
+  fd.append('crewMemberId', crewId);
+  fd.append(
+    'category',
+    mappedType === 'medicalFitness'
+      ? 'medical'
+      : /flag|endorse/.test(mappedType)
+        ? 'flag'
+        : /vessel|smc|iopp|safety/.test(mappedType)
+          ? 'vessel_statutory'
+          : 'stcw'
+  );
+  fd.append('certificateName', typeLabel || mappedType || 'Certificate');
   fd.append('certificateFor', 'Crew Member');
   fd.append('crewMemberOrVessel', crewSelect?.selectedOptions?.[0]?.text || '');
   fd.append('vessel', vesselLabel);
@@ -287,10 +299,10 @@ export async function uploadCertificateFromForm(root) {
 
   try {
     const res = await uploadCertificate(crewId, fd);
-    toast.success(res?.data?.message || 'Certificate uploaded');
-    return res?.data;
+    toast.success(res?.data?.data?.message || res?.data?.message || 'Certificate uploaded');
+    return res?.data?.data || res?.data;
   } catch (err) {
-    const msg = err?.response?.data?.message || 'Certificate upload failed';
+    const msg = err?.response?.data?.error || err?.response?.data?.message || 'Certificate upload failed';
     toast.error(msg);
     throw err;
   }

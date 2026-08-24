@@ -2,6 +2,7 @@ import React from 'react';
 import SCREEN_REGISTRY from './screenRegistry';
 import TravelLogisticsScreen from '../../components/travel/TravelLogisticsScreen';
 import TrainingCompetencyScreen from '../../components/training/TrainingCompetencyScreen';
+import CertificatesExpiryScreen from '../../components/certificates/CertificatesExpiryScreen';
 import ComplianceReadinessScreen from '../../components/compliance/ComplianceReadinessScreen';
 import ReportsAnalyticsScreen from '../../components/reports/ReportsAnalyticsScreen';
 import {
@@ -59,6 +60,34 @@ SCREEN_REGISTRY['s-training'] = function TrainingScreen() {
         preset="assistant"
         title="Training and Competency"
         subtitle="GET/POST /api/training — same Training records as DPA, Crew Manager, Superintendent, Senior Officer, and Officer"
+      />
+    </div>
+  );
+};
+
+SCREEN_REGISTRY['s-certificates'] = function CertificatesScreen() {
+  return (
+    <div className="ca-card" style={{ padding: 16 }}>
+      <CertificatesExpiryScreen
+        embedded
+        canWrite
+        preset="writer"
+        title="Certificates"
+        subtitle="GET/POST /api/certificates — same Certificate records as DPA, Crew Manager, Fleet Director, Senior Officer, and Officer"
+      />
+    </div>
+  );
+};
+
+SCREEN_REGISTRY['s-expiry'] = function ExpiryScreen() {
+  return (
+    <div className="ca-card" style={{ padding: 16 }}>
+      <CertificatesExpiryScreen
+        embedded
+        canWrite
+        preset="writer"
+        title="Certificate Expiry"
+        subtitle="GET /api/certificates?severity=critical and GET /api/certificates?expiringDays=90 — same Certificate collection"
       />
     </div>
   );

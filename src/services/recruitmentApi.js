@@ -1,6 +1,8 @@
 /**
- * Phase 2 — Recruitment & Talent API
- * Requires ENABLE_RECRUITMENT_PHASE2=true on backend.
+ * STEP 24 — Recruitment & Talent API
+ * GET  /api/recruitment
+ * GET  /api/recruitment?status=open
+ * POST /api/recruitment  (existing Add Candidate write)
  */
 import { api } from '../utils/api';
 

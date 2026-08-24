@@ -27,11 +27,12 @@ import {
   loadCertificates,
   daysUntil,
 } from '../services/assignmentsWiring';
-import HRRecruitmentTalentScreen from './HRRecruitmentTalentScreen';
 import JoiningFormalitiesScreen from '../components/onboarding/JoiningFormalitiesScreen';
 import ComplianceReadinessScreen from '../components/compliance/ComplianceReadinessScreen';
 import ManningPlanScreen from '../components/manning/ManningPlanScreen';
 import TrainingCompetencyScreen from '../components/training/TrainingCompetencyScreen';
+import CertificatesExpiryScreen from '../components/certificates/CertificatesExpiryScreen';
+import RecruitmentTalentScreen from '../components/recruitment/RecruitmentTalentScreen';
 import ReportsAnalyticsScreen from '../components/reports/ReportsAnalyticsScreen';
 /** Demo pending leave queue — pagination on Leave Management screen. */
 const PENDING_LEAVE_REQUESTS_DEMO = [
@@ -800,7 +801,7 @@ const HRDirectorPortal = () => {
     'profile': { icon: 'fa-user-circle', title: 'My Profile' },
     'crew-db': { icon: 'fa-users', title: 'Crew Database' },
     'crew-profile-detail': { icon: 'fa-id-card', title: 'Crew Profile Details' },
-    'recruitment': { icon: 'fa-user-plus', title: 'Recruitment' },
+    'recruitment': { icon: 'fa-user-plus', title: 'Recruitment & Talent' },
     'onboarding': { icon: 'fa-clipboard-check', title: 'Onboarding' },
     'contracts': { icon: 'fa-file-signature', title: 'Contracts' },
     'payroll': { icon: 'fa-money-check-dollar', title: 'Payroll & Benefits' },
@@ -1597,13 +1598,14 @@ const HRDirectorPortal = () => {
   );
 
   const renderRecruitment = () => (
-    <HRRecruitmentTalentScreen
-      user={user}
-      onNavigateCrewDb={() => {
-        setActiveScreen('crew-db');
-        setActiveTabs((p) => ({ ...p, crew: 'Available' }));
-      }}
-    />
+    <div className="screen active">
+      <RecruitmentTalentScreen
+        canWrite
+        preset="writer"
+        title="Recruitment & Talent"
+        subtitle="GET/POST /api/recruitment — same Candidate records as Senior Officer, Officer, Crew Manager, and HR Director"
+      />
+    </div>
   );
 
   const renderOnboarding = () => (
@@ -3273,6 +3275,23 @@ const HRDirectorPortal = () => {
           />
         </div>
       );
+      case 'certificates': return (
+        <div className="screen active">
+          <div className="sh">
+            <div>
+              <h2>Certificates</h2>
+              <div className="sub">Read-only GET /api/certificates — same Certificate records as Officer / Coordinator / Senior Officer. Writes return 403.</div>
+            </div>
+          </div>
+          <CertificatesExpiryScreen
+            embedded
+            canWrite={false}
+            preset="reader"
+            title="Certificates"
+            subtitle="GET /api/certificates — shared Certificate collection with Fleet Director, DPA, Crew Manager, Officer, and Coordinator"
+          />
+        </div>
+      );
       case 'performance': return renderPerformance();
       case 'compliance': return renderCompliance();
       case 'grievances': return renderGrievances();
@@ -3307,7 +3326,7 @@ const HRDirectorPortal = () => {
           <div className={`ni ${activeScreen === 'crew-db' || activeScreen === 'crew-profile-detail' ? 'active' : ''}`} onClick={() => nav('crew-db')}><i className="fa-solid fa-users"></i> <span>Crew Database</span> <span className="nb bl">{fmtHr(HR_METRICS.activeCrew)}</span></div>
 
           <div className="sbl">Talent Acquisition</div>
-          <div className={`ni ${activeScreen === 'recruitment' ? 'active' : ''}`} onClick={() => nav('recruitment')}><i className="fa-solid fa-user-plus"></i> <span>Recruitment</span> <span className="nb">{HR_METRICS.openRequisitions}</span></div>
+          <div className={`ni ${activeScreen === 'recruitment' ? 'active' : ''}`} onClick={() => nav('recruitment')}><i className="fa-solid fa-user-plus"></i> <span>Recruitment & Talent</span> <span className="nb">{HR_METRICS.openRequisitions}</span></div>
           <div className={`ni ${activeScreen === 'onboarding' ? 'active' : ''}`} onClick={() => nav('onboarding')}><i className="fa-solid fa-clipboard-check"></i> <span>Onboarding</span> <span className="nb g">{HR_METRICS.onboardingInProgress}</span></div>
 
           <div className="sbl">Workforce Management</div>
@@ -3318,6 +3337,7 @@ const HRDirectorPortal = () => {
 
           <div className="sbl">Development & Compliance</div>
           <div className={`ni ${activeScreen === 'training' ? 'active' : ''}`} onClick={() => nav('training')}><i className="fa-solid fa-graduation-cap"></i> <span>Training & Certs</span> <span className="nb">{HR_METRICS.trainingCertActions}</span></div>
+          <div className={`ni ${activeScreen === 'certificates' ? 'active' : ''}`} onClick={() => nav('certificates')}><i className="fa-solid fa-certificate"></i> <span>Certificates</span></div>
           <div className={`ni ${activeScreen === 'performance' ? 'active' : ''}`} onClick={() => nav('performance')}><i className="fa-solid fa-chart-line"></i> <span>Performance</span></div>
           <div className={`ni ${activeScreen === 'compliance' ? 'active' : ''}`} onClick={() => nav('compliance')}><i className="fa-solid fa-shield-halved"></i> <span>Compliance & Audit</span> <span className="nb">{HR_METRICS.complianceOpenFindings}</span></div>
 

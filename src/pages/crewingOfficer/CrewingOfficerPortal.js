@@ -20,6 +20,8 @@ import ManningPlanScreen from '../../components/manning/ManningPlanScreen';
 import ReportsAnalyticsScreen from '../../components/reports/ReportsAnalyticsScreen';
 import TravelLogisticsScreen from '../../components/travel/TravelLogisticsScreen';
 import TrainingCompetencyScreen from '../../components/training/TrainingCompetencyScreen';
+import CertificatesExpiryScreen from '../../components/certificates/CertificatesExpiryScreen';
+import RecruitmentTalentScreen from '../../components/recruitment/RecruitmentTalentScreen';
 /* CrewingOfficerPortal + PortalSidebar CSS loaded once via App.js (fixed order) */
 import PortalLogoutButton from '../../components/PortalLogoutButton';
 import PortalSidebarLogo from '../../components/PortalSidebarLogo';
@@ -49,6 +51,8 @@ const IMMIGRATION_SCREEN_ID = 's-immigration';
 const LOGISTICS_SCREEN_ID = 's-logistics';
 const TRAINING_SCREEN_ID = 's-training';
 const EVALUATION_SCREEN_ID = 's-evaluation';
+const CERTIFICATES_SCREEN_ID = 's-expiry';
+const TALENT_SCREEN_ID = 's-talent';
 
 const decodeHtml = (value = '') =>
   String(value)
@@ -729,6 +733,20 @@ const CrewingOfficerPortal = () => {
               initialSection={activeScreen === MANNING_POOL_SCREEN_ID ? 'pool' : 'requirements'}
               title={activeScreen === MANNING_POOL_SCREEN_ID ? 'Manning Pool' : 'Manning Scale'}
               subtitle="Read-only GET /api/manning — same Manning data as Crew Manager"
+            />
+          ) : activeScreen === CERTIFICATES_SCREEN_ID ? (
+            <CertificatesExpiryScreen
+              canWrite
+              preset="writer"
+              title="Certificates"
+              subtitle="GET/POST /api/certificates — same Certificate records as Fleet Director, HR Director, DPA, Crew Manager, Senior Officer, Officer, and Coordinator"
+            />
+          ) : activeScreen === TALENT_SCREEN_ID ? (
+            <RecruitmentTalentScreen
+              canWrite
+              preset="writer"
+              title="Recruitment & Talent"
+              subtitle="GET/POST /api/recruitment — same Candidate records as HR Director, Crew Manager, Senior Officer, and Officer"
             />
           ) : activeScreen === TRAINING_SCREEN_ID ? (
             <TrainingCompetencyScreen

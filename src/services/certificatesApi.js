@@ -1,10 +1,9 @@
 /**
- * Shared Certificate API (STEP 3)
+ * STEP 23 — Certificates & Expiry API
  * GET  /api/certificates
  * GET  /api/certificates?severity=critical
  * GET  /api/certificates?expiringDays=90
- * GET  /api/certificates?expiryBefore=today&severity=critical
- * POST /api/certificates  (upload / renew — no approval chain)
+ * POST /api/certificates  (renewal / crew / vessel — no approval chain)
  */
 import { api } from '../utils/api';
 
@@ -26,14 +25,25 @@ export const fetchCriticalCertificates = (params = {}) =>
 export const fetchExpiredCriticalCertificates = (params = {}) =>
   listCertificates({ expiryBefore: 'today', severity: 'critical', ...params });
 
-/** 🟡 Expiring soon (default 90 days per spec) */
+/**
+ * 🟡 Expiring soon.
+ * Spec maps both Expiring 30d and Expiring 90d UI to expiringDays=90.
+ */
 export const fetchExpiringCertificates = (days = 90, params = {}) =>
   listCertificates({ expiringDays: days, ...params });
 
-export const uploadCertificate = (crewId, formData) =>
-  api.post('/certificates', formData, {
+export const saveCertificate = (payload = {}) =>
+  api.post('/certificates', payload);
+
+export const uploadCertificate = (crewId, formData) => {
+  if (formData && typeof formData.append === 'function' && crewId && !formData.get('crewMemberId') && !formData.get('crewId')) {
+    formData.append('crewId', crewId);
+    formData.append('crewMemberId', crewId);
+  }
+  return api.post('/certificates', formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
   });
+};
 
 /** Update certificate on crew profile (certKey = _id or index) */
 export const updateCertificate = (crewId, certKey, formData) =>
@@ -41,7 +51,7 @@ export const updateCertificate = (crewId, certKey, formData) =>
     headers: { 'Content-Type': 'multipart/form-data' },
   });
 
-/** JSON create from Crew Profile (scan optional) */
+/** JSON create from Crew Profile / Renewal Progress */
 export const createCertificateJson = (payload) =>
   api.post('/certificates', payload);
 
@@ -52,6 +62,7 @@ const certificatesApi = {
   fetchCriticalCertificates,
   fetchExpiredCriticalCertificates,
   fetchExpiringCertificates,
+  saveCertificate,
   uploadCertificate,
   updateCertificate,
   createCertificateJson,
