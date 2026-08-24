@@ -15,6 +15,7 @@ import ManningPlanScreen from '../../components/manning/ManningPlanScreen';
 import ReportsAnalyticsScreen from '../../components/reports/ReportsAnalyticsScreen';
 import TravelLogisticsScreen from '../../components/travel/TravelLogisticsScreen';
 import TrainingCompetencyScreen from '../../components/training/TrainingCompetencyScreen';
+import WagePayrollScreen from '../../components/payroll/WagePayrollScreen';
 import { CmFleetVesselsDatabaseScreen, CM_TOPBAR_VESSELS } from '../CmFleetVesselsDatabaseScreen';
 import './CrewSuperintendentPortal.css';
 import './CrewSuperintendentPortal.light.css';
@@ -425,6 +426,13 @@ const CrewSuperintendentPortal = () => {
                 preset="competency"
                 title="Competency Management"
                 subtitle="GET /api/training — Framework and Assessments from the shared Training collection"
+              />
+            ) : activeScreen === 's-wages' ? (
+              <WagePayrollScreen
+                canWrite={false}
+                preset="superintendent"
+                title="Wages & Payroll"
+                subtitle="Read-only GET /api/payroll — same Payroll records as HR Director / Officer. Writes return 403."
               />
             ) : activeScreen === 's-travel' || activeScreen === 's-travel-approvals' || activeScreen === 's-skynav' ? (
               <TravelLogisticsScreen

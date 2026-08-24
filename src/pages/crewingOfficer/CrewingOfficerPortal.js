@@ -22,6 +22,7 @@ import TravelLogisticsScreen from '../../components/travel/TravelLogisticsScreen
 import TrainingCompetencyScreen from '../../components/training/TrainingCompetencyScreen';
 import CertificatesExpiryScreen from '../../components/certificates/CertificatesExpiryScreen';
 import RecruitmentTalentScreen from '../../components/recruitment/RecruitmentTalentScreen';
+import WagePayrollScreen from '../../components/payroll/WagePayrollScreen';
 /* CrewingOfficerPortal + PortalSidebar CSS loaded once via App.js (fixed order) */
 import PortalLogoutButton from '../../components/PortalLogoutButton';
 import PortalSidebarLogo from '../../components/PortalSidebarLogo';
@@ -53,6 +54,7 @@ const TRAINING_SCREEN_ID = 's-training';
 const EVALUATION_SCREEN_ID = 's-evaluation';
 const CERTIFICATES_SCREEN_ID = 's-expiry';
 const TALENT_SCREEN_ID = 's-talent';
+const PAYROLL_SCREEN_ID = 's-payroll';
 
 const decodeHtml = (value = '') =>
   String(value)
@@ -75,6 +77,9 @@ const isSidebarScreenActive = (navId, activeScreen) =>
 
 const CrewingOfficerPortal = () => {
   const { user, logout } = useAuth();
+  const isSeniorOfficer = /senior\s*crewing|sr\.?\s*crewing/i.test(
+    String(user?.staffDesignation || user?.designation || user?.role || '')
+  );
   const contentRef = useRef(null);
   const [activeScreen, setActiveScreen] = useState(() => {
     try {
@@ -747,6 +752,17 @@ const CrewingOfficerPortal = () => {
               preset="writer"
               title="Recruitment & Talent"
               subtitle="GET/POST /api/recruitment — same Candidate records as HR Director, Crew Manager, Senior Officer, and Officer"
+            />
+          ) : activeScreen === PAYROLL_SCREEN_ID ? (
+            <WagePayrollScreen
+              canWrite={!isSeniorOfficer}
+              preset={isSeniorOfficer ? 'senior' : 'officer'}
+              title="Payroll & Wages"
+              subtitle={
+                isSeniorOfficer
+                  ? 'Read-only GET /api/payroll — same Payroll records as HR Director / Officer. Writes return 403.'
+                  : 'GET/POST /api/payroll — same Payroll records as HR Director, Crew Manager, Crew Superintendent, and Senior Officer'
+              }
             />
           ) : activeScreen === TRAINING_SCREEN_ID ? (
             <TrainingCompetencyScreen

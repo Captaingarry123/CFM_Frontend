@@ -33,6 +33,7 @@ import ReportsAnalyticsScreen from '../components/reports/ReportsAnalyticsScreen
 import TravelLogisticsScreen from '../components/travel/TravelLogisticsScreen';
 import TrainingCompetencyScreen from '../components/training/TrainingCompetencyScreen';
 import CertificatesExpiryScreen from '../components/certificates/CertificatesExpiryScreen';
+import WagePayrollScreen from '../components/payroll/WagePayrollScreen';
 import {
   loadExpiringAssignments,
   loadRotationAssignments,
@@ -81,6 +82,58 @@ const EMPTY_PORT_FORM = {
   contractEnd: '',
   services: '',
 };
+
+const EMPTY_CREW_MATRIX_FORM = {
+  vesselId: '',
+  vesselType: '',
+  shipowner: '',
+  flagState: '',
+  officersRequired: '',
+  ratingsRequired: '',
+  monthlyBudget: '',
+  matrixVersion: '',
+  positionBreakdown: '',
+  specialRequirements: '',
+  agreementFileName: '',
+  agreedWithShipowner: '',
+  notify: '',
+};
+
+const CREW_MATRIX_VESSEL_TYPES = ['Bulk Carrier', 'Tanker', 'Container', 'LNG', 'LPG', 'Offshore'];
+
+function matrixStatusBadge(status, defined) {
+  const s = String(status || '').toLowerCase();
+  if (!defined && !s) return 'b b-blue';
+  if (s === 'active') return 'b b-green';
+  if (s.includes('pending') || s.includes('review')) return 'b b-gold';
+  if (s.includes('revision')) return 'b b-orange';
+  return 'b b-green';
+}
+
+function formatMatrixBudget(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n <= 0) return '—';
+  return `$${n.toLocaleString()}`;
+}
+
+function crewMatrixFromVessel(vessel) {
+  const m = vessel?.crewMatrix && typeof vessel.crewMatrix === 'object' ? vessel.crewMatrix : {};
+  return {
+    vesselId: String(vessel?._id || vessel?.id || ''),
+    vesselType: String(m.vesselType || vessel?.vesselType || ''),
+    shipowner: String(m.shipowner || vessel?.registeredOwner || ''),
+    flagState: String(m.flagState || vessel?.flagState || ''),
+    officersRequired: m.defined ? String(Number(m.officersRequired) || 0) : '',
+    ratingsRequired: m.defined ? String(Number(m.ratingsRequired) || 0) : '',
+    monthlyBudget: m.defined && Number(m.monthlyBudget) > 0 ? String(m.monthlyBudget) : '',
+    matrixVersion: String(m.matrixVersion || ''),
+    positionBreakdown: String(m.positionBreakdown || ''),
+    specialRequirements: String(m.specialRequirements || ''),
+    agreementFileName: String(m.agreementFileName || ''),
+    agreedWithShipowner: String(m.agreedWithShipowner || ''),
+    notify: String(m.notify || ''),
+  };
+}
 
 function agentStatusBadge(status) {
   const s = String(status || '').toLowerCase();
@@ -781,6 +834,8 @@ const CrewingManagerPortalDashboard = () => {
   const [manningForm, setManningForm] = useState(EMPTY_MANNING_FORM);
   const [portForm, setPortForm] = useState(EMPTY_PORT_FORM);
   const [agentSaving, setAgentSaving] = useState(false);
+  const [crewMatrixForm, setCrewMatrixForm] = useState(EMPTY_CREW_MATRIX_FORM);
+  const [matrixSaving, setMatrixSaving] = useState(false);
 
   const cmPagerResetKey = useMemo(
     () => `${activeScreen}|${openModal}|${JSON.stringify(activeTabs)}`,
@@ -942,6 +997,57 @@ const CrewingManagerPortalDashboard = () => {
     }
   };
 
+  const openCrewMatrixModal = (vessel = null) => {
+    setCrewMatrixForm(vessel ? crewMatrixFromVessel(vessel) : EMPTY_CREW_MATRIX_FORM);
+    setOpenModal('m-crewmatrix');
+  };
+
+  const handleCrewMatrixVesselChange = (vesselId) => {
+    const vessel = vesselStats.find((v) => String(v._id || v.id) === String(vesselId));
+    if (!vessel) {
+      setCrewMatrixForm((p) => ({ ...p, vesselId }));
+      return;
+    }
+    setCrewMatrixForm({
+      ...crewMatrixFromVessel(vessel),
+      vesselId: String(vessel._id || vessel.id),
+    });
+  };
+
+  const handleCrewMatrixSave = async () => {
+    if (!String(crewMatrixForm.vesselId || '').trim()) {
+      toast.error('Select a vessel');
+      return;
+    }
+    setMatrixSaving(true);
+    try {
+      await api.put('/client/crewing/crew-matrix', {
+        vesselId: crewMatrixForm.vesselId,
+        vesselType: crewMatrixForm.vesselType,
+        shipowner: crewMatrixForm.shipowner,
+        flagState: crewMatrixForm.flagState,
+        officersRequired: crewMatrixForm.officersRequired === '' ? 0 : Number(crewMatrixForm.officersRequired),
+        ratingsRequired: crewMatrixForm.ratingsRequired === '' ? 0 : Number(crewMatrixForm.ratingsRequired),
+        monthlyBudget: crewMatrixForm.monthlyBudget === '' ? 0 : Number(crewMatrixForm.monthlyBudget),
+        matrixVersion: crewMatrixForm.matrixVersion,
+        positionBreakdown: crewMatrixForm.positionBreakdown,
+        specialRequirements: crewMatrixForm.specialRequirements,
+        agreementFileName: crewMatrixForm.agreementFileName,
+        agreedWithShipowner: crewMatrixForm.agreedWithShipowner,
+        notify: crewMatrixForm.notify,
+      });
+      toast.success('Crew matrix saved');
+      setOpenModal('');
+      setCrewMatrixForm(EMPTY_CREW_MATRIX_FORM);
+      await fetchVesselStats();
+    } catch (err) {
+      console.error('[CM] crew matrix save failed', err);
+      toast.error(err.response?.data?.message || 'Failed to save crew matrix');
+    } finally {
+      setMatrixSaving(false);
+    }
+  };
+
   const handlePortAgentSave = async () => {
     if (!String(portForm.name || '').trim()) {
       toast.error('Agent / company name is required');
@@ -1029,7 +1135,7 @@ const CrewingManagerPortalDashboard = () => {
   }, [fetchVesselStats]);
 
   useEffect(() => {
-    if (activeScreen === 's-dash' || activeScreen === 's-fleet-vessels') {
+    if (activeScreen === 's-dash' || activeScreen === 's-fleet-vessels' || activeScreen === 's-crewmatrix') {
       fetchVesselStats();
     }
   }, [activeScreen, fetchVesselStats]);
@@ -1258,7 +1364,7 @@ const CrewingManagerPortalDashboard = () => {
       createdShells.forEach((shell) => shell.remove());
       nativeSelects.forEach((sel) => sel.classList.remove('native-select-hidden'));
     };
-  }, [activeScreen, activeTabs, openModal, colorMode]);
+  }, [activeScreen, activeTabs, openModal, colorMode, crewMatrixForm.vesselId, crewMatrixForm.vesselType, crewMatrixForm.agreedWithShipowner, crewMatrixForm.notify]);
 
   useEffect(() => {
     if (disabledMenuIds.has(activeScreen)) setActiveScreen('s-dash');
@@ -2013,10 +2119,34 @@ const CrewingManagerPortalDashboard = () => {
                     </div>
                     {activeTabs.matrix === 'matrices' && (
                       <div className="card">
-                        <div className="ch"><h3>Crew Matrices by Vessel</h3><div className="ca"><button className="tbtn pri" onClick={() => setOpenModal('m-crewmatrix')}><i className="fa-solid fa-plus" /> Define New Matrix</button><button className="tbtn"><i className="fa-solid fa-download" /> Export</button></div></div>
+                        <div className="ch"><h3>Crew Matrices by Vessel</h3><div className="ca"><button type="button" className="tbtn pri" onClick={() => openCrewMatrixModal()}><i className="fa-solid fa-plus" /> Define New Matrix</button><button className="tbtn"><i className="fa-solid fa-download" /> Export</button></div></div>
                         <div className="tw"><CmTableWrap><table><thead><tr><th>Vessel</th><th>Type</th><th>Flag</th><th>Shipowner</th><th>Matrix Version</th><th>Officers</th><th>Ratings</th><th>Total</th><th>Budget/Month</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-                          <tr><td><strong>MV Pacific Star</strong></td><td>Bulk Carrier</td><td>Panama</td><td>Pacific Shipping Ltd</td><td>v3.2</td><td>8</td><td>14</td><td>22</td><td>$114,800</td><td><span className="b b-green">Active</span></td><td><button className="tbtn" onClick={() => setOpenModal('m-crewmatrix')}><i className="fa-solid fa-pen" /></button></td></tr>
-                          <tr><td><strong>MV Dragon Bulk</strong></td><td>Bulk Carrier</td><td>Liberia</td><td>Dragon Maritime</td><td>v2.1</td><td>7</td><td>15</td><td>22</td><td>$106,700</td><td><span className="b b-green">Active</span></td><td><button className="tbtn" onClick={() => setOpenModal('m-crewmatrix')}><i className="fa-solid fa-pen" /></button></td></tr>
+                          {vesselStatsLoading && vesselStats.length === 0 ? (
+                            <tr><td colSpan={11} style={{ color: 'var(--text2)' }}>Loading fleet vessels…</td></tr>
+                          ) : vesselStats.length === 0 ? (
+                            <tr><td colSpan={11} style={{ color: 'var(--text2)' }}>No vessels in fleet. Add a vessel first, then define its crew matrix.</td></tr>
+                          ) : vesselStats.map((v) => {
+                            const m = v.crewMatrix || {};
+                            const defined = Boolean(m.defined);
+                            const officers = Number(m.officersRequired) || 0;
+                            const ratings = Number(m.ratingsRequired) || 0;
+                            const statusLabel = defined ? (m.status || 'Active') : 'Not defined';
+                            return (
+                              <tr key={String(v._id || v.id)}>
+                                <td><strong>{v.name}</strong></td>
+                                <td>{m.vesselType || v.vesselType || '—'}</td>
+                                <td>{m.flagState || v.flagState || '—'}</td>
+                                <td>{m.shipowner || v.registeredOwner || '—'}</td>
+                                <td>{m.matrixVersion || '—'}</td>
+                                <td>{defined ? officers : '—'}</td>
+                                <td>{defined ? ratings : '—'}</td>
+                                <td>{defined ? officers + ratings : '—'}</td>
+                                <td>{formatMatrixBudget(m.monthlyBudget)}</td>
+                                <td><span className={matrixStatusBadge(m.status, defined)}>{statusLabel}</span></td>
+                                <td><button type="button" className="tbtn" onClick={() => openCrewMatrixModal(v)} title="Edit crew matrix"><i className="fa-solid fa-pen" /></button></td>
+                              </tr>
+                            );
+                          })}
                         </tbody></table></CmTableWrap></div>
                       </div>
                     )}
@@ -2560,59 +2690,14 @@ const CrewingManagerPortalDashboard = () => {
 
                 {activeScreen === 's-wage' && (
                   <>
-                    <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Payroll processed by Crewing Officers / HR. Crewing Manager oversees total wage budget, approves salary disbursements, and monitors cost variances.</CollapsibleNotice>
-                    <div className="row">
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#303F9F,#1A237E)', color: '#fff' }}><i className="fa-solid fa-money-bill-wave" /></div><div className="sl">Monthly Payroll</div><div className="sv">$1.24M</div><div className="ss">48 vessels</div></div></div>
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#e84545,#c0392b)', color: '#fff' }}><i className="fa-solid fa-clipboard-check" /></div><div className="sl">Pending Approval</div><div className="sv">$142K</div><div className="ss" /></div></div>
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#f39c12,#e67e22)', color: '#fff' }}><i className="fa-solid fa-scale-balanced" /></div><div className="sl">Budget Variance</div><div className="sv">+3.2%</div><div className="ss">Above target</div></div></div>
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#2ecc71,#27ae60)', color: '#fff' }}><i className="fa-solid fa-hand-holding-dollar" /></div><div className="sl">Allotments</div><div className="sv">$380K</div><div className="ss">This month</div></div></div>
-                    </div>
-                    <div className="tabs">
-                      <button type="button" className={`tb ${activeTabs.wage === 'budget' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, wage: 'budget' }))}>Budget Overview</button>
-                      <button type="button" className={`tb ${activeTabs.wage === 'payroll' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, wage: 'payroll' }))}>Payroll Summary</button>
-                      <button type="button" className={`tb ${activeTabs.wage === 'allotments' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, wage: 'allotments' }))}>Allotments</button>
-                      <button type="button" className={`tb ${activeTabs.wage === 'overtime' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, wage: 'overtime' }))}>Overtime</button>
-                      <button type="button" className={`tb ${activeTabs.wage === 'variance' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, wage: 'variance' }))}>Cost Variance</button>
-                      <button type="button" className={`tb ${activeTabs.wage === 'history' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, wage: 'history' }))}>History</button>
-                    </div>
-                    {activeTabs.wage === 'budget' && (
-                      <div className="card">
-                        <div className="ch"><h3>Budget Overview</h3><div className="ca"><button type="button" className="tbtn brand" onClick={() => setActiveScreen('s-ai-chat')}><i className="fa-solid fa-robot" /> AI Benchmark</button><button type="button" className="tbtn green" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-check" /> Approve Disbursement</button></div></div>
-                        <div className="tw"><CmTableWrap><table><thead><tr><th>Vessel</th><th>Total Crew</th><th>Net Payroll</th><th>Processed By</th><th>Budget</th><th>Variance</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-                          <tr><td>MV Pacific Star</td><td>22</td><td>$114,800</td><td>Mark Chen</td><td>$112,000</td><td><span style={{ color: '#e84545' }}>+2.5%</span></td><td><span className="b b-green">Processed</span></td><td><button type="button" className="tbtn"><i className="fa-solid fa-eye" /></button></td></tr>
-                          <tr><td>MV Dragon Bulk</td><td>21</td><td>$106,700</td><td>Mark Chen</td><td>$105,000</td><td><span style={{ color: '#e84545' }}>+1.6%</span></td><td><span className="b b-gold">Pending CM</span></td><td><button type="button" className="tbtn green" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-check" /></button></td></tr>
-                        </tbody></table></CmTableWrap></div>
-                      </div>
-                    )}
-                    {activeTabs.wage === 'payroll' && (
-                      <div className="card"><h3>Payroll Summary</h3><div className="tw" style={{ marginTop: 10 }}><CmTableWrap><table><thead><tr><th>Vessel</th><th>Crew</th><th>Gross</th><th>Deductions</th><th>Net</th><th>Currency</th><th>Processed By</th><th>Status</th></tr></thead><tbody>
-                        <tr><td>MV Pacific Star</td><td>22</td><td>$128,400</td><td>$13,600</td><td>$114,800</td><td>USD</td><td>Mark Chen</td><td><span className="b b-green">Processed</span></td></tr>
-                        <tr><td>MV Dragon Bulk</td><td>21</td><td>$118,900</td><td>$12,200</td><td>$106,700</td><td>USD</td><td>Mark Chen</td><td><span className="b b-gold">Pending CM</span></td></tr>
-                        <tr><td>MV Nordic Wave</td><td>28</td><td>$186,400</td><td>$18,200</td><td>$168,200</td><td>USD</td><td>Mark Chen</td><td><span className="b b-green">Processed</span></td></tr>
-                      </tbody></table></CmTableWrap></div></div>
-                    )}
-                    {activeTabs.wage === 'allotments' && (
-                      <div className="card"><h3>Allotments</h3><div className="tw" style={{ marginTop: 10 }}><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>Vessel</th><th>Monthly</th><th>Allottee</th><th>Bank</th><th>Currency</th><th>Status</th></tr></thead><tbody>
-                        <tr><td>John Smith</td><td>Master</td><td>MV Pacific Star</td><td>$8,500</td><td>Jane Smith (Wife)</td><td>HSBC UK</td><td>GBP</td><td><span className="b b-green">Active</span></td></tr>
-                        <tr><td>Pedro Garcia</td><td>AB</td><td>MV Dragon Bulk</td><td>$1,200</td><td>Maria Garcia</td><td>BDO Manila</td><td>PHP</td><td><span className="b b-green">Active</span></td></tr>
-                      </tbody></table></CmTableWrap></div></div>
-                    )}
-                    {activeTabs.wage === 'overtime' && (
-                      <div className="card"><h3>Overtime</h3><div className="tw" style={{ marginTop: 10 }}><CmTableWrap><table><thead><tr><th>Vessel</th><th>Month</th><th>Total OT Hours</th><th>Officers</th><th>Ratings</th><th>Cost</th><th>Budget</th><th>Variance</th></tr></thead><tbody>
-                        <tr><td>MV Pacific Star</td><td>Apr-26</td><td>482</td><td>124</td><td>358</td><td>$14,200</td><td>$13,000</td><td><span style={{ color: '#e84545' }}>+9.2%</span></td></tr>
-                        <tr><td>MV Dragon Bulk</td><td>Apr-26</td><td>398</td><td>108</td><td>290</td><td>$11,800</td><td>$12,000</td><td><span style={{ color: '#2ecc71' }}>-1.7%</span></td></tr>
-                      </tbody></table></CmTableWrap></div></div>
-                    )}
-                    {activeTabs.wage === 'variance' && (
-                      <div className="card"><h3>Cost Variance</h3><div className="tw" style={{ marginTop: 10 }}><CmTableWrap><table><thead><tr><th>Vessel</th><th>Budgeted</th><th>Actual</th><th>Variance</th><th>%</th><th>Trend</th><th>Action</th></tr></thead><tbody>
-                        <tr><td>MV Pacific Star</td><td>$120,000</td><td>$124,000</td><td><span style={{ color: '#e84545' }}>+$4,000</span></td><td>+3.3%</td><td><span style={{ color: '#e84545' }}>▲</span></td><td><button type="button" className="tbtn" onClick={() => setOpenModal('m-approve')} title="Review overtime"><i className="fa-solid fa-magnifying-glass" /> Review OT</button></td></tr>
-                        <tr><td>MV Dragon Bulk</td><td>$115,000</td><td>$114,500</td><td><span style={{ color: '#2ecc71' }}>-$500</span></td><td>-0.4%</td><td><span style={{ color: '#2ecc71' }}>▼</span></td><td><button type="button" className="tbtn green" onClick={() => setOpenModal('m-approve')} title="On track — variance within tolerance"><i className="fa-solid fa-check" /> On track</button></td></tr>
-                        <tr><td>MV Nordic Wave</td><td>$180,000</td><td>$182,900</td><td><span style={{ color: '#e84545' }}>+$2,900</span></td><td>+1.6%</td><td><span style={{ color: '#f39c12' }}>—</span></td><td><button type="button" className="tbtn gold" onClick={() => setOpenModal('m-escalateup')} title="Monitor variance"><i className="fa-solid fa-chart-line" /> Monitor</button></td></tr>
-                      </tbody></table></CmTableWrap></div></div>
-                    )}
-                    {activeTabs.wage === 'history' && (
-                      <div className="card"><h3>History</h3></div>
-                    )}
+                    <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Payroll processed by Crewing Officers / HR. Crewing Manager oversees the same Payroll collection (read-only GET /api/payroll). Writes return 403.</CollapsibleNotice>
+                    <WagePayrollScreen
+                      embedded
+                      canWrite={false}
+                      preset="manager"
+                      title="Wage & Payroll"
+                      subtitle="Read-only GET /api/payroll — same Payroll records as HR Director / Officer. Writes return 403."
+                    />
                   </>
                 )}
 
@@ -3494,17 +3579,17 @@ const CrewingManagerPortalDashboard = () => {
           )}
 
           {openModal === 'm-crewmatrix' && (
-            <div className="modal-overlay open"><div className="modal"><div className="mh"><h2><i className="fa-solid fa-table-cells" /> Define / Edit Crew Matrix</h2><button className="mx" onClick={() => setOpenModal('')}><i className="fa-solid fa-xmark" /></button></div><div className="mb">
-              <div className="form-row"><div className="fg"><label className="fl">Vessel</label><select className="fi"><option value="">- Select -</option><option>MV Pacific Star</option><option>MV Dragon Bulk</option><option>MV Atlantic Glory</option><option>MV Horizon Trader</option><option>MV Nordic Wave</option><option>New Vessel</option></select></div><div className="fg"><label className="fl">Vessel Type</label><select className="fi"><option value="">- Select -</option><option>Bulk Carrier</option><option>Tanker</option><option>Container</option><option>LNG</option><option>LPG</option><option>Offshore</option></select></div></div>
-              <div className="form-row"><div className="fg"><label className="fl">Shipowner</label><input type="text" className="fi" placeholder="Shipowner name" /></div><div className="fg"><label className="fl">Flag State</label><input type="text" className="fi" placeholder="Flag state" /></div></div>
-              <div className="form-row"><div className="fg"><label className="fl">Officers Required</label><input type="number" className="fi" placeholder="Count" /></div><div className="fg"><label className="fl">Ratings Required</label><input type="number" className="fi" placeholder="Count" /></div></div>
-              <div className="form-row"><div className="fg"><label className="fl">Monthly Budget (USD)</label><input type="number" className="fi" placeholder="Total crew budget" /></div><div className="fg"><label className="fl">Matrix Version</label><input type="text" className="fi" placeholder="e.g. v3.2" /></div></div>
-              <div className="fg"><label className="fl">Position Breakdown</label><textarea className="fi" rows="3" placeholder="Master x1, C/O x1, 2/O x1..." /></div>
-              <div className="fg"><label className="fl">Special Requirements</label><textarea className="fi" rows="3" placeholder="DP certification, flag endorsements..." /></div>
-              <div className="fg"><label className="fl">Upload Agreement</label><input type="file" className="fi" style={{ padding: 8 }} /></div>
-              <div className="fg"><label className="fl">Agreed with Shipowner</label><select className="fi"><option value="">- Select -</option><option>Yes - Agreed</option><option>No - Pending Agreement</option><option>Sent for Review</option><option>Requires Revision</option></select></div>
-              <div className="fg"><label className="fl">Notify</label><select className="fi"><option value="">- Select -</option><option>Shipowner Only</option><option>Shipowner + Fleet Director</option><option>Shipowner + HR</option><option>All Connected Portals</option></select></div>
-            </div><div className="mf"><button className="tbtn" onClick={() => setOpenModal('')}>Cancel</button><button className="tbtn pri"><i className="fa-solid fa-save" /> Save</button></div></div></div>
+            <div className="modal-overlay open"><div className="modal"><div className="mh"><h2><i className="fa-solid fa-table-cells" /> Define / Edit Crew Matrix</h2><button type="button" className="mx" onClick={() => { setOpenModal(''); setCrewMatrixForm(EMPTY_CREW_MATRIX_FORM); }}><i className="fa-solid fa-xmark" /></button></div><div className="mb">
+              <div className="form-row"><div className="fg"><label className="fl">Vessel</label><select className="fi" value={crewMatrixForm.vesselId} onChange={(e) => handleCrewMatrixVesselChange(e.target.value)}><option value="">- Select -</option>{vesselStats.map((v) => <option key={String(v._id || v.id)} value={String(v._id || v.id)}>{v.name}</option>)}</select></div><div className="fg"><label className="fl">Vessel Type</label><select className="fi" value={crewMatrixForm.vesselType} onChange={(e) => setCrewMatrixForm((p) => ({ ...p, vesselType: e.target.value }))}><option value="">- Select -</option>{Array.from(new Set([...CREW_MATRIX_VESSEL_TYPES, crewMatrixForm.vesselType].filter(Boolean))).map((t) => <option key={t} value={t}>{t}</option>)}</select></div></div>
+              <div className="form-row"><div className="fg"><label className="fl">Shipowner</label><input type="text" className="fi" placeholder="Shipowner name" value={crewMatrixForm.shipowner} onChange={(e) => setCrewMatrixForm((p) => ({ ...p, shipowner: e.target.value }))} /></div><div className="fg"><label className="fl">Flag State</label><input type="text" className="fi" placeholder="Flag state" value={crewMatrixForm.flagState} onChange={(e) => setCrewMatrixForm((p) => ({ ...p, flagState: e.target.value }))} /></div></div>
+              <div className="form-row"><div className="fg"><label className="fl">Officers Required</label><input type="number" min="0" className="fi" placeholder="Count" value={crewMatrixForm.officersRequired} onChange={(e) => setCrewMatrixForm((p) => ({ ...p, officersRequired: e.target.value }))} /></div><div className="fg"><label className="fl">Ratings Required</label><input type="number" min="0" className="fi" placeholder="Count" value={crewMatrixForm.ratingsRequired} onChange={(e) => setCrewMatrixForm((p) => ({ ...p, ratingsRequired: e.target.value }))} /></div></div>
+              <div className="form-row"><div className="fg"><label className="fl">Monthly Budget (USD)</label><input type="number" min="0" className="fi" placeholder="Total crew budget" value={crewMatrixForm.monthlyBudget} onChange={(e) => setCrewMatrixForm((p) => ({ ...p, monthlyBudget: e.target.value }))} /></div><div className="fg"><label className="fl">Matrix Version</label><input type="text" className="fi" placeholder="e.g. v3.2" value={crewMatrixForm.matrixVersion} onChange={(e) => setCrewMatrixForm((p) => ({ ...p, matrixVersion: e.target.value }))} /></div></div>
+              <div className="fg"><label className="fl">Position Breakdown</label><textarea className="fi" rows="3" placeholder="Master x1, C/O x1, 2/O x1..." value={crewMatrixForm.positionBreakdown} onChange={(e) => setCrewMatrixForm((p) => ({ ...p, positionBreakdown: e.target.value }))} /></div>
+              <div className="fg"><label className="fl">Special Requirements</label><textarea className="fi" rows="3" placeholder="DP certification, flag endorsements..." value={crewMatrixForm.specialRequirements} onChange={(e) => setCrewMatrixForm((p) => ({ ...p, specialRequirements: e.target.value }))} /></div>
+              <div className="fg"><label className="fl">Upload Agreement</label><input type="file" className="fi" style={{ padding: 8 }} onChange={(e) => setCrewMatrixForm((p) => ({ ...p, agreementFileName: e.target.files?.[0]?.name || '' }))} />{crewMatrixForm.agreementFileName ? <div style={{ fontSize: 12, color: 'var(--text2)', marginTop: 6 }}>{crewMatrixForm.agreementFileName}</div> : null}</div>
+              <div className="fg"><label className="fl">Agreed with Shipowner</label><select className="fi" value={crewMatrixForm.agreedWithShipowner} onChange={(e) => setCrewMatrixForm((p) => ({ ...p, agreedWithShipowner: e.target.value }))}><option value="">- Select -</option><option>Yes - Agreed</option><option>No - Pending Agreement</option><option>Sent for Review</option><option>Requires Revision</option></select></div>
+              <div className="fg"><label className="fl">Notify</label><select className="fi" value={crewMatrixForm.notify} onChange={(e) => setCrewMatrixForm((p) => ({ ...p, notify: e.target.value }))}><option value="">- Select -</option><option>Shipowner Only</option><option>Shipowner + Fleet Director</option><option>Shipowner + HR</option><option>All Connected Portals</option></select></div>
+            </div><div className="mf"><button type="button" className="tbtn" onClick={() => { setOpenModal(''); setCrewMatrixForm(EMPTY_CREW_MATRIX_FORM); }} disabled={matrixSaving}>Cancel</button><button type="button" className="tbtn pri" onClick={handleCrewMatrixSave} disabled={matrixSaving}><i className="fa-solid fa-save" /> {matrixSaving ? 'Saving…' : 'Save'}</button></div></div></div>
           )}
 
           {openModal === 'm-policy' && (

@@ -33,6 +33,7 @@ import ManningPlanScreen from '../components/manning/ManningPlanScreen';
 import TrainingCompetencyScreen from '../components/training/TrainingCompetencyScreen';
 import CertificatesExpiryScreen from '../components/certificates/CertificatesExpiryScreen';
 import RecruitmentTalentScreen from '../components/recruitment/RecruitmentTalentScreen';
+import WagePayrollScreen from '../components/payroll/WagePayrollScreen';
 import ReportsAnalyticsScreen from '../components/reports/ReportsAnalyticsScreen';
 /** Demo pending leave queue — pagination on Leave Management screen. */
 const PENDING_LEAVE_REQUESTS_DEMO = [
@@ -3255,7 +3256,23 @@ const HRDirectorPortal = () => {
       case 'recruitment': return renderRecruitment();
       case 'onboarding': return renderOnboarding();
       case 'contracts': return renderContracts();
-      case 'payroll': return renderPayroll();
+      case 'payroll': return (
+        <div className="screen active">
+          <div className="sh">
+            <div>
+              <h2>Payroll & Benefits</h2>
+              <div className="sub">GET/POST /api/payroll — same Payroll records as Officer, Crew Manager, Crew Superintendent, and Senior Officer</div>
+            </div>
+          </div>
+          <WagePayrollScreen
+            embedded
+            canWrite
+            preset="hr"
+            title="Payroll & Benefits"
+            subtitle="Wage Overview, Overtime Records, New Entry, and History from the shared Payroll collection"
+          />
+        </div>
+      );
       case 'crew-planning': return renderCrewPlanning();
       case 'leave': return renderLeave();
       case 'training': return (
