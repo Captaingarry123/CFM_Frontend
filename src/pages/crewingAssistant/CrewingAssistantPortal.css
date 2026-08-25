@@ -928,6 +928,97 @@
 .ca-tp { display: none; }
 .ca-tp.active { display: block; }
 
+/* Certificate Tracker — underline tabs + pill status, matching the original layout */
+.ca-cert-tracker .ca-tabs {
+  display: flex;
+  gap: 4px;
+  width: 100%;
+  max-width: 100%;
+  margin-bottom: 16px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--ca-border);
+  border-radius: 0;
+  box-shadow: none;
+}
+.ca-cert-tracker .ca-tb {
+  padding: 10px 16px 11px;
+  border-radius: 0;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  color: var(--ca-text2);
+  background: transparent;
+}
+.ca-cert-tracker .ca-tb:hover {
+  color: var(--ca-text);
+  background: transparent;
+}
+.ca-cert-tracker .ca-tb.active {
+  color: var(--ca-brand-dark);
+  background: transparent;
+  box-shadow: none;
+  border-bottom-color: var(--ca-brand);
+  font-weight: 700;
+}
+.ca-cert-tracker .ca-b {
+  border-radius: 999px;
+  padding: 3px 12px;
+}
+.ca-cert-tracker .ca-tbl th {
+  font-size: 10.5px;
+  letter-spacing: 0.45px;
+}
+.ca-cert-tracker .ca-tbtn-gn {
+  min-width: 72px;
+  border-radius: 8px;
+  font-weight: 700;
+}
+.ca-cert-tracker .ca-tbl-wrap {
+  border: 1px solid var(--ca-border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--ca-card);
+}
+.ca-renewal-form {
+  margin-top: 18px;
+  padding: 18px 18px 16px;
+  border: 1px solid var(--ca-border);
+  border-radius: 12px;
+  background: #f8fafc;
+}
+.ca-renewal-form h4 {
+  margin: 0 0 16px;
+  padding-bottom: 12px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ca-text);
+  border-bottom: 1px solid var(--ca-border);
+}
+.ca-renewal-form .ca-form-row:last-of-type {
+  margin-bottom: 14px;
+}
+.ca-renewal-form-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+.ca-renewal-form-actions .ca-tbtn-p {
+  min-width: 168px;
+  justify-content: center;
+  padding: 10px 18px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.ca-portal.ca-theme-dark .ca-renewal-form {
+  background: rgba(15, 23, 42, 0.45);
+  border-color: var(--ca-border);
+}
+.ca-portal.ca-theme-dark .ca-renewal-form h4 {
+  color: var(--ca-text);
+  border-bottom-color: var(--ca-border);
+}
+
 /* TABLES */
 .ca-tbl {
   width: 100%;
@@ -2898,6 +2989,22 @@
 .ca-portal.ca-theme-dark .ca-tb:focus-visible {
   outline: none;
   box-shadow: 0 0 0 2px #0F172A, 0 0 0 4px var(--ca-brand);
+}
+
+.ca-portal.ca-theme-dark .ca-cert-tracker .ca-tabs {
+  background: transparent;
+  border-color: var(--ca-border);
+  box-shadow: none;
+}
+.ca-portal.ca-theme-dark .ca-cert-tracker .ca-tb:hover {
+  background: transparent;
+  color: var(--ca-text);
+}
+.ca-portal.ca-theme-dark .ca-cert-tracker .ca-tb.active {
+  color: var(--ca-brand-light);
+  background: transparent;
+  box-shadow: none;
+  border-bottom-color: var(--ca-brand-light);
 }
 
 /* --- Tables --- */

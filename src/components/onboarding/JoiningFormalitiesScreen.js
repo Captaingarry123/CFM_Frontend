@@ -3,10 +3,11 @@
  * Used by: Crewing Assistant, Officer, HR Director, Superintendent (read-only)
  *
  * On open: GET /api/onboarding
- * Select → detail (CrewChange, Documents, Checklist)
+ * Add / Process → popup with full Process Joining form
  * Writers can save / complete. No separate approval chain.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import toast from 'react-hot-toast';
 import ScreenTabs from '../shared/ScreenTabs';
 import {
@@ -23,8 +24,71 @@ import {
   crewOptionLabel,
   crewIdOf,
 } from '../../services/onboardingWiring';
+import './joiningFormalities.css';
 
 const PORTS = ['Singapore', 'Fujairah', 'Mumbai', 'Chennai', 'Jebel Ali', 'Rotterdam', 'Other'];
+const DURATIONS = ['4 months', '6 months', '8 months', '9 months', '12 months'];
+const FALLBACK_VESSELS = ['MV Neptune', 'MV Horizon', 'MV Oceanic Star', 'MV Pacific Voyager', 'Platform Alpha'];
+
+const JOINING_DOCS = [
+  { key: 'cdc', label: 'CDC (Continuous Discharge Certificate)' },
+  { key: 'coc', label: 'COC (Certificate of Competency)' },
+  { key: 'medical', label: 'Medical Fitness Certificate' },
+  { key: 'flag_endorsements', label: 'Flag State Endorsement(s)' },
+  { key: 'stcw', label: 'STCW Certificates (BST, PST, PSCRB, AFF, MFA, SSO)' },
+  { key: 'passport', label: 'Passport (validity > 6 months)' },
+  { key: 'yellow_fever', label: 'Yellow Fever Vaccination' },
+  { key: 'drug_alcohol', label: 'Drug & Alcohol Test Certificate' },
+  { key: 'pre_joining_medical', label: 'Pre-joining Medical' },
+  { key: 'employment_contract', label: 'Contract of Employment (signed)' },
+  { key: 'allotment_form', label: 'Allotment Form' },
+  { key: 'pi_club_letter', label: 'P&I Club Letter' },
+];
+
+const DEFAULT_CHECKLIST = [
+  { key: 'document_verification', label: 'Document verification' },
+  { key: 'kit_preparation', label: 'Kit preparation' },
+  { key: 'sign_on_procedures', label: 'Sign-on procedures' },
+  { key: 'pi_club_notification', label: 'P&I club notification' },
+  { key: 'joining_pack_complete', label: 'Joining pack complete' },
+];
+
+const emptyForm = () => ({
+  crewId: '',
+  vesselName: '',
+  joinDate: '',
+  port: 'Singapore',
+  contractDuration: '4 months',
+  replacementFor: '',
+  notes: '',
+  files: [],
+});
+
+function toDateInput(value) {
+  if (!value) return '';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toISOString().slice(0, 10);
+}
+
+function parseNotes(raw) {
+  const text = String(raw || '');
+  const duration = (text.match(/Contract duration:\s*(.+)/i) || [])[1]?.trim() || '4 months';
+  const replacement = (text.match(/Replacement for:\s*(.+)/i) || [])[1]?.trim() || '';
+  const notes = text
+    .replace(/Contract duration:\s*.+\n?/i, '')
+    .replace(/Replacement for:\s*.+\n?/i, '')
+    .trim();
+  return { duration, replacement, notes };
+}
+
+function composeNotes(form) {
+  const lines = [];
+  if (form.contractDuration) lines.push(`Contract duration: ${form.contractDuration}`);
+  if (form.replacementFor) lines.push(`Replacement for: ${form.replacementFor}`);
+  if (form.notes) lines.push(form.notes);
+  return lines.join('\n');
+}
 
 function Badge({ tone = 'gy', children }) {
   const colors = {
@@ -91,25 +155,19 @@ export default function JoiningFormalitiesScreen({
   title = 'Joining Formalities',
   embedded = false,
 }) {
-  const [tab, setTab] = useState(0); // 0 pending, 1 history, 2 detail/create
+  const [tab, setTab] = useState(0);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [rows, setRows] = useState([]);
+  const [crewOptions, setCrewOptions] = useState([]);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalMode, setModalMode] = useState('create');
   const [selectedId, setSelectedId] = useState('');
   const [detail, setDetail] = useState(null);
-  const [crewOptions, setCrewOptions] = useState([]);
-  const [mode, setMode] = useState('list'); // list | detail | create
-
-  // Create form
-  const [createCrewId, setCreateCrewId] = useState('');
-  const [createPort, setCreatePort] = useState('Singapore');
-  const [createJoinDate, setCreateJoinDate] = useState('');
-  const [createNotes, setCreateNotes] = useState('');
-
-  // Edit state for detail
-  const [notes, setNotes] = useState('');
+  const [form, setForm] = useState(emptyForm);
   const [docChecks, setDocChecks] = useState({});
-  const [checkChecks, setCheckChecks] = useState({});
+
+  const patchForm = (patch) => setForm((prev) => ({ ...prev, ...patch }));
 
   const reload = useCallback(async () => {
     setLoading(true);
@@ -139,6 +197,20 @@ export default function JoiningFormalitiesScreen({
     return () => { cancelled = true; };
   }, [readOnly]);
 
+  useEffect(() => {
+    if (!modalOpen) return undefined;
+    const onKey = (e) => {
+      if (e.key === 'Escape') closeModal();
+    };
+    document.addEventListener('keydown', onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [modalOpen]);
+
   const pendingRows = useMemo(
     () => rows.filter((r) => r.status === 'pending' || r.status === 'in_progress'),
     [rows]
@@ -148,107 +220,184 @@ export default function JoiningFormalitiesScreen({
     [rows]
   );
 
-  const openDetail = async (id) => {
-    if (!id) return;
-    setSelectedId(id);
-    setMode('detail');
-    setTab(2);
-    try {
-      const d = await loadOnboardingDetail(id);
-      setDetail(d);
-      setNotes(d?.notes || '');
-      const docs = {};
-      (d?.documents || []).forEach((doc) => {
-        docs[doc.key] = doc.status === 'verified' || doc.status === 'uploaded';
-      });
-      setDocChecks(docs);
-      const checks = {};
-      (d?.checklist?.items || []).forEach((item) => {
-        checks[item.key] = !!item.completed;
-      });
-      setCheckChecks(checks);
-    } catch (err) {
-      toast.error(err?.response?.data?.message || 'Failed to load joining details');
-    }
+  const vesselOptions = useMemo(() => {
+    const names = new Set(FALLBACK_VESSELS);
+    crewOptions.forEach((c) => {
+      if (c.vesselName) names.add(c.vesselName);
+      if (c.currentVesselName) names.add(c.currentVesselName);
+    });
+    if (form.vesselName) names.add(form.vesselName);
+    return Array.from(names);
+  }, [crewOptions, form.vesselName]);
+
+  const closeModal = () => {
+    setModalOpen(false);
+    setSelectedId('');
+    setDetail(null);
+    setForm(emptyForm());
+    setDocChecks({});
   };
 
   const openCreate = () => {
     if (readOnly) return;
-    setMode('create');
-    setTab(2);
+    setModalMode('create');
     setSelectedId('');
     setDetail(null);
-    setCreateCrewId('');
-    setCreatePort('Singapore');
-    setCreateJoinDate('');
-    setCreateNotes('');
+    setForm(emptyForm());
+    setDocChecks({});
+    setModalOpen(true);
   };
 
-  const backToList = () => {
-    setMode('list');
-    setTab(0);
-    setSelectedId('');
-    setDetail(null);
+  const fillFromDetail = (d) => {
+    const parsed = parseNotes(d?.notes);
+    const docs = {};
+    (d?.documents || []).forEach((doc) => {
+      docs[doc.key] = doc.status === 'verified' || doc.status === 'uploaded';
+    });
+    JOINING_DOCS.forEach((doc) => {
+      if (docs[doc.key] == null) docs[doc.key] = false;
+    });
+    setForm({
+      crewId: String(d?.crew?._id || d?.crew || d?.crewId || ''),
+      vesselName: d?.vesselName || '',
+      joinDate: toDateInput(d?.joinDate),
+      port: d?.port || 'Singapore',
+      contractDuration: DURATIONS.includes(parsed.duration) ? parsed.duration : '4 months',
+      replacementFor: parsed.replacement,
+      notes: parsed.notes,
+      files: [],
+    });
+    setDocChecks(docs);
   };
 
-  const handleCreate = async () => {
-    if (!createCrewId) {
+  const openDetail = async (id) => {
+    if (!id) return;
+    setSelectedId(id);
+    setModalMode('detail');
+    setModalOpen(true);
+    try {
+      const d = await loadOnboardingDetail(id);
+      setDetail(d);
+      fillFromDetail(d);
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Failed to load joining details');
+      closeModal();
+    }
+  };
+
+  const buildDocuments = () => JOINING_DOCS.map((d) => ({
+    key: d.key,
+    label: d.label,
+    required: true,
+    status: docChecks[d.key] ? 'verified' : 'missing',
+    fileName: docChecks[d.key] ? `${d.key}.pdf` : '',
+    fileUrl: docChecks[d.key] ? `verified://${d.key}` : '',
+  }));
+
+  const buildChecklist = (complete) => DEFAULT_CHECKLIST.map((c) => ({
+    key: c.key,
+    label: c.label,
+    required: true,
+    completed: !!complete,
+  }));
+
+  const selectedCrew = crewOptions.find((c) => crewIdOf(c) === form.crewId);
+
+  const persist = async (complete = false) => {
+    if (readOnly) return;
+    if (modalMode === 'create' && !form.crewId) {
       toast.error('Select a crew member');
       return;
     }
     setSaving(true);
     try {
-      const res = await startOnboarding({
-        crewId: createCrewId,
-        port: createPort,
-        joinDate: createJoinDate || undefined,
-        notes: createNotes,
-      });
-      toast.success(res?.message || 'Joining formalities created');
+      const extraFiles = form.files.length
+        ? `\nUploaded files: ${form.files.map((f) => f.name).join(', ')}`
+        : '';
+      const payload = {
+        crewId: form.crewId,
+        crewName: selectedCrew ? crewOptionLabel(selectedCrew) : undefined,
+        vesselName: form.vesselName,
+        port: form.port,
+        joinDate: form.joinDate || undefined,
+        notes: `${composeNotes(form)}${extraFiles}`.trim(),
+        documents: buildDocuments(),
+        checklistItems: buildChecklist(complete),
+      };
+
+      let id = selectedId;
+      if (modalMode === 'create') {
+        const res = await startOnboarding(payload);
+        id = res?.data?.id || res?.data?._id || '';
+        toast.success(res?.message || (complete ? 'Joining completed' : 'Joining formalities created'));
+        if (complete && id) {
+          await saveOnboarding(id, {
+            notes: payload.notes,
+            documents: payload.documents,
+            checklistItems: payload.checklistItems,
+            complete: true,
+          });
+        }
+      } else if (id) {
+        const res = await saveOnboarding(id, {
+          vesselName: form.vesselName,
+          port: form.port,
+          joinDate: form.joinDate || undefined,
+          notes: payload.notes,
+          documents: payload.documents,
+          checklistItems: payload.checklistItems,
+          ...(complete ? { complete: true } : {}),
+        });
+        toast.success(res?.message || (complete ? 'Joining completed' : 'Progress saved'));
+      }
       await reload();
-      const newId = res?.data?.id || res?.data?._id;
-      if (newId) await openDetail(newId);
-      else backToList();
+      closeModal();
     } catch (err) {
-      toast.error(err?.response?.data?.message || 'Create failed');
+      toast.error(err?.response?.data?.message || (complete ? 'Complete failed' : 'Save failed'));
     } finally {
       setSaving(false);
     }
   };
 
-  const buildSavePayload = (complete = false) => {
-    const documents = (detail?.documents || []).map((d) => ({
-      key: d.key,
-      status: docChecks[d.key] ? 'verified' : (d.status === 'verified' ? 'missing' : d.status || 'missing'),
-      fileName: docChecks[d.key] ? (d.fileName || `${d.key}.pdf`) : d.fileName,
-      fileUrl: docChecks[d.key] ? (d.fileUrl || `verified://${d.key}`) : d.fileUrl,
-    }));
-    const checklistItems = (detail?.checklist?.items || []).map((i) => ({
-      key: i.key,
-      completed: !!checkChecks[i.key],
-    }));
-    return {
-      notes,
-      documents,
-      checklistItems,
-      ...(complete ? { complete: true } : {}),
-    };
-  };
-
-  const handleSave = async (complete = false) => {
-    if (readOnly || !selectedId) return;
+  const handleEscalate = async () => {
+    if (readOnly) return;
+    if (modalMode === 'create' && !form.crewId) {
+      toast.error('Select a crew member first');
+      return;
+    }
     setSaving(true);
     try {
-      const res = await saveOnboarding(selectedId, buildSavePayload(complete));
-      toast.success(res?.message || (complete ? 'Joining completed' : 'Progress saved'));
+      patchForm({ notes: form.notes ? `${form.notes}\nEscalated to Crewing Officer` : 'Escalated to Crewing Officer' });
+      const notes = composeNotes({
+        ...form,
+        notes: form.notes ? `${form.notes}\nEscalated to Crewing Officer` : 'Escalated to Crewing Officer',
+      });
+      if (modalMode === 'create') {
+        await startOnboarding({
+          crewId: form.crewId,
+          vesselName: form.vesselName,
+          port: form.port,
+          joinDate: form.joinDate || undefined,
+          notes,
+          documents: buildDocuments(),
+        });
+      } else if (selectedId) {
+        await saveOnboarding(selectedId, {
+          notes,
+          documents: buildDocuments(),
+        });
+      }
+      toast.success('Escalated to Crewing Officer');
       await reload();
-      await openDetail(selectedId);
+      closeModal();
     } catch (err) {
-      toast.error(err?.response?.data?.message || 'Save failed');
+      toast.error(err?.response?.data?.message || 'Escalate failed');
     } finally {
       setSaving(false);
     }
   };
+
+  const locked = readOnly || detail?.status === 'completed';
 
   const renderTable = (list) => (
     <div style={{ overflowX: 'auto' }}>
@@ -306,6 +455,159 @@ export default function JoiningFormalitiesScreen({
         padding: 16,
       };
 
+  const modal = modalOpen ? createPortal(
+    <div
+      className="jf-modal-overlay"
+      onClick={(e) => { if (e.target === e.currentTarget) closeModal(); }}
+    >
+      <div className="jf-modal" role="dialog" aria-modal="true" aria-labelledby="jf-modal-title">
+        <div className="jf-modal-head">
+          <h3 id="jf-modal-title">
+            <i className="fa-solid fa-plane-arrival" />
+            Process Joining
+          </h3>
+          <button type="button" className="jf-modal-close" onClick={closeModal} aria-label="Close">×</button>
+        </div>
+        <p className="jf-modal-sub">
+          Document verification, kit preparation, sign-on procedures &amp; P&amp;I club notification.
+        </p>
+
+        <div className="jf-grid">
+          <div className="jf-field">
+            <label>Crew Member</label>
+            <select
+              value={form.crewId}
+              disabled={locked || modalMode === 'detail'}
+              onChange={(e) => {
+                const id = e.target.value;
+                const crew = crewOptions.find((c) => crewIdOf(c) === id);
+                patchForm({
+                  crewId: id,
+                  vesselName: form.vesselName || crew?.vesselName || crew?.currentVesselName || '',
+                });
+              }}
+            >
+              <option value="">Select crew…</option>
+              {crewOptions.map((c) => (
+                <option key={crewIdOf(c)} value={crewIdOf(c)}>{crewOptionLabel(c)}</option>
+              ))}
+              {modalMode === 'detail' && detail?.crewName && !crewOptions.some((c) => crewIdOf(c) === form.crewId) ? (
+                <option value={form.crewId}>{detail.crewName}{detail.crewRank ? ` — ${detail.crewRank}` : ''}</option>
+              ) : null}
+            </select>
+          </div>
+          <div className="jf-field">
+            <label>Vessel</label>
+            <select
+              value={form.vesselName}
+              disabled={locked}
+              onChange={(e) => patchForm({ vesselName: e.target.value })}
+            >
+              <option value="">Select vessel…</option>
+              {vesselOptions.map((v) => <option key={v} value={v}>{v}</option>)}
+            </select>
+          </div>
+          <div className="jf-field">
+            <label>Join Date</label>
+            <input
+              type="date"
+              value={form.joinDate}
+              disabled={locked}
+              onChange={(e) => patchForm({ joinDate: e.target.value })}
+            />
+          </div>
+          <div className="jf-field">
+            <label>Port of Joining</label>
+            <select
+              value={form.port}
+              disabled={locked}
+              onChange={(e) => patchForm({ port: e.target.value })}
+            >
+              {PORTS.map((p) => <option key={p} value={p}>{p}</option>)}
+            </select>
+          </div>
+          <div className="jf-field">
+            <label>Contract Duration</label>
+            <select
+              value={form.contractDuration}
+              disabled={locked}
+              onChange={(e) => patchForm({ contractDuration: e.target.value })}
+            >
+              {DURATIONS.map((d) => <option key={d} value={d}>{d}</option>)}
+            </select>
+          </div>
+          <div className="jf-field">
+            <label>Replacement For</label>
+            <input
+              type="text"
+              placeholder="Name of crew being relieved..."
+              value={form.replacementFor}
+              disabled={locked}
+              onChange={(e) => patchForm({ replacementFor: e.target.value })}
+            />
+          </div>
+        </div>
+
+        <h4 className="jf-section-title">Document Verification</h4>
+        <div className="jf-checks">
+          {JOINING_DOCS.map((doc) => (
+            <label key={doc.key} className="jf-check">
+              <input
+                type="checkbox"
+                disabled={locked}
+                checked={!!docChecks[doc.key]}
+                onChange={(e) => setDocChecks((prev) => ({ ...prev, [doc.key]: e.target.checked }))}
+              />
+              <span>{doc.label}</span>
+            </label>
+          ))}
+        </div>
+
+        <div className="jf-field jf-field-full">
+          <label>Joining Notes</label>
+          <textarea
+            placeholder="Any special instructions, cabin assignment, handover notes..."
+            value={form.notes}
+            disabled={locked}
+            onChange={(e) => patchForm({ notes: e.target.value })}
+          />
+        </div>
+
+        <div className="jf-field jf-field-full" style={{ marginTop: 12 }}>
+          <label>Upload Additional Docs</label>
+          <input
+            type="file"
+            accept=".pdf,.jpg,.png"
+            multiple
+            disabled={locked}
+            onChange={(e) => patchForm({ files: Array.from(e.target.files || []) })}
+          />
+        </div>
+
+        {!locked && (
+          <div className="jf-actions">
+            <button type="button" className="jf-btn jf-btn-primary" disabled={saving} onClick={() => persist(true)}>
+              <i className="fa-solid fa-check" /> {saving ? 'Saving…' : 'Complete Joining Formalities'}
+            </button>
+            <button type="button" className="jf-btn jf-btn-secondary" disabled={saving} onClick={() => persist(false)}>
+              {saving ? 'Saving…' : 'Save Progress'}
+            </button>
+            <button type="button" className="jf-btn jf-btn-warn" disabled={saving} onClick={handleEscalate}>
+              <i className="fa-solid fa-arrow-up" /> Escalate to CO
+            </button>
+            <button type="button" className="jf-btn jf-btn-ghost" onClick={closeModal}>Cancel</button>
+          </div>
+        )}
+        {locked && (
+          <div className="jf-actions">
+            <button type="button" className="jf-btn jf-btn-ghost" onClick={closeModal}>Close</button>
+          </div>
+        )}
+      </div>
+    </div>,
+    document.body
+  ) : null;
+
   return (
     <div style={wrapStyle} data-testid="joining-formalities">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 12 }}>
@@ -314,10 +616,7 @@ export default function JoiningFormalitiesScreen({
           {title}
         </h2>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          {mode !== 'list' && (
-            <Btn tone="s" sm icon="fa-arrow-left" onClick={backToList}>Back to list</Btn>
-          )}
-          {!readOnly && mode === 'list' && (
+          {!readOnly && (
             <Btn tone="p" sm icon="fa-plus" onClick={openCreate}>Add</Btn>
           )}
           <Btn tone="s" sm icon="fa-rotate" onClick={reload} disabled={loading}>Refresh</Btn>
@@ -340,163 +639,13 @@ export default function JoiningFormalitiesScreen({
         {readOnly ? ' (Read-only)' : ''}
       </div>
 
-      {mode === 'list' && (
-        <>
-          <ScreenTabs
-            tabs={['Pending Joinings', 'History']}
-            current={tab}
-            onChange={setTab}
-          />
-          {tab === 0 ? renderTable(pendingRows) : renderTable(historyRows)}
-        </>
-      )}
-
-      {mode === 'create' && !readOnly && (
-        <div>
-          <h3 style={{ marginTop: 0 }}>Start Joining Formalities</h3>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 12 }}>
-            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12 }}>
-              Crew Member *
-              <select
-                value={createCrewId}
-                onChange={(e) => setCreateCrewId(e.target.value)}
-                style={{ padding: 8, borderRadius: 6, border: '1px solid var(--border, #cbd5e1)' }}
-              >
-                <option value="">Select crew…</option>
-                {crewOptions.map((c) => (
-                  <option key={crewIdOf(c)} value={crewIdOf(c)}>{crewOptionLabel(c)}</option>
-                ))}
-              </select>
-            </label>
-            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12 }}>
-              Port
-              <select
-                value={createPort}
-                onChange={(e) => setCreatePort(e.target.value)}
-                style={{ padding: 8, borderRadius: 6, border: '1px solid var(--border, #cbd5e1)' }}
-              >
-                {PORTS.map((p) => <option key={p} value={p}>{p}</option>)}
-              </select>
-            </label>
-            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12 }}>
-              Join Date
-              <input
-                type="date"
-                value={createJoinDate}
-                onChange={(e) => setCreateJoinDate(e.target.value)}
-                style={{ padding: 8, borderRadius: 6, border: '1px solid var(--border, #cbd5e1)' }}
-              />
-            </label>
-          </div>
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, marginTop: 12 }}>
-            Notes
-            <textarea
-              value={createNotes}
-              onChange={(e) => setCreateNotes(e.target.value)}
-              rows={3}
-              style={{ padding: 8, borderRadius: 6, border: '1px solid var(--border, #cbd5e1)' }}
-            />
-          </label>
-          <div style={{ marginTop: 12, display: 'flex', gap: 8 }}>
-            <Btn tone="p" icon="fa-plus" disabled={saving} onClick={handleCreate}>
-              {saving ? 'Creating…' : 'Create'}
-            </Btn>
-            <Btn tone="s" onClick={backToList}>Cancel</Btn>
-          </div>
-        </div>
-      )}
-
-      {mode === 'detail' && detail && (
-        <div>
-          <h3 style={{ marginTop: 0 }}>
-            {detail.crewName || 'Crew'} — {detail.crewRank || '—'}
-          </h3>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(160px,1fr))', gap: 10, marginBottom: 14, fontSize: 13 }}>
-            <div><strong>Vessel:</strong> {detail.vesselName || '—'}</div>
-            <div><strong>Port:</strong> {detail.port || '—'}</div>
-            <div><strong>Join Date:</strong> {formatJoinDate(detail.joinDate)}</div>
-            <div><strong>Status:</strong> <Badge tone={statusTone(detail.status)}>{statusLabel(detail.status)}</Badge></div>
-          </div>
-
-          {detail.crewChangeDetail && (
-            <div style={{ marginBottom: 14, padding: 10, borderRadius: 8, border: '1px solid var(--border, #e2e8f0)' }}>
-              <h4 style={{ margin: '0 0 6px' }}>Crew Change</h4>
-              <div style={{ fontSize: 12 }}>
-                {detail.crewChangeDetail.referenceCode || '—'} · {detail.crewChangeDetail.changeType || '—'} ·{' '}
-                {detail.crewChangeDetail.status || '—'} · Port: {detail.crewChangeDetail.port || '—'}
-              </div>
-            </div>
-          )}
-
-          <h4>Required Documents</h4>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))', gap: 6, marginBottom: 14 }}>
-            {(detail.documents || []).map((d) => (
-              <label key={d.key} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
-                <input
-                  type="checkbox"
-                  disabled={readOnly || detail.status === 'completed'}
-                  checked={!!docChecks[d.key]}
-                  onChange={(e) => setDocChecks((prev) => ({ ...prev, [d.key]: e.target.checked }))}
-                />
-                <span>
-                  {d.label}
-                  {d.required ? ' *' : ''}
-                  {' '}
-                  <Badge tone={docChecks[d.key] ? 'gn' : 'rd'}>
-                    {docChecks[d.key] ? 'Verified' : 'Missing'}
-                  </Badge>
-                </span>
-              </label>
-            ))}
-          </div>
-
-          <h4>Checklist</h4>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))', gap: 6, marginBottom: 14 }}>
-            {(detail.checklist?.items || []).map((item) => (
-              <label key={item.key} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
-                <input
-                  type="checkbox"
-                  disabled={readOnly || detail.status === 'completed'}
-                  checked={!!checkChecks[item.key]}
-                  onChange={(e) => setCheckChecks((prev) => ({ ...prev, [item.key]: e.target.checked }))}
-                />
-                <span>
-                  {item.label}
-                  {item.required ? ' *' : ''}
-                </span>
-              </label>
-            ))}
-          </div>
-
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12 }}>
-            Notes
-            <textarea
-              value={notes}
-              disabled={readOnly || detail.status === 'completed'}
-              onChange={(e) => setNotes(e.target.value)}
-              rows={3}
-              style={{ padding: 8, borderRadius: 6, border: '1px solid var(--border, #cbd5e1)' }}
-            />
-          </label>
-
-          {!readOnly && detail.status !== 'completed' && (
-            <div style={{ marginTop: 12, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <Btn tone="s" icon="fa-floppy-disk" disabled={saving} onClick={() => handleSave(false)}>
-                {saving ? 'Saving…' : 'Save Progress'}
-              </Btn>
-              <Btn tone="p" icon="fa-check" disabled={saving} onClick={() => handleSave(true)}>
-                Complete Joining Formalities
-              </Btn>
-            </div>
-          )}
-
-          {detail.actedByName && (
-            <p style={{ marginTop: 12, fontSize: 11, opacity: 0.7 }}>
-              Last acted by: {detail.actedByName}
-            </p>
-          )}
-        </div>
-      )}
+      <ScreenTabs
+        tabs={['Pending Joinings', 'History']}
+        current={tab}
+        onChange={setTab}
+      />
+      {tab === 0 ? renderTable(pendingRows) : renderTable(historyRows)}
+      {modal}
     </div>
   );
 }

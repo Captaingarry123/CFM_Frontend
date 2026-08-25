@@ -1,0 +1,225 @@
+/* Joining Formalities — Process Joining popup */
+
+.jf-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1400;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.48);
+  backdrop-filter: blur(3px);
+}
+
+.jf-modal {
+  width: 100%;
+  max-width: 760px;
+  max-height: 90vh;
+  overflow: auto;
+  background: var(--card, #fff);
+  color: var(--text, #0f172a);
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 16px;
+  box-shadow: 0 24px 70px rgba(15, 23, 42, 0.22);
+  padding: 22px 24px 20px;
+}
+
+.jf-modal-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.jf-modal-head h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.jf-modal-head h3 i {
+  color: var(--ca-brand, var(--brand, #0e7490));
+}
+
+.jf-modal-close {
+  margin-left: auto;
+  border: none;
+  background: none;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--text2, #64748b);
+  padding: 2px 6px;
+  font-family: inherit;
+}
+
+.jf-modal-close:hover {
+  color: var(--text, #0f172a);
+}
+
+.jf-modal-sub {
+  margin: 0 0 16px;
+  font-size: 12px;
+  color: var(--text2, #64748b);
+}
+
+.jf-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 16px;
+  margin-bottom: 16px;
+}
+
+.jf-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.jf-field-full {
+  grid-column: 1 / -1;
+}
+
+.jf-field label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text2, #64748b);
+  text-transform: uppercase;
+  letter-spacing: 0.45px;
+}
+
+.jf-field input,
+.jf-field select,
+.jf-field textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border, #cbd5e1);
+  border-radius: 10px;
+  font-size: 13px;
+  font-family: inherit;
+  background: var(--card2, #f8fafc);
+  color: inherit;
+}
+
+.jf-field textarea {
+  min-height: 72px;
+  resize: vertical;
+}
+
+.jf-field input:focus,
+.jf-field select:focus,
+.jf-field textarea:focus {
+  outline: none;
+  border-color: var(--ca-brand, var(--brand, #0e7490));
+  box-shadow: 0 0 0 3px rgba(14, 116, 144, 0.12);
+}
+
+.jf-section-title {
+  margin: 4px 0 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.jf-checks {
+  max-height: 230px;
+  overflow-y: auto;
+  padding-right: 4px;
+  margin-bottom: 14px;
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 10px;
+  padding: 4px 12px;
+}
+
+.jf-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border, #f1f5f9);
+  font-size: 13px;
+}
+
+.jf-check:last-child {
+  border-bottom: none;
+}
+
+.jf-check input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--ca-brand, var(--brand, #0e7490));
+  flex-shrink: 0;
+}
+
+.jf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.jf-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.jf-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.jf-btn-primary {
+  background: var(--ca-brand, var(--brand, #0e7490));
+  color: #fff;
+}
+
+.jf-btn-secondary {
+  background: transparent;
+  color: var(--ca-brand, var(--brand, #0e7490));
+  border-color: var(--ca-brand, var(--brand, #0e7490));
+}
+
+.jf-btn-warn {
+  background: transparent;
+  color: #c2410c;
+  border-color: #fb923c;
+}
+
+.jf-btn-ghost {
+  background: transparent;
+  color: inherit;
+  border-color: var(--border, #cbd5e1);
+}
+
+.ca-portal.ca-theme-dark .jf-modal {
+  background: var(--ca-card);
+  border-color: var(--ca-border);
+  color: var(--ca-text);
+}
+
+.ca-portal.ca-theme-dark .jf-field input,
+.ca-portal.ca-theme-dark .jf-field select,
+.ca-portal.ca-theme-dark .jf-field textarea,
+.ca-portal.ca-theme-dark .jf-checks {
+  background: #0f172a;
+  border-color: var(--ca-border);
+  color: var(--ca-text);
+}
+
+@media (max-width: 720px) {
+  .jf-grid {
+    grid-template-columns: 1fr;
+  }
+}

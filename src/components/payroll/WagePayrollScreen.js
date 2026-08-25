@@ -4,15 +4,11 @@
  * Used by: HR Director / Officer (write),
  * Crew Manager, Crew Superintendent, Senior Officer, Managing Director (read)
  *
- * Wage Overview / Budget / Summary / Overtime / Cost Variance / Wage Scale /
- * Wage Adjustments / Payroll Reports / Wages Overview
- *   → GET /api/payroll
- * Process Allotment / Allotments
- *   → GET /api/payroll?page=&limit=
- * History
- *   → GET /api/payroll?includeHistory=true
- * Overtime Records / New Entry
- *   → POST /api/payroll
+ * Tabs:
+ *   Wage Overview / Process Allotment / Overtime Records / History
+ *   New Entry (writers only)
+ *
+ * Removed from UI: Budget Overview, Payroll Summary, Overtime, Cost Variance, Wage Scale.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
@@ -26,83 +22,27 @@ import {
   varianceTone,
 } from '../../services/payrollWiring';
 
+const CORE_TABS = [
+  { id: 'overview', label: 'Wage Overview' },
+  { id: 'allotments', label: 'Process Allotment' },
+  { id: 'overtime-write', label: 'Overtime Records' },
+  { id: 'history', label: 'History' },
+];
+
+const WRITE_TAB = { id: 'entry', label: 'New Entry' };
+
 const PRESET_SECTIONS = {
-  full: [
-    { id: 'overview', label: 'Wage Overview' },
-    { id: 'allotments', label: 'Process Allotment' },
-    { id: 'overtime-write', label: 'Overtime Records' },
-    { id: 'budget', label: 'Budget Overview' },
-    { id: 'summary', label: 'Payroll Summary' },
-    { id: 'overtime', label: 'Overtime' },
-    { id: 'variance', label: 'Cost Variance' },
-    { id: 'history', label: 'History' },
-    { id: 'wages', label: 'Wages Overview' },
-    { id: 'adjustments', label: 'Wage Adjustments' },
-    { id: 'reports', label: 'Payroll Reports' },
-    { id: 'scale', label: 'Wage Scale' },
-    { id: 'entry', label: 'New Entry' },
-  ],
-  officer: [
-    { id: 'overview', label: 'Wage Overview' },
-    { id: 'allotments', label: 'Process Allotment' },
-    { id: 'overtime-write', label: 'Overtime Records' },
-    { id: 'budget', label: 'Budget Overview' },
-    { id: 'summary', label: 'Payroll Summary' },
-    { id: 'overtime', label: 'Overtime' },
-    { id: 'variance', label: 'Cost Variance' },
-    { id: 'history', label: 'History' },
-    { id: 'scale', label: 'Wage Scale' },
-    { id: 'entry', label: 'New Entry' },
-  ],
-  hr: [
-    { id: 'overview', label: 'Wage Overview' },
-    { id: 'allotments', label: 'Process Allotment' },
-    { id: 'overtime-write', label: 'Overtime Records' },
-    { id: 'budget', label: 'Budget Overview' },
-    { id: 'summary', label: 'Payroll Summary' },
-    { id: 'overtime', label: 'Overtime' },
-    { id: 'variance', label: 'Cost Variance' },
-    { id: 'history', label: 'History' },
-    { id: 'wages', label: 'Wages Overview' },
-    { id: 'adjustments', label: 'Wage Adjustments' },
-    { id: 'reports', label: 'Payroll Reports' },
-    { id: 'scale', label: 'Wage Scale' },
-    { id: 'entry', label: 'New Entry' },
-  ],
-  manager: [
-    { id: 'overview', label: 'Wage Overview' },
-    { id: 'allotments', label: 'Process Allotment' },
-    { id: 'budget', label: 'Budget Overview' },
-    { id: 'summary', label: 'Payroll Summary' },
-    { id: 'overtime', label: 'Overtime' },
-    { id: 'variance', label: 'Cost Variance' },
-    { id: 'history', label: 'History' },
-    { id: 'wages', label: 'Wages Overview' },
-    { id: 'adjustments', label: 'Wage Adjustments' },
-    { id: 'reports', label: 'Payroll Reports' },
-  ],
+  full: [...CORE_TABS, WRITE_TAB],
+  officer: [...CORE_TABS, WRITE_TAB],
+  hr: [...CORE_TABS, WRITE_TAB],
+  manager: CORE_TABS,
   superintendent: [
     { id: 'overview', label: 'Wage Overview' },
     { id: 'allotments', label: 'Allotments' },
-    { id: 'budget', label: 'Budget Overview' },
-    { id: 'summary', label: 'Payroll Summary' },
-    { id: 'overtime', label: 'Overtime' },
-    { id: 'variance', label: 'Cost Variance' },
+    { id: 'overtime-write', label: 'Overtime Records' },
     { id: 'history', label: 'History' },
-    { id: 'scale', label: 'Wage Scale' },
   ],
-  senior: [
-    { id: 'overview', label: 'Wage Overview' },
-    { id: 'allotments', label: 'Process Allotment' },
-    { id: 'budget', label: 'Budget Overview' },
-    { id: 'summary', label: 'Payroll Summary' },
-    { id: 'overtime', label: 'Overtime' },
-    { id: 'variance', label: 'Cost Variance' },
-    { id: 'history', label: 'History' },
-    { id: 'wages', label: 'Wages Overview' },
-    { id: 'adjustments', label: 'Wage Adjustments' },
-    { id: 'reports', label: 'Payroll Reports' },
-  ],
+  senior: CORE_TABS,
 };
 
 const emptyOvertime = {
@@ -272,7 +212,10 @@ export default function WagePayrollScreen({
   initialSection,
   embedded = false,
 }) {
-  const sections = PRESET_SECTIONS[preset] || PRESET_SECTIONS.full;
+  const sections = useMemo(() => {
+    const presetTabs = PRESET_SECTIONS[preset] || PRESET_SECTIONS.full;
+    return canWrite ? presetTabs : presetTabs.filter((tab) => tab.id !== 'entry');
+  }, [preset, canWrite]);
   const [section, setSection] = useState(initialSection || sections[0]?.id || 'overview');
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -305,8 +248,16 @@ export default function WagePayrollScreen({
   }, [section, refresh]);
 
   useEffect(() => {
-    if (initialSection) setSection(initialSection);
-  }, [initialSection]);
+    if (initialSection && sections.some((tab) => tab.id === initialSection)) {
+      setSection(initialSection);
+    }
+  }, [initialSection, sections]);
+
+  useEffect(() => {
+    if (!sections.some((tab) => tab.id === section)) {
+      setSection(sections[0]?.id || 'overview');
+    }
+  }, [sections, section]);
 
   const stats = data?.overview?.stats || {};
   const records = data?.overview?.records || data?.records || [];

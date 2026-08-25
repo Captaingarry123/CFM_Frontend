@@ -43,9 +43,10 @@ import toast from 'react-hot-toast';
 
 function certTone(status) {
   const s = String(status || '').toLowerCase();
-  if (s.includes('expir') || s.includes('renew')) return 'yl';
+  if (s.includes('review') || s.includes('expir') || s.includes('renew')) return 'yl';
   if (s.includes('valid') || s.includes('active')) return 'gn';
   if (s.includes('expired') || s.includes('invalid')) return 'rd';
+  if (s.includes('enroll')) return 'bl';
   return 'bl';
 }
 
@@ -513,76 +514,80 @@ SCREEN_REGISTRY['s-docregistry'] = function DocRegistryScreen({ openModal, getTa
   );
 };
 
+const COC_TRACKER_ROWS = [
+  { crew: 'Capt. Mehta', rank: 'Master', vessel: 'MV Horizon', grade: 'Master (FG)', number: 'COC-M-45678', issue: 'Aug 2021', expiry: 'Aug 2026', days: 72, status: 'Renewing' },
+  { crew: 'C/O Desai', rank: 'Chief Officer', vessel: 'MV Horizon', grade: 'Mate (FG)', number: 'COC-M-34567', issue: 'Mar 2022', expiry: 'Mar 2027', days: 292, status: 'Valid' },
+  { crew: '2/O Patel', rank: '2nd Officer', vessel: 'MV Oceanic Star', grade: '2nd Mate (FG)', number: 'COC-2-23456', issue: 'Jan 2023', expiry: 'Jan 2028', days: 748, status: 'Valid' },
+  { crew: 'C/E Das', rank: 'Chief Engineer', vessel: 'MV Horizon', grade: 'C/E (MEO Class I)', number: 'COC-E-56789', issue: 'Jun 2022', expiry: 'Jun 2027', days: 384, status: 'Valid' },
+  { crew: '2/E Ramesh', rank: '2nd Engineer', vessel: 'MV Neptune', grade: '2/E (MEO Class II)', number: 'COC-E-67890', issue: 'Sep 2021', expiry: 'Sep 2026', days: 103, status: 'Valid' },
+];
+
+const STCW_TRACKER_ROWS = [
+  { crew: 'Capt. Mehta', cert: 'GMDSS GOC', number: 'GMD-11234', issued: 'Jan 2022', expiry: 'Jan 2027', status: 'Valid' },
+  { crew: 'Capt. Mehta', cert: 'BST (Basic Safety)', number: 'BST-88901', issued: 'Mar 2021', expiry: 'Mar 2026', status: 'Renewing' },
+  { crew: 'C/O Desai', cert: 'AFF (Advanced Fire Fighting)', number: 'AFF-44521', issued: 'Jun 2023', expiry: 'Jun 2028', status: 'Valid' },
+  { crew: 'C/O Desai', cert: 'ECDIS', number: 'ECD-77812', issued: 'Nov 2022', expiry: 'Nov 2027', status: 'Valid' },
+  { crew: '2/O Patel', cert: 'BRM / ERM', number: 'BRM-33440', issued: 'Aug 2023', expiry: 'Aug 2028', status: 'Valid' },
+  { crew: 'C/E Das', cert: 'Tanker Familiarization', number: 'TNK-55670', issued: 'Feb 2022', expiry: 'Feb 2027', status: 'Valid' },
+  { crew: '2/E Ramesh', cert: 'PSCRB', number: 'PSC-22109', issued: 'Sep 2021', expiry: 'Sep 2026', status: 'Valid' },
+];
+
+const RENEWAL_TRACKER_ROWS = [
+  { crew: 'Capt. Mehta', cert: 'COC (Master FG)', expiry: 'Aug 2026', started: 'May 15, 2026', ref: 'DGS-REN-2026-4521', expected: 'Jul 2026', status: 'Under Review', action: 'Follow Up' },
+  { crew: '3/O Iyer', cert: 'BST', expiry: 'Jun 2026', started: 'May 20, 2026', ref: 'MTI-BST-2026-089', expected: 'Jun 2026', status: 'Enrolled', action: 'Check' },
+];
+
+function daysLeftColor(days) {
+  if (days == null) return 'var(--ca-text2)';
+  if (days < 0 || days <= 30) return 'var(--ca-rd)';
+  if (days <= 90) return 'var(--ca-yl)';
+  return 'var(--ca-gn)';
+}
+
+function daysLeftLabel(days) {
+  if (days == null) return '—';
+  if (days < 0) return 'Expired';
+  return String(days);
+}
+
 /* ----------- Certificate Tracker ----------- */
 SCREEN_REGISTRY['s-certificates'] = function CertificatesScreen({ getTab, setTab }) {
   const t = getTab('crt');
-  const [certs, setCerts] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      setLoading(true);
-      try {
-        const items = await loadCertificates();
-        if (!cancelled) setCerts(Array.isArray(items) ? items : []);
-      } catch (err) {
-        console.error('[Assistant] certificates load failed', err);
-        if (!cancelled) setCerts([]);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => { cancelled = true; };
-  }, []);
-
-  const stats = computeCertificateStats(certs);
-  const renewing = certs.filter((c) => {
-    const d = daysUntil(c.expiryDate);
-    return d != null && d >= 0 && d <= 90;
-  });
 
   return (
-    <Card>
-      <CardHeader title="Certificate Tracker" icon="fa-certificate" iconColor="var(--ca-brand)" />
-      <Tabs tabs={['COC Overview', 'STCW Certificates', 'Renewal Progress']} current={t} onChange={(i) => setTab('crt', i)} />
+    <Card className="ca-cert-tracker">
+      <Tabs tabs={['COC Overview', 'STCW Certificates', 'Renewal Tracking']} current={t} onChange={(i) => setTab('crt', i)} />
       <TabPanel active={t === 0}>
         <InfoBar icon="fa-certificate">Track all Certificates of Competency (COC), GMDSS, and STCW certificates for fleet crew. <strong>STCW Convention</strong> mandates valid COC for all watchkeeping officers.</InfoBar>
         <div className="ca-sg">
-          <Stat name="Total COCs Tracked" value={String(stats.total || 0)} color="var(--ca-bl)" />
-          <Stat name="Valid" value={String(stats.valid || 0)} color="var(--ca-gn)" />
-          <Stat name="Expiring (90 days)" value={String(stats.expiring90 || 0)} color="var(--ca-yl)" />
-          <Stat name="Expired / Renewing" value={String(stats.expired || 0)} color="var(--ca-rd)" />
+          <Stat name="Total COCs Tracked" value="156" color="var(--ca-bl)" />
+          <Stat name="Valid" value="138" color="var(--ca-gn)" />
+          <Stat name="Expiring (90 Days)" value="14" color="var(--ca-yl)" />
+          <Stat name="Expired / Renewing" value="4" color="var(--ca-rd)" />
         </div>
         <Table>
           <tbody>
             <tr><th>Crew</th><th>Rank</th><th>Vessel</th><th>COC Grade</th><th>Number</th><th>Issue</th><th>Expiry</th><th>Days Left</th><th>Status</th><th>Action</th></tr>
-            {loading ? (
-              <tr><td colSpan={10} style={{ textAlign: 'center', padding: 16 }}>Loading…</td></tr>
-            ) : certs.length === 0 ? (
-              <tr><td colSpan={10} style={{ textAlign: 'center', padding: 16 }}>No records found</td></tr>
-            ) : certs.map((c) => {
-              const days = daysUntil(c.expiryDate);
+            {COC_TRACKER_ROWS.map((c) => {
+              const renewing = String(c.status).toLowerCase() !== 'valid';
               return (
-                <tr key={c._id || `${c.crewMember}-${c.certificateNumber}`}>
-                  <td>{c.crewMember || '—'}</td>
-                  <td>{c.rank || '—'}</td>
-                  <td>{c.vessel || '—'}</td>
-                  <td>{c.certificateTypeLabel || c.certificateType || '—'}</td>
-                  <td>{c.certificateNumber || '—'}</td>
-                  <td>{formatDateShort(c.issueDate)}</td>
-                  <td>{formatDateShort(c.expiryDate)}</td>
-                  <td style={{ color: days != null && days <= 90 ? 'var(--ca-yl)' : 'var(--ca-gn)', fontWeight: 700 }}>
-                    {days == null ? '—' : days < 0 ? 'Expired' : days}
-                  </td>
-                  <td><Badge tone={certTone(c.status)}>{c.status || '—'}</Badge></td>
+                <tr key={c.number}>
+                  <td>{c.crew}</td>
+                  <td>{c.rank}</td>
+                  <td>{c.vessel}</td>
+                  <td>{c.grade}</td>
+                  <td>{c.number}</td>
+                  <td>{c.issue}</td>
+                  <td>{c.expiry}</td>
+                  <td style={{ color: daysLeftColor(c.days), fontWeight: 700 }}>{daysLeftLabel(c.days)}</td>
+                  <td><Badge tone={certTone(c.status)}>{c.status}</Badge></td>
                   <td>
                     <Btn
-                      tone="s"
+                      tone="gn"
                       sm
-                      onClick={() => toast.success(`${c.crewMember || 'Crew'} · ${c.certificateTypeLabel || c.certificateType || 'Cert'} · ${c.certificateNumber || '—'}`)}
+                      onClick={() => toast.success(`${c.crew} · ${c.grade} · ${c.number}`)}
                     >
-                      View
+                      {renewing ? 'Track' : 'View'}
                     </Btn>
                   </td>
                 </tr>
@@ -590,72 +595,132 @@ SCREEN_REGISTRY['s-certificates'] = function CertificatesScreen({ getTab, setTab
             })}
           </tbody>
         </Table>
-        <h4 style={{ marginTop: 16 }}>Quick Certificate Verification</h4>
+        <h4 style={{ marginTop: 18 }}>Quick Certificate Verification</h4>
         <FormRow>
           <Field label="Select Certificate">
-            <select>
-              {certs.length === 0
-                ? <option>No certificates</option>
-                : certs.map((c) => (
-                  <option key={`sel-${c._id || c.certificateNumber}`}>
-                    {(c.crewMember || 'Crew')} — {(c.certificateTypeLabel || c.certificateType || 'Cert')}
-                  </option>
-                ))}
+            <select defaultValue="Capt. Mehta — COC Master FG">
+              {COC_TRACKER_ROWS.map((c) => (
+                <option key={`sel-${c.number}`}>{c.crew} — COC {c.grade.replace(/[()]/g, '').trim()}</option>
+              ))}
             </select>
           </Field>
-          <Field label="Verification Status"><select><option>Verified — Original Seen</option><option>Verified — Authenticated Copy</option><option>Needs Re-verification</option><option>Renewal Initiated</option></select></Field>
-          <Field label="Verified Date"><input type="date" /></Field>
+          <Field label="Verification Status">
+            <select defaultValue="Verified — Original Seen">
+              <option>Verified — Original Seen</option>
+              <option>Verified — Authenticated Copy</option>
+              <option>Needs Re-verification</option>
+              <option>Renewal Initiated</option>
+            </select>
+          </Field>
+          <Field label="Verified Date"><input type="date" placeholder="dd-mm-yyyy" /></Field>
         </FormRow>
-        <FormRow><Field label="Notes"><input type="text" placeholder="Verification notes..." /></Field></FormRow>
-        <div style={{ marginTop: 10 }}><Btn tone="p" sm icon="fa-check">Update Verification</Btn></div>
       </TabPanel>
       <TabPanel active={t === 1}>
-        <h4>STCW Certificates</h4>
         <FormRow>
-          <Field label="Filter by Crew"><select><option>All Crew</option></select></Field>
-          <Field label="Certificate Type"><select><option>All STCW</option><option>BST (Basic Safety)</option><option>PST (Proficiency Survival Craft)</option><option>PSCRB (Proficiency Survival Craft &amp; Rescue)</option><option>AFF (Advanced Fire Fighting)</option><option>MFA (Medical First Aid)</option><option>SSO (Ship Security Officer)</option><option>ECDIS</option><option>BRM/ERM</option><option>Tanker Familiarization</option></select></Field>
+          <Field label="Filter by Crew">
+            <select>
+              <option>All Crew</option>
+              <option>Capt. Mehta</option>
+              <option>C/O Desai</option>
+              <option>2/O Patel</option>
+              <option>C/E Das</option>
+              <option>2/E Ramesh</option>
+            </select>
+          </Field>
+          <Field label="Certificate Type">
+            <select>
+              <option>All STCW</option>
+              <option>BST (Basic Safety)</option>
+              <option>PST (Proficiency Survival Craft)</option>
+              <option>PSCRB (Proficiency Survival Craft &amp; Rescue)</option>
+              <option>AFF (Advanced Fire Fighting)</option>
+              <option>MFA (Medical First Aid)</option>
+              <option>SSO (Ship Security Officer)</option>
+              <option>ECDIS</option>
+              <option>BRM/ERM</option>
+              <option>Tanker Familiarization</option>
+              <option>GMDSS GOC</option>
+            </select>
+          </Field>
         </FormRow>
         <Table>
           <tbody>
             <tr><th>Crew</th><th>Certificate</th><th>Number</th><th>Issued</th><th>Expiry</th><th>Status</th></tr>
-            {loading ? (
-              <tr><td colSpan={6} style={{ textAlign: 'center', padding: 16 }}>Loading…</td></tr>
-            ) : certs.length === 0 ? (
-              <tr><td colSpan={6} style={{ textAlign: 'center', padding: 16 }}>No records found</td></tr>
-            ) : certs.map((c) => (
-              <tr key={`stcw-${c._id || c.certificateNumber}`}>
-                <td>{c.crewMember || '—'}</td>
-                <td>{c.certificateTypeLabel || c.certificateType || '—'}</td>
-                <td>{c.certificateNumber || '—'}</td>
-                <td>{formatDateShort(c.issueDate)}</td>
-                <td>{formatDateShort(c.expiryDate)}</td>
-                <td><Badge tone={certTone(c.status)}>{c.status || '—'}</Badge></td>
+            {STCW_TRACKER_ROWS.map((c) => (
+              <tr key={`${c.crew}-${c.number}`}>
+                <td>{c.crew}</td>
+                <td>{c.cert}</td>
+                <td>{c.number}</td>
+                <td>{c.issued}</td>
+                <td>{c.expiry}</td>
+                <td><Badge tone={certTone(c.status)}>{c.status}</Badge></td>
               </tr>
             ))}
           </tbody>
         </Table>
       </TabPanel>
       <TabPanel active={t === 2}>
-        <h4>Renewal Progress</h4>
-        <InfoBar icon="fa-rotate">Upload a renewed certificate via Scan &amp; Upload. Saved with POST /api/certificates — immediately shared. No separate approval chain.</InfoBar>
         <Table>
           <tbody>
-            <tr><th>Crew</th><th>Certificate</th><th>Current Expiry</th><th>Days Left</th><th>Status</th></tr>
-            {loading ? (
-              <tr><td colSpan={5} style={{ textAlign: 'center', padding: 16 }}>Loading…</td></tr>
-            ) : renewing.length === 0 ? (
-              <tr><td colSpan={5} style={{ textAlign: 'center', padding: 16 }}>No certificates in renewal window</td></tr>
-            ) : renewing.map((c) => (
-              <tr key={`ren-${c.id || c.certificateNumber}`}>
-                <td>{c.crewMember || '—'}</td>
-                <td>{c.certificateTypeLabel || c.certificateType || '—'}</td>
-                <td>{formatDateShort(c.expiryDate)}</td>
-                <td>{daysUntil(c.expiryDate) ?? '—'}</td>
-                <td><Badge tone={certTone(c.status)}>{c.status || 'Expiring'}</Badge></td>
+            <tr><th>Crew</th><th>Certificate</th><th>Current Expiry</th><th>Renewal Started</th><th>Application Ref</th><th>Expected</th><th>Status</th><th>Action</th></tr>
+            {RENEWAL_TRACKER_ROWS.map((c) => (
+              <tr key={`${c.crew}-${c.cert}`}>
+                <td>{c.crew}</td>
+                <td>{c.cert}</td>
+                <td>{c.expiry}</td>
+                <td>{c.started}</td>
+                <td>{c.ref}</td>
+                <td>{c.expected}</td>
+                <td><Badge tone={certTone(c.status)}>{c.status}</Badge></td>
+                <td><Btn tone="gn" sm onClick={() => toast.success(`${c.action}: ${c.crew} · ${c.cert}`)}>{c.action}</Btn></td>
               </tr>
             ))}
           </tbody>
         </Table>
+        <div className="ca-renewal-form">
+          <h4>Submit Renewal Request</h4>
+          <FormRow>
+            <Field label="Crew Member">
+              <select defaultValue="">
+                <option value="" disabled>Select crew...</option>
+                <option>Capt. Mehta</option>
+                <option>C/O Desai</option>
+                <option>2/O Patel</option>
+                <option>3/O Iyer</option>
+                <option>C/E Das</option>
+                <option>2/E Ramesh</option>
+              </select>
+            </Field>
+            <Field label="Certificate">
+              <select defaultValue="COC">
+                <option>COC</option>
+                <option>BST</option>
+                <option>GMDSS</option>
+                <option>AFF</option>
+                <option>ECDIS</option>
+                <option>STCW</option>
+              </select>
+            </Field>
+            <Field label="Current Expiry"><input type="date" placeholder="dd-mm-yyyy" /></Field>
+          </FormRow>
+          <FormRow>
+            <Field label="Renewal Authority"><input type="text" placeholder="e.g. DG Shipping Mumbai" /></Field>
+            <Field label="Application Reference"><input type="text" placeholder="Application/receipt number" /></Field>
+          </FormRow>
+          <FormRow>
+            <Field label="Upload Application Copy"><input type="file" accept=".pdf,.jpg,.png" /></Field>
+            <Field label="Notes"><textarea placeholder="Any additional details..." /></Field>
+          </FormRow>
+          <div className="ca-renewal-form-actions">
+            <Btn
+              tone="p"
+              icon="fa-paper-plane"
+              onClick={() => toast.success('Renewal request submitted')}
+            >
+              Submit Renewal
+            </Btn>
+          </div>
+        </div>
       </TabPanel>
     </Card>
   );

@@ -938,20 +938,6 @@ SCREEN_REGISTRY['s-training'] = function TrainingScreen() {
   );
 };
 
-SCREEN_REGISTRY['s-certificates'] = function CertificatesScreen() {
-  return (
-    <div className="ca-card" style={{ padding: 16 }}>
-      <CertificatesExpiryScreen
-        embedded
-        canWrite
-        preset="writer"
-        title="Certificates"
-        subtitle="GET/POST /api/certificates — same Certificate records as DPA, Crew Manager, Fleet Director, Senior Officer, and Officer"
-      />
-    </div>
-  );
-};
-
 SCREEN_REGISTRY['s-expiry'] = function ExpiryScreen() {
   return (
     <div className="ca-card" style={{ padding: 16 }}>
