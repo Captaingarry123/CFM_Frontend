@@ -128,7 +128,7 @@ export default function ReportsAnalyticsScreen({
       setData(payload);
     } catch (err) {
       console.error('[Reports] load failed', err);
-      toast.error(err?.response?.data?.message || 'Failed to load reports');
+      toast.error(err?.response?.data?.error || err?.response?.data?.message || 'Failed to load reports');
       setData(null);
     } finally {
       setLoading(false);
@@ -141,7 +141,7 @@ export default function ReportsAnalyticsScreen({
       setHistory(Array.isArray(payload?.history) ? payload.history : []);
     } catch (err) {
       console.error('[Reports] history failed', err);
-      toast.error(err?.response?.data?.message || 'Failed to load report history');
+      toast.error(err?.response?.data?.error || err?.response?.data?.message || 'Failed to load report history');
     }
   }, []);
 
@@ -180,7 +180,7 @@ export default function ReportsAnalyticsScreen({
       setTab(2);
     } catch (err) {
       console.error('[Reports] generate failed', err);
-      toast.error(err?.response?.data?.message || err.message || 'Failed to generate report');
+      toast.error(err?.response?.data?.error || err?.response?.data?.message || err.message || 'Failed to generate report');
       setLastStatus('failed');
     } finally {
       setGenerating(false);
@@ -191,7 +191,7 @@ export default function ReportsAnalyticsScreen({
     try {
       await downloadGeneratedReport(row.reportId || row.id, row.fileName);
     } catch (err) {
-      toast.error(err?.response?.data?.message || 'Download failed');
+      toast.error(err?.response?.data?.error || err?.response?.data?.message || 'Download failed');
     }
   };
 
