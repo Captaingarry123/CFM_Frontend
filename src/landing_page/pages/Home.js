@@ -17,15 +17,16 @@ const PLATFORM_MODULES = [
 ]
 
 const PLATFORM_STATS = [
-  { val: '7+3', lbl: 'Core Modules' },
-  { val: '0', lbl: 'Vessels Managed' },
-  { val: '0', lbl: 'Crew On Platform' },
-  { val: '4 to 6 Weeks', lbl: 'Avg. Go-Live' },
+  { val: '7', lbl: 'Core Modules' },
+  { val: '3', lbl: 'Partner Portals' },
+  { val: '4–6 weeks', lbl: 'Target Go-Live' },
 ]
+
+const DEMO_TAG = 'Demonstration data'
 
 const PAGE_TITLE = 'DexCentral — Marine SaaS Platform | Ship Management Software'
 const PAGE_DESCRIPTION =
-  'DexCentral is the leading marine SaaS platform — integrated HR/crewing, vessel management, QHSE, finance, purchasing and warehouse in one maritime ERP.'
+  'DexCentral is a marine SaaS platform — integrated HR/crewing, vessel management, QHSE, finance, purchasing and warehouse in one maritime ERP. In development since January 2023.'
 
 function useDocumentMeta() {
   useEffect(() => {
@@ -61,6 +62,18 @@ export default function Home() {
     if (bootedRef.current) return
     bootedRef.current = true
     const cleanup = runDexCentralScripts()
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('apply') === '1') {
+      const t = setTimeout(() => {
+        if (window.openCrewModal) window.openCrewModal()
+        window.history.replaceState({}, '', '/')
+      }, 600)
+      return () => {
+        clearTimeout(t)
+        bootedRef.current = false
+        if (cleanup) cleanup()
+      }
+    }
     return () => {
       bootedRef.current = false
       if (cleanup) cleanup()
@@ -99,14 +112,6 @@ export default function Home() {
           <li><a href="#contact" onClick={closeMobileNav}>Contact</a></li>
         </ul>
         <div className="nav-actions">
-          <button
-            className="crew-apply-btn"
-            onClick={() => window.openCrewModal && window.openCrewModal()}
-            title="Seafarers — Apply for a Position"
-          >
-            <AppIcon name="anchor" size={16} />
-            <span className="crew-apply-label">Apply Job</span>
-          </button>
           <a href="#contact" className="nav-cta" onClick={closeMobileNav}>Request Demo</a>
         </div>
         <button
@@ -348,7 +353,9 @@ export default function Home() {
                         fontFamily: "'Space Grotesk',sans-serif",
                       }}
                     >
-                      I consent to DexCentral storing my personal information and sharing it with approved shipping companies for employment placement. All information provided is accurate and true.
+                      I consent to DexCentral storing my personal information and sharing it with approved shipping companies for employment placement, as described in the{' '}
+                      <a href="/privacy" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--blue2)', textDecoration: 'underline' }}>Privacy Policy</a>
+                      . All information provided is accurate and true.
                     </span>
                   </label>
                 </div>
@@ -468,18 +475,13 @@ export default function Home() {
             <div className="dash-frame">
               <div className="dash-bar">
                 <span className="dash-label">DexCentral // Fleet Operations Center</span>
-              </div>
-              <div className="kpi-row">
-                <div className="kpi"><div className="kpi-l">Active Vessels</div><div className="kpi-v">0</div><div className="kpi-c">Coming soon</div></div>
-                <div className="kpi"><div className="kpi-l">Crew Onboard</div><div className="kpi-v">0</div><div className="kpi-c">Coming soon</div></div>
-                <div className="kpi"><div className="kpi-l">Open POs</div><div className="kpi-v">0</div><div className="kpi-c">Coming soon</div></div>
-                <div className="kpi"><div className="kpi-l">QHSE Score</div><div className="kpi-v">0</div><div className="kpi-c">Coming soon</div></div>
+                <span className="demo-tag">{DEMO_TAG}</span>
               </div>
               <div className="dash-body">
                 <div className="dash-chart">
                   <div className="dash-chart-l">Fleet OPEX — Last 8 Months (USD)</div>
                   <div className="bars">
-                    {[55, 70, 48, 85, 60, 78, 90, 100].map((h, i) => (
+                    {[0, 0, 0, 0, 0, 0, 0, 0].map((h, i) => (
                       <div className="bar" key={i} style={{ height: `${h}%` }}></div>
                     ))}
                   </div>
@@ -495,10 +497,10 @@ export default function Home() {
             </div>
 
             <div className="hero-badges">
-              <div className="hbadge"><span className="bd"></span>24 VESSELS ACTIVE</div>
+              <div className="hbadge"><span className="bd"></span>0 VESSELS ACTIVE</div>
               <div className="hbadge"><span className="bd"></span>MV ATLANTIC CROWN — AT SEA</div>
-              <div className="hbadge"><span className="bd"></span>CREW COMPLEMENT 98.4%</div>
-              <div className="hbadge"><span className="bd"></span>PSC DETENTIONS: 0 &nbsp;|&nbsp; CII RATING: B</div>
+              <div className="hbadge"><span className="bd"></span>CREW COMPLEMENT 0%</div>
+              <div className="hbadge"><span className="bd"></span>PSC DETENTIONS: 0 &nbsp;|&nbsp; CII RATING: 0</div>
             </div>
           </div>
         </div>
@@ -509,19 +511,19 @@ export default function Home() {
         <div className="ticker-track">
           {[...Array(2)].map((_, dup) => (
             <span key={dup} style={{ display: 'contents' }}>
-              <span className="ticker-item"><strong>7+3</strong> Core Modules</span>
+              <span className="ticker-item"><strong>7 Core Modules</strong> · 3 Partner Portals</span>
               <span className="ticker-sep">✦</span>
-              <span className="ticker-item"><strong>0</strong> External Portals</span>
+              <span className="ticker-item"><strong>3</strong> External Portals</span>
               <span className="ticker-sep">✦</span>
               <span className="ticker-item">Integrated <strong>Mail System</strong></span>
               <span className="ticker-sep">✦</span>
-              <span className="ticker-item">B2B <strong>Travel Partner</strong> Network</span>
+              <span className="ticker-item">B2B <strong>Travel Partner</strong> Integration</span>
               <span className="ticker-sep">✦</span>
               <span className="ticker-item">Enterprise <strong>RBAC</strong></span>
               <span className="ticker-sep">✦</span>
-              <span className="ticker-item">Go-Live in <strong>4 to 6 Weeks</strong></span>
+              <span className="ticker-item"><strong>Target go-live: 4–6 weeks</strong></span>
               <span className="ticker-sep">✦</span>
-              <span className="ticker-item">ISM / MLC / MARPOL <strong>Compliant</strong></span>
+              <span className="ticker-item">Built for <strong>ISM / MLC / MARPOL</strong> workflows</span>
               <span className="ticker-sep">✦</span>
               <span className="ticker-item"><strong>STCW</strong> Certificate Tracking</span>
               <span className="ticker-sep">✦</span>
@@ -540,13 +542,15 @@ export default function Home() {
               <p className="section-sub">
                 Every team gets a purpose-built workspace, and everything they do flows across the platform in real time. No silos, no duplicate entry, no broken handoffs — just one system that moves with your fleet.
               </p>
+              <p className="section-sub" style={{ marginTop: '1rem' }}>
+                Seven modules, and twenty-nine role portals. Every person in the chain gets a workspace built for their job — from the Master and Chief Engineer down to the AB on deck, across every shore department, and out to the manning agents, vendors and port agents who were never in the system at all.
+              </p>
             </div>
             <div className="platform-stats reveal d1">
               {PLATFORM_STATS.map((s) => (
                 <div className="platform-stat" key={s.lbl}>
                   <div className="platform-stat-val">{s.val}</div>
                   <div className="platform-stat-lbl">{s.lbl}</div>
-                  <div className="platform-stat-soon">Coming soon</div>
                 </div>
               ))}
             </div>
@@ -584,6 +588,10 @@ export default function Home() {
 
       <div className="glow-line"></div>
 
+      <DesignPartnerSection />
+
+      <div className="glow-line"></div>
+
       <ContactSection />
 
       <FooterSection />
@@ -600,30 +608,25 @@ function Chapters() {
       tag: 'HR & Crewing Management Software',
       title: <>Manage Every Seafarer<br />from <em>Hire to Repatriation.</em></>,
       body:
-        'The complete maritime crew management lifecycle — candidate sourcing, STCW and MLC 2006 verification, contract generation, onboard sign-on/sign-off, real-time certificate compliance tracking, multi-currency payroll, allotment management, P&I medical records, and repatriation — all inside one audit-ready system that satisfies flag state, class society, and P&I Club requirements without a single spreadsheet.',
+        'The complete maritime crew management lifecycle — candidate sourcing, STCW and MLC 2006 verification, contract generation, onboard sign-on/sign-off, real-time certificate compliance tracking, multi-currency payroll, allotment management, P&I medical records, and repatriation — all inside one audit-ready system that satisfies flag state, class society, and P&I Club requirements in a single structured record.',
       feats: [
         ['Crew Planning & Rotation Scheduling', "Build rotation plans months in advance. Auto-calculate relief dates based on contract duration, flag-state rest hour limits, and the vessel's operational calendar. Relief alerts fire 60 days before every contract expiry."],
         ['STCW & Certificate Compliance Matrix', 'Track every certificate, endorsement, medical, ENG1/ML5, and flag endorsement per rank and vessel type. Automated alerts at 90, 60, and 30 days before expiry ensure no seafarer boards with an invalid document.'],
         ['Multi-Currency Payroll & Allotment Management', 'Process wages in USD, EUR, PHP, INR, or any currency with live exchange rate feeds. Configure allotments to multiple family accounts and generate MLC-compliant wage account statements on demand.'],
-        ['MLC 2006 Compliance Dashboard', 'Monitor rest hours, wage payment timelines, repatriation entitlements, and onboard welfare provisions across the entire fleet. One view. Zero blind spots.'],
-        ['Manning Agent Portal Integration', 'Your approved agents get a dedicated external workspace to submit candidates, upload documents, coordinate reliefs, and track deployment — eliminating 200+ emails per week from your crewing inbox.'],
+        ['MLC 2006 Compliance Dashboard', 'Monitor rest hours, wage payment timelines, repatriation entitlements, and onboard welfare provisions across the entire fleet. One fleet-wide view of every obligation.'],
+        ['Manning Agent Portal Integration', 'Your approved agents get a dedicated external workspace to submit candidates, upload documents, coordinate reliefs, and track deployment — so candidate documents, relief coordination and status updates move through the portal instead of the crewing inbox.'],
       ],
       screen: {
         icon: 'user-cog',
         title: 'Crew Management — MV Atlantic Crown',
-        badge: '26/26 Complement',
+        badge: '0/0 Complement',
         rows: [
           ['g', 'Capt. A. Sharma — Master', 'g', 'On Board'],
           ['b', 'Ch. Eng. R. Patel — Chief Engineer', 'b', 'On Board'],
-          ['a', 'A/B J. Santos — Able Seaman', 'a', 'Relief Due 12d'],
+          ['a', 'A/B J. Santos — Able Seaman', 'a', 'Relief Due 0d'],
           ['g', '2/O K. Nakamura — 2nd Officer', 'g', 'On Board'],
-          ['r', 'Elec. M. Fernandez — Electrician', 'a', 'Cert Expiring 18d'],
+          ['r', 'Elec. M. Fernandez — Electrician', 'a', 'Cert Expiring 0d'],
           ['g', 'Bosun T. Ibarra', 'g', 'On Board'],
-        ],
-        stats: [
-          ['0', 'On Board'],
-          ['0', 'Cert Alerts', '#f59e0b'],
-          ['0', 'Reliefs Due'],
         ],
       },
     },
@@ -648,11 +651,10 @@ function Chapters() {
         rows: [
           ['g', 'MV Atlantic Crown — Container', 'g', 'At Sea'],
           ['g', 'MV Pacific Star — Bulk Carrier', 'b', 'In Port'],
-          ['a', 'MT Arctic Wind — Tanker', 'a', 'Dry Dock D+14'],
+          ['a', 'MT Arctic Wind — Tanker', 'a', 'Dry Dock D+0'],
           ['b', 'MV Nordic Bay — RORO', 'b', 'Loading'],
           ['g', 'MV Southern Cross — Gas Carrier', 'g', 'At Sea'],
         ],
-        stats: [['0', 'At Sea'], ['0', 'Dry Dock', '#f59e0b'], ['0', 'PMS Due']],
       },
     },
     {
@@ -665,7 +667,7 @@ function Chapters() {
       feats: [
         ['Voyage Planning & Live Tracking', 'Create voyage orders from fixture recap, monitor vessel position and ETAs, and issue pre-arrival instructions directly to the Port Agent Portal for each port of call — all from one screen.'],
         ['Charter Party Compliance & Laytime', 'Input C/P terms once; the system calculates laytime, demurrage/despatch, NOR tendering compliance, and cargo documentation deadlines automatically for every voyage.'],
-        ['Technical Budget Management', 'Build vessel-level annual OPEX budgets with line-item granularity. Real-time actuals from approved POs, invoices, and port DAs feed the budget tracker — zero end-of-month surprises.'],
+        ['Technical Budget Management', 'Build vessel-level annual OPEX budgets with line-item granularity. Real-time actuals from approved POs, invoices, and port DAs feed the budget tracker — budget consumption updates as POs are approved and invoices posted.'],
         ['Defect Reporting & Root Cause Analysis', 'Masters and engineers submit defect reports with photos and severity classification. Shore teams respond, assign contractors, track close-out — full TMSA-compliant audit trail per defect.'],
         ['Fuel & Emissions Performance', 'Daily fuel consumption reports, charter party warranty comparisons, CII rating per voyage, and auto-generated IMO DCS and EU MRV submissions.'],
       ],
@@ -674,13 +676,12 @@ function Chapters() {
         title: 'Live Voyage Tracker',
         badge: '0 Active Voyages',
         rows: [
-          ['g', 'VOY-001 Rotterdam → Singapore', 'b', 'Day 12/28'],
+          ['g', 'VOY-001 Rotterdam → Singapore', 'b', 'Day 0/0'],
           ['b', 'VOY-003 Houston → Cape Town', 'g', 'Departed'],
           ['a', 'VOY-007 Shanghai → Hamburg', 'a', 'Port Delay'],
           ['g', 'VOY-009 Tokyo → Sydney', 'g', 'On Schedule'],
           ['b', 'VOY-012 Lagos → Antwerp', 'b', 'Anchorage'],
         ],
-        stats: [['0', 'Active'], ['0', 'Defects', '#ef4444'], ['0', 'Delayed']],
       },
     },
     {
@@ -689,35 +690,34 @@ function Chapters() {
       tag: 'Ship Management Finance Software',
       title: <>Ship Finance Built for<br /><em>the Complexity of the Sea.</em></>,
       body:
-        'Standard accounting software breaks under the weight of multi-owner, multi-vessel, multi-currency ship management finance. DexCentral handles disbursement account management, vessel-level P&L per owner, multi-currency AP/AR, crew payroll integration, port cost allocation, and auditor-ready financial statements — in a closed-loop system where every dollar traces back to its source document without a single spreadsheet export.',
+        'Standard accounting software breaks under the weight of multi-owner, multi-vessel, multi-currency ship management finance. DexCentral handles disbursement account management, vessel-level P&L per owner, multi-currency AP/AR, crew payroll integration, port cost allocation, and auditor-ready financial statements — in a closed-loop system where every dollar traces back to its source document.',
       feats: [
         ['Multi-Currency AP & AR', 'Process vendor invoices, crew wages, port disbursements, and owner receipts in any currency. Live exchange rate feeds ensure accurate USD-equivalent reporting at every moment of the period.'],
-        ['Vessel-Level P&L & Owner Reporting', 'Monthly and annual P&L per vessel, per owner, and per fleet segment. Owners receive branded digital reports via the Owner Reporting Portal with drill-down to individual transaction level.'],
+        ['Vessel-Level P&L & Owner Reporting', 'Monthly and annual P&L per vessel, per owner, and per fleet segment. Owners receive branded digital reports with drill-down to individual transaction level.'],
         ['Port Disbursement Account (DA) Management', 'Receive, review, and approve port agent DAs with supporting invoices attached. Compare actuals vs estimates, flag variances, and push approved amounts to AP — full documentation stored per port call.'],
-        ['Technical & Operational Budget Control', 'Annual OPEX budgets at vessel and cost-category level. Real-time consumption tracking as POs are approved and invoices posted — zero end-of-month surprises for fleet managers or owners.'],
+        ['Technical & Operational Budget Control', 'Annual OPEX budgets at vessel and cost-category level. Real-time consumption tracking as POs are approved and invoices posted — budget consumption updates live for fleet managers or owners.'],
         ['Audit Trail & Compliance Reporting', 'Every financial entry is time-stamped, user-attributed, and immutable. Generate GAAP-compliant trial balances, aged debtor/creditor reports, and tax summaries for external auditors.'],
       ],
       screen: {
         icon: 'wallet',
-        title: 'Financial Dashboard — June 2026',
-        badge: 'Reconciled',
+        title: 'Financial Dashboard',
+        badge: 'Demo fleet',
         finRows: [
-          ['Total Fleet OPEX (MTD)', '$2,847,320', '#fff'],
-          ['Outstanding Payables', '$412,880', '#f59e0b'],
-          ['DA Accounts Pending', '18 accounts', 'var(--blue2)'],
-          ['Budget Variance (YTD)', '+2.3% under', '#22c55e'],
-          ['Owner Reports Due', '6 this month', 'var(--blue2)'],
+          ['Total Fleet OPEX (MTD)', '$0', '#fff'],
+          ['Outstanding Payables', '$0', '#f59e0b'],
+          ['DA Accounts Pending', '0 accounts', 'var(--blue2)'],
+          ['Budget Variance (YTD)', '0%', '#22c55e'],
+          ['Owner Reports Due', '0 this month', 'var(--blue2)'],
         ],
-        stats: [['0', 'Under Budget', '#22c55e'], ['0', 'DA Pending'], ['0', 'Owner Reports']],
       },
     },
     {
       id: 'ch-qhse',
       num: '05',
       tag: 'Maritime QHSE Management Software',
-      title: <>Zero Detentions.<br /><em>Zero Compliance Gaps.</em></>,
+      title: <>Every Finding.<br /><em>Tracked to Closure.</em></>,
       body:
-        "DexCentral's QHSE portal replaces paper ISM systems, scattered audit spreadsheets, and emailed near-miss reports with a structured digital platform that tracks every safety obligation. ISM audits, MLC inspections, PSC findings, MARPOL records, CII scoring, EU ETS submissions, drill management, and safety KPI dashboards — all in one system. Our customers report a 40% reduction in PSC deficiencies within the first 12 months.",
+        "DexCentral's QHSE portal replaces paper ISM systems, scattered audit spreadsheets, and emailed near-miss reports with a structured digital platform that tracks every safety obligation. ISM audits, MLC inspections, PSC findings, MARPOL records, CII scoring, EU ETS submissions, drill management, and safety KPI dashboards — all in one system. Every inspection, finding and corrective action is logged against the vessel, the MoU and the PSCO code — so a deficiency closed on one ship is visible across the fleet.",
       feats: [
         ['Incident, Near-Miss & Hazard Reporting', 'Crew submit reports digitally with photographs. Shore safety teams assign root causes, responsible parties, and corrective actions. LTI events automatically escalate to DPA and senior management per ISM Code requirements.'],
         ['ISM, ISO 9001 & MLC Audit Management', 'Schedule audits, assign lead auditors, generate checklists from your SMS, record findings, raise non-conformities, and track close-out evidence — full documentary trail per finding, per vessel, per audit cycle.'],
@@ -728,15 +728,14 @@ function Chapters() {
       screen: {
         icon: 'shield',
         title: 'QHSE Fleet Overview',
-        badge: 'ISM Compliant',
+        badge: 'Demo fleet',
         finRows: [
-          ['Open Near-Miss Reports', '3', '#22c55e'],
-          ['Audit Findings Open', '12 (0 overdue)', '#f59e0b'],
-          ['PSC Inspections (YTD)', '28 — 0 Detentions', 'var(--blue2)'],
-          ['Fleet CII Rating (Avg)', 'B Rating', '#22c55e'],
-          ['Drill Completion Rate', '97.8%', '#22c55e'],
+          ['Open Near-Miss Reports', '0', '#22c55e'],
+          ['Audit Findings Open', '0', '#f59e0b'],
+          ['PSC Inspections (YTD)', '0', 'var(--blue2)'],
+          ['Fleet CII Rating (Avg)', '0', '#22c55e'],
+          ['Drill Completion Rate', '0%', '#22c55e'],
         ],
-        stats: [['0', 'Detentions', '#22c55e'], ['0', 'CII Rating'], ['0', 'PSC Checks']],
       },
     },
     {
@@ -749,22 +748,21 @@ function Chapters() {
       feats: [
         ['Multi-Location Bin-Level Inventory', 'Real-time stock levels across shore warehouses in Singapore, Dubai, Rotterdam, or any hub. Bin-level location tracking means staff locate any item in seconds during time-sensitive vessel departures.'],
         ['Vessel Requisition & Onboard Stock Management', 'Masters and engineers submit stores requisitions electronically. Onboard ROB updates automatically after each dispatch — shore teams see an accurate inventory picture without waiting for vessel reports.'],
-        ['Automated Reorder Points & Min-Stock Alerts', 'Set thresholds for critical spares, safety equipment, and consumables. DexCentral auto-generates purchase requisitions when stock falls below reorder points — eliminating critical stockouts that delay departures.'],
+        ['Automated Reorder Points & Min-Stock Alerts', 'Set thresholds for critical spares, safety equipment, and consumables. DexCentral auto-generates a purchase requisition when stock falls below the reorder point.'],
         ['IMDG Hazmat Classification & Dangerous Goods Compliance', 'All hazardous materials catalogued with UN numbers, IMDG class, packing group, and handling instructions. Dangerous goods declarations for vessel loading generated automatically.'],
         ['Full Cost Audit Trail to PO Level', 'Every stock movement links to the original PO and vendor invoice. Finance teams allocate inventory costs to specific vessels, voyages, or maintenance jobs with a single click.'],
       ],
       screen: {
         icon: 'package',
         title: 'Inventory — Singapore Hub',
-        badge: 'Live Sync',
+        badge: 'Demo fleet',
         finRows: [
-          ['Engine Spare Parts', '1,248 SKUs', '#fff'],
-          ['Safety Equipment', '342 SKUs', '#fff'],
-          ['Low Stock Alerts', '14 items', '#f59e0b'],
-          ['Pending Dispatches', '7 vessels', 'var(--blue2)'],
-          ['Open Requisitions', '23 pending', '#22c55e'],
+          ['Engine Spare Parts', '0 SKUs', '#fff'],
+          ['Safety Equipment', '0 SKUs', '#fff'],
+          ['Low Stock Alerts', '0 items', '#f59e0b'],
+          ['Pending Dispatches', '0 vessels', 'var(--blue2)'],
+          ['Open Requisitions', '0 pending', '#22c55e'],
         ],
-        stats: [['0', 'Total SKUs'], ['0', 'Low Stock', '#f59e0b'], ['0', 'Dispatches']],
       },
     },
     {
@@ -773,13 +771,13 @@ function Chapters() {
       tag: 'Marine Procurement & Purchasing Software',
       title: <>End-to-End Procurement.<br /><em>From Requisition to Payment.</em></>,
       body:
-        'DexCentral transforms marine procurement from a chaotic mix of emails and spreadsheets into a fully auditable digital workflow. Vessel officers raise requisitions online. Buyers send RFQs to pre-approved vendors and compare quotes side by side. POs route through configurable multi-level approval workflows. Three-way matching handles goods receipts and vendor invoices automatically — and approved invoices post directly to Finance. Complete procure-to-pay, zero manual relay.',
+        'DexCentral transforms marine procurement from a chaotic mix of emails and spreadsheets into a fully auditable digital workflow. Vessel officers raise requisitions online. Buyers send RFQs to pre-approved vendors and compare quotes side by side. POs route through configurable multi-level approval workflows. Three-way matching handles goods receipts and vendor invoices automatically — and approved invoices post directly to Finance. Complete procure-to-pay in one structured workflow.',
       feats: [
         ['Digital Req → RFQ → PO → GRN → Invoice Workflow', 'Every procurement step is structured, date-stamped, and role-attributed. Vessel officers track requisition status in real time — no more calls to shore asking "where is my order?"'],
         ['Approved Vendor Registry & Performance Scoring', 'Centralised vendor database with approval status, trade categories, delivery performance scores, and quality ratings. Non-approved vendors are automatically blocked from PO creation.'],
         ['Value-Based Multi-Level Approval Matrix', 'Configure thresholds by PO value, cost category, and vessel. A $500 paint order may need only buyer approval; a $50,000 engine spare requires GM sign-off — enforced automatically without IT configuration.'],
         ['Spend Analytics by Vessel, Category & Vendor', 'Analyse spend across every dimension — top vendor per vessel, spend by category, YTD vs budget, seasonal purchase patterns — to identify savings opportunities and consolidate contracts.'],
-        ['Three-Way Matching & Finance Integration', 'DexCentral automatically matches PO, GRN, and vendor invoice before Finance posting. Discrepancies flag for buyer resolution — eliminating duplicate payments that cost ship managers millions annually.'],
+        ['Three-Way Matching & Finance Integration', 'DexCentral automatically matches PO, GRN, and vendor invoice before Finance posting. Discrepancies flag for buyer resolution before anything reaches Finance.'],
       ],
       screen: {
         icon: 'cart',
@@ -792,7 +790,6 @@ function Chapters() {
           ['a', 'PO-2406-0870 — Deck Stores', 'a', 'RFQ Open'],
           ['g', 'PO-2406-0865 — Lube Oils', 'g', 'GRN Received'],
         ],
-        stats: [['0', 'Open POs'], ['0', 'Pending Appvl', '#f59e0b'], ['0', 'Vendors']],
       },
     },
   ]
@@ -823,7 +820,10 @@ function Chapters() {
                   <AppIcon name={ch.screen.icon} size={14} />
                   {ch.screen.title}
                 </span>
-                <span className="scr-badge">{ch.screen.badge}</span>
+                <span className="scr-badge-wrap">
+                  <span className="demo-tag">{DEMO_TAG}</span>
+                  <span className="scr-badge">{ch.screen.badge}</span>
+                </span>
               </div>
               {ch.screen.rows &&
                 ch.screen.rows.map(([, name, tag, tagTxt], i) => (
@@ -839,14 +839,7 @@ function Chapters() {
                     <span style={{ color, fontWeight: 800, fontSize: '.8rem' }}>{val}</span>
                   </div>
                 ))}
-              <div className="scr-stats">
-                {ch.screen.stats.map(([n, l, color], i) => (
-                  <div className="scr-stat" key={i}>
-                    <div className="ss-n" style={color ? { color } : undefined}>{n}</div>
-                    <div className="ss-l">{l}</div>
-                  </div>
-                ))}
-              </div>
+
             </div>
           </div>
         </div>
@@ -856,7 +849,8 @@ function Chapters() {
 }
 
 /* ───────────────────────────── ROLE IMPACT MATRIX ───────────────────────────── */
-function RoleCard({ icon, role, tag, pain, gain, metric, metricLbl }) {
+function RoleCard({ icon, role, tag, pain, gain }) {
+  const portal = `${String(role).toUpperCase()} PORTAL — one of 29 role portals`
   return (
     <div className="rim-card">
       <div className="rc-head">
@@ -879,9 +873,8 @@ function RoleCard({ icon, role, tag, pain, gain, metric, metricLbl }) {
             {gain.map((g, i) => <div className="rc-item gain-item" key={i}>{g}</div>)}
           </div>
         </div>
-        <div className="rc-metric">
-          <div className="rc-metric-val">{metric}</div>
-          <div className="rc-metric-lbl" dangerouslySetInnerHTML={{ __html: metricLbl }} />
+        <div className="rc-metric rc-metric--portal">
+          <div className="rc-metric-val">{portal}</div>
         </div>
       </div>
     </div>
@@ -912,165 +905,128 @@ function RoleImpactMatrix() {
   const cards = {
     hr: [
       ['briefcase', 'MD Director', 'Executive · Fleet-Wide Oversight',
-        ['Waits 4 days for month-end fleet reports compiled manually by 4 departments', 'Reviews escalations via email chains with no approval audit trail', 'No single view of compliance, OPEX, and crew status simultaneously'],
-        ['Live executive dashboard: 47 vessels, 1,284 crew, OPEX vs budget, CII — all real-time', 'One-click board reports auto-generated from live data', 'AI Insights surface risks before they become incidents'],
-        '8+ hrs', 'Saved per week<br>on reporting alone'],
+        ['Month-end fleet reports compiled by hand across departments', 'Reviews escalations via email chains with no approval audit trail', 'No single view of compliance, OPEX, and crew status simultaneously'],
+        ['Live executive dashboard — fleet-wide vessel status, OPEX vs budget, crew complement and CII in one view', 'One-click board reports auto-generated from live data', 'Insights surface risks before they become incidents']],
       ['ship', 'Fleet Director', 'Fleet Operations · Performance',
-        ['Collates fleet status from 10+ email threads and phone calls daily', 'CII and emissions data computed manually from vessel noon reports', 'No predictive view of maintenance or crew cost overruns'],
-        ['Live vessel map with real-time positions, status, and performance scores', 'Automated CII calculation per vessel, EU ETS reports auto-filed', 'Predictive OPEX forecasting per vessel segment'],
-        '3 hrs/day', 'Recovered on<br>fleet status collation'],
+        ['Fleet status collated from email threads and phone calls', 'CII and emissions data computed manually from vessel noon reports', 'No predictive view of maintenance or crew cost overruns'],
+        ['Live vessel map with real-time positions, status, and performance scores', 'Automated CII calculation per vessel, EU ETS reports auto-filed', 'Predictive OPEX forecasting per vessel segment']],
       ['building', 'HR Director', 'HR Strategy · Workforce Analytics',
-        ['Monthly headcount and retention reports take 3 days to compile from spreadsheets', 'STCW compliance checked manually per seafarer — 1,284 records', 'No visibility into subordinate team workloads or approval backlogs'],
-        ['Live crew analytics: headcount trends, turnover by reason, nationality breakdown', 'Automated STCW compliance matrix — flags non-compliance instantly', 'Staff workload dashboard — see every team member\'s open task queue'],
-        '4 days → 0', 'Monthly HR reporting<br>cycle eliminated'],
+        ['Monthly headcount and retention reports take days to compile from spreadsheets', 'STCW compliance checked manually, seafarer by seafarer, across the whole pool', 'No visibility into subordinate team workloads or approval backlogs'],
+        ['Live crew analytics: headcount trends, turnover by reason, nationality breakdown', 'Automated STCW compliance matrix — flags non-compliance instantly', 'Staff workload dashboard — see every team member\'s open task queue']],
       ['users', 'Crewing Manager', 'Crewing Operations · Team Management',
-        ['Manages 50+ pending approvals scattered across email — no priority order', 'Crew rotation planned manually on spreadsheets — errors cause last-minute scrambles', 'No real-time view of which officer has capacity or is overloaded'],
-        ['Priority-ranked approval queue with one-click approval flows', 'Visual Gantt rotation planner — vessel-wise, rank-wise, with AI conflict detection', 'Staff workload distribution dashboard — real-time task counts per officer'],
-        '3× capacity', 'Crew managed without<br>adding headcount'],
+        ['Pending approvals scattered across email with no priority order', 'Crew rotation planned manually on spreadsheets — errors cause last-minute scrambles', 'No real-time view of which officer has capacity or is overloaded'],
+        ['Priority-ranked approval queue with one-click approval flows', 'Visual Gantt rotation planner — vessel-wise, rank-wise, with conflict detection', 'Staff workload distribution dashboard — real-time task counts per officer']],
       ['anchor', 'Crewing Superintendent', 'Vessel Crew · Flag State Oversight',
-        ['Coordinates vessel crew changes via WhatsApp — no documented audit trail', 'Manually tracks certificate expiry for 200+ crew across assigned vessels', 'Relief planning done reactively — missed reliefs discovered too late'],
-        ['Vessel-linked crew profiles with automated certificate expiry alerts at 90/60/30 days', 'Proactive relief calendar — zero last-minute scrambles', 'All communications through the platform — full audit trail per vessel'],
-        '2 hrs/day', 'Saved per superintendent<br>on manual tracking'],
+        ['Coordinates vessel crew changes via WhatsApp — no documented audit trail', 'Certificate expiry tracked by hand across every assigned vessel', 'Relief planning done reactively — missed reliefs discovered too late'],
+        ['Vessel-linked crew profiles with automated certificate expiry alerts at 90/60/30 days', 'Proactive relief calendar — structured ahead of each relief', 'All communications through the platform — full audit trail per vessel']],
       ['medal', 'Senior Crewing Officer', 'Senior Crew Ops · STCW Compliance',
-        ['Processes sign-on/sign-off paperwork manually — 45+ minutes per crew change', 'Chases flag endorsements and medicals from agents via email and phone', 'STCW compliance verified by manually checking each document'],
-        ['Digital sign-on/off workflows — 5 minutes, fully documented', 'Manning agent portal: agents submit all documents digitally — zero chasing', 'Auto-STCW compliance check runs on every crew change confirmation'],
-        '2× throughput', 'Crew changes processed<br>per day per officer'],
+        ['Sign-on/sign-off paperwork processed manually', 'Chases flag endorsements and medicals from agents via email and phone', 'STCW compliance verified by manually checking each document'],
+        ['Digital sign-on/off workflows — fully documented', 'Manning agent portal: agents submit all documents digitally', 'Auto-STCW compliance check runs on every crew change confirmation']],
       ['user-cog', 'Crewing Officer', 'Day-to-Day Crew Management',
-        ['200+ emails/day about crew documents, certificates, and agent coordination', 'Tracks 50+ seafarer files across Excel spreadsheets — error-prone and slow', 'Travel bookings coordinated via separate travel agency by phone and email'],
-        ['Manning agent portal eliminates agent email — documents submitted digitally, tracked live', 'Searchable crew database with STCW matrix, payroll, and travel — one screen', 'B2B travel integration: flights and hotels booked from inside the crewing module'],
-        '3 hrs/day', 'Recovered from email<br>elimination per officer'],
+        ['A crewing inbox that fills faster than it empties', 'Seafarer files tracked across Excel — error-prone and slow', 'Travel bookings coordinated via separate travel agency by phone and email'],
+        ['Manning agent portal: documents submitted digitally, tracked live', 'Searchable crew database with STCW matrix, payroll, and travel — one screen', 'B2B travel integration: flights and hotels booked from inside the crewing module']],
       ['clipboard', 'Crewing Coordinator', 'Documentation · Admin · Logistics',
-        ['Manually processes joining/leaving documentation — physical paper records filed', 'Coordinates pre-employment medicals by phone — appointment tracking in a notebook', 'AI OCR non-existent — certificate data entered manually from scanned images'],
-        ['Digital joining/leaving workflows — all records stored, searchable, audit-ready', 'Medical tracking with automated appointment reminders to seafarers', 'AI OCR auto-extracts certificate data from uploaded scans — zero manual entry'],
-        '40% more volume', 'Crew movements handled<br>without extra staff'],
+        ['Manually processes joining/leaving documentation — physical paper records filed', 'Coordinates pre-employment medicals by phone — appointment tracking in a notebook', 'Certificate data entered manually from scanned images'],
+        ['Digital joining/leaving workflows — all records stored, searchable, audit-ready', 'Medical tracking with automated appointment reminders to seafarers', 'Certificate data extracted from uploaded scans into the crew profile']],
     ],
     vessel: [
       ['ship', 'Fleet Manager', 'Fleet Registry · Performance',
         ['Vessel status compiled from 12 superintendent reports every Monday morning', 'PMS compliance tracked per vessel via separate Excel files per superintendent', 'No consolidated CII/emissions view — computed quarterly by external consultant'],
-        ['Live fleet dashboard — all vessels, PMS status, certificate validity, emissions in one view', 'Automated PMS compliance reporting — overdue jobs flagged to fleet manager instantly', 'Real-time CII scoring per vessel, auto-updated after every noon report'],
-        '4 hrs/week', 'Status reporting<br>eliminated entirely'],
+        ['Live fleet dashboard — all vessels, PMS status, certificate validity, emissions in one view', 'Automated PMS compliance reporting — overdue jobs flagged to fleet manager instantly', 'Real-time CII scoring per vessel, auto-updated after every noon report']],
       ['wrench', 'Technical Superintendent', 'Vessel Technical · PMS · Defects',
         ['Defect reports arrive via email — tracked in personal notebook, easy to lose', 'PMS job cards assigned verbally to Chief Engineers — no tracking or close-out record', 'Technical budget tracked in Excel — actuals updated once a month at best'],
-        ['Digital defect management — photos, severity, contractor assignment, and close-out tracked per defect', 'PMS job cards assigned and tracked digitally — completion confirmed onboard, visible from shore', 'Real-time technical budget consumption — live actuals as POs are approved'],
-        'Zero lost', 'Defect reports — every<br>issue tracked to closure'],
+        ['Digital defect management — photos, severity, contractor assignment, and close-out tracked per defect', 'PMS job cards assigned and tracked digitally — completion confirmed onboard, visible from shore', 'Real-time technical budget consumption — live actuals as POs are approved']],
       ['ruler', 'Class & Survey Coordinator', 'Class Society · Statutory Surveys',
         ['Class certificate renewals tracked in a shared calendar — frequently missed or late', 'Survey items communicated to vessels by email — no structured follow-up', 'Dry-dock repair lists compiled manually from surveyor emails and Excel files'],
-        ['All class certificates tracked with automated renewal reminders 90/60/30 days before expiry', 'Survey item database — each item assigned, tracked, and confirmed closed before surveys', 'Digital dry-dock repair list — contractor work orders managed in the platform'],
-        '0 missed', 'Class certificate<br>renewals — ever'],
+        ['All class certificates tracked with automated renewal reminders 90/60/30 days before expiry', 'Survey item database — each item assigned, tracked, and confirmed closed before surveys', 'Digital dry-dock repair list — contractor work orders managed in the platform']],
       ['ship-dock', 'Dry-Dock Planner', 'Dry-Dock · Special Survey · Budget',
         ['Dry-dock budget tracked in Excel — no connection to actual contractor invoices', 'Progress updates received by email — no structured timeline tracking', 'Owner reports on dry-dock compiled manually from contractor emails at month-end'],
-        ['Full dry-dock module: budget line items, contractor work orders, progress % per item, daily updates', 'Actual spend tracked against budget in real-time as invoices are approved', 'Automated owner progress reports generated from live dry-dock data'],
-        '100% visibility', 'Dry-dock budget vs<br>actuals — live'],
+        ['Full dry-dock module: budget line items, contractor work orders, progress % per item, daily updates', 'Actual spend tracked against budget in real-time as invoices are approved', 'Automated owner progress reports generated from live dry-dock data']],
       ['folder', 'Document Controller', 'SMS Documents · Vessel Distribution',
         ['SMS manuals distributed to vessels by email — no confirmation that masters read them', 'Revision control tracked in a shared folder — version conflicts common', 'ISM auditors request document evidence manually — 2-day turnaround for audit packs'],
-        ['Controlled document library — one current version per document, automatically distributed to all vessels', 'Read receipt tracking — confirm every Master has acknowledged updated procedures', 'One-click ISM audit document pack — all evidence compiled instantly'],
-        '2 days → mins', 'ISM audit document<br>pack preparation'],
+        ['Controlled document library — one current version per document, automatically distributed to all vessels', 'Read receipt tracking — confirm every Master has acknowledged updated procedures', 'One-click ISM audit document pack — all evidence compiled instantly']],
     ],
     ops: [
       ['radio', 'Operations Director', 'Fleet Ops Strategy · P&L Oversight',
         ['Voyage P&L compiled manually from chartering, port, and technical data sources', 'Fleet operational performance reviewed from 6 separate reports each morning', 'Off-hire and delays not quantified until month-end financial close'],
-        ['Live voyage P&L per vessel — freight income vs OPEX, DA, and off-hire costs in real time', 'Single operations dashboard — all voyages, defects, port calls, and fleet KPIs', 'Off-hire tracker — delays logged as they happen, impact on P&L calculated instantly'],
-        'Real-time P&L', 'Per voyage — not<br>end-of-month only'],
+        ['Live voyage P&L per vessel — freight income vs OPEX, DA, and off-hire costs in real time', 'Single operations dashboard — all voyages, defects, port calls, and fleet KPIs', 'Off-hire tracker — delays logged as they happen, impact on P&L calculated instantly']],
       ['map', 'Voyage Operations Manager', 'Voyage Planning · Port Coordination',
         ['Port call instructions emailed to agents — no structured acknowledgement or tracking', 'Laytime calculations done manually from NOR and LAYTIME emails after each voyage', 'Vessel ETA changes communicated via WhatsApp — not logged anywhere structured'],
-        ['Port Agent Portal: pre-arrival instructions sent directly, acknowledgement recorded instantly', 'Automated laytime calculator — input C/P terms once, system calculates demurrage/despatch per voyage', 'Live voyage tracker — ETA updates logged, visible to all stakeholders in real time'],
-        '90% less email', 'Port coordination via<br>structured portal'],
+        ['Port Agent Portal: pre-arrival instructions sent directly, acknowledgement recorded instantly', 'Automated laytime calculator — input C/P terms once, system calculates demurrage/despatch per voyage', 'Live voyage tracker — ETA updates logged, visible to all stakeholders in real time']],
       ['settings', 'Technical Manager', 'Technical Budget · Defect Management',
         ['Technical budget consumed in spreadsheets — overspend only discovered at month-end', 'Defect escalations arrive via email — no structured priority or close-out tracking', 'Contractor coordination done via phone and email — no PO or invoice control'],
-        ['Real-time technical budget: every approved PO and invoice updates actuals instantly', 'Defect register with severity classification, contractor assignment, and closure confirmation', 'Full procure-to-pay: PO raised, approved, GRN confirmed, invoice matched — all in one system'],
-        'Zero surprises', 'Technical budget<br>overspends — ever'],
+        ['Real-time technical budget: every approved PO and invoice updates actuals instantly', 'Defect register with severity classification, contractor assignment, and closure confirmation', 'Full procure-to-pay: PO raised, approved, GRN confirmed, invoice matched — all in one system']],
       ['construction', 'Port Coordinator', 'Port Calls · DA Management · Agents',
         ['Manages 40+ active port calls via email — instructions, DAs, and updates all in separate threads', 'DA approvals delayed 3-5 days waiting for email sign-off from finance and management', 'PSC inspection results received by email — not linked to vessel defect records'],
-        ['Port Agent Portal: all port calls in one structured view, DAs submitted digitally with invoices attached', 'DA approval workflow in Finance module — one-click approval, auto-posted to accounts payable', 'PSC findings automatically linked to QHSE deficiency tracker and vessel record'],
-        '3-5 days → same day', 'DA approval cycle<br>time reduction'],
+        ['Port Agent Portal: all port calls in one structured view, DAs submitted digitally with invoices attached', 'DA approval workflow in Finance module — one-click approval, auto-posted to accounts payable', 'PSC findings automatically linked to QHSE deficiency tracker and vessel record']],
       ['file', 'Charter Party Officer', 'C/P Compliance · Laytime · Claims',
         ['C/P terms transcribed manually into separate laytime spreadsheets per voyage', 'Cargo documentation deadlines missed because no automated reminder system exists', 'Demurrage claims compiled manually from port agent emails — data often incomplete'],
-        ['Input C/P terms once — laytime, demurrage/despatch, and NOR compliance calculated automatically', 'Automated cargo documentation deadline alerts before each port call', 'Full voyage log linked to each C/P — demurrage evidence compiled in one click'],
-        '100% capture', 'Demurrage claims — no<br>missed recoveries'],
+        ['Input C/P terms once — laytime, demurrage/despatch, and NOR compliance calculated automatically', 'Automated cargo documentation deadline alerts before each port call', 'Full voyage log linked to each C/P — demurrage evidence compiled in one click']],
     ],
     finance: [
       ['wallet', 'Finance Director', 'Fleet P&L · Owner Reporting · Strategy',
         ['Vessel-level P&L requires manual consolidation from 5 separate data sources monthly', 'Owner reports take 3 staff members 2 days to compile and format per owner', 'Budget variances discovered only after month-end close — too late to act'],
-        ['Live vessel-level P&L per owner — freight, OPEX, DA, payroll, and crew costs consolidated automatically', 'Owner reports auto-generated with branded formatting — one click, distributed via Owner Portal', 'Real-time budget consumption — alerts when any vessel exceeds threshold'],
-        '2 days → 1 click', 'Owner report<br>generation time'],
+        ['Live vessel-level P&L per owner — freight, OPEX, DA, payroll, and crew costs consolidated automatically', 'Owner reports auto-generated with branded formatting — one click, distributed via Owner Portal', 'Real-time budget consumption — alerts when any vessel exceeds threshold']],
       ['chart', 'Accounts Payable Manager', 'Vendor Invoices · DA Payments · AP',
         ['Vendor invoices arrive by email — manually matched to POs in Excel before payment', 'Duplicate payments happen because no system enforces three-way matching', 'DA final accounts take 5-7 days to approve and post — agents follow up constantly'],
-        ['Automated three-way matching: PO vs GRN vs invoice — discrepancies flagged before payment', 'Zero duplicate payments — system blocks posting without matched PO reference', 'DA digital submission via Port Agent Portal — review and approval same day'],
-        '$0 duplicates', 'Duplicate payments<br>prevented by 3-way match'],
+        ['Automated three-way matching: PO vs GRN vs invoice — discrepancies flagged before payment', 'Zero duplicate payments — system blocks posting without matched PO reference', 'DA digital submission via Port Agent Portal — review and approval same day']],
       ['anchor', 'DA Officer', 'Port Disbursement Accounts',
         ['Receives DA estimates and finals by email — matched manually to port call records', 'DA disputes with agents take weeks because documentation is scattered across emails', '50+ open DAs tracked in a spreadsheet — easy to lose track of outstanding items'],
-        ['All DAs submitted digitally via Port Agent Portal — linked to voyage, vessel, and port call record', 'Estimated vs actual DA comparison built in — variances flagged for review automatically', 'DA status dashboard — open, under review, approved, paid — one screen, zero lost items'],
-        '50+ DAs managed', 'Without spreadsheets or<br>email chains'],
+        ['All DAs submitted digitally via Port Agent Portal — linked to voyage, vessel, and port call record', 'Estimated vs actual DA comparison built in — variances flagged for review automatically', 'DA status dashboard — open, under review, approved, paid — one screen, zero lost items']],
       ['credit-card', 'Payroll Manager', 'Crew Wages · Allotments · MLC',
         ['Payroll calculated manually from sign-on/off records and CBA rates in spreadsheets', 'Allotment payments processed individually by bank transfer — one by one for 500+ seafarers', 'MLC wage payment compliance evidenced by paper records — audit preparation takes days'],
-        ['Payroll auto-calculated from digital sign-on/off records, CBA terms, and contract data', 'Batch allotment processing with currency conversion — 500 seafarers processed in minutes', 'MLC compliance audit pack generated in one click — all wage records, dates, and amounts'],
-        'Days → minutes', 'Monthly payroll run<br>for 500+ seafarers'],
+        ['Payroll auto-calculated from digital sign-on/off records, CBA terms, and contract data', 'Batch allotment processing with currency conversion — 500 seafarers processed in minutes', 'MLC compliance audit pack generated in one click — all wage records, dates, and amounts']],
       ['clipboard', 'Auditor (Read-Only)', 'Financial Audit · Compliance Review',
         ['Audit evidence requested from multiple departments — weeks of back-and-forth emails', 'No single system of record — auditors receive files from 6 different people in different formats', 'Audit trail gaps discovered only during audit — embarrassing and risky'],
-        ['Read-only auditor access — every transaction, approval, and user action is time-stamped and immutable', 'Complete audit trail from PO creation to invoice payment — one continuous log', 'GAAP-compliant financial reports, trial balances, and aged debtors — exportable in any format'],
-        'Zero gaps', 'In financial audit trail<br>— every action logged'],
+        ['Read-only auditor access — every transaction, approval, and user action is time-stamped and immutable', 'Complete audit trail from PO creation to invoice payment — one continuous log', 'GAAP-compliant financial reports, trial balances, and aged debtors — exportable in any format']],
     ],
     qhse: [
       ['shield', 'DPA', 'ISM Compliance · Safety Management',
         ['ISM non-conformities tracked in spreadsheets — close-out status unknown until next audit', 'Incident reports arrive by email — root cause and corrective action tracking is informal', 'PSC readiness assessed manually — no fleet-wide risk score exists before inspector boards'],
-        ['ISM NCR register with responsible party, close-out deadline, and evidence attachment — always current', 'Incident reporting workflow: photos, root cause categories, corrective actions — all tracked to closure', 'PSC risk score per vessel — DPA knows which vessels need attention before the port call'],
-        '40% fewer', 'PSC deficiencies<br>within 12 months'],
+        ['ISM NCR register with responsible party, close-out deadline, and evidence attachment — always current', 'Incident reporting workflow: photos, root cause categories, corrective actions — all tracked to closure', 'PSC risk score per vessel — DPA knows which vessels need attention before the port call']],
       ['search', 'Fleet Safety Officer', 'Near-Miss · Drills · Safety Culture',
         ['Near-miss reports submitted on paper — shore team receives them monthly in a bundle', 'Drill completion tracked via vessel reports emailed monthly — data always 4 weeks old', 'LTIF and safety KPIs calculated manually quarterly — reactive, not proactive'],
-        ['Digital near-miss reporting — submitted onboard, visible on shore within minutes', 'Drill scheduler: plans, records, scores, and debrief notes — real-time compliance per vessel', 'Live safety KPI dashboard: LTIF, near-miss rate, drill completion — updated continuously'],
-        'Real-time LTIF', 'Safety KPIs — not<br>quarterly calculations'],
+        ['Digital near-miss reporting — submitted onboard, visible on shore within minutes', 'Drill scheduler: plans, records, scores, and debrief notes — real-time compliance per vessel', 'Live safety KPI dashboard: LTIF, near-miss rate, drill completion — updated continuously']],
       ['pen', 'QHSE Manager', 'Audit Scheduling · Findings · ISO',
         ['ISM, ISO 9001, and MLC audit schedules managed in a shared calendar — no structured follow-up', 'Audit findings emailed to responsible parties — response and close-out tracking is informal', 'Preparing for certification renewal requires 2 weeks of document gathering'],
-        ['Audit planner with ISM, ISO, and MLC checklists — findings raised digitally with deadline and responsible party', 'Finding close-out tracked automatically — escalated if overdue, evidence attached per finding', 'Certification renewal pack generated in one click — all evidence compiled from the QHSE module'],
-        '2 weeks → 1 click', 'Audit evidence pack<br>preparation time'],
+        ['Audit planner with ISM, ISO, and MLC checklists — findings raised digitally with deadline and responsible party', 'Finding close-out tracked automatically — escalated if overdue, evidence attached per finding', 'Certification renewal pack generated in one click — all evidence compiled from the QHSE module']],
       ['lock', 'PSC Coordinator', 'Port State Control · Deficiency Tracking',
         ['PSC inspection results received by email — manually entered into a spreadsheet after each inspection', 'Deficiency rectification tracked informally — no assurance every item is closed before next port call', 'Fleet PSC performance statistics compiled manually once per quarter'],
-        ['Port Agent Portal: PSC reports filed directly — deficiencies automatically entered into the tracker', 'Each deficiency assigned responsible party with close-out deadline — evidence required before marking closed', 'Fleet PSC dashboard: detention rate, deficiency frequency, MoU performance — updated after every inspection'],
-        '0 detentions', 'Goal achievable with<br>Deficiency tracking'],
+        ['Port Agent Portal: PSC reports filed directly — deficiencies automatically entered into the tracker', 'Each deficiency assigned responsible party with close-out deadline — evidence required before marking closed', 'Fleet PSC dashboard: detention rate, deficiency frequency, MoU performance — updated after every inspection']],
       ['leaf', 'Environmental Officer', 'MARPOL · CII · EU ETS · FuelEU',
         ['MARPOL Oil Record Book maintained on paper per vessel — shore team has no visibility until vessel calls port', 'CII scores calculated manually from voyage reports — time-consuming and prone to error', 'EU ETS verified emissions reports compiled manually by external consultant — expensive and slow'],
-        ['Digital ORB, GRB, and Garbage Record Books — entries made onboard, visible on shore immediately', 'CII score auto-calculated per voyage from fuel consumption and distance data', 'EU ETS and FuelEU Maritime compliance reports auto-generated — no external consultant needed'],
-        '100% automated', 'MARPOL records<br>and CII reporting'],
+        ['Digital ORB, GRB, and Garbage Record Books — entries made onboard, visible on shore immediately', 'CII score auto-calculated per voyage from fuel consumption and distance data', 'EU ETS and FuelEU Maritime compliance reports auto-generated — no external consultant needed']],
     ],
     warehouse: [
       ['package', 'Warehouse Manager', 'Inventory Control · Multi-Location',
         ['Stock levels across 3 warehouse locations reconciled manually monthly — rarely accurate mid-month', 'Vessel stockout emergencies happen because reorder triggers don\'t exist — last-minute air freight costs', 'IMDG dangerous goods lists updated manually for each vessel departure'],
-        ['Real-time bin-level stock across all locations — updated instantly with every goods movement', 'Automated reorder triggers: when stock falls below minimum, purchase requisition raised automatically', 'IMDG classifications stored per item — dangerous goods declarations auto-generated for vessel loading'],
-        'Zero stockouts', 'Critical spares — auto-<br>reorder prevents vessel delays'],
+        ['Real-time bin-level stock across all locations — updated instantly with every goods movement', 'Automated reorder triggers: when stock falls below minimum, purchase requisition raised automatically', 'IMDG classifications stored per item — dangerous goods declarations auto-generated for vessel loading']],
       ['tag', 'Store Keeper', 'Goods Receipt · Dispatch · Inspection',
         ['Goods received against paper delivery notes — PO matching done manually hours later', 'Dispatch confirmations sent by email — vessel ROB not updated until next monthly report', 'Quality discrepancies reported via WhatsApp — no formal rejection process linked to purchasing'],
-        ['Digital GRN against PO — quantity, quality, and condition recorded, discrepancies flagged to purchasing instantly', 'Dispatch confirmation updates vessel ROB automatically — shore team sees current stock without waiting for reports', 'Rejection workflows linked directly to vendor records — poor quality logged against vendor performance score'],
-        'Instant ROB updates', 'Vessel inventory accurate<br>in real-time'],
+        ['Digital GRN against PO — quantity, quality, and condition recorded, discrepancies flagged to purchasing instantly', 'Dispatch confirmation updates vessel ROB automatically — shore team sees current stock without waiting for reports', 'Rejection workflows linked directly to vendor records — poor quality logged against vendor performance score']],
       ['refresh', 'Inventory Controller', 'Reorder Management · Stock Analytics',
         ['Minimum stock levels set once per year — never reviewed or adjusted for seasonality', 'Slow-moving and dead stock identified only during annual physical stocktake', 'Inventory cost allocation to vessels done manually at month-end from delivery records'],
-        ['Dynamic minimum stock levels — configurable per item with automated reorder generation', 'Slow-moving stock report available anytime — reduce over-stocking before capital is tied up', 'Every stock movement linked to originating PO — vessel cost allocation done automatically in real time'],
-        '15-25%', 'Inventory cost reduction<br>through optimised reorders'],
+        ['Dynamic minimum stock levels — configurable per item with automated reorder generation', 'Slow-moving stock report available anytime — reduce over-stocking before capital is tied up', 'Every stock movement linked to originating PO — vessel cost allocation done automatically in real time']],
       ['truck', 'Dispatch Coordinator', 'Vessel Delivery · Logistics',
         ['Vessel requisitions arrive by email from masters — consolidated manually before warehouse is contacted', 'Dispatch timing coordinated by phone with port agents — no structured delivery confirmation', 'Air freight costs soar when urgent deliveries are needed because planning is reactive'],
-        ['Vessel requisitions submitted digitally — automatically routed to warehouse and purchasing based on stock', 'Delivery coordination via Port Agent Portal — dispatch schedule linked to port call dates', 'Proactive dispatch planning: upcoming port calls visible weeks ahead — zero last-minute air freight'],
-        'Air freight eliminated', 'Through proactive<br>port-call aligned dispatch'],
+        ['Vessel requisitions submitted digitally — automatically routed to warehouse and purchasing based on stock', 'Delivery coordination via Port Agent Portal — dispatch schedule linked to port call dates', 'Proactive dispatch planning: upcoming port calls visible weeks ahead — zero last-minute air freight']],
     ],
     purchasing: [
       ['cart', 'Purchasing Manager', 'Spend Analytics · Vendor Management',
         ['Annual spend analytics done by exporting POs to Excel quarterly — always out of date', 'Vendor performance tracked informally — no data to support contract renegotiation', 'Procurement policy compliance unverifiable — buyers approve their own orders in some cases'],
-        ['Live spend analytics: top vendors, spend by category, vessel, and budget line — updated with every PO', 'Vendor performance scores: delivery reliability, quality ratings, price competitiveness — data-backed negotiations', 'Value-based approval matrix enforced by the system — no buyer can approve their own order'],
-        '8-12% savings', 'Procurement cost reduction<br>through spend visibility'],
+        ['Live spend analytics: top vendors, spend by category, vessel, and budget line — updated with every PO', 'Vendor performance scores: delivery reliability, quality ratings, price competitiveness — data-backed negotiations', 'Value-based approval matrix enforced by the system — no buyer can approve their own order']],
       ['chart', 'Senior Buyer', 'RFQ Management · Vendor Comparison',
         ['RFQs sent individually by email to each vendor — quote comparison done manually in Excel', 'Vendor responses arrive across different email threads — easy to miss submissions or mix up quotes', 'Purchase history per vendor not accessible when negotiating — buyers negotiate blind'],
-        ['RFQ sent to all approved vendors in one click — quotes received in the platform, compared side-by-side', 'Vendor quote comparison matrix: price, delivery time, quality rating, and previous performance', 'Full purchase history per vendor accessible during negotiation — data-backed conversations'],
-        '3× faster RFQ', 'Quote comparison vs<br>manual email process'],
+        ['RFQ sent to all approved vendors in one click — quotes received in the platform, compared side-by-side', 'Vendor quote comparison matrix: price, delivery time, quality rating, and previous performance', 'Full purchase history per vendor accessible during negotiation — data-backed conversations']],
       ['pen', 'Buyer', 'Day-to-Day Procurement · PO Processing',
         ['Vessel requisitions arrive by email — manually transcribed into PO system, errors common', 'Approval status tracked by chasing managers — no structured visibility into where a PO is stuck', 'Vessel officers have no visibility into their requisitions once submitted — constant follow-up calls'],
-        ['Digital requisition to PO — no transcription, no email, vessel officer tracks status live', 'Approval workflow dashboard — see exactly where each PO is in the approval chain', 'Vessel officers receive automatic status updates — zero follow-up calls to shore'],
-        'Zero transcription', 'Errors from requisition<br>to PO process'],
+        ['Digital requisition to PO — no transcription, no email, vessel officer tracks status live', 'Approval workflow dashboard — see exactly where each PO is in the approval chain', 'Vessel officers receive automatic status updates — zero follow-up calls to shore']],
       ['check', 'Approval Authority', 'Value-Based Approval · Budget Control',
         ['Approvals arrive by email — no context about budget remaining or vendor history', 'Approving without seeing whether budget is available in real time — overspend risk', 'No audit trail — impossible to prove who approved what and when after the fact'],
-        ['Approval request shows: budget line remaining, vendor history, comparable POs — all context in one screen', 'Budget availability checked automatically before PO reaches approver — no overspend risk', 'Immutable approval audit trail — every decision time-stamped, user-attributed, and permanent'],
-        'Full context', 'Budget and vendor data<br>visible at point of approval'],
+        ['Approval request shows: budget line remaining, vendor history, comparable POs — all context in one screen', 'Budget availability checked automatically before PO reaches approver — no overspend risk', 'Immutable approval audit trail — every decision time-stamped, user-attributed, and permanent']],
       ['factory', 'Vendor Manager', 'Vendor Registry · Performance · Onboarding',
         ['Approved vendor list maintained in a shared Excel file — updated irregularly, version conflicts common', 'Non-approved vendors used by buyers because the approved list is hard to find and check', 'New vendor onboarding done by email — documentation collected in folders with no structured process'],
-        ['Centralised vendor registry: approval status, categories, performance scores — enforced at PO creation', 'Buyers can only raise POs to approved vendors — system blocks non-approved vendor selection', 'Digital vendor onboarding workflow: document submission, review, and approval — all tracked to completion'],
-        'Zero unapproved', 'Vendors used — strict<br>compliance enforced'],
+        ['Centralised vendor registry: approval status, categories, performance scores — enforced at PO creation', 'Buyers can only raise POs to approved vendors — system blocks non-approved vendor selection', 'Digital vendor onboarding workflow: document submission, review, and approval — all tracked to completion']],
     ],
   }
 
@@ -1139,9 +1095,7 @@ function RoleImpactMatrix() {
                     tag={c[2]}
                     pain={c[3]}
                     gain={c[4]}
-                    metric={c[5]}
-                    metricLbl={c[6]}
-                  />
+                                      />
                 ))}
               </div>
             </div>
@@ -1159,7 +1113,7 @@ function PortalsSection() {
       ico: 'briefcase',
       type: 'External Portal 01 // Manning Agents',
       title: 'Manning Agent Portal',
-      p: 'Ship management companies work with dozens of manning agents across the Philippines, India, Eastern Europe, and Southeast Asia. Managing those relationships through email is where critical information gets lost — wrong certificates, delayed sign-ons, missing medicals. The Manning Agent Portal gives every approved crewing agent a secure workspace to collaborate with your HR team in real time, scoped only to their assigned vessels and open positions. The result: 200+ emails eliminated per week, zero missed crew changes due to documentation gaps.',
+      p: 'Ship management companies work with dozens of manning agents across the Philippines, India, Eastern Europe, and Southeast Asia. Managing those relationships through email is where critical information gets lost — wrong certificates, delayed sign-ons, missing medicals. The Manning Agent Portal gives every approved crewing agent a secure workspace to collaborate with your HR team in real time. Candidate documents, relief coordination and status updates move through the portal instead of the crewing inbox — scoped so each agent sees only their own assigned vessels and vacancies.',
       feats: [
         'Submit seafarer candidates with complete document packages — STCW, passport, medical, CDC, flag endorsements — in one structured upload against open vacancies',
         'Track each candidate from submission through contract issuance and travel booking with real-time status visibility',
@@ -1187,7 +1141,7 @@ function PortalsSection() {
       ico: 'user',
       type: 'Self-Service Portal 03 // Seafarers',
       title: 'Seafarer Self-Service Portal',
-      p: 'Seafarers are the most underserved users in ship management technology. They spend months at sea with limited access to their own payslips, certificate status, and employment records — and when they need information, they call your HR team, creating constant administrative burden on shore staff. The DexCentral Seafarer Portal gives every mariner in your pool their own secure digital profile accessible from any device, anywhere in the world. HR inbound queries reduce by up to 60% within the first 90 days. Crew satisfaction and retention measurably improve.',
+      p: 'Seafarers are the most underserved users in ship management technology. They spend months at sea with limited access to their own payslips, certificate status, and employment records — and when they need information, they call your HR team, creating constant administrative burden on shore staff. The DexCentral Seafarer Portal gives every mariner in their pool their own secure digital profile accessible from any device, anywhere in the world. Payslips, certificate status, leave applications and joining instructions are available to the seafarer directly — the questions that currently reach your HR inbox by email and WhatsApp.',
       feats: [
         'Download monthly payslips in PDF, view allotment payment confirmations, and review full wage account history per contract — 24/7 without contacting HR',
         'View all certificates with expiry dates, upload renewal documents for HR review, and receive automated reminders before certificates expire',
@@ -1319,11 +1273,11 @@ function IntegrationsSection() {
     { ico: 'mail', title: 'Integrated Internal & External Mail System', delay: 'd1',
       body: "Most ship management companies run communications on Outlook folders, WhatsApp groups, and shared inboxes — making it impossible to track who said what, when, and to whom. DexCentral's integrated mail system works in two directions simultaneously. Internally, all departments communicate through thread-based messaging automatically linked to the relevant vessel, voyage, or workflow record. Externally, inbound emails from vessels, manning agents, port agents, vendors, and flag state authorities are parsed and routed directly into the relevant module — a defect report from the Chief Engineer auto-creates a defect record in Vessel Management; a DA from a port agent appears in Finance for review; a certificate from a manning agent lands in the crew member's HR profile. Every communication, whether internal or external, is searchable, auditable, and permanently linked to its operational context." },
     { ico: 'plane', title: 'B2B Travel Partner Integration', delay: 'd2',
-      body: "Crew travel is one of the most operationally complex activities in ship management. Every crew change involves flights from multiple countries, transit hotels, visa coordination, airport transfers, and documentation — under time pressure because vessels don't wait for delayed seafarers. DexCentral integrates a B2B travel partner network directly inside the HR & Crewing module. When a crewing officer confirms a joining date and port, the platform initiates a travel booking request to approved travel partners with all details pre-populated — name, nationality, passport number, joining port, and required arrival time. Partners respond with itinerary options inside the platform. The crewing officer selects and confirms. Tickets auto-attach to the seafarer's profile and appear in the Seafarer Portal. All costs code to the relevant vessel and voyage and post to Finance — zero manual data re-entry at any step." },
+      body: "Crew travel is one of the most operationally complex activities in ship management. Every crew change involves flights from multiple countries, transit hotels, visa coordination, airport transfers, and documentation — under time pressure because vessels don't wait for delayed seafarers. DexCentral integrates a B2B travel partner integration directly inside the HR & Crewing module. When a crewing officer confirms a joining date and port, the platform initiates a travel booking request to approved travel partners with all details pre-populated — name, nationality, passport number, joining port, and required arrival time. Partners respond with itinerary options inside the platform. The crewing officer selects and confirms. Tickets auto-attach to the seafarer's profile and appear in the Seafarer Portal. All costs code to the relevant vessel and voyage and post to Finance." },
     { ico: 'link', title: 'Cross-Module Workflow Automation', delay: 'd1',
       body: "The real power of DexCentral is not any single module in isolation — it is what happens when all seven modules work together without human handoffs. When a crewing officer confirms a relief date in HR, the system automatically sends a crew change instruction to the Port Agent Portal for the joining port, generates a travel booking request to the travel partner integration, creates a stores requisition for joining crew cabin stores in Purchasing, initiates payroll for the departing seafarer's final wages in Finance, and sends joining instructions to the seafarer through their self-service portal — all without the crewing officer making a single additional click. The same intelligence applies across every major operational event in the platform, creating a genuinely connected maritime management system rather than just shared data storage." },
     { ico: 'chart', title: 'Unified Fleet Analytics & Owner Reporting', delay: 'd2',
-      body: "Ship owners, investors, and board-level executives need a clear, consolidated view of fleet performance without wading through operational detail. DexCentral's analytics layer pulls live data from every module — OPEX vs budget by vessel, crew complement percentage, QHSE KPIs, PSC rates, procurement spend by category, inventory turnover, and CII scores — presented in configurable dashboards filterable by fleet, vessel type, owner, or date range. For third-party ship managers, DexCentral generates monthly owner reports automatically — formatted to your brand, populated with actual operational and financial data, and delivered through the Owner Reporting Portal with drill-down to individual transaction level. All data also pushes to external BI tools via REST API — integrating into your owner's reporting infrastructure rather than replacing it." },
+      body: "Ship owners, investors, and board-level executives need a clear, consolidated view of fleet performance without wading through operational detail. DexCentral's analytics layer pulls live data from every module — OPEX vs budget by vessel, crew complement percentage, QHSE KPIs, PSC rates, procurement spend by category, inventory turnover, and CII scores — presented in configurable dashboards filterable by fleet, vessel type, owner, or date range. For third-party ship managers, DexCentral generates monthly owner reports automatically — formatted to your brand, populated with actual operational and financial data, with drill-down to individual transaction level." },
   ]
   return (
     <section className="section int-section reveal">
@@ -1356,10 +1310,10 @@ function IntegrationsSection() {
 /* ───────────────────────────── PROCESS ───────────────────────────── */
 function ProcessSection() {
   const steps = [
-    ['01', 'Discovery & Workflow Mapping', 'Our maritime implementation consultants spend three days with your department heads mapping every existing workflow — crew rotations, PO approvals, DA processing, audit tracking. We document your approval hierarchy and design your full RBAC permission matrix before writing a single configuration rule.', 'd1'],
-    ['02', 'Data Migration & Validation', 'We migrate your existing data — crew profiles, STCW certificate records, vessel particulars, PMS histories, vendor master data, open POs, financial chart of accounts, and historical transactions — with full validation checks. Every migrated record is verified against the source before sign-off. Typical migrations complete within five business days.', 'd2'],
+    ['01', 'Discovery & Workflow Mapping', 'We spend time with your department heads mapping every existing workflow — crew rotations, PO approvals, DA processing, audit tracking — before writing a single configuration rule. We document your approval hierarchy and design your full RBAC permission matrix before configuration begins.', 'd1'],
+    ['02', 'Data Migration & Validation', 'We migrate your existing data — crew profiles, STCW certificate records, vessel particulars, PMS histories, vendor master data, open POs, financial chart of accounts, and historical transactions — with full validation checks. Migration scope and timeline are agreed with you up front, and every migrated record is validated against the source before sign-off.', 'd2'],
     ['03', 'Configuration & RBAC Setup', 'We configure every module to your specific workflows — approval thresholds, notification rules, document templates, reporting formats, and external portal access for your agents. Your complete RBAC permission matrix is built and tested with UAT conducted by your department heads before any data goes live.', 'd1'],
-    ['04', 'Training, Go-Live & Hypercare', 'Department-specific training using your actual data in a sandbox environment. Go-live is supported by a dedicated implementation manager for 30 days with same-day resolution SLAs for any configuration issues. After hypercare, you transition to our 24/7 maritime support team.', 'd2'],
+    ['04', 'Training, Go-Live & Hypercare', 'Department-specific training using your actual data in a sandbox environment. Go-live is supported directly by the team that built the platform. After go-live you keep a named contact on our side — not a ticket queue.', 'd2'],
   ]
   return (
     <section className="section process-section reveal">
@@ -1367,9 +1321,9 @@ function ProcessSection() {
         <div className="section-head section-head--center">
           <div>
             <div className="eyebrow">Onboarding</div>
-            <h2 className="display">Go Live in<br />Just Four Weeks.</h2>
+            <h2 className="display">Target go-live:<br />4–6 weeks.</h2>
             <p className="section-sub">
-              Whether you run 3 vessels or 300, our four-step rollout is fixed in time and delivered by maritime specialists — not generic software consultants.
+              Whether you run 3 vessels or 300, our four-step rollout is delivered by the team that built the platform — not generic software consultants.
             </p>
           </div>
         </div>
@@ -1381,6 +1335,34 @@ function ProcessSection() {
               <p>{p}</p>
             </div>
           ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/* ───────────────────────────── DESIGN PARTNERS ───────────────────────────── */
+function DesignPartnerSection() {
+  return (
+    <section className="section design-partner-section reveal" id="design-partners">
+      <div className="site-container">
+        <div className="section-head section-head--center">
+          <div>
+            <div className="eyebrow">Design Partner Programme</div>
+            <h2 className="display">Opening to Our First<br />Design-Partner Fleets.</h2>
+            <p className="section-sub">
+              DexCentral has been in development since January 2023. It is not yet running a customer fleet — and we would rather say that than pretend otherwise.
+            </p>
+            <p className="section-sub" style={{ marginTop: '1rem' }}>
+              We are opening the platform to a small number of design-partner fleets. You get the full system, direct access to the team that built it, and real influence over what ships next. We get the thing no amount of development substitutes for: your operation, running on it, telling us where it breaks.
+            </p>
+            <p className="section-sub" style={{ marginTop: '1rem' }}>
+              If your crewing runs in one system, your maintenance in another, and everything else runs on email — we would like to talk.
+            </p>
+            <div className="hero-btns" style={{ justifyContent: 'center', marginTop: '1.5rem' }}>
+              <a href="#contact" className="btn-primary">Talk to us about design partnership</a>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -1414,8 +1396,8 @@ function ContactSection() {
                   <div className="cd-label">Address</div>
                   <div className="cd-val">
                     12 Maranoa St,<br />
-                    Paramatta Park Cairns,<br />
-                    Zip Code : 4870
+                    Parramatta Park, Cairns QLD 4870,<br />
+                    Australia
                   </div>
                 </div>
               </div>
@@ -1423,7 +1405,7 @@ function ContactSection() {
 
             <div className="contact-steps">
               <div className="cs-step"><span className="cs-num">01</span><div><strong>Submit your details</strong><br /><span>Tell us your fleet size and key departments</span></div></div>
-              <div className="cs-step"><span className="cs-num">02</span><div><strong>We reach out within 24 hrs</strong><br /><span>A maritime specialist will contact you</span></div></div>
+              <div className="cs-step"><span className="cs-num">02</span><div><strong>We reach out within one business day</strong><br /><span>A maritime specialist will contact you</span></div></div>
               <div className="cs-step"><span className="cs-num">03</span><div><strong>Live platform walkthrough</strong><br /><span>See your exact workflows — not a generic demo</span></div></div>
             </div>
           </div>
@@ -1432,7 +1414,7 @@ function ContactSection() {
             <div className="contact-form-wrap">
               <div className="form-header">
                 <div className="form-title">Book Your Demo</div>
-                <div className="form-sub">A maritime specialist will reach out within 24 hours.</div>
+                <div className="form-sub">A maritime specialist will reach out within one business day.</div>
               </div>
               <form
                 className="contact-form"
@@ -1485,7 +1467,7 @@ function ContactSection() {
               <div className="form-success" id="formSuccess" style={{ display: 'none' }}>
                 <div className="success-ico"><AppIcon name="check" size={48} /></div>
                 <div className="success-title">Request Sent!</div>
-                <p>A DexCentral maritime specialist will contact you within 24 hours.</p>
+                <p>A DexCentral maritime specialist will contact you within one business day.</p>
               </div>
             </div>
           </div>
@@ -1531,24 +1513,30 @@ function FooterSection() {
               <li><a href="#portals">Manning Agent</a></li>
               <li><a href="#portals">Port Agent</a></li>
               <li><a href="#portals">Seafarer Self-Service</a></li>
-              <li><a href="#portals">Owner Reporting</a></li>
+            </ul>
+          </div>
+          <div className="footer-col">
+            <h4>For Seafarers</h4>
+            <ul>
+              <li><Link to="/seafarers">Apply to Manning Pool</Link></li>
             </ul>
           </div>
           <div className="footer-col">
             <h4>Company</h4>
             <ul>
-              <li><a href="#">About DexCentral</a></li>
+              <li><Link to="/about">About DexCentral</Link></li>
               <li><a href="#contact">Request a Demo</a></li>
+              <li><a href="#design-partners">Design Partners</a></li>
               <li><a href="#showcase">Role Impact</a></li>
               <li><a href="mailto:hello@dexcentral.net">Email Us</a></li>
-              <li><a href="#">Privacy Policy</a></li>
+              <li><Link to="/privacy">Privacy Policy</Link></li>
             </ul>
           </div>
         </div>
         <div className="footer-bottom">
           <span>© 2026 DexCentral. All rights reserved.</span>
           <span style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '.7rem', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            BUILD FOR THE GLOBAL MARITIME INDUSTRY <AppIcon name="waves" size={14} />
+            BUILT FOR THE GLOBAL MARITIME INDUSTRY <AppIcon name="waves" size={14} />
           </span>
         </div>
       </div>
