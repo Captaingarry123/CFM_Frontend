@@ -11,7 +11,7 @@ import SuperintendentWorldMapScreen from './SuperintendentWorldMapScreen';
 import SuperintendentAgentsScreen from './SuperintendentAgentsScreen';
 import JoiningFormalitiesScreen from '../../components/onboarding/JoiningFormalitiesScreen';
 import ComplianceReadinessScreen from '../../components/compliance/ComplianceReadinessScreen';
-import ManningPlanScreen from '../../components/manning/ManningPlanScreen';
+import ManningPlanScreen, { POOL_SECTIONS } from '../../components/manning/ManningPlanScreen';
 import ReportsAnalyticsScreen from '../../components/reports/ReportsAnalyticsScreen';
 import TravelLogisticsScreen from '../../components/travel/TravelLogisticsScreen';
 import TrainingCompetencyScreen from '../../components/training/TrainingCompetencyScreen';
@@ -409,6 +409,7 @@ const CrewSuperintendentPortal = () => {
             ) : activeScreen === 's-manning' || activeScreen === 's-pool' ? (
               <ManningPlanScreen
                 canWrite
+                sections={activeScreen === 's-pool' ? POOL_SECTIONS : undefined}
                 initialSection={activeScreen === 's-pool' ? 'pool' : 'status'}
                 title={activeScreen === 's-pool' ? 'Crew Pool & Availability' : 'Manning Planning & Forecast'}
                 subtitle="GET /api/manning — same Vessel.manningScale / Assignment / CrewMember data as Crew Manager"

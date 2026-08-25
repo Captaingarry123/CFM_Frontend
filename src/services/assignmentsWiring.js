@@ -107,16 +107,25 @@ export function paintAssignmentsTable(root, items = [], mode = 'active') {
 
   if (mode === 'rotation') {
     tbody.innerHTML = items
-      .map((item) => `<tr>
-        <td>${item.vessel || '—'}</td>
-        <td>${item.rank || '—'}</td>
-        <td>${item.crewMember || '—'}</td>
-        <td>${formatDateShort(item.endDate)}</td>
-        <td>—</td>
-        <td>—</td>
-        <td><span class="${contractStatusBadge(item.status)}">${item.status || '—'}</span></td>
-        <td><button type="button" class="tbtn"><i class="fa-solid fa-eye"></i></button></td>
-      </tr>`)
+      .map((item) => {
+        const days = daysUntil(item.endDate);
+        const remaining = days == null ? '—' : days < 0 ? 'OVERDUE' : `${days} days`;
+        const remainingClass = days == null ? 'b b-blue' : days < 0 ? 'b b-red' : days <= 30 ? 'b b-gold' : 'b b-green';
+        const fatigue = days == null ? '—' : days < 0 || days <= 16 ? 'High' : days <= 45 ? 'Medium' : 'Low';
+        const fatigueClass = fatigue === 'High' ? 'b b-red' : fatigue === 'Medium' ? 'b b-gold' : 'b b-green';
+        return `<tr>
+          <td>${item.vessel || '—'}</td>
+          <td>${item.crewMember || '—'}</td>
+          <td>${item.rank || '—'}</td>
+          <td>${formatDateShort(item.startDate || item.joiningDate)}</td>
+          <td>${item.durationLabel || '—'}</td>
+          <td><span class="${remainingClass}">${remaining}</span></td>
+          <td>${item.durationFull || item.durationLabel || '—'}</td>
+          <td><span class="${fatigueClass}">${fatigue}</span></td>
+          <td>${item.relieverName || '—'}</td>
+          <td><button type="button" class="tbtn blue"><i class="fa-solid fa-eye"></i> View</button></td>
+        </tr>`;
+      })
       .join('');
     return;
   }
@@ -307,6 +316,65 @@ export async function loadExpiringAssignments(days = 90) {
 export async function loadRotationAssignments() {
   const res = await fetchRotationAssignments();
   return unwrapAssignmentList(res);
+}
+
+export function paintBackToBackPairs(root, items = []) {
+  const host = root?.querySelector('[data-b2b-pairs]');
+  if (!host) return;
+
+  const pairs = [];
+  const seen = new Set();
+  (items || []).forEach((item) => {
+    const vessel = item.vessel || '—';
+    const rank = item.rank || '—';
+    const onboard = item.crewMember || '—';
+    const reliever = item.relieverName || '';
+    const key = `${vessel}|${rank}|${onboard}|${reliever}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    pairs.push({ vessel, rank, onboard, reliever, item });
+  });
+
+  if (!pairs.length) {
+    host.innerHTML = '<div class="b2b-empty">No back-to-back pairs yet. Assign a reliever on a rotation to create a pair.</div>';
+    return;
+  }
+
+  host.innerHTML = pairs
+    .map((pair) => {
+      const days = daysUntil(pair.item.endDate);
+      const changeover = days == null
+        ? 'No sign-off date'
+        : days < 0
+          ? `Overdue ${Math.abs(days)} days`
+          : `Changeover in ${days} days`;
+      const paired = Boolean(pair.reliever);
+      const statusClass = paired ? 'b b-green' : 'b b-gold';
+      const statusLabel = paired ? 'Paired' : 'Unpaired';
+      return `<article class="b2b-pair">
+        <div class="b2b-meta">
+          <div>
+            <div class="b2b-vessel">${pair.vessel}</div>
+            <div class="b2b-rank">${pair.rank}</div>
+          </div>
+          <span class="${statusClass}">${statusLabel}</span>
+        </div>
+        <div class="b2b-sides">
+          <div class="b2b-person onboard">
+            <div class="b2b-role">On board</div>
+            <div class="b2b-name">${pair.onboard}</div>
+            <div class="b2b-sub">Since ${formatDateShort(pair.item.startDate || pair.item.joiningDate)} · Sign-off ${formatDateShort(pair.item.endDate)}</div>
+          </div>
+          <div class="b2b-swap" aria-hidden="true"><i class="fa-solid fa-right-left"></i></div>
+          <div class="b2b-person reliever">
+            <div class="b2b-role">Reliever</div>
+            <div class="b2b-name">${pair.reliever || 'Unassigned'}</div>
+            <div class="b2b-sub">${paired ? changeover : 'No designated reliever'}</div>
+          </div>
+        </div>
+      </article>`;
+    })
+    .join('');
 }
 
 function unwrapCertificateRows(res) {

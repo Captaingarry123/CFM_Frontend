@@ -18,8 +18,13 @@ export const updateManningScale = (payload = {}) =>
 export const updateManningScalePost = (payload = {}) =>
   api.post('/manning', payload);
 
+/** Officer Submit for Approval — creates a task for Crewing Superintendent. */
+export const submitManningScaleRequest = (payload = {}) =>
+  api.post('/tasks', payload);
+
 export default {
   listManning,
   updateManningScale,
   updateManningScalePost,
+  submitManningScaleRequest,
 };

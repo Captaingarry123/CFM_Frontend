@@ -628,3 +628,17 @@
   .tbtn:not(.pri):not(.blue):not(.gold):not(.success):not(.danger):not(.warn):not(.purple):not([style*="background"]):hover {
   background: var(--card2);
 }
+
+.crewing-supt-portal.supt-theme-light #s-rotation .b2b-pair,
+.crewing-supt-portal.supt-theme-light #s-rotation .b2b-person,
+.crewing-supt-portal.supt-theme-light #s-rotation .b2b-empty {
+  background: #ffffff;
+}
+
+.crewing-supt-portal.supt-theme-light #s-rotation .b2b-person.onboard {
+  border-color: rgba(33, 163, 102, 0.28);
+}
+
+.crewing-supt-portal.supt-theme-light #s-rotation .b2b-person.reliever {
+  border-color: rgba(21, 101, 192, 0.28);
+}

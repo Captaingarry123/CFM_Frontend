@@ -2,7 +2,7 @@
  * STEP 19 — Manning Plan & Pool wiring helpers
  * Shared GET /api/manning payload for every permitted portal.
  */
-import { listManning, updateManningScale } from './manningApi';
+import { listManning, updateManningScale, submitManningScaleRequest } from './manningApi';
 
 export async function loadManning(params = {}) {
   const res = await listManning(params);
@@ -12,6 +12,11 @@ export async function loadManning(params = {}) {
 export async function saveManningScale(payload) {
   const res = await updateManningScale(payload);
   return res.data?.data || null;
+}
+
+export async function requestManningScaleChange(payload) {
+  const res = await submitManningScaleRequest(payload);
+  return res.data?.data || res.data || null;
 }
 
 export function formatDate(value) {

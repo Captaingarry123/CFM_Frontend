@@ -28,7 +28,7 @@ import {
 } from '../services/crewChangeWiring';
 import RecruitmentTalentScreen from '../components/recruitment/RecruitmentTalentScreen';
 import ComplianceReadinessScreen from '../components/compliance/ComplianceReadinessScreen';
-import ManningPlanScreen from '../components/manning/ManningPlanScreen';
+import ManningPlanScreen, { POOL_SECTIONS } from '../components/manning/ManningPlanScreen';
 import ReportsAnalyticsScreen from '../components/reports/ReportsAnalyticsScreen';
 import TravelLogisticsScreen from '../components/travel/TravelLogisticsScreen';
 import TrainingCompetencyScreen from '../components/training/TrainingCompetencyScreen';
@@ -2055,14 +2055,6 @@ const CrewingManagerPortalDashboard = () => {
                 {activeScreen === 's-gantt' && (
                   <>
                     <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Fleet Gantt planner — vessel-wise crew rotation overview. Monitor all rotations, identify gaps, and intervene when plans need adjustment. Crewing Officers manage day-to-day scheduling.</CollapsibleNotice>
-                    <div className="tabs">
-                      <button className={`tb ${activeTabs.gantt === 'vessel' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, gantt: 'vessel' }))}>Vessel-Wise View</button>
-                      <button className={`tb ${activeTabs.gantt === 'officer' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, gantt: 'officer' }))}>Crewing Officer View</button>
-                      <button className={`tb ${activeTabs.gantt === 'timeline' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, gantt: 'timeline' }))}>Rotation Timeline</button>
-                      <button className={`tb ${activeTabs.gantt === 'gap' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, gantt: 'gap' }))}>Gap Analysis</button>
-                      <button className={`tb ${activeTabs.gantt === 'intervention' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, gantt: 'intervention' }))}>Intervention Log</button>
-                    </div>
-                    {activeTabs.gantt === 'vessel' && (
                       <div className="card"><div className="ch"><h3>Fleet Rotation Gantt — Vessel Wise</h3><div className="ca"><button className="tbtn"><i className="fa-solid fa-filter" /> Filter Vessel</button><button className="tbtn brand"><i className="fa-solid fa-robot" /> AI Optimize</button><button className="tbtn"><i className="fa-solid fa-download" /> Export</button></div></div>
                         <div style={{ overflowX: 'auto' }}>
                           <div style={{ minWidth: 900 }}>
@@ -2090,19 +2082,6 @@ const CrewingManagerPortalDashboard = () => {
                           <span style={{ fontSize: 10, display: 'flex', alignItems: 'center', gap: 4 }}><div style={{ width: 12, height: 12, borderRadius: 3, background: '#e84545' }} /> Gap / Emergency</span>
                         </div>
                       </div>
-                    )}
-                    {activeTabs.gantt === 'officer' && (
-                      <div className="card"><h3>Crewing Officer View</h3><CmTableWrap><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11 }}><tbody><tr style={{ background: 'var(--navy3)' }}><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Crewing Officer</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Vessels</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>CCs (30d)</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Pending</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Overdue</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Workload</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Status</th></tr>
-                        <tr><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>Anna Kim</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>Pacific Star, Dragon Bulk, Nordic Wave</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>4</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>2</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>1</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}><span className="b b-orange">High</span></td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>Managing</td></tr>
-                      </tbody></table></CmTableWrap></div>
-                    )}
-                    {activeTabs.gantt === 'timeline' && (
-                      <div className="card"><h3>Rotation Timeline</h3><CmTableWrap><table style={{ width: '100%', marginTop: 10 }}><thead><tr><th>Vessel</th><th>Rank</th><th>Current</th><th>Sign-On</th><th>Contract End</th><th>Reliever</th><th>Status</th><th>Days</th></tr></thead><tbody><tr><td>MV Pacific Star</td><td>Master</td><td>John Smith</td><td>01-Jan-26</td><td>01-Jul-26</td><td>Michael Brown</td><td><span className="b b-green">Available</span></td><td>54</td></tr><tr><td>MV Pacific Star</td><td>C/E</td><td>Hans Mueller</td><td>15-Feb-26</td><td>15-Aug-26</td><td>—</td><td><span className="b b-red">Not Assigned</span></td><td>99</td></tr><tr><td>MV Dragon Bulk</td><td>C/E</td><td>—</td><td>—</td><td>—</td><td>Kim Sung-Ho</td><td><span className="b b-gold">In Process</span></td><td>Vacant</td></tr><tr><td>MV Atlantic</td><td>2/O</td><td>Li Wei</td><td>01-Oct-25</td><td>01-Apr-26</td><td>Kim Jong</td><td><span className="b b-green">Confirmed</span></td><td><span className="b b-red">Overdue</span></td></tr></tbody></table></CmTableWrap></div>
-                    )}
-                    {activeTabs.gantt === 'gap' && (
-                      <div className="card"><h3>Gap Analysis</h3><CmTableWrap><table style={{ width: '100%', marginTop: 10 }}><thead><tr><th>Vessel</th><th>Rank</th><th>Gap Type</th><th>Severity</th><th>Days</th><th>Impact</th><th>Recommendation</th><th>Action</th></tr></thead><tbody><tr><td>MV Horizon</td><td>Master</td><td>Unplanned</td><td>Critical</td><td>3</td><td>Ops halted</td><td>Michael Brown avail — assign now</td><td><button type="button" className="tbtn danger" onClick={() => setOpenModal('m-emergency')}><i className="fa-solid fa-triangle-exclamation" /> URGENT</button></td></tr><tr><td>MV Dragon</td><td>C/E</td><td>Contract End</td><td>High</td><td>0</td><td>Engine risk</td><td>Kim Sung-Ho 94% match</td><td><button type="button" className="tbtn green" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-check" /> Approve CC</button></td></tr><tr><td>MV Atlantic</td><td>2/O</td><td>Overdue</td><td>Medium</td><td>37</td><td>Fatigue risk</td><td>Kim Jong confirmed, flights booked</td><td><button type="button" className="tbtn green" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-check-double" /> Complete</button></td></tr></tbody></table></CmTableWrap></div>
-                    )}
-                    {activeTabs.gantt === 'intervention' && <div className="card"><h3>Intervention Log</h3><p style={{ color: 'var(--text2)', fontSize: 12, marginTop: 8 }}>Log of all Crewing Manager interventions — plan changes, overrides, and emergency decisions</p></div>}
                   </>
                 )}
 
@@ -2210,7 +2189,7 @@ const CrewingManagerPortalDashboard = () => {
                 {activeScreen === 's-pool' && (
                   <>
                     <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Read-only:</strong> Crew Pool from GET /api/manning (Vessel.manningScale + Assignment + CrewMember). Officers / Ratings / Available are slices of the same payload — no ?status=available.</CollapsibleNotice>
-                    <ManningPlanScreen embedded canWrite={false} initialSection="pool" title="Crew Pool (View)" />
+                    <ManningPlanScreen embedded canWrite={false} sections={POOL_SECTIONS} initialSection="pool" title="Crew Pool (View)" />
                   </>
                 )}
 

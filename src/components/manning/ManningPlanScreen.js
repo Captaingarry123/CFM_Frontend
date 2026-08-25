@@ -14,21 +14,34 @@ import ScreenTabs from '../shared/ScreenTabs';
 import {
   loadManning,
   saveManningScale,
+  requestManningScaleChange,
   formatDate,
   statusTone,
   statusLabel,
   gapTone,
 } from '../../services/manningWiring';
+import { ALL_CREW_RANKS } from '../../constants/crewRanks';
 
 const SECTIONS = [
   { id: 'status', label: 'Manning Status' },
-  { id: 'requirements', label: 'Manning Requirements' },
-  { id: 'pool', label: 'Crew Pool' },
-  { id: 'availability', label: 'Availability Matrix' },
-  { id: 'skills', label: 'Skills Matching' },
-  { id: 'analytics', label: 'Pool Analytics' },
   { id: 'vessel', label: 'Vessel Manning Detail' },
 ];
+
+/** Dedicated Crew Pool views (sidebar), not shown on the main Manning Plan tabs. */
+export const POOL_SECTIONS = [
+  { id: 'pool', label: 'Crew Pool' },
+];
+
+/** Officer Manning Scale (Safe Manning) tabs — Crew Pool stays on Manning Pool. */
+export const MANNING_SCALE_SECTIONS = [
+  { id: 'requirements', label: 'Manning Requirements' },
+  { id: 'gap', label: 'Gap Analysis' },
+  { id: 'update', label: 'Update Manning Scale' },
+];
+
+/** Tabs that belong on Manning Pool / full plan views, not Manning Scale. */
+export const MANNING_SCALE_HIDDEN_SECTIONS = ['status', 'pool', 'vessel'];
+const NO_HIDDEN_SECTIONS = [];
 
 const POOL_TABS = [
   { id: 'all', label: 'All Crew' },
@@ -162,7 +175,11 @@ export default function ManningPlanScreen({
   canWrite = false,
   initialSection = 'status',
   embedded = false,
+  hiddenSectionIds = NO_HIDDEN_SECTIONS,
+  sections,
+  preset,
 }) {
+  const isScalePreset = preset === 'scale';
   const [section, setSection] = useState(initialSection);
   const [poolTab, setPoolTab] = useState('all');
   const [detailTab, setDetailTab] = useState('manifest');
@@ -171,10 +188,27 @@ export default function ManningPlanScreen({
   const [saving, setSaving] = useState(false);
   const [vesselId, setVesselId] = useState('');
   const [form, setForm] = useState({ vessel: '', position: 'Officer', required: 2 });
+  const [scaleForm, setScaleForm] = useState({
+    vesselId: '',
+    vessel: '',
+    effectiveDate: '',
+    position: '',
+    required: '',
+    reason: '',
+  });
+
+  const visibleSections = useMemo(() => {
+    const list = sections?.length ? sections : (preset === 'scale' ? MANNING_SCALE_SECTIONS : SECTIONS);
+    return list.filter((s) => !hiddenSectionIds.includes(s.id));
+  }, [sections, preset, hiddenSectionIds]);
 
   useEffect(() => {
-    setSection(initialSection);
-  }, [initialSection]);
+    const next = hiddenSectionIds.includes(initialSection)
+      || !visibleSections.some((s) => s.id === initialSection)
+      ? (visibleSections[0]?.id || 'status')
+      : initialSection;
+    setSection(next);
+  }, [initialSection, hiddenSectionIds, visibleSections]);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -183,7 +217,11 @@ export default function ManningPlanScreen({
       if (vesselId) params.vesselId = vesselId;
       const payload = await loadManning(params);
       setData(payload);
-      setForm((p) => (p.vessel ? p : { ...p, vessel: payload?.vessels?.[0]?.name || p.vessel }));
+      const firstVessel = payload?.vessels?.[0];
+      setForm((p) => (p.vessel ? p : { ...p, vessel: firstVessel?.name || p.vessel }));
+      setScaleForm((p) => (p.vesselId || p.vessel
+        ? p
+        : { ...p, vesselId: firstVessel?.id || '', vessel: firstVessel?.name || '' }));
     } catch (err) {
       toast.error(err.response?.data?.error || err.message || 'Failed to load Manning');
     } finally {
@@ -239,26 +277,133 @@ export default function ManningPlanScreen({
     }
   };
 
+  const selectedScaleVessel = useMemo(() => {
+    const list = data?.status?.vessels || [];
+    const id = scaleForm.vesselId || vesselId || data?.vessels?.[0]?.id;
+    return list.find((v) => v.id === id) || list[0] || null;
+  }, [data, scaleForm.vesselId, vesselId]);
+
+  const scaleRequirementRows = useMemo(() => {
+    if (!selectedScaleVessel) return [];
+    if (Array.isArray(selectedScaleVessel.manningScale) && selectedScaleVessel.manningScale.length) {
+      return selectedScaleVessel.manningScale;
+    }
+    return (data?.requirements || []).filter((r) => r.vesselId === selectedScaleVessel.id);
+  }, [selectedScaleVessel, data]);
+
+  const rankOptions = useMemo(() => {
+    const existing = new Set(
+      (scaleRequirementRows || []).map((r) => String(r.position || r.rank || '').trim().toLowerCase()).filter(Boolean)
+    );
+    const extras = (scaleRequirementRows || [])
+      .map((r) => String(r.position || r.rank || '').trim())
+      .filter((name) => name && !ALL_CREW_RANKS.some((rank) => rank.toLowerCase() === name.toLowerCase()));
+    return [...ALL_CREW_RANKS, ...extras].map((rank) => ({
+      value: rank,
+      label: existing.has(rank.toLowerCase()) ? `${rank} (Change qty)` : `${rank} (Add new position)`,
+    }));
+  }, [scaleRequirementRows]);
+
+  const onSelectScaleVessel = (id) => {
+    const vessel = (data?.vessels || []).find((v) => v.id === id);
+    setScaleForm((p) => ({ ...p, vesselId: id, vessel: vessel?.name || p.vessel }));
+    setVesselId(id);
+  };
+
+  const onSubmitScaleRequest = async () => {
+    if (!String(scaleForm.vessel || scaleForm.vesselId || '').trim()) {
+      toast.error('Vessel is required');
+      return;
+    }
+    if (!scaleForm.effectiveDate) {
+      toast.error('Effective date is required');
+      return;
+    }
+    if (!String(scaleForm.position || '').trim()) {
+      toast.error('Rank is required');
+      return;
+    }
+    if (scaleForm.required === '' || scaleForm.required == null) {
+      toast.error('New quantity is required');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      if (canWrite) {
+        const saved = await saveManningScale({
+          vessel: scaleForm.vessel,
+          vesselId: scaleForm.vesselId,
+          position: scaleForm.position,
+          required: Number(scaleForm.required) || 0,
+          effectiveDate: scaleForm.effectiveDate,
+          reason: scaleForm.reason,
+        });
+        setData(saved);
+        toast.success(saved?.message || 'Manning scale updated');
+      } else {
+        await requestManningScaleChange({
+          title: `Manning Scale — ${scaleForm.vessel || 'Vessel'} / ${scaleForm.position}`,
+          description: [
+            `Request to set ${scaleForm.position} required quantity to ${scaleForm.required}`,
+            `on ${scaleForm.vessel || 'selected vessel'}`,
+            `effective ${scaleForm.effectiveDate}.`,
+            scaleForm.reason ? `Reason: ${scaleForm.reason}` : '',
+          ].filter(Boolean).join(' '),
+          assignTo: 'crewing_superintendent',
+          assignedTo: 'crewing_superintendent',
+          category: 'Manning Scale',
+          vesselId: scaleForm.vesselId,
+          priority: 'high',
+          dueDate: scaleForm.effectiveDate,
+        });
+        toast.success('Submitted for Crewing Superintendent approval');
+      }
+      setScaleForm((p) => ({ ...p, position: '', required: '', reason: '' }));
+    } catch (err) {
+      const status = err.response?.status;
+      toast.error(
+        status === 403
+          ? 'This change requires Crewing Superintendent approval'
+          : (err.response?.data?.error || err.message || 'Submit failed')
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <div id="s-manning-plan" style={{ padding: embedded ? 0 : '4px 0 24px' }}>
-      {!embedded && (
+      {isScalePreset ? (
+        <div className="card" style={{ marginBottom: 14 }}>
+          <div className="ch">
+            <h3>
+              <i className="fa-solid fa-users-rectangle" style={{ color: 'var(--brand)' }} />
+              Manning Scale (Safe Manning)
+            </h3>
+          </div>
+        </div>
+      ) : !embedded ? (
         <div style={{ marginBottom: 14 }}>
           <h2 style={{ margin: 0 }}>{title}</h2>
-          <div style={{ color: 'var(--text2, #64748b)', fontSize: 13, marginTop: 4 }}>{subtitle}</div>
+          {subtitle ? (
+            <div style={{ color: 'var(--text2, #64748b)', fontSize: 13, marginTop: 4 }}>{subtitle}</div>
+          ) : null}
         </div>
-      )}
+      ) : null}
 
       <ScreenTabs
-        tabs={SECTIONS}
+        tabs={visibleSections}
         current={section}
         onChange={setSection}
-        actions={<Btn icon="fa-rotate" onClick={refresh}>Refresh</Btn>}
+        actions={isScalePreset ? null : <Btn icon="fa-rotate" onClick={refresh}>Refresh</Btn>}
       />
 
       {loading && !data ? (
         <div className="card" style={{ padding: 20 }}>Loading Manning from GET /api/manning…</div>
       ) : (
         <>
+          {!isScalePreset && (
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 14 }}>
             <Stat name="Total Vessels" value={summary.totalVessels || 0} />
             <Stat name="Fully Manned" value={summary.fullyManned || 0} color="#16a34a" />
@@ -266,6 +411,7 @@ export default function ManningPlanScreen({
             <Stat name="Critical" value={summary.critical || 0} color="#dc2626" />
             <Stat name="Manning Gap" value={summary.totalGap || 0} color={summary.totalGap ? '#dc2626' : '#16a34a'} />
           </div>
+          )}
 
           {section === 'status' && (
             <div className="card">
@@ -294,7 +440,19 @@ export default function ManningPlanScreen({
             <div className="card">
               <div className="ch" style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
                 <h3>Manning Requirements</h3>
-                {canWrite ? (
+                {isScalePreset ? (
+                  <div className="fi" style={{ minWidth: 220, margin: 0 }}>
+                    <label>Vessel</label>
+                    <select
+                      value={scaleForm.vesselId || selectedScaleVessel?.id || ''}
+                      onChange={(e) => onSelectScaleVessel(e.target.value)}
+                    >
+                      {(data?.vessels || []).map((v) => (
+                        <option key={v.id} value={v.id}>{v.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                ) : canWrite ? (
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                     <input
                       value={form.vessel}
@@ -324,20 +482,158 @@ export default function ManningPlanScreen({
                   <Badge tone="bl">Read-only</Badge>
                 )}
               </div>
+              {isScalePreset ? (
+                <Table
+                  columns={['Rank', 'Required', 'Onboard', 'Gap', 'Status']}
+                  rows={[
+                    ...scaleRequirementRows.map((r, i) => ({
+                      key: `${r.position}-${i}`,
+                      cells: [
+                        <strong key="n">{r.position || r.rank}</strong>,
+                        r.required,
+                        r.current ?? r.onboard ?? 0,
+                        <span key="g" style={{ color: Number(r.gap) > 0 ? 'var(--danger, #dc2626)' : 'var(--success, #16a34a)' }}>{r.gap ?? 0}</span>,
+                        <Badge key="s" tone={statusTone(r.status)}>{Number(r.gap) > 0 ? 'Gap' : 'Manned'}</Badge>,
+                      ],
+                    })),
+                    ...(scaleRequirementRows.length ? [{
+                      key: 'total',
+                      cells: [
+                        <strong key="t">TOTAL</strong>,
+                        scaleRequirementRows.reduce((s, r) => s + (Number(r.required) || 0), 0),
+                        scaleRequirementRows.reduce((s, r) => s + (Number(r.current ?? r.onboard) || 0), 0),
+                        (() => {
+                          const gap = scaleRequirementRows.reduce((s, r) => s + (Number(r.gap) || 0), 0);
+                          return <span key="g" style={{ color: gap > 0 ? 'var(--danger, #dc2626)' : 'var(--success, #16a34a)', fontWeight: 700 }}>{gap}</span>;
+                        })(),
+                        <Badge key="s" tone={selectedScaleVessel?.gap ? 'rd' : 'gn'}>
+                          {selectedScaleVessel?.fillRate != null ? `${selectedScaleVessel.fillRate}%` : '—'}
+                        </Badge>,
+                      ],
+                    }] : []),
+                  ]}
+                  empty="No manning requirements for this vessel"
+                />
+              ) : (
+                <Table
+                  columns={['Vessel', 'Position', 'Required', 'Current', 'Gap', 'Status']}
+                  rows={requirements.map((r, i) => ({
+                    key: `${r.vesselId}-${r.position}-${i}`,
+                    cells: [
+                      r.vesselName,
+                      r.position,
+                      r.required,
+                      r.current,
+                      <Badge key="g" tone={gapTone(r.gap)}>{r.gap}</Badge>,
+                      <Badge key="s" tone={statusTone(r.status)}>{statusLabel(r.status)}</Badge>,
+                    ],
+                  }))}
+                />
+              )}
+            </div>
+          )}
+
+          {section === 'gap' && (
+            <div className="card">
+              <div className="ch"><h3>Gap Analysis — All Vessels</h3></div>
               <Table
-                columns={['Vessel', 'Position', 'Required', 'Current', 'Gap', 'Status']}
-                rows={requirements.map((r, i) => ({
-                  key: `${r.vesselId}-${r.position}-${i}`,
-                  cells: [
-                    r.vesselName,
-                    r.position,
-                    r.required,
-                    r.current,
-                    <Badge key="g" tone={gapTone(r.gap)}>{r.gap}</Badge>,
-                    <Badge key="s" tone={statusTone(r.status)}>{statusLabel(r.status)}</Badge>,
-                  ],
-                }))}
+                columns={['Vessel', 'Required', 'Onboard', 'Gap', 'Positions Short', 'Status']}
+                rows={vessels.map((v) => {
+                  const short = (v.manningScale || [])
+                    .filter((r) => Number(r.gap) > 0)
+                    .map((r) => r.position)
+                    .join(', ') || '—';
+                  return {
+                    key: v.id,
+                    cells: [
+                      <strong key="n">{v.name}</strong>,
+                      v.required,
+                      v.current,
+                      <span key="g" style={{ color: Number(v.gap) > 0 ? 'var(--danger, #dc2626)' : 'var(--success, #16a34a)', fontWeight: Number(v.gap) > 0 ? 700 : 500 }}>{v.gap}</span>,
+                      <span key="p" style={{ color: short !== '—' ? 'var(--danger, #dc2626)' : 'inherit' }}>{short}</span>,
+                      <Badge key="s" tone={statusTone(v.manningStatus)}>{v.fillRate != null ? `${v.fillRate}%` : statusLabel(v.manningStatus)}</Badge>,
+                    ],
+                  };
+                })}
+                empty="No vessels for Gap Analysis"
               />
+            </div>
+          )}
+
+          {section === 'update' && (
+            <div className="card">
+              <div className="ch"><h3>Update Manning Scale</h3></div>
+              <div className="form-row">
+                <div className="fi">
+                  <label>Vessel *</label>
+                  <select
+                    value={scaleForm.vesselId || selectedScaleVessel?.id || ''}
+                    onChange={(e) => onSelectScaleVessel(e.target.value)}
+                  >
+                    {(data?.vessels || []).length ? (
+                      (data?.vessels || []).map((v) => (
+                        <option key={v.id} value={v.id}>{v.name}</option>
+                      ))
+                    ) : (
+                      <option value="">Select</option>
+                    )}
+                  </select>
+                </div>
+                <div className="fi">
+                  <label>Effective Date *</label>
+                  <input
+                    type="date"
+                    value={scaleForm.effectiveDate}
+                    onChange={(e) => setScaleForm((p) => ({ ...p, effectiveDate: e.target.value }))}
+                  />
+                </div>
+              </div>
+              <div className="info-bar">
+                <i className="fa-solid fa-info-circle" />
+                Changes to safe manning scale require approval from Crewing Superintendent
+              </div>
+              <div className="form-row">
+                <div className="fi">
+                  <label>Rank to Add/Modify</label>
+                  <select
+                    value={scaleForm.position}
+                    onChange={(e) => setScaleForm((p) => ({ ...p, position: e.target.value }))}
+                  >
+                    <option value="">Select</option>
+                    {rankOptions.map((rank) => (
+                      <option key={rank.value} value={rank.value}>{rank.label}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="fi">
+                  <label>New Quantity</label>
+                  <input
+                    type="number"
+                    min="0"
+                    placeholder="e.g. 1"
+                    value={scaleForm.required}
+                    onChange={(e) => setScaleForm((p) => ({ ...p, required: e.target.value }))}
+                  />
+                </div>
+                <div className="fi">
+                  <label>Reason</label>
+                  <textarea
+                    rows={1}
+                    placeholder="Reason for change..."
+                    value={scaleForm.reason}
+                    onChange={(e) => setScaleForm((p) => ({ ...p, reason: e.target.value }))}
+                    style={{ minHeight: 38 }}
+                  />
+                </div>
+              </div>
+              <button
+                type="button"
+                className="tbtn pri"
+                disabled={saving}
+                onClick={onSubmitScaleRequest}
+              >
+                Submit for Approval
+              </button>
             </div>
           )}
 

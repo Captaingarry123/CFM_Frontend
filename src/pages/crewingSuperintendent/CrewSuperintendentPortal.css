@@ -1790,3 +1790,128 @@ body.supt-form-modal-open,
   width: 16px;
   height: 16px;
 }
+
+.crewing-supt-portal #s-rotation .b2b-intro {
+  font-size: 12px;
+  color: var(--text2);
+  margin: 0 0 14px;
+  line-height: 1.45;
+}
+
+.crewing-supt-portal #s-rotation .b2b-pairs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+  gap: 12px;
+}
+
+.crewing-supt-portal #s-rotation .b2b-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 28px 16px;
+  color: var(--text2);
+  font-size: 13px;
+  background: var(--navy2);
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+}
+
+.crewing-supt-portal #s-rotation .b2b-pair {
+  background: var(--navy2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+}
+
+.crewing-supt-portal #s-rotation .b2b-meta {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.crewing-supt-portal #s-rotation .b2b-vessel {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.crewing-supt-portal #s-rotation .b2b-rank {
+  font-size: 11px;
+  color: var(--text2);
+  margin-top: 2px;
+}
+
+.crewing-supt-portal #s-rotation .b2b-sides {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.crewing-supt-portal #s-rotation .b2b-person {
+  background: var(--navy);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  min-width: 0;
+}
+
+.crewing-supt-portal #s-rotation .b2b-person.onboard {
+  border-color: rgba(46, 204, 113, 0.35);
+}
+
+.crewing-supt-portal #s-rotation .b2b-person.reliever {
+  border-color: rgba(26, 143, 227, 0.35);
+}
+
+.crewing-supt-portal #s-rotation .b2b-role {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--text2);
+  margin-bottom: 6px;
+}
+
+.crewing-supt-portal #s-rotation .b2b-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.crewing-supt-portal #s-rotation .b2b-sub {
+  font-size: 11px;
+  color: var(--text2);
+  margin-top: 4px;
+  line-height: 1.4;
+}
+
+.crewing-supt-portal #s-rotation .b2b-swap {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  background: var(--brand-glow);
+  color: var(--brand-light);
+  border: 1px solid rgba(33, 163, 102, 0.35);
+}
+
+@media (max-width: 720px) {
+  .crewing-supt-portal #s-rotation .b2b-pairs {
+    grid-template-columns: 1fr;
+  }
+  .crewing-supt-portal #s-rotation .b2b-sides {
+    grid-template-columns: 1fr;
+  }
+  .crewing-supt-portal #s-rotation .b2b-swap {
+    transform: rotate(90deg);
+    margin: 0 auto;
+  }
+}

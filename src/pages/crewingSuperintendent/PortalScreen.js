@@ -25,6 +25,7 @@ import {
   loadCriticalCertificates,
   loadExpiringCertificates,
   paintAssignmentsTable,
+  paintBackToBackPairs,
   paintCertificatesTable,
 } from '../../services/assignmentsWiring';
 import { submitCrewChange } from '../../services/crewChangesApi';
@@ -667,7 +668,9 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
     const panel = () => root.querySelector('.tp.active') || root;
 
     const load = async () => {
-      paintLoadingTable(panel(), 'Loading live data…');
+      if (!(screenId === 's-rotation' && activeTabIndex !== 0)) {
+        paintLoadingTable(panel(), 'Loading live data…');
+      }
       try {
         if (screenId === 's-approvals') {
           // Crew Changes tab and All Pending → live inbox; Completed → approved history
@@ -717,8 +720,13 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
         }
 
         if (screenId === 's-rotation') {
+          if (activeTabIndex === 1) return;
           const items = await loadRotationAssignments();
           if (cancelled) return;
+          if (activeTabIndex === 2) {
+            paintBackToBackPairs(panel(), items);
+            return;
+          }
           paintAssignmentsTable(panel(), items, 'rotation');
           enhanceTables(panel(), { force: true });
           return;

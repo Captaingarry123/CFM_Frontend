@@ -26,7 +26,7 @@ import {
   costOf,
 } from '../../services/travelWiring';
 
-const SECTIONS = [
+const FULL_SECTIONS = [
   { id: 'overview', label: 'Overview' },
   { id: 'booking', label: 'New Booking' },
   { id: 'active', label: 'Active Travel' },
@@ -34,6 +34,15 @@ const SECTIONS = [
   { id: 'immigration', label: 'Immigration & Visas' },
   { id: 'approvals', label: 'Travel Approvals' },
   { id: 'skynav', label: 'SkyNav Book Flight' },
+  { id: 'itinerary', label: 'Crew Itinerary Builder' },
+  { id: 'issued', label: 'Issued Itineraries' },
+  { id: 'history', label: 'History' },
+];
+
+/** Same tabs as Crewing Assistant → Travel Coordination. */
+const ASSISTANT_SECTIONS = [
+  { id: 'active', label: 'Active Bookings' },
+  { id: 'booking', label: 'Book Travel' },
   { id: 'itinerary', label: 'Crew Itinerary Builder' },
   { id: 'issued', label: 'Issued Itineraries' },
   { id: 'history', label: 'History' },
@@ -67,6 +76,29 @@ const emptyItinerary = {
   itineraryType: 'Joining — Home to Vessel/Platform',
   vesselName: '',
   bookingDetails: '',
+  pickupAddress: '',
+  pickupDate: '',
+  pickupTime: '',
+  pickupArrangedBy: 'Company — Will send vehicle',
+  driverName: '',
+  driverContact: '',
+  vehicleNumber: '',
+  leg1Airline: 'Air India',
+  leg1FlightNo: '',
+  leg1Pnr: '',
+  leg1DepAirport: '',
+  leg1DepDate: '',
+  leg1DepTime: '',
+  leg1ArrAirport: '',
+  destPickupBy: 'Port Agent',
+  portAgentName: '',
+  portAgentContact: '',
+  meetingPoint: '',
+  accommodationRequired: 'Yes — Hotel',
+  accommodationName: '',
+  boardingDate: '',
+  boardingTime: '',
+  specialInstructions: '',
 };
 
 function Badge({ tone = 'gy', children }) {
@@ -218,6 +250,37 @@ function Table({ columns, rows, empty = 'No travel records' }) {
   );
 }
 
+function itinerarySummary(form) {
+  return [
+    form.leg1Airline && form.leg1FlightNo ? `${form.leg1Airline} ${form.leg1FlightNo}` : '',
+    form.leg1Pnr ? `PNR ${form.leg1Pnr}` : '',
+    form.pickupAddress ? `Pickup: ${form.pickupAddress}` : '',
+    form.portAgentName ? `Agent: ${form.portAgentName}` : '',
+    form.accommodationName ? `Stay: ${form.accommodationName}` : '',
+    form.bookingDetails,
+  ].filter(Boolean).join(' · ');
+}
+
+function StepBox({ icon, title, children }) {
+  return (
+    <div
+      style={{
+        marginBottom: 12,
+        padding: '14px 16px',
+        borderRadius: 8,
+        border: '1px solid var(--border, #e2e8f0)',
+        background: 'var(--card2, var(--card, #fff))',
+      }}
+    >
+      <h4 style={{ margin: '0 0 12px', display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+        <i className={`fa-solid ${icon}`} style={{ color: 'var(--brand, #2563eb)' }} />
+        {title}
+      </h4>
+      {children}
+    </div>
+  );
+}
+
 function travelRows(list = []) {
   return list.map((row) => ({
     key: row.id,
@@ -237,10 +300,12 @@ export default function TravelLogisticsScreen({
   title = 'Travel, Visa & Logistics',
   subtitle = 'Shared GET/POST /api/travel — same Travel records across Officer, Coordinator, Manager, Superintendent, Senior Officer, and Master',
   canWrite = false,
-  initialSection = 'overview',
+  initialSection,
   embedded = false,
+  preset = 'full',
 }) {
-  const [section, setSection] = useState(initialSection);
+  const sections = preset === 'assistant' ? ASSISTANT_SECTIONS : FULL_SECTIONS;
+  const [section, setSection] = useState(initialSection || sections[0]?.id || 'overview');
   const [immTab, setImmTab] = useState('otb');
   const [approvalTab, setApprovalTab] = useState('pending');
   const [data, setData] = useState(null);
@@ -281,12 +346,15 @@ export default function TravelLogisticsScreen({
   }, [section, refresh]);
 
   useEffect(() => {
-    setSection(initialSection);
-  }, [initialSection]);
+    const next = sections.some((s) => s.id === initialSection)
+      ? initialSection
+      : (sections[0]?.id || 'overview');
+    setSection(next);
+  }, [initialSection, sections]);
 
   const stats = data?.overview?.stats || {};
   const bookings = data?.overview?.bookings || data?.records || [];
-  const active = data?.active || [];
+  const active = (data?.active && data.active.length) ? data.active : bookings;
   const pending = data?.pending || [];
   const visas = data?.visas || data?.documents || [];
   const visaDocuments = visas.length ? visas : (data?.records || bookings);
@@ -338,12 +406,14 @@ export default function TravelLogisticsScreen({
       {!embedded && (
         <div style={{ marginBottom: 14 }}>
           <h2 style={{ margin: 0, color: 'var(--text, inherit)' }}>{title}</h2>
-          <div style={{ color: 'var(--text2, #64748b)', fontSize: 13, marginTop: 4 }}>{subtitle}</div>
+          {subtitle ? (
+            <div style={{ color: 'var(--text2, #64748b)', fontSize: 13, marginTop: 4 }}>{subtitle}</div>
+          ) : null}
         </div>
       )}
 
       <ScreenTabs
-        tabs={SECTIONS}
+        tabs={sections}
         current={section}
         onChange={setSection}
         actions={<Btn icon="fa-rotate" onClick={() => refresh(section)}>Refresh</Btn>}
@@ -372,20 +442,15 @@ export default function TravelLogisticsScreen({
 
           {section === 'booking' && (
             <div className="card">
-              <h3>New Booking</h3>
-              <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>POST /api/travel — Officer / Coordinator write. Same record is visible immediately in Manager, Senior Officer, Officer, and Coordinator portals.</p>
+              <h3>{preset === 'assistant' ? 'Book Travel' : 'New Booking'}</h3>
+              <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>
+                {preset === 'assistant'
+                  ? 'Book joining / leaving travel. Record appears immediately in Active Bookings.'
+                  : 'POST /api/travel — Officer / Coordinator write. Same record is visible immediately in Manager, Senior Officer, Officer, and Coordinator portals.'}
+              </p>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, margin: '12px 0' }}>
                 <Field label="Crew Member">
                   <input style={inputStyle()} value={bookingForm.crewMember} onChange={(e) => setBookingForm((p) => ({ ...p, crewMember: e.target.value }))} placeholder="Crew name" />
-                </Field>
-                <Field label="Travel date">
-                  <input type="date" style={inputStyle()} value={bookingForm.travelDate} onChange={(e) => setBookingForm((p) => ({ ...p, travelDate: e.target.value }))} />
-                </Field>
-                <Field label="From">
-                  <input style={inputStyle()} value={bookingForm.from} onChange={(e) => setBookingForm((p) => ({ ...p, from: e.target.value }))} placeholder="Origin" />
-                </Field>
-                <Field label="To">
-                  <input style={inputStyle()} value={bookingForm.to} onChange={(e) => setBookingForm((p) => ({ ...p, to: e.target.value }))} placeholder="Destination" />
                 </Field>
                 <Field label="Travel Type">
                   <select style={inputStyle()} value={bookingForm.travelType} onChange={(e) => setBookingForm((p) => ({ ...p, travelType: e.target.value }))}>
@@ -395,6 +460,15 @@ export default function TravelLogisticsScreen({
                     <option>Medical Travel</option>
                   </select>
                 </Field>
+                <Field label="Travel date">
+                  <input type="date" style={inputStyle()} value={bookingForm.travelDate} onChange={(e) => setBookingForm((p) => ({ ...p, travelDate: e.target.value }))} />
+                </Field>
+                <Field label="From">
+                  <input style={inputStyle()} value={bookingForm.from} onChange={(e) => setBookingForm((p) => ({ ...p, from: e.target.value }))} placeholder="Origin city / airport" />
+                </Field>
+                <Field label="To">
+                  <input style={inputStyle()} value={bookingForm.to} onChange={(e) => setBookingForm((p) => ({ ...p, to: e.target.value }))} placeholder="Destination city / port" />
+                </Field>
                 <Field label="Class">
                   <select style={inputStyle()} value={bookingForm.class} onChange={(e) => setBookingForm((p) => ({ ...p, class: e.target.value }))}>
                     <option>Economy</option>
@@ -402,13 +476,21 @@ export default function TravelLogisticsScreen({
                     <option>Business</option>
                   </select>
                 </Field>
+                <Field label="Airline">
+                  <input style={inputStyle()} value={bookingForm.airline} onChange={(e) => setBookingForm((p) => ({ ...p, airline: e.target.value }))} placeholder="e.g. Air India / Emirates" />
+                </Field>
                 <Field label="Booking details">
-                  <input style={inputStyle()} value={bookingForm.bookingDetails} onChange={(e) => setBookingForm((p) => ({ ...p, bookingDetails: e.target.value }))} placeholder="Airline / PNR / notes" />
+                  <input style={inputStyle()} value={bookingForm.bookingDetails} onChange={(e) => setBookingForm((p) => ({ ...p, bookingDetails: e.target.value }))} placeholder="Flight no, PNR, hotel..." />
                 </Field>
               </div>
               {canWrite ? (
-                <Btn tone="p" icon="fa-plane" disabled={saving} onClick={() => handleSave({ kind: 'booking', ...bookingForm }, 'Travel record created')}>
-                  Save Booking
+                <Btn
+                  tone="p"
+                  icon="fa-paper-plane"
+                  disabled={saving}
+                  onClick={() => handleSave({ kind: 'booking', ...bookingForm }, 'Travel record created')}
+                >
+                  {preset === 'assistant' ? 'Submit Booking' : 'Save Booking'}
                 </Btn>
               ) : (
                 <p style={{ fontSize: 13, color: 'var(--text2, #64748b)' }}>Read-only. Officer / Coordinator create bookings.</p>
@@ -418,11 +500,29 @@ export default function TravelLogisticsScreen({
 
           {section === 'active' && (
             <div className="card">
-              <h3>Active Travel</h3>
-              <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>GET /api/travel?status=active</p>
+              <h3>{preset === 'assistant' ? 'Active Bookings' : 'Active Travel'}</h3>
+              <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>
+                {preset === 'assistant'
+                  ? 'Active flight, hotel, and transfer bookings for joining and leaving crew.'
+                  : 'GET /api/travel?status=active'}
+              </p>
               <Table
-                columns={['Ref', 'Crew Member', 'Route', 'Travel date', 'Booking details', 'Cost', 'Status']}
-                rows={travelRows(active)}
+                columns={preset === 'assistant'
+                  ? ['Ref', 'Crew Member', 'Route', 'Travel Date', 'Details', 'Status']
+                  : ['Ref', 'Crew Member', 'Route', 'Travel date', 'Booking details', 'Cost', 'Status']}
+                rows={preset === 'assistant'
+                  ? active.map((row) => ({
+                    key: row.id,
+                    cells: [
+                      row.travelCode || row.itineraryNo || '—',
+                      row.crewMember || '—',
+                      routeOf(row),
+                      formatDate(row.travelDate),
+                      row.bookingDetails || row.itineraryType || '—',
+                      <Badge key="st" tone={statusTone(row.status)}>{statusLabel(row.status)}</Badge>,
+                    ],
+                  }))
+                  : travelRows(active)}
                 empty="No active bookings"
               />
             </div>
@@ -609,8 +709,194 @@ export default function TravelLogisticsScreen({
           {section === 'itinerary' && (
             <div className="card">
               <h3>Crew Itinerary Builder</h3>
-              <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>Read-only GET /api/travel — same data for Manager, Superintendent, Senior Officer, Officer.</p>
-              <Table columns={['Ref', 'Crew Member', 'Route', 'Travel date', 'Details', 'Cost', 'Status']} rows={travelRows(itineraries)} empty="No itineraries yet" />
+              {preset === 'assistant' ? (
+                <>
+                  <p style={{ color: 'var(--text2, #64748b)', fontSize: 13, marginBottom: 14 }}>
+                    <strong>Door-to-Door Itinerary:</strong> Build a complete travel itinerary for crew — from home pickup to vessel/platform arrival. Once issued, the itinerary is visible on the Crew Self-Service Portal and shared with the Port Agent Portal for arrival coordination.
+                  </p>
+                  <StepBox icon="fa-user" title="Step 1 — Crew & Assignment Details">
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+                      <Field label="Crew Member">
+                        <input style={inputStyle()} value={itinForm.crewMember} onChange={(e) => setItinForm((p) => ({ ...p, crewMember: e.target.value }))} placeholder="Crew name" />
+                      </Field>
+                      <Field label="Itinerary Type">
+                        <select style={inputStyle()} value={itinForm.itineraryType} onChange={(e) => setItinForm((p) => ({ ...p, itineraryType: e.target.value }))}>
+                          <option>Joining — Home to Vessel/Platform</option>
+                          <option>Leaving — Vessel/Platform to Home</option>
+                          <option>Emergency Repatriation</option>
+                          <option>Medical Sign-off Travel</option>
+                        </select>
+                      </Field>
+                      <Field label="Vessel / Platform">
+                        <input style={inputStyle()} value={itinForm.vesselName} onChange={(e) => setItinForm((p) => ({ ...p, vesselName: e.target.value }))} placeholder="Vessel or platform" />
+                      </Field>
+                    </div>
+                  </StepBox>
+                  <StepBox icon="fa-house" title="Step 2 — Home Pickup">
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+                      <Field label="Pickup Address">
+                        <textarea style={{ ...inputStyle(), minHeight: 64 }} placeholder="Full home address for pickup..." value={itinForm.pickupAddress} onChange={(e) => setItinForm((p) => ({ ...p, pickupAddress: e.target.value }))} />
+                      </Field>
+                      <Field label="Pickup Date">
+                        <input type="date" style={inputStyle()} value={itinForm.pickupDate} onChange={(e) => setItinForm((p) => ({ ...p, pickupDate: e.target.value }))} />
+                      </Field>
+                      <Field label="Pickup Time">
+                        <input type="time" style={inputStyle()} value={itinForm.pickupTime} onChange={(e) => setItinForm((p) => ({ ...p, pickupTime: e.target.value }))} />
+                      </Field>
+                      <Field label="Pickup Arranged By">
+                        <select style={inputStyle()} value={itinForm.pickupArrangedBy} onChange={(e) => setItinForm((p) => ({ ...p, pickupArrangedBy: e.target.value }))}>
+                          <option>Company — Will send vehicle</option>
+                          <option>Manning Agent</option>
+                          <option>Local Agent</option>
+                          <option>Self-arrange / Taxi</option>
+                          <option>Family drop</option>
+                        </select>
+                      </Field>
+                      <Field label="Driver Name">
+                        <input style={inputStyle()} value={itinForm.driverName} onChange={(e) => setItinForm((p) => ({ ...p, driverName: e.target.value }))} />
+                      </Field>
+                      <Field label="Driver Contact">
+                        <input style={inputStyle()} value={itinForm.driverContact} onChange={(e) => setItinForm((p) => ({ ...p, driverContact: e.target.value }))} placeholder="+91 xxxxx xxxxx" />
+                      </Field>
+                      <Field label="Vehicle Number / Type">
+                        <input style={inputStyle()} value={itinForm.vehicleNumber} onChange={(e) => setItinForm((p) => ({ ...p, vehicleNumber: e.target.value }))} placeholder="e.g. MH-02-AB-1234 / Sedan" />
+                      </Field>
+                    </div>
+                  </StepBox>
+                  <StepBox icon="fa-plane" title="Step 3 — Flight / Travel Details">
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+                      <Field label="Airline">
+                        <select style={inputStyle()} value={itinForm.leg1Airline} onChange={(e) => setItinForm((p) => ({ ...p, leg1Airline: e.target.value }))}>
+                          <option>Air India</option>
+                          <option>Emirates</option>
+                          <option>Singapore Airlines</option>
+                          <option>IndiGo</option>
+                          <option>Qatar Airways</option>
+                          <option>Other</option>
+                        </select>
+                      </Field>
+                      <Field label="Flight Number">
+                        <input style={inputStyle()} value={itinForm.leg1FlightNo} onChange={(e) => setItinForm((p) => ({ ...p, leg1FlightNo: e.target.value }))} placeholder="e.g. AI-456" />
+                      </Field>
+                      <Field label="PNR / Booking Ref">
+                        <input style={inputStyle()} value={itinForm.leg1Pnr} onChange={(e) => setItinForm((p) => ({ ...p, leg1Pnr: e.target.value }))} placeholder="e.g. ABC123" />
+                      </Field>
+                      <Field label="Departure Airport">
+                        <input style={inputStyle()} value={itinForm.leg1DepAirport} onChange={(e) => setItinForm((p) => ({ ...p, leg1DepAirport: e.target.value }))} placeholder="e.g. Mumbai (BOM)" />
+                      </Field>
+                      <Field label="Departure Date">
+                        <input type="date" style={inputStyle()} value={itinForm.leg1DepDate} onChange={(e) => setItinForm((p) => ({ ...p, leg1DepDate: e.target.value }))} />
+                      </Field>
+                      <Field label="Departure Time">
+                        <input type="time" style={inputStyle()} value={itinForm.leg1DepTime} onChange={(e) => setItinForm((p) => ({ ...p, leg1DepTime: e.target.value }))} />
+                      </Field>
+                      <Field label="Arrival Airport">
+                        <input style={inputStyle()} value={itinForm.leg1ArrAirport} onChange={(e) => setItinForm((p) => ({ ...p, leg1ArrAirport: e.target.value }))} placeholder="e.g. Singapore (SIN)" />
+                      </Field>
+                    </div>
+                  </StepBox>
+                  <StepBox icon="fa-map-location-dot" title="Step 4 — Arrival & Pickup at Destination">
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+                      <Field label="Pickup Arranged By">
+                        <select style={inputStyle()} value={itinForm.destPickupBy} onChange={(e) => setItinForm((p) => ({ ...p, destPickupBy: e.target.value }))}>
+                          <option>Port Agent</option>
+                          <option>Company Driver</option>
+                          <option>Hotel Shuttle</option>
+                          <option>Self-arrange / Taxi</option>
+                        </select>
+                      </Field>
+                      <Field label="Port Agent Name">
+                        <input style={inputStyle()} value={itinForm.portAgentName} onChange={(e) => setItinForm((p) => ({ ...p, portAgentName: e.target.value }))} />
+                      </Field>
+                      <Field label="Port Agent Contact">
+                        <input style={inputStyle()} value={itinForm.portAgentContact} onChange={(e) => setItinForm((p) => ({ ...p, portAgentContact: e.target.value }))} />
+                      </Field>
+                      <Field label="Meeting Point">
+                        <input style={inputStyle()} value={itinForm.meetingPoint} onChange={(e) => setItinForm((p) => ({ ...p, meetingPoint: e.target.value }))} placeholder="e.g. Arrival Hall, Gate 3" />
+                      </Field>
+                    </div>
+                  </StepBox>
+                  <StepBox icon="fa-building" title="Step 5 — Accommodation">
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+                      <Field label="Accommodation Required">
+                        <select style={inputStyle()} value={itinForm.accommodationRequired} onChange={(e) => setItinForm((p) => ({ ...p, accommodationRequired: e.target.value }))}>
+                          <option>Yes — Company Shore House</option>
+                          <option>Yes — Hotel</option>
+                          <option>No — Direct to vessel</option>
+                        </select>
+                      </Field>
+                      <Field label="Accommodation Name">
+                        <input style={inputStyle()} value={itinForm.accommodationName} onChange={(e) => setItinForm((p) => ({ ...p, accommodationName: e.target.value }))} placeholder="Shore house / hotel name" />
+                      </Field>
+                    </div>
+                  </StepBox>
+                  <StepBox icon="fa-ship" title="Step 6 — Final Leg to Vessel / Platform">
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+                      <Field label="Expected Boarding Date">
+                        <input type="date" style={inputStyle()} value={itinForm.boardingDate} onChange={(e) => setItinForm((p) => ({ ...p, boardingDate: e.target.value }))} />
+                      </Field>
+                      <Field label="Expected Boarding Time">
+                        <input type="time" style={inputStyle()} value={itinForm.boardingTime} onChange={(e) => setItinForm((p) => ({ ...p, boardingTime: e.target.value }))} />
+                      </Field>
+                      <Field label="Special Instructions">
+                        <textarea style={{ ...inputStyle(), minHeight: 64 }} placeholder="Min documents, uniform, baggage notes..." value={itinForm.specialInstructions} onChange={(e) => setItinForm((p) => ({ ...p, specialInstructions: e.target.value }))} />
+                      </Field>
+                    </div>
+                  </StepBox>
+                  {canWrite ? (
+                    <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 8 }}>
+                      <Btn
+                        tone="p"
+                        icon="fa-paper-plane"
+                        disabled={saving}
+                        onClick={() => handleSave({
+                          kind: 'itinerary',
+                          crewMember: itinForm.crewMember,
+                          itineraryType: itinForm.itineraryType,
+                          vesselName: itinForm.vesselName,
+                          travelDate: itinForm.pickupDate || itinForm.leg1DepDate || itinForm.boardingDate,
+                          from: itinForm.leg1DepAirport || itinForm.from,
+                          to: itinForm.leg1ArrAirport || itinForm.vesselName,
+                          airline: itinForm.leg1Airline,
+                          pnr: itinForm.leg1Pnr,
+                          hotelRequired: itinForm.accommodationRequired,
+                          hotelName: itinForm.accommodationName,
+                          transfer: itinForm.destPickupBy,
+                          bookingDetails: itinerarySummary(itinForm),
+                          notes: itinForm.specialInstructions,
+                        }, 'Itinerary issued')}
+                      >
+                        Issue Itinerary
+                      </Btn>
+                      <Btn
+                        icon="fa-floppy-disk"
+                        disabled={saving}
+                        onClick={() => handleSave({
+                          kind: 'itinerary',
+                          status: 'draft',
+                          crewMember: itinForm.crewMember,
+                          itineraryType: itinForm.itineraryType,
+                          vesselName: itinForm.vesselName,
+                          travelDate: itinForm.pickupDate || itinForm.leg1DepDate,
+                          from: itinForm.leg1DepAirport,
+                          to: itinForm.leg1ArrAirport || itinForm.vesselName,
+                          bookingDetails: itinerarySummary(itinForm),
+                          notes: itinForm.specialInstructions,
+                        }, 'Draft saved')}
+                      >
+                        Save Draft
+                      </Btn>
+                    </div>
+                  ) : (
+                    <p style={{ fontSize: 13, color: 'var(--text2, #64748b)' }}>Read-only itinerary builder.</p>
+                  )}
+                </>
+              ) : (
+                <>
+                  <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>Read-only GET /api/travel — same data for Manager, Superintendent, Senior Officer, Officer.</p>
+                  <Table columns={['Ref', 'Crew Member', 'Route', 'Travel date', 'Details', 'Cost', 'Status']} rows={travelRows(itineraries)} empty="No itineraries yet" />
+                </>
+              )}
             </div>
           )}
 

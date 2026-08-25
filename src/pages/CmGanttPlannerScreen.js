@@ -2,10 +2,6 @@ import React from 'react';
 
 const GANTT_TABS = [
   { id: 'vessel', label: 'Vessel-Wise View' },
-  { id: 'officer', label: 'Operations Desk View' },
-  { id: 'timeline', label: 'Rotation Timeline' },
-  { id: 'gap', label: 'Gap Analysis' },
-  { id: 'intervention', label: 'Intervention Log' },
 ];
 
 export function CmGanttPlannerScreen({
@@ -13,46 +9,46 @@ export function CmGanttPlannerScreen({
   setActiveTabs,
   screenRootId = 's-gantt',
   wrapClassName = '',
-  onOpenModal,
   extraTabs = [],
 }) {
-  const ganttTab = activeTabs?.gantt || 'vessel';
+  const ganttTab = extraTabs.some((tab) => tab.key === activeTabs?.gantt)
+    ? activeTabs.gantt
+    : 'vessel';
   const setGanttTab = (tabId) => {
     setActiveTabs((prev) => ({ ...prev, gantt: tabId }));
-  };
-
-  const openModal = (modalId) => {
-    if (typeof onOpenModal === 'function') onOpenModal(modalId);
   };
 
   const activeExtraTab = extraTabs.find((tab) => tab.key === ganttTab) || null;
 
   const rootClass = ['screen', 'active', wrapClassName].filter(Boolean).join(' ');
+  const showTabs = extraTabs.length > 0;
 
   return (
     <div className={rootClass} id={screenRootId}>
-      <div className="tabs">
-        {GANTT_TABS.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            className={`tb ${ganttTab === tab.id ? 'active' : ''}`}
-            onClick={() => setGanttTab(tab.id)}
-          >
-            {tab.label}
-          </button>
-        ))}
-        {extraTabs.map((tab) => (
-          <button
-            key={tab.key}
-            type="button"
-            className={`tb ${ganttTab === tab.key ? 'active' : ''}`}
-            onClick={() => setGanttTab(tab.key)}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      {showTabs ? (
+        <div className="tabs">
+          {GANTT_TABS.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              className={`tb ${ganttTab === tab.id ? 'active' : ''}`}
+              onClick={() => setGanttTab(tab.id)}
+            >
+              {tab.label}
+            </button>
+          ))}
+          {extraTabs.map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              className={`tb ${ganttTab === tab.key ? 'active' : ''}`}
+              onClick={() => setGanttTab(tab.key)}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
 
       {activeExtraTab ? activeExtraTab.render() : null}
 
@@ -172,176 +168,6 @@ export function CmGanttPlannerScreen({
         </div>
       )}
 
-      {ganttTab === 'officer' && (
-        <div className="card">
-          <h3>Operations Desk View</h3>
-          <div className="tw">
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11 }}>
-              <tbody>
-                <tr style={{ background: 'var(--navy3)' }}>
-                  <th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Desk Lead</th>
-                  <th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Vessels</th>
-                  <th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>CCs (30d)</th>
-                  <th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Pending</th>
-                  <th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Overdue</th>
-                  <th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Workload</th>
-                  <th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Status</th>
-                </tr>
-                <tr>
-                  <td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>Nadia Verma</td>
-                  <td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>Meridian Star, Coral Pioneer, Northern Crest</td>
-                  <td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>4</td>
-                  <td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>2</td>
-                  <td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>1</td>
-                  <td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>
-                    <span className="b b-orange">High</span>
-                  </td>
-                  <td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>Managing</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {ganttTab === 'timeline' && (
-        <div className="card">
-          <h3>Rotation Timeline</h3>
-          <div className="tw">
-            <table style={{ width: '100%', marginTop: 10 }}>
-              <thead>
-                <tr>
-                  <th>Vessel</th>
-                  <th>Rank</th>
-                  <th>Current</th>
-                  <th>Sign-On</th>
-                  <th>Contract End</th>
-                  <th>Reliever</th>
-                  <th>Status</th>
-                  <th>Days</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>MV Meridian Star</td>
-                  <td>Master</td>
-                  <td>Capt. R. D&apos;Souza</td>
-                  <td>01-Jan-26</td>
-                  <td>01-Jul-26</td>
-                  <td>Capt. L. Costa</td>
-                  <td><span className="b b-green">Available</span></td>
-                  <td>54</td>
-                </tr>
-                <tr>
-                  <td>MV Meridian Star</td>
-                  <td>C/E</td>
-                  <td>V. Novik</td>
-                  <td>15-Feb-26</td>
-                  <td>15-Aug-26</td>
-                  <td>—</td>
-                  <td><span className="b b-red">Not Assigned</span></td>
-                  <td>99</td>
-                </tr>
-                <tr>
-                  <td>MV Coral Pioneer</td>
-                  <td>C/E</td>
-                  <td>—</td>
-                  <td>—</td>
-                  <td>—</td>
-                  <td>D. Han</td>
-                  <td><span className="b b-gold">In Process</span></td>
-                  <td>Vacant</td>
-                </tr>
-                <tr>
-                  <td>MV Northern Crest</td>
-                  <td>2/O</td>
-                  <td>K. Ito</td>
-                  <td>01-Oct-25</td>
-                  <td>01-Apr-26</td>
-                  <td>S. Karim</td>
-                  <td><span className="b b-green">Confirmed</span></td>
-                  <td><span className="b b-red">Overdue</span></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {ganttTab === 'gap' && (
-        <div className="card">
-          <h3>Gap Analysis</h3>
-          <div className="tw">
-            <table style={{ width: '100%', marginTop: 10 }}>
-              <thead>
-                <tr>
-                  <th>Vessel</th>
-                  <th>Rank</th>
-                  <th>Gap Type</th>
-                  <th>Severity</th>
-                  <th>Days</th>
-                  <th>Impact</th>
-                  <th>Recommendation</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>MV Northern Crest</td>
-                  <td>Master</td>
-                  <td>Unplanned</td>
-                  <td>Critical</td>
-                  <td>3</td>
-                  <td>Ops halted</td>
-                  <td>Capt. L. Costa available — assign now</td>
-                  <td>
-                    <button type="button" className="tbtn danger" onClick={() => openModal('m-emergency')}>
-                      <i className="fa-solid fa-triangle-exclamation" aria-hidden /> URGENT
-                    </button>
-                  </td>
-                </tr>
-                <tr>
-                  <td>MV Coral Pioneer</td>
-                  <td>C/E</td>
-                  <td>Contract End</td>
-                  <td>High</td>
-                  <td>0</td>
-                  <td>Engine risk</td>
-                  <td>D. Han 94% match</td>
-                  <td>
-                    <button type="button" className="tbtn green" onClick={() => openModal('m-approve')}>
-                      <i className="fa-solid fa-check" aria-hidden /> Approve CC
-                    </button>
-                  </td>
-                </tr>
-                <tr>
-                  <td>MV Meridian Star</td>
-                  <td>2/O</td>
-                  <td>Overdue</td>
-                  <td>Medium</td>
-                  <td>37</td>
-                  <td>Fatigue risk</td>
-                  <td>S. Karim confirmed, flights booked</td>
-                  <td>
-                    <button type="button" className="tbtn green" onClick={() => openModal('m-approve')}>
-                      <i className="fa-solid fa-check-double" aria-hidden /> Complete
-                    </button>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {ganttTab === 'intervention' && (
-        <div className="card">
-          <h3>Intervention Log</h3>
-          <p style={{ color: 'var(--text2)', fontSize: 12, marginTop: 8 }}>
-            Log of superintendent-level interventions — plan changes, overrides, and emergency actions.
-          </p>
-        </div>
-      )}
     </div>
   );
 }

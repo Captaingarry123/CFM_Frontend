@@ -433,6 +433,9 @@
   width:100%;max-width:100%;box-shadow:inset 0 1px 2px rgba(0,0,0,.12)
 }
 .crewing-co-portal .co-screen-body{min-width:0}
+.crewing-co-portal #s-manningpool .co-screen-card{overflow:visible}
+.crewing-co-portal #s-manningpool .ch .ca{flex-shrink:0}
+.crewing-co-portal #s-manningpool .tabs{flex-wrap:wrap}
 .crewing-co-portal .co-screen-body > .tp > .info-bar:first-child{margin-top:0}
 .crewing-co-portal .co-screen-body > .tp > .fg:first-child{margin-top:0}
 .crewing-co-portal .co-screen-body > .tp > .card:first-child{
@@ -834,8 +837,11 @@
   font-weight:600;font-variant-numeric:tabular-nums
 }
 #s-travel-logistics .tw tbody td[colspan],#s-training-competency .tw tbody td[colspan],#s-manning-plan .tw tbody td[colspan]{
-  text-align:center;padding:28px 16px!important;color:var(--text2)!important;font-weight:500
+  text-align:center;color:var(--text2)!important;padding:28px 16px!important;background:transparent!important;font-weight:500
 }
+#s-manning-plan .form-row{margin-top:8px}
+#s-manning-plan .tbtn.pri{margin-top:4px}
+#s-manning-plan .tbtn.pri:disabled{opacity:.55;cursor:not-allowed}
 .crewing-co-portal thead th{padding:11px 14px;font-size:10px;letter-spacing:.55px}
 .crewing-co-portal tbody td{padding:12px 14px;font-size:12.5px}
 .crewing-co-portal tbody td:has(.tbtn){white-space:nowrap}
@@ -1708,6 +1714,131 @@
   font-size: 10px;
   font-weight: 700;
   margin-right: 6px;
+}
+
+.crewing-co-portal #s-rotation .b2b-intro {
+  font-size: 12px;
+  color: var(--text2);
+  margin: 0 0 14px;
+  line-height: 1.45;
+}
+
+.crewing-co-portal #s-rotation .b2b-pairs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+  gap: 12px;
+}
+
+.crewing-co-portal #s-rotation .b2b-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 28px 16px;
+  color: var(--text2);
+  font-size: 13px;
+  background: var(--navy2);
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+}
+
+.crewing-co-portal #s-rotation .b2b-pair {
+  background: var(--navy2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+}
+
+.crewing-co-portal #s-rotation .b2b-meta {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.crewing-co-portal #s-rotation .b2b-vessel {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.crewing-co-portal #s-rotation .b2b-rank {
+  font-size: 11px;
+  color: var(--text2);
+  margin-top: 2px;
+}
+
+.crewing-co-portal #s-rotation .b2b-sides {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.crewing-co-portal #s-rotation .b2b-person {
+  background: var(--navy);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  min-width: 0;
+}
+
+.crewing-co-portal #s-rotation .b2b-person.onboard {
+  border-color: rgba(46, 204, 113, 0.35);
+}
+
+.crewing-co-portal #s-rotation .b2b-person.reliever {
+  border-color: rgba(26, 143, 227, 0.35);
+}
+
+.crewing-co-portal #s-rotation .b2b-role {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--text2);
+  margin-bottom: 6px;
+}
+
+.crewing-co-portal #s-rotation .b2b-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.crewing-co-portal #s-rotation .b2b-sub {
+  font-size: 11px;
+  color: var(--text2);
+  margin-top: 4px;
+  line-height: 1.4;
+}
+
+.crewing-co-portal #s-rotation .b2b-swap {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  background: var(--brand-glow);
+  color: var(--brand-light);
+  border: 1px solid rgba(46, 125, 50, 0.35);
+}
+
+@media (max-width: 720px) {
+  .crewing-co-portal #s-rotation .b2b-pairs {
+    grid-template-columns: 1fr;
+  }
+  .crewing-co-portal #s-rotation .b2b-sides {
+    grid-template-columns: 1fr;
+  }
+  .crewing-co-portal #s-rotation .b2b-swap {
+    transform: rotate(90deg);
+    margin: 0 auto;
+  }
 }
 
 /* ===== Dashboard layout — fit cleanly at 100% zoom ===== */

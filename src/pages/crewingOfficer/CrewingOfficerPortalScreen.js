@@ -26,6 +26,7 @@ import {
   loadExpiredCriticalCertificates,
   loadExpiringCertificates,
   paintAssignmentsTable,
+  paintBackToBackPairs,
   paintCertificatesTable,
 } from '../../services/assignmentsWiring';
 import {
@@ -437,9 +438,14 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
     const load = async () => {
       try {
         if (screenId === 's-rotation') {
-          paintLoadingTable(panel(), 'Loading live data…');
+          if (activeTabIndex === 1) return;
+          if (activeTabIndex === 0) paintLoadingTable(panel(), 'Loading live data…');
           const items = await loadRotationAssignments();
           if (cancelled) return;
+          if (activeTabIndex === 2) {
+            paintBackToBackPairs(panel(), items);
+            return;
+          }
           paintAssignmentsTable(panel(), items, 'rotation');
           enhanceTables(panel(), { force: true });
           return;

@@ -12,13 +12,14 @@ import { getCoCrewProfile } from './coCrewProfiles';
 import { CmFleetVesselsDatabaseScreen, CM_TOPBAR_VESSELS } from '../CmFleetVesselsDatabaseScreen';
 import { CmGanttPlannerScreen } from '../CmGanttPlannerScreen';
 import CoCrewActionRequestForm from './CoCrewActionRequestForm';
-import CoGanttLegendPanel from './CoGanttLegendPanel';
 import CrewContractsScreen from './CrewContractsScreen';
 import JoiningFormalitiesScreen from '../../components/onboarding/JoiningFormalitiesScreen';
 import ComplianceReadinessScreen from '../../components/compliance/ComplianceReadinessScreen';
-import ManningPlanScreen from '../../components/manning/ManningPlanScreen';
+import ManningPlanScreen, { MANNING_SCALE_SECTIONS } from '../../components/manning/ManningPlanScreen';
+import ManningPoolScreen from '../../components/manning/ManningPoolScreen';
 import ReportsAnalyticsScreen from '../../components/reports/ReportsAnalyticsScreen';
 import TravelLogisticsScreen from '../../components/travel/TravelLogisticsScreen';
+import { SkyNavScreen, VisaImmigrationScreen, HotelTransferScreen } from '../../components/travel/OfficerTravelOpsScreens';
 import TrainingCompetencyScreen from '../../components/training/TrainingCompetencyScreen';
 import CertificatesExpiryScreen from '../../components/certificates/CertificatesExpiryScreen';
 import RecruitmentTalentScreen from '../../components/recruitment/RecruitmentTalentScreen';
@@ -717,14 +718,6 @@ const CrewingOfficerPortal = () => {
               activeTabs={activeTabs}
               setActiveTabs={setActiveTabs}
               screenRootId={GANTT_SCREEN_ID}
-              onOpenModal={handleOpenModal}
-              extraTabs={[
-                {
-                  key: 'legend',
-                  label: 'Legend & Filters',
-                  render: () => <CoGanttLegendPanel />,
-                },
-              ]}
             />
           ) : activeScreen === CONTRACTS_SCREEN_ID ? (
             <CrewContractsScreen screenId={CONTRACTS_SCREEN_ID} />
@@ -732,13 +725,17 @@ const CrewingOfficerPortal = () => {
             <JoiningFormalitiesScreen title="Joining Formalities" />
           ) : activeScreen === COMPLIANCE_SCREEN_ID ? (
             <ComplianceReadinessScreen title="STCW / MLC / Flag / PSC Compliance" />
-          ) : activeScreen === MANNING_SCREEN_ID || activeScreen === MANNING_POOL_SCREEN_ID ? (
+          ) : activeScreen === MANNING_SCREEN_ID ? (
             <ManningPlanScreen
               canWrite={false}
-              initialSection={activeScreen === MANNING_POOL_SCREEN_ID ? 'pool' : 'requirements'}
-              title={activeScreen === MANNING_POOL_SCREEN_ID ? 'Manning Pool' : 'Manning Scale'}
-              subtitle="Read-only GET /api/manning — same Manning data as Crew Manager"
+              preset="scale"
+              sections={MANNING_SCALE_SECTIONS}
+              initialSection="requirements"
+              title="Manning Scale (Safe Manning)"
+              subtitle=""
             />
+          ) : activeScreen === MANNING_POOL_SCREEN_ID ? (
+            <ManningPoolScreen />
           ) : activeScreen === CERTIFICATES_SCREEN_ID ? (
             <CertificatesExpiryScreen
               canWrite
@@ -778,29 +775,20 @@ const CrewingOfficerPortal = () => {
               title="Familiarization & Eval"
               subtitle="GET /api/training and GET /api/training?includeHistory=true — same Training collection"
             />
-          ) : activeScreen === TRAVEL_SCREEN_ID || activeScreen === SKYNAV_SCREEN_ID || activeScreen === IMMIGRATION_SCREEN_ID || activeScreen === LOGISTICS_SCREEN_ID ? (
+          ) : activeScreen === TRAVEL_SCREEN_ID ? (
             <TravelLogisticsScreen
               canWrite
-              initialSection={
-                activeScreen === SKYNAV_SCREEN_ID
-                  ? 'skynav'
-                  : activeScreen === IMMIGRATION_SCREEN_ID
-                    ? 'immigration'
-                    : activeScreen === LOGISTICS_SCREEN_ID
-                      ? 'booking'
-                      : 'overview'
-              }
-              title={
-                activeScreen === SKYNAV_SCREEN_ID
-                  ? 'SkyNav B2B Flights'
-                  : activeScreen === IMMIGRATION_SCREEN_ID
-                    ? 'Visa & Immigration'
-                    : activeScreen === LOGISTICS_SCREEN_ID
-                      ? 'Hotel & Transfer'
-                      : 'Travel Management'
-              }
-              subtitle="GET/POST /api/travel — same Travel records as Coordinator, Manager, Superintendent, and Senior Officer"
+              preset="assistant"
+              initialSection="active"
+              title="Travel Management"
+              subtitle=""
             />
+          ) : activeScreen === SKYNAV_SCREEN_ID ? (
+            <SkyNavScreen />
+          ) : activeScreen === IMMIGRATION_SCREEN_ID ? (
+            <VisaImmigrationScreen />
+          ) : activeScreen === LOGISTICS_SCREEN_ID ? (
+            <HotelTransferScreen />
           ) : activeScreen === REPORTS_SCREEN_ID ? (
             <ReportsAnalyticsScreen title="Reports" subtitle="Quick Reports, Custom Report Builder, and History from GET /api/reports" />
           ) : (
