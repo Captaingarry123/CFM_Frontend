@@ -422,23 +422,6 @@ export function runDexCentralScripts() {
     }, 1200)
   }
 
-  /* ── SIMPLE PRELOADER ── */
-  ;(function () {
-    const pl = document.getElementById('preloader')
-    const bar = document.getElementById('plBar')
-    if (!pl) return
-
-    document.body.style.overflow = 'hidden'
-    requestAnimationFrame(() => {
-      if (bar) bar.style.width = '100%'
-    })
-
-    setTimeout(() => {
-      pl.classList.add('done')
-      document.body.style.overflow = ''
-    }, 5000)
-  })()
-
   return () => {
     // ScrollTriggers cleanup
     scrollTriggers.forEach(st => st.kill())

@@ -82,18 +82,6 @@ export default function Home() {
 
   return (
     <div className="dexcentral-root">
-      {/* ══ PRELOADER ══ */}
-      <div id="preloader">
-        <div className="pl-logo">
-          <div className="pl-logo-ring"></div>
-          <div className="pl-logo-ring pl-logo-ring2"></div>
-          <img src={LOGO} alt="DexCentral" />
-        </div>
-        <div className="pl-progress">
-          <div className="pl-progress-fill" id="plBar"></div>
-        </div>
-      </div>
-
       <div id="noise"></div>
 
       {/* ══ NAV ══ */}
@@ -279,7 +267,7 @@ export default function Home() {
                 <div className="cm-row cols2">
                   <div className="cm-group">
                     <label>Last Vessel Name</label>
-                    <input type="text" id="cf_lastvessel" placeholder="e.g. MV Atlantic Crown" />
+                    <input type="text" id="cf_lastvessel" placeholder="e.g. dexcentral-lion" />
                   </div>
                   <div className="cm-group">
                     <label>Last Vessel Type</label>
@@ -421,25 +409,8 @@ export default function Home() {
 
       {/* ══ HERO ══ */}
       <section className="hero" id="home">
-        <div className="hero-ocean">
-          <div className="wave"></div>
-          <div className="wave2"></div>
-          <div className="wave3"></div>
-        </div>
-
-        <div className="radar-wrap">
-          <div className="radar-cross"></div>
-          <div className="radar-ring"></div>
-          <div className="radar-ring"></div>
-          <div className="radar-ring"></div>
-          <div className="radar-sweep"></div>
-        </div>
-
         <div className="site-container hero-inner">
           <div className="hero-left">
-            <div className="hero-chip">
-              <span className="pulse"></span>One Platform for Modern Ship Management
-            </div>
             <h1 className="hero-h1">
               <span className="line"><span>Run Your Entire</span></span>
               <span className="line">
@@ -456,15 +427,9 @@ export default function Home() {
               DexCentral brings crewing, vessels, operations, finance, QHSE, warehouse, and purchasing together in a single, role-aware platform. Seven tools, one clean system — built for ship managers, not generic enterprise software.
             </p>
             <div className="hero-btns">
-              <a href="#contact" className="btn-primary">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                  <polygon points="5,3 19,12 5,21" />
-                </svg>
-                Book a Live Demo
-              </a>
-              <a href="#modules" className="btn-outline">
+              <a href="#modules" className="btn-primary btn-hero-platform">
                 See the Platform
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                   <path d="M5 12h14M12 5l7 7-7 7" />
                 </svg>
               </a>
@@ -481,26 +446,19 @@ export default function Home() {
                 <div className="dash-chart">
                   <div className="dash-chart-l">Fleet OPEX — Last 8 Months (USD)</div>
                   <div className="bars">
-                    {[0, 0, 0, 0, 0, 0, 0, 0].map((h, i) => (
+                    {[42, 58, 51, 72, 65, 88, 76, 94].map((h, i) => (
                       <div className="bar" key={i} style={{ height: `${h}%` }}></div>
                     ))}
                   </div>
                 </div>
                 <div className="dash-list">
                   <div className="dash-list-l">Live Fleet Status</div>
-                  <div className="drow"><span className="dn">MV Atlantic Crown</span><span className="dt dt-g">At Sea</span></div>
-                  <div className="drow"><span className="dn">MT Arctic Wind</span><span className="dt dt-a">Dry Dock</span></div>
-                  <div className="drow"><span className="dn">MV Pacific Star</span><span className="dt dt-b">Loading</span></div>
-                  <div className="drow"><span className="dn">MV Nordic Bay</span><span className="dt dt-g">At Sea</span></div>
+                  <div className="drow"><span className="dn">dexcentral-lion</span><span className="dt dt-g">At Sea</span></div>
+                  <div className="drow"><span className="dn">dexcentral-eagle</span><span className="dt dt-a">Dry Dock</span></div>
+                  <div className="drow"><span className="dn">dexcentral-whale</span><span className="dt dt-b">Loading</span></div>
+                  <div className="drow"><span className="dn">dexcentral-falcon</span><span className="dt dt-g">At Sea</span></div>
                 </div>
               </div>
-            </div>
-
-            <div className="hero-badges">
-              <div className="hbadge"><span className="bd"></span>0 VESSELS ACTIVE</div>
-              <div className="hbadge"><span className="bd"></span>MV ATLANTIC CROWN — AT SEA</div>
-              <div className="hbadge"><span className="bd"></span>CREW COMPLEMENT 0%</div>
-              <div className="hbadge"><span className="bd"></span>PSC DETENTIONS: 0 &nbsp;|&nbsp; CII RATING: 0</div>
             </div>
           </div>
         </div>
@@ -618,7 +576,7 @@ function Chapters() {
       ],
       screen: {
         icon: 'user-cog',
-        title: 'Crew Management — MV Atlantic Crown',
+        title: 'Crew Management — dexcentral-lion',
         badge: '0/0 Complement',
         rows: [
           ['g', 'Capt. A. Sharma — Master', 'g', 'On Board'],
@@ -649,11 +607,11 @@ function Chapters() {
         title: 'Fleet Overview',
         badge: '0 Vessels Active',
         rows: [
-          ['g', 'MV Atlantic Crown — Container', 'g', 'At Sea'],
-          ['g', 'MV Pacific Star — Bulk Carrier', 'b', 'In Port'],
-          ['a', 'MT Arctic Wind — Tanker', 'a', 'Dry Dock D+0'],
-          ['b', 'MV Nordic Bay — RORO', 'b', 'Loading'],
-          ['g', 'MV Southern Cross — Gas Carrier', 'g', 'At Sea'],
+          ['g', 'dexcentral-lion — Container', 'g', 'At Sea'],
+          ['g', 'dexcentral-whale — Bulk Carrier', 'b', 'In Port'],
+          ['a', 'dexcentral-eagle — Tanker', 'a', 'Dry Dock D+0'],
+          ['b', 'dexcentral-falcon — RORO', 'b', 'Loading'],
+          ['g', 'dexcentral-tiger — Gas Carrier', 'g', 'At Sea'],
         ],
       },
     },
@@ -1401,12 +1359,6 @@ function ContactSection() {
                   </div>
                 </div>
               </div>
-            </div>
-
-            <div className="contact-steps">
-              <div className="cs-step"><span className="cs-num">01</span><div><strong>Submit your details</strong><br /><span>Tell us your fleet size and key departments</span></div></div>
-              <div className="cs-step"><span className="cs-num">02</span><div><strong>We reach out within one business day</strong><br /><span>A maritime specialist will contact you</span></div></div>
-              <div className="cs-step"><span className="cs-num">03</span><div><strong>Live platform walkthrough</strong><br /><span>See your exact workflows — not a generic demo</span></div></div>
             </div>
           </div>
 
