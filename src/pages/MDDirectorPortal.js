@@ -67,6 +67,7 @@ import ComplianceReadinessScreen from "../components/compliance/ComplianceReadin
 import { CmFleetVesselsDatabaseScreen } from "./CmFleetVesselsDatabaseScreen";
 import PortalLogoutButton from "../components/PortalLogoutButton";
 import PortalSidebarLogo from "../components/PortalSidebarLogo";
+import AuditActivityHistoryScreen from "../components/audit/AuditActivityHistoryScreen";
 
 const SCREEN_TITLES = {
   dashboard: 'Executive Dashboard',
@@ -2185,16 +2186,12 @@ const MDDirectorPortal = () => {
 
           {/*  SCREEN 15: AUDIT LOG  */}
           <div className={`screen ${isScreenActive('audit-log') ? 'active' : ''}`} id="sc-audit-log">
-            <div className="sh"><div><h2>Audit Log</h2><div className="sub">System activity trail — all actions taken through MD portal</div></div></div>
-            <div className="card"><div className="ch"><h3>Recent Actions — MD Portal</h3><select className="fsel"><option>Last 30 days</option><option>Last 7 days</option><option>Today</option></select></div>
-              <div className="tw"><table><thead><tr><th>Timestamp</th><th>Action</th><th>Item</th><th>Details</th><th>IP Address</th></tr></thead>
-                <tbody>
-                  <tr><td>17 Apr 2026 14:22</td><td><span className="b b-green">Approved</span></td><td>MD-2026-033 — CBA Rate Adjustment</td><td>Ukrainian officers +5% ($18,400/mo impact)</td><td>192.168.1.45</td></tr>
-                  <tr><td>15 Apr 2026 09:15</td><td><span className="b b-blue">Viewed</span></td><td>Q1 Board Report — Safety & Compliance</td><td>Draft review</td><td>192.168.1.45</td></tr>
-                  <tr><td>12 Apr 2026 16:40</td><td><span className="b b-green">Approved</span></td><td>MD-2026-032 — New Vessel Crewing</td><td>MV Northern Light — $185,000 budget</td><td>192.168.1.45</td></tr>
-                  <tr><td>10 Apr 2026 11:30</td><td><span className="b b-red">Rejected</span></td><td>MD-2026-029 — Premium Travel Class</td><td>Returned to Fleet Director — cost not justified</td><td>192.168.1.45</td></tr>
-                </tbody></table></div>
-            </div>
+            {isScreenActive('audit-log') ? (
+              <AuditActivityHistoryScreen
+                title="Audit Log"
+                subtitle="Activity History — every POST / PUT / PATCH / DELETE, including failed attempts. GET /api/audit"
+              />
+            ) : null}
           </div>
 
           {/*  SCREEN 16: PROFILE  */}

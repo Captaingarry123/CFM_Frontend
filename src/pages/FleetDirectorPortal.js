@@ -8,6 +8,7 @@ import ComplianceReadinessScreen from '../components/compliance/ComplianceReadin
 import ManningPlanScreen from '../components/manning/ManningPlanScreen';
 import ReportsAnalyticsScreen from '../components/reports/ReportsAnalyticsScreen';
 import CertificatesExpiryScreen from '../components/certificates/CertificatesExpiryScreen';
+import AuditActivityHistoryScreen from '../components/audit/AuditActivityHistoryScreen';
 import { CmFleetVesselsDatabaseScreen } from './CmFleetVesselsDatabaseScreen';
 import PortalLogoutButton from '../components/PortalLogoutButton';
 import PortalSidebarLogo from '../components/PortalSidebarLogo';
@@ -985,6 +986,10 @@ const FleetDirectorPortal = () => {
             <i className="fa-solid fa-file-lines"></i>
             <span className="ni-text">Reports</span>
           </div>
+          <div className={`ni ${activeScreen === 'audit-log' ? 'active' : ''}`} onClick={() => nav('audit-log')} title="Audit Log">
+            <i className="fa-solid fa-clock-rotate-left"></i>
+            <span className="ni-text">Audit Log</span>
+          </div>
           <div className={`ni ${activeScreen === 'settings' ? 'active' : ''}`} onClick={() => nav('settings')} title="Settings">
             <i className="fa-solid fa-gear"></i>
             <span className="ni-text">Settings</span>
@@ -1838,6 +1843,16 @@ const FleetDirectorPortal = () => {
           {/* SCREEN 19: REPORTS */}
           <div className={`screen ${activeScreen === 'reports' ? 'active' : ''}`} id="sc-reports">
             <ReportsAnalyticsScreen title="Reports" subtitle="Generate fleet reports for MD and board — same GET /api/reports data" />
+          </div>
+
+          {/* SCREEN 19b: AUDIT LOG */}
+          <div className={`screen ${activeScreen === 'audit-log' ? 'active' : ''}`} id="sc-audit-log">
+            {activeScreen === 'audit-log' ? (
+              <AuditActivityHistoryScreen
+                title="Audit Log"
+                subtitle="Activity History — every POST / PUT / PATCH / DELETE, including failed attempts. GET /api/audit"
+              />
+            ) : null}
           </div>
 
           {/* SCREEN 20: SETTINGS */}

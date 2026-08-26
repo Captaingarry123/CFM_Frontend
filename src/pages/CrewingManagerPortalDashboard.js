@@ -35,6 +35,7 @@ import TrainingCompetencyScreen from '../components/training/TrainingCompetencyS
 import CertificatesExpiryScreen from '../components/certificates/CertificatesExpiryScreen';
 import WagePayrollScreen from '../components/payroll/WagePayrollScreen';
 import BudgetCostExpensesScreen from '../components/budget/BudgetCostExpensesScreen';
+import AuditActivityHistoryScreen from '../components/audit/AuditActivityHistoryScreen';
 import {
   loadExpiringAssignments,
   loadRotationAssignments,
@@ -3341,15 +3342,11 @@ const CrewingManagerPortalDashboard = () => {
                       <button type="button" className={`tb ${activeTabs.audit === 'export' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, audit: 'export' }))}>Export</button>
                     </div>
                     {activeTabs.audit === 'activity' && (
-                      <div className="card">
-                        <div className="ch"><h3>Recent Activity</h3><div className="ca"><button type="button" className="tbtn"><i className="fa-solid fa-filter" /> Filter</button><button type="button" className="tbtn"><i className="fa-solid fa-download" /> Export</button></div></div>
-                        <div className="tw"><CmTableWrap><table><thead><tr><th>Timestamp</th><th>User</th><th>Role</th><th>Action</th><th>Module</th><th>Details</th></tr></thead><tbody>
-                          <tr><td>30-Apr-26 10:42</td><td>Crewing Manager</td><td><span className="b b-brand">CM</span></td><td><span className="b b-green">Approved</span></td><td>Crew Change</td><td>CC-0034 approved for MV Pacific Star</td></tr>
-                          <tr><td>30-Apr-26 10:38</td><td>Anna Kim</td><td><span className="b b-teal">CO</span></td><td><span className="b b-blue">Created</span></td><td>Crew Pool</td><td>New crew CRW-0042 added</td></tr>
-                          <tr><td>30-Apr-26 10:35</td><td>Sarah Lee</td><td><span className="b b-blue">Supt</span></td><td><span className="b b-gold">Submitted</span></td><td>Crew Change</td><td>CC-0033 submitted for approval</td></tr>
-                          <tr><td>30-Apr-26 10:30</td><td>System</td><td><span className="b b-purple">AI</span></td><td><span className="b b-purple">AI Match</span></td><td>AI</td><td>5 candidates matched for REQ-0042</td></tr>
-                        </tbody></table></CmTableWrap></div>
-                      </div>
+                      <AuditActivityHistoryScreen
+                        embedded
+                        title="Audit Trail & Logs"
+                        subtitle="Activity History — GET /api/audit. Same write trail as MD, Directors, and DPA."
+                      />
                     )}
                     {activeTabs.audit === 'changes' && (
                       <div className="card"><h3>Change History</h3><div className="tw" style={{ marginTop: 10 }}><CmTableWrap><table><thead><tr><th>Timestamp</th><th>User</th><th>Module</th><th>Field</th><th>Old Value</th><th>New Value</th></tr></thead><tbody>

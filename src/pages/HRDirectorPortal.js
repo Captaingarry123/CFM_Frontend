@@ -36,6 +36,7 @@ import RecruitmentTalentScreen from '../components/recruitment/RecruitmentTalent
 import WagePayrollScreen from '../components/payroll/WagePayrollScreen';
 import BudgetCostExpensesScreen from '../components/budget/BudgetCostExpensesScreen';
 import ReportsAnalyticsScreen from '../components/reports/ReportsAnalyticsScreen';
+import AuditActivityHistoryScreen from '../components/audit/AuditActivityHistoryScreen';
 /** Demo pending leave queue — pagination on Leave Management screen. */
 const PENDING_LEAVE_REQUESTS_DEMO = [
   { id: 'PL-001', name: 'Capt. Rodriguez', rank: 'Master', vessel: 'MV Crystal Bay', type: 'Annual Leave', dur: '28 days', from: 'Dec 15', ava: 'CR' },
@@ -281,6 +282,7 @@ const HR_ALLOWED_SCREENS = new Set([
   'documents',
   'settings',
   'vessels',
+  'audit-log',
 ]);
 
 const HR_DEFAULT_ACTIVE_TABS = {
@@ -2923,6 +2925,15 @@ const HRDirectorPortal = () => {
     </div>
   );
 
+  const renderAuditLog = () => (
+    <div className="screen active">
+      <AuditActivityHistoryScreen
+        title="Audit Log"
+        subtitle="Activity History — every POST / PUT / PATCH / DELETE, including failed attempts. GET /api/audit"
+      />
+    </div>
+  );
+
   const renderApprovals = () => {
     const pendingTabLabel = `Pending (${HR_METRICS.approvalsPending})`;
     const appTab = activeTabs.app || pendingTabLabel;
@@ -3300,6 +3311,7 @@ const HRDirectorPortal = () => {
       case 'analytics': return renderAnalytics();
       case 'reports': return renderReports();
       case 'budget': return renderBudget();
+      case 'audit-log': return renderAuditLog();
       case 'approvals': return renderApprovals();
       case 'documents': return renderDocuments();
       case 'settings': return renderSettings();
@@ -3350,6 +3362,7 @@ const HRDirectorPortal = () => {
           <div className={`ni ${activeScreen === 'analytics' ? 'active' : ''}`} onClick={() => nav('analytics')}><i className="fa-solid fa-chart-pie"></i> <span>Workforce Analytics</span></div>
           <div className={`ni ${activeScreen === 'reports' ? 'active' : ''}`} onClick={() => nav('reports')}><i className="fa-solid fa-file-lines"></i> <span>Reports Center</span></div>
           <div className={`ni ${activeScreen === 'budget' ? 'active' : ''}`} onClick={() => nav('budget')}><i className="fa-solid fa-sack-dollar"></i> <span>Budget / Cost &amp; Expenses</span></div>
+          <div className={`ni ${activeScreen === 'audit-log' ? 'active' : ''}`} onClick={() => nav('audit-log')}><i className="fa-solid fa-clock-rotate-left"></i> <span>Audit Log</span></div>
 
           <div className="sbl">Administration</div>
           <div className={`ni ${activeScreen === 'approvals' ? 'active' : ''}`} onClick={() => nav('approvals')}><i className="fa-solid fa-stamp"></i> <span>Approvals Center</span> <span className="nb">{HR_METRICS.approvalsPending}</span></div>

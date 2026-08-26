@@ -19,6 +19,7 @@ import {
 import './MDDirectorPortal.css';
 import PortalLogoutButton from '../components/PortalLogoutButton';
 import PortalSidebarLogo from '../components/PortalSidebarLogo';
+import AuditActivityHistoryScreen from '../components/audit/AuditActivityHistoryScreen';
 
 const SCREEN_TITLES = {
   dashboard: 'RBAC Dashboard',
@@ -224,7 +225,16 @@ const DexCentralRbacPortal = () => {
             </div>
           </div>
 
-          {['roles', 'user-access', 'matrix', 'audit-log', 'settings'].map((screen) => (
+          {activeScreen === 'audit-log' && (
+            <div className={`screen ${isScreenActive('audit-log') ? 'active' : ''}`} id="sc-audit-log">
+              <AuditActivityHistoryScreen
+                title="Audit Log"
+                subtitle="Activity History — every POST / PUT / PATCH / DELETE, including failed attempts. GET /api/audit"
+              />
+            </div>
+          )}
+
+          {['roles', 'user-access', 'matrix', 'settings'].map((screen) => (
             <div key={screen} className={`screen ${isScreenActive(screen) ? 'active' : ''}`} id={`sc-${screen}`}>
               <div className="sh">
                 <div>

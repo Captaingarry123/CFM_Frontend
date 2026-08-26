@@ -25,6 +25,7 @@ import ManningPlanScreen from '../components/manning/ManningPlanScreen';
 import TrainingCompetencyScreen from '../components/training/TrainingCompetencyScreen';
 import CertificatesExpiryScreen from '../components/certificates/CertificatesExpiryScreen';
 import ReportsAnalyticsScreen from '../components/reports/ReportsAnalyticsScreen';
+import AuditActivityHistoryScreen from '../components/audit/AuditActivityHistoryScreen';
 
 const DPA_PREDEFINED_BANNERS = [
   { id: 1, name: 'Deep Sea', url: 'https://images.unsplash.com/photo-1551244072-5d12893278ab?auto=format&fit=crop&q=80' },
@@ -76,7 +77,7 @@ const DPA_ALLOWED_SCREENS = new Set([
   'dash', 'ism', 'sms', 'doc-control', 'incidents', 'near-miss', 'safety-obs', 'risk', 'drills', 'emergency',
   'ncr', 'int-audit', 'ext-audit', 'capa', 'psc', 'flag', 'compliance', 'manning', 'class', 'fleet-vessels', 'vessel-board', 'inspections', 'vessel-certs',
   'safety-equip', 'environmental', 'crew-comp', 'mgmt-review', 'kpi-analytics', 'reports', 'budget', 'approvals',
-  'escalation', 'settings', 'profile'
+  'escalation', 'settings', 'profile', 'audit-log'
 ]);
 
 const DPA_TABS_DEFAULT = {
@@ -1067,6 +1068,15 @@ const DPAPortal = () => {
         <button type="button" className={`ni ni-nav ${activeScreen === 'escalation' ? 'active' : ''}`} onClick={() => nav('escalation')} title="Escalation Hub">
           <i className="fa-solid fa-arrow-up-right-from-square"></i> Escalation Hub <span className="nb w">3</span>
         </button>
+        <div
+          className={`ni ${activeScreen === 'audit-log' ? 'active' : ''}`}
+          onClick={() => nav('audit-log')}
+          onKeyDown={(e) => e.key === 'Enter' && nav('audit-log')}
+          role="button"
+          tabIndex={0}
+        >
+          <i className="fa-solid fa-clock-rotate-left"></i> Audit Log
+        </div>
         <div
           className={`ni ${activeScreen === 'settings' ? 'active' : ''}`}
           onClick={() => nav('settings')}
@@ -3093,8 +3103,18 @@ const DPAPortal = () => {
             </div>
           )}
 
+          {/* ==================== SCREEN: AUDIT LOG ==================== */}
+          {activeScreen === 'audit-log' && (
+            <div className="screen active">
+              <AuditActivityHistoryScreen
+                title="Audit Log"
+                subtitle="Activity History — every POST / PUT / PATCH / DELETE, including failed attempts. GET /api/audit"
+              />
+            </div>
+          )}
+
           {/* Placeholder for unimplemented screens */}
-          {!['dash', 'ism', 'sms', 'doc-control', 'incidents', 'near-miss', 'safety-obs', 'risk', 'drills', 'emergency', 'ncr', 'int-audit', 'ext-audit', 'capa', 'psc', 'flag', 'compliance', 'class', 'vessel-board', 'inspections', 'vessel-certs', 'safety-equip', 'environmental', 'crew-comp', 'settings', 'profile'].includes(activeScreen) && (
+          {!['dash', 'ism', 'sms', 'doc-control', 'incidents', 'near-miss', 'safety-obs', 'risk', 'drills', 'emergency', 'ncr', 'int-audit', 'ext-audit', 'capa', 'psc', 'flag', 'compliance', 'class', 'vessel-board', 'inspections', 'vessel-certs', 'safety-equip', 'environmental', 'crew-comp', 'settings', 'profile', 'audit-log'].includes(activeScreen) && (
             <div className="screen active">
               <div className="sh">
                 <div><h2>{activeScreen.toUpperCase().replace('-', ' ')}</h2></div>
