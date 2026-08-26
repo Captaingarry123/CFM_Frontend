@@ -34,6 +34,7 @@ import TrainingCompetencyScreen from '../components/training/TrainingCompetencyS
 import CertificatesExpiryScreen from '../components/certificates/CertificatesExpiryScreen';
 import RecruitmentTalentScreen from '../components/recruitment/RecruitmentTalentScreen';
 import WagePayrollScreen from '../components/payroll/WagePayrollScreen';
+import BudgetCostExpensesScreen from '../components/budget/BudgetCostExpensesScreen';
 import ReportsAnalyticsScreen from '../components/reports/ReportsAnalyticsScreen';
 /** Demo pending leave queue — pagination on Leave Management screen. */
 const PENDING_LEAVE_REQUESTS_DEMO = [
@@ -815,7 +816,7 @@ const HRDirectorPortal = () => {
     'medical': { icon: 'fa-heart-pulse', title: 'Medical & Welfare' },
     'analytics': { icon: 'fa-chart-pie', title: 'Workforce Analytics' },
     'reports': { icon: 'fa-file-lines', title: 'Reports Center' },
-    'budget': { icon: 'fa-sack-dollar', title: 'HR Budget' },
+    'budget': { icon: 'fa-sack-dollar', title: 'Budget / Cost & Expenses' },
     'approvals': { icon: 'fa-stamp', title: 'Approvals Center' },
     'documents': { icon: 'fa-folder-open', title: 'Documents' },
     'settings': { icon: 'fa-gear', title: 'Settings' },
@@ -2913,29 +2914,12 @@ const HRDirectorPortal = () => {
 
   const renderBudget = () => (
     <div className="screen active">
-      <div className="sh">
-        <div><h2>HR Budget & Cost Center</h2><div className="sub">Annual allocation and spend tracking</div></div>
-        <div className="sh-actions"><button className="tbtn pri" onClick={() => openModal('m-budget-req')}><i className="fa-solid fa-plus"></i> Budget Request</button><button className="tbtn green"><i className="fa-solid fa-download"></i> Export</button></div>
-      </div>
-      <div className="kpi-row">
-        <div className="kpi"><div className="kl">Annual Budget</div><div className="kv" style={{ color: 'var(--brand)' }}>$42.5M</div></div>
-        <div className="kpi"><div className="kl">YTD Spend</div><div className="kv">$14.2M</div><div className="kd" style={{ color: 'var(--success)' }}>33.4% utilized</div></div>
-        <div className="kpi"><div className="kl">Variance</div><div className="kv" style={{ color: 'var(--success)' }}>-$280K</div><div className="kd" style={{ color: 'var(--success)' }}>Under budget</div></div>
-        <div className="kpi"><div className="kl">Forecast EOY</div><div className="kv" style={{ color: 'var(--gold)' }}>$41.8M</div></div>
-      </div>
-      <div className="card">
-        <div className="ch"><h3>Budget Allocation by Category</h3></div>
-        <div className="tw">
-          <table>
-            <thead><tr><th>Category</th><th>Annual Budget</th><th>YTD Spend</th><th>Variance</th><th>Utilization</th><th>Trend</th></tr></thead>
-            <tbody>
-              <tr><td style={{ fontWeight: 600 }}>Crew Payroll</td><td>$38.4M</td><td>$12.8M</td><td style={{ color: 'var(--success)' }}>-$200K</td><td><div className="pb" style={{ width: '100px' }}><div className="pf g" style={{ width: '33.3%' }}></div></div></td><td><i className="fa-solid fa-arrow-down" style={{ color: 'var(--success)' }}></i> On track</td></tr>
-              <tr><td style={{ fontWeight: 600 }}>Training & Dev</td><td>$1.8M</td><td>$620K</td><td style={{ color: 'var(--danger)' }}>+$40K</td><td><div className="pb" style={{ width: '100px' }}><div className="pf o" style={{ width: '34.4%' }}></div></div></td><td><i className="fa-solid fa-arrow-up" style={{ color: 'var(--gold)' }}></i> Slightly over</td></tr>
-              <tr><td style={{ fontWeight: 600 }}>Recruitment</td><td>$850K</td><td>$310K</td><td style={{ color: 'var(--success)' }}>-$50K</td><td><div className="pb" style={{ width: '100px' }}><div className="pf g" style={{ width: '36.5%' }}></div></div></td><td><i className="fa-solid fa-arrow-down" style={{ color: 'var(--success)' }}></i> On track</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <BudgetCostExpensesScreen
+        embedded
+        canWrite
+        title="Budget / Cost & Expenses"
+        subtitle="GET /api/budget · POST /api/budget/expenses — same Budget and Expense records as Crew Manager / MD. spentUSD from approved expenses only."
+      />
     </div>
   );
 
@@ -3365,7 +3349,7 @@ const HRDirectorPortal = () => {
           <div className="sbl">Analytics & Reports</div>
           <div className={`ni ${activeScreen === 'analytics' ? 'active' : ''}`} onClick={() => nav('analytics')}><i className="fa-solid fa-chart-pie"></i> <span>Workforce Analytics</span></div>
           <div className={`ni ${activeScreen === 'reports' ? 'active' : ''}`} onClick={() => nav('reports')}><i className="fa-solid fa-file-lines"></i> <span>Reports Center</span></div>
-          <div className={`ni ${activeScreen === 'budget' ? 'active' : ''}`} onClick={() => nav('budget')}><i className="fa-solid fa-sack-dollar"></i> <span>HR Budget</span></div>
+          <div className={`ni ${activeScreen === 'budget' ? 'active' : ''}`} onClick={() => nav('budget')}><i className="fa-solid fa-sack-dollar"></i> <span>Budget / Cost &amp; Expenses</span></div>
 
           <div className="sbl">Administration</div>
           <div className={`ni ${activeScreen === 'approvals' ? 'active' : ''}`} onClick={() => nav('approvals')}><i className="fa-solid fa-stamp"></i> <span>Approvals Center</span> <span className="nb">{HR_METRICS.approvalsPending}</span></div>
