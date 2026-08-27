@@ -29,7 +29,7 @@ export default function About() {
             DexCentral has been in continuous development since 12 January 2023. It is not yet running a customer fleet. We would rather say that than invent proof.
           </p>
           <p className="section-sub" style={{ maxWidth: '42rem', marginTop: '1rem' }}>
-            The product is seven modules and twenty-nine role portals — from Master and Chief Engineer down to AB on deck, across every shore department, and out to manning agents, vendors and port agents. Built for ship managers, not a generic ERP with ship words pasted on.
+            The product is seven modules and 37 portals — from Master and Chief Engineer down to AB on deck, across every shore department, and out to manning agents, vendors and port agents. Built for ship managers, not a generic ERP with ship words pasted on.
           </p>
           <p className="section-sub" style={{ maxWidth: '42rem', marginTop: '1rem' }}>
             We are opening the platform to a small number of design-partner fleets. If you want direct access to the team that built it, and real influence over what ships next — <Link to="/#design-partners">talk to us</Link>.

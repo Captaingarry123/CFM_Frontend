@@ -3,9 +3,12 @@ import {
   BarChart3,
   Briefcase,
   Building2,
+  Calendar,
   CheckCircle2,
   ClipboardList,
+  Compass,
   CreditCard,
+  Droplet,
   Factory,
   FileText,
   FolderOpen,
@@ -34,10 +37,12 @@ import {
   Truck,
   User,
   Users,
+  UtensilsCrossed,
   Wallet,
   Waves,
   Wrench,
   X,
+  Zap,
 } from 'lucide-react'
 
 export const ICONS = {
@@ -61,6 +66,8 @@ export const ICONS = {
   folder: FolderOpen,
   radio: Radio,
   map: Map,
+  compass: Compass,
+  cog: Settings,
   construction: HardHat,
   file: FileText,
   chart: BarChart3,
@@ -81,6 +88,10 @@ export const ICONS = {
   link: Link2,
   'map-pin': MapPin,
   waves: Waves,
+  zap: Zap,
+  droplet: Droplet,
+  utensils: UtensilsCrossed,
+  calendar: Calendar,
   x: X,
 }
 

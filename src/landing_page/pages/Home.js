@@ -82,8 +82,6 @@ export default function Home() {
 
   return (
     <div className="dexcentral-root">
-      <div id="noise"></div>
-
       {/* ══ NAV ══ */}
       <nav id="nav" className={mobileNavOpen ? 'nav-open' : ''}>
         <a href="#" className="logo" onClick={closeMobileNav}>
@@ -338,7 +336,7 @@ export default function Home() {
                         fontSize: '.78rem',
                         color: 'var(--muted)',
                         lineHeight: 1.6,
-                        fontFamily: "'Space Grotesk',sans-serif",
+                        fontFamily: "'Inter',sans-serif",
                       }}
                     >
                       I consent to DexCentral storing my personal information and sharing it with approved shipping companies for employment placement, as described in the{' '}
@@ -396,7 +394,7 @@ export default function Home() {
                 padding: '10px 28px',
                 borderRadius: 8,
                 cursor: 'pointer',
-                fontFamily: "'Space Grotesk',sans-serif",
+                fontFamily: "'Inter',sans-serif",
                 fontSize: '.88rem',
                 fontWeight: 600,
               }}
@@ -412,16 +410,7 @@ export default function Home() {
         <div className="site-container hero-inner">
           <div className="hero-left">
             <h1 className="hero-h1">
-              <span className="line"><span>Run Your Entire</span></span>
-              <span className="line">
-                <span style={{
-                  background: 'linear-gradient(135deg,#0284c7,#0ea5e9)',
-                  WebkitBackgroundClip: 'text',
-                  WebkitTextFillColor: 'transparent',
-                }}>Maritime</span>
-              </span>
-              <span className="line"><span>Operation in</span></span>
-              <span className="line"><span>One Place.</span></span>
+              Run Your Entire <span className="hero-accent">Maritime</span> Operation in One Place.
             </h1>
             <p className="hero-p">
               DexCentral brings crewing, vessels, operations, finance, QHSE, warehouse, and purchasing together in a single, role-aware platform. Seven tools, one clean system — built for ship managers, not generic enterprise software.
@@ -439,7 +428,7 @@ export default function Home() {
           <div className="hero-right">
             <div className="dash-frame">
               <div className="dash-bar">
-                <span className="dash-label">DexCentral // Fleet Operations Center</span>
+                <span className="dash-label">Fleet Operations Center</span>
                 <span className="demo-tag">{DEMO_TAG}</span>
               </div>
               <div className="dash-body">
@@ -447,7 +436,7 @@ export default function Home() {
                   <div className="dash-chart-l">Fleet OPEX — Last 8 Months (USD)</div>
                   <div className="bars">
                     {[42, 58, 51, 72, 65, 88, 76, 94].map((h, i) => (
-                      <div className="bar" key={i} style={{ height: `${h}%` }}></div>
+                      <div className="bar" key={i} style={{ height: `${Math.round(h * 1.6)}px` }}></div>
                     ))}
                   </div>
                 </div>
@@ -464,36 +453,22 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ══ TICKER ══ */}
+      {/* ══ TRUST STRIP ══ */}
       <div className="ticker">
-        <div className="ticker-track">
-          {[...Array(2)].map((_, dup) => (
-            <span key={dup} style={{ display: 'contents' }}>
-              <span className="ticker-item"><strong>7 Core Modules</strong> · 3 Partner Portals</span>
-              <span className="ticker-sep">✦</span>
-              <span className="ticker-item"><strong>3</strong> External Portals</span>
-              <span className="ticker-sep">✦</span>
-              <span className="ticker-item">Integrated <strong>Mail System</strong></span>
-              <span className="ticker-sep">✦</span>
-              <span className="ticker-item">B2B <strong>Travel Partner</strong> Integration</span>
-              <span className="ticker-sep">✦</span>
-              <span className="ticker-item">Enterprise <strong>RBAC</strong></span>
-              <span className="ticker-sep">✦</span>
-              <span className="ticker-item"><strong>Target go-live: 4–6 weeks</strong></span>
-              <span className="ticker-sep">✦</span>
-              <span className="ticker-item">Built for <strong>ISM / MLC / MARPOL</strong> workflows</span>
-              <span className="ticker-sep">✦</span>
-              <span className="ticker-item"><strong>STCW</strong> Certificate Tracking</span>
-              <span className="ticker-sep">✦</span>
-            </span>
-          ))}
+        <div className="site-container ticker-track">
+          <span className="ticker-item"><strong>37</strong> portals</span>
+          <span className="ticker-item"><strong>7</strong> core modules</span>
+          <span className="ticker-item"><strong>3</strong> partner portals</span>
+          <span className="ticker-item">Integrated mail system</span>
+          <span className="ticker-item">B2B travel integration</span>
+          <span className="ticker-item">Target go-live: 4–6 weeks</span>
         </div>
       </div>
 
       {/* ══ MODULES INTRO ══ */}
       <div className="modules-intro" id="modules">
         <div className="site-container">
-          <div className="modules-intro-header reveal">
+          <div className="modules-intro-header">
             <div className="modules-intro-copy">
               <div className="eyebrow">The Platform</div>
               <h2 className="display">Seven Modules.<br />One Connected Truth.</h2>
@@ -501,10 +476,10 @@ export default function Home() {
                 Every team gets a purpose-built workspace, and everything they do flows across the platform in real time. No silos, no duplicate entry, no broken handoffs — just one system that moves with your fleet.
               </p>
               <p className="section-sub" style={{ marginTop: '1rem' }}>
-                Seven modules, and twenty-nine role portals. Every person in the chain gets a workspace built for their job — from the Master and Chief Engineer down to the AB on deck, across every shore department, and out to the manning agents, vendors and port agents who were never in the system at all.
+                Seven modules, and 37 portals. Every person in the chain gets a workspace built for their job — from the Master and Chief Engineer down to the AB on deck, across every shore department, and out to the manning agents, vendors and port agents who were never in the system at all.
               </p>
             </div>
-            <div className="platform-stats reveal d1">
+            <div className="platform-stats">
               {PLATFORM_STATS.map((s) => (
                 <div className="platform-stat" key={s.lbl}>
                   <div className="platform-stat-val">{s.val}</div>
@@ -513,7 +488,7 @@ export default function Home() {
               ))}
             </div>
           </div>
-          <div className="modules-intro-pills reveal d2">
+          <div className="modules-intro-pills">
             {PLATFORM_MODULES.map((m) => (
               <a key={m.id} href={`#${m.id}`} className="mod-pill">
                 <span className="mod-pill-num">{m.num}</span>
@@ -526,29 +501,17 @@ export default function Home() {
       </div>
 
       <Chapters />
-      <div className="glow-line"></div>
-
       <RoleImpactMatrix />
 
       <PortalsSection />
 
-      <div className="glow-line"></div>
-
       <RbacSection />
-
-      <div className="glow-line"></div>
 
       <IntegrationsSection />
 
-      <div className="glow-line"></div>
-
       <ProcessSection />
 
-      <div className="glow-line"></div>
-
       <DesignPartnerSection />
-
-      <div className="glow-line"></div>
 
       <ContactSection />
 
@@ -577,14 +540,22 @@ function Chapters() {
       screen: {
         icon: 'user-cog',
         title: 'Crew Management — dexcentral-lion',
-        badge: '0/0 Complement',
+        badge: '18/20 Complement',
         rows: [
           ['g', 'Capt. A. Sharma — Master', 'g', 'On Board'],
           ['b', 'Ch. Eng. R. Patel — Chief Engineer', 'b', 'On Board'],
-          ['a', 'A/B J. Santos — Able Seaman', 'a', 'Relief Due 0d'],
+          ['a', 'A/B J. Santos — Able Seaman', 'a', 'Relief Due 12d'],
           ['g', '2/O K. Nakamura — 2nd Officer', 'g', 'On Board'],
-          ['r', 'Elec. M. Fernandez — Electrician', 'a', 'Cert Expiring 0d'],
-          ['g', 'Bosun T. Ibarra', 'g', 'On Board'],
+          ['a', 'Elec. M. Fernandez — Electrician', 'a', 'Cert Expiring 28d'],
+          ['g', 'Bosun T. Ibarra — Bosun', 'g', 'On Board'],
+          ['g', 'C/O L. Andersson — Chief Officer', 'g', 'On Board'],
+          ['b', '3/E P. Okonkwo — 3rd Engineer', 'b', 'On Board'],
+          ['g', 'Cook M. Reyes — Chief Cook', 'g', 'On Board'],
+          ['a', 'O/S D. Kim — Ordinary Seaman', 'a', 'On Leave'],
+          ['g', '1/O S. Berg — 1st Officer', 'g', 'On Board'],
+          ['b', '2/E A. Kowalski — 2nd Engineer', 'b', 'On Board'],
+          ['g', 'A/B R. Silva — Able Seaman', 'g', 'On Board'],
+          ['a', 'Wiper J. Cruz — Wiper', 'a', 'Relief Due 45d'],
         ],
       },
     },
@@ -663,9 +634,9 @@ function Chapters() {
         finRows: [
           ['Total Fleet OPEX (MTD)', '$0', '#fff'],
           ['Outstanding Payables', '$0', '#f59e0b'],
-          ['DA Accounts Pending', '0 accounts', 'var(--blue2)'],
-          ['Budget Variance (YTD)', '0%', '#22c55e'],
-          ['Owner Reports Due', '0 this month', 'var(--blue2)'],
+          ['DA Accounts Pending', '18 accounts', 'var(--blue-text)'],
+          ['Budget Variance (YTD)', '0%', 'var(--green-text)'],
+          ['Owner Reports Due', '6 this month', 'var(--blue-text)'],
         ],
       },
     },
@@ -715,11 +686,11 @@ function Chapters() {
         title: 'Inventory — Singapore Hub',
         badge: 'Demo fleet',
         finRows: [
-          ['Engine Spare Parts', '0 SKUs', '#fff'],
-          ['Safety Equipment', '0 SKUs', '#fff'],
-          ['Low Stock Alerts', '0 items', '#f59e0b'],
-          ['Pending Dispatches', '0 vessels', 'var(--blue2)'],
-          ['Open Requisitions', '0 pending', '#22c55e'],
+          ['Engine Spare Parts', '1,248 SKUs', '#fff'],
+          ['Safety Equipment', '342 SKUs', '#fff'],
+          ['Low Stock Alerts', '14 items', '#f59e0b'],
+          ['Pending Dispatches', '7 vessels', 'var(--blue-text)'],
+          ['Open Requisitions', '23 pending', 'var(--green-text)'],
         ],
       },
     },
@@ -808,7 +779,7 @@ function Chapters() {
 
 /* ───────────────────────────── ROLE IMPACT MATRIX ───────────────────────────── */
 function RoleCard({ icon, role, tag, pain, gain }) {
-  const portal = `${String(role).toUpperCase()} PORTAL — one of 29 role portals`
+  const portal = `${String(role).toUpperCase()} PORTAL — ONE OF 37 PORTALS`
   return (
     <div className="rim-card">
       <div className="rc-head">
@@ -852,8 +823,8 @@ function RoleImpactMatrix() {
 
   const deptHeads = {
     hr: ['users', 'HR & Crewing Department', 'Coordinating reliefs, STCW checks, payroll & agent networks.'],
-    vessel: ['ship', 'Vessel Management Department', 'Tracking maintenance, surveys, registry & class certificates.'],
-    ops: ['settings', 'Operations Department', 'Managing voyages, laytime compliance & agent portals.'],
+    vessel: ['ship', 'Vessel Side', 'Every rank on board, from Master to Chief Cook.'],
+    ops: ['settings', 'Operations & Technical', 'Seven shore portals covering voyage, technical and marine.'],
     finance: ['wallet', 'Finance Department', 'Handling multi-currency payroll, allotments & disbursements.'],
     qhse: ['shield', 'QHSE Department', 'ISM compliance, incident reports & environmental metrics.'],
     warehouse: ['package', 'Warehouse Department', 'Real-time bin-level stock, dispatches & minimum limits.'],
@@ -888,38 +859,68 @@ function RoleImpactMatrix() {
         ['Digital joining/leaving workflows — all records stored, searchable, audit-ready', 'Medical tracking with automated appointment reminders to seafarers', 'Certificate data extracted from uploaded scans into the crew profile']],
     ],
     vessel: [
-      ['ship', 'Fleet Manager', 'Fleet Registry · Performance',
-        ['Vessel status compiled from 12 superintendent reports every Monday morning', 'PMS compliance tracked per vessel via separate Excel files per superintendent', 'No consolidated CII/emissions view — computed quarterly by external consultant'],
-        ['Live fleet dashboard — all vessels, PMS status, certificate validity, emissions in one view', 'Automated PMS compliance reporting — overdue jobs flagged to fleet manager instantly', 'Real-time CII scoring per vessel, auto-updated after every noon report']],
-      ['wrench', 'Technical Superintendent', 'Vessel Technical · PMS · Defects',
-        ['Defect reports arrive via email — tracked in personal notebook, easy to lose', 'PMS job cards assigned verbally to Chief Engineers — no tracking or close-out record', 'Technical budget tracked in Excel — actuals updated once a month at best'],
-        ['Digital defect management — photos, severity, contractor assignment, and close-out tracked per defect', 'PMS job cards assigned and tracked digitally — completion confirmed onboard, visible from shore', 'Real-time technical budget consumption — live actuals as POs are approved']],
-      ['ruler', 'Class & Survey Coordinator', 'Class Society · Statutory Surveys',
-        ['Class certificate renewals tracked in a shared calendar — frequently missed or late', 'Survey items communicated to vessels by email — no structured follow-up', 'Dry-dock repair lists compiled manually from surveyor emails and Excel files'],
-        ['All class certificates tracked with automated renewal reminders 90/60/30 days before expiry', 'Survey item database — each item assigned, tracked, and confirmed closed before surveys', 'Digital dry-dock repair list — contractor work orders managed in the platform']],
-      ['ship-dock', 'Dry-Dock Planner', 'Dry-Dock · Special Survey · Budget',
-        ['Dry-dock budget tracked in Excel — no connection to actual contractor invoices', 'Progress updates received by email — no structured timeline tracking', 'Owner reports on dry-dock compiled manually from contractor emails at month-end'],
-        ['Full dry-dock module: budget line items, contractor work orders, progress % per item, daily updates', 'Actual spend tracked against budget in real-time as invoices are approved', 'Automated owner progress reports generated from live dry-dock data']],
-      ['folder', 'Document Controller', 'SMS Documents · Vessel Distribution',
-        ['SMS manuals distributed to vessels by email — no confirmation that masters read them', 'Revision control tracked in a shared folder — version conflicts common', 'ISM auditors request document evidence manually — 2-day turnaround for audit packs'],
-        ['Controlled document library — one current version per document, automatically distributed to all vessels', 'Read receipt tracking — confirm every Master has acknowledged updated procedures', 'One-click ISM audit document pack — all evidence compiled instantly']],
+      ['anchor', 'Master', 'Overall Command · SMS · Port Clearance',
+        ['Crew lists, port documents and noon reports signed off across separate systems and email', 'Standing orders, night orders and master\'s reviews kept in paper files the office never sees', 'Approves requisitions and defects without the budget or maintenance history behind them'],
+        ['One command view — crew complement, certificate status, open defects, PMS due, port call state', 'Approvals carry their context: the requisition shows budget, the defect shows component history', 'Everything signed on board reaches the office the same second, with a full audit trail', 'Launches the PMS panel from inside his own portal']],
+      ['compass', 'Chief Officer', 'Cargo · Stability · Deck Maintenance',
+        ['Cargo plans, stability and ballast records kept apart from the maintenance system', 'Deck work assigned verbally — no record of what was done or by whom', 'Deck LSA and FFE inspections logged on paper and filed in the ship\'s office'],
+        ['Deck job orders raised, assigned to the Bosun and closed out with evidence on one screen', 'Cargo, ballast and tank cleaning records linked to the voyage they belong to', 'Launches PMS from inside his portal — deck machinery history without switching systems']],
+      ['wrench', 'Chief Engineer', 'Machinery · PMS · Bunkers · Spares',
+        ['Defect reports emailed ashore with no way to know if they were read or actioned', 'Running hours written in the engine log, then re-typed into the PMS separately', 'Spares requisitions raised blind — no view of what is already on board or in transit'],
+        ['Raises a defect with running hours and photographs; the superintendent sees it and its history immediately', 'PMS launches from inside the portal, component history and job cards attached', 'Requisitions show current ROB and open orders before he raises a new one']],
+      ['settings', 'Second Engineer', 'Main Engine · Work Orders · Engine Team',
+        ['Job cards printed, worked, signed and filed — close-out evidence rarely reaches shore', 'Maintenance assigned to the engine team verbally at the morning meeting', 'Readings written in the log and entered into the system days later'],
+        ['Work orders assigned to 3/E, Oiler and Wiper with completion tracked per person', 'Readings entered once — running hours, temperatures, pressures — and PMS triggers update from them', 'Launches PMS from his own portal; overdue jobs visible without asking the Chief Engineer']],
+      ['map', '2nd Officer', 'Navigation · Passage Planning · GMDSS',
+        ['Passage plans built separately from the voyage the office is tracking', 'Chart and publication corrections logged in a paper record', 'GMDSS and equipment tests recorded on forms nobody ashore sees until an audit'],
+        ['Passage plan sits against the same voyage record Operations is watching ashore', 'Navigation equipment checks and chart corrections logged with dates and evidence', 'Launches PMS for bridge and navigation equipment from his own portal']],
+      ['cog', '3rd Engineer', 'Auxiliary Machinery · Generators · Purifiers',
+        ['Auxiliary engine and purifier maintenance tracked apart from the main PMS', 'Generator and boiler running hours recorded by hand each watch', 'Completed jobs reported verbally to the 2/E with no record'],
+        ['Job cards for auxiliaries, boiler, purifiers and compressors assigned directly to him', 'Records running hours and readings against the component, not on a sheet', 'Launches PMS from his own portal — sees what is due before it becomes overdue']],
+      ['shield', '3rd Officer', 'Safety Officer · LSA / FFE · Drills',
+        ['Drill records, muster lists and LSA/FFE inspections kept in separate paper files', 'Safety equipment certificate expiry tracked by hand against a wall chart', 'PSC preparation means assembling records from three places under time pressure'],
+        ['Drills scheduled, recorded and evidenced — visible to the DPA ashore as they happen', 'LSA and FFE inspection schedules run on the same PMS engine as machinery', 'Launches PMS for safety equipment from his portal; expiry alerts fire before the survey']],
+      ['zap', 'ETO', 'Electrical · Automation · Nav Electronics',
+        ['Insulation resistance and megger readings recorded in a personal notebook', 'Automation and alarm faults reported by email with no defect history', 'On many vessels electrical maintenance is not in the ship\'s PMS at all'],
+        ['Electrical components sit in the same PMS as machinery, with readings recorded against each', 'Raises automation and alarm defects with the same trail as any other defect', 'Launches PMS from his own portal — insulation resistance trends visible over time']],
+      ['users', 'Bosun', 'Deck Crew · Maintenance Execution · Stores',
+        ['Receives the day\'s work verbally from the Chief Officer with no record of what was completed', 'Deck stores and consumables tracked on a clipboard', 'Work done by the deck crew never appears in the maintenance record'],
+        ['Sees his assigned deck jobs for the day on his own portal and closes them out with photographs', 'Deck stores consumption recorded against the requisition it came from', 'Launches PMS for deck machinery — winches, cranes, hatch covers — from his portal']],
+      ['droplet', 'Oiler / Wiper', 'Engine Room Rounds · Readings · Assisted Maintenance',
+        ['Engine room rounds and readings written on a sheet and re-typed by someone else later', 'Assigned work passed on verbally with no record of who did what', 'Rest hours completed on a monthly form, often from memory'],
+        ['Records rounds and readings directly — no re-typing, no lost sheets', 'Sees his assigned jobs and marks them complete on his own portal', 'Launches PMS for the equipment he is working on, so he sees the job card and not just the instruction']],
+      ['user', 'AB / OS', 'Watchkeeping · Mooring · Deck Tasks',
+        ['Ratings have no access to any ship system — everything comes through the Bosun verbally', 'Rest hours filled in at month end, often reconstructed', 'Certificates, contract and payslips only visible by asking the Master'],
+        ['A real portal, not a form — assigned tasks, rest hours, certificates, contract, payslips', 'Records rest hours as they happen, so the MLC record reflects what actually occurred', 'No PMS access — deck ratings work to job cards issued by the Bosun']],
+      ['utensils', 'Chief Cook', 'Provisions · Victualling · MLC Food Safety',
+        ['Provisions ordered by email to the agent with no running record of what is aboard', 'Victualling budget tracked by the Master on a spreadsheet', 'Food safety and hygiene records kept on paper for the next MLC inspection'],
+        ['Raises provision requisitions against the port call with current stock visible', 'Victualling spend tracked against budget as orders are approved', 'Food safety, temperature and hygiene records logged and available to the DPA and inspectors', 'No PMS access — galley equipment defects raised to the ETO or Chief Engineer']],
+      ['calendar', 'PMS Portal', 'Planned Maintenance · Component Library · Job Cards',
+        ['PMS is a separate system with its own login, used mainly by the Chief Engineer and 2nd Engineer', 'Ratings and junior officers work from printed job cards with no system access', 'Shore sees compliance status only when someone asks for a report'],
+        ['One maintenance record for the whole vessel — machinery, deck, safety and electrical', 'Ten ranks launch it from inside their own portal: Master, C/E, C/O, 2/E, 2/O, 3/E, 3/O, ETO, Bosun, Oiler', 'Overdue and upcoming jobs visible ashore continuously, not on request']],
     ],
     ops: [
-      ['radio', 'Operations Director', 'Fleet Ops Strategy · P&L Oversight',
-        ['Voyage P&L compiled manually from chartering, port, and technical data sources', 'Fleet operational performance reviewed from 6 separate reports each morning', 'Off-hire and delays not quantified until month-end financial close'],
-        ['Live voyage P&L per vessel — freight income vs OPEX, DA, and off-hire costs in real time', 'Single operations dashboard — all voyages, defects, port calls, and fleet KPIs', 'Off-hire tracker — delays logged as they happen, impact on P&L calculated instantly']],
-      ['map', 'Voyage Operations Manager', 'Voyage Planning · Port Coordination',
-        ['Port call instructions emailed to agents — no structured acknowledgement or tracking', 'Laytime calculations done manually from NOR and LAYTIME emails after each voyage', 'Vessel ETA changes communicated via WhatsApp — not logged anywhere structured'],
-        ['Port Agent Portal: pre-arrival instructions sent directly, acknowledgement recorded instantly', 'Automated laytime calculator — input C/P terms once, system calculates demurrage/despatch per voyage', 'Live voyage tracker — ETA updates logged, visible to all stakeholders in real time']],
-      ['settings', 'Technical Manager', 'Technical Budget · Defect Management',
-        ['Technical budget consumed in spreadsheets — overspend only discovered at month-end', 'Defect escalations arrive via email — no structured priority or close-out tracking', 'Contractor coordination done via phone and email — no PO or invoice control'],
-        ['Real-time technical budget: every approved PO and invoice updates actuals instantly', 'Defect register with severity classification, contractor assignment, and closure confirmation', 'Full procure-to-pay: PO raised, approved, GRN confirmed, invoice matched — all in one system']],
-      ['construction', 'Port Coordinator', 'Port Calls · DA Management · Agents',
-        ['Manages 40+ active port calls via email — instructions, DAs, and updates all in separate threads', 'DA approvals delayed 3-5 days waiting for email sign-off from finance and management', 'PSC inspection results received by email — not linked to vessel defect records'],
-        ['Port Agent Portal: all port calls in one structured view, DAs submitted digitally with invoices attached', 'DA approval workflow in Finance module — one-click approval, auto-posted to accounts payable', 'PSC findings automatically linked to QHSE deficiency tracker and vessel record']],
-      ['file', 'Charter Party Officer', 'C/P Compliance · Laytime · Claims',
-        ['C/P terms transcribed manually into separate laytime spreadsheets per voyage', 'Cargo documentation deadlines missed because no automated reminder system exists', 'Demurrage claims compiled manually from port agent emails — data often incomplete'],
-        ['Input C/P terms once — laytime, demurrage/despatch, and NOR compliance calculated automatically', 'Automated cargo documentation deadline alerts before each port call', 'Full voyage log linked to each C/P — demurrage evidence compiled in one click']],
+      ['briefcase', 'Tech Director', 'Fleet Technical · Budgets · Class Strategy',
+        ['Fleet technical status assembled from superintendent reports, each in a different format', 'CAPEX and OPEX tracked in spreadsheets updated after month-end close', 'Dry dock strategy planned without a consolidated view of deferred defects across the fleet'],
+        ['Fleet-wide technical view — PMS compliance, open defects, class survey status and budget position per vessel', 'OPEX and CAPEX update as requisitions are approved and invoices posted', 'Deferred defects across every vessel visible when building dry dock scope']],
+      ['settings', 'Ops Manager', 'Voyage · Bunkers · Port Calls',
+        ['Voyage data re-keyed from noon reports into a separate tracking sheet', 'Bunker planning done apart from the voyage it belongs to', 'Port agents coordinated entirely by email, instructions buried in threads'],
+        ['A noon report from the bridge updates voyage, bunker plan and analytics at once', 'Pre-arrival instructions issued to the Port Agent Portal with acknowledgement recorded', 'An ETA deviation reaches Ops, Port Captain and Master at the same moment']],
+      ['wrench', 'Tech Superintendent', 'Assigned Vessels · PMS · Defects · Repairs',
+        ['Defect reports arrive by email and are tracked in a notebook or an inbox folder', 'PMS compliance checked by asking the Chief Engineer for a report', 'Repair orders and vendor correspondence live outside the maintenance record'],
+        ['A defect raised on board appears immediately with its full component history attached', 'PMS status across assigned vessels visible continuously, overdue jobs flagged', 'Repair orders issued to the Vendor Portal and tracked against the defect that caused them']],
+      ['anchor', 'Port Captain', 'Cargo Operations · Port Calls · Stowage',
+        ['Cargo operations monitored through phone calls to the vessel and the agent', 'Stowage plans and cargo documents circulated as email attachments', 'Laytime and NOR events recorded afterwards from the agent\'s report'],
+        ['Live port call state — berth, cargo progress, ullage, documentation — on one screen', 'Cargo and stowage records attached to the voyage, not to an email thread', 'The port agent submits events and documents into the same record the office is watching']],
+      ['map-pin', 'Port Engineer', 'Vessel Attendance · Repairs in Port · Riding Squads',
+        ['Arrives at the vessel with a job list assembled from emails and phone calls', 'No view of a component\'s maintenance history before opening the job', 'Work completed in port reported back by email, rarely closing the original defect'],
+        ['Opens the vessel\'s defect list and PMS history before he boards', 'Closes jobs against the defect record with evidence, on the spot', 'Spares and vendor attendance for that port call visible against the same job']],
+      ['clipboard', 'Assist Technical Manager', 'Technical Support · Documentation · Follow-Up',
+        ['Chases superintendents for status updates to compile the weekly technical report', 'Certificate and survey due dates tracked on a separate spreadsheet', 'Documents distributed to vessels by email with no read confirmation'],
+        ['Technical reports generate from live data instead of being assembled by hand', 'Class and statutory survey windows tracked with alerts, per vessel', 'Controlled document distribution with read receipts recorded per vessel']],
+      ['ship', 'Marine Superintendent', 'Nautical · Vetting · Incident Investigation',
+        ['Navigation audit findings filed separately from the vessel record', 'SIRE, TMSA and vetting preparation assembled from several systems under deadline', 'Incident investigations tracked apart from the defects and NCRs they relate to'],
+        ['Navigation audits, findings and close-out evidence held against the vessel', 'Vetting and inspection readiness assembled from live certificate, NCR and PMS data', 'Investigations linked to the defect, NCR or near-miss that triggered them']],
     ],
     finance: [
       ['wallet', 'Finance Director', 'Fleet P&L · Owner Reporting · Strategy',
@@ -989,7 +990,7 @@ function RoleImpactMatrix() {
   }
 
   return (
-    <section className="section showcase-section reveal" id="showcase">
+    <section className="section showcase-section" id="showcase">
       <div className="site-container">
         <div className="section-head section-head--center">
           <div>
@@ -1000,7 +1001,7 @@ function RoleImpactMatrix() {
             </p>
           </div>
         </div>
-        <div className="rim-tabs-wrap reveal d1">
+        <div className="rim-tabs-wrap">
           <div className="rim-tabs">
             <div className="rim-tabs-col">
               {depts.slice(0, 4).map((d, i) => (
@@ -1030,7 +1031,7 @@ function RoleImpactMatrix() {
             </div>
           </div>
         </div>
-        <div className="rim-panels-wrap reveal d2">
+        <div className="rim-panels-wrap">
           {depts.map((d, i) => (
             <div
               className={`rim-panel${i === 0 ? ' active' : ''}`}
@@ -1069,7 +1070,7 @@ function PortalsSection() {
   const portals = [
     {
       ico: 'briefcase',
-      type: 'External Portal 01 // Manning Agents',
+      type: 'Manning Agent Portal',
       title: 'Manning Agent Portal',
       p: 'Ship management companies work with dozens of manning agents across the Philippines, India, Eastern Europe, and Southeast Asia. Managing those relationships through email is where critical information gets lost — wrong certificates, delayed sign-ons, missing medicals. The Manning Agent Portal gives every approved crewing agent a secure workspace to collaborate with your HR team in real time. Candidate documents, relief coordination and status updates move through the portal instead of the crewing inbox — scoped so each agent sees only their own assigned vessels and vacancies.',
       feats: [
@@ -1083,7 +1084,7 @@ function PortalsSection() {
     },
     {
       ico: 'anchor',
-      type: 'External Portal 02 // Port Agents',
+      type: 'Port Agent Portal',
       title: 'Port Agent Portal',
       p: 'A vessel calling port generates a cascade of time-sensitive communications: pre-arrival instructions, berthing arrangements, fresh water orders, crew change coordination, bunker nominations, customs documentation, and disbursement account submission and approval. All of this typically flows through email — creating disorganised threads where critical instructions get missed and DA disputes arise weeks after the port call. The Port Agent Portal replaces that chaos with a structured, port-call-specific workflow connecting your worldwide agents into your operations system in real time.',
       feats: [
@@ -1097,7 +1098,7 @@ function PortalsSection() {
     },
     {
       ico: 'user',
-      type: 'Self-Service Portal 03 // Seafarers',
+      type: 'Seafarer Self-Service Portal',
       title: 'Seafarer Self-Service Portal',
       p: 'Seafarers are the most underserved users in ship management technology. They spend months at sea with limited access to their own payslips, certificate status, and employment records — and when they need information, they call your HR team, creating constant administrative burden on shore staff. The DexCentral Seafarer Portal gives every mariner in their pool their own secure digital profile accessible from any device, anywhere in the world. Payslips, certificate status, leave applications and joining instructions are available to the seafarer directly — the questions that currently reach your HR inbox by email and WhatsApp.',
       feats: [
@@ -1111,7 +1112,7 @@ function PortalsSection() {
     },
   ]
   return (
-    <section className="section portals-section reveal" id="portals">
+    <section className="section portals-section" id="portals">
       <div className="site-container">
         <div className="section-head">
           <div>
@@ -1124,7 +1125,7 @@ function PortalsSection() {
         </div>
         <div className="portals-grid">
           {portals.map((p) => (
-            <div className={`p-card reveal ${p.delay}`} key={p.title}>
+            <div className={`p-card ${p.delay}`} key={p.title}>
               <div className="p-ico"><AppIcon name={p.ico} /></div>
               <div className="p-type">{p.type}</div>
               <h3>{p.title}</h3>
@@ -1143,13 +1144,13 @@ function PortalsSection() {
 /* ───────────────────────────── RBAC ───────────────────────────── */
 function RbacSection() {
   const layers = [
-    ['users', 'HR / Crewing', '5 roles', true],
-    ['ship', 'Vessel Management', '3 roles', false],
-    ['settings', 'Operations & Technical', '3 roles', false],
-    ['wallet', 'Finance', '4 roles', false],
-    ['shield', 'QHSE', '3 roles', false],
-    ['package', 'Warehouse', '2 roles', false],
-    ['cart', 'Purchasing', '3 roles', false],
+    ['users', 'HR / Crewing', true],
+    ['ship', 'Vessel Management', false],
+    ['settings', 'Operations & Technical', false],
+    ['wallet', 'Finance', false],
+    ['shield', 'QHSE', false],
+    ['package', 'Warehouse', false],
+    ['cart', 'Purchasing', false],
   ]
   const rows = [
     ['Platform Admin', ['py','py','py','py','py','py']],
@@ -1161,7 +1162,7 @@ function RbacSection() {
   ]
   const cellTxt = { py: '✓', pn: '—', pr: 'R' }
   return (
-    <section className="section rbac-section reveal" id="rbac">
+    <section className="section rbac-section" id="rbac">
       <div className="site-container">
         <div className="section-head">
           <div>
@@ -1173,23 +1174,22 @@ function RbacSection() {
           </p>
         </div>
         <div className="rbac-inner">
-          <div className="rbac-text reveal-l">
+          <div className="rbac-text">
             <h3>Mirror Your Org Structure.<br />Down to Every Permission.</h3>
             <p>
               DexCentral's permission architecture operates at five levels simultaneously: Platform (entire system), Department (e.g., Finance only), Module (e.g., AP invoices only), Vessel (e.g., only assigned ships), and Action (view / create / edit / approve / export / admin). Combine those five dimensions and you can express any access rule your organisation requires — without writing a single line of code. Roles are assigned by your Platform Admin, take effect immediately across all sessions, and every change is logged in the audit trail.
             </p>
             <div className="layer-list">
-              {layers.map(([ic, lbl, cnt, on], i) => (
+              {layers.map(([ic, lbl, on], i) => (
                 <div className={`layer${on ? ' on' : ''}`} key={i}>
                   <span className="layer-ico"><AppIcon name={ic} /></span>
                   <span className="layer-lbl">{lbl}</span>
-                  <span className="layer-cnt">{cnt}</span>
                 </div>
               ))}
             </div>
           </div>
-          <div className="rbac-matrix reveal-r">
-            <div className="mx-title">// Permission Matrix — HR / Crewing Module</div>
+          <div className="rbac-matrix">
+            <div className="mx-title">Permission matrix — HR / Crewing module</div>
             <table className="mx-table">
               <thead>
                 <tr>
@@ -1208,15 +1208,8 @@ function RbacSection() {
                 ))}
               </tbody>
             </table>
-            <p
-              style={{
-                fontSize: '.6rem',
-                color: 'var(--muted)',
-                marginTop: '.85rem',
-                fontFamily: "'JetBrains Mono',monospace",
-              }}
-            >
-              ✓ FULL &nbsp;|&nbsp; R RESTRICTED SCOPE &nbsp;|&nbsp; — NO ACCESS
+            <p className="mx-legend">
+              ✓ Full access &nbsp;·&nbsp; R Restricted scope &nbsp;·&nbsp; — No access
             </p>
           </div>
         </div>
@@ -1238,7 +1231,7 @@ function IntegrationsSection() {
       body: "Ship owners, investors, and board-level executives need a clear, consolidated view of fleet performance without wading through operational detail. DexCentral's analytics layer pulls live data from every module — OPEX vs budget by vessel, crew complement percentage, QHSE KPIs, PSC rates, procurement spend by category, inventory turnover, and CII scores — presented in configurable dashboards filterable by fleet, vessel type, owner, or date range. For third-party ship managers, DexCentral generates monthly owner reports automatically — formatted to your brand, populated with actual operational and financial data, with drill-down to individual transaction level." },
   ]
   return (
-    <section className="section int-section reveal">
+    <section className="section int-section">
       <div className="site-container">
         <div className="section-head">
           <div>
@@ -1251,7 +1244,7 @@ function IntegrationsSection() {
         </div>
         <div className="int-grid">
           {cards.map((c) => (
-            <div className={`int-card reveal ${c.delay}`} key={c.title}>
+            <div className={`int-card ${c.delay}`} key={c.title}>
               <div className="int-ico"><AppIcon name={c.ico} /></div>
               <div>
                 <h3>{c.title}</h3>
@@ -1274,7 +1267,7 @@ function ProcessSection() {
     ['04', 'Training, Go-Live & Hypercare', 'Department-specific training using your actual data in a sandbox environment. Go-live is supported directly by the team that built the platform. After go-live you keep a named contact on our side — not a ticket queue.', 'd2'],
   ]
   return (
-    <section className="section process-section reveal">
+    <section className="section process-section">
       <div className="site-container">
         <div className="section-head section-head--center">
           <div>
@@ -1287,7 +1280,7 @@ function ProcessSection() {
         </div>
         <div className="steps-grid">
           {steps.map(([n, t, p, d]) => (
-            <div className={`step reveal ${d}`} key={n}>
+            <div className={`step ${d}`} key={n}>
               <div className="step-num">{n}</div>
               <h3>{t}</h3>
               <p>{p}</p>
@@ -1302,7 +1295,7 @@ function ProcessSection() {
 /* ───────────────────────────── DESIGN PARTNERS ───────────────────────────── */
 function DesignPartnerSection() {
   return (
-    <section className="section design-partner-section reveal" id="design-partners">
+    <section className="section design-partner-section" id="design-partners">
       <div className="site-container">
         <div className="section-head section-head--center">
           <div>
@@ -1487,8 +1480,8 @@ function FooterSection() {
         </div>
         <div className="footer-bottom">
           <span>© 2026 DexCentral. All rights reserved.</span>
-          <span style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: '.7rem', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            BUILT FOR THE GLOBAL MARITIME INDUSTRY <AppIcon name="waves" size={14} />
+          <span className="footer-tagline">
+            Built for the global maritime industry <AppIcon name="waves" size={14} />
           </span>
         </div>
       </div>
