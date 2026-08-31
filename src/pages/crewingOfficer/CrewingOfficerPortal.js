@@ -24,6 +24,7 @@ import TrainingCompetencyScreen from '../../components/training/TrainingCompeten
 import CertificatesExpiryScreen from '../../components/certificates/CertificatesExpiryScreen';
 import RecruitmentTalentScreen from '../../components/recruitment/RecruitmentTalentScreen';
 import WagePayrollScreen from '../../components/payroll/WagePayrollScreen';
+import TasksDelegationScreen from '../../components/tasks/TasksDelegationScreen';
 /* CrewingOfficerPortal + PortalSidebar CSS loaded once via App.js (fixed order) */
 import PortalLogoutButton from '../../components/PortalLogoutButton';
 import PortalSidebarLogo from '../../components/PortalSidebarLogo';
@@ -56,6 +57,7 @@ const EVALUATION_SCREEN_ID = 's-evaluation';
 const CERTIFICATES_SCREEN_ID = 's-expiry';
 const TALENT_SCREEN_ID = 's-talent';
 const PAYROLL_SCREEN_ID = 's-payroll';
+const TASKS_SCREEN_ID = 's-mytasks';
 
 const decodeHtml = (value = '') =>
   String(value)
@@ -791,6 +793,12 @@ const CrewingOfficerPortal = () => {
             <HotelTransferScreen />
           ) : activeScreen === REPORTS_SCREEN_ID ? (
             <ReportsAnalyticsScreen title="Reports" subtitle="Quick Reports, Custom Report Builder, and History from GET /api/reports" />
+          ) : activeScreen === TASKS_SCREEN_ID ? (
+            <TasksDelegationScreen
+              title={isSeniorOfficer ? 'Tasks & Delegation' : 'My Tasks'}
+              subtitle="GET/POST/PUT /api/tasks — same Task collection as MD, Fleet Director, Crew Manager, Crew Superintendent, Senior Officer, Officer, and Coordinator"
+              defaultTab={isSeniorOfficer ? 'board' : 'mine'}
+            />
           ) : (
             <CrewingOfficerPortalScreen
               screenId={activeScreen}

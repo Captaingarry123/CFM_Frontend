@@ -1,0 +1,465 @@
+/**
+ * STEP 33 — Shared Tasks & Delegation screen
+ *
+ * Used by: MD, Fleet Director, Crew Manager, Crew Superintendent,
+ * Senior Officer, Officer, Coordinator.
+ *
+ * Tabs:
+ *   Task Board / Create Task / My Delegated Tasks
+ *   Active Tasks / Assigned to Me / Team Workload / Completed History
+ *
+ * GET  /api/tasks
+ * GET  /api/tasks?status=active
+ * GET  /api/tasks?status=completed&includeHistory=true
+ * POST /api/tasks
+ * PUT  /api/tasks
+ */
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import toast from 'react-hot-toast';
+import ScreenTabs from '../shared/ScreenTabs';
+import {
+  loadTaskBoard,
+  loadActiveTasks,
+  loadCompletedHistory,
+  loadDelegatedTasks,
+  loadAssignedToMe,
+  loadTeamWorkload,
+  submitCreateTask,
+  submitUpdateProgress,
+  statusTone,
+  priorityTone,
+  statusLabel,
+  formatDue,
+  ASSIGN_ROLE_OPTIONS,
+  PRIORITY_OPTIONS,
+} from '../../services/tasksWiring';
+
+const TABS = [
+  { id: 'board', label: 'Task Board' },
+  { id: 'create', label: 'Create Task' },
+  { id: 'delegated', label: 'My Delegated Tasks' },
+  { id: 'active', label: 'Active Tasks' },
+  { id: 'mine', label: 'Assigned to Me' },
+  { id: 'workload', label: 'Team Workload' },
+  { id: 'history', label: 'Completed History' },
+];
+
+function Badge({ tone = 'gy', children }) {
+  const colors = {
+    gn: { bg: 'rgba(34,197,94,.15)', color: '#16a34a' },
+    yl: { bg: 'rgba(234,179,8,.15)', color: '#ca8a04' },
+    rd: { bg: 'rgba(239,68,68,.15)', color: '#dc2626' },
+    bl: { bg: 'rgba(59,130,246,.15)', color: '#2563eb' },
+    gy: { bg: 'rgba(100,116,139,.15)', color: '#64748b' },
+  };
+  const c = colors[tone] || colors.gy;
+  return (
+    <span
+      style={{
+        display: 'inline-block',
+        padding: '2px 8px',
+        borderRadius: 999,
+        fontSize: 11,
+        fontWeight: 700,
+        background: c.bg,
+        color: c.color,
+        textTransform: 'uppercase',
+      }}
+    >
+      {children}
+    </span>
+  );
+}
+
+function emptyCreate() {
+  return {
+    title: '',
+    description: '',
+    assignTo: 'crewing_officer',
+    priority: 'normal',
+    dueDate: '',
+  };
+}
+
+export default function TasksDelegationScreen({
+  embedded = false,
+  canCreate = true,
+  title = 'Tasks & Delegation',
+  subtitle = 'Shared GET/POST/PUT /api/tasks — same Task collection across connected portals',
+  defaultTab = 'board',
+}) {
+  const tabs = useMemo(
+    () => (canCreate ? TABS : TABS.filter((tab) => tab.id !== 'create')),
+    [canCreate]
+  );
+  const [tab, setTab] = useState(defaultTab);
+  const [items, setItems] = useState([]);
+  const [workload, setWorkload] = useState([]);
+  const [pagination, setPagination] = useState({ page: 1, limit: 50, total: 0, pages: 1 });
+  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(false);
+  const [form, setForm] = useState(emptyCreate);
+  const [submitting, setSubmitting] = useState(false);
+  const [progressTask, setProgressTask] = useState(null);
+  const [progressValue, setProgressValue] = useState(0);
+  const [progressNotes, setProgressNotes] = useState('');
+  const [savingProgress, setSavingProgress] = useState(false);
+
+  const refresh = useCallback(async (nextTab = tab, nextPage = page) => {
+    setLoading(true);
+    try {
+      let result;
+      if (nextTab === 'active') result = await loadActiveTasks({ page: nextPage, limit: 20 });
+      else if (nextTab === 'mine') result = await loadAssignedToMe({ page: nextPage, limit: 20 });
+      else if (nextTab === 'delegated') result = await loadDelegatedTasks({ page: nextPage, limit: 20 });
+      else if (nextTab === 'history') result = await loadCompletedHistory({ page: nextPage, limit: 20 });
+      else if (nextTab === 'workload') result = await loadTeamWorkload({ limit: 100 });
+      else result = await loadTaskBoard({ page: nextPage, limit: 20 });
+
+      setItems(Array.isArray(result.items) ? result.items : []);
+      setWorkload(Array.isArray(result.workload) ? result.workload : []);
+      setPagination(result.pagination || { page: nextPage, limit: 20, total: 0, pages: 1 });
+    } catch (err) {
+      const status = err?.response?.status;
+      const message = err?.response?.data?.error || err?.message || 'Failed to load tasks';
+      toast.error(status === 403 ? 'Not authorized to view Tasks' : message);
+      setItems([]);
+      setWorkload([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [tab, page]);
+
+  useEffect(() => {
+    if (tab === 'create') return;
+    refresh(tab, page);
+  }, [tab, page, refresh]);
+
+  const onChangeTab = (next) => {
+    setTab(next);
+    setPage(1);
+    setProgressTask(null);
+  };
+
+  const onCreate = async (e) => {
+    e.preventDefault();
+    if (submitting) return;
+    if (!String(form.title || '').trim()) {
+      toast.error('Task title is required');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await submitCreateTask({
+        title: form.title.trim(),
+        description: form.description.trim(),
+        assignTo: form.assignTo,
+        priority: form.priority,
+        dueDate: form.dueDate || undefined,
+      });
+      toast.success('Task created');
+      setForm(emptyCreate());
+      setTab('board');
+      setPage(1);
+    } catch (err) {
+      toast.error(err.response?.data?.error || err.message || 'Failed to create task');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const openProgress = (row) => {
+    setProgressTask(row);
+    setProgressValue(Number(row.progress) || 0);
+    setProgressNotes(row.progressNotes || '');
+  };
+
+  const onSaveProgress = async (complete = false) => {
+    if (!progressTask || savingProgress) return;
+    setSavingProgress(true);
+    try {
+      await submitUpdateProgress({
+        id: progressTask.id || progressTask._id,
+        progress: complete ? 100 : Number(progressValue),
+        progressNotes,
+        complete,
+      });
+      toast.success(complete ? 'Task completed' : 'Progress updated');
+      setProgressTask(null);
+      await refresh(tab, page);
+    } catch (err) {
+      const status = err?.response?.status;
+      toast.error(
+        status === 403
+          ? 'Not authorized to modify this task'
+          : (err.response?.data?.error || err.message || 'Failed to update progress')
+      );
+    } finally {
+      setSavingProgress(false);
+    }
+  };
+
+  const rows = items;
+
+  return (
+    <div className={embedded ? '' : 'screen active'}>
+      {!embedded && (
+        <div className="sh">
+          <div>
+            <h2>{title}</h2>
+            <div className="sub">{subtitle}</div>
+          </div>
+          <div className="sh-actions">
+            <button type="button" className="tbtn" onClick={() => refresh(tab, page)} disabled={loading}>
+              <i className="fa-solid fa-rotate" /> Refresh
+            </button>
+          </div>
+        </div>
+      )}
+      {embedded && (
+        <div style={{ marginBottom: 10, display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'flex-start' }}>
+          <div>
+            <h2 style={{ margin: 0 }}>{title}</h2>
+            <div className="sub">{subtitle}</div>
+          </div>
+          <button type="button" className="tbtn" onClick={() => refresh(tab, page)} disabled={loading}>
+            <i className="fa-solid fa-rotate" /> Refresh
+          </button>
+        </div>
+      )}
+
+      <ScreenTabs tabs={tabs} current={tab} onChange={onChangeTab} />
+
+      {tab === 'create' && (
+        <div className="card">
+          <div className="ch"><h3>Create / Delegate Task</h3></div>
+          <form onSubmit={onCreate}>
+            <div className="fg">
+              <label className="fl">Title</label>
+              <input
+                className="fi"
+                value={form.title}
+                onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
+                placeholder="Task title"
+              />
+            </div>
+            <div className="fg">
+              <label className="fl">Description</label>
+              <textarea
+                className="fi"
+                rows={3}
+                value={form.description}
+                onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
+                placeholder="What should the assignee complete?"
+              />
+            </div>
+            <div className="form-row">
+              <div className="fg">
+                <label className="fl">Assign / Delegate To</label>
+                <select
+                  className="fi"
+                  value={form.assignTo}
+                  onChange={(e) => setForm((p) => ({ ...p, assignTo: e.target.value }))}
+                >
+                  {ASSIGN_ROLE_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>{opt.label}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="fg">
+                <label className="fl">Priority</label>
+                <select
+                  className="fi"
+                  value={form.priority}
+                  onChange={(e) => setForm((p) => ({ ...p, priority: e.target.value }))}
+                >
+                  {PRIORITY_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>{opt.label}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="fg">
+                <label className="fl">Due date</label>
+                <input
+                  className="fi"
+                  type="date"
+                  value={form.dueDate}
+                  onChange={(e) => setForm((p) => ({ ...p, dueDate: e.target.value }))}
+                />
+              </div>
+            </div>
+            <div style={{ marginTop: 12 }}>
+              <button type="submit" className="tbtn pri" disabled={submitting}>
+                {submitting ? 'Saving…' : 'Create / Save'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {tab === 'workload' && (
+        <div className="card">
+          <div className="ch">
+            <h3>Team Workload</h3>
+            <div className="ca" style={{ fontSize: 12, opacity: 0.7 }}>
+              {loading ? 'Loading…' : `${workload.length} members`}
+            </div>
+          </div>
+          <div className="tw">
+            <table>
+              <thead>
+                <tr>
+                  <th>Member</th>
+                  <th>Role</th>
+                  <th>Assigned</th>
+                  <th>Current</th>
+                  <th>Overdue</th>
+                  <th>Completed</th>
+                  <th>Workload</th>
+                </tr>
+              </thead>
+              <tbody>
+                {workload.length === 0 && (
+                  <tr><td colSpan={7}>{loading ? 'Loading…' : 'No assigned tasks yet.'}</td></tr>
+                )}
+                {workload.map((row) => (
+                  <tr key={`${row.role || row.member}`}>
+                    <td>{row.member || '—'}</td>
+                    <td>{String(row.role || '').replace(/_/g, ' ') || '—'}</td>
+                    <td>{row.assignedTasks}</td>
+                    <td>{row.currentTasks}</td>
+                    <td>{row.overdue}</td>
+                    <td>{row.completed}</td>
+                    <td>{row.workload}%</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {tab !== 'create' && tab !== 'workload' && (
+        <div className="card">
+          <div className="ch">
+            <h3>
+              {tab === 'board' && 'Task Board'}
+              {tab === 'delegated' && 'My Delegated Tasks'}
+              {tab === 'active' && 'Active Tasks'}
+              {tab === 'mine' && 'Assigned to Me'}
+              {tab === 'history' && 'Completed History'}
+            </h3>
+            <div className="ca" style={{ fontSize: 12, opacity: 0.7 }}>
+              {loading ? 'Loading…' : `${rows.length} of ${pagination.total || rows.length}`}
+            </div>
+          </div>
+          <div className="tw">
+            <table>
+              <thead>
+                <tr>
+                  <th>Code</th>
+                  <th>Title</th>
+                  <th>Assignee</th>
+                  <th>Priority</th>
+                  <th>Due</th>
+                  <th>Progress</th>
+                  <th>Status</th>
+                  <th>Created by</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.length === 0 && (
+                  <tr><td colSpan={9}>{loading ? 'Loading…' : 'No tasks in this view.'}</td></tr>
+                )}
+                {rows.map((row) => (
+                  <tr key={row.id || row._id}>
+                    <td>{row.taskCode || '—'}</td>
+                    <td>
+                      <strong>{row.title}</strong>
+                      {row.description ? (
+                        <div style={{ fontSize: 11, opacity: 0.7 }}>{row.description}</div>
+                      ) : null}
+                    </td>
+                    <td>{row.assignedToName || row.assignedTo || '—'}</td>
+                    <td><Badge tone={priorityTone(row.priority)}>{row.priority || 'normal'}</Badge></td>
+                    <td>{formatDue(row.dueDate)}</td>
+                    <td>{Number(row.progress) || 0}%</td>
+                    <td><Badge tone={statusTone(row.status)}>{statusLabel(row.status)}</Badge></td>
+                    <td>{row.createdByName || row.createdByRole || '—'}</td>
+                    <td>
+                      {row.status !== 'completed' ? (
+                        <button type="button" className="tbtn" onClick={() => openProgress(row)}>
+                          Update Progress
+                        </button>
+                      ) : null}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {pagination.pages > 1 && (
+            <div style={{ display: 'flex', gap: 8, marginTop: 12, alignItems: 'center' }}>
+              <button
+                type="button"
+                className="tbtn"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+              >
+                Previous
+              </button>
+              <span style={{ fontSize: 12 }}>Page {pagination.page} of {pagination.pages}</span>
+              <button
+                type="button"
+                className="tbtn"
+                disabled={page >= pagination.pages}
+                onClick={() => setPage((p) => p + 1)}
+              >
+                Next
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {progressTask && (
+        <div className="card" style={{ marginTop: 12 }}>
+          <div className="ch">
+            <h3>Update Progress — {progressTask.taskCode || progressTask.title}</h3>
+          </div>
+          <div className="fg">
+            <label className="fl">Progress ({progressValue}%)</label>
+            <input
+              className="fi"
+              type="range"
+              min="0"
+              max="100"
+              value={progressValue}
+              onChange={(e) => setProgressValue(Number(e.target.value))}
+            />
+          </div>
+          <div className="fg">
+            <label className="fl">Notes</label>
+            <textarea
+              className="fi"
+              rows={2}
+              value={progressNotes}
+              onChange={(e) => setProgressNotes(e.target.value)}
+              placeholder="Progress notes"
+            />
+          </div>
+          <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+            <button type="button" className="tbtn pri" disabled={savingProgress} onClick={() => onSaveProgress(false)}>
+              {savingProgress ? 'Saving…' : 'Save'}
+            </button>
+            <button type="button" className="tbtn" disabled={savingProgress} onClick={() => onSaveProgress(true)}>
+              Complete task
+            </button>
+            <button type="button" className="tbtn" onClick={() => setProgressTask(null)}>Cancel</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

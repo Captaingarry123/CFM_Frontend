@@ -459,6 +459,11 @@ const CrewSuperintendentPortal = () => {
                 title={activeScreen === 's-vessel-perf' ? 'Vessel Performance' : 'Reports & Analytics'}
                 subtitle="Dashboard, monthly trends, and vessel performance from GET /api/reports"
               />
+            ) : activeScreen === 's-tasks' ? (
+              <TasksDelegationScreen
+                title="Task Management"
+                subtitle="GET/POST/PUT /api/tasks — same Task collection as MD, Fleet Director, Crew Manager, Senior Officer, Officer, and Coordinator"
+              />
             ) : activeScreen === CREW_PROFILE_DETAIL_SCREEN_ID ? (
               <PortalCrewProfileDetail
                 crewId={selectedCrewId}

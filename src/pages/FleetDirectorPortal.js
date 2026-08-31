@@ -9,6 +9,7 @@ import ManningPlanScreen from '../components/manning/ManningPlanScreen';
 import ReportsAnalyticsScreen from '../components/reports/ReportsAnalyticsScreen';
 import CertificatesExpiryScreen from '../components/certificates/CertificatesExpiryScreen';
 import AuditActivityHistoryScreen from '../components/audit/AuditActivityHistoryScreen';
+import TasksDelegationScreen from '../components/tasks/TasksDelegationScreen';
 import { CmFleetVesselsDatabaseScreen } from './CmFleetVesselsDatabaseScreen';
 import PortalLogoutButton from '../components/PortalLogoutButton';
 import PortalSidebarLogo from '../components/PortalSidebarLogo';
@@ -982,6 +983,10 @@ const FleetDirectorPortal = () => {
           </div>
 
           {!sidebarCollapsed && <div className="sbl">Admin</div>}
+          <div className={`ni ${activeScreen === 'tasks-delegation' ? 'active' : ''}`} onClick={() => nav('tasks-delegation')} title="Tasks & Delegation">
+            <i className="fa-solid fa-clipboard-list"></i>
+            <span className="ni-text">Tasks & Delegation</span>
+          </div>
           <div className={`ni ${activeScreen === 'reports' ? 'active' : ''}`} onClick={() => nav('reports')} title="Reports">
             <i className="fa-solid fa-file-lines"></i>
             <span className="ni-text">Reports</span>
@@ -1843,6 +1848,16 @@ const FleetDirectorPortal = () => {
           {/* SCREEN 19: REPORTS */}
           <div className={`screen ${activeScreen === 'reports' ? 'active' : ''}`} id="sc-reports">
             <ReportsAnalyticsScreen title="Reports" subtitle="Generate fleet reports for MD and board — same GET /api/reports data" />
+          </div>
+
+          {/* SCREEN 19a: TASKS & DELEGATION */}
+          <div className={`screen ${activeScreen === 'tasks-delegation' ? 'active' : ''}`} id="sc-tasks-delegation">
+            {activeScreen === 'tasks-delegation' ? (
+              <TasksDelegationScreen
+                title="Tasks & Delegation"
+                subtitle="GET/POST/PUT /api/tasks — same Task collection as MD, Crew Manager, Crew Superintendent, Senior Officer, Officer, and Coordinator"
+              />
+            ) : null}
           </div>
 
           {/* SCREEN 19b: AUDIT LOG */}

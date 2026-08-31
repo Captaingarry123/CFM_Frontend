@@ -19,6 +19,7 @@ import './CrewingAssistantPortal.css';
 // Side-effect imports populate SCREEN_REGISTRY with the remaining screens.
 import './CrewingAssistantPortalScreens';
 import './CrewingAssistantPortalScreens2';
+import TasksDelegationScreen from '../../components/tasks/TasksDelegationScreen';
 
 const CREW_PROFILE_DETAIL_SCREEN_ID = 's-crewprofile-detail';
 // Screens that should reuse the Crewing Officer portal's exact React component
@@ -972,7 +973,14 @@ const CrewingAssistantPortal = () => {
       case 's-dashboard':
         return <DashboardScreen {...screenProps} />;
       case 's-mytasks':
-        return <MyTasksScreen {...screenProps} />;
+        return (
+          <TasksDelegationScreen
+            embedded
+            title="My Tasks"
+            subtitle="GET /api/tasks?status=active — same Task collection as MD, Fleet Director, Crew Manager, Crew Superintendent, Senior Officer, and Officer"
+            defaultTab="mine"
+          />
+        );
       default: {
         const Comp = SCREEN_REGISTRY[active];
         if (Comp) return <Comp {...screenProps} />;

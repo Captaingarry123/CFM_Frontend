@@ -59,7 +59,8 @@ import {
   Calendar,
   AtSign,
   Sun,
-  Moon
+  Moon,
+  ListChecks,
 } from "lucide-react";
 import "./MDDirectorPortal.css";
 import { CollapsibleNotice } from "./DPAPortalModals";
@@ -68,6 +69,7 @@ import { CmFleetVesselsDatabaseScreen } from "./CmFleetVesselsDatabaseScreen";
 import PortalLogoutButton from "../components/PortalLogoutButton";
 import PortalSidebarLogo from "../components/PortalSidebarLogo";
 import AuditActivityHistoryScreen from "../components/audit/AuditActivityHistoryScreen";
+import TasksDelegationScreen from "../components/tasks/TasksDelegationScreen";
 
 const SCREEN_TITLES = {
   dashboard: 'Executive Dashboard',
@@ -85,6 +87,7 @@ const SCREEN_TITLES = {
   'ai-insights': 'AI Insights',
   strategy: 'Strategic Planning',
   'audit-log': 'Audit Log',
+  'tasks-delegation': 'Tasks & Delegation',
   settings: 'Settings',
   profile: 'Profile',
   'fleet-vessels': 'Fleet Vessels Database',
@@ -1146,6 +1149,7 @@ const MDDirectorPortal = () => {
         <div {...getSidebarItemProps('strategy')} title="Strategic Planning"><Briefcase size={15} strokeWidth={2.2} /><span className="ni-label">Strategic Planning</span></div>
 
         {!sidebarCollapsed && <div className="sbl">Admin</div>}
+        <div {...getSidebarItemProps('tasks-delegation')} title="Tasks & Delegation"><ListChecks size={15} strokeWidth={2.2} /><span className="ni-label">Tasks & Delegation</span></div>
         <div {...getSidebarItemProps('audit-log')} title="Audit Log"><History size={15} strokeWidth={2.2} /><span className="ni-label">Audit Log</span></div>
         <div {...getSidebarItemProps('settings')} title="Settings"><Settings size={15} strokeWidth={2.2} /><span className="ni-label">Settings</span></div>
         </div>
@@ -2184,7 +2188,17 @@ const MDDirectorPortal = () => {
             </div>
           </div>
 
-          {/*  SCREEN 15: AUDIT LOG  */}
+          {/*  SCREEN 15: TASKS & DELEGATION  */}
+          <div className={`screen ${isScreenActive('tasks-delegation') ? 'active' : ''}`} id="sc-tasks-delegation">
+            {isScreenActive('tasks-delegation') ? (
+              <TasksDelegationScreen
+                title="Tasks & Delegation"
+                subtitle="GET/POST/PUT /api/tasks — same Task collection as Fleet Director, Crew Manager, Crew Superintendent, Senior Officer, Officer, and Coordinator"
+              />
+            ) : null}
+          </div>
+
+          {/*  SCREEN 16: AUDIT LOG  */}
           <div className={`screen ${isScreenActive('audit-log') ? 'active' : ''}`} id="sc-audit-log">
             {isScreenActive('audit-log') ? (
               <AuditActivityHistoryScreen
