@@ -255,7 +255,7 @@ const SparePartsScreen = ({ portalHandlers }) => {
                   <strong>
                     1 critical spare not in stock:
                   </strong>
-                  X-band radar magnetron. Requisition submitted â€” expected delivery at Busan.
+                  X-band radar magnetron. Requisition submitted — expected delivery at Busan.
                 </div>
                 <table>
                   <thead>
@@ -322,7 +322,7 @@ const SparePartsScreen = ({ portalHandlers }) => {
                         </span>
                       </td>
                       <td>
-                        â€”
+                        —
                       </td>
                     </tr>
                     <tr>
@@ -344,7 +344,7 @@ const SparePartsScreen = ({ portalHandlers }) => {
                         </span>
                       </td>
                       <td>
-                        â€”
+                        —
                       </td>
                     </tr>
                     <tr>
@@ -366,7 +366,7 @@ const SparePartsScreen = ({ portalHandlers }) => {
                         </span>
                       </td>
                       <td>
-                        â€”
+                        —
                       </td>
                     </tr>
                     <tr>
@@ -388,7 +388,7 @@ const SparePartsScreen = ({ portalHandlers }) => {
                         </span>
                       </td>
                       <td>
-                        â€”
+                        —
                       </td>
                     </tr>
                     <tr>
@@ -410,7 +410,7 @@ const SparePartsScreen = ({ portalHandlers }) => {
                         </span>
                       </td>
                       <td>
-                        â€”
+                        —
                       </td>
                     </tr>
                   </tbody>
@@ -602,7 +602,7 @@ const SparePartsScreen = ({ portalHandlers }) => {
                       </td>
                       <td>
                         <span className="status status-warning">
-                          Ordered â€” ETA Busan
+                          Ordered — ETA Busan
                         </span>
                       </td>
                     </tr>
@@ -642,7 +642,7 @@ const SparePartsScreen = ({ portalHandlers }) => {
                         5
                       </td>
                       <td>
-                        â€”
+                        —
                       </td>
                       <td>
                         <span className="status status-danger">
@@ -664,7 +664,7 @@ const SparePartsScreen = ({ portalHandlers }) => {
                         1
                       </td>
                       <td>
-                        â€”
+                        —
                       </td>
                       <td>
                         <span className="status status-danger">

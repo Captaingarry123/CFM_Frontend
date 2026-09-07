@@ -158,7 +158,7 @@ const ShorePowerScreen = ({ portalHandlers }) => {
                   <strong>
                     Reference:
                   </strong>
-                  SMS Procedure SP-012 â€” Shore Power Connection & Disconnection
+                  SMS Procedure SP-012 — Shore Power Connection & Disconnection
                 </div>
                 <table>
                   <thead>
@@ -197,7 +197,7 @@ const ShorePowerScreen = ({ portalHandlers }) => {
                         2
                       </td>
                       <td>
-                        Connect shore cable â€” check phase sequence
+                        Connect shore cable — check phase sequence
                       </td>
                       <td>
                         ETO + AB
@@ -253,7 +253,7 @@ const ShorePowerScreen = ({ portalHandlers }) => {
                         6
                       </td>
                       <td>
-                        Verify shore supply stable â€” monitor for 15 min
+                        Verify shore supply stable — monitor for 15 min
                       </td>
                       <td>
                         ETO
@@ -400,7 +400,7 @@ const ShorePowerScreen = ({ portalHandlers }) => {
                   <tbody>
                     <tr>
                       <td>
-                        Shore cable visual inspection â€” no damage
+                        Shore cable visual inspection — no damage
                       </td>
                       <td>
                         <input type="checkbox" />

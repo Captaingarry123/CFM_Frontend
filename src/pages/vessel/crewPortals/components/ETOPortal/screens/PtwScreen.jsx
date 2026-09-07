@@ -525,7 +525,7 @@ const PtwScreen = ({ portalHandlers }) => {
                         Hot Work
                       </td>
                       <td>
-                        Cable tray repair â€” ER upper platform
+                        Cable tray repair — ER upper platform
                       </td>
                       <td>
                         5 Jun

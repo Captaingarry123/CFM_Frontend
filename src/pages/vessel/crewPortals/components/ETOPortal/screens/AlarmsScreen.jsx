@@ -108,13 +108,13 @@ const AlarmsScreen = ({ portalHandlers }) => {
                         IR-M011
                       </td>
                       <td>
-                        ER Vent Fan #2 â€” Insulation low
+                        ER Vent Fan #2 — Insulation low
                       </td>
                       <td>
-                        0.8 MÎ©
+                        0.8 MΩ
                       </td>
                       <td>
-                        >1.0 MÎ©
+                        >1.0 MΩ
                       </td>
                       <td>
                         <span className="status status-danger">
@@ -235,10 +235,10 @@ const AlarmsScreen = ({ portalHandlers }) => {
                         </span>
                       </td>
                       <td>
-                        â€”
+                        —
                       </td>
                       <td>
-                        â€”
+                        —
                       </td>
                     </tr>
                     <tr>
@@ -257,10 +257,10 @@ const AlarmsScreen = ({ portalHandlers }) => {
                         </span>
                       </td>
                       <td>
-                        â€”
+                        —
                       </td>
                       <td>
-                        â€”
+                        —
                       </td>
                     </tr>
                     <tr>
@@ -643,16 +643,16 @@ const AlarmsScreen = ({ portalHandlers }) => {
                         </span>
                       </td>
                       <td>
-                        â€”
+                        —
                       </td>
                       <td>
-                        â€”
+                        —
                       </td>
                       <td>
-                        â€”
+                        —
                       </td>
                       <td>
-                        â€”
+                        —
                       </td>
                     </tr>
                   </tbody>

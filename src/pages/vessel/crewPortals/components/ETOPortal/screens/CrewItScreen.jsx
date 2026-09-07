@@ -118,7 +118,7 @@ const CrewItScreen = ({ portalHandlers }) => {
                         AP-02
                       </td>
                       <td>
-                        Boat Deck â€” Officers
+                        Boat Deck — Officers
                       </td>
                       <td>
                         4
@@ -137,7 +137,7 @@ const CrewItScreen = ({ portalHandlers }) => {
                         AP-03
                       </td>
                       <td>
-                        Upper Deck â€” Crew
+                        Upper Deck — Crew
                       </td>
                       <td>
                         5
@@ -156,7 +156,7 @@ const CrewItScreen = ({ portalHandlers }) => {
                         AP-04
                       </td>
                       <td>
-                        Main Deck â€” Crew
+                        Main Deck — Crew
                       </td>
                       <td>
                         3
@@ -386,7 +386,7 @@ const CrewItScreen = ({ portalHandlers }) => {
                         TV Distribution
                       </td>
                       <td>
-                        IPTV â€” 45 channels + VOD library
+                        IPTV — 45 channels + VOD library
                       </td>
                       <td>
                         <span className="status status-good">
@@ -399,7 +399,7 @@ const CrewItScreen = ({ portalHandlers }) => {
                         Movie Server
                       </td>
                       <td>
-                        NAS â€” 850 movies, updated monthly
+                        NAS — 850 movies, updated monthly
                       </td>
                       <td>
                         <span className="status status-good">
@@ -425,7 +425,7 @@ const CrewItScreen = ({ portalHandlers }) => {
                         Gym TV
                       </td>
                       <td>
-                        Smart TV â€” streaming via crew Wi-Fi
+                        Smart TV — streaming via crew Wi-Fi
                       </td>
                       <td>
                         <span className="status status-good">
@@ -463,7 +463,7 @@ const CrewItScreen = ({ portalHandlers }) => {
                         13 Jun
                       </td>
                       <td>
-                        Cannot connect to Wi-Fi â€” cabin 208
+                        Cannot connect to Wi-Fi — cabin 208
                       </td>
                       <td>
                         3/O
@@ -501,7 +501,7 @@ const CrewItScreen = ({ portalHandlers }) => {
                         8 Jun
                       </td>
                       <td>
-                        Printer not printing â€” ship office
+                        Printer not printing — ship office
                       </td>
                       <td>
                         Master

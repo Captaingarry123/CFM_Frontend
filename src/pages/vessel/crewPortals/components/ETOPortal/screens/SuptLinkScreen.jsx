@@ -130,7 +130,7 @@ const SuptLinkScreen = ({ portalHandlers }) => {
                         13 Jun
                       </td>
                       <td>
-                        For ER Vent Fan motor: if IR below 0.5MÎ© after drying, arrange shore rewind at Busan. If recoverable above 1.0MÎ©, continue monitoring weekly.
+                        For ER Vent Fan motor: if IR below 0.5MΩ after drying, arrange shore rewind at Busan. If recoverable above 1.0MΩ, continue monitoring weekly.
                       </td>
                       <td>
                         Tech Supt
@@ -168,7 +168,7 @@ const SuptLinkScreen = ({ portalHandlers }) => {
                         1 Jun
                       </td>
                       <td>
-                        Update cyber security risk assessment per IMO MSC.428 â€” new template attached.
+                        Update cyber security risk assessment per IMO MSC.428 — new template attached.
                       </td>
                       <td>
                         Fleet IT Mgr
@@ -258,7 +258,7 @@ const SuptLinkScreen = ({ portalHandlers }) => {
                         Mr. T. Sato (Class NK)
                       </td>
                       <td>
-                        Annual survey â€” electrical
+                        Annual survey — electrical
                       </td>
                       <td>
                         Yokohama

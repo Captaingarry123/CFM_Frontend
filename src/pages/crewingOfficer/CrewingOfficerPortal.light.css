@@ -1,4 +1,4 @@
-﻿/* Crewing Superintendent — light theme (aligned with Crewing Manager portal) */
+/* Crewing Superintendent — light theme (aligned with Crewing Manager portal) */
 .crewing-co-portal.co-theme-light {
   --cm-ease: cubic-bezier(0.4, 0, 0.2, 1);
   --cm-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -697,151 +697,356 @@
 
 /* ============================================================ */
 /* Modal light theme (modal renders to document.body via portal, */
-/* so we apply the light theme via co-theme-light on the overlay) */
 /* ============================================================ */
-.co-modal-overlay.co-theme-light{
-  background:rgba(15,23,42,.45);
-  backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
-  color:#0d1b2a
+/* CREWING OFFICER PORTAL MODALS (LIGHT THEME)                  */
+/* Supported via .co-modal-overlay.co-theme-light & parent hosts */
+/* ============================================================ */
+.co-modal-overlay.co-theme-light,
+.crewing-co-portal.co-theme-light .co-modal-overlay,
+.crewing-supt-portal.co-theme-light .co-modal-overlay,
+.ca-co-embedded-host.co-theme-light .co-modal-overlay,
+.co-theme-light .co-modal-overlay,
+body.co-theme-light .co-modal-overlay {
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  color: #0d1b2a;
 }
-.co-modal-overlay.co-theme-light .co-modal-content{
-  background:linear-gradient(180deg,#ffffff 0%,#f8fafc 100%);
-  border:1px solid #e2e8f0;
-  box-shadow:0 24px 60px rgba(15,23,42,.18),0 2px 6px rgba(15,23,42,.08)
+
+.co-modal-overlay.co-theme-light .co-modal-panel,
+.crewing-co-portal.co-theme-light .co-modal-overlay .co-modal-panel,
+.co-theme-light .co-modal-overlay .co-modal-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: min(90vh, 860px);
 }
-.co-modal-overlay.co-theme-light .co-modal-header{
-  background:#f8fafc;border-bottom:1px solid #e2e8f0
+
+.co-modal-overlay.co-theme-light .co-modal-content,
+.crewing-co-portal.co-theme-light .co-modal-overlay .co-modal-content,
+.co-theme-light .co-modal-overlay .co-modal-content {
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18), 0 2px 6px rgba(15, 23, 42, 0.08);
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  max-height: min(90vh, 860px);
+  overflow: hidden;
 }
-.co-modal-overlay.co-theme-light .co-modal-header h3{color:#0d1b2a}
-.co-modal-overlay.co-theme-light .co-modal-body{color:#0d1b2a}
-.co-modal-overlay.co-theme-light .co-modal-footer{
-  background:#f1f5f9;border-top:1px solid #e2e8f0
+
+.co-modal-overlay.co-theme-light .co-modal-content form,
+.crewing-co-portal.co-theme-light .co-modal-overlay .co-modal-content form,
+.co-theme-light .co-modal-overlay .co-modal-content form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
 }
-.co-modal-overlay.co-theme-light .co-modal-close{
-  background:rgba(15,23,42,.06);color:#475569
+
+.co-modal-overlay.co-theme-light .co-modal-header,
+.crewing-co-portal.co-theme-light .co-modal-overlay .co-modal-header,
+.co-theme-light .co-modal-overlay .co-modal-header {
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  flex-shrink: 0;
 }
-.co-modal-overlay.co-theme-light .co-modal-close:hover{
-  background:rgba(198,40,40,.12);color:#c62828
+
+.co-modal-overlay.co-theme-light .co-modal-header h3,
+.crewing-co-portal.co-theme-light .co-modal-overlay .co-modal-header h3,
+.co-theme-light .co-modal-overlay .co-modal-header h3 {
+  color: #0d1b2a;
+}
+
+.co-modal-overlay.co-theme-light .co-modal-body,
+.crewing-co-portal.co-theme-light .co-modal-overlay .co-modal-body,
+.co-theme-light .co-modal-overlay .co-modal-body {
+  color: #0d1b2a;
+  background: #ffffff;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.co-modal-overlay.co-theme-light .co-modal-footer,
+.crewing-co-portal.co-theme-light .co-modal-overlay .co-modal-footer,
+.co-theme-light .co-modal-overlay .co-modal-footer {
+  background: #f1f5f9;
+  border-top: 1px solid #e2e8f0;
+  flex-shrink: 0;
+}
+
+.co-modal-overlay.co-theme-light .co-modal-close,
+.crewing-co-portal.co-theme-light .co-modal-overlay .co-modal-close,
+.co-theme-light .co-modal-overlay .co-modal-close {
+  background: rgba(15, 23, 42, 0.06);
+  color: #475569;
+}
+
+.co-modal-overlay.co-theme-light .co-modal-close:hover,
+.crewing-co-portal.co-theme-light .co-modal-overlay .co-modal-close:hover,
+.co-theme-light .co-modal-overlay .co-modal-close:hover {
+  background: rgba(198, 40, 40, 0.12);
+  color: #c62828;
 }
 
 /* Form elements inside the light modal */
-.co-modal-overlay.co-theme-light .fi label{color:#475569}
+.co-modal-overlay.co-theme-light .fi label,
+.crewing-co-portal.co-theme-light .co-modal-overlay .fi label,
+.co-theme-light .co-modal-overlay .fi label {
+  color: #475569;
+}
+
 .co-modal-overlay.co-theme-light .fi input,
 .co-modal-overlay.co-theme-light .fi select,
-.co-modal-overlay.co-theme-light .fi textarea{
-  background:#ffffff;border:1px solid #cbd5e1;color:#0d1b2a
+.co-modal-overlay.co-theme-light .fi textarea,
+.crewing-co-portal.co-theme-light .co-modal-overlay .fi input,
+.crewing-co-portal.co-theme-light .co-modal-overlay .fi select,
+.crewing-co-portal.co-theme-light .co-modal-overlay .fi textarea,
+.co-theme-light .co-modal-overlay .fi input,
+.co-theme-light .co-modal-overlay .fi select,
+.co-theme-light .co-modal-overlay .fi textarea {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #0d1b2a;
 }
+
 .co-modal-overlay.co-theme-light .fi input::placeholder,
-.co-modal-overlay.co-theme-light .fi textarea::placeholder{color:#94a3b8}
+.co-modal-overlay.co-theme-light .fi textarea::placeholder,
+.crewing-co-portal.co-theme-light .co-modal-overlay .fi input::placeholder,
+.crewing-co-portal.co-theme-light .co-modal-overlay .fi textarea::placeholder,
+.co-theme-light .co-modal-overlay .fi input::placeholder,
+.co-theme-light .co-modal-overlay .fi textarea::placeholder {
+  color: #94a3b8;
+}
+
 .co-modal-overlay.co-theme-light .fi input:focus,
 .co-modal-overlay.co-theme-light .fi select:focus,
-.co-modal-overlay.co-theme-light .fi textarea:focus{
-  border-color:#00695C;box-shadow:0 0 0 3px rgba(0,105,92,.15)
+.co-modal-overlay.co-theme-light .fi textarea:focus,
+.crewing-co-portal.co-theme-light .co-modal-overlay .fi input:focus,
+.crewing-co-portal.co-theme-light .co-modal-overlay .fi select:focus,
+.crewing-co-portal.co-theme-light .co-modal-overlay .fi textarea:focus,
+.co-theme-light .co-modal-overlay .fi input:focus,
+.co-theme-light .co-modal-overlay .fi select:focus,
+.co-theme-light .co-modal-overlay .fi textarea:focus {
+  border-color: #00695C;
+  box-shadow: 0 0 0 3px rgba(0, 105, 92, 0.15);
 }
+
 .co-modal-overlay.co-theme-light .fi input:disabled,
 .co-modal-overlay.co-theme-light .fi select:disabled,
-.co-modal-overlay.co-theme-light .fi textarea:disabled{
-  background:#f1f5f9;color:#64748b;border-color:#e2e8f0;opacity:.85
+.co-modal-overlay.co-theme-light .fi textarea:disabled,
+.crewing-co-portal.co-theme-light .co-modal-overlay .fi input:disabled,
+.crewing-co-portal.co-theme-light .co-modal-overlay .fi select:disabled,
+.crewing-co-portal.co-theme-light .co-modal-overlay .fi textarea:disabled,
+.co-theme-light .co-modal-overlay .fi input:disabled,
+.co-theme-light .co-modal-overlay .fi select:disabled,
+.co-theme-light .co-modal-overlay .fi textarea:disabled {
+  background: #f1f5f9 !important;
+  color: #475569 !important;
+  border-color: #e2e8f0 !important;
+  opacity: 1 !important;
 }
-.co-modal-overlay.co-theme-light .fi input[type="date"]::-webkit-calendar-picker-indicator,
-.co-modal-overlay.co-theme-light .fi input[type="time"]::-webkit-calendar-picker-indicator,
-.co-modal-overlay.co-theme-light .fi input[type="datetime-local"]::-webkit-calendar-picker-indicator{
-  filter:none;opacity:.7
+
+.co-modal-overlay.co-theme-light .fi input[type="date"]:not(.date-input-enhanced)::-webkit-calendar-picker-indicator,
+.co-modal-overlay.co-theme-light .fi input[type="time"]:not(.date-input-enhanced)::-webkit-calendar-picker-indicator,
+.co-modal-overlay.co-theme-light .fi input[type="datetime-local"]:not(.date-input-enhanced)::-webkit-calendar-picker-indicator {
+  filter: none;
+  opacity: 0.7;
+}
+
+.co-modal-overlay.co-theme-light .date-input-wrap input::-webkit-calendar-picker-indicator,
+.crewing-co-portal.co-theme-light .date-input-wrap input::-webkit-calendar-picker-indicator {
+  opacity: 0 !important;
+  background: transparent !important;
+  filter: none !important;
 }
 
 /* File input button in light modal */
-.co-modal-overlay.co-theme-light .fi input[type="file"]{
-  background:#ffffff;color:#475569;border:1px solid #cbd5e1
-}
-.co-modal-overlay.co-theme-light .fi input[type="file"]::file-selector-button,
-.co-modal-overlay.co-theme-light .fi input[type="file"]::-webkit-file-upload-button{
-  background:linear-gradient(135deg,#00695C,#004D40);color:#ffffff;border:none
+.co-modal-overlay.co-theme-light .fi input[type="file"],
+.crewing-co-portal.co-theme-light .co-modal-overlay .fi input[type="file"] {
+  background: #ffffff;
+  color: #475569;
+  border: 1px solid #cbd5e1;
 }
 
-/* Custom dropdown trigger + menu (modal selects AND inline form selects in light mode) */
+.co-modal-overlay.co-theme-light .fi input[type="file"]::file-selector-button,
+.co-modal-overlay.co-theme-light .fi input[type="file"]::-webkit-file-upload-button,
+.crewing-co-portal.co-theme-light .co-modal-overlay .fi input[type="file"]::file-selector-button,
+.crewing-co-portal.co-theme-light .co-modal-overlay .fi input[type="file"]::-webkit-file-upload-button {
+  background: linear-gradient(135deg, #00695C, #004D40);
+  color: #ffffff;
+  border: none;
+}
+
+/* Custom dropdown trigger + menu */
 .co-modal-overlay.co-theme-light .co-custom-select-trigger,
-.crewing-co-portal.co-theme-light .co-custom-select-trigger{
-  background:#ffffff;border:1px solid #cbd5e1;color:#0d1b2a
+.crewing-co-portal.co-theme-light .co-custom-select-trigger {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #0d1b2a;
 }
+
 .co-modal-overlay.co-theme-light .co-custom-select.open .co-custom-select-trigger,
-.crewing-co-portal.co-theme-light .co-custom-select.open .co-custom-select-trigger{
-  border-color:#00695C
+.crewing-co-portal.co-theme-light .co-custom-select.open .co-custom-select-trigger {
+  border-color: #00695C;
 }
+
 .co-modal-overlay.co-theme-light .co-custom-select-chevron,
-.crewing-co-portal.co-theme-light .co-custom-select-chevron{color:#64748b}
+.crewing-co-portal.co-theme-light .co-custom-select-chevron {
+  color: #64748b;
+}
+
 .co-modal-overlay.co-theme-light .co-custom-select.open .co-custom-select-chevron,
-.crewing-co-portal.co-theme-light .co-custom-select.open .co-custom-select-chevron{color:#00695C}
+.crewing-co-portal.co-theme-light .co-custom-select.open .co-custom-select-chevron {
+  color: #00695C;
+}
+
 .co-modal-overlay.co-theme-light .co-custom-select-menu,
 .crewing-co-portal.co-theme-light .co-custom-select-menu,
-.co-custom-select-menu.co-theme-light{
-  background:#ffffff;border:1px solid #00695C;
-  box-shadow:0 14px 28px rgba(15,23,42,.15),0 0 0 1px rgba(0,105,92,.10)
+.co-custom-select-menu.co-theme-light {
+  background: #ffffff;
+  border: 1px solid #00695C;
+  box-shadow: 0 14px 28px rgba(15, 23, 42, 0.15), 0 0 0 1px rgba(0, 105, 92, 0.10);
 }
+
 .co-modal-overlay.co-theme-light .co-custom-select-option,
 .crewing-co-portal.co-theme-light .co-custom-select-option,
-.co-custom-select-menu.co-theme-light .co-custom-select-option{color:#0d1b2a}
+.co-custom-select-menu.co-theme-light .co-custom-select-option {
+  color: #0d1b2a;
+}
+
 .co-modal-overlay.co-theme-light .co-custom-select-option:hover,
 .crewing-co-portal.co-theme-light .co-custom-select-option:hover,
-.co-custom-select-menu.co-theme-light .co-custom-select-option:hover{
-  background:rgba(15,23,42,.05);color:#0d1b2a;padding-left:16px
+.co-custom-select-menu.co-theme-light .co-custom-select-option:hover {
+  background: rgba(15, 23, 42, 0.05);
+  color: #0d1b2a;
+  padding-left: 16px;
 }
+
 .co-modal-overlay.co-theme-light .co-custom-select-option.selected,
 .crewing-co-portal.co-theme-light .co-custom-select-option.selected,
-.co-custom-select-menu.co-theme-light .co-custom-select-option.selected{
-  background:rgba(0,105,92,.12);color:#0d1b2a;font-weight:600
+.co-custom-select-menu.co-theme-light .co-custom-select-option.selected {
+  background: rgba(0, 105, 92, 0.12);
+  color: #0d1b2a;
+  font-weight: 600;
 }
+
 .co-modal-overlay.co-theme-light .co-custom-select-option.selected::before,
 .crewing-co-portal.co-theme-light .co-custom-select-option.selected::before,
-.co-custom-select-menu.co-theme-light .co-custom-select-option.selected::before{
-  background:#00897B
+.co-custom-select-menu.co-theme-light .co-custom-select-option.selected::before {
+  background: #00897B;
 }
 
-/* ---- Multi-select chips + checkbox menu (light) ---- */
+/* Multi-select chips */
 .co-modal-overlay.co-theme-light .co-custom-select-placeholder,
-.crewing-co-portal.co-theme-light .co-custom-select-placeholder{color:#64748b}
+.crewing-co-portal.co-theme-light .co-custom-select-placeholder {
+  color: #64748b;
+}
+
 .co-modal-overlay.co-theme-light .co-custom-select-chip,
-.crewing-co-portal.co-theme-light .co-custom-select-chip{
-  background:rgba(0,105,92,.10);border:1px solid rgba(0,105,92,.35);color:#0d1b2a
+.crewing-co-portal.co-theme-light .co-custom-select-chip {
+  background: rgba(0, 105, 92, 0.10);
+  border: 1px solid rgba(0, 105, 92, 0.35);
+  color: #0d1b2a;
 }
+
 .co-modal-overlay.co-theme-light .co-custom-select-chip-remove,
-.crewing-co-portal.co-theme-light .co-custom-select-chip-remove{
-  background:rgba(15,23,42,.08);color:#0d1b2a
+.crewing-co-portal.co-theme-light .co-custom-select-chip-remove {
+  background: rgba(15, 23, 42, 0.08);
+  color: #0d1b2a;
 }
+
 .co-modal-overlay.co-theme-light .co-custom-select-chip-remove:hover,
-.crewing-co-portal.co-theme-light .co-custom-select-chip-remove:hover{
-  background:#c0392b;color:#ffffff
+.crewing-co-portal.co-theme-light .co-custom-select-chip-remove:hover {
+  background: #c0392b;
+  color: #ffffff;
 }
+
 .co-modal-overlay.co-theme-light .co-custom-select-checkbox,
 .crewing-co-portal.co-theme-light .co-custom-select-checkbox,
-.co-custom-select-menu.co-theme-light .co-custom-select-checkbox{
-  border-color:#cbd5e1;color:#ffffff
+.co-custom-select-menu.co-theme-light .co-custom-select-checkbox {
+  border-color: #cbd5e1;
+  color: #ffffff;
 }
+
 .co-modal-overlay.co-theme-light .co-custom-select-option-multi.selected .co-custom-select-checkbox,
 .crewing-co-portal.co-theme-light .co-custom-select-option-multi.selected .co-custom-select-checkbox,
-.co-custom-select-menu.co-theme-light .co-custom-select-option-multi.selected .co-custom-select-checkbox{
-  background:#00695C;border-color:#00695C
+.co-custom-select-menu.co-theme-light .co-custom-select-option-multi.selected .co-custom-select-checkbox {
+  background: #00695C;
+  border-color: #00695C;
 }
-.co-modal-overlay.co-theme-light .co-custom-select-option-multi:hover,
-.crewing-co-portal.co-theme-light .co-custom-select-option-multi:hover,
-.co-custom-select-menu.co-theme-light .co-custom-select-option-multi:hover{padding-left:12px}
 
 /* Buttons in light modal footer */
-.co-modal-overlay.co-theme-light .tbtn{
-  background:#ffffff;border:1px solid #cbd5e1;color:#475569
+.co-modal-overlay.co-theme-light .tbtn,
+.crewing-co-portal.co-theme-light .co-modal-overlay .tbtn,
+.co-theme-light .co-modal-overlay .tbtn {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #475569;
 }
-.co-modal-overlay.co-theme-light .tbtn:hover{
-  border-color:#00695C;color:#00695C;background:#f8fafc
+
+.co-modal-overlay.co-theme-light .tbtn:hover,
+.crewing-co-portal.co-theme-light .co-modal-overlay .tbtn:hover,
+.co-theme-light .co-modal-overlay .tbtn:hover {
+  border-color: #00695C;
+  color: #00695C;
+  background: #f8fafc;
 }
+
 .co-modal-overlay.co-theme-light .tbtn.tbtn-primary,
-.co-modal-overlay.co-theme-light .tbtn-primary{
-  background:#00695C;border-color:#00695C;color:#ffffff
+.co-modal-overlay.co-theme-light .tbtn-primary,
+.co-modal-overlay.co-theme-light .tbtn.pri,
+.crewing-co-portal.co-theme-light .co-modal-overlay .tbtn.pri,
+.crewing-co-portal.co-theme-light .co-modal-overlay .tbtn-primary,
+.co-theme-light .co-modal-overlay .tbtn.pri,
+.co-theme-light .co-modal-overlay .tbtn-primary {
+  background: #00695C !important;
+  border-color: #00695C !important;
+  color: #ffffff !important;
 }
+
 .co-modal-overlay.co-theme-light .tbtn.tbtn-primary:hover,
-.co-modal-overlay.co-theme-light .tbtn-primary:hover{
-  background:#004D40;border-color:#004D40;color:#ffffff
+.co-modal-overlay.co-theme-light .tbtn-primary:hover,
+.co-modal-overlay.co-theme-light .tbtn.pri:hover,
+.crewing-co-portal.co-theme-light .co-modal-overlay .tbtn.pri:hover,
+.co-theme-light .co-modal-overlay .tbtn.pri:hover {
+  background: #004D40 !important;
+  border-color: #004D40 !important;
+  color: #ffffff !important;
 }
-.co-modal-overlay.co-theme-light .tbtn.tbtn-warning{
-  background:rgba(230,81,0,.10);border-color:rgba(230,81,0,.4);color:#e65100
+
+.co-modal-overlay.co-theme-light .tbtn.orange,
+.crewing-co-portal.co-theme-light .co-modal-overlay .tbtn.orange,
+.co-theme-light .co-modal-overlay .tbtn.orange {
+  background: #e65100 !important;
+  border-color: #e65100 !important;
+  color: #ffffff !important;
+}
+
+.co-modal-overlay.co-theme-light .tbtn.orange:hover,
+.crewing-co-portal.co-theme-light .co-modal-overlay .tbtn.orange:hover,
+.co-theme-light .co-modal-overlay .tbtn.orange:hover {
+  background: #bf360c !important;
+  border-color: #bf360c !important;
+  color: #ffffff !important;
+}
+
+.co-modal-overlay.co-theme-light .tbtn.green,
+.crewing-co-portal.co-theme-light .co-modal-overlay .tbtn.green,
+.co-theme-light .co-modal-overlay .tbtn.green {
+  background: #00695C !important;
+  border-color: #00695C !important;
+  color: #ffffff !important;
+}
+
+.co-modal-overlay.co-theme-light .tbtn.tbtn-warning,
+.crewing-co-portal.co-theme-light .co-modal-overlay .tbtn.tbtn-warning {
+  background: rgba(230, 81, 0, 0.10);
+  border-color: rgba(230, 81, 0, 0.4);
+  color: #e65100;
 }
 
 /* Certificate view modal — light theme */

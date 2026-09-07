@@ -210,7 +210,7 @@ const WorkOrdersScreen = ({ portalHandlers }) => {
                         EL-WO-046
                       </td>
                       <td>
-                        PLC â€” PMS Controller
+                        PLC — PMS Controller
                       </td>
                       <td>
                         Monthly software backup
@@ -242,7 +242,7 @@ const WorkOrdersScreen = ({ portalHandlers }) => {
                         Boat Deck Lighting
                       </td>
                       <td>
-                        Replace faulty LED panel â€” corridor
+                        Replace faulty LED panel — corridor
                       </td>
                       <td>
                         <span className="status status-info">

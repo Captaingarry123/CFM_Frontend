@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ALL_CREW_RANKS } from '../../constants/crewRanks';
 import { getClientVessels, subscribeClientVessels } from '../../constants/clientFleet';
 import { enhanceCoModalSelects } from './coModalSelects';
@@ -9,6 +10,26 @@ import {
   deleteCrewContract,
   listCrewContracts,
 } from '../../services/crewContractsApi';
+
+function findPortalHost() {
+  if (typeof document === 'undefined') return null;
+  return (
+    document.querySelector('.crewing-co-portal') ||
+    document.querySelector('.crewing-supt-portal') ||
+    document.querySelector('.ca-co-embedded-host') ||
+    document.body
+  );
+}
+
+function hostIsLight(host) {
+  if (!host) return false;
+  if (host.classList?.contains('co-theme-light')) return true;
+  return Boolean(
+    document.querySelector(
+      '.crewing-co-portal.co-theme-light, .crewing-supt-portal.co-theme-light, .ca-co-embedded-host.co-theme-light'
+    )
+  );
+}
 
 const DURATION_OPTIONS = [
   { label: '3 months (+/- 1 month)', months: 3 },
@@ -151,6 +172,13 @@ const CrewContractsScreen = ({ screenId = 's-contracts' }) => {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [pendingDelete, setPendingDelete] = useState(null);
   const [generating, setGenerating] = useState(false);
+  const [portalHost, setPortalHost] = useState(null);
+
+  useEffect(() => {
+    setPortalHost(findPortalHost());
+  }, []);
+
+  const light = hostIsLight(portalHost);
 
   useEffect(() => {
     const unsub = subscribeClientVessels((next) => setVessels(next));
@@ -1016,10 +1044,10 @@ const CrewContractsScreen = ({ screenId = 's-contracts' }) => {
   );
 
   const renderGenerateModal = () => {
-    if (!generateModalOpen) return null;
-    return (
+    if (!generateModalOpen || !portalHost) return null;
+    return createPortal(
       <div
-        className="co-modal-overlay open"
+        className={`co-modal-overlay open${light ? ' co-theme-light' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="co-generate-contract-title"
@@ -1065,18 +1093,19 @@ const CrewContractsScreen = ({ screenId = 's-contracts' }) => {
             </div>
           </div>
         </div>
-      </div>
+      </div>,
+      portalHost
     );
   };
 
   const renderPreviewModal = () => {
-    if (!previewOpen) return null;
+    if (!previewOpen || !portalHost) return null;
     const duration = DURATION_OPTIONS.find((d) => d.label === form.durationLabel) || DURATION_OPTIONS[2];
     const endDate = form.startDate ? addMonths(form.startDate, duration.months) : '—';
     const crewLabel = form.crewMember ? form.crewMember.split('—')[0].trim() : '—';
-    return (
+    return createPortal(
       <div
-        className="co-modal-overlay open"
+        className={`co-modal-overlay open${light ? ' co-theme-light' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="co-contract-preview-title"
@@ -1136,7 +1165,8 @@ const CrewContractsScreen = ({ screenId = 's-contracts' }) => {
             </div>
           </div>
         </div>
-      </div>
+      </div>,
+      portalHost
     );
   };
 

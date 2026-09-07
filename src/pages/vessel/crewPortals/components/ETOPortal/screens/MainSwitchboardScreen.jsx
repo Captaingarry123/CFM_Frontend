@@ -128,7 +128,7 @@ const MainSwitchboardScreen = ({ portalHandlers }) => {
                         2000
                       </td>
                       <td>
-                        â€”
+                        —
                       </td>
                       <td>
                         <span className="status status-info">
@@ -150,7 +150,7 @@ const MainSwitchboardScreen = ({ portalHandlers }) => {
                         3000
                       </td>
                       <td>
-                        â€”
+                        —
                       </td>
                       <td>
                         <span className="status status-info">
@@ -420,7 +420,7 @@ const MainSwitchboardScreen = ({ portalHandlers }) => {
                         </span>
                       </td>
                       <td>
-                        â€”
+                        —
                       </td>
                     </tr>
                     <tr>
@@ -442,7 +442,7 @@ const MainSwitchboardScreen = ({ portalHandlers }) => {
                         </span>
                       </td>
                       <td>
-                        â€”
+                        —
                       </td>
                     </tr>
                     <tr>
@@ -464,7 +464,7 @@ const MainSwitchboardScreen = ({ portalHandlers }) => {
                         </span>
                       </td>
                       <td>
-                        â€”
+                        —
                       </td>
                     </tr>
                     <tr>
@@ -616,7 +616,7 @@ const MainSwitchboardScreen = ({ portalHandlers }) => {
                         15 Mar 2024
                       </td>
                       <td>
-                        Thermographic survey â€” all panels
+                        Thermographic survey — all panels
                       </td>
                       <td>
                         Full MSB
@@ -650,7 +650,7 @@ const MainSwitchboardScreen = ({ portalHandlers }) => {
                         20 Feb 2024
                       </td>
                       <td>
-                        ACB maintenance â€” racking, contacts, arc chutes
+                        ACB maintenance — racking, contacts, arc chutes
                       </td>
                       <td>
                         ACB-01 to 05

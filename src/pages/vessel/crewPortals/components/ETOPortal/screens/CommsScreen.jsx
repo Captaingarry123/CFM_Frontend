@@ -54,7 +54,7 @@ const CommsScreen = ({ portalHandlers }) => {
                       ONLINE
                     </div>
                     <div className="sub">
-                      Ku-band â€” 8 Mbps
+                      Ku-band — 8 Mbps
                     </div>
                   </div>
                   <div className="kpi-card purple">
@@ -114,7 +114,7 @@ const CommsScreen = ({ portalHandlers }) => {
                         </span>
                       </td>
                       <td>
-                        Yes â€” OK
+                        Yes — OK
                       </td>
                       <td>
                         1 Jun
@@ -133,7 +133,7 @@ const CommsScreen = ({ portalHandlers }) => {
                         </span>
                       </td>
                       <td>
-                        Yes â€” OK
+                        Yes — OK
                       </td>
                       <td>
                         1 Jun
@@ -247,7 +247,7 @@ const CommsScreen = ({ portalHandlers }) => {
                       8 / 2 Mbps
                     </div>
                     <div className="sub">
-                      Down / Up â€” Ku-band
+                      Down / Up — Ku-band
                     </div>
                   </div>
                   <div className="kpi-card green">
@@ -349,7 +349,7 @@ const CommsScreen = ({ portalHandlers }) => {
                         </span>
                       </td>
                       <td>
-                        â€”
+                        —
                       </td>
                     </tr>
                     <tr>
@@ -371,7 +371,7 @@ const CommsScreen = ({ portalHandlers }) => {
                         </span>
                       </td>
                       <td>
-                        â€”
+                        —
                       </td>
                     </tr>
                   </tbody>
@@ -531,7 +531,7 @@ const CommsScreen = ({ portalHandlers }) => {
                         DSC Controller
                       </td>
                       <td>
-                        Active â€” MMSI programmed
+                        Active — MMSI programmed
                       </td>
                       <td>
                         <span className="status status-good">

@@ -113,7 +113,7 @@ const EmergSwitchboardScreen = ({ portalHandlers }) => {
                         </span>
                       </td>
                       <td>
-                        SOLAS â€” Mandatory
+                        SOLAS — Mandatory
                       </td>
                     </tr>
                     <tr>
@@ -132,7 +132,7 @@ const EmergSwitchboardScreen = ({ portalHandlers }) => {
                         </span>
                       </td>
                       <td>
-                        SOLAS â€” Mandatory
+                        SOLAS — Mandatory
                       </td>
                     </tr>
                     <tr>
@@ -151,7 +151,7 @@ const EmergSwitchboardScreen = ({ portalHandlers }) => {
                         </span>
                       </td>
                       <td>
-                        SOLAS â€” Mandatory
+                        SOLAS — Mandatory
                       </td>
                     </tr>
                     <tr>
@@ -170,7 +170,7 @@ const EmergSwitchboardScreen = ({ portalHandlers }) => {
                         </span>
                       </td>
                       <td>
-                        SOLAS â€” Mandatory
+                        SOLAS — Mandatory
                       </td>
                     </tr>
                     <tr>
@@ -189,7 +189,7 @@ const EmergSwitchboardScreen = ({ portalHandlers }) => {
                         </span>
                       </td>
                       <td>
-                        SOLAS â€” Mandatory
+                        SOLAS — Mandatory
                       </td>
                     </tr>
                     <tr>
@@ -208,7 +208,7 @@ const EmergSwitchboardScreen = ({ portalHandlers }) => {
                         </span>
                       </td>
                       <td>
-                        SOLAS â€” Mandatory
+                        SOLAS — Mandatory
                       </td>
                     </tr>
                   </tbody>

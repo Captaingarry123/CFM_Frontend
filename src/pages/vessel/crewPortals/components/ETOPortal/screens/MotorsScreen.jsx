@@ -399,7 +399,7 @@ const MotorsScreen = ({ portalHandlers }) => {
                         Motor
                       </th>
                       <th>
-                        IR (MÎ©)
+                        IR (MΩ)
                       </th>
                       <th>
                         Min Std
@@ -555,13 +555,13 @@ const MotorsScreen = ({ portalHandlers }) => {
                   </div>
                   <div className="form-group">
                     <label>
-                      IR Value (MÎ©)
+                      IR Value (MΩ)
                     </label>
                     <input type="number" step="0.1" placeholder="e.g., 52.0" />
                   </div>
                   <div className="form-group">
                     <label>
-                      Min Standard (MÎ©)
+                      Min Standard (MΩ)
                     </label>
                     <input type="number" step="0.1" value="1.0" />
                   </div>

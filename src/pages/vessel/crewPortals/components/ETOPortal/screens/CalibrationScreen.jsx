@@ -125,7 +125,7 @@ const CalibrationScreen = ({ portalHandlers }) => {
                         </span>
                       </td>
                       <td>
-                        â€”
+                        —
                       </td>
                     </tr>
                     <tr>
@@ -147,7 +147,7 @@ const CalibrationScreen = ({ portalHandlers }) => {
                         </span>
                       </td>
                       <td>
-                        â€”
+                        —
                       </td>
                     </tr>
                   </tbody>
@@ -552,7 +552,7 @@ const CalibrationScreen = ({ portalHandlers }) => {
               </div>
               <div className={`tp${(activeTabs['ca'] ?? 0) === 3 ? ' active' : ''}`} id="ca-3">
                 <h4 style={{ marginBottom: '10px' }}>
-                  Calibration Schedule â€” Next 12 Months
+                  Calibration Schedule — Next 12 Months
                 </h4>
                 <table>
                   <thead>

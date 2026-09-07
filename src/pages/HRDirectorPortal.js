@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { bindCustomSelectMenuScroll } from '../utils/customSelectMenuScroll';
 import { useAuth } from '../contexts/AuthContext';
 import { api } from '../utils/api';
 import {
@@ -546,6 +547,7 @@ const HRDirectorPortal = () => {
 
       const menu = document.createElement('div');
       menu.className = 'portal-select-menu';
+      bindCustomSelectMenuScroll(menu);
 
       Array.from(select.options).forEach((option) => {
         const optionButton = document.createElement('button');

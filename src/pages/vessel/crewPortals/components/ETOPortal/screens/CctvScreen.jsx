@@ -384,11 +384,11 @@ const CctvScreen = ({ portalHandlers }) => {
                       </td>
                       <td>
                         <span className="status status-info">
-                          At sea â€” N/A
+                          At sea — N/A
                         </span>
                       </td>
                       <td>
-                        â€”
+                        —
                       </td>
                     </tr>
                   </tbody>

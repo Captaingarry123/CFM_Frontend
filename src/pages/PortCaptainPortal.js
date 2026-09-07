@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
+import { bindCustomSelectMenuScroll } from '../utils/customSelectMenuScroll';
 import { createPortal } from 'react-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -241,6 +242,7 @@ const PortCaptainPortal = () => {
 
       const menu = document.createElement('div');
       menu.className = 'om-portal-select-menu';
+      bindCustomSelectMenuScroll(menu);
 
       Array.from(select.options).forEach((option) => {
         const optionButton = document.createElement('button');

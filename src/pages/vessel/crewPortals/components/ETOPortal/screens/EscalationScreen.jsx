@@ -47,7 +47,7 @@ const EscalationScreen = ({ portalHandlers }) => {
                         Critical — Response needed within 1 h
                       </option>
                       <option>
-                        Emergency â€” Immediate response required
+                        Emergency — Immediate response required
                       </option>
                     </select>
                   </div>
@@ -262,7 +262,7 @@ const EscalationScreen = ({ portalHandlers }) => {
                         13 Jun
                       </td>
                       <td>
-                        ER Vent Fan Motor #2 â€” low IR, possible rewind needed at Busan
+                        ER Vent Fan Motor #2 — low IR, possible rewind needed at Busan
                       </td>
                       <td>
                         <span className="status status-danger">
@@ -290,7 +290,7 @@ const EscalationScreen = ({ portalHandlers }) => {
                   <strong>
                     ESC-2024-003:
                   </strong>
-                  Sent 13 Jun 14:30. Last response: 13 Jun 16:00 â€” "Assess winding condition, if below 0.5MÎ© after drying, arrange rewind at Busan. Confirm spare motor availability."
+                  Sent 13 Jun 14:30. Last response: 13 Jun 16:00 — "Assess winding condition, if below 0.5MΩ after drying, arrange rewind at Busan. Confirm spare motor availability."
                 </div>
               </div>
               <div className={`tp${(activeTabs['ec'] ?? 0) === 2 ? ' active' : ''}`} id="ec-2">
@@ -355,10 +355,10 @@ const EscalationScreen = ({ portalHandlers }) => {
                         </span>
                       </td>
                       <td>
-                        â€”
+                        —
                       </td>
                       <td>
-                        â€”
+                        —
                       </td>
                       <td>
                         <button className="btn btn-sm btn-outline">
@@ -374,7 +374,7 @@ const EscalationScreen = ({ portalHandlers }) => {
                         15 Feb
                       </td>
                       <td>
-                        Main bus blackout â€” DG2 AVR failure
+                        Main bus blackout — DG2 AVR failure
                       </td>
                       <td>
                         <span className="status status-danger">
@@ -401,7 +401,7 @@ const EscalationScreen = ({ portalHandlers }) => {
                         20 Jan
                       </td>
                       <td>
-                        AMS Controller CPU high â€” intermittent faults
+                        AMS Controller CPU high — intermittent faults
                       </td>
                       <td>
                         <span className="status status-warning">

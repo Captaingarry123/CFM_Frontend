@@ -67,7 +67,7 @@ const IncidentsScreen = ({ portalHandlers }) => {
                         Blackout
                       </td>
                       <td>
-                        Main bus blackout â€” DG2 AVR failure
+                        Main bus blackout — DG2 AVR failure
                       </td>
                       <td>
                         <span className="status status-danger">
@@ -150,7 +150,7 @@ const IncidentsScreen = ({ portalHandlers }) => {
                         20 Jan
                       </td>
                       <td>
-                        Arc flash near-miss during ACB racking â€” incorrect PPE initially worn
+                        Arc flash near-miss during ACB racking — incorrect PPE initially worn
                       </td>
                       <td>
                         Burns / injury
@@ -208,7 +208,7 @@ const IncidentsScreen = ({ portalHandlers }) => {
                     <label>
                       Description
                     </label>
-                    <textarea placeholder="Describe what happened â€” what could have gone wrong..."></textarea>
+                    <textarea placeholder="Describe what happened — what could have gone wrong..."></textarea>
                   </div>
                   <div className="form-group">
                     <label>
@@ -266,14 +266,14 @@ const IncidentsScreen = ({ portalHandlers }) => {
               </div>
               <div className={`tp${(activeTabs['ir'] ?? 0) === 2 ? ' active' : ''}`} id="ir-2">
                 <h4 style={{ marginBottom: '10px' }}>
-                  Investigation â€” INC-2024-008 (Blackout)
+                  Investigation — INC-2024-008 (Blackout)
                 </h4>
                 <div className="form-grid" style={{ marginBottom: '12px' }}>
                   <div className="form-group">
                     <label>
                       Incident
                     </label>
-                    <input type="text" value="Main bus blackout â€” DG2 AVR failure" readOnly />
+                    <input type="text" value="Main bus blackout — DG2 AVR failure" readOnly />
                   </div>
                   <div className="form-group">
                     <label>
@@ -325,7 +325,7 @@ const IncidentsScreen = ({ portalHandlers }) => {
                         Why did voltage collapse?
                       </td>
                       <td>
-                        DG2 AVR failed â€” output dropped to 180V
+                        DG2 AVR failed — output dropped to 180V
                       </td>
                     </tr>
                     <tr>
@@ -434,7 +434,7 @@ const IncidentsScreen = ({ portalHandlers }) => {
                     </tr>
                     <tr>
                       <td>
-                        TBT â€” blackout recovery procedure refresher
+                        TBT — blackout recovery procedure refresher
                       </td>
                       <td>
                         ETO

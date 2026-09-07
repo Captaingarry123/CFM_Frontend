@@ -64,7 +64,7 @@ const DeficiencyScreen = ({ portalHandlers }) => {
                         ER Vent Fan Motor #2
                       </td>
                       <td>
-                        Low insulation resistance (0.8MÎ©)
+                        Low insulation resistance (0.8MΩ)
                       </td>
                       <td>
                         Routine IR Test
@@ -93,7 +93,7 @@ const DeficiencyScreen = ({ portalHandlers }) => {
                         X-band Radar
                       </td>
                       <td>
-                        Magnetron output degraded â€” calibration overdue
+                        Magnetron output degraded — calibration overdue
                       </td>
                       <td>
                         Performance Check
@@ -233,7 +233,7 @@ const DeficiencyScreen = ({ portalHandlers }) => {
                         Replace magnetron + full calibration
                       </td>
                       <td>
-                        Magnetron (REQ-EL-089) â€” ETA Busan
+                        Magnetron (REQ-EL-089) — ETA Busan
                       </td>
                       <td>
                         18 Jun
@@ -255,7 +255,7 @@ const DeficiencyScreen = ({ portalHandlers }) => {
                         Replace Battery Bank B
                       </td>
                       <td>
-                        Batteries (REQ-EL-090) â€” under review
+                        Batteries (REQ-EL-090) — under review
                       </td>
                       <td>
                         Next Port
@@ -277,7 +277,7 @@ const DeficiencyScreen = ({ portalHandlers }) => {
                         Re-torque terminals, re-survey
                       </td>
                       <td>
-                        None â€” tools onboard
+                        None — tools onboard
                       </td>
                       <td>
                         14 Jun
@@ -359,7 +359,7 @@ const DeficiencyScreen = ({ portalHandlers }) => {
                         DEF-EL-010
                       </td>
                       <td>
-                        Navigation Light â€” Masthead Fwd
+                        Navigation Light — Masthead Fwd
                       </td>
                       <td>
                         LED unit intermittent
@@ -382,7 +382,7 @@ const DeficiencyScreen = ({ portalHandlers }) => {
                         Fire Detection Loop 3
                       </td>
                       <td>
-                        Detector head contaminated â€” false alarms
+                        Detector head contaminated — false alarms
                       </td>
                       <td>
                         1 May

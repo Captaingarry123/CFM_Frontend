@@ -141,7 +141,7 @@ const WorkshopScreen = ({ portalHandlers }) => {
                         Megger MIT525
                       </td>
                       <td>
-                        0-5kV / 20TÎ©
+                        0-5kV / 20TΩ
                       </td>
                       <td>
                         Sep 2024
@@ -251,7 +251,7 @@ const WorkshopScreen = ({ portalHandlers }) => {
                         Megger DET4TC2
                       </td>
                       <td>
-                        0-2000Î©
+                        0-2000Ω
                       </td>
                       <td>
                         Sep 2024
@@ -383,7 +383,7 @@ const WorkshopScreen = ({ portalHandlers }) => {
                         Elec. store
                       </td>
                       <td>
-                        â€”
+                        —
                       </td>
                       <td>
                         <span className="status status-good">
@@ -440,7 +440,7 @@ const WorkshopScreen = ({ portalHandlers }) => {
                         Elec. store
                       </td>
                       <td>
-                        â€”
+                        —
                       </td>
                       <td>
                         <span className="status status-good">

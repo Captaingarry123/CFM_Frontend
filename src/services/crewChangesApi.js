@@ -32,6 +32,9 @@ export const completeCrewChange = (id) =>
 export const cancelCrewChange = (id) =>
   api.post(`/crew-changes/${id}/cancel`);
 
+export const deleteCrewChange = (id) =>
+  api.delete(`/crew-changes/${id}`);
+
 export const listApprovals = (params = {}) =>
   api.get('/approvals', { params });
 

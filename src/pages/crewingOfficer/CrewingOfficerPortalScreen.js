@@ -4,6 +4,9 @@ import { populateVesselSelects, getClientVessels } from '../../constants/clientF
 import { enhanceTables } from './coTableEnhance';
 import CrewChangeActionModal from '../../components/CrewChangeActionModal';
 import CertificateViewModal from '../../components/CertificateViewModal';
+import SignOnOffViewModal from '../../components/SignOnOffViewModal';
+import SignOnOffFormModal from '../../components/SignOnOffFormModal';
+import OtbLetterFormModal, { getLocalOtbLetters } from '../../components/OtbLetterFormModal';
 import {
   buttonText,
   createFromForm,
@@ -15,8 +18,12 @@ import {
   paintCrewChangeSelects,
   paintLoadingTable,
   updateCrewChangeStatCards,
+  submitSignOnOffFromForm,
+  getLocalSignOnOff,
+  deleteSignOnOffRecord,
 } from '../../services/crewChangeWiring';
 import { listApprovals, submitCrewChange } from '../../services/crewChangesApi';
+import { subscribeToCrewChanges } from '../../services/socket';
 import {
   loadActiveAssignments,
   loadExpiringAssignments,
@@ -129,9 +136,13 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
   const panelRef = useRef(null);
   const [detailCcId, setDetailCcId] = useState('');
   const [certView, setCertView] = useState(null);
+  const [selectedSooRecord, setSelectedSooRecord] = useState(null);
+  const [signOnOffModalType, setSignOnOffModalType] = useState(null);
+  const [openOtbModal, setOpenOtbModal] = useState(false);
   const [refreshTick, setRefreshTick] = useState(0);
   const crewCacheRef = useRef([]);
   const certCacheRef = useRef([]);
+  const sooCacheRef = useRef([]);
   const tabCount = structure?.tabs?.length ?? 0;
   const clampTabIndex = (idx) => {
     if (tabCount <= 0) return 0;
@@ -142,6 +153,24 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
   const [activeTabIndex, setActiveTabIndex] = useState(() =>
     clampTabIndex(getStoredTabIndex(screenId, structure?.defaultTabIndex ?? 0))
   );
+
+  // Realtime Socket.IO updates for Crew Changes & Sign-On/Off
+  useEffect(() => {
+    const unsub = subscribeToCrewChanges(({ type, data }) => {
+      console.log('⚡ [Socket.IO] Crew change event received:', type, data);
+      setRefreshTick((t) => t + 1);
+    });
+
+    const onLocalChange = () => setRefreshTick((t) => t + 1);
+    window.addEventListener('signonoff:change', onLocalChange);
+    window.addEventListener('crew_change:deleted', onLocalChange);
+
+    return () => {
+      if (typeof unsub === 'function') unsub();
+      window.removeEventListener('signonoff:change', onLocalChange);
+      window.removeEventListener('crew_change:deleted', onLocalChange);
+    };
+  }, []);
 
   useEffect(() => {
     const pendingUpload = sessionStorage.getItem('co-cert-open-upload');
@@ -208,8 +237,8 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
 
     const load = async () => {
         if (screenId === 's-crewdb' && activeTabIndex !== 0) return;
-      if (screenId === 's-screening') {
-        // Don't wipe Screening Form with loading table
+      if (screenId === 's-screening' || (screenId === 's-signonoff' && activeTabIndex > 0)) {
+        // Don't wipe Screening / Sign-On / Sign-Off Form with loading table
       } else {
         paintLoadingTable(panel(), 'Loading live data…');
       }
@@ -374,18 +403,38 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
         }
 
         if (screenId === 's-signonoff') {
-          // Same domain: approved = ready process, completed = history
-          const tab =
-            activeTabIndex === 0 || activeTabIndex === 1
-              ? 'approved'
-              : activeTabIndex >= 3
-                ? 'completed'
-                : 'upcoming';
-          const items = await fetchCrewChangesForTab(tab === 'approved' ? 'approved' : tab);
-          if (cancelled) return;
-          updateCrewChangeStatCards(root, items);
-          paintCrewChangeTable(panel(), items);
-          enhanceTables(panel(), { force: true });
+          if (activeTabIndex === 0) {
+            const items = await fetchCrewChangesForTab('all');
+            if (cancelled) return;
+            sooCacheRef.current = items;
+            updateCrewChangeStatCards(root, items);
+            paintCrewChangeTable(panel(), items);
+            enhanceTables(panel(), { force: true });
+          } else if (activeTabIndex === 1) {
+            const locals = getLocalOtbLetters();
+            if (locals.length > 0) {
+              const activePanel = panel();
+              const tbody = activePanel?.querySelector('table tbody');
+              if (tbody) {
+                const rowsHtml = locals
+                  .map(
+                    (otb) => `
+                  <tr>
+                    <td>${otb.date}</td>
+                    <td style="font-weight:600;color:#fff">${otb.crew}</td>
+                    <td>${otb.vessel}</td>
+                    <td>${otb.port}</td>
+                    <td>
+                      <button type="button" class="tbtn" onclick="alert('Downloading OTB Letter...')">Download</button>
+                      <button type="button" class="tbtn" onclick="window.print()">Print</button>
+                    </td>
+                  </tr>`
+                  )
+                  .join('');
+                tbody.innerHTML = rowsHtml + tbody.innerHTML;
+              }
+            }
+          }
         }
       } catch (err) {
         console.error('[CO] live load failed', err);
@@ -536,12 +585,86 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
     if (!root) return undefined;
 
     const handleClick = async (event) => {
+      const sooDeleteBtn = event.target.closest('[data-soo-delete]');
+      if (sooDeleteBtn && root.contains(sooDeleteBtn)) {
+        event.preventDefault();
+        event.stopPropagation();
+        const id = sooDeleteBtn.getAttribute('data-soo-delete');
+        if (id) {
+          if (window.confirm('Are you sure you want to delete this Sign-On/Off record?')) {
+            await deleteSignOnOffRecord(id);
+            toast.success('Record deleted successfully');
+            setRefreshTick((t) => t + 1);
+          }
+        }
+        return;
+      }
+
+      const sooViewBtn = event.target.closest('[data-soo-view]');
+      if (sooViewBtn && root.contains(sooViewBtn)) {
+        event.preventDefault();
+        event.stopPropagation();
+        const id = sooViewBtn.getAttribute('data-soo-view');
+        const allItems = [...(sooCacheRef.current || []), ...getLocalSignOnOff()];
+        const match = allItems.find((r) => String(r._id || r.id) === String(id));
+        if (match) {
+          setSelectedSooRecord(match);
+        } else {
+          const tr = sooViewBtn.closest('tr');
+          const tds = tr ? Array.from(tr.querySelectorAll('td')) : [];
+          setSelectedSooRecord({
+            _id: id || 'soo-' + Date.now(),
+            targetDate: tds[0]?.textContent?.trim() || '—',
+            crewMember: tds[1]?.textContent?.trim() || 'Seafarer',
+            rank: tds[2]?.textContent?.trim() || 'C/O',
+            vesselName: tds[3]?.textContent?.trim() || 'MV Gulf Pioneer',
+            vessel: tds[3]?.textContent?.trim() || 'MV Gulf Pioneer',
+            changeType: tds[4]?.textContent?.trim() || 'Sign On',
+            port: tds[5]?.textContent?.trim() || 'Fujairah',
+            otbLetterGenerated: (tds[6]?.textContent?.trim() || '').includes('Issued'),
+            status: (tds[7]?.textContent?.trim() || '').toLowerCase().includes('complete') ? 'completed' : 'processing',
+          });
+        }
+        return;
+      }
+
       const viewBtn = event.target.closest('[data-cc-view]');
       if (viewBtn && root.contains(viewBtn)) {
         event.preventDefault();
         event.stopPropagation();
         const id = viewBtn.getAttribute('data-cc-view');
-        if (id) setDetailCcId(id);
+        if (id) {
+          if (String(id).startsWith('soo-')) {
+            const allItems = [...(sooCacheRef.current || []), ...getLocalSignOnOff()];
+            const match = allItems.find((r) => String(r._id || r.id) === String(id));
+            if (match) {
+              setSelectedSooRecord(match);
+              return;
+            }
+          }
+          setDetailCcId(id);
+        }
+        return;
+      }
+
+      const openSignOnBtn = event.target.closest('[data-open-signon]');
+      if (openSignOnBtn) {
+        event.preventDefault();
+        setSignOnOffModalType('Sign On');
+        return;
+      }
+
+      const openSignOffBtn = event.target.closest('[data-open-signoff]');
+      if (openSignOffBtn) {
+        event.preventDefault();
+        setSignOnOffModalType('Sign Off');
+        return;
+      }
+
+      const openOtbBtn = event.target.closest('[data-open-otb]');
+      if (openOtbBtn) {
+        event.preventDefault();
+        setOpenOtbModal(true);
         return;
       }
 
@@ -713,6 +836,40 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
               }
             } catch (err) {
               console.error('[CO] add crew failed', err);
+            } finally {
+              actionBtn.disabled = false;
+            }
+            return;
+          }
+        }
+      }
+
+      // Sign On / Sign Off — Process Sign-On & Process Sign-Off form submit
+      if (screenId === 's-signonoff') {
+        const actionBtn = event.target.closest('button.tbtn, button');
+        if (actionBtn && root.contains(actionBtn)) {
+          const text = buttonText(actionBtn);
+          if (
+            text.includes('process sign-on') ||
+            text.includes('process sign-off') ||
+            text.includes('process & generate contract') ||
+            text.includes('process & arrange travel') ||
+            text.includes('generate otb letter') ||
+            text.includes('save draft')
+          ) {
+            event.preventDefault();
+            const panel = root.querySelector('.tp.active') || root;
+            const isSignOn = activeTabIndex === 1 || text.includes('sign-on') || text.includes('contract');
+            const type = isSignOn ? 'Sign On' : 'Sign Off';
+            try {
+              actionBtn.disabled = true;
+              const created = await submitSignOnOffFromForm(panel, type);
+              if (created) {
+                setRefreshTick((n) => n + 1);
+                setActiveTabIndex(0);
+              }
+            } catch (err) {
+              console.error('[CO] sign-on/off creation failed', err);
             } finally {
               actionBtn.disabled = false;
             }
@@ -1014,6 +1171,25 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
         crewMember={certView?.crewMember || ''}
         certificates={certView?.certificates || []}
         onClose={() => setCertView(null)}
+      />
+      <SignOnOffViewModal
+        open={Boolean(selectedSooRecord)}
+        record={selectedSooRecord}
+        onClose={() => setSelectedSooRecord(null)}
+      />
+      <SignOnOffFormModal
+        open={Boolean(signOnOffModalType)}
+        type={signOnOffModalType || 'Sign On'}
+        onClose={() => setSignOnOffModalType(null)}
+        onCreated={() => {
+          setRefreshTick((n) => n + 1);
+          setActiveTabIndex(0);
+        }}
+      />
+      <OtbLetterFormModal
+        open={openOtbModal}
+        onClose={() => setOpenOtbModal(false)}
+        onGenerated={() => setRefreshTick((n) => n + 1)}
       />
     </>
   );

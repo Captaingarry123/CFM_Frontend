@@ -67,7 +67,7 @@ const AiAlertsScreen = ({ portalHandlers }) => {
                   <strong>
                     AI Alert:
                   </strong>
-                  ER Vent Fan Motor #2 insulation resistance 0.8MÎ© â€” below Class minimum. Pattern analysis suggests winding moisture ingress (70% confidence) or insulation breakdown (30%). Recommend: dry out attempt before deciding on rewind.
+                  ER Vent Fan Motor #2 insulation resistance 0.8MΩ — below Class minimum. Pattern analysis suggests winding moisture ingress (70% confidence) or insulation breakdown (30%). Recommend: dry out attempt before deciding on rewind.
                 </div>
                 <div className="alert-box alert-warning">
                   <i className="fa-solid fa-robot"></i>
@@ -81,7 +81,7 @@ const AiAlertsScreen = ({ portalHandlers }) => {
                   <strong>
                     AI Alert:
                   </strong>
-                  X-band radar magnetron output at 82% â€” approaching replacement threshold (75%). Magnetron in transit. Performance adequate but monitor.
+                  X-band radar magnetron output at 82% — approaching replacement threshold (75%). Magnetron in transit. Performance adequate but monitor.
                 </div>
                 <div className="alert-box alert-info">
                   <i className="fa-solid fa-robot"></i>
@@ -102,7 +102,7 @@ const AiAlertsScreen = ({ portalHandlers }) => {
                   <strong>
                     AI Insight:
                   </strong>
-                  Vibration meter calibration due 30 Jun â€” arrange at Busan (18 Jun arrival).
+                  Vibration meter calibration due 30 Jun — arrange at Busan (18 Jun arrival).
                 </div>
               </div>
               <div className={`tp${(activeTabs['ai'] ?? 0) === 1 ? ' active' : ''}`} id="ai-1">
@@ -281,7 +281,7 @@ const AiAlertsScreen = ({ portalHandlers }) => {
                         10 Jun
                       </td>
                       <td>
-                        Nav light intermittent â€” Masthead Fwd
+                        Nav light intermittent — Masthead Fwd
                       </td>
                       <td>
                         <span className="status status-info">
@@ -300,7 +300,7 @@ const AiAlertsScreen = ({ portalHandlers }) => {
                         5 Jun
                       </td>
                       <td>
-                        Unusual USB activity detected â€” bridge PC
+                        Unusual USB activity detected — bridge PC
                       </td>
                       <td>
                         <span className="status status-warning">

@@ -69,7 +69,7 @@ const PowerMgmtScreen = ({ portalHandlers }) => {
                       2,180 kW
                     </div>
                     <div className="sub">
-                      At 08:15 â€” cargo ops
+                      At 08:15 — cargo ops
                     </div>
                   </div>
                 </div>
@@ -253,13 +253,13 @@ const PowerMgmtScreen = ({ portalHandlers }) => {
                   <tbody>
                     <tr>
                       <td>
-                        Sea Passage â€” Normal
+                        Sea Passage — Normal
                       </td>
                       <td>
                         2 (DG1 + DG2)
                       </td>
                       <td>
-                        800â€“1,400 kW
+                        800—1,400 kW
                       </td>
                       <td>
                         Auto-start DG3 at 85%
@@ -267,13 +267,13 @@ const PowerMgmtScreen = ({ portalHandlers }) => {
                     </tr>
                     <tr>
                       <td>
-                        Sea Passage â€” Heavy Weather
+                        Sea Passage — Heavy Weather
                       </td>
                       <td>
                         3 (DG1 + DG2 + DG3)
                       </td>
                       <td>
-                        1,400â€“2,000 kW
+                        1,400—2,000 kW
                       </td>
                       <td>
                         Auto-start DG4 at 85%
@@ -281,13 +281,13 @@ const PowerMgmtScreen = ({ portalHandlers }) => {
                     </tr>
                     <tr>
                       <td>
-                        Port â€” Cargo Operations
+                        Port — Cargo Operations
                       </td>
                       <td>
                         3 (DG1 + DG2 + DG3)
                       </td>
                       <td>
-                        1,600â€“2,200 kW
+                        1,600—2,200 kW
                       </td>
                       <td>
                         Auto-start DG4 at 85%
@@ -295,13 +295,13 @@ const PowerMgmtScreen = ({ portalHandlers }) => {
                     </tr>
                     <tr>
                       <td>
-                        Port â€” Idle
+                        Port — Idle
                       </td>
                       <td>
                         1 (any)
                       </td>
                       <td>
-                        400â€“600 kW
+                        400—600 kW
                       </td>
                       <td>
                         Auto-start 2nd at 85%
@@ -315,7 +315,7 @@ const PowerMgmtScreen = ({ portalHandlers }) => {
                         3 (DG1 + DG2 + DG3)
                       </td>
                       <td>
-                        1,800â€“2,700 kW
+                        1,800—2,700 kW
                       </td>
                       <td>
                         DG4 manual standby
@@ -333,16 +333,16 @@ const PowerMgmtScreen = ({ portalHandlers }) => {
                     </label>
                     <select>
                       <option>
-                        Sea Passage â€” Normal
+                        Sea Passage — Normal
                       </option>
                       <option>
-                        Sea Passage â€” Heavy Weather
+                        Sea Passage — Heavy Weather
                       </option>
                       <option>
-                        Port â€” Cargo Operations
+                        Port — Cargo Operations
                       </option>
                       <option>
-                        Port â€” Idle
+                        Port — Idle
                       </option>
                       <option>
                         Maneuvering
@@ -603,13 +603,13 @@ const PowerMgmtScreen = ({ portalHandlers }) => {
                         15 Feb 2024
                       </td>
                       <td>
-                        DG2 AVR failure â€” voltage collapse
+                        DG2 AVR failure — voltage collapse
                       </td>
                       <td>
                         4 min 20s
                       </td>
                       <td>
-                        Auto â€” DG1 restart + sequential load
+                        Auto — DG1 restart + sequential load
                       </td>
                       <td>
                         AVR replaced, tested OK
@@ -645,10 +645,10 @@ const PowerMgmtScreen = ({ portalHandlers }) => {
                     </label>
                     <select>
                       <option>
-                        Auto â€” Sequential restart
+                        Auto — Sequential restart
                       </option>
                       <option>
-                        Manual â€” Single DG restart
+                        Manual — Single DG restart
                       </option>
                       <option>
                         Emergency generator takeover

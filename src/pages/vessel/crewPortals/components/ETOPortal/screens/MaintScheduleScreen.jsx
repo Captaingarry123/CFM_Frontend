@@ -28,7 +28,7 @@ const MaintScheduleScreen = ({ portalHandlers }) => {
               </div>
               <div className={`tp${(activeTabs['mt'] ?? 0) === 0 ? ' active' : ''}`} id="mt-0">
                 <h4 style={{ marginBottom: '10px' }}>
-                  Week 25 â€” 10-16 Jun 2024
+                  Week 25 — 10-16 Jun 2024
                 </h4>
                 <table>
                   <thead>
@@ -56,7 +56,7 @@ const MaintScheduleScreen = ({ portalHandlers }) => {
                         Mon 10
                       </td>
                       <td>
-                        IR testing â€” steering & thruster motors
+                        IR testing — steering & thruster motors
                       </td>
                       <td>
                         Motors
@@ -94,7 +94,7 @@ const MaintScheduleScreen = ({ portalHandlers }) => {
                         Wed 12
                       </td>
                       <td>
-                        IR testing â€” ER vent fans
+                        IR testing — ER vent fans
                       </td>
                       <td>
                         Motors
@@ -151,7 +151,7 @@ const MaintScheduleScreen = ({ portalHandlers }) => {
                         Sat 15
                       </td>
                       <td>
-                        UPS battery checks â€” all units
+                        UPS battery checks — all units
                       </td>
                       <td>
                         UPS

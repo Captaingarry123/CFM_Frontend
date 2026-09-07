@@ -114,14 +114,14 @@ const DashboardScreen = () => (
                 <strong>
                   Critical:
                 </strong>
-                Insulation resistance low on ER ventilation fan motor #2 (0.8 MÎ©). Investigate immediately.
+                Insulation resistance low on ER ventilation fan motor #2 (0.8 MΩ). Investigate immediately.
               </div>
               <div className="alert-box alert-warning">
                 <i className="fa-solid fa-exclamation-circle"></i>
                 <strong>
                   Warning:
                 </strong>
-                UPS Battery Bank B â€” capacity degraded to 72%. Schedule replacement.
+                UPS Battery Bank B — capacity degraded to 72%. Schedule replacement.
               </div>
               <h4 className="dash-section-title dash-section-actions">
                 <i className="fa-solid fa-tasks" aria-hidden />
@@ -164,7 +164,7 @@ const DashboardScreen = () => (
                   </tr>
                   <tr>
                     <td>
-                      UPS battery test â€” bridge
+                      UPS battery test — bridge
                     </td>
                     <td>
                       UPS & Batteries

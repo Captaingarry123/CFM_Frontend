@@ -248,7 +248,7 @@ const RiskScreen = ({ portalHandlers }) => {
                         RA-2024-018
                       </td>
                       <td>
-                        Shore power connection â€” Singapore
+                        Shore power connection — Singapore
                       </td>
                       <td>
                         <span className="status status-warning">

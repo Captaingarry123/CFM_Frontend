@@ -97,7 +97,7 @@ const DailyReportScreen = ({ portalHandlers, sessionInfo }) => {
                         </span>
                       </td>
                       <td>
-                        Routine â€” all systems normal
+                        Routine — all systems normal
                       </td>
                       <td>
                         Tech Supt
@@ -139,7 +139,7 @@ const DailyReportScreen = ({ portalHandlers, sessionInfo }) => {
                         </span>
                       </td>
                       <td>
-                        Routine â€” all systems normal
+                        Routine — all systems normal
                       </td>
                       <td>
                         Tech Supt

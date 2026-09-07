@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, createContext, useContext } from 'react';
+import { bindCustomSelectMenuScroll } from '../utils/customSelectMenuScroll';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useAuth } from '../contexts/AuthContext';
@@ -1313,6 +1314,7 @@ const CrewingManagerPortalDashboard = () => {
       const menu = document.createElement('div');
       menu.className = 'cm-portal-select-menu';
       menu.setAttribute('role', 'listbox');
+      bindCustomSelectMenuScroll(menu);
 
       Array.from(select.options).forEach((option) => {
         const optionBtn = document.createElement('button');

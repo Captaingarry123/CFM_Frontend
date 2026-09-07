@@ -334,7 +334,7 @@ const SettingsScreen = ({ portalHandlers }) => {
                         Electrical Log
                       </td>
                       <td>
-                        Morning round â€” all readings normal
+                        Morning round — all readings normal
                       </td>
                     </tr>
                     <tr>
@@ -368,7 +368,7 @@ const SettingsScreen = ({ portalHandlers }) => {
                         Deficiency
                       </td>
                       <td>
-                        DEF-EL-015 â€” ER Vent Fan Motor #2 low IR
+                        DEF-EL-015 — ER Vent Fan Motor #2 low IR
                       </td>
                     </tr>
                     <tr>
@@ -402,7 +402,7 @@ const SettingsScreen = ({ portalHandlers }) => {
                         Work Orders
                       </td>
                       <td>
-                        EL-WO-040 â€” DG4 AVR replacement completed
+                        EL-WO-040 — DG4 AVR replacement completed
                       </td>
                     </tr>
                   </tbody>

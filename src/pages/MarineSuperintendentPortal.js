@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { bindCustomSelectMenuScroll } from '../utils/customSelectMenuScroll';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Anchor, ChevronLeft, ChevronRight, Cog } from 'lucide-react';
@@ -189,6 +190,7 @@ const MarineSuperintendentPortal = () => {
 
       const menu = document.createElement('div');
       menu.className = 'om-portal-select-menu';
+      bindCustomSelectMenuScroll(menu);
 
       Array.from(select.options).forEach((option) => {
         const optionButton = document.createElement('button');

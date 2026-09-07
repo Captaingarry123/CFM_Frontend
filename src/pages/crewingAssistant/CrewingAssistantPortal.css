@@ -2374,11 +2374,16 @@
 .ca-portal.ca-theme-dark .ca-fi input[type="week"] {
   color-scheme: dark;
 }
-.ca-portal.ca-theme-dark .ca-fi input[type="date"]::-webkit-calendar-picker-indicator,
-.ca-portal.ca-theme-dark .ca-fi input[type="time"]::-webkit-calendar-picker-indicator,
-.ca-portal.ca-theme-dark .ca-fi input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+.ca-portal.ca-theme-dark .ca-fi input[type="date"]:not(.date-input-enhanced)::-webkit-calendar-picker-indicator,
+.ca-portal.ca-theme-dark .ca-fi input[type="time"]:not(.date-input-enhanced)::-webkit-calendar-picker-indicator,
+.ca-portal.ca-theme-dark .ca-fi input[type="datetime-local"]:not(.date-input-enhanced)::-webkit-calendar-picker-indicator {
   filter: invert(0.85) brightness(1.1);
   cursor: pointer;
+}
+.ca-portal .date-input-wrap input::-webkit-calendar-picker-indicator {
+  opacity: 0 !important;
+  background: transparent !important;
+  filter: none !important;
 }
 .ca-portal.ca-theme-dark .ca-fi input[type="file"] {
   background: #0F172A;

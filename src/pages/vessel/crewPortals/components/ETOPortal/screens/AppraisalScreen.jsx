@@ -51,7 +51,7 @@ const AppraisalScreen = ({ portalHandlers }) => {
                     <label>
                       Contract Period
                     </label>
-                    <input type="text" value="1 Jan â€” 30 Jun 2024" readOnly />
+                    <input type="text" value="1 Jan — 30 Jun 2024" readOnly />
                   </div>
                   <div className="form-group">
                     <label>

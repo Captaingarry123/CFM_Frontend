@@ -333,10 +333,10 @@ const NavElectronicsScreen = ({ portalHandlers }) => {
                         Backup
                       </td>
                       <td>
-                        USB â€” 10 Jun
+                        USB — 10 Jun
                       </td>
                       <td>
-                        USB â€” 10 Jun
+                        USB — 10 Jun
                       </td>
                     </tr>
                     <tr>
@@ -426,7 +426,7 @@ const NavElectronicsScreen = ({ portalHandlers }) => {
                         Good
                       </td>
                       <td>
-                        â€”
+                        —
                       </td>
                     </tr>
                   </tbody>
@@ -482,7 +482,7 @@ const NavElectronicsScreen = ({ portalHandlers }) => {
                         GPS Input
                       </td>
                       <td>
-                        Active â€” HDOP 0.8
+                        Active — HDOP 0.8
                       </td>
                       <td>
                         <span className="status status-good">

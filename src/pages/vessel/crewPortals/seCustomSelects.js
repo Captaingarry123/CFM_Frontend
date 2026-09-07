@@ -1,3 +1,5 @@
+import { bindCustomSelectMenuScroll } from '../../../utils/customSelectMenuScroll';
+
 const MAX_VISIBLE_ITEMS = 13;
 const ITEM_HEIGHT = 42;
 const MENU_PADDING = 16;
@@ -106,34 +108,7 @@ const createCustomSelectEnhancer = (prefix) => {
   };
 
   const bindMenuInteractionGuards = (menu) => {
-    menu.addEventListener('mousedown', (event) => event.stopPropagation());
-    menu.addEventListener('click', (event) => event.stopPropagation());
-    menu.addEventListener('touchstart', (event) => event.stopPropagation(), { passive: true });
-    menu.addEventListener('scroll', (event) => event.stopPropagation(), { passive: true });
-    menu.addEventListener(
-      'wheel',
-      (event) => {
-        event.stopPropagation();
-        const maxScroll = menu.scrollHeight - menu.clientHeight;
-        if (maxScroll <= 0) return;
-        const next = menu.scrollTop + event.deltaY;
-        if (next >= 0 && next <= maxScroll) {
-          event.preventDefault();
-          menu.scrollTop = next;
-          return;
-        }
-        if (next < 0) {
-          event.preventDefault();
-          menu.scrollTop = 0;
-          return;
-        }
-        if (next > maxScroll) {
-          event.preventDefault();
-          menu.scrollTop = maxScroll;
-        }
-      },
-      { passive: false }
-    );
+    bindCustomSelectMenuScroll(menu);
   };
 
   const rebuildMenuOptions = (select, menu, syncValue) => {

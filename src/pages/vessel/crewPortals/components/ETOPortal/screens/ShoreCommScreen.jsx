@@ -53,7 +53,7 @@ const ShoreCommScreen = ({ portalHandlers }) => {
                         Tech Superintendent
                       </td>
                       <td>
-                        RE: ER Vent Fan Motor #2 â€” assessment guidance
+                        RE: ER Vent Fan Motor #2 — assessment guidance
                       </td>
                       <td>
                         <span className="status status-danger">
@@ -79,7 +79,7 @@ const ShoreCommScreen = ({ portalHandlers }) => {
                         IT Manager (Shore)
                       </td>
                       <td>
-                        Antivirus definition update v24.06.14 â€” manual install
+                        Antivirus definition update v24.06.14 — manual install
                       </td>
                       <td>
                         <span className="status status-info">
@@ -105,7 +105,7 @@ const ShoreCommScreen = ({ portalHandlers }) => {
                         Purchasing
                       </td>
                       <td>
-                        REQ-EL-089 confirmed â€” magnetron shipping to Busan
+                        REQ-EL-089 confirmed — magnetron shipping to Busan
                       </td>
                       <td>
                         <span className="status status-info">
@@ -131,7 +131,7 @@ const ShoreCommScreen = ({ portalHandlers }) => {
                         Tech Superintendent
                       </td>
                       <td>
-                        PLC backup schedule â€” quarterly verification reminder
+                        PLC backup schedule — quarterly verification reminder
                       </td>
                       <td>
                         <span className="status status-info">

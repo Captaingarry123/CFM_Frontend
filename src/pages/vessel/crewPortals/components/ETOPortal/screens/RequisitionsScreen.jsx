@@ -78,7 +78,7 @@ const RequisitionsScreen = ({ portalHandlers }) => {
                       </td>
                       <td>
                         <span className="status status-warning">
-                          Approved â€” In Transit
+                          Approved — In Transit
                         </span>
                       </td>
                       <td>

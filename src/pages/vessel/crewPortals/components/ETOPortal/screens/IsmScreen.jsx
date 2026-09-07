@@ -247,7 +247,7 @@ const IsmScreen = ({ portalHandlers }) => {
                         15 Mar
                       </td>
                       <td>
-                        Procedure misinterpreted â€” corrected to monthly
+                        Procedure misinterpreted — corrected to monthly
                       </td>
                       <td>
                         <span className="status status-good">

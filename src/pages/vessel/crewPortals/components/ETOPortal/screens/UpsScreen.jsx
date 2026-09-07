@@ -393,10 +393,10 @@ const UpsScreen = ({ portalHandlers }) => {
                         OK
                       </option>
                       <option>
-                        Low â€” Topped Up
+                        Low — Topped Up
                       </option>
                       <option>
-                        Low â€” Needs Top Up
+                        Low — Needs Top Up
                       </option>
                     </select>
                   </div>

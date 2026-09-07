@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useNavig
 import { Toaster } from 'react-hot-toast';
 /* Fixed order avoids mini-css-extract-plugin "Conflicting order" warnings in production build */
 import './components/common/clientTableTheme.css';
+import './components/common/dateInputs.css';
 import './components/common/Modal.css';
 import './components/RoiCalculatorModal.css';
 import './components/PortalLogoutButton.css';
@@ -18,6 +19,7 @@ import { SidebarProvider } from './contexts/SidebarContext';
 import { UrgentCrewProvider } from './contexts/UrgentCrewContext';
 import { NotificationProvider } from './contexts/NotificationContext';
 import ScrollToTop from './components/common/ScrollToTop';
+import DateInputEnhancer from './components/common/DateInputEnhancer';
 import ClientMaintenanceGuard from './components/ClientMaintenanceGuard';
 import { PortalProvider } from './contexts/PortalContext';
 import OperationSidebar from './components/OperationSidebar';
@@ -542,6 +544,7 @@ function App() {
       >
         <BackToLastPortalTabGuard />
         <ScrollToTop />
+        <DateInputEnhancer />
         <div className="min-h-screen bg-gray-50">
           <Toaster
             position="top-right"

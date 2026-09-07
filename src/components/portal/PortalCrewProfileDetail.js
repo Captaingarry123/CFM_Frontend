@@ -20,6 +20,26 @@ const CERT_TYPE_OPTIONS = [
   { key: 'tankerEndorsement', label: 'Tanker Endorsement' },
 ];
 
+function findPortalHost() {
+  if (typeof document === 'undefined') return null;
+  return (
+    document.querySelector('.crewing-co-portal') ||
+    document.querySelector('.crewing-supt-portal') ||
+    document.querySelector('.ca-co-embedded-host') ||
+    document.body
+  );
+}
+
+function hostIsLight(host) {
+  if (!host) return false;
+  if (host.classList?.contains('co-theme-light')) return true;
+  return Boolean(
+    document.querySelector(
+      '.crewing-co-portal.co-theme-light, .crewing-supt-portal.co-theme-light, .ca-co-embedded-host.co-theme-light'
+    )
+  );
+}
+
 const emptyCertForm = () => ({
   certificateType: 'stcwTraining',
   certificateNumber: '',
@@ -168,6 +188,14 @@ const PortalCrewProfileDetail = ({
   const [certEditKey, setCertEditKey] = useState(null);
   const [certForm, setCertForm] = useState(() => emptyCertForm());
   const [certSaving, setCertSaving] = useState(false);
+  const [portalHost, setPortalHost] = useState(null);
+
+  useEffect(() => {
+    setPortalHost(findPortalHost());
+  }, []);
+
+  const light = hostIsLight(portalHost);
+
   const [activeTabIndex, setActiveTabIndex] = useState(() =>
     getStoredTabIndex(tabStorageKey, screenId, structure?.defaultTabIndex ?? 0)
   );
@@ -984,9 +1012,9 @@ const PortalCrewProfileDetail = ({
     });
   })();
 
-  const certModal = certModalOpen ? createPortal(
+  const certModal = certModalOpen && portalHost ? createPortal(
     <div
-      className="co-modal-overlay open"
+      className={`co-modal-overlay open${light ? ' co-theme-light' : ''}`}
       role="dialog"
       aria-modal="true"
       onClick={(e) => {
@@ -1086,12 +1114,12 @@ const PortalCrewProfileDetail = ({
         </div>
       </div>
     </div>,
-    document.body
+    portalHost
   ) : null;
 
-  const editModal = editOpen ? createPortal(
+  const editModal = editOpen && portalHost ? createPortal(
     <div
-      className="co-modal-overlay open"
+      className={`co-modal-overlay open${light ? ' co-theme-light' : ''}`}
       role="dialog"
       aria-modal="true"
       onClick={(e) => {
@@ -1246,7 +1274,7 @@ const PortalCrewProfileDetail = ({
         </div>
       </div>
     </div>,
-    document.body
+    portalHost
   ) : null;
 
   return (

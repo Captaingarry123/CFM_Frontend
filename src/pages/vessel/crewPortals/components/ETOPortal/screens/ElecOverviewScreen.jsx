@@ -61,7 +61,7 @@ const ElecOverviewScreen = ({ portalHandlers }) => {
                       440V
                     </div>
                     <div className="sub">
-                      60 Hz â€” Normal
+                      60 Hz — Normal
                     </div>
                   </div>
                   <div className="kpi-card green">
@@ -191,16 +191,16 @@ const ElecOverviewScreen = ({ portalHandlers }) => {
                         </span>
                       </td>
                       <td>
-                        â€”
+                        —
                       </td>
                       <td>
-                        â€”
+                        —
                       </td>
                       <td>
-                        â€”
+                        —
                       </td>
                       <td>
-                        â€”
+                        —
                       </td>
                       <td>
                         9,870
@@ -532,10 +532,10 @@ const ElecOverviewScreen = ({ portalHandlers }) => {
                         Not Connected (At Sea)
                       </option>
                       <option>
-                        Connected â€” Normal
+                        Connected — Normal
                       </option>
                       <option>
-                        Connected â€” Standby
+                        Connected — Standby
                       </option>
                       <option>
                         Changeover in Progress
@@ -548,7 +548,7 @@ const ElecOverviewScreen = ({ portalHandlers }) => {
                     </label>
                     <select>
                       <option>
-                        Normal â€” No Earth Fault
+                        Normal — No Earth Fault
                       </option>
                       <option>
                         Earth Fault Detected
@@ -670,7 +670,7 @@ const ElecOverviewScreen = ({ portalHandlers }) => {
                         Location
                       </th>
                       <th>
-                        IR Value (MÎ©)
+                        IR Value (MΩ)
                       </th>
                       <th>
                         Min Standard
@@ -924,7 +924,7 @@ const ElecOverviewScreen = ({ portalHandlers }) => {
                         14 Jun 06:00
                       </td>
                       <td>
-                        Morning round â€” all readings normal. DG1/2/3 running, DG4 standby.
+                        Morning round — all readings normal. DG1/2/3 running, DG4 standby.
                       </td>
                       <td>
                         Routine
@@ -952,7 +952,7 @@ const ElecOverviewScreen = ({ portalHandlers }) => {
                         13 Jun 14:00
                       </td>
                       <td>
-                        ER Vent Fan #2 isolated for IR testing â€” found low insulation (0.8MÎ©). Reported to C/E.
+                        ER Vent Fan #2 isolated for IR testing — found low insulation (0.8MΩ). Reported to C/E.
                       </td>
                       <td>
                         Defect
@@ -966,7 +966,7 @@ const ElecOverviewScreen = ({ portalHandlers }) => {
                         13 Jun 08:00
                       </td>
                       <td>
-                        Morning round â€” shore power changeover preparation reviewed.
+                        Morning round — shore power changeover preparation reviewed.
                       </td>
                       <td>
                         Routine

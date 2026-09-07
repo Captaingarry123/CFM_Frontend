@@ -1,0 +1,140 @@
+/* Modern native date/time inputs — full-field click opens picker, visible calendar icon */
+
+.date-input-wrap {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+
+.date-input-wrap .date-input-enhanced,
+.date-input-wrap input[type='date'],
+.date-input-wrap input[type='time'],
+.date-input-wrap input[type='datetime-local'],
+.date-input-wrap input[type='month'] {
+  width: 100%;
+  min-height: 38px;
+  padding-right: 2.35rem !important;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.date-input-icon {
+  position: absolute;
+  right: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  color: #64748b;
+  font-size: 13px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.date-input-wrap:focus-within .date-input-icon {
+  color: #00695c;
+}
+
+.date-input-wrap .date-input-enhanced:disabled ~ .date-input-icon,
+.date-input-wrap input:disabled ~ .date-input-icon {
+  opacity: 0.45;
+}
+
+/* Full-field click target — calendar opens anywhere on the input */
+.date-input-wrap input[type='date']::-webkit-calendar-picker-indicator,
+.date-input-wrap input[type='time']::-webkit-calendar-picker-indicator,
+.date-input-wrap input[type='datetime-local']::-webkit-calendar-picker-indicator,
+.date-input-wrap input[type='month']::-webkit-calendar-picker-indicator,
+input[type='date'].date-input-enhanced::-webkit-calendar-picker-indicator,
+input[type='time'].date-input-enhanced::-webkit-calendar-picker-indicator,
+input[type='datetime-local'].date-input-enhanced::-webkit-calendar-picker-indicator,
+input[type='month'].date-input-enhanced::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  cursor: pointer;
+  opacity: 0 !important;
+  background: transparent !important;
+  color: transparent !important;
+  filter: none !important;
+  z-index: 2;
+}
+
+/* Dark portal shells */
+.crewing-co-portal .date-input-wrap input[type='date'],
+.crewing-co-portal .date-input-wrap input[type='time'],
+.crewing-co-portal .date-input-wrap input[type='datetime-local'],
+.crewing-co-portal .date-input-wrap input[type='month'],
+.crewing-supt-portal .date-input-wrap input[type='date'],
+.crewing-supt-portal .date-input-wrap input[type='time'],
+.crewing-supt-portal .date-input-wrap input[type='datetime-local'],
+.ca-portal.ca-theme-dark .date-input-wrap input[type='date'],
+.ca-portal.ca-theme-dark .date-input-wrap input[type='time'],
+.ca-portal.ca-theme-dark .date-input-wrap input[type='datetime-local'] {
+  color-scheme: dark;
+}
+
+.crewing-co-portal .date-input-icon,
+.crewing-supt-portal .date-input-icon,
+.ca-portal.ca-theme-dark .date-input-icon {
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.crewing-co-portal .date-input-wrap:focus-within .date-input-icon,
+.crewing-supt-portal .date-input-wrap:focus-within .date-input-icon,
+.ca-portal.ca-theme-dark .date-input-wrap:focus-within .date-input-icon {
+  color: #66bb6a;
+}
+
+/* Light theme portals */
+.crewing-co-portal.co-theme-light .date-input-wrap input[type='date'],
+.crewing-co-portal.co-theme-light .date-input-wrap input[type='time'],
+.crewing-co-portal.co-theme-light .date-input-wrap input[type='datetime-local'],
+.ca-portal.ca-theme-light .date-input-wrap input[type='date'],
+.ca-portal.ca-theme-light .date-input-wrap input[type='time'],
+.ca-portal.ca-theme-light .date-input-wrap input[type='datetime-local'],
+.cm-portal-dom-root.cm-theme-light .date-input-wrap input[type='date'],
+.hr-portal-wrapper .date-input-wrap input[type='date'],
+.md-portal-wrapper .date-input-wrap input[type='date'],
+.fd-portal-wrapper .date-input-wrap input[type='date'],
+.dpa-portal-root[data-theme='light'] .date-input-wrap input[type='date'],
+.om-portal-wrapper .date-input-wrap input[type='date'],
+.td-portal-wrapper .date-input-wrap input[type='date'],
+.ts-portal-wrapper .date-input-wrap input[type='date'] {
+  color-scheme: light;
+}
+
+/* Fallback for inputs not yet wrapped by JS */
+input[type='date']:not(.date-input-enhanced),
+input[type='time']:not(.date-input-enhanced),
+input[type='datetime-local']:not(.date-input-enhanced),
+input[type='month']:not(.date-input-enhanced) {
+  min-height: 38px;
+  cursor: pointer;
+}
+
+input[type='date']:not(.date-input-enhanced)::-webkit-calendar-picker-indicator,
+input[type='time']:not(.date-input-enhanced)::-webkit-calendar-picker-indicator,
+input[type='datetime-local']:not(.date-input-enhanced)::-webkit-calendar-picker-indicator,
+input[type='month']:not(.date-input-enhanced)::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.85;
+  padding: 4px;
+  margin-left: 4px;
+}
+
+@media (max-width: 767px) {
+  .date-input-wrap .date-input-enhanced,
+  .date-input-wrap input[type='date'],
+  .date-input-wrap input[type='time'],
+  .date-input-wrap input[type='datetime-local'] {
+    font-size: 16px;
+    min-height: 40px;
+  }
+}

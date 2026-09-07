@@ -13,6 +13,7 @@ import {
   getApprovalHistory,
   completeCrewChange,
 } from './crewChangesApi';
+import { emitCrewChangeDelete, emitSignOnOffChange } from './socket';
 
 const normalizeLabel = (value = '') =>
   String(value || '')
@@ -279,6 +280,171 @@ export async function decideApproval(approvalId, action, comments = '') {
   return res?.data;
 }
 
+const LOCAL_SOO_KEY = 'co-local-signonoff-records';
+
+export function getLocalSignOnOff() {
+  try {
+    const raw = localStorage.getItem(LOCAL_SOO_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function removeLocalSignOnOff(id) {
+  try {
+    const existing = getLocalSignOnOff();
+    const updated = existing.filter((r) => String(r._id || r.id) !== String(id));
+    localStorage.setItem(LOCAL_SOO_KEY, JSON.stringify(updated));
+  } catch {
+    // ignore
+  }
+}
+
+export async function deleteSignOnOffRecord(id) {
+  removeLocalSignOnOff(id);
+  emitCrewChangeDelete(id);
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('crew_change:deleted', { detail: { id } }));
+  }
+  if (id && /^[a-f\d]{24}$/i.test(String(id))) {
+    try {
+      await deleteCrewChange(id);
+    } catch (e) {
+      console.warn('Backend DELETE error:', e);
+    }
+  }
+}
+
+export function storeLocalSignOnOff(record) {
+  try {
+    const existing = getLocalSignOnOff();
+    const updated = [record, ...existing.filter((r) => String(r._id || r.id) !== String(record._id || record.id))];
+    localStorage.setItem(LOCAL_SOO_KEY, JSON.stringify(updated));
+  } catch {
+    // ignore
+  }
+}
+
+export async function submitSignOnOffFromForm(panel, type = 'Sign On') {
+  if (!panel) return null;
+  const isSignOn = type === 'Sign On';
+
+  const crewRaw = readFieldByLabel(panel, ['crew member', 'crew', 'seafarer']);
+  const vesselRaw =
+    readFieldByLabel(panel, ['vessel']) ||
+    panel.querySelector('select[data-vessel-source]')?.value ||
+    '';
+  const vesselId = resolveVesselId(vesselRaw);
+  const rank = readFieldByLabel(panel, ['rank on board', 'rank', 'position']);
+  const dateRaw = readFieldByLabel(panel, [
+    'sign-on date',
+    'sign-off date',
+    'date',
+    'target date',
+  ]);
+  const date = parseFormDate(dateRaw);
+  const port = readFieldByLabel(panel, [
+    'port of embarkation',
+    'port of disembarkation',
+    'port',
+  ]);
+  const contractDuration = readFieldByLabel(panel, ['contract duration']);
+  const contractType = readFieldByLabel(panel, ['contract type']);
+  const wageScale = readFieldByLabel(panel, ['wage scale']);
+  const signOffReason = readFieldByLabel(panel, ['sign-off reason', 'reason']);
+
+  const medical = readFieldByLabel(panel, ['medical certificate valid?', 'medical certificate']);
+  const stcw = readFieldByLabel(panel, ['all stcw certificates valid?', 'stcw certificates']);
+  const flagState = readFieldByLabel(panel, ['flag state endorsement?']);
+  const drugAlcohol = readFieldByLabel(panel, ['drug & alcohol test']);
+  const otbLetter = readFieldByLabel(panel, ['otb letter generated?']);
+  const travel = readFieldByLabel(panel, ['travel arranged?', 'travel arrangement']);
+  const notes = readFieldByLabel(panel, ['notes', 'sign-off notes']);
+
+  let crewName = crewRaw ? crewRaw.split('—')[0].trim() : '';
+  if (!crewName) {
+    crewName = crewRaw ? crewRaw.trim() : '';
+  }
+
+  if (!crewName) {
+    toast.error('Please select a Crew Member.');
+    return null;
+  }
+
+  const checklist = {
+    medical: medical || 'Yes — Valid',
+    stcw: stcw || 'Yes — All Valid',
+    flagState: flagState || 'Yes — Valid',
+    drugAlcohol: drugAlcohol || 'Passed',
+    travel: travel || 'Yes — Booked',
+  };
+
+  const payload = {
+    vesselId: vesselId || undefined,
+    vesselName: vesselRaw || 'MV Nordic Spirit',
+    changeType: isSignOn ? 'Sign On' : 'Sign Off',
+    port: port || (isSignOn ? 'Fujairah' : 'Singapore'),
+    targetDate: date || new Date().toISOString().slice(0, 10),
+    reason: isSignOn ? `${contractDuration || '6 months'} (${contractType || 'SEA Contract'})` : (signOffReason || 'Contract Completion'),
+    notes: notes || '',
+    contractDuration,
+    contractType,
+    wageScale,
+    checklist,
+    otbLetterGenerated: otbLetter === 'Yes' || isSignOn,
+    onSigners: isSignOn ? [{ name: crewName, rank: rank || 'AB' }] : [],
+    offSigners: !isSignOn ? [{ name: crewName, rank: rank || 'C/O' }] : [],
+    status: 'completed',
+  };
+
+  let createdRecord = null;
+  if (vesselId) {
+    try {
+      const res = await createCrewChange(payload);
+      createdRecord = res?.data?.data || res?.data;
+    } catch (e) {
+      console.warn('Backend POST crew-change failed, fallback to local record', e);
+    }
+  }
+
+  if (!createdRecord) {
+    createdRecord = {
+      _id: 'soo-' + Date.now(),
+      id: 'soo-' + Date.now(),
+      referenceCode: 'SOO-' + Math.floor(1000 + Math.random() * 9000),
+      crewMember: crewName,
+      rank: rank || (isSignOn ? 'AB' : 'C/O'),
+      vessel: vesselRaw || 'MV Nordic Spirit',
+      vesselName: vesselRaw || 'MV Nordic Spirit',
+      changeType: isSignOn ? 'Sign On' : 'Sign Off',
+      port: payload.port,
+      targetDate: payload.targetDate,
+      createdAt: new Date().toISOString(),
+      status: 'completed',
+      otbLetterGenerated: payload.otbLetterGenerated,
+      checklist,
+      notes: notes || '',
+      contractDuration,
+      contractType,
+      wageScale,
+      onSigners: payload.onSigners,
+      offSigners: payload.offSigners,
+    };
+    storeLocalSignOnOff(createdRecord);
+  } else {
+    storeLocalSignOnOff(createdRecord);
+  }
+
+  emitSignOnOffChange(createdRecord);
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('signonoff:change', { detail: createdRecord }));
+  }
+
+  toast.success(`${isSignOn ? 'Sign-On' : 'Sign-Off'} record created successfully!`);
+  return createdRecord;
+}
+
 export async function fetchCrewChangesForTab(tab) {
   const params =
     tab === 'completed'
@@ -296,8 +462,20 @@ export async function fetchCrewChangesForTab(tab) {
               : tab === 'all'
                 ? {}
                 : {};
-  const res = await listCrewChanges(params);
-  return res?.data?.data || [];
+  let remoteItems = [];
+  try {
+    const res = await listCrewChanges(params);
+    remoteItems = res?.data?.data || [];
+  } catch (err) {
+    remoteItems = [];
+  }
+  const locals = getLocalSignOnOff();
+  if (locals.length > 0) {
+    const existingIds = new Set(remoteItems.map((item) => String(item._id || item.id)));
+    const uniqueLocals = locals.filter((loc) => !existingIds.has(String(loc._id || loc.id)));
+    return [...uniqueLocals, ...remoteItems];
+  }
+  return remoteItems;
 }
 
 /** Completed + rejected + cancelled for History / closed-items tabs */
@@ -434,9 +612,12 @@ export function paintCrewChangeTable(root, items, { showComplete = false } = {})
       return item.referenceCode || item._id;
     }
     if (h.includes('vessel')) return vesselNameOf(item);
-    if (h.includes('off')) return signerDisplay(item.offSigners);
+    if (h.includes('off') && !h.includes('sign on / sign off')) return signerDisplay(item.offSigners);
     if (h.includes('on-signer') || h.includes('on signer') || h.includes('replacement')) {
       return signerDisplay(item.onSigners);
+    }
+    if (h.includes('crew') || h.includes('seafarer') || h.includes('name')) {
+      return item.crewMember || item.seafarerName || signerDisplay(item.onSigners) || signerDisplay(item.offSigners) || '—';
     }
     if (h.includes('rank') || h.includes('position')) return rankDisplay(item);
     if (h.includes('port')) return item.port || '—';
@@ -445,6 +626,11 @@ export function paintCrewChangeTable(root, items, { showComplete = false } = {})
     }
     if (h.includes('planned')) return formatDateShort(item.targetDate || item.createdAt);
     if (h.includes('actual')) return formatDateShort(item.completedAt) || '—';
+    if (h.includes('otb')) {
+      return item.otbLetterGenerated || item.otbLetter
+        ? '<span class="b green">Issued</span>'
+        : '<span class="b b-gray">—</span>';
+    }
     if (h.includes('variance')) return '—';
     if (h.includes('cost') || h.includes('amount')) return '—';
     if (h.includes('travel')) {
@@ -462,7 +648,8 @@ export function paintCrewChangeTable(root, items, { showComplete = false } = {})
     if (h.includes('current crew')) return signerDisplay(item.offSigners);
     if (h.includes('manning')) return '—';
     if (h.includes('action')) {
-      const id = item._id;
+      const id = item._id || item.id;
+      const isSoo = String(id).startsWith('soo-') || item.seafarerName || item.crewMember;
       const completeBtn =
         showComplete && item.status === 'approved'
           ? `<button type="button" class="tbtn tbtn-g tbtn-sm" data-cc-complete="${id}"><i class="fa-solid fa-check"></i> Complete</button>`
@@ -471,8 +658,14 @@ export function paintCrewChangeTable(root, items, { showComplete = false } = {})
         item.status === 'draft'
           ? `<button type="button" class="tbtn tbtn-primary tbtn-sm" data-cc-submit="${id}"><i class="fa-solid fa-paper-plane"></i> Submit for Approval</button>`
           : '';
-      return `<div class="cc-actions-cell">
-          <button type="button" class="tbtn tbtn-sm" data-cc-view="${id}"><i class="fa-solid fa-eye"></i> View</button>
+      const viewBtn = isSoo
+        ? `<button type="button" class="tbtn tbtn-sm" data-soo-view="${id}"><i class="fa-solid fa-eye"></i> View</button>`
+        : `<button type="button" class="tbtn tbtn-sm" data-cc-view="${id}"><i class="fa-solid fa-eye"></i> View</button>`;
+      const deleteBtn = `<button type="button" class="tbtn tbtn-sm co-del-btn" data-soo-delete="${id}" style="color:#ef4444;border-color:rgba(239,68,68,0.35);background:rgba(239,68,68,0.08)"><i class="fa-solid fa-trash-can"></i> Delete</button>`;
+
+      return `<div class="cc-actions-cell" style="display:inline-flex;gap:6px;align-items:center;white-space:nowrap">
+          ${viewBtn}
+          ${deleteBtn}
           ${submitBtn}
           ${completeBtn}
         </div>`;

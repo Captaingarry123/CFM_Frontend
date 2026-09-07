@@ -1,3 +1,5 @@
+import { bindCustomSelectMenuScroll } from '../../utils/customSelectMenuScroll';
+
 const MAX_VISIBLE_ITEMS = 13;
 const ITEM_HEIGHT = 34;
 const MENU_PADDING = 8;
@@ -134,6 +136,7 @@ const buildSingleSelect = (select, root, ownedMenus) => {
   menu._coWrapper = wrapper;
   wrapper._coMenu = menu;
   ownedMenus.add(menu);
+  bindCustomSelectMenuScroll(menu);
 
   const syncValue = () => {
     const selected = select.options[select.selectedIndex];
@@ -202,9 +205,7 @@ const buildMultiSelect = (select, root, ownedMenus) => {
   wrapper._coMenu = menu;
   ownedMenus.add(menu);
 
-  // Prevent clicks inside the menu from bubbling to the document-level
-  // click handler that closes open menus.
-  menu.addEventListener('click', (event) => event.stopPropagation());
+  bindCustomSelectMenuScroll(menu);
 
   const placeholder =
     select.getAttribute('data-placeholder') ||

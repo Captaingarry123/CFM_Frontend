@@ -413,7 +413,7 @@ const FamiliarizationScreen = ({ portalHandlers }) => {
                         5 Jun
                       </td>
                       <td>
-                        Cyber security â€” phishing awareness
+                        Cyber security — phishing awareness
                       </td>
                       <td>
                         ETO
@@ -447,7 +447,7 @@ const FamiliarizationScreen = ({ portalHandlers }) => {
                         20 May
                       </td>
                       <td>
-                        Fire detection system â€” false alarm response
+                        Fire detection system — false alarm response
                       </td>
                       <td>
                         ETO

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { bindCustomSelectMenuScroll } from '../utils/customSelectMenuScroll';
 import { createPortal } from 'react-dom';
 import { 
   Search, Bell, Plus, AlertTriangle, X, Ship, Users, FileText, 
@@ -288,6 +289,7 @@ const SuperintendentPortal = () => {
 
       const menu = document.createElement('div');
       menu.className = 'portal-select-menu';
+      bindCustomSelectMenuScroll(menu);
 
       Array.from(select.options).forEach((option) => {
         const optionButton = document.createElement('button');

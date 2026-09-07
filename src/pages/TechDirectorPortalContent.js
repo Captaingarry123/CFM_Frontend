@@ -33,10 +33,10 @@ export const VesselSelect = () => (
 );
 
 export const ViewBanner = ({ name }) => (
-  <div className="view-banner">VIEW ONLY â€” You have read-only access to {name}. Contact Operations Manager for changes.</div>
+  <div className="view-banner">VIEW ONLY — You have read-only access to {name}. Contact Operations Manager for changes.</div>
 );
 export const ApproveBanner = ({ name }) => (
-  <div className="approve-banner">APPROVE ACCESS â€” You can view and approve/reject items in {name}. Limited create capability.</div>
+  <div className="approve-banner">APPROVE ACCESS — You can view and approve/reject items in {name}. Limited create capability.</div>
 );
 
 export const ComingSoon = ({ tab }) => (
@@ -266,7 +266,7 @@ export const ReviewPanel = ({
 const ApprovalRow = ({ refCode, desc, meta, from, authority, recommend, escalate }) => (
   <div className="td-approval-row">
     <div className="td-approval-row__body">
-      <div className="td-approval-row__title">{refCode} â€” {desc}</div>
+      <div className="td-approval-row__title">{refCode} — {desc}</div>
       <div className="td-approval-row__meta">{meta}</div>
       <div className="td-approval-row__from">{from}</div>
       <div className="td-approval-row__esc">{authority}</div>
@@ -293,13 +293,13 @@ const KPI_SUMMARY_ROWS = [
 ];
 
 const CLASS_EVENTS = [
-  { m: 'Jun', d: '18', t: 'Annual Survey â€” MV Pacific Dawn', s: 'DNV GL â€¢ Hull & Machinery â€¢ Singapore', st: 'Confirmed', sc: 'st-ok' },
-  { m: 'Jul', d: '05', t: 'Intermediate Survey â€” MT Gulf Voyager', s: "Lloyd's Register â€¢ Bottom Survey â€¢ Dubai", st: 'Pending', sc: 'st-warn' },
-  { m: 'Jul', d: '22', t: 'SIRE Inspection â€” MT Horizon Blue', s: 'OCIMF â€¢ Vetting â€¢ Rotterdam', st: 'Scheduled', sc: 'st-info' },
-  { m: 'Aug', d: '10', t: 'Special Survey + Dry Dock â€” MV Atlantic Star', s: 'Keppel FELS â€¢ BWTS Install â€¢ Singapore', st: 'Booked', sc: 'st-info' },
-  { m: 'Sep', d: '03', t: 'ISM Audit â€” MV Nordic Breeze', s: 'Flag State â€¢ Marshall Islands â€¢ Annual', st: 'Pending', sc: 'st-warn' },
-  { m: 'Oct', d: '15', t: 'Annual Survey â€” MV Eastern Fortune', s: 'ABS â€¢ Machinery â€¢ Busan', st: 'Planned', sc: 'st-warn' },
-  { m: 'Nov', d: '20', t: 'CAS Inspection â€” MT Horizon Blue', s: 'Flag State â€¢ Condition Assessment â€¢ Fujairah', st: 'Planned', sc: 'st-warn' },
+  { m: 'Jun', d: '18', t: 'Annual Survey — MV Pacific Dawn', s: 'DNV GL • Hull & Machinery • Singapore', st: 'Confirmed', sc: 'st-ok' },
+  { m: 'Jul', d: '05', t: 'Intermediate Survey — MT Gulf Voyager', s: "Lloyd's Register • Bottom Survey • Dubai", st: 'Pending', sc: 'st-warn' },
+  { m: 'Jul', d: '22', t: 'SIRE Inspection — MT Horizon Blue', s: 'OCIMF • Vetting • Rotterdam', st: 'Scheduled', sc: 'st-info' },
+  { m: 'Aug', d: '10', t: 'Special Survey + Dry Dock — MV Atlantic Star', s: 'Keppel FELS • BWTS Install • Singapore', st: 'Booked', sc: 'st-info' },
+  { m: 'Sep', d: '03', t: 'ISM Audit — MV Nordic Breeze', s: 'Flag State • Marshall Islands • Annual', st: 'Pending', sc: 'st-warn' },
+  { m: 'Oct', d: '15', t: 'Annual Survey — MV Eastern Fortune', s: 'ABS • Machinery • Busan', st: 'Planned', sc: 'st-warn' },
+  { m: 'Nov', d: '20', t: 'CAS Inspection — MT Horizon Blue', s: 'Flag State • Condition Assessment • Fujairah', st: 'Planned', sc: 'st-warn' },
 ];
 
 const BunkerRobTab = () => {
@@ -345,7 +345,7 @@ const BunkerRobTab = () => {
 };
 
 // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-// CONTENT MAP â€” TD-specific screens override shared TS modules
+// CONTENT MAP — TD-specific screens override shared TS modules
 // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export const CONTENT_MAP = {
   ...TS_CONTENT_MAP,
@@ -386,15 +386,15 @@ export const CONTENT_MAP = {
           </div>
           <div className="card">
             <div className="card-h"><h3>Pending Approvals</h3><span className="va">12 Pending â†’</span></div>
-            <ApprovalRow refCode="PR-2026-0847" desc="ME Cylinder Liner" meta="MV Pacific Dawn â€¢ $28,500" from="Submitted by: Tech Supt. Ramirez (Level 3)" authority="Escalate to: MD (if >$50K)" escalate />
-            <ApprovalRow refCode="CAPEX-0034" desc="Ballast Water System" meta="MT Horizon Blue â€¢ $420,000" from="Submitted by: Tech Supt. Chen (Level 3)" authority="Requires MD Approval (CAPEX >$100K)" recommend escalate />
-            <ApprovalRow refCode="RO-2026-0122" desc="Aux Engine Overhaul" meta="MV Nordic Breeze â€¢ $65,000" from="Submitted by: Tech Supt. Lee (Level 3)" authority="Escalate to: MD (if >$50K)" escalate />
-            <ApprovalRow refCode="PO-2026-1205" desc="Lube Oil Supply" meta="Fleet-wide â€¢ $18,200" from="Submitted by: Tech Officer Park (Level 4)" authority="Within TD authority" />
+            <ApprovalRow refCode="PR-2026-0847" desc="ME Cylinder Liner" meta="MV Pacific Dawn • $28,500" from="Submitted by: Tech Supt. Ramirez (Level 3)" authority="Escalate to: MD (if >$50K)" escalate />
+            <ApprovalRow refCode="CAPEX-0034" desc="Ballast Water System" meta="MT Horizon Blue • $420,000" from="Submitted by: Tech Supt. Chen (Level 3)" authority="Requires MD Approval (CAPEX >$100K)" recommend escalate />
+            <ApprovalRow refCode="RO-2026-0122" desc="Aux Engine Overhaul" meta="MV Nordic Breeze • $65,000" from="Submitted by: Tech Supt. Lee (Level 3)" authority="Escalate to: MD (if >$50K)" escalate />
+            <ApprovalRow refCode="PO-2026-1205" desc="Lube Oil Supply" meta="Fleet-wide • $18,200" from="Submitted by: Tech Officer Park (Level 4)" authority="Within TD authority" />
           </div>
         </div>
         <div className="g2">
-          <div className="card"><div className="card-h"><h3>PMS Compliance Trend (12M)</h3></div><ChartPh label="Line chart â€” Monthly PMS compliance % by vessel group" /></div>
-          <div className="card"><div className="card-h"><h3>OPEX vs Budget (Monthly)</h3></div><ChartPh label="Bar chart â€” Actual OPEX vs Budget per month" /></div>
+          <div className="card"><div className="card-h"><h3>PMS Compliance Trend (12M)</h3></div><ChartPh label="Line chart — Monthly PMS compliance % by vessel group" /></div>
+          <div className="card"><div className="card-h"><h3>OPEX vs Budget (Monthly)</h3></div><ChartPh label="Bar chart — Actual OPEX vs Budget per month" /></div>
         </div>
       </>
     ),
@@ -438,7 +438,7 @@ export const CONTENT_MAP = {
             </table>
           </div>
         </div>
-        <div className="card"><div className="card-h"><h3>CAPEX Allocation by Category</h3></div><ChartPh label="Pie chart â€” Dry Dock, Machinery, Environmental, Safety" /></div>
+        <div className="card"><div className="card-h"><h3>CAPEX Allocation by Category</h3></div><ChartPh label="Pie chart — Dry Dock, Machinery, Environmental, Safety" /></div>
       </>
     ),
     'Class Calendar': () => (
@@ -496,8 +496,8 @@ export const CONTENT_MAP = {
           <div className="kpi"><div className="kl">PSC Detention Rate</div><div className="kv" style={{ color: 'var(--ok)' }}>0%</div><div className="kc kc-up">Zero detentions YTD</div></div>
         </div>
         <div className="g2">
-          <div className="card"><div className="card-h"><h3>PMS Compliance by Vessel</h3></div><ChartPh label="Horizontal bar chart â€” compliance % per vessel" /></div>
-          <div className="card"><div className="card-h"><h3>Defect Trends (12M)</h3></div><ChartPh label="Stacked area chart â€” Critical vs Non-critical defects" /></div>
+          <div className="card"><div className="card-h"><h3>PMS Compliance by Vessel</h3></div><ChartPh label="Horizontal bar chart — compliance % per vessel" /></div>
+          <div className="card"><div className="card-h"><h3>Defect Trends (12M)</h3></div><ChartPh label="Stacked area chart — Critical vs Non-critical defects" /></div>
         </div>
         <div className="card">
           <div className="card-h"><h3>KPI Summary Table</h3></div>
@@ -555,7 +555,7 @@ export const CONTENT_MAP = {
             </thead>
             <tbody>
               <tr><td>MV Pacific Dawn</td><td>ME Cylinder Oil (BN70)</td><td>8,500</td><td>42</td><td>2026-05-28</td><td>42.5</td><td><St cls="st-ok">Normal</St></td></tr>
-              <tr><td>MV Pacific Dawn</td><td>System Oil</td><td>12,000</td><td>8</td><td>2026-05-28</td><td>â€”</td><td><St cls="st-ok">Normal</St></td></tr>
+              <tr><td>MV Pacific Dawn</td><td>System Oil</td><td>12,000</td><td>8</td><td>2026-05-28</td><td>—</td><td><St cls="st-ok">Normal</St></td></tr>
               <tr><td>MV Nordic Breeze</td><td>ME Cylinder Oil (BN70)</td><td>3,200</td><td>48</td><td>2026-05-20</td><td>28.1</td><td><St cls="st-err">Low TBN</St></td></tr>
             </tbody>
           </table>
@@ -589,7 +589,7 @@ export const CONTENT_MAP = {
               </tr>
               <tr>
                 <td>DEF-2026-085</td><td>MV Atlantic Star</td><td>BWTS UV Unit</td>
-                <td>UV intensity below threshold â€” auto shutdown</td>
+                <td>UV intensity below threshold — auto shutdown</td>
                 <td><St cls="st-err">Critical</St></td><td>2026-05-25</td><td>Vendor Attending</td>
               </tr>
             </tbody>
@@ -903,7 +903,7 @@ export const CONTENT_MAP = {
               <tr><th>PR #</th><th>Vessel</th><th>Description</th><th>Amount</th><th>Rejected Date</th><th>Reason</th></tr>
             </thead>
             <tbody>
-              <tr><td>PR-0835</td><td>MV Pacific Dawn</td><td>Workshop Air Compressor</td><td>$45,000</td><td>2026-05-22</td><td>Exceeds budget â€” resubmit for CAPEX</td></tr>
+              <tr><td>PR-0835</td><td>MV Pacific Dawn</td><td>Workshop Air Compressor</td><td>$45,000</td><td>2026-05-22</td><td>Exceeds budget — resubmit for CAPEX</td></tr>
             </tbody>
           </table>
         </div>
@@ -1367,9 +1367,9 @@ export const CONTENT_MAP = {
               <tr><th>Time</th><th>User</th><th>Action</th><th>Module</th><th>Details</th></tr>
             </thead>
             <tbody>
-              <tr><td>10:20</td><td>Carlos Ramirez</td><td>Created</td><td>Purchase Requisition</td><td>PR-0853 â€” Purifier Spare Parts</td></tr>
-              <tr><td>09:45</td><td>David Lee</td><td>Updated</td><td>Defect Report</td><td>DEF-089 â€” Changed status to Awaiting Spares</td></tr>
-              <tr><td>09:15</td><td>James Morrison</td><td>Approved</td><td>Purchase Requisition</td><td>PR-0840 â€” Navigation Equipment</td></tr>
+              <tr><td>10:20</td><td>Carlos Ramirez</td><td>Created</td><td>Purchase Requisition</td><td>PR-0853 — Purifier Spare Parts</td></tr>
+              <tr><td>09:45</td><td>David Lee</td><td>Updated</td><td>Defect Report</td><td>DEF-089 — Changed status to Awaiting Spares</td></tr>
+              <tr><td>09:15</td><td>James Morrison</td><td>Approved</td><td>Purchase Requisition</td><td>PR-0840 — Navigation Equipment</td></tr>
               <tr><td>08:45</td><td>Maria Santos</td><td>Viewed</td><td>Voyage Management</td><td>VOY-2026-148</td></tr>
             </tbody>
           </table>
@@ -1463,7 +1463,7 @@ export const CONTENT_MAP = {
           <tbody>
             <tr><td>Class Society API</td><td>DNV GL</td><td><St cls="st-ok">Connected</St></td><td>2 hours ago</td><td><button type="button" className="btn btn-o btn-sm">Configure</button></td></tr>
             <tr><td>ERP System</td><td>SAP</td><td><St cls="st-ok">Connected</St></td><td>30 min ago</td><td><button type="button" className="btn btn-o btn-sm">Configure</button></td></tr>
-            <tr><td>Weather Service</td><td>DTN</td><td><St cls="st-warn">Pending</St></td><td>â€”</td><td><button type="button" className="btn btn-p btn-sm">Setup</button></td></tr>
+            <tr><td>Weather Service</td><td>DTN</td><td><St cls="st-warn">Pending</St></td><td>—</td><td><button type="button" className="btn btn-p btn-sm">Setup</button></td></tr>
             <tr><td>AIS Tracking</td><td>MarineTraffic</td><td><St cls="st-ok">Connected</St></td><td>Real-time</td><td><button type="button" className="btn btn-o btn-sm">Configure</button></td></tr>
           </tbody>
         </table>

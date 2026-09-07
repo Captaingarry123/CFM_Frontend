@@ -663,7 +663,7 @@ const LightingScreen = ({ portalHandlers }) => {
                         FAIL
                       </option>
                       <option>
-                        Partial â€” see findings
+                        Partial — see findings
                       </option>
                     </select>
                   </div>
