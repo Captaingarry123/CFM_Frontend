@@ -274,8 +274,8 @@ export function CmGanttPlannerScreen({
 
   // Filter states
   const [viewMode, setViewMode] = useState('month'); // 'date' | 'month' | 'year'
-  const [selectedYear, setSelectedYear] = useState(2026);
-  const [selectedMonth, setSelectedMonth] = useState(4); // 0-indexed (4 = May)
+  const [selectedYear, setSelectedYear] = useState(() => new Date().getFullYear());
+  const [selectedMonth, setSelectedMonth] = useState(() => new Date().getMonth());
   const [vesselFilter, setVesselFilter] = useState('All');
   const [rankFilter, setRankFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState('All');
