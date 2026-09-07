@@ -282,7 +282,7 @@
   },
   "s-signonoff": {
     "hasTabs": true,
-    "header": "<div class=\"card\">\n<div class=\"ch\">\n  <h3><i class=\"fa-solid fa-arrow-right-arrow-left\" style=\"color:var(--brand)\"></i> Sign On / Sign Off Records</h3>\n  <div class=\"ca\">\n    <button class=\"tbtn pri\" data-open-signon=\"1\" style=\"font-weight:600\"><i class=\"fa-solid fa-plane-arrival\"></i> + Process Sign-On</button>\n    <button class=\"tbtn orange\" data-open-signoff=\"1\" style=\"font-weight:600\"><i class=\"fa-solid fa-plane-departure\"></i> + Process Sign-Off</button>\n  </div>\n</div>",
+    "header": "<div class=\"card\">\n<div class=\"ch\">\n  <h3><i class=\"fa-solid fa-arrow-right-arrow-left\" style=\"color:var(--brand)\"></i> Sign On / Sign Off Records</h3>\n  <div class=\"ca\">\n    <button class=\"tbtn pri\" data-open-signon=\"1\" style=\"font-weight:600\"><i class=\"fa-solid fa-plane-arrival\"></i> + Process Sign-On</button>\n    <button class=\"tbtn orange\" data-open-signoff=\"1\" style=\"font-weight:600\"><i class=\"fa-solid fa-plane-departure\"></i> + Process Sign-Off</button>\n    <span class=\"b blue\">8 This Month</span>\n  </div>\n</div>",
     "tabs": [
       {
         "group": "soo",

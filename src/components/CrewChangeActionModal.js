@@ -17,31 +17,81 @@ import {
   completeCrewChange,
 } from '../services/crewChangesApi';
 
-function findPortalHost() {
-  if (typeof document === 'undefined') return null;
-  return (
-    document.querySelector('.crewing-co-portal') ||
-    document.querySelector('.crewing-supt-portal') ||
-    document.querySelector('.ca-co-embedded-host') ||
-    document.querySelector('.cm-portal-app') ||
-    document.querySelector('.crew-portal') ||
-    document.body
-  );
-}
+const overlayStyle = {
+  display: 'flex',
+  position: 'fixed',
+  inset: 0,
+  zIndex: 10050,
+  alignItems: 'center',
+  justifyContent: 'center',
+  padding: 20,
+  background: 'rgba(4,12,24,.72)',
+  backdropFilter: 'blur(6px)',
+};
 
-function hostIsLight(host) {
-  if (!host) return false;
-  if (host.classList?.contains('co-theme-light')) return true;
-  return Boolean(
-    document.querySelector(
-      '.crewing-co-portal.co-theme-light, .crewing-supt-portal.co-theme-light, .ca-co-embedded-host.co-theme-light'
-    )
-  );
-}
+const panelStyle = {
+  width: '100%',
+  maxWidth: 680,
+  maxHeight: 'min(88vh, 860px)',
+};
+
+const contentStyle = {
+  background: 'linear-gradient(180deg, var(--card2, #1a2d45) 0%, var(--card, #13253d) 100%)',
+  border: '1px solid var(--border, #2a4060)',
+  borderRadius: 16,
+  boxShadow: '0 24px 48px rgba(0,0,0,.45)',
+  display: 'flex',
+  flexDirection: 'column',
+  maxHeight: 'min(88vh, 860px)',
+  overflow: 'hidden',
+  color: 'var(--text, #e8eef7)',
+  fontFamily: "'Segoe UI', system-ui, sans-serif",
+  fontSize: 13,
+};
+
+const headerStyle = {
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: 12,
+  padding: '20px 24px 16px',
+  borderBottom: '1px solid var(--border, #2a4060)',
+  background: 'rgba(19,37,61,.85)',
+};
+
+const bodyStyle = {
+  padding: '20px 24px',
+  overflowY: 'auto',
+  flex: 1,
+  minHeight: 0,
+};
+
+const footerStyle = {
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'flex-end',
+  gap: 10,
+  flexWrap: 'wrap',
+  padding: '16px 24px 20px',
+  borderTop: '1px solid var(--border, #2a4060)',
+  background: 'rgba(13,27,42,.6)',
+};
+
+const valueStyle = {
+  padding: '8px 12px',
+  background: 'var(--navy3, #0d1b2a)',
+  border: '1px solid var(--border, #2a4060)',
+  borderRadius: 7,
+  color: 'var(--text, #e8eef7)',
+  fontSize: 12,
+  minHeight: 36,
+  display: 'flex',
+  alignItems: 'center',
+};
 
 /**
  * Shared detail / action modal for live crew-change rows.
- * Styled with exact matching portal form CSS classes (.co-modal-*, .form-row, .fi).
+ * Opened by View / action buttons painted into portal tables.
  */
 export default function CrewChangeActionModal({
   open,
@@ -60,7 +110,13 @@ export default function CrewChangeActionModal({
       setPortalTarget(null);
       return undefined;
     }
-    setPortalTarget(findPortalHost());
+    const target =
+      document.querySelector('.crewing-co-portal') ||
+      document.querySelector('.crewing-supt-portal') ||
+      document.querySelector('.cm-portal-app') ||
+      document.querySelector('.crew-portal') ||
+      document.body;
+    setPortalTarget(target);
     return undefined;
   }, [open]);
 
@@ -92,11 +148,9 @@ export default function CrewChangeActionModal({
 
   if (!open || !portalTarget) return null;
 
-  const light = hostIsLight(portalTarget);
-
   const approvalId =
     item?.approval?._id ||
-    (typeof item?.approval === 'string' ? item?.approval : '') ||
+    (typeof item?.approval === 'string' ? item.approval : '') ||
     '';
 
   const run = async (fn) => {
@@ -144,282 +198,117 @@ export default function CrewChangeActionModal({
       toast.success('Crew change completed');
     });
 
-  const isSignOn =
-    String(item?.changeType || '').toLowerCase().includes('sign on') ||
-    Boolean(item?.onSigners?.length && !item?.offSigners?.length);
+  const Field = ({ label, children }) => (
+    <div className="fi" style={{ flex: 1, minWidth: 160, marginBottom: 10 }}>
+      <label
+        style={{
+          display: 'block',
+          fontSize: 10.5,
+          fontWeight: 600,
+          color: 'var(--text2, #9bb0c9)',
+          marginBottom: 4,
+          textTransform: 'uppercase',
+          letterSpacing: 0.3,
+        }}
+      >
+        {label}
+      </label>
+      <div style={valueStyle}>{children}</div>
+    </div>
+  );
 
   return createPortal(
     <div
-      className={`co-modal-overlay open${light ? ' co-theme-light' : ''}`}
+      className="cc-detail-overlay"
+      style={overlayStyle}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose?.();
       }}
       role="presentation"
     >
       <div
-        className="co-modal-panel"
+        className="cc-detail-panel"
+        style={panelStyle}
+        role="dialog"
+        aria-modal="true"
         onClick={(e) => e.stopPropagation()}
-        style={{
-          maxWidth: 800,
-          maxHeight: 'min(90vh, 840px)',
-          display: 'flex',
-          flexDirection: 'column',
-          minHeight: 0,
-        }}
       >
-        <div
-          className="co-modal-content"
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Crew Change ${item?.referenceCode || ''}`}
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            flex: 1,
-            minHeight: 0,
-            maxHeight: 'min(90vh, 840px)',
-            overflow: 'hidden',
-          }}
-        >
-          {/* Header */}
-          <div className="co-modal-header" style={{ flexShrink: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <i
-                className="fa-solid fa-right-left"
-                style={{ color: isSignOn ? 'var(--brand)' : '#3b82f6', fontSize: 18 }}
-              />
-              <h3 style={{ margin: 0 }}>
-                Crew Change {item?.referenceCode || ''}
-              </h3>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              {item?.changeType ? (
-                <span className={isSignOn ? 'b green' : 'b blue'}>
-                  {item.changeType}
-                </span>
-              ) : null}
-              {item?.status ? (
-                <span className={statusBadgeClass(item.status)}>
-                  {formatStatusLabel(item.status)}
-                </span>
-              ) : null}
-              <button
-                type="button"
-                className="co-modal-close"
-                aria-label="Close"
-                onClick={onClose}
-              >
-                <i className="fa-solid fa-xmark" />
-              </button>
-            </div>
+        <div style={contentStyle}>
+          <div style={headerStyle}>
+            <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: '#fff' }}>
+              <i className="fa-solid fa-right-left" style={{ color: 'var(--brand, #00897b)', marginRight: 8 }} />
+              Crew Change {item?.referenceCode || ''}
+            </h3>
+            <button
+              type="button"
+              className="tbtn"
+              aria-label="Close"
+              onClick={onClose}
+              style={{ cursor: 'pointer' }}
+            >
+              <i className="fa-solid fa-xmark" />
+            </button>
           </div>
 
-          {/* Form Body with identical .form-row & .fi styling */}
-          <div
-            className="co-modal-body"
-            style={{
-              flex: 1,
-              minHeight: 0,
-              overflowY: 'auto',
-              padding: '20px 24px',
-            }}
-          >
+          <div style={bodyStyle}>
             {loading || !item ? (
-              <p style={{ color: 'var(--text2, #9bb0c9)', padding: 16 }}>Loading live details…</p>
+              <p style={{ color: 'var(--text2, #9bb0c9)', padding: 12 }}>Loading…</p>
             ) : (
               <>
-                {/* Row 1: Vessel, Change Type, Port */}
-                <div className="form-row">
-                  <div className="fi">
-                    <label>VESSEL</label>
-                    <input
-                      type="text"
-                      value={vesselNameOf(item)}
-                      readOnly
-                      disabled
-                      style={{ cursor: 'default' }}
-                    />
-                  </div>
-                  <div className="fi">
-                    <label>CHANGE TYPE</label>
-                    <input
-                      type="text"
-                      value={item.changeType || '—'}
-                      readOnly
-                      disabled
-                      style={{ cursor: 'default' }}
-                    />
-                  </div>
-                  <div className="fi">
-                    <label>PORT</label>
-                    <input
-                      type="text"
-                      value={item.port || '—'}
-                      readOnly
-                      disabled
-                      style={{ cursor: 'default' }}
-                    />
-                  </div>
+                <div style={{ marginBottom: 14 }}>
+                  <span className={statusBadgeClass(item.status)}>
+                    {formatStatusLabel(item.status)}
+                  </span>
                 </div>
-
-                {/* Row 2: Off-Signer, On-Signer, Rank */}
-                <div className="form-row">
-                  <div className="fi">
-                    <label>OFF-SIGNER (RELIEVED)</label>
-                    <input
-                      type="text"
-                      value={signerDisplay(item.offSigners) || '—'}
-                      readOnly
-                      disabled
-                      style={{ cursor: 'default' }}
-                    />
-                  </div>
-                  <div className="fi">
-                    <label>ON-SIGNER (JOINING)</label>
-                    <input
-                      type="text"
-                      value={signerDisplay(item.onSigners) || '—'}
-                      readOnly
-                      disabled
-                      style={{ cursor: 'default' }}
-                    />
-                  </div>
-                  <div className="fi">
-                    <label>RANK / POSITION</label>
-                    <input
-                      type="text"
-                      value={rankDisplay(item) || '—'}
-                      readOnly
-                      disabled
-                      style={{ cursor: 'default' }}
-                    />
-                  </div>
+                <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+                  <Field label="Vessel">{vesselNameOf(item)}</Field>
+                  <Field label="Change Type">{item.changeType || '—'}</Field>
+                  <Field label="Port">{item.port || '—'}</Field>
                 </div>
-
-                {/* Row 3: Target Date, Created By, Reference */}
-                <div className="form-row">
-                  <div className="fi">
-                    <label>TARGET / PLANNED DATE</label>
-                    <input
-                      type="text"
-                      value={formatDateShort(item.targetDate || item.createdAt) || '—'}
-                      readOnly
-                      disabled
-                      style={{ cursor: 'default' }}
-                    />
-                  </div>
-                  <div className="fi">
-                    <label>CREATED BY</label>
-                    <input
-                      type="text"
-                      value={item.createdByName || '—'}
-                      readOnly
-                      disabled
-                      style={{ cursor: 'default' }}
-                    />
-                  </div>
-                  <div className="fi">
-                    <label>REFERENCE CODE</label>
-                    <input
-                      type="text"
-                      value={item.referenceCode || item._id || '—'}
-                      readOnly
-                      disabled
-                      style={{ cursor: 'default' }}
-                    />
-                  </div>
+                <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+                  <Field label="Off-Signer">{signerDisplay(item.offSigners)}</Field>
+                  <Field label="On-Signer">{signerDisplay(item.onSigners)}</Field>
+                  <Field label="Rank">{rankDisplay(item)}</Field>
                 </div>
-
-                {/* Row 4: Notes */}
-                <div className="form-row">
-                  <div className="fi" style={{ flex: 3 }}>
-                    <label>HANDOVER & OPERATIONAL NOTES</label>
-                    <textarea
-                      rows={2}
-                      value={item.notes || item.reason || 'No additional notes recorded.'}
-                      readOnly
-                      disabled
-                      style={{ cursor: 'default' }}
-                    />
-                  </div>
+                <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+                  <Field label="Target Date">{formatDateShort(item.targetDate || item.createdAt)}</Field>
+                  <Field label="Created By">{item.createdByName || '—'}</Field>
+                  <Field label="Reference">{item.referenceCode || item._id}</Field>
                 </div>
+                {item.notes ? <Field label="Notes">{item.notes}</Field> : null}
               </>
             )}
           </div>
 
-          {/* Footer Buttons with exact standard styling */}
-          <div className="co-modal-footer" style={{ flexShrink: 0 }}>
-            <button
-              type="button"
-              className="tbtn blue"
-              onClick={() => window.print()}
-            >
-              <i className="fa-solid fa-print" /> Print Record
+          <div style={footerStyle}>
+            <button type="button" className="tbtn" onClick={onClose} disabled={busy}>
+              Close
             </button>
-
             {item?.status === 'draft' && mode !== 'master' ? (
               <>
-                <button
-                  type="button"
-                  className="tbtn danger"
-                  disabled={busy}
-                  onClick={handleCancel}
-                >
+                <button type="button" className="tbtn danger" disabled={busy} onClick={handleCancel}>
                   <i className="fa-solid fa-ban" /> Cancel
                 </button>
-                <button
-                  type="button"
-                  className="tbtn pri"
-                  disabled={busy}
-                  onClick={handleSubmit}
-                  style={{ fontWeight: 600 }}
-                >
+                <button type="button" className="tbtn tbtn-primary pri" disabled={busy} onClick={handleSubmit}>
                   <i className="fa-solid fa-paper-plane" /> Submit for Approval
                 </button>
               </>
             ) : null}
-
-            {item?.status === 'pending_approval' &&
-            (mode === 'superintendent' || mode === 'manager') ? (
+            {item?.status === 'pending_approval' && (mode === 'superintendent' || mode === 'manager') ? (
               <>
-                <button
-                  type="button"
-                  className="tbtn danger"
-                  disabled={busy || !approvalId}
-                  onClick={handleReject}
-                >
+                <button type="button" className="tbtn danger" disabled={busy || !approvalId} onClick={handleReject}>
                   <i className="fa-solid fa-xmark" /> Reject
                 </button>
-                <button
-                  type="button"
-                  className="tbtn green"
-                  disabled={busy || !approvalId}
-                  onClick={handleApprove}
-                >
+                <button type="button" className="tbtn green" disabled={busy || !approvalId} onClick={handleApprove}>
                   <i className="fa-solid fa-check" /> Approve
                 </button>
               </>
             ) : null}
-
             {item?.status === 'approved' && mode === 'master' ? (
-              <button
-                type="button"
-                className="tbtn green"
-                disabled={busy}
-                onClick={handleComplete}
-              >
+              <button type="button" className="tbtn green" disabled={busy} onClick={handleComplete}>
                 <i className="fa-solid fa-check" /> Complete
               </button>
             ) : null}
-
-            <button
-              type="button"
-              className="tbtn co-modal-cancel"
-              onClick={onClose}
-              disabled={busy}
-            >
-              Close
-            </button>
           </div>
         </div>
       </div>

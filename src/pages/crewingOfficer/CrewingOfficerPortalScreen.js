@@ -160,15 +160,8 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
       console.log('⚡ [Socket.IO] Crew change event received:', type, data);
       setRefreshTick((t) => t + 1);
     });
-
-    const onLocalChange = () => setRefreshTick((t) => t + 1);
-    window.addEventListener('signonoff:change', onLocalChange);
-    window.addEventListener('crew_change:deleted', onLocalChange);
-
     return () => {
       if (typeof unsub === 'function') unsub();
-      window.removeEventListener('signonoff:change', onLocalChange);
-      window.removeEventListener('crew_change:deleted', onLocalChange);
     };
   }, []);
 

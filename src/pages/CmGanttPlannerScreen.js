@@ -2,11 +2,7 @@ import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { createPortal } from 'react-dom';
 import toast from 'react-hot-toast';
 import { getClientVessels } from '../constants/clientFleet';
-import {
-  getLocalSignOnOff,
-  formatDateShort,
-  fetchCrewChangesForTab,
-} from '../services/crewChangeWiring';
+import { getLocalSignOnOff, formatDateShort } from '../services/crewChangeWiring';
 import SignOnOffFormModal from '../components/SignOnOffFormModal';
 import OtbLetterFormModal from '../components/OtbLetterFormModal';
 import {
@@ -215,45 +211,6 @@ const MONTH_NAMES = [
   'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
 ];
 
-/**
- * Strict deduplication helper: eliminates duplicates by ID and by unique seafarer vessel assignment key
- */
-function deduplicateGanttItems(list = []) {
-  if (!Array.isArray(list)) return [];
-  const seenIds = new Set();
-  const seenKeys = new Set();
-  const result = [];
-
-  for (const item of list) {
-    if (!item) continue;
-    const id = String(item.id || item._id || '').trim();
-    const vessel = String(item.vessel || '').toLowerCase().trim();
-    const crew = String(item.crewMember || '').toLowerCase().trim();
-    const rank = String(item.rank || '').toLowerCase().trim();
-    const signOn = String(item.signOnDate || '').slice(0, 10);
-    const signOff = String(item.signOffDate || '').slice(0, 10);
-
-    // Business keys for seafarer assignment on a vessel
-    const key1 = `${vessel}::${crew}::${rank}::${signOn}`;
-    const key2 = `${vessel}::${crew}::${signOn}`;
-    const key3 = `${vessel}::${crew}::${signOff}`;
-
-    if (id && seenIds.has(id)) continue;
-    if (crew && crew !== 'seafarer') {
-      if (seenKeys.has(key1) || seenKeys.has(key2) || seenKeys.has(key3)) {
-        continue;
-      }
-      seenKeys.add(key1);
-      seenKeys.add(key2);
-      seenKeys.add(key3);
-    }
-
-    if (id) seenIds.add(id);
-    result.push(item);
-  }
-  return result;
-}
-
 export function CmGanttPlannerScreen({
   activeTabs,
   setActiveTabs,
@@ -261,21 +218,21 @@ export function CmGanttPlannerScreen({
   wrapClassName = '',
   extraTabs = [],
 }) {
-  // State with strict deduplication
+  // State
   const [items, setItems] = useState(() => {
     try {
       const saved = localStorage.getItem(GANTT_STORAGE_KEY);
-      if (saved) return deduplicateGanttItems(JSON.parse(saved));
+      if (saved) return JSON.parse(saved);
     } catch {
       // ignore
     }
-    return deduplicateGanttItems(INITIAL_GANTT_DATA);
+    return INITIAL_GANTT_DATA;
   });
 
   // Filter states
   const [viewMode, setViewMode] = useState('month'); // 'date' | 'month' | 'year'
-  const [selectedYear, setSelectedYear] = useState(() => new Date().getFullYear());
-  const [selectedMonth, setSelectedMonth] = useState(() => new Date().getMonth());
+  const [selectedYear, setSelectedYear] = useState(2026);
+  const [selectedMonth, setSelectedMonth] = useState(4); // 0-indexed (4 = May)
   const [vesselFilter, setVesselFilter] = useState('All');
   const [rankFilter, setRankFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState('All');
@@ -298,143 +255,51 @@ export function CmGanttPlannerScreen({
   const [dragging, setDragging] = useState(null); // { id, handle: 'bar'|'left'|'right', startX, originalStart, originalEnd }
   const trackRef = useRef(null);
 
-  // Helper to convert any CrewChange / Sign-On / Sign-Off record to a Gantt bar
-  const convertRecordToGanttBar = useCallback((data) => {
-    if (!data) return null;
-    const id = String(data.id || data._id || 'gantt-' + Date.now());
-
-    // Crew member name extraction
-    let crewMember =
-      data.crewMember ||
-      data.seafarerName ||
-      data.onSigners?.[0]?.name ||
-      data.offSigners?.[0]?.name ||
-      (data.onSigners?.[0]?.crew?.personalInfo
-        ? `${data.onSigners[0].crew.personalInfo.firstName || ''} ${data.onSigners[0].crew.personalInfo.lastName || ''}`.trim()
-        : '') ||
-      (data.offSigners?.[0]?.crew?.personalInfo
-        ? `${data.offSigners[0].crew.personalInfo.firstName || ''} ${data.offSigners[0].crew.personalInfo.lastName || ''}`.trim()
-        : '') ||
-      'Seafarer';
-
-    // Rank extraction
-    let rank =
-      data.rank ||
-      data.onSigners?.[0]?.rank ||
-      data.offSigners?.[0]?.rank ||
-      data.onSigners?.[0]?.crew?.rank ||
-      data.offSigners?.[0]?.crew?.rank ||
-      'C/O';
-
-    // Vessel extraction
-    let vessel =
-      typeof data.vessel === 'object' && data.vessel?.name
-        ? data.vessel.name
-        : (data.vesselName || data.vessel || 'MV Nordic Spirit');
-
-    const isSignOn =
-      String(data.changeType || data.type || '').toLowerCase().includes('sign on') ||
-      Boolean(data.onSigners?.length && !data.offSigners?.length);
-
-    const targetDate = data.targetDate || data.createdAt || new Date().toISOString().slice(0, 10);
-    const d = new Date(targetDate);
-    const validDate = !Number.isNaN(d.getTime()) ? d : new Date();
-
-    const signOn = isSignOn
-      ? validDate.toISOString().slice(0, 10)
-      : new Date(validDate.getTime() - 16 * 86400000).toISOString().slice(0, 10);
-
-    const signOff = isSignOn
-      ? new Date(validDate.getTime() + 16 * 86400000).toISOString().slice(0, 10)
-      : validDate.toISOString().slice(0, 10);
-
-    const port =
-      data.port ||
-      data.embarkationPort ||
-      data.disembarkationPort ||
-      (isSignOn ? 'Fujairah' : 'Singapore');
-
-    return {
-      id,
-      vessel,
-      crewMember,
-      rank,
-      signOnDate: signOn,
-      signOffDate: signOff,
-      portSignOn: isSignOn ? port : 'Singapore',
-      portSignOff: !isSignOn ? port : 'Fujairah',
-      status: isSignOn ? 'on_board' : 'approaching_end',
-      contractDuration: data.contractDuration || '6 months',
-      relieverName: data.replacementCrew || data.relieverName || '',
-    };
-  }, []);
-
-  // Load and merge live Sign-On / Sign-Off and Crew Change records from API & LocalStorage
+  // Load newly added sign on/off records from local storage
   useEffect(() => {
-    let cancelled = false;
+    const localSoo = getLocalSignOnOff();
+    if (localSoo && localSoo.length > 0) {
+      setItems((prev) => {
+        const existingIds = new Set(prev.map((i) => i.id || i._id));
+        const newItems = [];
+        localSoo.forEach((soo) => {
+          const id = soo.id || soo._id;
+          if (!existingIds.has(id)) {
+            const isSignOn = (soo.changeType || '').toLowerCase().includes('sign on');
+            const targetDate = soo.targetDate || new Date().toISOString().slice(0, 10);
+            const d = new Date(targetDate);
+            const signOn = isSignOn ? targetDate : new Date(d.getTime() - 16 * 86400000).toISOString().slice(0, 10);
+            const signOff = isSignOn ? new Date(d.getTime() + 16 * 86400000).toISOString().slice(0, 10) : targetDate;
 
-    const loadLiveRecords = async () => {
-      try {
-        const [remoteChanges, localSoo] = await Promise.all([
-          fetchCrewChangesForTab('all').catch(() => []),
-          Promise.resolve(getLocalSignOnOff() || []),
-        ]);
-
-        if (cancelled) return;
-
-        const allRecords = [...localSoo, ...(Array.isArray(remoteChanges) ? remoteChanges : [])];
-        const convertedBars = allRecords
-          .map(convertRecordToGanttBar)
-          .filter(Boolean);
-
-        setItems((prev) => {
-          const merged = deduplicateGanttItems([...convertedBars, ...prev, ...INITIAL_GANTT_DATA]);
+            newItems.push({
+              id,
+              vessel: soo.vesselName || soo.vessel || 'MV Nordic Spirit',
+              crewMember: soo.crewMember || soo.seafarerName || 'Seafarer',
+              rank: soo.rank || 'C/O',
+              signOnDate: signOn,
+              signOffDate: signOff,
+              portSignOn: isSignOn ? (soo.port || 'Fujairah') : 'Singapore',
+              portSignOff: !isSignOn ? (soo.port || 'Singapore') : 'Fujairah',
+              status: isSignOn ? 'on_board' : 'approaching_end',
+              contractDuration: soo.contractDuration || '6 months',
+              relieverName: soo.replacementCrew || '',
+            });
+          }
+        });
+        if (newItems.length > 0) {
+          const merged = [...newItems, ...prev];
           try {
             localStorage.setItem(GANTT_STORAGE_KEY, JSON.stringify(merged));
           } catch {}
           return merged;
-        });
-      } catch (err) {
-        console.warn('Gantt planner sync error:', err);
-      }
-    };
+        }
+        return prev;
+      });
+    }
+  }, []);
 
-    loadLiveRecords();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [convertRecordToGanttBar]);
-
-  // Realtime Socket.IO Sync + in-window custom events for Gantt & Sign-On/Off
+  // Realtime Socket.IO Sync for Gantt rotation & Sign-On/Off changes
   useEffect(() => {
-    const handleUpsert = (data) => {
-      if (!data) return;
-      const bar = convertRecordToGanttBar(data);
-      if (!bar) return;
-      console.log('⚡ [Socket.IO / Event] Live Gantt upsert:', bar);
-      setItems((prev) => {
-        const next = deduplicateGanttItems([bar, ...prev]);
-        try {
-          localStorage.setItem(GANTT_STORAGE_KEY, JSON.stringify(next));
-        } catch {}
-        return next;
-      });
-    };
-
-    const handleDelete = (id) => {
-      if (!id) return;
-      console.log('⚡ [Socket.IO / Event] Live Gantt delete:', id);
-      setItems((prev) => {
-        const next = prev.filter((i) => String(i.id || i._id) !== String(id));
-        try {
-          localStorage.setItem(GANTT_STORAGE_KEY, JSON.stringify(next));
-        } catch {}
-        return next;
-      });
-    };
-
-    // 1. Socket.IO Gantt Drag Updates
     const unsubGantt = subscribeToGanttUpdates((updatedList) => {
       if (Array.isArray(updatedList) && updatedList.length > 0) {
         console.log('⚡ [Socket.IO] Realtime Gantt rotation update received');
@@ -445,34 +310,52 @@ export function CmGanttPlannerScreen({
       }
     });
 
-    // 2. Socket.IO Crew Change / Sign-On / Sign-Off Events
     const unsubCrew = subscribeToCrewChanges(({ type, data }) => {
       console.log('⚡ [Socket.IO] Crew change event on Gantt:', type, data);
-      if ((type === 'created' || type === 'updated') && data) {
-        handleUpsert(data);
-      } else if (type === 'deleted' && (data?.id || data?._id)) {
-        handleDelete(data.id || data._id);
+      if (type === 'created' && data) {
+        const isSignOn = String(data.changeType || data.type || '').toLowerCase().includes('sign on');
+        const targetDate = data.targetDate || new Date().toISOString().slice(0, 10);
+        const d = new Date(targetDate);
+        const signOn = isSignOn ? targetDate : new Date(d.getTime() - 16 * 86400000).toISOString().slice(0, 10);
+        const signOff = isSignOn ? new Date(d.getTime() + 16 * 86400000).toISOString().slice(0, 10) : targetDate;
+
+        const newBar = {
+          id: data.id || data._id || 'gantt-' + Date.now(),
+          vessel: data.vesselName || data.vessel || 'MV Meridian Star',
+          crewMember: data.crewMember || data.seafarerName || 'Seafarer',
+          rank: data.rank || 'C/O',
+          signOnDate: signOn,
+          signOffDate: signOff,
+          portSignOn: data.port || 'Fujairah',
+          portSignOff: 'Singapore',
+          status: isSignOn ? 'on_board' : 'approaching_end',
+          contractDuration: data.contractDuration || '6 months',
+          relieverName: data.replacementCrew || '',
+        };
+
+        setItems((prev) => {
+          const next = [newBar, ...prev.filter((i) => i.id !== newBar.id)];
+          try {
+            localStorage.setItem(GANTT_STORAGE_KEY, JSON.stringify(next));
+          } catch {}
+          return next;
+        });
+      } else if (type === 'deleted' && data?.id) {
+        setItems((prev) => {
+          const next = prev.filter((i) => String(i.id || i._id) !== String(data.id));
+          try {
+            localStorage.setItem(GANTT_STORAGE_KEY, JSON.stringify(next));
+          } catch {}
+          return next;
+        });
       }
     });
-
-    // 3. Same-window instant CustomEvents (0ms latency without refresh)
-    const onLocalSignOnOffChange = (e) => {
-      if (e.detail) handleUpsert(e.detail);
-    };
-    const onLocalCrewChangeDelete = (e) => {
-      if (e.detail?.id) handleDelete(e.detail.id);
-    };
-
-    window.addEventListener('signonoff:change', onLocalSignOnOffChange);
-    window.addEventListener('crew_change:deleted', onLocalCrewChangeDelete);
 
     return () => {
       if (typeof unsubGantt === 'function') unsubGantt();
       if (typeof unsubCrew === 'function') unsubCrew();
-      window.removeEventListener('signonoff:change', onLocalSignOnOffChange);
-      window.removeEventListener('crew_change:deleted', onLocalCrewChangeDelete);
     };
-  }, [convertRecordToGanttBar]);
+  }, []);
 
   // Save to local storage and broadcast over Socket.IO on change
   const persistItems = (newItems) => {
@@ -543,10 +426,9 @@ export function CmGanttPlannerScreen({
     }));
   }, [viewMode, selectedYear, selectedMonth]);
 
-  // Filtered items with strict deduplication
+  // Filtered items
   const filteredItems = useMemo(() => {
-    const cleanItems = deduplicateGanttItems(items);
-    return cleanItems.filter((item) => {
+    return items.filter((item) => {
       if (vesselFilter !== 'All' && item.vessel !== vesselFilter) return false;
       if (rankFilter !== 'All' && item.rank !== rankFilter) return false;
       if (statusFilter !== 'All' && item.status !== statusFilter) return false;
@@ -708,23 +590,17 @@ export function CmGanttPlannerScreen({
 
   const handleMouseUp = useCallback(() => {
     if (dragging) {
-      setItems((latestItems) => {
-        const updated = latestItems.find((i) => i.id === dragging.id);
-        if (updated) {
-          toast.success(
-            `Schedule updated for ${updated.crewMember} (${formatDateShort(updated.signOnDate)} → ${formatDateShort(updated.signOffDate)})`,
-            { duration: 3000 }
-          );
-        }
-        emitGanttUpdate(latestItems);
-        try {
-          localStorage.setItem(GANTT_STORAGE_KEY, JSON.stringify(latestItems));
-        } catch {}
-        return latestItems;
-      });
+      const updated = items.find((i) => i.id === dragging.id);
+      if (updated) {
+        toast.success(
+          `Schedule updated for ${updated.crewMember} (${formatDateShort(updated.signOnDate)} → ${formatDateShort(updated.signOffDate)})`,
+          { duration: 3000 }
+        );
+        persistItems(items);
+      }
       setDragging(null);
     }
-  }, [dragging]);
+  }, [dragging, items]);
 
   useEffect(() => {
     if (dragging) {
@@ -812,6 +688,19 @@ export function CmGanttPlannerScreen({
               style={{ fontWeight: 600 }}
             >
               <i className="fa-solid fa-file-contract" /> + OTB Letter
+            </button>
+            <button
+              type="button"
+              className="tbtn"
+              onClick={() => {
+                setItems(INITIAL_GANTT_DATA);
+                try {
+                  localStorage.removeItem(GANTT_STORAGE_KEY);
+                } catch {}
+                toast.success('Gantt planner reset to default fleet rotation');
+              }}
+            >
+              <i className="fa-solid fa-arrow-rotate-right" /> Reset
             </button>
           </div>
         </div>

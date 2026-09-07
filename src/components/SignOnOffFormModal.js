@@ -219,9 +219,6 @@ export default function SignOnOffFormModal({ open, type = 'Sign On', onClose, on
 
       storeLocalSignOnOff(savedRecord);
       emitSignOnOffChange(savedRecord);
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('signonoff:change', { detail: savedRecord }));
-      }
 
       toast.success(`${type} record created successfully!`);
       if (onCreated) onCreated(savedRecord);

@@ -304,9 +304,6 @@ export function removeLocalSignOnOff(id) {
 export async function deleteSignOnOffRecord(id) {
   removeLocalSignOnOff(id);
   emitCrewChangeDelete(id);
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('crew_change:deleted', { detail: { id } }));
-  }
   if (id && /^[a-f\d]{24}$/i.test(String(id))) {
     try {
       await deleteCrewChange(id);
@@ -434,11 +431,6 @@ export async function submitSignOnOffFromForm(panel, type = 'Sign On') {
     storeLocalSignOnOff(createdRecord);
   } else {
     storeLocalSignOnOff(createdRecord);
-  }
-
-  emitSignOnOffChange(createdRecord);
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('signonoff:change', { detail: createdRecord }));
   }
 
   toast.success(`${isSignOn ? 'Sign-On' : 'Sign-Off'} record created successfully!`);
