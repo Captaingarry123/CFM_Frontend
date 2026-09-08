@@ -205,6 +205,7 @@ const INITIAL_GANTT_DATA = [
 ];
 
 const GANTT_STORAGE_KEY = 'co-gantt-planner-items-v2';
+const GANTT_TIME_SCALE_KEY = 'co-gantt-time-scale';
 
 const MONTH_NAMES = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
@@ -229,8 +230,29 @@ export function CmGanttPlannerScreen({
     return INITIAL_GANTT_DATA;
   });
 
-  // Filter states
-  const [viewMode, setViewMode] = useState('month'); // 'date' | 'month' | 'year'
+  // Filter states - Persist Time Scale in localStorage
+  const [viewMode, setViewMode] = useState(() => {
+    try {
+      const saved = localStorage.getItem(GANTT_TIME_SCALE_KEY);
+      if (saved && ['date', 'month', 'year'].includes(saved)) {
+        return saved;
+      }
+    } catch {
+      // ignore
+    }
+    return 'date';
+  });
+
+  useEffect(() => {
+    try {
+      if (viewMode) {
+        localStorage.setItem(GANTT_TIME_SCALE_KEY, viewMode);
+      }
+    } catch {
+      // ignore
+    }
+  }, [viewMode]);
+
   const [selectedYear, setSelectedYear] = useState(2026);
   const [selectedMonth, setSelectedMonth] = useState(4); // 0-indexed (4 = May)
   const [vesselFilter, setVesselFilter] = useState('All');
