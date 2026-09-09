@@ -11,6 +11,8 @@ function findPortalHost() {
   return (
     document.querySelector('.crewing-co-portal') ||
     document.querySelector('.crewing-supt-portal') ||
+    document.querySelector('.cm-portal-dom-root') ||
+    document.querySelector('.cm-portal-app') ||
     document.querySelector('.ca-co-embedded-host') ||
     document.body
   );
@@ -18,10 +20,27 @@ function findPortalHost() {
 
 function hostIsLight(host) {
   if (!host) return false;
-  if (host.classList?.contains('co-theme-light')) return true;
+  if (
+    host.classList?.contains('co-theme-light') ||
+    host.classList?.contains('cm-theme-light') ||
+    host.classList?.contains('supt-theme-light')
+  ) {
+    return true;
+  }
+  let node = host;
+  while (node && node !== document.body) {
+    if (
+      node.classList?.contains('co-theme-light') ||
+      node.classList?.contains('cm-theme-light') ||
+      node.classList?.contains('supt-theme-light')
+    ) {
+      return true;
+    }
+    node = node.parentElement;
+  }
   return Boolean(
     document.querySelector(
-      '.crewing-co-portal.co-theme-light, .crewing-supt-portal.co-theme-light, .ca-co-embedded-host.co-theme-light'
+      '.crewing-co-portal.co-theme-light, .crewing-supt-portal.co-theme-light, .crewing-supt-portal.supt-theme-light, .cm-portal-dom-root.cm-theme-light, .ca-co-embedded-host.co-theme-light'
     )
   );
 }
@@ -264,7 +283,7 @@ export default function SignOnOffFormModal({ open, type = 'Sign On', onClose, on
           }}
         >
           {/* Header */}
-          <div className="co-modal-header" style={{ flexShrink: 0 }}>
+          <div className="co-modal-header">
             <h3>
               <i
                 className={isSignOn ? 'fa-solid fa-plane-arrival' : 'fa-solid fa-plane-departure'}
@@ -293,15 +312,7 @@ export default function SignOnOffFormModal({ open, type = 'Sign On', onClose, on
               overflow: 'hidden',
             }}
           >
-            <div
-              className="co-modal-body"
-              style={{
-                flex: 1,
-                minHeight: 0,
-                overflowY: 'auto',
-                padding: '20px 24px',
-              }}
-            >
+            <div className="co-modal-body">
               {/* Row 1: Crew & Vessel */}
               <div className="form-row">
                 <div className="fi">
@@ -456,7 +467,7 @@ export default function SignOnOffFormModal({ open, type = 'Sign On', onClose, on
               )}
 
               {/* Checklist Section */}
-              <h4 style={{ margin: '14px 0 8px 0', fontSize: 13, color: 'var(--brand)', fontWeight: 600 }}>
+              <h4 className="co-modal-section-title">
                 {isSignOn ? 'Pre-Joining Checklist' : 'Sign-Off Clearance Checklist'}
               </h4>
 
@@ -549,7 +560,7 @@ export default function SignOnOffFormModal({ open, type = 'Sign On', onClose, on
             </div>
 
             {/* Footer Buttons */}
-            <div className="co-modal-footer" style={{ flexShrink: 0 }}>
+            <div className="co-modal-footer">
               <button type="button" className="tbtn co-modal-cancel" onClick={onClose} disabled={submitting}>
                 Cancel
               </button>

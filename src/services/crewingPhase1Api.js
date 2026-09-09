@@ -16,6 +16,11 @@ export async function fetchPhase1Vessels() {
   return res.data?.data || [];
 }
 
+export async function fetchCrewingKpis() {
+  const res = await api.get('/crewing-phase1/kpis');
+  return res.data?.data || null;
+}
+
 /**
  * Read Quick Add Crew modal fields and POST /api/client/crew
  */

@@ -10,6 +10,8 @@ import {
   statusBadgeClass,
   rankDisplay,
 } from '../../../../../../services/crewChangeWiring';
+import HandoverNotesModal from '../../../../../../components/HandoverNotesModal';
+import { subscribeToCrewChanges } from '../../../../../../services/socket';
 
 const CrewChangeScreen = ({ portalHandlers }) => {
   const { activeTabs, onTab, onOpenModal } = portalHandlers;
@@ -17,6 +19,7 @@ const CrewChangeScreen = ({ portalHandlers }) => {
   const [historyRows, setHistoryRows] = useState([]);
   const [loading, setLoading] = useState(false);
   const [detailCcId, setDetailCcId] = useState('');
+  const [handoverOpen, setHandoverOpen] = useState(false);
 
   const loadUpcoming = useCallback(async () => {
     try {
@@ -49,6 +52,16 @@ const CrewChangeScreen = ({ portalHandlers }) => {
   useEffect(() => {
     loadUpcoming();
     loadHistory();
+  }, [loadUpcoming, loadHistory]);
+
+  useEffect(() => {
+    const unsub = subscribeToCrewChanges(() => {
+      loadUpcoming();
+      loadHistory();
+    });
+    return () => {
+      if (typeof unsub === 'function') unsub();
+    };
   }, [loadUpcoming, loadHistory]);
 
   const handleComplete = async (id) => {
@@ -165,8 +178,11 @@ const CrewChangeScreen = ({ portalHandlers }) => {
           <h4 style={{ marginBottom: '12px' }}>Crew Change Handover Checklist</h4>
           <div className="info-bar" style={{ background: '#E8F5E9', borderColor: '#4CAF50' }}>
             <i className="fa-solid fa-clipboard-check" style={{ color: '#2E7D32' }}></i>
-            Complete approved crew changes from the Upcoming tab to update onboard status.
+            Record handover notes for incoming crew — live across all portals.
           </div>
+          <button type="button" className="tbtn tbtn-p" style={{ marginTop: 8 }} onClick={() => setHandoverOpen(true)}>
+            <i className="fa-solid fa-pen-to-square"></i> Add / Edit Handover Notes
+          </button>
         </div>
 
         <div className={`tp${tab === 2 ? ' active' : ''}`} id="cc-2">
@@ -232,6 +248,15 @@ const CrewChangeScreen = ({ portalHandlers }) => {
         mode="master"
         onClose={() => setDetailCcId('')}
         onChanged={() => {
+          loadUpcoming();
+          loadHistory();
+        }}
+      />
+
+      <HandoverNotesModal
+        open={handoverOpen}
+        onClose={() => setHandoverOpen(false)}
+        onSaved={() => {
           loadUpcoming();
           loadHistory();
         }}

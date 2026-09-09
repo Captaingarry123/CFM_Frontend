@@ -38,6 +38,7 @@ import WagePayrollScreen from '../components/payroll/WagePayrollScreen';
 import BudgetCostExpensesScreen from '../components/budget/BudgetCostExpensesScreen';
 import ReportsAnalyticsScreen from '../components/reports/ReportsAnalyticsScreen';
 import AuditActivityHistoryScreen from '../components/audit/AuditActivityHistoryScreen';
+import WorkforceAnalyticsLive from '../components/kpi/WorkforceAnalyticsLive';
 /** Demo pending leave queue — pagination on Leave Management screen. */
 const PENDING_LEAVE_REQUESTS_DEMO = [
   { id: 'PL-001', name: 'Capt. Rodriguez', rank: 'Master', vessel: 'MV Crystal Bay', type: 'Annual Leave', dur: '28 days', from: 'Dec 15', ava: 'CR' },
@@ -3310,7 +3311,7 @@ const HRDirectorPortal = () => {
       case 'compliance': return renderCompliance();
       case 'grievances': return renderGrievances();
       case 'medical': return renderMedical();
-      case 'analytics': return renderAnalytics();
+      case 'analytics': return <WorkforceAnalyticsLive />;
       case 'reports': return renderReports();
       case 'budget': return renderBudget();
       case 'audit-log': return renderAuditLog();

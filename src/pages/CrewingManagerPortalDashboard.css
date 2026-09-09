@@ -817,7 +817,9 @@
   letter-spacing: .4px;
 }
 
-.cm-portal-dom-root .fi {
+.cm-portal-dom-root input.fi,
+.cm-portal-dom-root select.fi,
+.cm-portal-dom-root textarea.fi {
   width: 100%;
   background: var(--navy);
   border: 1px solid var(--border);
@@ -829,16 +831,30 @@
   transition: border .15s;
 }
 
-.cm-portal-dom-root .fi:focus {
+.cm-portal-dom-root input.fi:focus,
+.cm-portal-dom-root select.fi:focus,
+.cm-portal-dom-root textarea.fi:focus {
   border-color: var(--brand);
 }
 
-.cm-portal-dom-root .fi::placeholder {
+.cm-portal-dom-root input.fi::placeholder,
+.cm-portal-dom-root textarea.fi::placeholder {
   color: rgba(152,175,199,.4);
 }
 
 .cm-portal-dom-root select.fi {
   cursor: pointer;
+}
+
+.cm-portal-dom-root .form-row > .fi,
+.cm-portal-dom-root .co-modal-overlay .form-row > .fi {
+  flex: 1;
+  min-width: 180px;
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+  width: auto;
 }
 
 /* Single selects are enhanced in JS — hide native control (DPA pattern) */
@@ -2155,7 +2171,8 @@
   border-bottom-color: rgba(15, 27, 42, 0.1);
 }
 
-.cm-portal-dom-root.cm-theme-light .fi::placeholder {
+.cm-portal-dom-root.cm-theme-light input.fi::placeholder,
+.cm-portal-dom-root.cm-theme-light textarea.fi::placeholder {
   color: rgba(71, 85, 105, 0.55);
 }
 

@@ -11,6 +11,10 @@ import CrewingOfficerProfileView from './CrewingOfficerProfileView';
 import { getCoCrewProfile } from './coCrewProfiles';
 import { CmFleetVesselsDatabaseScreen, CM_TOPBAR_VESSELS } from '../CmFleetVesselsDatabaseScreen';
 import { CmGanttPlannerScreen } from '../CmGanttPlannerScreen';
+import SignOnOffPortalScreen from './SignOnOffPortalScreen';
+import CoDashboardScreen from './CoDashboardScreen';
+import KpiDashboardScreen from './KpiDashboardScreen';
+import { fetchCrewingKpis } from '../../services/crewingPhase1Api';
 import CoCrewActionRequestForm from './CoCrewActionRequestForm';
 import CrewContractsScreen from './CrewContractsScreen';
 import JoiningFormalitiesScreen from '../../components/onboarding/JoiningFormalitiesScreen';
@@ -32,6 +36,7 @@ import { enhanceCoModalSelects } from './coModalSelects';
 import { enhanceTables } from './coTableEnhance';
 import { populateRankSelects } from '../../constants/crewRanks';
 import { populateVesselSelects, setClientVessels, ensureClientVessels, getClientVessels } from '../../constants/clientFleet';
+import HandoverNotesModal from '../../components/HandoverNotesModal';
 import { buttonText, createFromForm } from '../../services/crewChangeWiring';
 import { createQuickAddCrewFromForm } from '../../services/crewingPhase1Api';
 import { loadClientCrewList } from '../../services/clientCrewWiring';
@@ -41,7 +46,10 @@ const TAB_STATE_STORAGE_KEY = 'co-portal-tab-state';
 const SELECTED_CREW_STORAGE_KEY = 'co-portal-selected-crew';
 const THEME_STORAGE_KEY = 'co-portal-theme';
 const FLEET_VESSELS_SCREEN_ID = 's-fleet-vessels';
+const DASH_SCREEN_ID = 's-dash';
 const GANTT_SCREEN_ID = 's-gantt';
+const SIGNONOFF_SCREEN_ID = 's-signonoff';
+const KPI_SCREEN_ID = 's-kpi';
 const CONTRACTS_SCREEN_ID = 's-contracts';
 const JOINING_SCREEN_ID = 's-joining';
 const COMPLIANCE_SCREEN_ID = 's-mlc';
@@ -106,6 +114,7 @@ const CrewingOfficerPortal = () => {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [activeModal, setActiveModal] = useState('');
+  const [handoverModalOpen, setHandoverModalOpen] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
   const [selectedCrewId, setSelectedCrewId] = useState(() => {
     try {
@@ -128,6 +137,7 @@ const CrewingOfficerPortal = () => {
   const [activeTabs, setActiveTabs] = useState({ fleetVessels: 'All Fleet', gantt: 'vessel' });
   const [crewRefreshKey, setCrewRefreshKey] = useState(0);
   const [liveCrewCount, setLiveCrewCount] = useState(0);
+  const [kpiSidebarBadges, setKpiSidebarBadges] = useState({});
 
   const fetchVesselStats = useCallback(async () => {
     try {
@@ -153,10 +163,28 @@ const CrewingOfficerPortal = () => {
     }
   }, []);
 
+  const refreshKpiSidebar = useCallback(async () => {
+    try {
+      const kpis = await fetchCrewingKpis();
+      if (kpis?.sidebar) setKpiSidebarBadges(kpis.sidebar);
+    } catch {
+      setKpiSidebarBadges({});
+    }
+  }, []);
+
+  const handleKpisLoaded = useCallback((sidebar) => {
+    if (sidebar) setKpiSidebarBadges(sidebar);
+  }, []);
+
   useEffect(() => {
     fetchVesselStats();
     refreshLiveCrewCount();
-  }, [fetchVesselStats, refreshLiveCrewCount]);
+    refreshKpiSidebar();
+  }, [fetchVesselStats, refreshLiveCrewCount, refreshKpiSidebar]);
+
+  useEffect(() => {
+    if (crewRefreshKey > 0) refreshKpiSidebar();
+  }, [crewRefreshKey, refreshKpiSidebar]);
 
   useEffect(() => {
     if (activeScreen === 's-crewdb' || crewRefreshKey > 0) {
@@ -200,7 +228,10 @@ const CrewingOfficerPortal = () => {
   const screenStructure =
     activeScreen === 's-crewprofile-detail' ||
     activeScreen === FLEET_VESSELS_SCREEN_ID ||
+    activeScreen === DASH_SCREEN_ID ||
     activeScreen === GANTT_SCREEN_ID ||
+    activeScreen === SIGNONOFF_SCREEN_ID ||
+    activeScreen === KPI_SCREEN_ID ||
     activeScreen === CONTRACTS_SCREEN_ID ||
     activeScreen === JOINING_SCREEN_ID ||
     activeScreen === MANNING_SCREEN_ID ||
@@ -214,24 +245,14 @@ const CrewingOfficerPortal = () => {
     activeScreen === JOINING_SCREEN_ID ||
     Boolean(screenStructure?.header);
 
-  const liveBadges = useMemo(() => {
-    const countTaskRows = (panelId) => {
-      const myt = portalScreensStructured['s-mytasks'];
-      const panel = myt?.panels?.find((pn) => pn.id === panelId);
-      if (!panel?.html) return 0;
-      const tbodyMatch = panel.html.match(/<tbody[\s\S]*?<\/tbody>/i);
-      const scope = tbodyMatch ? tbodyMatch[0] : panel.html;
-      return (scope.match(/<tr\b/g) || []).length;
-    };
-
-    const activeTasks = countTaskRows('myt-0');
-
-    return {
-      's-crewdb': liveCrewCount,
-      's-mytasks': activeTasks,
-      [FLEET_VESSELS_SCREEN_ID]: topbarVesselsCount,
-    };
-  }, [topbarVesselsCount, liveCrewCount]);
+  const liveBadges = useMemo(
+    () => ({
+      ...kpiSidebarBadges,
+      's-crewdb': kpiSidebarBadges['s-crewdb'] ?? liveCrewCount,
+      [FLEET_VESSELS_SCREEN_ID]: kpiSidebarBadges['s-fleet-vessels'] ?? topbarVesselsCount,
+    }),
+    [kpiSidebarBadges, topbarVesselsCount, liveCrewCount]
+  );
 
   const formatBadge = (value) => {
     if (value == null) return null;
@@ -318,6 +339,10 @@ const CrewingOfficerPortal = () => {
   };
 
   const handleOpenModal = (modalId) => {
+    if (modalId === 'modal-handover-notes') {
+      setHandoverModalOpen(true);
+      return;
+    }
     if (modalId && portalModals[modalId]) {
       setActiveModal(modalId);
     }
@@ -340,10 +365,13 @@ const CrewingOfficerPortal = () => {
     setIsMobileSidebarOpen(false);
   };
 
-  const closeModal = () => setActiveModal('');
+  const closeModal = () => {
+    setActiveModal('');
+    setHandoverModalOpen(false);
+  };
 
   useEffect(() => {
-    if (!activeModal) return undefined;
+    if (!activeModal && !handoverModalOpen) return undefined;
 
     const handleEscape = (event) => {
       if (event.key === 'Escape') closeModal();
@@ -356,7 +384,7 @@ const CrewingOfficerPortal = () => {
       document.removeEventListener('keydown', handleEscape);
       document.body.style.overflow = '';
     };
-  }, [activeModal]);
+  }, [activeModal, handoverModalOpen]);
 
   useEffect(() => {
     if (!activeModal) return undefined;
@@ -413,7 +441,7 @@ const CrewingOfficerPortal = () => {
       const root = contentRef.current;
       if (!root) return;
       // Live-painted screens must force re-enhance so old static rows never linger.
-      const force = ['s-crewdb', 's-crewchange', 's-approvals', 's-signonoff', 's-rotation', 's-stcw', 's-expiry'].includes(activeScreen);
+      const force = ['s-crewdb', 's-crewchange', 's-approvals', 's-rotation', 's-stcw', 's-expiry'].includes(activeScreen);
       cleanup = enhanceTables(root, { force });
     });
     return () => {
@@ -487,6 +515,7 @@ const CrewingOfficerPortal = () => {
           const created = await createFromForm(panel, { submit: shouldSubmit });
           if (created) {
             closeModal();
+            setCrewRefreshKey((n) => n + 1);
             setScreenTabIndex('s-crewchange', 0);
             setActiveScreen('s-crewchange');
           }
@@ -639,7 +668,7 @@ const CrewingOfficerPortal = () => {
             <i className="fa-solid fa-plus" aria-hidden="true" />
             <span className="tbtn-label">Quick Add</span>
           </button>
-          {activeScreen !== 's-signonoff' && (
+          {activeScreen !== 's-signonoff' && activeScreen !== 's-crewchange' && (
             <button
               type="button"
               className="tbtn green"
@@ -697,6 +726,10 @@ const CrewingOfficerPortal = () => {
               onNavigate={handleNavigate}
               onOpenModal={handleOpenModal}
             />
+          ) : activeScreen === DASH_SCREEN_ID ? (
+            <CoDashboardScreen screenRootId={DASH_SCREEN_ID} onKpisLoaded={handleKpisLoaded} />
+          ) : activeScreen === KPI_SCREEN_ID ? (
+            <KpiDashboardScreen screenRootId={KPI_SCREEN_ID} onKpisLoaded={handleKpisLoaded} />
           ) : activeScreen === FLEET_VESSELS_SCREEN_ID ? (
             <CmFleetVesselsDatabaseScreen
               activeTabs={activeTabs}
@@ -721,6 +754,8 @@ const CrewingOfficerPortal = () => {
               setActiveTabs={setActiveTabs}
               screenRootId={GANTT_SCREEN_ID}
             />
+          ) : activeScreen === SIGNONOFF_SCREEN_ID ? (
+            <SignOnOffPortalScreen screenRootId={SIGNONOFF_SCREEN_ID} />
           ) : activeScreen === CONTRACTS_SCREEN_ID ? (
             <CrewContractsScreen screenId={CONTRACTS_SCREEN_ID} />
           ) : activeScreen === JOINING_SCREEN_ID ? (
@@ -832,6 +867,12 @@ const CrewingOfficerPortal = () => {
             document.body
           )
         : null}
+
+      <HandoverNotesModal
+        open={handoverModalOpen}
+        onClose={() => setHandoverModalOpen(false)}
+        onSaved={() => setCrewRefreshKey((n) => n + 1)}
+      />
     </div>
   );
 };

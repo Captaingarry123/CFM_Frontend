@@ -8,6 +8,7 @@ import { listApprovals } from "../services/crewChangesApi";
 import { decideApproval } from "../services/crewChangeWiring";
 import { listClientCrew } from "../services/clientCrewApi";
 import { fetchCrewingDashboard } from "../services/crewingPhase1Api";
+import ExecutiveKpiTargetsScreen from "../components/kpi/ExecutiveKpiTargetsScreen";
 import { loadActiveAssignments } from "../services/assignmentsWiring";
 import {
   ResponsiveContainer,
@@ -2062,24 +2063,9 @@ const MDDirectorPortal = () => {
           </div>
 
           {/*  SCREEN 12: KPI & TARGETS  */}
-          <div className={`screen ${isScreenActive('kpi-targets') ? 'active' : ''}`} id="sc-kpi-targets">
-            <div className="sh"><div><h2>KPI & Targets</h2><div className="sub">Strategic KPIs — set targets, track performance, quarterly review</div></div></div>
-            <div className="card"><div className="ch"><h3>Strategic KPIs — Q1 2026 Performance</h3></div>
-              <div className="tw"><table><thead><tr><th>KPI</th><th>Target</th><th>Actual</th><th>Variance</th><th>Trend</th><th>Status</th><th>Owner</th></tr></thead>
-                <tbody>
-                  <tr><td><strong>Manning Level</strong></td><td>98%</td><td>96.4%</td><td>-1.6%</td><td>→</td><td><span className="b b-gold">Below</span></td><td>Fleet Director</td></tr>
-                  <tr><td><strong>Crew Retention</strong></td><td>85%</td><td>87.2%</td><td>+2.2%</td><td>↑</td><td><span className="b b-green">Above</span></td><td>HR Director</td></tr>
-                  <tr><td><strong>Crew Cost / Vessel / Day</strong></td><td>$8,500</td><td>$8,210</td><td>-$290</td><td>↓</td><td><span className="b b-green">Under Budget</span></td><td>Fleet Director</td></tr>
-                  <tr><td><strong>PSC Detentions</strong></td><td>0</td><td>0</td><td>0</td><td>→</td><td><span className="b b-green">Clean</span></td><td>DPA</td></tr>
-                  <tr><td><strong>LTIF</strong></td><td>&lt;0.5</td><td>0.32</td><td>-0.18</td><td>↓</td><td><span className="b b-green">Excellent</span></td><td>DPA</td></tr>
-                  <tr><td><strong>Certificate Compliance</strong></td><td>100%</td><td>99.1%</td><td>-0.9%</td><td>→</td><td><span className="b b-gold">Near Miss</span></td><td>Crewing Mgr</td></tr>
-                  <tr><td><strong>Training Completion</strong></td><td>95%</td><td>92%</td><td>-3%</td><td>↑</td><td><span className="b b-gold">Improving</span></td><td>HR Director</td></tr>
-                  <tr><td><strong>On-time Crew Change</strong></td><td>95%</td><td>89%</td><td>-6%</td><td>↓</td><td><span className="b b-red">Action Needed</span></td><td>Fleet Director</td></tr>
-                  <tr><td><strong>MLC Complaints</strong></td><td>0</td><td>1</td><td>+1</td><td>↑</td><td><span className="b b-red">Open Case</span></td><td>HR Director</td></tr>
-                  <tr><td><strong>Crew Satisfaction</strong></td><td>4.0/5</td><td>4.2/5</td><td>+0.2</td><td>↑</td><td><span className="b b-green">Above</span></td><td>DPA</td></tr>
-                </tbody></table></div>
-            </div>
-          </div>
+          {isScreenActive('kpi-targets') ? (
+            <ExecutiveKpiTargetsScreen screenRootId="kpi-targets" />
+          ) : null}
 
           {/*  SCREEN 13: AI INSIGHTS  */}
           <div className={`screen ${isScreenActive('ai-insights') ? 'active' : ''}`} id="sc-ai-insights">

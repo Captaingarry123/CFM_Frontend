@@ -27,6 +27,7 @@ import TrainingCompetencyScreen from '../components/training/TrainingCompetencyS
 import CertificatesExpiryScreen from '../components/certificates/CertificatesExpiryScreen';
 import ReportsAnalyticsScreen from '../components/reports/ReportsAnalyticsScreen';
 import AuditActivityHistoryScreen from '../components/audit/AuditActivityHistoryScreen';
+import SafetyKpiAnalyticsLive from '../components/kpi/SafetyKpiAnalyticsLive';
 
 const DPA_PREDEFINED_BANNERS = [
   { id: 1, name: 'Deep Sea', url: 'https://images.unsplash.com/photo-1551244072-5d12893278ab?auto=format&fit=crop&q=80' },
@@ -2607,80 +2608,7 @@ const DPAPortal = () => {
           )}
 
           {/* ==================== SCREEN 25: KPI & ANALYTICS ==================== */}
-          {activeScreen === 'kpi-analytics' && (
-            <div className="screen active">
-              <div className="sh"><div><h2>Safety KPI & Analytics</h2><div className="sub">Leading & lagging safety performance indicators</div></div></div>
-              <div className="row">
-                <div className="c2 card">
-                  <div className="ch"><h3>Leading Indicators</h3></div>
-                  <table>
-                    <thead><tr><th><div className="th-content"><span>KPI</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Target</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Actual</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Trend</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th></tr></thead>
-                    <tbody>
-                      <tr><td>Near-miss reports/vessel/month</td><td>≥10</td><td style={{ color: 'var(--gold)' }}>7.2</td><td><span className="b b-gold">Below</span></td></tr>
-                      <tr><td>Safety observations/month</td><td>≥50</td><td style={{ color: 'var(--success)' }}>78</td><td><span className="b b-green">Above</span></td></tr>
-                      <tr><td>Drill completion rate</td><td>100%</td><td style={{ color: 'var(--success)' }}>92%</td><td><span className="b b-green">On Track</span></td></tr>
-                      <tr><td>Safety training hours/crew/month</td><td>≥4h</td><td style={{ color: 'var(--success)' }}>4.8h</td><td><span className="b b-green">Above</span></td></tr>
-                      <tr><td>JSA completion rate</td><td>100%</td><td style={{ color: 'var(--success)' }}>98%</td><td><span className="b b-green">On Track</span></td></tr>
-                    </tbody>
-                  </table>
-<div className="table-pagination">
-  <span className="tp-info">Showing 1 to 5 of 24 entries</span>
-  <div className="tp-pages">
-    <button className="tbtn" disabled aria-disabled="true"><i className="fa-solid fa-chevron-left"></i></button>
-    <button className="tbtn pri">1</button>
-    <button className="tbtn">2</button>
-    <button className="tbtn">3</button>
-    <button className="tbtn"><i className="fa-solid fa-chevron-right"></i></button>
-  </div>
-</div>
-
-                </div>
-                <div className="c2 card">
-                  <div className="ch"><h3>Lagging Indicators</h3></div>
-                  <table>
-                    <thead><tr><th><div className="th-content"><span>KPI</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Target</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>YTD</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Trend</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th></tr></thead>
-                    <tbody>
-                      <tr><td>Lost Time Injury Freq. (LTIF)</td><td>&lt;0.5</td><td style={{ color: 'var(--success)' }}>0.32</td><td><span className="b b-green">Good</span></td></tr>
-                      <tr><td>Total Recordable Case Freq.</td><td>&lt;1.0</td><td style={{ color: 'var(--success)' }}>0.78</td><td><span className="b b-green">Good</span></td></tr>
-                      <tr><td>PSC Deficiency Rate</td><td>&lt;2.0</td><td style={{ color: 'var(--success)' }}>1.2</td><td><span className="b b-green">Good</span></td></tr>
-                      <tr><td>PSC Detentions</td><td>0</td><td style={{ color: 'var(--success)' }}>0</td><td><span className="b b-green">Zero</span></td></tr>
-                      <tr><td>Environmental Incidents</td><td>0</td><td style={{ color: 'var(--gold)' }}>1</td><td><span className="b b-gold">Monitor</span></td></tr>
-                    </tbody>
-                  </table>
-<div className="table-pagination">
-  <span className="tp-info">Showing 1 to 5 of 24 entries</span>
-  <div className="tp-pages">
-    <button className="tbtn" disabled aria-disabled="true"><i className="fa-solid fa-chevron-left"></i></button>
-    <button className="tbtn pri">1</button>
-    <button className="tbtn">2</button>
-    <button className="tbtn">3</button>
-    <button className="tbtn"><i className="fa-solid fa-chevron-right"></i></button>
-  </div>
-</div>
-
-                </div>
-              </div>
-              <div className="row">
-                <div className="card" style={{ flex: 1 }}>
-                  <div className="ch"><h3>Incident Trend (12 Months)</h3></div>
-                  <div className="chart-bars">
-                    <div className="bar-col"><div className="bar-val">4</div><div className="bar" style={{ height: '40%', background: 'var(--brand)' }}></div><div className="bar-lbl">May</div></div>
-                    <div className="bar-col"><div className="bar-val">3</div><div className="bar" style={{ height: '30%', background: 'var(--brand)' }}></div><div className="bar-lbl">Jun</div></div>
-                    <div className="bar-col"><div className="bar-val">5</div><div className="bar" style={{ height: '50%', background: 'var(--gold)' }}></div><div className="bar-lbl">Jul</div></div>
-                    <div className="bar-col"><div className="bar-val">2</div><div className="bar" style={{ height: '20%', background: 'var(--success)' }}></div><div className="bar-lbl">Aug</div></div>
-                    <div className="bar-col"><div className="bar-val">3</div><div className="bar" style={{ height: '30%', background: 'var(--brand)' }}></div><div className="bar-lbl">Sep</div></div>
-                    <div className="bar-col"><div className="bar-val">6</div><div className="bar" style={{ height: '60%', background: 'var(--danger)' }}></div><div className="bar-lbl">Oct</div></div>
-                    <div className="bar-col"><div className="bar-val">4</div><div className="bar" style={{ height: '40%', background: 'var(--brand)' }}></div><div className="bar-lbl">Nov</div></div>
-                    <div className="bar-col"><div className="bar-val">2</div><div className="bar" style={{ height: '20%', background: 'var(--success)' }}></div><div className="bar-lbl">Dec</div></div>
-                    <div className="bar-col"><div className="bar-val">3</div><div className="bar" style={{ height: '30%', background: 'var(--brand)' }}></div><div className="bar-lbl">Jan</div></div>
-                    <div className="bar-col"><div className="bar-val">4</div><div className="bar" style={{ height: '40%', background: 'var(--brand)' }}></div><div className="bar-lbl">Feb</div></div>
-                    <div className="bar-col"><div className="bar-val">3</div><div className="bar" style={{ height: '30%', background: 'var(--brand)' }}></div><div className="bar-lbl">Mar</div></div>
-                    <div className="bar-col"><div className="bar-val">5</div><div className="bar" style={{ height: '50%', background: 'var(--gold)' }}></div><div className="bar-lbl">Apr</div></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
+          {activeScreen === 'kpi-analytics' ? <SafetyKpiAnalyticsLive /> : null}
 
           {/* ==================== SCREEN 26: REPORTS CENTER ==================== */}
           {activeScreen === 'reports' && (

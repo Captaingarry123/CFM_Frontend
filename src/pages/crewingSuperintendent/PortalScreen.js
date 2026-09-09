@@ -11,13 +11,28 @@ import {
   fetchApprovalHistory,
   fetchCrewChangesForTab,
   fetchCrewChangeHistory,
+  fetchLiveCrewChangesForPlanning,
   paintApprovalTable,
   paintCrewChangeTable,
   paintCrewChangeSelects,
+  paintCrewChangeCalendar,
+  getCalendarDayItems,
+  isBackendCrewChangeId,
+  isSignOnOffRecord,
+  crewChangeTableTabIndex,
+  highlightCrewChangeRow,
   paintLoadingTable,
   updateCrewChangeStatCards,
   readDecisionFromApprovalForm,
+  getLocalSignOnOff,
+  deleteSignOnOffRecord,
+  masterComplete,
 } from '../../services/crewChangeWiring';
+import coPortalModals from '../crewingOfficer/portalModals.json';
+import HandoverNotesModal from '../../components/HandoverNotesModal';
+import CrewChangeCalendarDayModal from '../../components/CrewChangeCalendarDayModal';
+import SignOnOffViewModal from '../../components/SignOnOffViewModal';
+import { subscribeToCrewChanges } from '../../services/socket';
 import {
   loadActiveAssignments,
   loadExpiringAssignments,
@@ -33,6 +48,7 @@ import { submitCrewChange } from '../../services/crewChangesApi';
 import { enhanceTables } from '../crewingOfficer/coTableEnhance';
 import CrewChangeActionModal from '../../components/CrewChangeActionModal';
 import toast from 'react-hot-toast';
+import { CmGanttPlannerScreen } from '../CmGanttPlannerScreen';
 
 const TAB_STATE_STORAGE_KEY = 'supt-portal-tab-state';
 const decodeHtml = (value = '') =>
@@ -403,6 +419,9 @@ const SuptFormModal = ({
 };
 
 const PortalScreen = ({ screenId, structure, onNavigate }) => {
+  if (screenId === 's-retention') {
+    return null;
+  }
   const panelRef = useRef(null);
   const modalBodyRef = useRef(null);
   const [activeTabIndex, setActiveTabIndex] = useState(() =>
@@ -417,6 +436,10 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
   const [crewFormOpen, setCrewFormOpen] = useState(false);
   const [crewChangeFormOpen, setCrewChangeFormOpen] = useState(false);
   const [crewChangeFormHtml, setCrewChangeFormHtml] = useState('');
+  const [handoverModalOpen, setHandoverModalOpen] = useState(false);
+  const [calendarDayModal, setCalendarDayModal] = useState(null);
+  const [pendingTableView, setPendingTableView] = useState(null);
+  const [sooViewRecord, setSooViewRecord] = useState(null);
   const [editCrewProfileOpen, setEditCrewProfileOpen] = useState(false);
   const [editCrewProfileFormHtml, setEditCrewProfileFormHtml] = useState('');
   const [uploadDocumentOpen, setUploadDocumentOpen] = useState(false);
@@ -481,7 +504,15 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
   const [newCircularFormHtml, setNewCircularFormHtml] = useState('');
   const [newAnnouncementOpen, setNewAnnouncementOpen] = useState(false);
   const [newAnnouncementFormHtml, setNewAnnouncementFormHtml] = useState('');
-  const [ganttView, setGanttView] = useState('vessel');
+
+  useEffect(() => {
+    const unsub = subscribeToCrewChanges(() => {
+      setCcRefreshTick((t) => t + 1);
+    });
+    return () => {
+      if (typeof unsub === 'function') unsub();
+    };
+  }, []);
 
   useEffect(() => {
     setActiveTabIndex(getStoredTabIndex(screenId, structure?.defaultTabIndex ?? 0));
@@ -604,11 +635,6 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
   }, [screenId]);
 
   useEffect(() => {
-    if (screenId !== 's-gantt') return;
-    setGanttView('vessel');
-  }, [screenId]);
-
-  useEffect(() => {
     if (screenId !== 's-fleet' || !structure?.hasTabs) return;
     const fleetTabs = structure.tabs || [];
     const visibleFleetTabs = fleetTabs.filter(
@@ -693,14 +719,13 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
         }
 
         if (screenId === 's-crewchange') {
-          const all = await fetchCrewChangesForTab('upcoming');
-          const history = await fetchCrewChangeHistory();
+          const { upcoming, history, calendar } = await fetchLiveCrewChangesForPlanning();
           if (cancelled) return;
-          updateCrewChangeStatCards(root, [...all, ...history]);
-          paintCrewChangeSelects(root, [...all, ...history]);
-          if (activeTabIndex === 0) paintCrewChangeTable(panel(), all);
-          else if (activeTabIndex === 4) paintCrewChangeTable(panel(), history);
-          else if (activeTabIndex === 3) paintCrewChangeSelects(panel(), all);
+          updateCrewChangeStatCards(root, calendar, { upcoming, history });
+          paintCrewChangeSelects(root, calendar);
+          if (activeTabIndex === 0) paintCrewChangeTable(panel(), upcoming);
+          else if (activeTabIndex === 1) paintCrewChangeCalendar(panel(), calendar);
+          else if (activeTabIndex === 3) paintCrewChangeTable(panel(), history);
           enhanceTables(panel(), { force: true });
           return;
         }
@@ -818,16 +843,137 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
   }, [approvalFormOpen, crewChangeFormOpen, selectedApprovalId]);
 
   useEffect(() => {
+    if (!pendingTableView || screenId !== 's-crewchange') return undefined;
+    if (activeTabIndex !== pendingTableView.tab) return undefined;
+
+    let cancelled = false;
+    let attempts = 0;
+
+    const openView = (id, item) => {
+      if (isBackendCrewChangeId(id)) {
+        setDetailCcId(id);
+      } else if (isSignOnOffRecord(item)) {
+        setSooViewRecord(item);
+      } else {
+        toast.error('Unable to open this crew change record.');
+      }
+      setPendingTableView(null);
+    };
+
+    const tryOpenFromMainTable = () => {
+      if (cancelled) return;
+      const root = panelRef.current;
+      const { id, item } = pendingTableView;
+      const rowFound = root ? highlightCrewChangeRow(root, id) : false;
+
+      if (!rowFound && attempts < 20) {
+        attempts += 1;
+        window.setTimeout(tryOpenFromMainTable, 100);
+        return;
+      }
+
+      openView(id, item);
+    };
+
+    window.setTimeout(tryOpenFromMainTable, 100);
+    return () => {
+      cancelled = true;
+    };
+  }, [pendingTableView, activeTabIndex, screenId, ccRefreshTick]);
+
+  useEffect(() => {
     const root = panelRef.current;
     if (!root) return undefined;
 
     const handleClick = (event) => {
+      const modalBtn = event.target.closest('[data-open-modal]');
+      if (modalBtn && root.contains(modalBtn)) {
+        event.preventDefault();
+        const modalId = modalBtn.getAttribute('data-open-modal');
+        if (modalId === 'modal-handover-notes') {
+          setHandoverModalOpen(true);
+          return;
+        }
+        if (modalId === 'modal-crewchange') {
+          setCrewChangeFormOpen(true);
+          return;
+        }
+      }
+
+      const calMoreBtn = event.target.closest('[data-cc-cal-more]');
+      if (calMoreBtn && root.contains(calMoreBtn)) {
+        event.preventDefault();
+        const dayKey = calMoreBtn.getAttribute('data-cc-cal-day') || '';
+        const grid = root.querySelector('[data-cc-calendar]');
+        const dayItems = getCalendarDayItems(grid, dayKey);
+        setCalendarDayModal({ dayKey, items: dayItems });
+        return;
+      }
+
       const viewBtn = event.target.closest('[data-cc-view]');
       if (viewBtn && root.contains(viewBtn)) {
         event.preventDefault();
         event.stopPropagation();
         const id = viewBtn.getAttribute('data-cc-view');
         if (id) setDetailCcId(id);
+        return;
+      }
+
+      const sooViewBtn = event.target.closest('[data-soo-view]');
+      if (sooViewBtn && root.contains(sooViewBtn)) {
+        event.preventDefault();
+        event.stopPropagation();
+        const id = sooViewBtn.getAttribute('data-soo-view');
+        const local = getLocalSignOnOff().find((r) => String(r._id || r.id) === String(id));
+        if (local) {
+          setSooViewRecord(local);
+        } else if (isBackendCrewChangeId(id)) {
+          setDetailCcId(id);
+        } else {
+          toast.error('Record not found');
+        }
+        return;
+      }
+
+      const deleteBtn = event.target.closest('[data-soo-delete]');
+      if (deleteBtn && root.contains(deleteBtn)) {
+        event.preventDefault();
+        event.stopPropagation();
+        const id = deleteBtn.getAttribute('data-soo-delete');
+        if (!id) return;
+        if (!window.confirm('Delete this crew change record?')) return;
+        (async () => {
+          try {
+            deleteBtn.disabled = true;
+            await deleteSignOnOffRecord(id);
+            toast.success('Record deleted');
+            setCcRefreshTick((n) => n + 1);
+          } catch (err) {
+            toast.error(err?.response?.data?.message || 'Delete failed');
+          } finally {
+            deleteBtn.disabled = false;
+          }
+        })();
+        return;
+      }
+
+      const completeBtn = event.target.closest('[data-cc-complete]');
+      if (completeBtn && root.contains(completeBtn)) {
+        event.preventDefault();
+        event.stopPropagation();
+        const id = completeBtn.getAttribute('data-cc-complete');
+        if (!id) return;
+        (async () => {
+          try {
+            completeBtn.disabled = true;
+            await masterComplete(id);
+            setCcRefreshTick((n) => n + 1);
+          } catch (err) {
+            toast.error(err?.response?.data?.message || 'Complete failed');
+          } finally {
+            completeBtn.disabled = false;
+          }
+        })();
         return;
       }
 
@@ -2596,135 +2742,7 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
   if (screenId === 's-gantt') {
     return (
       <div className="screen active" id={screenId} ref={panelRef}>
-        <div className="tabs">
-          <button type="button" className={`tb ${ganttView === 'vessel' ? 'active' : ''}`} onClick={() => setGanttView('vessel')}>Vessel-Wise View</button>
-          <button type="button" className={`tb ${ganttView === 'officer' ? 'active' : ''}`} onClick={() => setGanttView('officer')}>Operations Desk View</button>
-          <button type="button" className={`tb ${ganttView === 'timeline' ? 'active' : ''}`} onClick={() => setGanttView('timeline')}>Rotation Timeline</button>
-          <button type="button" className={`tb ${ganttView === 'gap' ? 'active' : ''}`} onClick={() => setGanttView('gap')}>Gap Analysis</button>
-          <button type="button" className={`tb ${ganttView === 'intervention' ? 'active' : ''}`} onClick={() => setGanttView('intervention')}>Intervention Log</button>
-        </div>
-
-        {ganttView === 'vessel' ? (
-          <div className="card">
-            <div className="ch">
-              <h3>Fleet Rotation Gantt — Vessel Wise</h3>
-              <div className="ca">
-                <button type="button" className="tbtn"><i className="fa-solid fa-filter" /> Filter Vessel</button>
-                <button type="button" className="tbtn brand"><i className="fa-solid fa-robot" /> AI Optimize</button>
-                <button type="button" className="tbtn"><i className="fa-solid fa-download" /> Export</button>
-              </div>
-            </div>
-            <div style={{ overflowX: 'auto' }}>
-              <div style={{ minWidth: 900 }}>
-                <div style={{ display: 'flex', alignItems: 'center', padding: '8px 0', borderBottom: '1px solid var(--border)' }}>
-                  <div style={{ width: 180, fontSize: 11, fontWeight: 700, color: 'var(--text2)' }}>VESSEL / RANK</div>
-                  <div style={{ flex: 1, display: 'flex' }}>
-                    <div style={{ flex: 1, textAlign: 'center', fontSize: 9, color: 'var(--text2)' }}>MAY</div>
-                    <div style={{ flex: 1, textAlign: 'center', fontSize: 9, color: 'var(--text2)' }}>JUN</div>
-                    <div style={{ flex: 1, textAlign: 'center', fontSize: 9, color: 'var(--text2)' }}>JUL</div>
-                    <div style={{ flex: 1, textAlign: 'center', fontSize: 9, color: 'var(--text2)' }}>AUG</div>
-                    <div style={{ flex: 1, textAlign: 'center', fontSize: 9, color: 'var(--text2)' }}>SEP</div>
-                    <div style={{ flex: 1, textAlign: 'center', fontSize: 9, color: 'var(--text2)' }}>OCT</div>
-                  </div>
-                </div>
-
-                <div style={{ fontSize: 12, fontWeight: 700, padding: '10px 0 4px', color: 'var(--brand-light)' }}><i className="fa-solid fa-ship" /> MV Meridian Star</div>
-                <div style={{ display: 'flex', alignItems: 'center', padding: '4px 0' }}><div style={{ width: 180, fontSize: 10, color: 'var(--text2)' }}>Master — Capt. R. D'Souza</div><div style={{ flex: 1, padding: '0 4px' }}><div className="gantt-bar" style={{ width: '33%', background: 'linear-gradient(90deg,#2ecc71,#27ae60)' }}>R. D'Souza (→Jul)</div></div></div>
-                <div style={{ display: 'flex', alignItems: 'center', padding: '4px 0' }}><div style={{ width: 180, fontSize: 10, color: 'var(--text2)' }}>Master — Capt. L. Costa</div><div style={{ flex: 1, padding: '0 4px' }}><div className="gantt-bar" style={{ width: '50%', marginLeft: '33%', background: 'linear-gradient(90deg,#1a8fe3,#1565c0)' }}>L. Costa (Jul→Oct)</div></div></div>
-                <div style={{ display: 'flex', alignItems: 'center', padding: '4px 0' }}><div style={{ width: 180, fontSize: 10, color: 'var(--text2)' }}>C/O — M. Rahman</div><div style={{ flex: 1, padding: '0 4px' }}><div className="gantt-bar" style={{ width: '55%', background: 'linear-gradient(90deg,#2ecc71,#27ae60)' }}>M. Rahman (→Aug)</div></div></div>
-                <div style={{ display: 'flex', alignItems: 'center', padding: '4px 0' }}><div style={{ width: 180, fontSize: 10, color: 'var(--text2)' }}>C/E — V. Novik</div><div style={{ flex: 1, padding: '0 4px' }}><div className="gantt-bar" style={{ width: '25%', background: 'linear-gradient(90deg,#f39c12,#e67e22)' }}>V. Novik (→Jun) <i className="fa-solid fa-triangle-exclamation" style={{ fontSize: 8 }} /></div></div></div>
-
-                <div style={{ fontSize: 12, fontWeight: 700, padding: '10px 0 4px', color: 'var(--brand-light)' }}><i className="fa-solid fa-ship" /> MV Coral Pioneer</div>
-                <div style={{ display: 'flex', alignItems: 'center', padding: '4px 0' }}><div style={{ width: 180, fontSize: 10, color: 'var(--text2)' }}>Master — A. Fjord</div><div style={{ flex: 1, padding: '0 4px' }}><div className="gantt-bar" style={{ width: '66%', background: 'linear-gradient(90deg,#2ecc71,#27ae60)' }}>A. Fjord (→Sep)</div></div></div>
-                <div style={{ display: 'flex', alignItems: 'center', padding: '4px 0' }}><div style={{ width: 180, fontSize: 10, color: 'var(--text2)' }}>C/E — VACANT</div><div style={{ flex: 1, padding: '0 4px' }}><div className="gantt-bar" style={{ width: '100%', background: 'linear-gradient(90deg,#e84545,#c0392b)' }}><i className="fa-solid fa-exclamation-circle" /> GAP — No reliever assigned</div></div></div>
-
-                <div style={{ fontSize: 12, fontWeight: 700, padding: '10px 0 4px', color: 'var(--brand-light)' }}><i className="fa-solid fa-ship" /> MV Northern Crest</div>
-                <div style={{ display: 'flex', alignItems: 'center', padding: '4px 0' }}><div style={{ width: 180, fontSize: 10, color: 'var(--text2)' }}>Master — EMERGENCY</div><div style={{ flex: 1, padding: '0 4px' }}><div className="gantt-bar" style={{ width: '100%', background: 'linear-gradient(90deg,#e84545,#c0392b)' }}><i className="fa-solid fa-triangle-exclamation" /> Emergency repatriation — needs immediate replacement</div></div></div>
-              </div>
-            </div>
-            <hr className="section-divider" />
-            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-              <span style={{ fontSize: 10, display: 'flex', alignItems: 'center', gap: 4 }}><div style={{ width: 12, height: 12, borderRadius: 3, background: '#2ecc71' }} /> On Board</span>
-              <span style={{ fontSize: 10, display: 'flex', alignItems: 'center', gap: 4 }}><div style={{ width: 12, height: 12, borderRadius: 3, background: '#1a8fe3' }} /> Reliever Assigned</span>
-              <span style={{ fontSize: 10, display: 'flex', alignItems: 'center', gap: 4 }}><div style={{ width: 12, height: 12, borderRadius: 3, background: '#f39c12' }} /> Approaching End</span>
-              <span style={{ fontSize: 10, display: 'flex', alignItems: 'center', gap: 4 }}><div style={{ width: 12, height: 12, borderRadius: 3, background: '#e84545' }} /> Gap / Emergency</span>
-            </div>
-          </div>
-        ) : null}
-
-        {ganttView === 'officer' ? (
-          <div className="card">
-            <h3>Operations Desk View</h3>
-            <div className="tw">
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11 }}>
-                <tbody>
-                  <tr style={{ background: 'var(--navy3)' }}>
-                    <th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Desk Lead</th>
-                    <th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Vessels</th>
-                    <th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>CCs (30d)</th>
-                    <th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Pending</th>
-                    <th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Overdue</th>
-                    <th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Workload</th>
-                    <th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Status</th>
-                  </tr>
-                  <tr>
-                    <td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>Nadia Verma</td>
-                    <td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>Meridian Star, Coral Pioneer, Northern Crest</td>
-                    <td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>4</td>
-                    <td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>2</td>
-                    <td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>1</td>
-                    <td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}><span className="b b-orange">High</span></td>
-                    <td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>Managing</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        ) : null}
-
-        {ganttView === 'timeline' ? (
-          <div className="card">
-            <h3>Rotation Timeline</h3>
-            <div className="tw">
-              <table style={{ width: '100%', marginTop: 10 }}>
-                <thead>
-                  <tr><th>Vessel</th><th>Rank</th><th>Current</th><th>Sign-On</th><th>Contract End</th><th>Reliever</th><th>Status</th><th>Days</th></tr>
-                </thead>
-                <tbody>
-                  <tr><td>MV Meridian Star</td><td>Master</td><td>Capt. R. D'Souza</td><td>01-Jan-26</td><td>01-Jul-26</td><td>Capt. L. Costa</td><td><span className="b b-green">Available</span></td><td>54</td></tr>
-                  <tr><td>MV Meridian Star</td><td>C/E</td><td>V. Novik</td><td>15-Feb-26</td><td>15-Aug-26</td><td>—</td><td><span className="b b-red">Not Assigned</span></td><td>99</td></tr>
-                  <tr><td>MV Coral Pioneer</td><td>C/E</td><td>—</td><td>—</td><td>—</td><td>D. Han</td><td><span className="b b-gold">In Process</span></td><td>Vacant</td></tr>
-                  <tr><td>MV Northern Crest</td><td>2/O</td><td>K. Ito</td><td>01-Oct-25</td><td>01-Apr-26</td><td>S. Karim</td><td><span className="b b-green">Confirmed</span></td><td><span className="b b-red">Overdue</span></td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        ) : null}
-
-        {ganttView === 'gap' ? (
-          <div className="card">
-            <h3>Gap Analysis</h3>
-            <div className="tw">
-              <table style={{ width: '100%', marginTop: 10 }}>
-                <thead>
-                  <tr><th>Vessel</th><th>Rank</th><th>Gap Type</th><th>Severity</th><th>Days</th><th>Impact</th><th>Recommendation</th><th>Action</th></tr>
-                </thead>
-                <tbody>
-                  <tr><td>MV Northern Crest</td><td>Master</td><td>Unplanned</td><td>Critical</td><td>3</td><td>Ops halted</td><td>Capt. L. Costa available — assign now</td><td><button type="button" className="tbtn danger"><i className="fa-solid fa-triangle-exclamation" /> URGENT</button></td></tr>
-                  <tr><td>MV Coral Pioneer</td><td>C/E</td><td>Contract End</td><td>High</td><td>0</td><td>Engine risk</td><td>D. Han 94% match</td><td><button type="button" className="tbtn green"><i className="fa-solid fa-check" /> Approve CC</button></td></tr>
-                  <tr><td>MV Meridian Star</td><td>2/O</td><td>Overdue</td><td>Medium</td><td>37</td><td>Fatigue risk</td><td>S. Karim confirmed, flights booked</td><td><button type="button" className="tbtn green"><i className="fa-solid fa-check-double" /> Complete</button></td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        ) : null}
-
-        {ganttView === 'intervention' ? (
-          <div className="card">
-            <h3>Intervention Log</h3>
-            <p style={{ color: 'var(--text2)', fontSize: 12, marginTop: 8 }}>Log of superintendent-level interventions — plan changes, overrides, and emergency actions.</p>
-          </div>
-        ) : null}
+        <CmGanttPlannerScreen screenRootId={screenId} />
       </div>
     );
   }
@@ -2914,13 +2932,22 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
       </SuptFormModal>
 
       <SuptFormModal
-        open={screenId === 's-approvals' && crewChangeFormOpen && !!crewChangeFormHtml}
+        open={
+          (screenId === 's-approvals' || screenId === 's-crewchange') &&
+          crewChangeFormOpen &&
+          !!(crewChangeFormHtml || coPortalModals['modal-crewchange'])
+        }
         onClose={() => setCrewChangeFormOpen(false)}
         title="New Crew Change Request"
         iconClass="fa-solid fa-right-left"
         closeLabel="Close crew change form"
+        bodyRef={modalBodyRef}
       >
-        <div dangerouslySetInnerHTML={{ __html: crewChangeFormHtml }} />
+        <div
+          dangerouslySetInnerHTML={{
+            __html: crewChangeFormHtml || coPortalModals['modal-crewchange'] || '',
+          }}
+        />
       </SuptFormModal>
 
       <SuptFormModal
@@ -3241,6 +3268,34 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
         mode="superintendent"
         onClose={() => setDetailCcId('')}
         onChanged={() => setCcRefreshTick((n) => n + 1)}
+      />
+
+      <HandoverNotesModal
+        open={handoverModalOpen}
+        onClose={() => setHandoverModalOpen(false)}
+        onSaved={() => setCcRefreshTick((n) => n + 1)}
+      />
+
+      <CrewChangeCalendarDayModal
+        open={Boolean(calendarDayModal)}
+        dayKey={calendarDayModal?.dayKey || ''}
+        items={calendarDayModal?.items || []}
+        onClose={() => setCalendarDayModal(null)}
+        onViewItem={(item) => {
+          if (!item) return;
+          setCalendarDayModal(null);
+          const tab = crewChangeTableTabIndex(item);
+          const id = String(item._id || item.id || '');
+          setPendingTableView({ id, item, tab });
+          setActiveTabIndex(tab);
+          setCcRefreshTick((n) => n + 1);
+        }}
+      />
+
+      <SignOnOffViewModal
+        open={Boolean(sooViewRecord)}
+        record={sooViewRecord}
+        onClose={() => setSooViewRecord(null)}
       />
     </div>
   );

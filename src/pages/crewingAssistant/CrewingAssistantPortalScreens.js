@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import SCREEN_REGISTRY from './screenRegistry';
 import {
   Card,
@@ -24,6 +24,7 @@ import {
   signerDisplay,
   vesselNameOf,
 } from '../../services/crewChangeWiring';
+import { subscribeToCrewChanges } from '../../services/socket';
 import {
   computeCertificateStats,
   daysUntil,
@@ -34,6 +35,7 @@ import {
 import { uploadCertificateFromForm, populateCertificateCrewSelect } from '../../services/certificateUploadWiring';
 import { submitCrewChange } from '../../services/crewChangesApi';
 import JoiningFormalitiesScreen from '../../components/onboarding/JoiningFormalitiesScreen';
+import CrewChangeActionModal from '../../components/CrewChangeActionModal';
 import toast from 'react-hot-toast';
 
 /* The Crew Database (`s-crewdb`), Crew Profile (`s-crewprofile`), and Crew
@@ -64,8 +66,9 @@ SCREEN_REGISTRY['s-crewchange'] = function CrewChangeScreen({ getTab, setTab }) 
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [actingId, setActingId] = useState('');
+  const [detailCcId, setDetailCcId] = useState('');
 
-  const reload = async () => {
+  const reload = useCallback(async () => {
     setLoading(true);
     try {
       const items = await fetchCrewChangesForTab('all');
@@ -76,24 +79,20 @@ SCREEN_REGISTRY['s-crewchange'] = function CrewChangeScreen({ getTab, setTab }) 
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      setLoading(true);
-      try {
-        const items = await fetchCrewChangesForTab('all');
-        if (!cancelled) setRows(Array.isArray(items) ? items : []);
-      } catch (err) {
-        console.error('[Assistant] crew changes load failed', err);
-        if (!cancelled) setRows([]);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => { cancelled = true; };
-  }, []);
+    reload();
+  }, [reload]);
+
+  useEffect(() => {
+    const unsub = subscribeToCrewChanges(() => {
+      reload();
+    });
+    return () => {
+      if (typeof unsub === 'function') unsub();
+    };
+  }, [reload]);
 
   const handleProcess = async (item) => {
     const id = item._id;
@@ -163,24 +162,36 @@ SCREEN_REGISTRY['s-crewchange'] = function CrewChangeScreen({ getTab, setTab }) 
                   <td><Badge tone="gy">—</Badge></td>
                   <td><Badge tone={statusTone(item.status)}>{formatStatusLabel(item.status)}</Badge></td>
                   <td>
-                    <Btn
-                      tone="s"
-                      sm
-                      disabled={actingId === item._id}
-                      onClick={() => handleProcess(item)}
-                    >
-                      {String(item.status || '').toLowerCase() === 'draft'
-                        ? 'Submit'
-                        : String(item.status || '').toLowerCase() === 'approved'
-                          ? 'Complete'
-                          : 'Process'}
-                    </Btn>
+                    <div style={{ display: 'inline-flex', gap: 6, flexWrap: 'wrap' }}>
+                      <Btn tone="w" sm onClick={() => setDetailCcId(item._id)}>
+                        View
+                      </Btn>
+                      <Btn
+                        tone="s"
+                        sm
+                        disabled={actingId === item._id}
+                        onClick={() => handleProcess(item)}
+                      >
+                        {String(item.status || '').toLowerCase() === 'draft'
+                          ? 'Submit'
+                          : String(item.status || '').toLowerCase() === 'approved'
+                            ? 'Complete'
+                            : 'Process'}
+                      </Btn>
+                    </div>
                   </td>
                 </tr>
               );
             })}
           </tbody>
         </Table>
+        <CrewChangeActionModal
+          open={Boolean(detailCcId)}
+          crewChangeId={detailCcId}
+          mode="view"
+          onClose={() => setDetailCcId('')}
+          onChanged={reload}
+        />
         <h4 style={{ marginTop: 16 }}>Quick Crew Change Update</h4>
         <FormRow>
           <Field label="Select Crew Change">

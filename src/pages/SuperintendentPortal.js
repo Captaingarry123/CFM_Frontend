@@ -15,6 +15,17 @@ import {
 import { useAuth } from '../contexts/AuthContext';
 import { api } from '../utils/api';
 import toast from 'react-hot-toast';
+import {
+  fetchCrewChangesForTab,
+  formatDateShort,
+  formatStatusLabel,
+  rankDisplay,
+  signerDisplay,
+  statusBadgeClass,
+  vesselNameOf,
+} from '../services/crewChangeWiring';
+import { subscribeToCrewChanges } from '../services/socket';
+import CrewChangeActionModal from '../components/CrewChangeActionModal';
 import "./SuperintendentPortal.css";
 
 const RANK_OPTIONS = [
@@ -117,6 +128,8 @@ const SuperintendentPortal = () => {
   const [pendingAssignments, setPendingAssignments] = useState([]);
   const [onboardAssignments, setOnboardAssignments] = useState([]);
   const [replacingOptions, setReplacingOptions] = useState([]);
+  const [upcomingCrewChanges, setUpcomingCrewChanges] = useState([]);
+  const [detailCcId, setDetailCcId] = useState('');
 
   // Modal State
   const [isNewContractModalOpen, setIsNewContractModalOpen] = useState(false);
@@ -188,6 +201,15 @@ const SuperintendentPortal = () => {
   };
 
   // API Calls
+  const loadUpcomingCrewChanges = useCallback(async () => {
+    try {
+      const items = await fetchCrewChangesForTab('upcoming', { includeLocal: false });
+      setUpcomingCrewChanges(items.slice(0, 8));
+    } catch {
+      setUpcomingCrewChanges([]);
+    }
+  }, []);
+
   const loadCoreData = useCallback(async () => {
     setLoading(true);
     try {
@@ -201,12 +223,13 @@ const SuperintendentPortal = () => {
       setVessels(vRes.data?.vessels || []);
       setPendingAssignments(pendRes.data?.assignments || []);
       setOnboardAssignments(onbRes.data?.assignments || []);
+      await loadUpcomingCrewChanges();
     } catch (e) {
       toast.error('Failed to load core data');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [loadUpcomingCrewChanges]);
 
   const loadScreenData = useCallback(async () => {
     try {
@@ -233,6 +256,15 @@ const SuperintendentPortal = () => {
 
   useEffect(() => { loadCoreData(); }, [loadCoreData]);
   useEffect(() => { loadScreenData(); }, [loadScreenData]);
+
+  useEffect(() => {
+    const unsub = subscribeToCrewChanges(() => {
+      loadUpcomingCrewChanges();
+    });
+    return () => {
+      if (typeof unsub === 'function') unsub();
+    };
+  }, [loadUpcomingCrewChanges]);
 
   const activeModal = isNewContractModalOpen || isAddToPoolModalOpen || isRecordSignOnModalOpen
     || isRecordSignOffModalOpen || isAddPositionModalOpen || isProcessAllModalOpen;
@@ -447,12 +479,29 @@ const SuperintendentPortal = () => {
           <div className="tw">
             <table>
               <thead>
-                <tr><th>Vessel</th><th>Rank</th><th>Off-signer</th><th>On-signer</th><th>Port</th><th>Date</th><th>Status</th></tr>
+                <tr><th>Vessel</th><th>Rank</th><th>Off-signer</th><th>On-signer</th><th>Port</th><th>Date</th><th>Status</th><th>Actions</th></tr>
               </thead>
               <tbody>
-                <tr><td>MV Northern Light</td><td>Master</td><td>Capt. John Smith</td><td>Capt. Maria Silva</td><td>Singapore</td><td>15 May</td><td><span className="b b-y">Confirmed</span></td></tr>
-                <tr><td>MT Coral Sea</td><td>Chief Eng</td><td>R. Thompson</td><td>L. Petrov</td><td>Rotterdam</td><td>18 May</td><td><span className="b b-p">Pending Visa</span></td></tr>
-                <tr><td>MV Eastern Wind</td><td>2nd Off</td><td>S. Kumar</td><td>J. Doe</td><td>Dubai</td><td>22 May</td><td><span className="b b-g">Ready</span></td></tr>
+                {upcomingCrewChanges.length === 0 ? (
+                  <tr><td colSpan={8} style={{ textAlign: 'center', padding: '24px', color: 'var(--text2)' }}>No upcoming crew changes.</td></tr>
+                ) : upcomingCrewChanges.map((item) => (
+                  <tr key={item._id || item.id}>
+                    <td>{vesselNameOf(item)}</td>
+                    <td>{rankDisplay(item)}</td>
+                    <td>{signerDisplay(item.offSigners)}</td>
+                    <td>{signerDisplay(item.onSigners)}</td>
+                    <td>{item.port || '—'}</td>
+                    <td>{formatDateShort(item.targetDate || item.createdAt)}</td>
+                    <td><span className={statusBadgeClass(item.status)}>{formatStatusLabel(item.status)}</span></td>
+                    <td>
+                      {item._id ? (
+                        <button type="button" className="tbtn tbtn-sm" onClick={() => setDetailCcId(item._id)}>
+                          <Eye size={12} /> View
+                        </button>
+                      ) : '—'}
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
@@ -673,6 +722,17 @@ const SuperintendentPortal = () => {
         </div>,
         document.querySelector('.supt-portal') || document.body
       )}
+      <CrewChangeActionModal
+        open={Boolean(detailCcId)}
+        crewChangeId={detailCcId}
+        mode="superintendent"
+        onClose={() => setDetailCcId('')}
+        onChanged={() => {
+          fetchCrewChangesForTab('upcoming', { includeLocal: false }).then((items) => {
+            setUpcomingCrewChanges(Array.isArray(items) ? items : []);
+          }).catch(() => {});
+        }}
+      />
     </div>
   );
 };

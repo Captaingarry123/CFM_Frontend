@@ -15,12 +15,15 @@ import { CmFleetVesselsDatabaseScreen } from './CmFleetVesselsDatabaseScreen';
 import PortalLogoutButton from '../components/PortalLogoutButton';
 import PortalSidebarLogo from '../components/PortalSidebarLogo';
 import {
-  fetchCrewChangesForTab,
+  fetchLiveCrewChangesForPlanning,
+  computeFleetCrewChangeSummary,
   paintCrewChangeTable,
   paintLoadingTable as paintCcLoading,
   paintApprovalTable,
-  decideApproval,
+  wireCrewChangeTableActions,
 } from '../services/crewChangeWiring';
+import { subscribeToCrewChanges } from '../services/socket';
+import CrewChangeActionModal from '../components/CrewChangeActionModal';
 import {
   loadCertificates,
   paintCertificatesTable,
@@ -28,6 +31,8 @@ import {
   computeCertificateStats,
 } from '../services/assignmentsWiring';
 import { listApprovals } from '../services/crewChangesApi';
+import KpiDashboardScreen from './crewingOfficer/KpiDashboardScreen';
+import StrategicKpiTable from '../components/kpi/StrategicKpiTable';
 
 const FleetDirectorPortal = () => {
   const { user, logout, setUser } = useAuth();
@@ -66,6 +71,16 @@ const FleetDirectorPortal = () => {
   const [vesselStatsLoading, setVesselStatsLoading] = useState(false);
   const [expandedFleetVesselId, setExpandedFleetVesselId] = useState(null);
   const [phase1RefreshTick, setPhase1RefreshTick] = useState(0);
+  const [detailCcId, setDetailCcId] = useState('');
+  const [ccFleetSummary, setCcFleetSummary] = useState({
+    overdueCount: 0,
+    due30Count: 0,
+    due30to90Count: 0,
+    completedCount: 0,
+    completedMtdCount: 0,
+    reliefIdentifiedCount: 0,
+    needsPlanningCount: 0,
+  });
 
   const worldMapRef = useRef(null);
   const worldTileLayerRef = useRef(null);
@@ -560,54 +575,67 @@ const FleetDirectorPortal = () => {
     }
   }, [activeScreen, fetchVesselStats]);
 
+  useEffect(() => {
+    const unsub = subscribeToCrewChanges(() => {
+      setPhase1RefreshTick((t) => t + 1);
+    });
+    return () => {
+      if (typeof unsub === 'function') unsub();
+    };
+  }, []);
+
   // Phase 1 live fetch — crew changes / certificates / approvals (tables only)
   useEffect(() => {
     let cancelled = false;
 
     const paint = async () => {
-      if (activeScreen === 'crew-changes') {
-        const panel = document.getElementById('sc-crew-changes')?.querySelector('.tp.active')
-          || document.getElementById('sc-crew-changes');
-        if (!panel) return;
-        paintCcLoading(panel, 'Loading crew changes…');
+      if (activeScreen === 'crew-changes' || activeScreen === 'dashboard' || activeScreen === 'vessel-drilldown') {
         try {
-          const tab = activeTabs['cc-tabs'];
-          const map = { 0: 'upcoming', 1: 'upcoming', 2: 'upcoming', 3: 'completed' };
-          let items = await fetchCrewChangesForTab(map[tab] || 'upcoming');
+          const { upcoming, history } = await fetchLiveCrewChangesForPlanning();
           if (cancelled) return;
-          const today = new Date();
-          today.setHours(0, 0, 0, 0);
-          if (tab === 0) {
-            items = items.filter((c) => {
-              if (!c.targetDate) return false;
-              const d = new Date(c.targetDate);
-              return d < today && !['completed', 'cancelled'].includes(String(c.status || '').toLowerCase());
-            });
-          } else if (tab === 1) {
-            const in30 = new Date(today);
-            in30.setDate(in30.getDate() + 30);
-            items = items.filter((c) => {
-              if (!c.targetDate) return true;
-              const d = new Date(c.targetDate);
-              return d >= today && d <= in30;
-            });
-          } else if (tab === 2) {
-            const in30 = new Date(today);
-            in30.setDate(in30.getDate() + 30);
-            const in90 = new Date(today);
-            in90.setDate(in90.getDate() + 90);
-            items = items.filter((c) => {
-              if (!c.targetDate) return false;
-              const d = new Date(c.targetDate);
-              return d > in30 && d <= in90;
-            });
+          const summary = computeFleetCrewChangeSummary(upcoming, history);
+          setCcFleetSummary({
+            overdueCount: summary.overdueCount,
+            due30Count: summary.due30Count,
+            due30to90Count: summary.due30to90Count,
+            completedCount: summary.completedCount,
+            completedMtdCount: summary.completedMtdCount,
+            reliefIdentifiedCount: summary.reliefIdentifiedCount,
+            needsPlanningCount: summary.needsPlanningCount,
+          });
+
+          if (activeScreen === 'crew-changes') {
+            const panel = document.getElementById('sc-crew-changes')?.querySelector('.tp.active')
+              || document.getElementById('sc-crew-changes');
+            if (!panel) return;
+            paintCcLoading(panel, 'Loading crew changes…');
+            const tab = activeTabs['cc-tabs'];
+            const items = tab === 0
+              ? summary.overdue
+              : tab === 1
+                ? summary.due30
+                : tab === 2
+                  ? summary.due30to90
+                  : summary.completed;
+            paintCrewChangeTable(panel, items);
           }
-          paintCrewChangeTable(panel, items);
+
+          if (activeScreen === 'vessel-drilldown' && activeTabs['vd-tabs'] === 2) {
+            const panel = document.getElementById('sc-vessel-drilldown')?.querySelector('.tp.active');
+            if (panel) {
+              paintCcLoading(panel, 'Loading crew changes…');
+              paintCrewChangeTable(panel, [...upcoming, ...summary.completed]);
+            }
+          }
         } catch (err) {
           console.error('[FleetDir] crew-changes load failed', err);
-          if (!cancelled) paintCcLoading(panel, 'Failed to load crew changes.');
+          if (activeScreen === 'crew-changes') {
+            const panel = document.getElementById('sc-crew-changes')?.querySelector('.tp.active')
+              || document.getElementById('sc-crew-changes');
+            if (panel && !cancelled) paintCcLoading(panel, 'Failed to load crew changes.');
+          }
         }
-        return;
+        if (activeScreen === 'crew-changes' || activeScreen === 'vessel-drilldown') return;
       }
 
       if (activeScreen === 'certificates') {
@@ -656,49 +684,24 @@ const FleetDirectorPortal = () => {
     };
   }, [activeScreen, activeTabs, phase1RefreshTick]);
 
-  // Activate Approve / Reject / View on painted tables
+  // Activate View / Submit / Complete / Approve on painted crew-change & approval tables
   useEffect(() => {
-    const root = document.getElementById('sc-approvals')
-      || document.getElementById('sc-crew-changes')
-      || document.querySelector('.portal-body, .main, #root');
+    const root =
+      activeScreen === 'crew-changes'
+        ? document.getElementById('sc-crew-changes')
+        : activeScreen === 'approvals'
+          ? document.getElementById('sc-approvals')
+          : activeScreen === 'vessel-drilldown'
+            ? document.getElementById('sc-vessel-drilldown')
+            : null;
     if (!root) return undefined;
 
-    const onClick = (event) => {
-      const actionBtn = event.target.closest('[data-approval-act]');
-      if (actionBtn) {
-        event.preventDefault();
-        const quickAct = actionBtn.getAttribute('data-approval-act');
-        const approvalId =
-          actionBtn.getAttribute('data-approval-id')
-          || actionBtn.closest('tr')?.getAttribute('data-approval-id')
-          || '';
-        if (quickAct !== 'approved' && quickAct !== 'rejected') return;
-        (async () => {
-          try {
-            actionBtn.disabled = true;
-            await decideApproval(approvalId, quickAct);
-            setPhase1RefreshTick((n) => n + 1);
-          } catch (err) {
-            console.error('[FleetDir] approval action failed', err);
-            showToast(err?.response?.data?.message || 'Approval action failed', 'error');
-          } finally {
-            actionBtn.disabled = false;
-          }
-        })();
-        return;
-      }
-
-      const viewBtn = event.target.closest('[data-cc-view]');
-      if (viewBtn) {
-        event.preventDefault();
-        const id = viewBtn.getAttribute('data-cc-view');
-        if (id) showToast(`Opening crew change ${id}`, 'info');
-      }
-    };
-
-    document.addEventListener('click', onClick);
-    return () => document.removeEventListener('click', onClick);
-  }, []);
+    return wireCrewChangeTableActions(root, {
+      onView: (id) => setDetailCcId(id),
+      onRefresh: () => setPhase1RefreshTick((n) => n + 1),
+      onApprovalRefresh: () => setPhase1RefreshTick((n) => n + 1),
+    });
+  }, [activeScreen, phase1RefreshTick]);
 
   const handleLogout = () => {
     logout();
@@ -1075,7 +1078,7 @@ const FleetDirectorPortal = () => {
               <div className="sc c5" onClick={() => nav('manning')}><div className="si" style={{ background: 'rgba(15,196,181,.14)', color: 'var(--accent2)' }}><i className="fa-solid fa-users"></i></div><div className="sl">TOTAL CREW</div><div className="sv">1,284</div><div className="ss">1,196 onboard · 88 on leave</div></div>
               <div className="sc c5" onClick={() => nav('manning')}><div className="si" style={{ background: 'rgba(46,204,113,.14)', color: 'var(--success)' }}><i className="fa-solid fa-chart-line"></i></div><div className="sl">MANNING LEVEL</div><div className="sv">96.4%</div><div className="ss">Target: 98% <span style={{ color: 'var(--gold)' }}>· ↓ 1.6%</span></div></div>
               <div className="sc c5" onClick={() => nav('fleet-cost')}><div className="si" style={{ background: 'rgba(244,185,66,.14)', color: 'var(--gold)' }}><i className="fa-solid fa-dollar-sign"></i></div><div className="sl">FLEET OPEX / DAY</div><div className="sv">$140K</div><div className="ss"><span style={{ color: 'var(--success)' }}>↓ 2.8%</span> vs budget</div></div>
-              <div className="sc c5" onClick={() => nav('crew-changes')}><div className="si" style={{ background: 'rgba(232,69,69,.14)', color: 'var(--danger)' }}><i className="fa-solid fa-people-arrows"></i></div><div className="sl">CREW CHANGES DUE</div><div className="sv" style={{ color: 'var(--gold)' }}>38</div><div className="ss">Next 30 days · 8 overdue</div></div>
+              <div className="sc c5" onClick={() => nav('crew-changes')}><div className="si" style={{ background: 'rgba(232,69,69,.14)', color: 'var(--danger)' }}><i className="fa-solid fa-people-arrows"></i></div><div className="sl">CREW CHANGES DUE</div><div className="sv" style={{ color: 'var(--gold)' }}>{ccFleetSummary.due30Count}</div><div className="ss">Next 30 days · {ccFleetSummary.overdueCount} overdue</div></div>
             </div>
 
             <div className="row">
@@ -1087,7 +1090,9 @@ const FleetDirectorPortal = () => {
             </div>
 
             <CollapsibleNotice className="al al-d"><i className="fa-solid fa-ship"></i> <strong>CRITICAL MANNING:</strong> MT Crimson Tide — 2 vacancies (C/O + Bosun) for 12 days. Below company standard. AI recommends cross-fleet transfer from MV Polar Explorer. <button className="tbtn danger" style={{ marginLeft: 'auto' }} onClick={() => openModal('approve-transfer')}>Assign Transfer</button></CollapsibleNotice>
-            <CollapsibleNotice className="al al-w"><i className="fa-solid fa-clock"></i> <strong>OVERDUE CREW CHANGES:</strong> 8 crew changes overdue across 5 vessels. Longest: AB on MV Ocean Voyager (14 days past contract). <button className="tbtn gold" style={{ marginLeft: 'auto' }} onClick={() => nav('crew-changes')}>View All</button></CollapsibleNotice>
+            {ccFleetSummary.overdueCount > 0 && (
+              <CollapsibleNotice className="al al-w"><i className="fa-solid fa-clock"></i> <strong>OVERDUE CREW CHANGES:</strong> {ccFleetSummary.overdueCount} crew change{ccFleetSummary.overdueCount === 1 ? '' : 's'} overdue. Review and expedite relief planning. <button className="tbtn gold" style={{ marginLeft: 'auto' }} onClick={() => nav('crew-changes')}>View All</button></CollapsibleNotice>
+            )}
 
             <div className="row">
               <div className="card c2">
@@ -1340,12 +1345,8 @@ const FleetDirectorPortal = () => {
               </div>
               <div className={`tp ${activeTabs['vd-tabs'] === 2 ? 'active' : ''}`}>
                 <div className="card"><div className="ch"><h3>Planned Crew Changes — MT Crimson Tide</h3><button className="tbtn success" onClick={() => openModal('crew-change')}><i className="fa-solid fa-plus"></i> Plan New Change</button></div>
-                  <div className="tw"><table><thead><tr><th>Rank</th><th>Off-signer</th><th>On-signer</th><th>Port</th><th>Date</th><th>Status</th><th>Travel</th><th>Est. Cost</th><th>Actions</th></tr></thead>
-                    <tbody>
-                      <tr><td>C/O</td><td><em>Vacant</em></td><td>D. Kovac (transfer)</td><td>Rotterdam</td><td>20 Apr</td><td><span className="b b-gold">Pending Approval</span></td><td><span className="b b-blue">Booked</span></td><td>$2,400</td><td><button className="tbtn success" onClick={() => openModal('approve-transfer')}>Approve</button></td></tr>
-                      <tr><td>Bosun</td><td><em>Vacant</em></td><td>R. Fernandez (pool)</td><td>Rotterdam</td><td>22 Apr</td><td><span className="b b-gold">Pending Approval</span></td><td><span className="b b-gold">Pending</span></td><td>$1,800</td><td><button className="tbtn success" onClick={() => openModal('approve-transfer')}>Approve</button></td></tr>
-                      <tr><td>C/E</td><td>I. Petrov</td><td>S. Morozov</td><td>Rotterdam</td><td>28 Apr</td><td><span className="b b-blue">Planned</span></td><td><span className="b b-gray">Not booked</span></td><td>$3,200</td><td><button className="tbtn" onClick={() => openModal('crew-change')}>Edit</button></td></tr>
-                    </tbody></table></div>
+                  <div className="tw"><table><thead><tr><th>Vessel</th><th>Rank</th><th>Off-signer</th><th>On-signer</th><th>Port</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead>
+                    <tbody></tbody></table></div>
                 </div>
               </div>
               <div className={`tp ${activeTabs['vd-tabs'] === 3 ? 'active' : ''}`}>
@@ -1388,47 +1389,40 @@ const FleetDirectorPortal = () => {
 
           {/* SCREEN 4: CREW CHANGES */}
           <div className={`screen ${activeScreen === 'crew-changes' ? 'active' : ''}`} id="sc-crew-changes">
-            <div className="sh"><div><h2>Crew Changes</h2><div className="sub">Fleet-wide crew change planning — 38 due in next 30 days, 8 overdue</div></div>
+            <div className="sh"><div><h2>Crew Changes</h2><div className="sub">Fleet-wide crew change planning — {ccFleetSummary.due30Count} due in next 30 days, {ccFleetSummary.overdueCount} overdue</div></div>
               <div className="sh-actions"><button className="tbtn success" onClick={() => openModal('crew-change')}><i className="fa-solid fa-plus"></i> Plan Crew Change</button></div>
             </div>
             <div className="tabs">
-              <button className={`tb ${activeTabs['cc-tabs'] === 0 ? 'active' : ''}`} onClick={() => switchTab('cc-tabs', 0)}>Overdue (8)</button>
-              <button className={`tb ${activeTabs['cc-tabs'] === 1 ? 'active' : ''}`} onClick={() => switchTab('cc-tabs', 1)}>Due ≤30 Days (38)</button>
-              <button className={`tb ${activeTabs['cc-tabs'] === 2 ? 'active' : ''}`} onClick={() => switchTab('cc-tabs', 2)}>Upcoming 30-90 Days</button>
-              <button className={`tb ${activeTabs['cc-tabs'] === 3 ? 'active' : ''}`} onClick={() => switchTab('cc-tabs', 3)}>Completed (Q1)</button>
+              <button className={`tb ${activeTabs['cc-tabs'] === 0 ? 'active' : ''}`} onClick={() => switchTab('cc-tabs', 0)}>Overdue ({ccFleetSummary.overdueCount})</button>
+              <button className={`tb ${activeTabs['cc-tabs'] === 1 ? 'active' : ''}`} onClick={() => switchTab('cc-tabs', 1)}>Due ≤30 Days ({ccFleetSummary.due30Count})</button>
+              <button className={`tb ${activeTabs['cc-tabs'] === 2 ? 'active' : ''}`} onClick={() => switchTab('cc-tabs', 2)}>Upcoming 30-90 Days ({ccFleetSummary.due30to90Count})</button>
+              <button className={`tb ${activeTabs['cc-tabs'] === 3 ? 'active' : ''}`} onClick={() => switchTab('cc-tabs', 3)}>Completed ({ccFleetSummary.completedMtdCount})</button>
             </div>
             <div className="tab-panels" id="cc-tabs">
               <div className={`tp ${activeTabs['cc-tabs'] === 0 ? 'active' : ''}`}>
                 <div className="card"><div className="ch"><h3 style={{ color: 'var(--danger)' }}><i className="fa-solid fa-triangle-exclamation"></i> Overdue Crew Changes</h3></div>
-                  <div className="tw"><table><thead><tr><th>Vessel</th><th>Rank</th><th>Crew Member</th><th>Contract End</th><th>Days Overdue</th><th>Relief Status</th><th>Reason for Delay</th><th>Actions</th></tr></thead>
-                    <tbody>
-                      <tr><td>MT Crimson Tide</td><td>C/O</td><td><em>Vacant — previous resigned</em></td><td>10 Apr</td><td style={{ color: 'var(--danger)' }}><strong>12 days</strong></td><td><span className="b b-gold">Transfer pending</span></td><td>Resignation mid-contract</td><td><button className="tbtn success" onClick={() => openModal('approve-transfer')}>Approve Transfer</button></td></tr>
-                      <tr><td>MT Crimson Tide</td><td>Bosun</td><td><em>Vacant — medical repatriation</em></td><td>10 Apr</td><td style={{ color: 'var(--danger)' }}><strong>12 days</strong></td><td><span className="b b-gold">Pool candidate ready</span></td><td>Medical emergency</td><td><button className="tbtn success" onClick={() => openModal('approve-transfer')}>Approve Assignment</button></td></tr>
-                      <tr><td>MV Ocean Voyager</td><td>AB</td><td>J. Dela Cruz</td><td>08 Apr</td><td style={{ color: 'var(--danger)' }}><strong>14 days</strong></td><td><span className="b b-blue">Relief identified</span></td><td>Travel visa delay</td><td><button className="tbtn" onClick={() => openModal('crew-change')}>Expedite</button></td></tr>
-                    </tbody></table></div>
-                  <div style={{ textAlign: 'center', padding: '8px', color: 'var(--text2)', fontSize: '11px' }}>Showing 3 of 8 overdue</div>
+                  <div className="tw"><table><thead><tr><th>Vessel</th><th>Rank</th><th>Off-signer</th><th>On-signer</th><th>Port</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead>
+                    <tbody></tbody></table></div>
                 </div>
               </div>
               <div className={`tp ${activeTabs['cc-tabs'] === 1 ? 'active' : ''}`}>
                 <div className="card"><div className="ch"><h3>Due Within 30 Days</h3></div>
-                  <div className="fbar"><select className="fsel" defaultValue="All Vessels"><option>All Vessels</option><option>Bulk Carriers</option><option>Tankers</option><option>Containers</option><option>Gas</option></select><select className="fsel" defaultValue="All Ranks"><option>All Ranks</option><option>Officers</option><option>Ratings</option></select></div>
-                  <div className="tw"><table><thead><tr><th>Vessel</th><th>Rank</th><th>Off-signer</th><th>Contract End</th><th>On-signer</th><th>Port</th><th>Travel</th><th>Est. Cost</th><th>Status</th><th>Actions</th></tr></thead>
-                    <tbody>
-                      <tr><td>MV Sea Guardian</td><td>2/E</td><td>W. Wang</td><td>28 Apr</td><td>P. Villanueva</td><td>Shanghai</td><td><span className="b b-green">Booked</span></td><td>$2,800</td><td><span className="b b-green">Confirmed</span></td><td><button className="tbtn">View</button></td></tr>
-                      <tr><td>MT Desert Falcon</td><td>AB</td><td>M. Tariq</td><td>05 May</td><td>A. Aguilar</td><td>Antwerp</td><td><span className="b b-gold">Pending</span></td><td>$1,600</td><td><span className="b b-blue">Planned</span></td><td><button className="tbtn" onClick={() => openModal('crew-change')}>Edit</button></td></tr>
-                      <tr><td>MV Polar Explorer</td><td>Cook</td><td>L. Mendoza</td><td>10 May</td><td>TBD</td><td>Busan</td><td><span className="b b-gray">Not booked</span></td><td>$2,100</td><td><span className="b b-gold">Needs On-signer</span></td><td><button className="tbtn success" onClick={() => openModal('crew-change')}>Assign</button></td></tr>
-                    </tbody></table></div>
-                  <div style={{ textAlign: 'center', padding: '8px', color: 'var(--text2)', fontSize: '11px' }}>Showing 3 of 38 due</div>
+                  <div className="tw"><table><thead><tr><th>Vessel</th><th>Rank</th><th>Off-signer</th><th>On-signer</th><th>Port</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead>
+                    <tbody></tbody></table></div>
                 </div>
               </div>
               <div className={`tp ${activeTabs['cc-tabs'] === 2 ? 'active' : ''}`}>
                 <div className="card"><div className="ch"><h3>Upcoming 30-90 Days</h3></div>
-                  <div className="row"><div className="sc c3"><div className="sl">TOTAL DUE</div><div className="sv">84</div><div className="ss">30-90 day window</div></div><div className="sc c3"><div className="sl">RELIEF IDENTIFIED</div><div className="sv" style={{ color: 'var(--success)' }}>62</div><div className="ss">74% coverage</div></div><div className="sc c3"><div className="sl">NEEDS PLANNING</div><div className="sv" style={{ color: 'var(--gold)' }}>22</div><div className="ss">No relief assigned yet</div></div></div>
+                  <div className="row"><div className="sc c3"><div className="sl">TOTAL DUE</div><div className="sv">{ccFleetSummary.due30to90Count}</div><div className="ss">30-90 day window</div></div><div className="sc c3"><div className="sl">RELIEF IDENTIFIED</div><div className="sv" style={{ color: 'var(--success)' }}>{ccFleetSummary.reliefIdentifiedCount}</div><div className="ss">{ccFleetSummary.due30to90Count ? `${Math.round((ccFleetSummary.reliefIdentifiedCount / ccFleetSummary.due30to90Count) * 100)}% coverage` : '—'}</div></div><div className="sc c3"><div className="sl">NEEDS PLANNING</div><div className="sv" style={{ color: 'var(--gold)' }}>{ccFleetSummary.needsPlanningCount}</div><div className="ss">No relief assigned yet</div></div></div>
+                  <div className="tw" style={{ marginTop: 14 }}><table><thead><tr><th>Vessel</th><th>Rank</th><th>Off-signer</th><th>On-signer</th><th>Port</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead>
+                    <tbody></tbody></table></div>
                 </div>
               </div>
               <div className={`tp ${activeTabs['cc-tabs'] === 3 ? 'active' : ''}`}>
-                <div className="card"><div className="ch"><h3>Completed Crew Changes — Q1 2026</h3></div>
-                  <div className="row"><div className="sc c4"><div className="sl">TOTAL COMPLETED</div><div className="sv">142</div></div><div className="sc c4"><div class="sl">ON-TIME</div><div className="sv" style={{ color: 'var(--success)' }}>126</div><div className="ss">89%</div></div><div className="sc c4"><div className="sl">DELAYED</div><div className="sv" style={{ color: 'var(--gold)' }}>12</div><div className="ss">8.5%</div></div><div className="sc c4"><div className="sl">CANCELLED</div><div className="sv">4</div><div className="ss">2.8%</div></div></div>
+                <div className="card"><div className="ch"><h3>Completed Crew Changes</h3></div>
+                  <div className="row"><div className="sc c4"><div className="sl">TOTAL COMPLETED</div><div className="sv">{ccFleetSummary.completedCount}</div></div><div className="sc c4"><div className="sl">THIS MONTH</div><div className="sv" style={{ color: 'var(--success)' }}>{ccFleetSummary.completedMtdCount}</div></div></div>
+                  <div className="tw" style={{ marginTop: 14 }}><table><thead><tr><th>Vessel</th><th>Rank</th><th>Off-signer</th><th>On-signer</th><th>Port</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead>
+                    <tbody></tbody></table></div>
                 </div>
               </div>
             </div>
@@ -1778,20 +1772,20 @@ const FleetDirectorPortal = () => {
           </div>
 
           {/* SCREEN 14: KPI DASHBOARD */}
-          <div className={`screen ${activeScreen === 'kpi' ? 'active' : ''}`} id="sc-kpi">
-            <div className="sh"><div><h2>KPI Dashboard</h2><div className="sub">Fleet Director performance metrics — quarterly targets</div></div></div>
-            <div className="card"><div className="tw"><table><thead><tr><th>KPI</th><th>Target</th><th>Actual</th><th>Variance</th><th>Trend</th><th>Status</th><th>Responsible</th></tr></thead>
-              <tbody>
-                <tr><td><strong>Fleet Utilization</strong></td><td>95%</td><td>94.7%</td><td>-0.3%</td><td>→</td><td><span className="b b-gold">Near</span></td><td>Fleet Director</td></tr>
-                <tr><td><strong>Manning Level</strong></td><td>98%</td><td>96.4%</td><td>-1.6%</td><td>→</td><td><span className="b b-gold">Below</span></td><td>Crewing Manager</td></tr>
-                <tr><td><strong>On-time Crew Changes</strong></td><td>95%</td><td>89%</td><td>-6%</td><td>↓</td><td><span className="b b-red">Action Needed</span></td><td>Crewing Manager</td></tr>
-                <tr><td><strong>Fleet OPEX vs Budget</strong></td><td>≤100%</td><td>96.6%</td><td>-3.4%</td><td>↓</td><td><span className="b b-green">Under Budget</span></td><td>Fleet Director</td></tr>
-                <tr><td><strong>CII Fleet Average</strong></td><td>B or better</td><td>B</td><td>—</td><td>→</td><td><span className="b b-green">On Target</span></td><td>Technical Mgr</td></tr>
-                <tr><td><strong>PSC Detentions</strong></td><td>0</td><td>0</td><td>0</td><td>→</td><td><span className="b b-green">Clean</span></td><td>Superintendents</td></tr>
-                <tr><td><strong>Vessel Ranking Avg Score</strong></td><td>≥85</td><td>88.2</td><td>+3.2</td><td>↑</td><td><span className="b b-green">Above</span></td><td>Fleet Director</td></tr>
-                <tr><td><strong>Certificate Compliance</strong></td><td>100%</td><td>97.2%</td><td>-2.8%</td><td>→</td><td><span className="b b-gold">7 expired</span></td><td>Crewing Manager</td></tr>
-              </tbody></table></div></div>
-          </div>
+          {activeScreen === 'kpi' ? (
+            <div className="screen active" id="sc-kpi">
+              <div className="sh">
+                <div>
+                  <h2>KPI Dashboard</h2>
+                  <div className="sub">Fleet Director performance metrics — live from crewing operations</div>
+                </div>
+              </div>
+              <StrategicKpiTable rowsKey="fleet" title="Fleet KPI Scorecard — Live" />
+              <div style={{ marginTop: 14 }}>
+                <KpiDashboardScreen screenRootId="fleet-kpi-detail" />
+              </div>
+            </div>
+          ) : null}
 
           {/* SCREEN 15: CII / EEXI */}
           <div className={`screen ${activeScreen === 'cii' ? 'active' : ''}`} id="sc-cii">
@@ -2401,6 +2395,13 @@ const FleetDirectorPortal = () => {
           <span>{toast.message}</span>
         </div>
       )}
+      <CrewChangeActionModal
+        open={Boolean(detailCcId)}
+        crewChangeId={detailCcId}
+        mode="manager"
+        onClose={() => setDetailCcId('')}
+        onChanged={() => setPhase1RefreshTick((n) => n + 1)}
+      />
     </div>
   );
 };

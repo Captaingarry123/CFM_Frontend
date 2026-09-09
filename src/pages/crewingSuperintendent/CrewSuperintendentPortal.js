@@ -17,6 +17,13 @@ import TravelLogisticsScreen from '../../components/travel/TravelLogisticsScreen
 import TrainingCompetencyScreen from '../../components/training/TrainingCompetencyScreen';
 import WagePayrollScreen from '../../components/payroll/WagePayrollScreen';
 import { CmFleetVesselsDatabaseScreen, CM_TOPBAR_VESSELS } from '../CmFleetVesselsDatabaseScreen';
+import { CmGanttPlannerScreen } from '../CmGanttPlannerScreen';
+import CoDashboardScreen from '../crewingOfficer/CoDashboardScreen';
+import KpiDashboardScreen from '../crewingOfficer/KpiDashboardScreen';
+import TasksDelegationScreen from '../../components/tasks/TasksDelegationScreen';
+import { fetchCrewingKpis } from '../../services/crewingPhase1Api';
+import { resolveKpiSidebarBadge } from '../../components/kpi/kpiPortalHelpers';
+import RetentionAttritionScreen from '../../components/kpi/RetentionAttritionScreen';
 import './CrewSuperintendentPortal.css';
 import './CrewSuperintendentPortal.light.css';
 import PortalLogoutButton from '../../components/PortalLogoutButton';
@@ -26,6 +33,9 @@ const THEME_STORAGE_KEY = 'supt-portal-theme';
 const ACTIVE_SCREEN_STORAGE_KEY = 'supt-portal-active-screen';
 const CREW_PROFILE_DETAIL_SCREEN_ID = 's-crew-profile-detail';
 const FLEET_VESSELS_SCREEN_ID = 's-fleet-vessels';
+const DASH_SCREEN_ID = 's-dash';
+const KPI_SCREEN_ID = 's-kpi';
+const RETENTION_SCREEN_ID = 's-retention';
 const decodeHtml = (value = '') =>
   String(value)
     .replace(/&amp;/g, '&')
@@ -127,6 +137,20 @@ const CrewSuperintendentPortal = () => {
   const [vesselStatsLoading, setVesselStatsLoading] = useState(false);
   const [expandedVesselId, setExpandedVesselId] = useState(null);
   const [activeTabs, setActiveTabs] = useState({ fleetVessels: 'All Fleet' });
+  const [kpiSidebarBadges, setKpiSidebarBadges] = useState({});
+
+  const handleKpisLoaded = useCallback((sidebar) => {
+    if (sidebar) setKpiSidebarBadges(sidebar);
+  }, []);
+
+  const refreshKpiSidebar = useCallback(async () => {
+    try {
+      const kpis = await fetchCrewingKpis();
+      if (kpis?.sidebar) setKpiSidebarBadges(kpis.sidebar);
+    } catch {
+      setKpiSidebarBadges({});
+    }
+  }, []);
 
   const displayName = user?.staffName || user?.fullName || user?.contactPerson || 'Crewing Superintendent';
   const userInitials = getUserInitials(displayName);
@@ -146,7 +170,14 @@ const CrewSuperintendentPortal = () => {
   }, [activeScreen, showProfile, selectedCrewId]);
 
   const activeIcon = showProfile ? 'fa-solid fa-user' : SCREEN_ICONS[activeScreen] || 'fa-solid fa-gauge-high';
-  const screenStructure = portalScreensStructured[activeScreen] || portalScreensStructured['s-dash'];
+  const screenStructure =
+    activeScreen === DASH_SCREEN_ID ||
+    activeScreen === KPI_SCREEN_ID ||
+    activeScreen === RETENTION_SCREEN_ID ||
+    activeScreen === FLEET_VESSELS_SCREEN_ID ||
+    activeScreen === 's-gantt'
+      ? null
+      : portalScreensStructured[activeScreen] || portalScreensStructured['s-dash'];
 
   useEffect(() => {
     try {
@@ -155,6 +186,10 @@ const CrewSuperintendentPortal = () => {
       // ignore
     }
   }, [activeScreen]);
+
+  useEffect(() => {
+    refreshKpiSidebar();
+  }, [refreshKpiSidebar]);
 
   const fetchVesselStats = useCallback(async () => {
     try {
@@ -288,9 +323,12 @@ const CrewSuperintendentPortal = () => {
                   <i className={item.icon} />
                 </span>
                 <span className="ni-label">{getNavLabel(item)}</span>
-                {item.badge ? (
-                  <span className={`nb ${item.badgeClass || ''}`.trim()}>{item.badge}</span>
-                ) : null}
+                {(() => {
+                  const liveBadge = resolveKpiSidebarBadge(item.id, kpiSidebarBadges, item.badge);
+                  return liveBadge ? (
+                    <span className={`nb ${item.badgeClass || ''}`.trim()}>{liveBadge}</span>
+                  ) : null;
+                })()}
               </button>
             );
             })}
@@ -454,7 +492,13 @@ const CrewSuperintendentPortal = () => {
                 }
                 subtitle="Read-only GET /api/travel — same Travel records as Officer / Coordinator. Writes return 403."
               />
-            ) : activeScreen === 's-kpi' || activeScreen === 's-vessel-perf' || activeScreen === 's-reports' ? (
+            ) : activeScreen === RETENTION_SCREEN_ID ? (
+              <RetentionAttritionScreen screenRootId={RETENTION_SCREEN_ID} onKpisLoaded={handleKpisLoaded} />
+            ) : activeScreen === DASH_SCREEN_ID ? (
+              <CoDashboardScreen screenRootId={DASH_SCREEN_ID} onKpisLoaded={handleKpisLoaded} />
+            ) : activeScreen === KPI_SCREEN_ID ? (
+              <KpiDashboardScreen screenRootId={KPI_SCREEN_ID} onKpisLoaded={handleKpisLoaded} />
+            ) : activeScreen === 's-vessel-perf' || activeScreen === 's-reports' ? (
               <ReportsAnalyticsScreen
                 title={activeScreen === 's-vessel-perf' ? 'Vessel Performance' : 'Reports & Analytics'}
                 subtitle="Dashboard, monthly trends, and vessel performance from GET /api/reports"
@@ -471,6 +515,12 @@ const CrewSuperintendentPortal = () => {
                 screenId={CREW_PROFILE_DETAIL_SCREEN_ID}
                 tabStorageKey="supt-portal-tab-state"
                 onNavigate={handleNavigate}
+              />
+            ) : activeScreen === 's-gantt' ? (
+              <CmGanttPlannerScreen
+                activeTabs={activeTabs}
+                setActiveTabs={setActiveTabs}
+                screenRootId="s-gantt"
               />
             ) : (
               <PortalScreen

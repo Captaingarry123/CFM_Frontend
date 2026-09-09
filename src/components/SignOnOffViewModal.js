@@ -7,6 +7,8 @@ function findPortalHost() {
   return (
     document.querySelector('.crewing-co-portal') ||
     document.querySelector('.crewing-supt-portal') ||
+    document.querySelector('.cm-portal-dom-root') ||
+    document.querySelector('.cm-portal-app') ||
     document.querySelector('.ca-co-embedded-host') ||
     document.body
   );
@@ -14,11 +16,41 @@ function findPortalHost() {
 
 function hostIsLight(host) {
   if (!host) return false;
-  if (host.classList?.contains('co-theme-light')) return true;
+  if (
+    host.classList?.contains('co-theme-light') ||
+    host.classList?.contains('cm-theme-light') ||
+    host.classList?.contains('supt-theme-light')
+  ) {
+    return true;
+  }
+  let node = host;
+  while (node && node !== document.body) {
+    if (
+      node.classList?.contains('co-theme-light') ||
+      node.classList?.contains('cm-theme-light') ||
+      node.classList?.contains('supt-theme-light')
+    ) {
+      return true;
+    }
+    node = node.parentElement;
+  }
   return Boolean(
     document.querySelector(
-      '.crewing-co-portal.co-theme-light, .crewing-supt-portal.co-theme-light, .ca-co-embedded-host.co-theme-light'
+      '.crewing-co-portal.co-theme-light, .crewing-supt-portal.co-theme-light, .crewing-supt-portal.supt-theme-light, .cm-portal-dom-root.cm-theme-light, .ca-co-embedded-host.co-theme-light'
     )
+  );
+}
+
+function ViewField({ label, value, multiline = false, flex = 1 }) {
+  return (
+    <div className="fi co-soo-view-field" style={flex !== 1 ? { flex } : undefined}>
+      <label>{label}</label>
+      {multiline ? (
+        <div className="co-soo-view-value co-soo-view-value--multiline">{value || '—'}</div>
+      ) : (
+        <div className="co-soo-view-value">{value || '—'}</div>
+      )}
+    </div>
   );
 }
 
@@ -105,7 +137,7 @@ export default function SignOnOffViewModal({ open, record, onClose }) {
         }}
       >
         <div
-          className="co-modal-content"
+          className="co-modal-content co-soo-view-modal"
           role="dialog"
           aria-modal="true"
           aria-label={`View Sign-${isSignOn ? 'On' : 'Off'} Record`}
@@ -118,18 +150,16 @@ export default function SignOnOffViewModal({ open, record, onClose }) {
             overflow: 'hidden',
           }}
         >
-          {/* Header */}
-          <div className="co-modal-header" style={{ flexShrink: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          {/* Header — same structure as Process Sign-On/Off form */}
+          <div className="co-modal-header">
+            <h3>
               <i
                 className={isSignOn ? 'fa-solid fa-plane-arrival' : 'fa-solid fa-plane-departure'}
-                style={{ color: isSignOn ? 'var(--brand)' : '#e65100', fontSize: 18 }}
+                style={{ color: isSignOn ? 'var(--brand)' : '#e65100' }}
               />
-              <h3 style={{ margin: 0 }}>
-                Sign-{isSignOn ? 'On' : 'Off'} Record — {seafarerName}
-              </h3>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              Sign-{isSignOn ? 'On' : 'Off'} Record — {seafarerName}
+            </h3>
+            <div className="co-modal-header-actions">
               <span className={isSignOn ? 'b green' : 'b danger'}>
                 {isSignOn ? 'Sign On' : 'Sign Off'}
               </span>
@@ -147,170 +177,85 @@ export default function SignOnOffViewModal({ open, record, onClose }) {
             </div>
           </div>
 
-          {/* Form Body - exactly styled like Create Form */}
-          <div
-            className="co-modal-body"
-            style={{
-              flex: 1,
-              minHeight: 0,
-              overflowY: 'auto',
-              padding: '20px 24px',
-            }}
-          >
-            {/* Row 1: Crew & Vessel */}
+          <div className="co-modal-body">
             <div className="form-row">
-              <div className="fi">
-                <label>CREW MEMBER</label>
-                <input type="text" value={seafarerName} readOnly disabled style={{ cursor: 'default' }} />
-              </div>
-              <div className="fi">
-                <label>VESSEL</label>
-                <input type="text" value={vesselName} readOnly disabled style={{ cursor: 'default' }} />
-              </div>
+              <ViewField label="CREW MEMBER" value={seafarerName} />
+              <ViewField label="VESSEL" value={vesselName} />
             </div>
 
-            {/* Row 2: Rank, Date, Port / Reason */}
             {isSignOn ? (
               <div className="form-row">
-                <div className="fi">
-                  <label>RANK ON BOARD</label>
-                  <input type="text" value={rank} readOnly disabled style={{ cursor: 'default' }} />
-                </div>
-                <div className="fi">
-                  <label>SIGN-ON DATE</label>
-                  <input type="text" value={dateStr} readOnly disabled style={{ cursor: 'default' }} />
-                </div>
-                <div className="fi">
-                  <label>PORT OF EMBARKATION</label>
-                  <input type="text" value={port} readOnly disabled style={{ cursor: 'default' }} />
-                </div>
+                <ViewField label="RANK ON BOARD" value={rank} />
+                <ViewField label="SIGN-ON DATE" value={dateStr} />
+                <ViewField label="PORT OF EMBARKATION" value={port} />
               </div>
             ) : (
               <div className="form-row">
-                <div className="fi">
-                  <label>SIGN-OFF DATE</label>
-                  <input type="text" value={dateStr} readOnly disabled style={{ cursor: 'default' }} />
-                </div>
-                <div className="fi">
-                  <label>PORT OF DISEMBARKATION</label>
-                  <input type="text" value={port} readOnly disabled style={{ cursor: 'default' }} />
-                </div>
-                <div className="fi">
-                  <label>SIGN-OFF REASON</label>
-                  <input type="text" value={reason} readOnly disabled style={{ cursor: 'default' }} />
-                </div>
+                <ViewField label="SIGN-OFF DATE" value={dateStr} />
+                <ViewField label="PORT OF DISEMBARKATION" value={port} />
+                <ViewField label="SIGN-OFF REASON" value={reason} />
               </div>
             )}
 
-            {/* Row 3: Contract / Sign-Off specifics */}
             {isSignOn ? (
               <div className="form-row">
-                <div className="fi">
-                  <label>CONTRACT DURATION</label>
-                  <input type="text" value={contractDuration} readOnly disabled style={{ cursor: 'default' }} />
-                </div>
-                <div className="fi">
-                  <label>CONTRACT TYPE</label>
-                  <input type="text" value={contractType} readOnly disabled style={{ cursor: 'default' }} />
-                </div>
-                <div className="fi">
-                  <label>WAGE SCALE</label>
-                  <input type="text" value={wageScale} readOnly disabled style={{ cursor: 'default' }} />
-                </div>
+                <ViewField label="CONTRACT DURATION" value={contractDuration} />
+                <ViewField label="CONTRACT TYPE" value={contractType} />
+                <ViewField label="WAGE SCALE" value={wageScale} />
               </div>
             ) : (
               <div className="form-row">
-                <div className="fi">
-                  <label>REPLACEMENT REQUIRED?</label>
-                  <input type="text" value={record.replacementRequired || 'Yes — Find Relief'} readOnly disabled style={{ cursor: 'default' }} />
-                </div>
-                <div className="fi">
-                  <label>REPLACEMENT CREW</label>
-                  <input type="text" value={record.replacementCrew || '—'} readOnly disabled style={{ cursor: 'default' }} />
-                </div>
-                <div className="fi">
-                  <label>TRAVEL ARRANGEMENT</label>
-                  <input type="text" value={record.travelArrangement || 'Company Arranged (SkyNav)'} readOnly disabled style={{ cursor: 'default' }} />
-                </div>
+                <ViewField label="REPLACEMENT REQUIRED?" value={record.replacementRequired || 'Yes — Find Relief'} />
+                <ViewField label="REPLACEMENT CREW" value={record.replacementCrew || '—'} />
+                <ViewField label="TRAVEL ARRANGEMENT" value={record.travelArrangement || 'Company Arranged (SkyNav)'} />
               </div>
             )}
 
-            {/* Checklist Section */}
-            <h4 style={{ margin: '14px 0 8px 0', fontSize: 13, color: 'var(--brand)', fontWeight: 600 }}>
+            <h4 className="co-modal-section-title">
               {isSignOn ? 'Pre-Joining Checklist' : 'Sign-Off Clearance Checklist'}
             </h4>
 
             {isSignOn ? (
               <>
                 <div className="form-row">
-                  <div className="fi">
-                    <label>MEDICAL CERTIFICATE VALID?</label>
-                    <input type="text" value={checklist.medical || 'Yes — Valid'} readOnly disabled style={{ cursor: 'default' }} />
-                  </div>
-                  <div className="fi">
-                    <label>ALL STCW CERTIFICATES VALID?</label>
-                    <input type="text" value={checklist.stcw || 'Yes — All Valid'} readOnly disabled style={{ cursor: 'default' }} />
-                  </div>
-                  <div className="fi">
-                    <label>FLAG STATE ENDORSEMENT?</label>
-                    <input type="text" value={checklist.flagState || 'Yes — Valid'} readOnly disabled style={{ cursor: 'default' }} />
-                  </div>
+                  <ViewField label="MEDICAL CERTIFICATE VALID?" value={checklist.medical || 'Yes — Valid'} />
+                  <ViewField label="ALL STCW CERTIFICATES VALID?" value={checklist.stcw || 'Yes — All Valid'} />
+                  <ViewField label="FLAG STATE ENDORSEMENT?" value={checklist.flagState || 'Yes — Valid'} />
                 </div>
-
                 <div className="form-row">
-                  <div className="fi">
-                    <label>DRUG & ALCOHOL TEST</label>
-                    <input type="text" value={checklist.drugAlcohol || 'Passed'} readOnly disabled style={{ cursor: 'default' }} />
-                  </div>
-                  <div className="fi">
-                    <label>OTB LETTER GENERATED?</label>
-                    <input type="text" value={record.otbLetterGenerated ? 'Yes — Issued' : 'No'} readOnly disabled style={{ cursor: 'default' }} />
-                  </div>
-                  <div className="fi">
-                    <label>TRAVEL ARRANGED?</label>
-                    <input type="text" value={checklist.travel || 'Yes — Booked'} readOnly disabled style={{ cursor: 'default' }} />
-                  </div>
+                  <ViewField label="DRUG & ALCOHOL TEST" value={checklist.drugAlcohol || 'Passed'} />
+                  <ViewField
+                    label="OTB LETTER GENERATED?"
+                    value={record.otbLetterGenerated ? 'Yes — Issued' : 'No'}
+                  />
+                  <ViewField label="TRAVEL ARRANGED?" value={checklist.travel || 'Yes — Booked'} />
                 </div>
               </>
             ) : (
               <div className="form-row">
-                <div className="fi">
-                  <label>DISCHARGE BOOK UPDATED?</label>
-                  <input type="text" value={record.dischargeBook || 'Yes'} readOnly disabled style={{ cursor: 'default' }} />
-                </div>
-                <div className="fi">
-                  <label>APPRAISAL FROM MASTER?</label>
-                  <input type="text" value={record.appraisal || 'Received'} readOnly disabled style={{ cursor: 'default' }} />
-                </div>
-                <div className="fi">
-                  <label>TRAVEL ARRANGED?</label>
-                  <input type="text" value={checklist.travel || 'Yes — Booked'} readOnly disabled style={{ cursor: 'default' }} />
-                </div>
+                <ViewField label="DISCHARGE BOOK UPDATED?" value={record.dischargeBook || 'Yes'} />
+                <ViewField label="APPRAISAL FROM MASTER?" value={record.appraisal || 'Received'} />
+                <ViewField label="TRAVEL ARRANGED?" value={checklist.travel || 'Yes — Booked'} />
               </div>
             )}
 
-            {/* Notes */}
             <div className="form-row">
-              <div className="fi" style={{ flex: 3 }}>
-                <label>NOTES</label>
-                <textarea
-                  rows={2}
-                  value={record.notes || 'No additional notes recorded.'}
-                  readOnly
-                  disabled
-                  style={{ cursor: 'default' }}
-                />
-              </div>
+              <ViewField
+                label="NOTES"
+                value={record.notes || 'No additional notes recorded.'}
+                multiline
+                flex={3}
+              />
             </div>
           </div>
 
-          {/* Footer Buttons */}
-          <div className="co-modal-footer" style={{ flexShrink: 0 }}>
-            <button type="button" className="tbtn blue" onClick={handlePrint}>
-              <i className="fa-solid fa-print" /> Print Record
-            </button>
+          {/* Footer — same order as Process Sign-On/Off (cancel left, action right) */}
+          <div className="co-modal-footer">
             <button type="button" className="tbtn co-modal-cancel" onClick={onClose}>
               Close
+            </button>
+            <button type="button" className="tbtn blue" onClick={handlePrint}>
+              <i className="fa-solid fa-print" /> Print Record
             </button>
           </div>
         </div>

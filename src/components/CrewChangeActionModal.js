@@ -9,6 +9,7 @@ import {
   statusBadgeClass,
   vesselNameOf,
 } from '../services/crewChangeWiring';
+import { sanitizeDisplayText } from '../utils/sanitizeDisplayText';
 import {
   getCrewChange,
   submitCrewChange,
@@ -17,76 +18,42 @@ import {
   completeCrewChange,
 } from '../services/crewChangesApi';
 
-const overlayStyle = {
-  display: 'flex',
-  position: 'fixed',
-  inset: 0,
-  zIndex: 10050,
-  alignItems: 'center',
-  justifyContent: 'center',
-  padding: 20,
-  background: 'rgba(4,12,24,.72)',
-  backdropFilter: 'blur(6px)',
-};
+function findPortalHost() {
+  if (typeof document === 'undefined') return null;
+  return (
+    document.querySelector('.crewing-co-portal') ||
+    document.querySelector('.crewing-supt-portal') ||
+    document.querySelector('.cm-portal-dom-root') ||
+    document.querySelector('.cm-portal-app') ||
+    document.querySelector('.crew-portal') ||
+    document.body
+  );
+}
 
-const panelStyle = {
-  width: '100%',
-  maxWidth: 680,
-  maxHeight: 'min(88vh, 860px)',
-};
+function detectThemeClass(host) {
+  if (!host) return '';
+  const themed =
+    host.closest('.co-theme-light') ||
+    host.closest('.cm-theme-light') ||
+    host.closest('.supt-theme-light') ||
+    (host.classList.contains('co-theme-light') ? host : null) ||
+    (host.classList.contains('cm-theme-light') ? host : null) ||
+    (host.classList.contains('supt-theme-light') ? host : null);
+  return themed ? ' co-theme-light' : '';
+}
 
-const contentStyle = {
-  background: 'linear-gradient(180deg, var(--card2, #1a2d45) 0%, var(--card, #13253d) 100%)',
-  border: '1px solid var(--border, #2a4060)',
-  borderRadius: 16,
-  boxShadow: '0 24px 48px rgba(0,0,0,.45)',
-  display: 'flex',
-  flexDirection: 'column',
-  maxHeight: 'min(88vh, 860px)',
-  overflow: 'hidden',
-  color: 'var(--text, #e8eef7)',
-  fontFamily: "'Segoe UI', system-ui, sans-serif",
-  fontSize: 13,
-};
-
-const headerStyle = {
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'space-between',
-  gap: 12,
-  padding: '20px 24px 16px',
-  borderBottom: '1px solid var(--border, #2a4060)',
-  background: 'rgba(19,37,61,.85)',
-};
-
-const bodyStyle = {
-  padding: '20px 24px',
-  overflowY: 'auto',
-  flex: 1,
-  minHeight: 0,
-};
-
-const footerStyle = {
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'flex-end',
-  gap: 10,
-  flexWrap: 'wrap',
-  padding: '16px 24px 20px',
-  borderTop: '1px solid var(--border, #2a4060)',
-  background: 'rgba(13,27,42,.6)',
-};
-
-const valueStyle = {
-  padding: '8px 12px',
-  background: 'var(--navy3, #0d1b2a)',
-  border: '1px solid var(--border, #2a4060)',
-  borderRadius: 7,
-  color: 'var(--text, #e8eef7)',
-  fontSize: 12,
-  minHeight: 36,
-  display: 'flex',
-  alignItems: 'center',
+const ReadOnlyField = ({ label, value, multiline = false }) => {
+  const display = sanitizeDisplayText(value) || '—';
+  return (
+    <div className="fi" style={{ flex: 1, minWidth: 160 }}>
+      <label>{label}</label>
+      {multiline ? (
+        <textarea readOnly className="fi co-field-readonly" rows={3} value={display} />
+      ) : (
+        <input type="text" readOnly className="fi co-field-readonly" value={display} />
+      )}
+    </div>
+  );
 };
 
 /**
@@ -104,19 +71,17 @@ export default function CrewChangeActionModal({
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [portalTarget, setPortalTarget] = useState(null);
+  const [themeClass, setThemeClass] = useState('');
 
   useEffect(() => {
     if (!open || typeof document === 'undefined') {
       setPortalTarget(null);
+      setThemeClass('');
       return undefined;
     }
-    const target =
-      document.querySelector('.crewing-co-portal') ||
-      document.querySelector('.crewing-supt-portal') ||
-      document.querySelector('.cm-portal-app') ||
-      document.querySelector('.crew-portal') ||
-      document.body;
+    const target = findPortalHost();
     setPortalTarget(target);
+    setThemeClass(detectThemeClass(target));
     return undefined;
   }, [open]);
 
@@ -198,61 +163,45 @@ export default function CrewChangeActionModal({
       toast.success('Crew change completed');
     });
 
-  const Field = ({ label, children }) => (
-    <div className="fi" style={{ flex: 1, minWidth: 160, marginBottom: 10 }}>
-      <label
-        style={{
-          display: 'block',
-          fontSize: 10.5,
-          fontWeight: 600,
-          color: 'var(--text2, #9bb0c9)',
-          marginBottom: 4,
-          textTransform: 'uppercase',
-          letterSpacing: 0.3,
-        }}
-      >
-        {label}
-      </label>
-      <div style={valueStyle}>{children}</div>
-    </div>
-  );
-
   return createPortal(
     <div
-      className="cc-detail-overlay"
-      style={overlayStyle}
+      className={`co-modal-overlay open cc-detail-overlay${themeClass}`}
+      role="dialog"
+      aria-modal="true"
+      style={{
+        display: 'flex',
+        position: 'fixed',
+        inset: 0,
+        zIndex: 10050,
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 20,
+        background: 'rgba(4,12,24,.72)',
+        backdropFilter: 'blur(6px)',
+      }}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose?.();
       }}
-      role="presentation"
     >
       <div
-        className="cc-detail-panel"
-        style={panelStyle}
-        role="dialog"
-        aria-modal="true"
+        className="co-modal-panel cc-detail-panel"
+        style={{ width: '100%', maxWidth: 680, maxHeight: 'min(88vh, 860px)' }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div style={contentStyle}>
-          <div style={headerStyle}>
-            <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: '#fff' }}>
-              <i className="fa-solid fa-right-left" style={{ color: 'var(--brand, #00897b)', marginRight: 8 }} />
+        <div className="co-modal-content">
+          <div className="co-modal-header">
+            <h3>
+              <i className="fa-solid fa-right-left" style={{ color: 'var(--brand)' }} />
               Crew Change {item?.referenceCode || ''}
             </h3>
-            <button
-              type="button"
-              className="tbtn"
-              aria-label="Close"
-              onClick={onClose}
-              style={{ cursor: 'pointer' }}
-            >
+            <button type="button" className="co-modal-close" aria-label="Close" onClick={onClose}>
               <i className="fa-solid fa-xmark" />
             </button>
           </div>
 
-          <div style={bodyStyle}>
+          <div className="co-modal-body">
             {loading || !item ? (
-              <p style={{ color: 'var(--text2, #9bb0c9)', padding: 12 }}>Loading…</p>
+              <p style={{ color: 'var(--text2)', padding: 4 }}>Loading…</p>
             ) : (
               <>
                 <div style={{ marginBottom: 14 }}>
@@ -260,28 +209,38 @@ export default function CrewChangeActionModal({
                     {formatStatusLabel(item.status)}
                   </span>
                 </div>
-                <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-                  <Field label="Vessel">{vesselNameOf(item)}</Field>
-                  <Field label="Change Type">{item.changeType || '—'}</Field>
-                  <Field label="Port">{item.port || '—'}</Field>
+                <div className="form-row">
+                  <ReadOnlyField label="Vessel" value={vesselNameOf(item)} />
+                  <ReadOnlyField label="Change Type" value={item.changeType} />
+                  <ReadOnlyField label="Port" value={item.port} />
                 </div>
-                <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-                  <Field label="Off-Signer">{signerDisplay(item.offSigners)}</Field>
-                  <Field label="On-Signer">{signerDisplay(item.onSigners)}</Field>
-                  <Field label="Rank">{rankDisplay(item)}</Field>
+                <div className="form-row">
+                  <ReadOnlyField label="Off-Signer" value={signerDisplay(item.offSigners)} />
+                  <ReadOnlyField label="On-Signer" value={signerDisplay(item.onSigners)} />
+                  <ReadOnlyField label="Rank" value={rankDisplay(item)} />
                 </div>
-                <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-                  <Field label="Target Date">{formatDateShort(item.targetDate || item.createdAt)}</Field>
-                  <Field label="Created By">{item.createdByName || '—'}</Field>
-                  <Field label="Reference">{item.referenceCode || item._id}</Field>
+                <div className="form-row">
+                  <ReadOnlyField label="Target Date" value={formatDateShort(item.targetDate || item.createdAt)} />
+                  <ReadOnlyField label="Created By" value={item.createdByName} />
+                  <ReadOnlyField label="Reference" value={item.referenceCode || item._id} />
                 </div>
-                {item.notes ? <Field label="Notes">{item.notes}</Field> : null}
+                {item.notes ? <ReadOnlyField label="Notes" value={item.notes} multiline /> : null}
+                {item.handoverNotes ? (
+                  <ReadOnlyField label="Handover Notes" value={item.handoverNotes} multiline />
+                ) : null}
+                {item.specialEquipmentTraining ? (
+                  <ReadOnlyField
+                    label="Special Equipment / Training"
+                    value={item.specialEquipmentTraining}
+                    multiline
+                  />
+                ) : null}
               </>
             )}
           </div>
 
-          <div style={footerStyle}>
-            <button type="button" className="tbtn" onClick={onClose} disabled={busy}>
+          <div className="co-modal-footer">
+            <button type="button" className="tbtn co-modal-cancel" onClick={onClose} disabled={busy}>
               Close
             </button>
             {item?.status === 'draft' && mode !== 'master' ? (

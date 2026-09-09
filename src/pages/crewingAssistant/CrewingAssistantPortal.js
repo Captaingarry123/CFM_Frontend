@@ -21,6 +21,8 @@ import './CrewingAssistantPortal.css';
 import './CrewingAssistantPortalScreens';
 import './CrewingAssistantPortalScreens2';
 import TasksDelegationScreen from '../../components/tasks/TasksDelegationScreen';
+import { fetchCrewingKpis } from '../../services/crewingPhase1Api';
+import { resolveKpiSidebarBadge } from '../../components/kpi/kpiPortalHelpers';
 
 const CREW_PROFILE_DETAIL_SCREEN_ID = 's-crewprofile-detail';
 // Screens that should reuse the Crewing Officer portal's exact React component
@@ -274,7 +276,17 @@ const UploadZone = ({ multiple = false, accept = '.pdf,.jpg,.png,.tiff', title =
 
 /* --------------------------- Sidebar --------------------------- */
 
-const Sidebar = ({ active, onSelect, user, onLogout, collapsed, onToggle, onOpenProfile, profileActive }) => {
+function resolveAssistantNavBadge(itemId, liveBadges = {}, staticBadge) {
+  const live = resolveKpiSidebarBadge(itemId, liveBadges, null);
+  if (live != null) {
+    const n = Number(live);
+    const tone = Number.isFinite(n) ? (n >= 20 ? 'r' : n >= 5 ? 'yl' : 'bl') : staticBadge?.tone || 'bl';
+    return { text: live, tone };
+  }
+  return staticBadge || null;
+}
+
+const Sidebar = ({ active, onSelect, user, onLogout, collapsed, onToggle, onOpenProfile, profileActive, liveBadges = {} }) => {
   const displayName = user?.staffName || user?.fullName || 'Rajesh Kumar';
   const initials = useMemo(() => {
     const parts = String(displayName).trim().split(/\s+/).filter(Boolean);
@@ -331,9 +343,12 @@ const Sidebar = ({ active, onSelect, user, onLogout, collapsed, onToggle, onOpen
                 >
                   <i className={`fa-solid ${item.icon}`}></i>
                   <span>{item.label}</span>
-                  {item.badge && (
-                    <span className={`ca-nb ${item.badge.tone}`}>{item.badge.text}</span>
-                  )}
+                  {(() => {
+                    const badge = resolveAssistantNavBadge(item.id, liveBadges, item.badge);
+                    return badge ? (
+                      <span className={`ca-nb ${badge.tone}`}>{badge.text}</span>
+                    ) : null;
+                  })()}
                 </button>
               );
             })}
@@ -423,17 +438,45 @@ const TopBar = ({
  * ============================================================================ */
 
 /* ----------- 1. Dashboard ----------- */
-const DashboardScreen = ({ goto, openModal }) => (
+const DashboardScreen = ({ goto, openModal, onKpisLoaded }) => {
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const kpis = await fetchCrewingKpis();
+      setData(kpis);
+      if (onKpisLoaded && kpis?.sidebar) onKpisLoaded(kpis.sidebar);
+    } catch {
+      setData(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [onKpisLoaded]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const overview = data?.overview;
+  const fmt = (value) => (value == null ? '—' : String(value));
+  const fmtPct = (value) => (value == null ? '—' : `${value}%`);
+
+  return (
   <>
+    {loading && !overview ? (
+      <InfoBar icon="fa-spinner fa-spin">Loading live dashboard…</InfoBar>
+    ) : null}
     <div className="ca-sg">
-      <Stat name="My Pending Tasks" value="12" sub="From CO & Superintendent" color="var(--ca-rd)" />
-      <Stat name="Docs Expiring (30d)" value="22" sub="Certificates + Medicals" color="var(--ca-rd)" />
-      <Stat name="Active Crew Changes" value="5" sub="Joining & Leaving" color="var(--ca-yl)" />
-      <Stat name="Flag Endorsements Due" value="6" sub="Awaiting applications" color="var(--ca-yl)" />
-      <Stat name="Documents Uploaded (MTD)" value="87" sub="Scans + Certificates" color="var(--ca-bl)" />
-      <Stat name="Compliance Score" value="94%" sub="All vessels combined" color="var(--ca-gn)" />
-      <Stat name="Pending Visa Apps" value="3" sub="In progress" color="var(--ca-pp)" />
-      <Stat name="Audit Readiness" value="89%" sub="SIRE/CDI prep status" color="var(--ca-gn)" />
+      <Stat name="My Pending Tasks" value={fmt(overview?.tasksActive)} sub={`${fmt(overview?.tasksDueToday)} due today · ${fmt(overview?.tasksOverdue)} overdue`} color="var(--ca-rd)" />
+      <Stat name="Docs Expiring (30d)" value={fmt(overview?.certsExpiringSoon)} sub={`${fmt(overview?.certsExpired)} already expired`} color="var(--ca-rd)" />
+      <Stat name="Active Crew Changes" value={fmt(overview?.openCrewChanges)} sub={`${fmt(overview?.crewChangesDue30)} due in 30 days`} color="var(--ca-yl)" />
+      <Stat name="Managed Crew" value={fmt(overview?.managedCrew)} sub={`Across ${fmt(overview?.vesselCount)} vessels`} color="var(--ca-yl)" />
+      <Stat name="Travel Pending" value={fmt(overview?.travelBookingsPending)} sub="Awaiting confirmation" color="var(--ca-bl)" />
+      <Stat name="Compliance Score" value={fmtPct(overview?.certCompliancePct)} sub="Certificate compliance" color="var(--ca-gn)" />
+      <Stat name="Pending Approvals" value={fmt(overview?.pendingApprovals)} sub="Escalated to manager" color="var(--ca-pp)" />
+      <Stat name="Task Completion" value={fmtPct(overview?.taskCompletionPct)} sub="Department KPI" color="var(--ca-gn)" />
     </div>
 
     <Card>
@@ -555,7 +598,8 @@ const DashboardScreen = ({ goto, openModal }) => (
       </div>
     </Card>
   </>
-);
+  );
+};
 
 /* ----------- 2. My Tasks ----------- */
 const MyTasksScreen = ({ openModal, getTab, setTab }) => {
@@ -669,6 +713,20 @@ const CrewingAssistantPortal = () => {
   const [activeTabs, setActiveTabs] = useState({ fleetVessels: 'All Fleet' });
   const [selectedCrewId, setSelectedCrewId] = useState('');
   const [selectedCrewRow, setSelectedCrewRow] = useState(null);
+  const [kpiSidebarBadges, setKpiSidebarBadges] = useState({});
+
+  const refreshKpiSidebar = useCallback(async () => {
+    try {
+      const kpis = await fetchCrewingKpis();
+      if (kpis?.sidebar) setKpiSidebarBadges(kpis.sidebar);
+    } catch {
+      setKpiSidebarBadges({});
+    }
+  }, []);
+
+  const handleKpisLoaded = useCallback((sidebar) => {
+    if (sidebar) setKpiSidebarBadges(sidebar);
+  }, []);
 
   const fetchVesselStats = useCallback(async () => {
     try {
@@ -714,6 +772,10 @@ const CrewingAssistantPortal = () => {
       try { localStorage.setItem(THEME_STORAGE_KEY, theme); } catch { /* ignore */ }
     }
   }, [theme]);
+
+  useEffect(() => {
+    refreshKpiSidebar();
+  }, [refreshKpiSidebar]);
 
   const toggleTheme = useCallback(
     () => setTheme((t) => (t === 'dark' ? 'light' : 'dark')),
@@ -899,6 +961,15 @@ const CrewingAssistantPortal = () => {
     if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
+  const liveBadges = useMemo(
+    () => ({
+      ...kpiSidebarBadges,
+      's-dashboard': kpiSidebarBadges['s-dashboard'] ?? kpiSidebarBadges['s-mytasks'],
+      's-certificates': kpiSidebarBadges['s-expiry'],
+    }),
+    [kpiSidebarBadges]
+  );
+
   const screenProps = {
     goto,
     openModal,
@@ -909,6 +980,7 @@ const CrewingAssistantPortal = () => {
     selectedCrewRow,
     openCrewProfileDetail,
     openCrewProfileList,
+    onKpisLoaded: handleKpisLoaded,
   };
 
   const handleCoNavigate = useCallback((nextScreen, crewId, crewRow = null) => {
@@ -1018,6 +1090,7 @@ const CrewingAssistantPortal = () => {
         onToggle={toggleSidebar}
         onOpenProfile={openProfile}
         profileActive={showProfile}
+        liveBadges={liveBadges}
       />
       <main className="ca-main">
         <TopBar

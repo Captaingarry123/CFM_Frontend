@@ -20,6 +20,7 @@ import {
   fetchCrewChangesForTab,
   fetchCrewChangeHistory,
   fetchAllCrewChanges,
+  fetchLiveCrewChangesForPlanning,
   formatDateShort,
   formatStatusLabel,
   rankDisplay,
@@ -37,6 +38,11 @@ import CertificatesExpiryScreen from '../components/certificates/CertificatesExp
 import WagePayrollScreen from '../components/payroll/WagePayrollScreen';
 import BudgetCostExpensesScreen from '../components/budget/BudgetCostExpensesScreen';
 import AuditActivityHistoryScreen from '../components/audit/AuditActivityHistoryScreen';
+import { CmGanttPlannerScreen } from './CmGanttPlannerScreen';
+import SignOnOffRecordsScreen from '../components/SignOnOffRecordsScreen';
+import KpiDashboardScreen from './crewingOfficer/KpiDashboardScreen';
+import { fetchCrewingKpis } from '../services/crewingPhase1Api';
+import { resolveKpiSidebarBadge } from '../components/kpi/kpiPortalHelpers';
 import {
   loadExpiringAssignments,
   loadRotationAssignments,
@@ -53,6 +59,7 @@ import {
 } from '../services/assignmentsWiring';
 import { createAgent, listAgents } from '../services/agentsApi';
 import CrewChangeActionModal from '../components/CrewChangeActionModal';
+import { subscribeToCrewChanges } from '../services/socket';
 
 const EMPTY_MANNING_FORM = {
   name: '',
@@ -426,11 +433,13 @@ const portalStyles = `
 .info-bar{background:rgba(48,63,159,.12);border:1px solid rgba(48,63,159,.3);border-radius:8px;padding:10px 14px;font-size:11px;color:var(--brand-light);display:flex;align-items:center;gap:8px;margin-bottom:14px}
 .fg{margin-bottom:12px}
 .fl{display:block;font-size:11px;font-weight:600;color:var(--text2);margin-bottom:4px;text-transform:uppercase;letter-spacing:.4px}
-.fi{width:100%;background:var(--navy);border:1px solid var(--border);border-radius:7px;padding:8px 12px;color:var(--text);font-size:12px;outline:none}
-.fi::placeholder{color:rgba(152,175,199,.4)}
+input.fi,select.fi,textarea.fi{width:100%;background:var(--navy);border:1px solid var(--border);border-radius:7px;padding:8px 12px;color:var(--text);font-size:12px;outline:none}
+input.fi::placeholder,textarea.fi::placeholder{color:rgba(152,175,199,.4)}
 select.fi{cursor:pointer}
 textarea.fi{resize:vertical;min-height:60px}
-.form-row{display:flex;gap:12px}.form-row .fg{flex:1}
+.form-row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.form-row > .fi,.form-row .fg{flex:1;min-width:180px;background:transparent!important;border:none!important;padding:0!important;box-shadow:none!important}
+.form-row > .fi label,.form-row .fg .fl{display:block;font-size:10.5px;font-weight:600;color:var(--text2);margin-bottom:4px;text-transform:uppercase;letter-spacing:.3px}
 .ai-glow{border:1px solid rgba(168,85,247,.35);background:linear-gradient(135deg,rgba(48,63,159,.08),rgba(142,68,173,.08))}
 .ai-tag{display:inline-flex;align-items:center;gap:4px;background:rgba(168,85,247,.15);color:#a855f7;border:1px solid rgba(168,85,247,.3);padding:2px 8px;border-radius:12px;font-size:10px;font-weight:700}
 .progress-bar{height:6px;background:var(--navy);border-radius:3px;overflow:hidden;margin-top:6px}
@@ -444,7 +453,7 @@ textarea.fi{resize:vertical;min-height:60px}
 `;
 
 const menu = [
-  { label: 'Strategic Overview', items: [{ id: 's-dash', icon: 'gauge-high', text: 'Dashboard', badge: 'Live', badgeClass: 'bl' }, { id: 's-approvals', icon: 'clipboard-check', text: 'Approval Queue', badge: '14' }, { id: 's-staff', icon: 'users-gear', text: 'Staff Activity Monitor' }] },
+  { label: 'Strategic Overview', items: [{ id: 's-dash', icon: 'gauge-high', text: 'Dashboard', badge: 'Live', badgeClass: 'bl' }, { id: 's-kpi', icon: 'chart-line', text: 'KPI Dashboard' }, { id: 's-approvals', icon: 'clipboard-check', text: 'Approval Queue', badge: '14' }, { id: 's-staff', icon: 'users-gear', text: 'Staff Activity Monitor' }] },
   { label: 'Fleet & Manning', items: [{ id: 's-gantt', icon: 'bars-staggered', text: 'Gantt Planner' }, { id: 's-crewmatrix', icon: 'table-cells', text: 'Crew Matrix & Budget' }, { id: 's-manning', icon: 'ship', text: 'Vessel Manning Status' }, { id: 's-manning-detail', icon: 'users-rectangle', text: 'Vessel Manning Detail' }, { id: 's-pool', icon: 'database', text: 'Crew Pool (View)' }, { id: 's-profile', icon: 'id-card', text: 'Crew Profile (View)' }] },
   { label: 'Operations Oversight', items: [{ id: 's-crewchange', icon: 'right-left', text: 'Crew Changes', badge: '12' }, { id: 's-rotation', icon: 'rotate', text: 'Rotation Overview' }, { id: 's-signon', icon: 'arrow-right-to-bracket', text: 'Sign-On / Sign-Off' }, { id: 's-contract', icon: 'file-signature', text: 'Contracts (Review)' }] },
   { label: 'Documents & Compliance', items: [{ id: 's-certdoc', icon: 'certificate', text: 'Certificates & Docs' }, { id: 's-certexpiry', icon: 'clock-rotate-left', text: 'Certificate Expiry', badge: '28', badgeClass: 'w' }, { id: 's-training', icon: 'graduation-cap', text: 'Training & Competency' }, { id: 's-psc', icon: 'passport', text: 'STCW / MLC / Flag / PSC' }, { id: 's-flag', icon: 'flag', text: 'Flag State Compliance' }] },
@@ -458,6 +467,7 @@ const menu = [
 
 const titles = {
   's-dash': 'Dashboard',
+  's-kpi': 'KPI Dashboard',
   's-fleet-vessels': 'Fleet Vessels Database',
   's-approvals': 'Approval Queue',
   's-staff': 'Staff Activity Monitor',
@@ -505,6 +515,7 @@ const titles = {
 
 const icons = {
   's-dash': 'gauge-high',
+  's-kpi': 'chart-line',
   's-fleet-vessels': 'ship',
   's-approvals': 'clipboard-check',
   's-staff': 'users-gear',
@@ -817,6 +828,12 @@ const CrewingManagerPortalDashboard = () => {
   const [detailCcId, setDetailCcId] = useState('');
   const [approvalInbox, setApprovalInbox] = useState([]);
   const [crewChangeRows, setCrewChangeRows] = useState([]);
+  const [crewChangeStats, setCrewChangeStats] = useState({
+    totalPending: 0,
+    needApproval: 0,
+    completedMtd: 0,
+    travelBooked: 0,
+  });
   const [contractRows, setContractRows] = useState([]);
   const [expiringContractRows, setExpiringContractRows] = useState([]);
   const [pendingContractRows, setPendingContractRows] = useState([]);
@@ -841,6 +858,23 @@ const CrewingManagerPortalDashboard = () => {
   const [agentSaving, setAgentSaving] = useState(false);
   const [crewMatrixForm, setCrewMatrixForm] = useState(EMPTY_CREW_MATRIX_FORM);
   const [matrixSaving, setMatrixSaving] = useState(false);
+  const [kpiSidebarBadges, setKpiSidebarBadges] = useState({});
+  const [kpiOverview, setKpiOverview] = useState(null);
+
+  const refreshKpiData = useCallback(async () => {
+    try {
+      const kpis = await fetchCrewingKpis();
+      if (kpis?.sidebar) setKpiSidebarBadges(kpis.sidebar);
+      if (kpis?.overview) setKpiOverview(kpis.overview);
+    } catch {
+      setKpiSidebarBadges({});
+      setKpiOverview(null);
+    }
+  }, []);
+
+  const handleKpisLoaded = useCallback((sidebar) => {
+    if (sidebar) setKpiSidebarBadges(sidebar);
+  }, []);
 
   const cmPagerResetKey = useMemo(
     () => `${activeScreen}|${openModal}|${JSON.stringify(activeTabs)}`,
@@ -868,6 +902,31 @@ const CrewingManagerPortalDashboard = () => {
       setApprovalInbox(items);
     } catch (err) {
       console.error('[CM] approval inbox failed', err);
+    }
+  }, []);
+
+  const refreshCrewChangeStats = useCallback(async () => {
+    try {
+      const { upcoming, history } = await fetchLiveCrewChangesForPlanning();
+      const now = new Date();
+      const completedMtd = history.filter((item) => {
+        if (String(item.status || '').toLowerCase() !== 'completed') return false;
+        const d = new Date(item.completedAt || item.updatedAt || item.createdAt);
+        if (Number.isNaN(d.getTime())) return false;
+        return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+      }).length;
+      setCrewChangeStats({
+        totalPending: upcoming.length,
+        needApproval: upcoming.filter((item) => item.status === 'pending_approval').length,
+        completedMtd,
+        travelBooked: upcoming.filter((item) => {
+          const travel = String(item.travelStatus || item.travel?.status || '').toLowerCase();
+          return travel === 'booked' || travel === 'confirmed';
+        }).length,
+      });
+    } catch (err) {
+      console.error('[CM] crew change stats failed', err);
+      setCrewChangeStats({ totalPending: 0, needApproval: 0, completedMtd: 0, travelBooked: 0 });
     }
   }, []);
 
@@ -1137,21 +1196,39 @@ const CrewingManagerPortalDashboard = () => {
 
   useEffect(() => {
     fetchVesselStats();
-  }, [fetchVesselStats]);
+    refreshKpiData();
+  }, [fetchVesselStats, refreshKpiData]);
 
   useEffect(() => {
     if (activeScreen === 's-dash' || activeScreen === 's-fleet-vessels' || activeScreen === 's-crewmatrix') {
       fetchVesselStats();
     }
-  }, [activeScreen, fetchVesselStats]);
+    if (activeScreen === 's-dash' || activeScreen === 's-kpi') {
+      refreshKpiData();
+    }
+  }, [activeScreen, fetchVesselStats, refreshKpiData]);
+
+  useEffect(() => {
+    const unsub = subscribeToCrewChanges(() => {
+      refreshApprovals();
+      refreshCrewChanges();
+      refreshCrewChangeStats();
+    });
+    return () => {
+      if (typeof unsub === 'function') unsub();
+    };
+  }, [refreshApprovals, refreshCrewChanges, refreshCrewChangeStats]);
 
   useEffect(() => {
     if (activeScreen === 's-approvals') refreshApprovals();
-    if (activeScreen === 's-crewchange') refreshCrewChanges();
+    if (activeScreen === 's-crewchange') {
+      refreshCrewChanges();
+      refreshCrewChangeStats();
+    }
     if (activeScreen === 's-contract' || activeScreen === 's-rotation') refreshContracts();
     if (activeScreen === 's-certdoc' || activeScreen === 's-certexpiry') refreshCertificates();
     if (activeScreen === 's-manningagent' || activeScreen === 's-portagent') refreshAgents();
-  }, [activeScreen, activeTabs.appr, activeTabs.crewchange, activeTabs.certdoc, activeTabs.certexpiry, activeTabs.rotation, refreshApprovals, refreshCrewChanges, refreshContracts, refreshCertificates, refreshAgents]);
+  }, [activeScreen, activeTabs.appr, activeTabs.crewchange, activeTabs.certdoc, activeTabs.certexpiry, activeTabs.rotation, refreshApprovals, refreshCrewChanges, refreshCrewChangeStats, refreshContracts, refreshCertificates, refreshAgents]);
 
   useEffect(() => {
     if (openModal !== 'm-emergency') return undefined;
@@ -1463,7 +1540,12 @@ const CrewingManagerPortalDashboard = () => {
                     >
                       <i className={`fa-solid fa-${item.icon}`} />
                       <span className="ni-text">{item.text}</span>
-                      {item.badge ? <span className={`nb ${item.badgeClass || ''}`}>{item.badge}</span> : null}
+                      {(() => {
+                        const liveBadge = resolveKpiSidebarBadge(item.id, kpiSidebarBadges, item.badge);
+                        return liveBadge ? (
+                          <span className={`nb ${item.badgeClass || ''}`}>{liveBadge}</span>
+                        ) : null;
+                      })()}
                     </div>
                   ))}
                 </div>
@@ -1717,22 +1799,22 @@ const CrewingManagerPortalDashboard = () => {
                     <CollapsibleNotice className="info-bar"><i className="fa-solid fa-crown" /> <strong>Crewing Manager — Strategic Lead.</strong> Manage department budgets, crew matrices, manning agency relationships, and approve/escalate operational decisions. Monitor all junior staff activities.</CollapsibleNotice>
 
                     <div className="row" style={{ marginTop: 14 }}>
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#303F9F,#1A237E)', color: '#fff' }}><i className="fa-solid fa-users" /></div><div className="sl">Total Crew Pool</div><div className="sv">2,847</div><div className="ss">+42 this month</div></div></div>
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#1a8fe3,#1565c0)', color: '#fff' }}><i className="fa-solid fa-ship" /></div><div className="sl">Active Vessels</div><div className="sv">48</div><div className="ss">Manning: 96.2%</div></div></div>
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#e84545,#c0392b)', color: '#fff' }}><i className="fa-solid fa-clipboard-check" /></div><div className="sl">Pending Approvals</div><div className="sv">14</div><div className="ss">3 urgent</div></div></div>
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#2ecc71,#27ae60)', color: '#fff' }}><i className="fa-solid fa-money-bill-wave" /></div><div className="sl">Monthly Budget</div><div className="sv">$1.8M</div><div className="ss">87% utilized</div></div></div>
+                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#303F9F,#1A237E)', color: '#fff' }}><i className="fa-solid fa-users" /></div><div className="sl">Total Crew Pool</div><div className="sv">{kpiOverview ? kpiOverview.managedCrew.toLocaleString() : '—'}</div><div className="ss">Live from crew database</div></div></div>
+                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#1a8fe3,#1565c0)', color: '#fff' }}><i className="fa-solid fa-ship" /></div><div className="sl">Active Vessels</div><div className="sv">{kpiOverview ? kpiOverview.vesselCount : '—'}</div><div className="ss">{kpiOverview ? `Cert compliance: ${kpiOverview.certCompliancePct}%` : 'Loading fleet stats…'}</div></div></div>
+                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#e84545,#c0392b)', color: '#fff' }}><i className="fa-solid fa-clipboard-check" /></div><div className="sl">Pending Approvals</div><div className="sv">{kpiOverview ? kpiOverview.pendingApprovals : '—'}</div><div className="ss">Awaiting manager decision</div></div></div>
+                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#2ecc71,#27ae60)', color: '#fff' }}><i className="fa-solid fa-chart-line" /></div><div className="sl">Task Completion</div><div className="sv">{kpiOverview ? `${kpiOverview.taskCompletionPct}%` : '—'}</div><div className="ss">{kpiOverview ? `${kpiOverview.tasksOverdue} overdue tasks` : 'Live KPI'}</div></div></div>
                     </div>
                     <div className="row">
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#f39c12,#e67e22)', color: '#fff' }}><i className="fa-solid fa-right-left" /></div><div className="sl">Pending Crew Changes</div><div className="sv">34</div><div className="ss">12 need approval</div></div></div>
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#0fc4b5,#00897b)', color: '#fff' }}><i className="fa-solid fa-building" /></div><div className="sl">Manning Agencies</div><div className="sv">12</div><div className="ss">3 contracts expiring</div></div></div>
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#8e44ad,#6c3483)', color: '#fff' }}><i className="fa-solid fa-certificate" /></div><div className="sl">Certs Expiring (90d)</div><div className="sv">67</div><div className="ss">28 critical</div></div></div>
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,var(--brand),var(--brand-dark))', color: '#fff' }}><i className="fa-solid fa-users-gear" /></div><div className="sl">Junior Staff Online</div><div className="sv">8/12</div><div className="ss">Active now</div></div></div>
+                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#f39c12,#e67e22)', color: '#fff' }}><i className="fa-solid fa-right-left" /></div><div className="sl">Open Crew Changes</div><div className="sv">{kpiOverview ? kpiOverview.openCrewChanges : '—'}</div><div className="ss">{kpiOverview ? `${kpiOverview.crewChangesDue30} due in 30 days` : 'Live from crew changes'}</div></div></div>
+                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#0fc4b5,#00897b)', color: '#fff' }}><i className="fa-solid fa-plane" /></div><div className="sl">Travel Pending</div><div className="sv">{kpiOverview ? kpiOverview.travelBookingsPending : '—'}</div><div className="ss">Bookings awaiting confirmation</div></div></div>
+                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#8e44ad,#6c3483)', color: '#fff' }}><i className="fa-solid fa-certificate" /></div><div className="sl">Certs Expiring (30d)</div><div className="sv">{kpiOverview ? kpiOverview.certsExpiringSoon : '—'}</div><div className="ss">{kpiOverview ? `${kpiOverview.certsExpired} already expired` : 'Live certificate tracker'}</div></div></div>
+                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,var(--brand),var(--brand-dark))', color: '#fff' }}><i className="fa-solid fa-list-check" /></div><div className="sl">Active Tasks</div><div className="sv">{kpiOverview ? kpiOverview.tasksActive : '—'}</div><div className="ss">{kpiOverview ? `${kpiOverview.tasksDueToday} due today` : 'Department workload'}</div></div></div>
                     </div>
 
                     <div className="row">
                       <div className="c2">
                         <div className="card">
-                          <div className="ch"><h3>Approval Queue (Top Priority)</h3><div className="ca"><button className="tbtn pri" onClick={() => setActiveScreen('s-approvals')}><i className="fa-solid fa-arrow-right" /> View All (14)</button></div></div>
+                          <div className="ch"><h3>Approval Queue (Top Priority)</h3><div className="ca"><button className="tbtn pri" onClick={() => setActiveScreen('s-approvals')}><i className="fa-solid fa-arrow-right" /> View All ({kpiOverview?.pendingApprovals ?? '—'})</button></div></div>
                           <div className="approval-queue-item"><div className="aq-icon" style={{ background: 'rgba(232,69,69,.15)', color: '#e84545' }}><i className="fa-solid fa-right-left" /></div><div className="aq-content"><div className="aq-title">Emergency Crew Change — MV Horizon Trader (Master repatriation)</div><div className="aq-sub">Submitted by Crewing Supt. Sarah Lee · 30 min ago</div></div><div className="aq-actions"><button className="tbtn green"><i className="fa-solid fa-check" /></button><button className="tbtn danger"><i className="fa-solid fa-xmark" /></button></div></div>
                           <div className="approval-queue-item"><div className="aq-icon" style={{ background: 'rgba(244,185,66,.15)', color: '#f4b942' }}><i className="fa-solid fa-money-bill-wave" /></div><div className="aq-content"><div className="aq-title">Training Budget Override — ECDIS courses for 8 officers ($24K)</div><div className="aq-sub">Submitted by Crewing Officer Anna Kim · 2 hours ago</div></div><div className="aq-actions"><button className="tbtn green"><i className="fa-solid fa-check" /></button><button className="tbtn danger"><i className="fa-solid fa-xmark" /></button></div></div>
                           <div className="approval-queue-item"><div className="aq-icon" style={{ background: 'rgba(48,63,159,.15)', color: 'var(--brand-light)' }}><i className="fa-solid fa-file-signature" /></div><div className="aq-content"><div className="aq-title">Contract Extension — 3 officers on MV Nordic Wave (+2 months each)</div><div className="aq-sub">Submitted by Crewing Supt. Sarah Lee · 5 hours ago</div></div><div className="aq-actions"><button className="tbtn green"><i className="fa-solid fa-check" /></button><button className="tbtn danger"><i className="fa-solid fa-xmark" /></button></div></div>
@@ -1784,6 +1866,10 @@ const CrewingManagerPortalDashboard = () => {
                       </div>
                     </div></div>
                   </>
+                )}
+
+                {activeScreen === 's-kpi' && (
+                  <KpiDashboardScreen screenRootId="s-kpi" onKpisLoaded={handleKpisLoaded} />
                 )}
 
                 {activeScreen === 's-fleet-vessels' && (
@@ -2060,34 +2146,12 @@ const CrewingManagerPortalDashboard = () => {
 
                 {activeScreen === 's-gantt' && (
                   <>
-                    <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Fleet Gantt planner — vessel-wise crew rotation overview. Monitor all rotations, identify gaps, and intervene when plans need adjustment. Crewing Officers manage day-to-day scheduling.</CollapsibleNotice>
-                      <div className="card"><div className="ch"><h3>Fleet Rotation Gantt — Vessel Wise</h3><div className="ca"><button className="tbtn"><i className="fa-solid fa-filter" /> Filter Vessel</button><button className="tbtn brand"><i className="fa-solid fa-robot" /> AI Optimize</button><button className="tbtn"><i className="fa-solid fa-download" /> Export</button></div></div>
-                        <div style={{ overflowX: 'auto' }}>
-                          <div style={{ minWidth: 900 }}>
-                            <div style={{ display: 'flex', alignItems: 'center', padding: '8px 0', borderBottom: '1px solid var(--border)' }}>
-                              <div style={{ width: 180, fontSize: 11, fontWeight: 700, color: 'var(--text2)' }}>VESSEL / RANK</div>
-                              <div style={{ flex: 1, display: 'flex' }}><div style={{ flex: 1, textAlign: 'center', fontSize: 9, color: 'var(--text2)' }}>MAY</div><div style={{ flex: 1, textAlign: 'center', fontSize: 9, color: 'var(--text2)' }}>JUN</div><div style={{ flex: 1, textAlign: 'center', fontSize: 9, color: 'var(--text2)' }}>JUL</div><div style={{ flex: 1, textAlign: 'center', fontSize: 9, color: 'var(--text2)' }}>AUG</div><div style={{ flex: 1, textAlign: 'center', fontSize: 9, color: 'var(--text2)' }}>SEP</div><div style={{ flex: 1, textAlign: 'center', fontSize: 9, color: 'var(--text2)' }}>OCT</div></div>
-                            </div>
-                            <div style={{ fontSize: 12, fontWeight: 700, padding: '10px 0 4px', color: 'var(--brand-light)' }}><i className="fa-solid fa-ship" /> MV Pacific Star</div>
-                            <div style={{ display: 'flex', alignItems: 'center', padding: '4px 0' }}><div style={{ width: 180, fontSize: 10, color: 'var(--text2)' }}>Master — J. Smith</div><div style={{ flex: 1, padding: '0 4px' }}><div className="gantt-bar" style={{ width: '33%', background: 'linear-gradient(90deg,#2ecc71,#27ae60)' }}>J. Smith (→Jul)</div></div></div>
-                            <div style={{ display: 'flex', alignItems: 'center', padding: '4px 0' }}><div style={{ width: 180, fontSize: 10, color: 'var(--text2)' }}>Master — M. Brown</div><div style={{ flex: 1, padding: '0 4px' }}><div className="gantt-bar" style={{ width: '50%', marginLeft: '33%', background: 'linear-gradient(90deg,#1a8fe3,#1565c0)' }}>M. Brown (Jul→Oct)</div></div></div>
-                            <div style={{ display: 'flex', alignItems: 'center', padding: '4px 0' }}><div style={{ width: 180, fontSize: 10, color: 'var(--text2)' }}>C/O — P. Jensen</div><div style={{ flex: 1, padding: '0 4px' }}><div className="gantt-bar" style={{ width: '55%', background: 'linear-gradient(90deg,#2ecc71,#27ae60)' }}>P. Jensen (→Aug)</div></div></div>
-                            <div style={{ display: 'flex', alignItems: 'center', padding: '4px 0' }}><div style={{ width: 180, fontSize: 10, color: 'var(--text2)' }}>C/E — I. Petrov</div><div style={{ flex: 1, padding: '0 4px' }}><div className="gantt-bar" style={{ width: '25%', background: 'linear-gradient(90deg,#f39c12,#e67e22)' }}>I. Petrov (→Jun) <i className="fa-solid fa-triangle-exclamation" style={{ fontSize: 8 }} /></div></div></div>
-                            <div style={{ fontSize: 12, fontWeight: 700, padding: '10px 0 4px', color: 'var(--brand-light)' }}><i className="fa-solid fa-ship" /> MV Dragon Bulk</div>
-                            <div style={{ display: 'flex', alignItems: 'center', padding: '4px 0' }}><div style={{ width: 180, fontSize: 10, color: 'var(--text2)' }}>Master — K. Andersen</div><div style={{ flex: 1, padding: '0 4px' }}><div className="gantt-bar" style={{ width: '66%', background: 'linear-gradient(90deg,#2ecc71,#27ae60)' }}>K. Andersen (→Sep)</div></div></div>
-                            <div style={{ display: 'flex', alignItems: 'center', padding: '4px 0' }}><div style={{ width: 180, fontSize: 10, color: 'var(--text2)' }}>C/E — VACANT</div><div style={{ flex: 1, padding: '0 4px' }}><div className="gantt-bar" style={{ width: '100%', background: 'linear-gradient(90deg,#e84545,#c0392b)' }}><i className="fa-solid fa-exclamation-circle" /> GAP — No reliever assigned</div></div></div>
-                            <div style={{ fontSize: 12, fontWeight: 700, padding: '10px 0 4px', color: 'var(--brand-light)' }}><i className="fa-solid fa-ship" /> MV Horizon Trader</div>
-                            <div style={{ display: 'flex', alignItems: 'center', padding: '4px 0' }}><div style={{ width: 180, fontSize: 10, color: 'var(--text2)' }}>Master — EMERGENCY</div><div style={{ flex: 1, padding: '0 4px' }}><div className="gantt-bar" style={{ width: '100%', background: 'linear-gradient(90deg,#e84545,#c0392b)' }}><i className="fa-solid fa-triangle-exclamation" /> Emergency repatriation — needs immediate replacement</div></div></div>
-                          </div>
-                        </div>
-                        <hr className="section-divider" />
-                        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-                          <span style={{ fontSize: 10, display: 'flex', alignItems: 'center', gap: 4 }}><div style={{ width: 12, height: 12, borderRadius: 3, background: '#2ecc71' }} /> On Board</span>
-                          <span style={{ fontSize: 10, display: 'flex', alignItems: 'center', gap: 4 }}><div style={{ width: 12, height: 12, borderRadius: 3, background: '#1a8fe3' }} /> Reliever Assigned</span>
-                          <span style={{ fontSize: 10, display: 'flex', alignItems: 'center', gap: 4 }}><div style={{ width: 12, height: 12, borderRadius: 3, background: '#f39c12' }} /> Approaching End</span>
-                          <span style={{ fontSize: 10, display: 'flex', alignItems: 'center', gap: 4 }}><div style={{ width: 12, height: 12, borderRadius: 3, background: '#e84545' }} /> Gap / Emergency</span>
-                        </div>
-                      </div>
+                    <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Same Sign-On/Sign-Off records as Crewing Officer — live Gantt timeline across all portals.</CollapsibleNotice>
+                    <CmGanttPlannerScreen
+                      activeTabs={activeTabs}
+                      setActiveTabs={setActiveTabs}
+                      screenRootId="s-gantt"
+                    />
                   </>
                 )}
 
@@ -2233,10 +2297,10 @@ const CrewingManagerPortalDashboard = () => {
                   <>
                     <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Crew changes initiated by Crewing Officers/Superintendents. Crewing Manager approves, monitors progress, and can initiate emergency crew changes only.</CollapsibleNotice>
                     <div className="row">
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#303F9F,#1A237E)', color: '#fff' }}><i className="fa-solid fa-right-left" /></div><div className="sl">Total Pending</div><div className="sv">34</div></div></div>
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#e84545,#c0392b)', color: '#fff' }}><i className="fa-solid fa-clipboard-check" /></div><div className="sl">Need Approval</div><div className="sv">12</div><div className="ss">From junior staff</div></div></div>
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#2ecc71,#27ae60)', color: '#fff' }}><i className="fa-solid fa-check-circle" /></div><div className="sl">Completed (MTD)</div><div className="sv">28</div></div></div>
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#0fc4b5,#00897b)', color: '#fff' }}><i className="fa-solid fa-plane" /></div><div className="sl">Travel Booked</div><div className="sv">19</div><div className="ss">$38.4K</div></div></div>
+                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#303F9F,#1A237E)', color: '#fff' }}><i className="fa-solid fa-right-left" /></div><div className="sl">Total Pending</div><div className="sv">{crewChangeStats.totalPending}</div></div></div>
+                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#e84545,#c0392b)', color: '#fff' }}><i className="fa-solid fa-clipboard-check" /></div><div className="sl">Need Approval</div><div className="sv">{crewChangeStats.needApproval}</div><div className="ss">From junior staff</div></div></div>
+                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#2ecc71,#27ae60)', color: '#fff' }}><i className="fa-solid fa-check-circle" /></div><div className="sl">Completed (MTD)</div><div className="sv">{crewChangeStats.completedMtd}</div></div></div>
+                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#0fc4b5,#00897b)', color: '#fff' }}><i className="fa-solid fa-plane" /></div><div className="sl">Travel Booked</div><div className="sv">{crewChangeStats.travelBooked}</div></div></div>
                     </div>
                     <div className="tabs">
                       <button className={`tb ${activeTabs.crewchange === 'all' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, crewchange: 'all' }))}>All Changes</button>
@@ -2325,9 +2389,9 @@ const CrewingManagerPortalDashboard = () => {
                         </tr>
                       ))}
                     </tbody></table></CmTableWrap></div></div>}
-                    {activeTabs.crewchange === 'completed' && <div className="card"><h3>Completed</h3><div className="tw"><CmTableWrap><table><thead><tr><th>CC ID</th><th>Vessel</th><th>Port</th><th>Rank</th><th>Date</th><th>Managed By</th><th>Status</th></tr></thead><tbody>
+                    {activeTabs.crewchange === 'completed' && <div className="card"><h3>Completed</h3><div className="tw"><CmTableWrap><table><thead><tr><th>CC ID</th><th>Vessel</th><th>Port</th><th>Rank</th><th>Date</th><th>Managed By</th><th>Status</th><th>Actions</th></tr></thead><tbody>
                       {crewChangeRows.length === 0 ? (
-                        <tr><td colSpan={7} style={{ textAlign: 'center', padding: 16 }}>No completed crew changes.</td></tr>
+                        <tr><td colSpan={8} style={{ textAlign: 'center', padding: 16 }}>No completed crew changes.</td></tr>
                       ) : crewChangeRows.map((item) => (
                         <tr key={item._id}>
                           <td>{item.referenceCode || item._id}</td>
@@ -2337,12 +2401,17 @@ const CrewingManagerPortalDashboard = () => {
                           <td>{formatDateShort(item.completedAt || item.targetDate)}</td>
                           <td>{item.completedByName || item.createdByName || '—'}</td>
                           <td><span className="b b-green">Completed</span></td>
+                          <td>
+                            <button className="tbtn" type="button" onClick={() => setDetailCcId(item._id)}>
+                              <i className="fa-solid fa-eye" /> View
+                            </button>
+                          </td>
                         </tr>
                       ))}
                     </tbody></table></CmTableWrap></div></div>}
-                    {activeTabs.crewchange === 'cancelled' && <div className="card"><h3>Cancelled</h3><div className="tw"><CmTableWrap><table><thead><tr><th>CC ID</th><th>Vessel</th><th>Port</th><th>Rank</th><th>Date</th><th>Reason</th><th>Status</th></tr></thead><tbody>
+                    {activeTabs.crewchange === 'cancelled' && <div className="card"><h3>Cancelled</h3><div className="tw"><CmTableWrap><table><thead><tr><th>CC ID</th><th>Vessel</th><th>Port</th><th>Rank</th><th>Date</th><th>Reason</th><th>Status</th><th>Actions</th></tr></thead><tbody>
                       {crewChangeRows.length === 0 ? (
-                        <tr><td colSpan={7} style={{ textAlign: 'center', padding: 16 }}>No cancelled or rejected crew changes.</td></tr>
+                        <tr><td colSpan={8} style={{ textAlign: 'center', padding: 16 }}>No cancelled or rejected crew changes.</td></tr>
                       ) : crewChangeRows.map((item) => (
                         <tr key={item._id}>
                           <td>{item.referenceCode || item._id}</td>
@@ -2352,6 +2421,11 @@ const CrewingManagerPortalDashboard = () => {
                           <td>{formatDateShort(item.updatedAt || item.createdAt)}</td>
                           <td>{item.rejectionReason || item.reason || '—'}</td>
                           <td><span className="b b-red">Cancelled</span></td>
+                          <td>
+                            <button className="tbtn" type="button" onClick={() => setDetailCcId(item._id)}>
+                              <i className="fa-solid fa-eye" /> View
+                            </button>
+                          </td>
                         </tr>
                       ))}
                     </tbody></table></CmTableWrap></div></div>}
@@ -2430,17 +2504,13 @@ const CrewingManagerPortalDashboard = () => {
 
                 {activeScreen === 's-signon' && (
                   <>
-                    <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Sign-on/off processed by Crewing Officers. Crewing Manager monitors queue and approves special cases (early sign-off, emergency, etc.).</CollapsibleNotice>
-                    <div className="tabs">
-                      <button className={`tb ${activeTabs.signon === 'on' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, signon: 'on' }))}>Sign-On Queue</button>
-                      <button className={`tb ${activeTabs.signon === 'off' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, signon: 'off' }))}>Sign-Off Queue</button>
-                      <button className={`tb ${activeTabs.signon === 'pre' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, signon: 'pre' }))}>Pre-Joining Status</button>
-                      <button className={`tb ${activeTabs.signon === 'history' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, signon: 'history' }))}>History</button>
-                    </div>
-                    {activeTabs.signon === 'on' && <div className="card"><div className="ch"><h3>Sign-On Queue</h3><div className="ca"><button className="tbtn"><i className="fa-solid fa-download" /> Export</button></div></div><div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>Vessel</th><th>Port</th><th>Date</th><th>Pre-Join</th><th>Processed By</th><th>Status</th><th>Actions</th></tr></thead><tbody><tr><td>Michael Brown</td><td>Master</td><td>MV Pacific Star</td><td>Singapore</td><td>05-May-26</td><td><span className="b b-green">Complete</span></td><td>Anna Kim</td><td><span className="b b-green">Ready</span></td><td><button className="tbtn"><i className="fa-solid fa-eye" /></button></td></tr><tr><td>Li Wei</td><td>2/O</td><td>MV Atlantic Glory</td><td>Rotterdam</td><td>10-May-26</td><td><span className="b b-gold">2 Missing</span></td><td>Mark Chen</td><td><span className="b b-gold">Pending</span></td><td><button className="tbtn"><i className="fa-solid fa-eye" /></button></td></tr></tbody></table></CmTableWrap></div></div>}
-                    {activeTabs.signon === 'off' && <div className="card"><h3>Sign-Off Queue</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>Vessel</th><th>Port</th><th>Date</th><th>Reason</th><th>Processed By</th><th>Status</th></tr></thead><tbody><tr><td>John Smith</td><td>Master</td><td>MV Pacific Star</td><td>Singapore</td><td>01-Jul-26</td><td>End of Contract</td><td>Anna Kim</td><td><span className="b b-blue">Scheduled</span></td></tr><tr><td>Igor Petrov</td><td>C/E</td><td>MV Dragon Bulk</td><td>Fujairah</td><td>15-Jun-26</td><td>End of Contract</td><td>Sarah Lee</td><td><span className="b b-gold">No Reliever</span></td></tr></tbody></table></CmTableWrap></div></div>}
-                    {activeTabs.signon === 'pre' && <div className="card"><h3>Pre-Joining Status</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>Vessel</th><th>PEME</th><th>Certs</th><th>Training</th><th>Visa</th><th>Travel</th><th>Overall</th></tr></thead><tbody><tr><td>Michael Brown</td><td>Master</td><td>MV Pacific Star</td><td><span className="b b-green">Done</span></td><td><span className="b b-green">Valid</span></td><td><span className="b b-green">Done</span></td><td><span className="b b-green">Valid</span></td><td><span className="b b-green">Booked</span></td><td><span className="b b-green">Ready</span></td></tr><tr><td>Li Wei</td><td>2/O</td><td>MV Atlantic</td><td><span className="b b-green">Done</span></td><td><span className="b b-gold">1 Missing</span></td><td><span className="b b-green">Done</span></td><td><span className="b b-gold">Processing</span></td><td><span className="b b-red">Not Booked</span></td><td><span className="b b-gold">Incomplete</span></td></tr></tbody></table></CmTableWrap></div></div>}
-                    {activeTabs.signon === 'history' && <div className="card"><h3>History</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Date</th><th>Crew</th><th>Rank</th><th>Vessel</th><th>Port</th><th>Type</th><th>Processed By</th></tr></thead><tbody><tr><td>22-Apr-26</td><td>Carlos Rivera</td><td>Bosun</td><td>MV Dragon Bulk</td><td>Singapore</td><td><span className="b b-green">Sign-On</span></td><td>Anna Kim</td></tr><tr><td>22-Apr-26</td><td>Pedro Garcia</td><td>AB</td><td>MV Dragon Bulk</td><td>Singapore</td><td><span className="b b-blue">Sign-Off</span></td><td>Anna Kim</td></tr><tr><td>18-Apr-26</td><td>Tom Anderson</td><td>C/O</td><td>MV Atlantic</td><td>Houston</td><td><span className="b b-green">Sign-On</span></td><td>Sarah Lee</td></tr></tbody></table></CmTableWrap></div></div>}
+                    <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Same Sign-On/Sign-Off records as Crewing Officer. New records appear in Gantt Planner automatically.</CollapsibleNotice>
+                    <SignOnOffRecordsScreen
+                      readOnly
+                      showCreateButtons={false}
+                      title="Sign-On / Sign-Off Oversight"
+                      subtitle="Live records from Crewing Officer — synced with Gantt Planner."
+                    />
                   </>
                 )}
 

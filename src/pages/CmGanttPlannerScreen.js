@@ -23,6 +23,7 @@ function findPortalHost() {
   return (
     document.querySelector('.crewing-co-portal') ||
     document.querySelector('.crewing-supt-portal') ||
+    document.querySelector('.cm-portal-app') ||
     document.querySelector('.ca-co-embedded-host') ||
     document.body
   );
@@ -33,7 +34,7 @@ function hostIsLight(host) {
   if (host.classList?.contains('co-theme-light')) return true;
   return Boolean(
     document.querySelector(
-      '.crewing-co-portal.co-theme-light, .crewing-supt-portal.co-theme-light, .ca-co-embedded-host.co-theme-light'
+      '.crewing-co-portal.co-theme-light, .crewing-supt-portal.co-theme-light, .cm-portal-app.cm-theme-light, .ca-co-embedded-host.co-theme-light'
     )
   );
 }
@@ -1188,15 +1189,15 @@ export function CmGanttPlannerScreen({
                 <div className="form-row">
                   <div className="fi">
                     <label>CREW MEMBER</label>
-                    <input type="text" value={selectedBar.crewMember} readOnly disabled />
+                    <input type="text" value={selectedBar.crewMember} readOnly className="co-field-readonly" />
                   </div>
                   <div className="fi">
                     <label>RANK</label>
-                    <input type="text" value={selectedBar.rank} readOnly disabled />
+                    <input type="text" value={selectedBar.rank} readOnly className="co-field-readonly" />
                   </div>
                   <div className="fi">
                     <label>VESSEL</label>
-                    <input type="text" value={selectedBar.vessel} readOnly disabled />
+                    <input type="text" value={selectedBar.vessel} readOnly className="co-field-readonly" />
                   </div>
                 </div>
 
@@ -1267,11 +1268,11 @@ export function CmGanttPlannerScreen({
                 <div className="form-row">
                   <div className="fi">
                     <label>CONTRACT DURATION</label>
-                    <input type="text" value={selectedBar.contractDuration || '6 months'} readOnly disabled />
+                    <input type="text" value={selectedBar.contractDuration || '6 months'} readOnly className="co-field-readonly" />
                   </div>
                   <div className="fi">
                     <label>RELIEVER / HANDOVER</label>
-                    <input type="text" value={selectedBar.relieverName || 'Not Assigned'} readOnly disabled />
+                    <input type="text" value={selectedBar.relieverName || 'Not Assigned'} readOnly className="co-field-readonly" />
                   </div>
                 </div>
               </div>

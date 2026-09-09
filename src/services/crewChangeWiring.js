@@ -5,13 +5,20 @@
 import toast from 'react-hot-toast';
 import { getClientVessels } from '../constants/clientFleet';
 import {
+  normalizeSignerEntry,
+  parseSignerOptionLabel,
+  sanitizeDisplayText,
+} from '../utils/sanitizeDisplayText';
+import {
   createCrewChange,
+  updateCrewChange,
   submitCrewChange,
   listCrewChanges,
   actOnApproval,
   getMyApprovalInbox,
   getApprovalHistory,
   completeCrewChange,
+  deleteCrewChange,
 } from './crewChangesApi';
 import { emitCrewChangeDelete, emitSignOnOffChange } from './socket';
 
@@ -90,29 +97,44 @@ export function formatDateShort(value) {
   return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' });
 }
 
+function formatSignerLine(signer) {
+  if (!signer) return '—';
+  const p = signer?.crew?.personalInfo;
+  if (p) {
+    const name = sanitizeDisplayText([p.firstName, p.lastName].filter(Boolean).join(' '));
+    const rank = sanitizeDisplayText(signer.rank || '');
+    if (name && rank) return `${name} – ${rank}`;
+    return name || '—';
+  }
+  if (signer?.name) {
+    const parsed = parseSignerOptionLabel(signer.name);
+    const rank = sanitizeDisplayText(signer.rank || parsed.rank || '');
+    const name = parsed.name || sanitizeDisplayText(signer.name);
+    if (parsed.meta) {
+      return rank ? `${name} – ${rank} (${parsed.meta})` : `${name} (${parsed.meta})`;
+    }
+    if (rank && rank !== name) return `${name} – ${rank}`;
+    return name || '—';
+  }
+  return '—';
+}
+
 export function signerDisplay(signers = []) {
   if (!Array.isArray(signers) || !signers.length) return '—';
-  return signers
-    .map((s) => {
-      if (s?.name) return s.name;
-      const p = s?.crew?.personalInfo;
-      if (p) return [p.firstName, p.lastName].filter(Boolean).join(' ') || '—';
-      return '—';
-    })
-    .join(', ');
+  return signers.map((s) => formatSignerLine(s)).join(', ');
 }
 
 export function rankDisplay(item) {
   const fromOn = item?.onSigners?.[0]?.rank;
   const fromOff = item?.offSigners?.[0]?.rank;
-  return fromOn || fromOff || '—';
+  return sanitizeDisplayText(fromOn || fromOff || '') || '—';
 }
 
 export function vesselNameOf(item) {
-  if (item?.vesselName) return item.vesselName;
+  if (item?.vesselName) return sanitizeDisplayText(item.vesselName);
   if (!item?.vessel) return '—';
-  if (typeof item.vessel === 'object') return item.vessel.name || '—';
-  return String(item.vessel);
+  if (typeof item.vessel === 'object') return sanitizeDisplayText(item.vessel.name || '') || '—';
+  return sanitizeDisplayText(String(item.vessel)) || '—';
 }
 
 /**
@@ -213,8 +235,10 @@ export function buildCrewChangePayloadFromForm(root) {
   ]);
   const rank = readFieldByLabel(root, ['rank', 'position', 'rank affected']);
 
-  const offSigners = offName ? [{ name: offName, rank }] : [];
-  const onSigners = onName ? [{ name: onName, rank }] : [];
+  const offEntry = offName ? normalizeSignerEntry(offName, rank) : null;
+  const onEntry = onName ? normalizeSignerEntry(onName, rank) : null;
+  const offSigners = offEntry ? [offEntry] : [];
+  const onSigners = onEntry ? [onEntry] : [];
 
   return {
     vesselId,
@@ -227,6 +251,126 @@ export function buildCrewChangePayloadFromForm(root) {
     onSigners,
     offSigners,
   };
+}
+
+export async function saveHandoverNotes({ crewChangeId, handoverNotes = '', specialEquipmentTraining = '' }) {
+  if (!crewChangeId) {
+    toast.error('Select a crew change first.');
+    return null;
+  }
+  const res = await updateCrewChange(crewChangeId, {
+    handoverNotes,
+    specialEquipmentTraining,
+  });
+  toast.success('Handover notes saved — live across all portals');
+  return res?.data?.data || res?.data;
+}
+
+const calendarDayCache = new WeakMap();
+
+export function isBackendCrewChangeId(id) {
+  return Boolean(id && /^[a-f\d]{24}$/i.test(String(id)));
+}
+
+/** Main table tab: 0 = Upcoming, 3 = History */
+export function crewChangeTableTabIndex(item) {
+  const status = String(item?.status || '').toLowerCase();
+  if (['completed', 'rejected', 'cancelled'].includes(status)) return 3;
+  return 0;
+}
+
+export function highlightCrewChangeRow(root, id) {
+  if (!root || !id) return false;
+  root.querySelectorAll('tr[data-cc-id].cc-row-highlight').forEach((tr) => {
+    tr.classList.remove('cc-row-highlight');
+  });
+  const row = root.querySelector(`tr[data-cc-id="${CSS.escape(String(id))}"]`);
+  if (!row) return false;
+  row.classList.add('cc-row-highlight');
+  row.style.outline = '2px solid var(--brand, #0fc4b5)';
+  row.style.background = 'rgba(15,196,181,.14)';
+  row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  window.setTimeout(() => {
+    row.classList.remove('cc-row-highlight');
+    row.style.outline = '';
+    row.style.background = '';
+  }, 3200);
+  return true;
+}
+
+/** All crew-change rows cached for a calendar grid day (ISO date key). */
+export function getCalendarDayItems(grid, dayKey) {
+  if (!grid || !dayKey) return [];
+  const byDay = calendarDayCache.get(grid);
+  return byDay?.get(dayKey) || [];
+}
+
+/** Paint a 6-week calendar grid from live crew-change target dates */
+export function paintCrewChangeCalendar(root, items = []) {
+  if (!root) return;
+  const grid = root.querySelector('[data-cc-calendar]');
+  if (!grid) return;
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const start = new Date(today);
+  start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+
+  const byDay = new Map();
+  dedupeCrewChangesById(items).forEach((item) => {
+    const raw = item.targetDate || item.createdAt;
+    if (!raw) return;
+    const d = new Date(raw);
+    if (Number.isNaN(d.getTime())) return;
+    d.setHours(0, 0, 0, 0);
+    const key = d.toISOString().slice(0, 10);
+    if (!byDay.has(key)) byDay.set(key, []);
+    byDay.get(key).push(item);
+  });
+
+  calendarDayCache.set(grid, byDay);
+
+  const dayNames = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+  const cells = dayNames
+    .map(
+      (name) =>
+        `<div style="text-align:center;padding:6px;font-size:10px;color:var(--text2);font-weight:700;letter-spacing:.4px">${name}</div>`
+    )
+    .join('');
+
+  const dayBlocks = [];
+  for (let i = 0; i < 42; i += 1) {
+    const day = new Date(start);
+    day.setDate(start.getDate() + i);
+    const key = day.toISOString().slice(0, 10);
+    const dayItems = byDay.get(key) || [];
+    const isToday = key === today.toISOString().slice(0, 10);
+    const badges = dayItems
+      .slice(0, 3)
+      .map((item) => {
+        const rank = rankDisplay(item);
+        const vessel = vesselNameOf(item).split(' ').slice(-1)[0] || 'CC';
+        const bg =
+          item.status === 'approved'
+            ? 'var(--brand)'
+            : item.status === 'pending_approval'
+              ? 'var(--gold)'
+              : '#e84545';
+        const color = item.status === 'pending_approval' ? '#000' : '#fff';
+        return `<span style="display:block;font-size:9px;background:${bg};color:${color};padding:1px 5px;border-radius:3px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${item.referenceCode || ''} — ${vesselNameOf(item)}">${rank} ${vessel}</span>`;
+      })
+      .join('');
+    const hiddenCount = dayItems.length - 3;
+    const extra =
+      hiddenCount > 0
+        ? `<button type="button" class="cc-cal-more-btn" data-cc-cal-more="1" data-cc-cal-day="${key}" title="View all ${dayItems.length} crew changes" style="display:block;margin-top:4px;padding:0;border:none;background:none;font-size:9px;color:var(--brand);cursor:pointer;text-decoration:underline;font-weight:600">+${hiddenCount} more</button>`
+        : '';
+    dayBlocks.push(
+      `<div class="cc-cal-day-cell" data-cc-cal-day="${key}" style="background:${isToday ? 'rgba(15,196,181,.12)' : 'var(--card2)'};padding:8px;border-radius:6px;min-height:60px;border:1px solid ${isToday ? 'var(--brand)' : 'var(--border)'}"><span style="font-size:11px;color:var(--text2)">${day.getDate()}${dayItems.length ? ` <span style="font-size:9px;color:var(--brand)">(${dayItems.length})</span>` : ''}</span>${badges}${extra}</div>`
+    );
+  }
+
+  grid.innerHTML = `<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px">${cells}${dayBlocks.join('')}</div>`;
 }
 
 export async function createFromForm(root, { submit = false } = {}) {
@@ -578,7 +722,17 @@ export async function submitSignOnOffFromForm(panel, type = 'Sign On') {
   return createdRecord;
 }
 
-export async function fetchCrewChangesForTab(tab) {
+export function dedupeCrewChangesById(items = []) {
+  const byId = new Map();
+  (Array.isArray(items) ? items : []).forEach((item) => {
+    const id = String(item?._id || item?.id || '').trim();
+    if (!id || id === 'undefined') return;
+    byId.set(id, item);
+  });
+  return [...byId.values()];
+}
+
+export async function fetchCrewChangesForTab(tab, { includeLocal = true } = {}) {
   const params =
     tab === 'completed'
       ? { status: 'completed' }
@@ -602,31 +756,107 @@ export async function fetchCrewChangesForTab(tab) {
   } catch (err) {
     remoteItems = [];
   }
+  if (!includeLocal) {
+    return dedupeCrewChangesById(remoteItems);
+  }
   const locals = getLocalSignOnOff();
   if (locals.length > 0) {
     const existingIds = new Set(remoteItems.map((item) => String(item._id || item.id)));
     const uniqueLocals = locals.filter((loc) => !existingIds.has(String(loc._id || loc.id)));
-    return [...uniqueLocals, ...remoteItems];
+    return dedupeCrewChangesById([...uniqueLocals, ...remoteItems]);
   }
-  return remoteItems;
+  return dedupeCrewChangesById(remoteItems);
 }
 
 /** Completed + rejected + cancelled for History / closed-items tabs */
-export async function fetchCrewChangeHistory() {
+export async function fetchCrewChangeHistory(options = {}) {
+  const includeLocal = options.includeLocal !== false;
   const [completed, rejected, cancelled] = await Promise.all([
-    fetchCrewChangesForTab('completed'),
-    fetchCrewChangesForTab('rejected'),
-    fetchCrewChangesForTab('cancelled'),
+    fetchCrewChangesForTab('completed', { includeLocal }),
+    fetchCrewChangesForTab('rejected', { includeLocal }),
+    fetchCrewChangesForTab('cancelled', { includeLocal }),
   ]);
-  const byId = new Map();
-  [...completed, ...rejected, ...cancelled].forEach((item) => {
-    byId.set(String(item._id), item);
-  });
-  return [...byId.values()].sort(
+  return dedupeCrewChangesById([...completed, ...rejected, ...cancelled]).sort(
     (a, b) =>
       new Date(b.updatedAt || b.rejectedAt || b.completedAt || b.createdAt) -
       new Date(a.updatedAt || a.rejectedAt || a.completedAt || a.createdAt)
   );
+}
+
+/** Bucket upcoming crew changes by target date windows (fleet director / dashboard views). */
+export function bucketCrewChangesByDueDate(items = []) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const in30 = new Date(today);
+  in30.setDate(in30.getDate() + 30);
+  const in90 = new Date(today);
+  in90.setDate(in90.getDate() + 90);
+
+  const overdue = [];
+  const due30 = [];
+  const due30to90 = [];
+
+  items.forEach((c) => {
+    const status = String(c.status || '').toLowerCase();
+    if (['completed', 'cancelled', 'rejected'].includes(status)) return;
+    if (!c.targetDate) {
+      due30.push(c);
+      return;
+    }
+    const d = new Date(c.targetDate);
+    if (Number.isNaN(d.getTime())) return;
+    d.setHours(0, 0, 0, 0);
+    if (d < today) overdue.push(c);
+    else if (d <= in30) due30.push(c);
+    else if (d <= in90) due30to90.push(c);
+  });
+
+  return { overdue, due30, due30to90 };
+}
+
+export function computeFleetCrewChangeSummary(upcoming = [], history = []) {
+  const { overdue, due30, due30to90 } = bucketCrewChangesByDueDate(upcoming);
+  const completed = history.filter((i) => String(i.status || '').toLowerCase() === 'completed');
+  const now = new Date();
+  const completedMtd = completed.filter((i) => {
+    const d = new Date(i.completedAt || i.updatedAt || i.createdAt);
+    if (Number.isNaN(d.getTime())) return false;
+    return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+  });
+  const withRelief = due30to90.filter(
+    (i) => Array.isArray(i.onSigners) && i.onSigners.some((s) => s?.name || s?.crew)
+  );
+  return {
+    overdueCount: overdue.length,
+    due30Count: due30.length,
+    due30to90Count: due30to90.length,
+    completedCount: completed.length,
+    completedMtdCount: completedMtd.length,
+    reliefIdentifiedCount: withRelief.length,
+    needsPlanningCount: Math.max(0, due30to90.length - withRelief.length),
+    overdue,
+    due30,
+    due30to90,
+    completed,
+    completedMtd,
+  };
+}
+
+/** Live API-only data for Crew Change Planning (no local/static duplicates). */
+export async function fetchLiveCrewChangesForPlanning() {
+  const [upcoming, history] = await Promise.all([
+    fetchCrewChangesForTab('upcoming', { includeLocal: false }),
+    fetchCrewChangeHistory({ includeLocal: false }),
+  ]);
+  const upcomingLive = dedupeCrewChangesById(upcoming).filter((item) => !isSignOnOffRecord(item));
+  const historyLive = dedupeCrewChangesById(history).filter((item) => !isSignOnOffRecord(item));
+  const historyIds = new Set(historyLive.map((item) => String(item._id || item.id)));
+  const upcomingOnly = upcomingLive.filter((item) => !historyIds.has(String(item._id || item.id)));
+  return {
+    upcoming: upcomingOnly,
+    history: historyLive,
+    calendar: dedupeCrewChangesById([...upcomingOnly, ...historyLive]),
+  };
 }
 
 /** Manager "All Changes" — every status */
@@ -668,27 +898,120 @@ export function paintLoadingTable(root, message = 'Loading…') {
   });
 }
 
-export function updateCrewChangeStatCards(root, items = []) {
-  if (!root) return;
-  const counts = {
-    upcoming: items.filter((i) => ['draft', 'pending_approval', 'approved'].includes(i.status)).length,
-    inProgress: items.filter((i) => ['pending_approval', 'approved'].includes(i.status)).length,
-    completed: items.filter((i) => i.status === 'completed').length,
-    pendingApproval: items.filter((i) => i.status === 'pending_approval').length,
-    draft: items.filter((i) => i.status === 'draft').length,
-  };
+export function computeCrewChangeOverviewStats(upcoming = [], history = []) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const in30 = new Date(today);
+  in30.setDate(in30.getDate() + 30);
+  const now = new Date();
 
-  const cards = root.querySelectorAll('.sc');
-  cards.forEach((card) => {
+  const upcoming30 = upcoming.filter((i) => {
+    if (!i.targetDate) return true;
+    const d = new Date(i.targetDate);
+    if (Number.isNaN(d.getTime())) return false;
+    d.setHours(0, 0, 0, 0);
+    return d >= today && d <= in30;
+  });
+
+  const completedMtd = history.filter((i) => {
+    if (String(i.status || '').toLowerCase() !== 'completed') return false;
+    const d = new Date(i.completedAt || i.updatedAt || i.createdAt);
+    if (Number.isNaN(d.getTime())) return false;
+    return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+  });
+
+  return {
+    upcoming30Count: upcoming30.length,
+    inProgressCount: upcoming.filter((i) => ['pending_approval', 'approved'].includes(i.status)).length,
+    completedMtdCount: completedMtd.length,
+    pendingApprovalCount: upcoming.filter((i) => i.status === 'pending_approval').length,
+    draftCount: upcoming.filter((i) => i.status === 'draft').length,
+  };
+}
+
+export function computeCrewChangeHistoryStats(history = []) {
+  const now = new Date();
+  const yearStart = new Date(now.getFullYear(), 0, 1);
+  const completedYtd = history.filter((i) => {
+    if (String(i.status || '').toLowerCase() !== 'completed') return false;
+    const d = new Date(i.completedAt || i.updatedAt || i.createdAt);
+    return !Number.isNaN(d.getTime()) && d >= yearStart;
+  });
+
+  let onTime = 0;
+  let delayed = 0;
+  let totalCost = 0;
+  let costCount = 0;
+
+  completedYtd.forEach((item) => {
+    const completedAt = new Date(item.completedAt || item.updatedAt || item.createdAt);
+    const target = item.targetDate ? new Date(item.targetDate) : null;
+    if (target && !Number.isNaN(completedAt.getTime()) && !Number.isNaN(target.getTime())) {
+      target.setHours(23, 59, 59, 999);
+      if (completedAt <= target) onTime += 1;
+      else delayed += 1;
+    } else {
+      onTime += 1;
+    }
+    const cost = Number(item.actualCostUSD || 0) + Number(item.travelCostUSD || 0);
+    if (cost > 0) {
+      totalCost += cost;
+      costCount += 1;
+    }
+  });
+
+  return {
+    completedYtdCount: completedYtd.length,
+    onTimeRatePct: completedYtd.length ? Math.round((onTime / completedYtd.length) * 100) : 0,
+    avgCostUsd: costCount ? totalCost / costCount : 0,
+    delayedCount: delayed,
+    cancelledCount: history.filter((i) => String(i.status || '').toLowerCase() === 'cancelled').length,
+  };
+}
+
+function setStatCardValue(panel, labelMatcher, value) {
+  if (!panel) return;
+  panel.querySelectorAll('.sc').forEach((card) => {
     const label = String(card.querySelector('.sl')?.textContent || '').toLowerCase();
     const sv = card.querySelector('.sv');
-    if (!sv) return;
-    if (label.includes('upcoming')) sv.textContent = String(counts.upcoming);
-    else if (label.includes('in progress')) sv.textContent = String(counts.inProgress);
-    else if (label.includes('completed')) sv.textContent = String(counts.completed);
-    else if (label.includes('pending')) sv.textContent = String(counts.pendingApproval);
-    else if (label.includes('draft')) sv.textContent = String(counts.draft);
+    if (!sv || !labelMatcher(label)) return;
+    sv.textContent = value;
   });
+}
+
+export function updateCrewChangeOverviewStatCards(panel, upcoming = [], history = []) {
+  const stats = computeCrewChangeOverviewStats(upcoming, history);
+  setStatCardValue(panel, (l) => l.includes('upcoming'), String(stats.upcoming30Count));
+  setStatCardValue(panel, (l) => l.includes('in progress'), String(stats.inProgressCount));
+  setStatCardValue(panel, (l) => l.includes('completed (mtd)'), String(stats.completedMtdCount));
+  setStatCardValue(panel, (l) => l.includes('pending'), String(stats.pendingApprovalCount));
+  setStatCardValue(panel, (l) => l.includes('draft'), String(stats.draftCount));
+}
+
+export function updateCrewChangeHistoryStatCards(panel, history = []) {
+  const stats = computeCrewChangeHistoryStats(history);
+  setStatCardValue(panel, (l) => l.includes('completed (ytd)'), String(stats.completedYtdCount));
+  setStatCardValue(panel, (l) => l.includes('on-time'), `${stats.onTimeRatePct}%`);
+  setStatCardValue(
+    panel,
+    (l) => l.includes('avg cost'),
+    stats.avgCostUsd > 0 ? `$${(stats.avgCostUsd / 1000).toFixed(1)}k` : '—'
+  );
+  setStatCardValue(panel, (l) => l.includes('delayed'), String(stats.delayedCount));
+}
+
+export function updateCrewChangeStatCards(root, items = [], { upcoming, history } = {}) {
+  if (!root) return;
+  const upcomingItems = upcoming || items.filter(
+    (i) => !['completed', 'cancelled', 'rejected'].includes(String(i.status || '').toLowerCase())
+  );
+  const historyItems = history || items.filter(
+    (i) => ['completed', 'cancelled', 'rejected'].includes(String(i.status || '').toLowerCase())
+  );
+  const overviewPanel = root.querySelector('#ccp-0');
+  const historyPanel = root.querySelector('#ccp-3');
+  updateCrewChangeOverviewStatCards(overviewPanel, upcomingItems, historyItems);
+  updateCrewChangeHistoryStatCards(historyPanel, historyItems);
 }
 
 export function paintCrewChangeSelects(root, items = []) {
@@ -969,4 +1292,127 @@ export function buttonText(el) {
     .toLowerCase()
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+/**
+ * Wire painted crew-change table action buttons (View, Submit, Complete, Delete, Approve/Reject).
+ * Returns cleanup function to remove the listener.
+ */
+export function wireCrewChangeTableActions(root, callbacks = {}) {
+  if (!root || typeof root.addEventListener !== 'function') return () => {};
+
+  const { onView, onSooView, onRefresh, onApprovalRefresh } = callbacks;
+
+  const handleClick = async (event) => {
+    const within = (el) => el && root.contains(el);
+
+    const viewBtn = event.target.closest('[data-cc-view]');
+    if (within(viewBtn)) {
+      event.preventDefault();
+      event.stopPropagation();
+      const id = viewBtn.getAttribute('data-cc-view');
+      if (id && onView) onView(id);
+      return;
+    }
+
+    const sooViewBtn = event.target.closest('[data-soo-view]');
+    if (within(sooViewBtn)) {
+      event.preventDefault();
+      event.stopPropagation();
+      const id = sooViewBtn.getAttribute('data-soo-view');
+      if (!id) return;
+      const local = getLocalSignOnOff().find((r) => String(r._id || r.id) === String(id));
+      if (local && onSooView) {
+        onSooView(local);
+      } else if (onView && isBackendCrewChangeId(id)) {
+        onView(id);
+      } else {
+        toast.error('Record not found');
+      }
+      return;
+    }
+
+    const submitBtn = event.target.closest('[data-cc-submit]');
+    if (within(submitBtn)) {
+      event.preventDefault();
+      event.stopPropagation();
+      const id = submitBtn.getAttribute('data-cc-submit');
+      if (!id) return;
+      try {
+        submitBtn.disabled = true;
+        await submitCrewChange(id);
+        toast.success('Submitted for approval');
+        onRefresh?.();
+      } catch (err) {
+        toast.error(err?.response?.data?.message || 'Submit failed');
+      } finally {
+        submitBtn.disabled = false;
+      }
+      return;
+    }
+
+    const completeBtn = event.target.closest('[data-cc-complete]');
+    if (within(completeBtn)) {
+      event.preventDefault();
+      event.stopPropagation();
+      const id = completeBtn.getAttribute('data-cc-complete');
+      if (!id) return;
+      try {
+        completeBtn.disabled = true;
+        await completeCrewChange(id);
+        toast.success('Crew change completed');
+        onRefresh?.();
+      } catch (err) {
+        toast.error(err?.response?.data?.message || 'Complete failed');
+      } finally {
+        completeBtn.disabled = false;
+      }
+      return;
+    }
+
+    const deleteBtn = event.target.closest('[data-soo-delete]');
+    if (within(deleteBtn)) {
+      event.preventDefault();
+      event.stopPropagation();
+      const id = deleteBtn.getAttribute('data-soo-delete');
+      if (!id) return;
+      if (!window.confirm('Delete this crew change record?')) return;
+      try {
+        deleteBtn.disabled = true;
+        await deleteSignOnOffRecord(id);
+        toast.success('Record deleted');
+        onRefresh?.();
+      } catch (err) {
+        toast.error(err?.response?.data?.message || 'Delete failed');
+      } finally {
+        deleteBtn.disabled = false;
+      }
+      return;
+    }
+
+    const approvalBtn = event.target.closest('[data-approval-act]');
+    if (within(approvalBtn)) {
+      event.preventDefault();
+      event.stopPropagation();
+      const quickAct = approvalBtn.getAttribute('data-approval-act');
+      if (quickAct !== 'approved' && quickAct !== 'rejected') return;
+      const approvalId =
+        approvalBtn.getAttribute('data-approval-id') ||
+        approvalBtn.closest('tr')?.getAttribute('data-approval-id') ||
+        '';
+      try {
+        approvalBtn.disabled = true;
+        await decideApproval(approvalId, quickAct);
+        onApprovalRefresh?.();
+        onRefresh?.();
+      } catch (err) {
+        toast.error(err?.response?.data?.message || 'Approval action failed');
+      } finally {
+        approvalBtn.disabled = false;
+      }
+    }
+  };
+
+  root.addEventListener('click', handleClick);
+  return () => root.removeEventListener('click', handleClick);
 }

@@ -309,12 +309,20 @@
   border-bottom-color: rgba(15, 27, 42, 0.1);
 }
 
-.crewing-co-portal.co-theme-light .fi,
+.crewing-co-portal.co-theme-light input.fi,
 .crewing-co-portal.co-theme-light select.fi,
 .crewing-co-portal.co-theme-light textarea.fi {
   background: #ffffff;
   border-color: var(--border);
   color: var(--text);
+}
+
+.crewing-co-portal.co-theme-light .form-row > .fi,
+.crewing-co-portal.co-theme-light .co-modal-overlay .form-row > .fi {
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  box-shadow: none !important;
 }
 
 .crewing-co-portal.co-theme-light .fi::placeholder {
@@ -704,6 +712,8 @@
 .co-modal-overlay.co-theme-light,
 .crewing-co-portal.co-theme-light .co-modal-overlay,
 .crewing-supt-portal.co-theme-light .co-modal-overlay,
+.crewing-supt-portal.supt-theme-light .co-modal-overlay,
+.cm-portal-dom-root.cm-theme-light .co-modal-overlay,
 .ca-co-embedded-host.co-theme-light .co-modal-overlay,
 .co-theme-light .co-modal-overlay,
 body.co-theme-light .co-modal-overlay {
@@ -748,10 +758,14 @@ body.co-theme-light .co-modal-overlay {
 
 .co-modal-overlay.co-theme-light .co-modal-header,
 .crewing-co-portal.co-theme-light .co-modal-overlay .co-modal-header,
+.cm-portal-dom-root.cm-theme-light .co-modal-overlay .co-modal-header,
+.crewing-supt-portal.supt-theme-light .co-modal-overlay .co-modal-header,
 .co-theme-light .co-modal-overlay .co-modal-header {
   background: #f8fafc;
   border-bottom: 1px solid #e2e8f0;
   flex-shrink: 0;
+  padding: 16px 24px;
+  min-height: 58px;
 }
 
 .co-modal-overlay.co-theme-light .co-modal-header h3,
@@ -772,10 +786,30 @@ body.co-theme-light .co-modal-overlay {
 
 .co-modal-overlay.co-theme-light .co-modal-footer,
 .crewing-co-portal.co-theme-light .co-modal-overlay .co-modal-footer,
+.cm-portal-dom-root.cm-theme-light .co-modal-overlay .co-modal-footer,
+.crewing-supt-portal.supt-theme-light .co-modal-overlay .co-modal-footer,
 .co-theme-light .co-modal-overlay .co-modal-footer {
   background: #f1f5f9;
   border-top: 1px solid #e2e8f0;
   flex-shrink: 0;
+  padding: 14px 24px;
+  min-height: 58px;
+  align-items: center;
+}
+
+.cm-portal-dom-root.cm-theme-light .co-modal-overlay .co-modal-footer .tbtn,
+.crewing-co-portal.co-theme-light .co-modal-overlay .co-modal-footer .tbtn,
+.co-modal-overlay.co-theme-light .co-modal-footer .tbtn {
+  transform: none !important;
+  box-shadow: none !important;
+  min-height: 36px;
+  padding: 8px 14px;
+}
+
+.cm-portal-dom-root.cm-theme-light .co-modal-overlay .co-modal-footer .tbtn:hover,
+.crewing-co-portal.co-theme-light .co-modal-overlay .co-modal-footer .tbtn:hover,
+.co-modal-overlay.co-theme-light .co-modal-footer .tbtn:hover {
+  transform: none !important;
 }
 
 .co-modal-overlay.co-theme-light .co-modal-close,
@@ -835,19 +869,63 @@ body.co-theme-light .co-modal-overlay {
   box-shadow: 0 0 0 3px rgba(0, 105, 92, 0.15);
 }
 
+.co-modal-overlay.co-theme-light .form-row > .fi,
+.cm-portal-dom-root.cm-theme-light .co-modal-overlay .form-row > .fi,
+.co-theme-light .co-modal-overlay .form-row > .fi {
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+}
+
+.co-modal-overlay.co-theme-light .co-modal-section-title,
+.cm-portal-dom-root.cm-theme-light .co-modal-overlay .co-modal-section-title,
+.co-theme-light .co-modal-overlay .co-modal-section-title {
+  color: #00695C;
+}
+
 .co-modal-overlay.co-theme-light .fi input:disabled,
 .co-modal-overlay.co-theme-light .fi select:disabled,
 .co-modal-overlay.co-theme-light .fi textarea:disabled,
 .crewing-co-portal.co-theme-light .co-modal-overlay .fi input:disabled,
 .crewing-co-portal.co-theme-light .co-modal-overlay .fi select:disabled,
 .crewing-co-portal.co-theme-light .co-modal-overlay .fi textarea:disabled,
+.cm-portal-dom-root.cm-theme-light .co-modal-overlay .fi input:disabled,
+.cm-portal-dom-root.cm-theme-light .co-modal-overlay .fi select:disabled,
+.cm-portal-dom-root.cm-theme-light .co-modal-overlay .fi textarea:disabled,
 .co-theme-light .co-modal-overlay .fi input:disabled,
 .co-theme-light .co-modal-overlay .fi select:disabled,
 .co-theme-light .co-modal-overlay .fi textarea:disabled {
   background: #f1f5f9 !important;
-  color: #475569 !important;
+  color: #64748b !important;
+  -webkit-text-fill-color: #64748b !important;
   border-color: #e2e8f0 !important;
   opacity: 1 !important;
+  cursor: not-allowed !important;
+}
+
+.co-modal-overlay.co-theme-light .fi input.co-field-readonly,
+.co-modal-overlay.co-theme-light .fi textarea.co-field-readonly,
+.co-modal-overlay.co-theme-light .fi input[readonly]:not([type="file"]):not([type="checkbox"]):not([type="radio"]),
+.co-modal-overlay.co-theme-light .fi textarea[readonly],
+.crewing-co-portal.co-theme-light .co-modal-overlay .fi input.co-field-readonly,
+.crewing-co-portal.co-theme-light .co-modal-overlay .fi textarea.co-field-readonly,
+.crewing-co-portal.co-theme-light .co-modal-overlay .fi input[readonly]:not([type="file"]):not([type="checkbox"]):not([type="radio"]),
+.crewing-co-portal.co-theme-light .co-modal-overlay .fi textarea[readonly],
+.cm-portal-dom-root.cm-theme-light .co-modal-overlay .fi input.co-field-readonly,
+.cm-portal-dom-root.cm-theme-light .co-modal-overlay .fi textarea.co-field-readonly,
+.cm-portal-dom-root.cm-theme-light .co-modal-overlay .fi input[readonly]:not([type="file"]):not([type="checkbox"]):not([type="radio"]),
+.cm-portal-dom-root.cm-theme-light .co-modal-overlay .fi textarea[readonly],
+.co-theme-light .co-modal-overlay .fi input.co-field-readonly,
+.co-theme-light .co-modal-overlay .fi textarea.co-field-readonly,
+.co-theme-light .co-modal-overlay .fi input[readonly]:not([type="file"]):not([type="checkbox"]):not([type="radio"]),
+.co-theme-light .co-modal-overlay .fi textarea[readonly] {
+  background: #ffffff !important;
+  color: #0d1b2a !important;
+  -webkit-text-fill-color: #0d1b2a !important;
+  border-color: #cbd5e1 !important;
+  opacity: 1 !important;
+  cursor: default !important;
 }
 
 .co-modal-overlay.co-theme-light .fi input[type="date"]:not(.date-input-enhanced)::-webkit-calendar-picker-indicator,
@@ -1049,6 +1127,33 @@ body.co-theme-light .co-modal-overlay {
   color: #e65100;
 }
 
+.co-modal-overlay.co-theme-light .tbtn.blue,
+.crewing-co-portal.co-theme-light .co-modal-overlay .tbtn.blue,
+.cm-portal-dom-root.cm-theme-light .co-modal-overlay .tbtn.blue,
+.co-theme-light .co-modal-overlay .tbtn.blue {
+  background: #1565c0 !important;
+  border-color: #1565c0 !important;
+  color: #ffffff !important;
+}
+
+.co-modal-overlay.co-theme-light .tbtn.blue:hover,
+.crewing-co-portal.co-theme-light .co-modal-overlay .tbtn.blue:hover,
+.cm-portal-dom-root.cm-theme-light .co-modal-overlay .tbtn.blue:hover,
+.co-theme-light .co-modal-overlay .tbtn.blue:hover {
+  background: #0d47a1 !important;
+  border-color: #0d47a1 !important;
+  color: #ffffff !important;
+}
+
+.co-modal-overlay.co-theme-light .tbtn.co-modal-cancel,
+.crewing-co-portal.co-theme-light .co-modal-overlay .tbtn.co-modal-cancel,
+.cm-portal-dom-root.cm-theme-light .co-modal-overlay .tbtn.co-modal-cancel,
+.co-theme-light .co-modal-overlay .tbtn.co-modal-cancel {
+  background: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #334155 !important;
+}
+
 /* Certificate view modal — light theme */
 .co-modal-overlay.co-theme-light .co-cert-field{
   background:#f8fafc;
@@ -1056,6 +1161,41 @@ body.co-theme-light .co-modal-overlay {
 }
 .co-modal-overlay.co-theme-light .co-cert-field-label{color:#64748b}
 .co-modal-overlay.co-theme-light .co-cert-field-value{color:#0f2540}
+
+/* Sign-On/Off view modal — light theme */
+.co-modal-overlay.co-theme-light .co-soo-view-modal .co-modal-body,
+.crewing-co-portal.co-theme-light .co-modal-overlay .co-soo-view-modal .co-modal-body,
+.co-theme-light .co-modal-overlay .co-soo-view-modal .co-modal-body{
+  padding:22px 26px
+}
+.co-modal-overlay.co-theme-light .co-soo-view-modal .form-row,
+.crewing-co-portal.co-theme-light .co-modal-overlay .co-soo-view-modal .form-row,
+.co-theme-light .co-modal-overlay .co-soo-view-modal .form-row{
+  gap:16px;margin-bottom:16px
+}
+.co-modal-overlay.co-theme-light .co-soo-view-modal .co-modal-section-title,
+.crewing-co-portal.co-theme-light .co-modal-overlay .co-soo-view-modal .co-modal-section-title,
+.co-theme-light .co-modal-overlay .co-soo-view-modal .co-modal-section-title{
+  margin:22px 0 14px;color:#00695C
+}
+.co-modal-overlay.co-theme-light .co-soo-view-modal .co-soo-view-field,
+.co-modal-overlay.co-theme-light .co-soo-view-modal .form-row > .fi.co-soo-view-field,
+.crewing-co-portal.co-theme-light .co-modal-overlay .co-soo-view-modal .co-soo-view-field,
+.co-theme-light .co-modal-overlay .co-soo-view-modal .co-soo-view-field{
+  background:transparent!important;border:none!important;padding:0!important;box-shadow:none!important;
+  display:flex;flex-direction:column;gap:7px
+}
+.co-modal-overlay.co-theme-light .co-soo-view-field label,
+.crewing-co-portal.co-theme-light .co-modal-overlay .co-soo-view-field label,
+.co-theme-light .co-modal-overlay .co-soo-view-field label{
+  color:#64748b;margin:0!important
+}
+.co-modal-overlay.co-theme-light .co-soo-view-value,
+.crewing-co-portal.co-theme-light .co-modal-overlay .co-soo-view-value,
+.co-theme-light .co-modal-overlay .co-soo-view-value{
+  background:#ffffff!important;border:1px solid #cbd5e1!important;color:#0d1b2a!important;
+  padding:10px 14px;min-height:38px;line-height:1.5
+}
 .co-modal-overlay.co-theme-light .co-cert-block-divider{border-bottom-color:#e2e8f0}
 
 /* ===== Sortable headers + table pager (light theme) ===== */
