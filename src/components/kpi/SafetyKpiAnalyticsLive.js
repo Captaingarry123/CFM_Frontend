@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { fetchCrewingKpis } from '../../services/crewingPhase1Api';
+import KpiPaginatedTable from './KpiPaginatedTable';
 import { statusBadgeClass } from './kpiUiHelpers';
 
 export default function SafetyKpiAnalyticsLive({ onKpisLoaded }) {
@@ -45,7 +46,7 @@ export default function SafetyKpiAnalyticsLive({ onKpisLoaded }) {
   const maxIncidents = Math.max(...(safety.incidentTrend || []).map((m) => m.count), 1);
 
   return (
-    <div className="screen active">
+    <div className="screen active kpi-dashboard-shell">
       <div className="sh">
         <div>
           <h2>Safety KPI &amp; Analytics</h2>
@@ -66,41 +67,45 @@ export default function SafetyKpiAnalyticsLive({ onKpisLoaded }) {
       </div>
 
       <div className="row">
-        <div className="c2 card">
+        <div className="c2 card kpi-table-card">
           <div className="ch"><h3>Leading Indicators</h3></div>
-          <table>
-            <thead>
-              <tr><th>KPI</th><th>Target</th><th>Actual</th><th>Trend</th></tr>
-            </thead>
-            <tbody>
-              {(safety.leading || []).map((row) => (
-                <tr key={row.kpi}>
-                  <td>{row.kpi}</td>
-                  <td>{row.target}</td>
-                  <td>{row.actual}</td>
-                  <td><span className={statusBadgeClass(row.status)}>{row.trend}</span></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="tw">
+            <KpiPaginatedTable
+              rows={safety.leading || []}
+              rowKey="kpi"
+              emptyMessage="No leading indicators."
+              columns={[
+                { key: 'kpi', label: 'KPI' },
+                { key: 'target', label: 'Target' },
+                { key: 'actual', label: 'Actual' },
+                {
+                  key: 'trend',
+                  label: 'Trend',
+                  render: (row) => <span className={statusBadgeClass(row.status)}>{row.trend}</span>,
+                },
+              ]}
+            />
+          </div>
         </div>
-        <div className="c2 card">
+        <div className="c2 card kpi-table-card">
           <div className="ch"><h3>Lagging Indicators</h3></div>
-          <table>
-            <thead>
-              <tr><th>KPI</th><th>Target</th><th>Actual</th><th>Trend</th></tr>
-            </thead>
-            <tbody>
-              {(safety.lagging || []).map((row) => (
-                <tr key={row.kpi}>
-                  <td>{row.kpi}</td>
-                  <td>{row.target}</td>
-                  <td>{row.actual}</td>
-                  <td><span className={statusBadgeClass(row.status)}>{row.trend}</span></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="tw">
+            <KpiPaginatedTable
+              rows={safety.lagging || []}
+              rowKey="kpi"
+              emptyMessage="No lagging indicators."
+              columns={[
+                { key: 'kpi', label: 'KPI' },
+                { key: 'target', label: 'Target' },
+                { key: 'actual', label: 'Actual' },
+                {
+                  key: 'trend',
+                  label: 'Trend',
+                  render: (row) => <span className={statusBadgeClass(row.status)}>{row.trend}</span>,
+                },
+              ]}
+            />
+          </div>
         </div>
       </div>
 

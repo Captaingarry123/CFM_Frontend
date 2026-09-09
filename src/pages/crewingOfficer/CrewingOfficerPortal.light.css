@@ -1213,25 +1213,31 @@ body.co-theme-light .co-modal-overlay {
   color:#00695C;
 }
 .crewing-co-portal.co-theme-light .co-table-pager,
+.crewing-supt-portal.supt-theme-light .co-table-pager,
 .co-modal-overlay.co-theme-light .co-table-pager{
-  background:transparent;
-  border:none;
+  background:#f8fafc;
+  border:1px solid #d8e1ec;
+  border-top:none;
   box-shadow:none;
   color:#4a5a72;
 }
 .crewing-co-portal.co-theme-light .co-table-pager-info strong,
+.crewing-supt-portal.supt-theme-light .co-table-pager-info strong,
 .co-modal-overlay.co-theme-light .co-table-pager-info strong,
 .crewing-co-portal.co-theme-light .co-table-pager-page strong,
+.crewing-supt-portal.supt-theme-light .co-table-pager-page strong,
 .co-modal-overlay.co-theme-light .co-table-pager-page strong{
   color:#0f2540;
 }
 .crewing-co-portal.co-theme-light .co-table-pager-btn,
+.crewing-supt-portal.supt-theme-light .co-table-pager-btn,
 .co-modal-overlay.co-theme-light .co-table-pager-btn{
   background:#f4f7fb;
   border:1px solid #d8e1ec;
   color:#0f2540;
 }
 .crewing-co-portal.co-theme-light .co-table-pager-btn:hover:not(:disabled),
+.crewing-supt-portal.supt-theme-light .co-table-pager-btn:hover:not(:disabled),
 .co-modal-overlay.co-theme-light .co-table-pager-btn:hover:not(:disabled){
   background:rgba(0,105,92,.12);
   border-color:rgba(0,105,92,.4);

@@ -1339,59 +1339,67 @@
 }
 .co-cert-scan-row{margin-top:12px}
 
-/* ===== Table pager ===== */
-.crewing-co-portal .co-table-block,
+/* ===== Table pager (global — CO / Supt / Assistant / all enhanceTables hosts) ===== */
+.co-table-block,
 .co-modal-overlay .co-table-block{
   display:block;
   width:100%;
 }
-.crewing-co-portal .co-table-block > .co-table-pager,
+.co-table-block > .co-table-pager,
 .co-modal-overlay .co-table-block > .co-table-pager{
   order:2;
 }
-.crewing-co-portal .co-table-pager,
+.co-table-pager,
 .co-modal-overlay .co-table-pager{
   display:flex;
   align-items:center;
   justify-content:space-between;
   flex-wrap:wrap;
-  gap:10px;
-  padding:10px 4px;
-  margin-top:8px;
-  background:transparent;
-  border:none;
-  border-radius:0;
+  gap:10px 14px;
+  padding:12px 16px;
+  margin-top:0;
+  background:var(--card2, var(--navy3, rgba(255,255,255,.04)));
+  border:1px solid var(--border, rgba(255,255,255,.08));
+  border-top:none;
+  border-radius:0 0 11px 11px;
   font-size:11.5px;
   color:var(--text2);
 }
-.crewing-co-portal .tw+.co-table-pager{
-  margin-top:10px;
+.tw + .co-table-pager,
+.co-table-wrap + .co-table-pager,
+.table-wrap + .co-table-pager{
+  margin-top:-1px;
 }
-.crewing-co-portal .co-table-pager-info,
+.co-table-pager-info,
 .co-modal-overlay .co-table-pager-info{
   font-size:11.5px;
   letter-spacing:.2px;
+  flex:1 1 auto;
+  min-width:140px;
 }
-.crewing-co-portal .co-table-pager-info strong,
+.co-table-pager-info strong,
 .co-modal-overlay .co-table-pager-info strong{
   color:var(--text);
   font-weight:600;
 }
-.crewing-co-portal .co-table-pager-controls,
+.co-table-pager-controls,
 .co-modal-overlay .co-table-pager-controls{
   display:flex;
   align-items:center;
+  justify-content:flex-end;
+  flex-wrap:wrap;
   gap:6px;
+  flex:0 1 auto;
 }
-.crewing-co-portal .co-table-pager-page,
+.co-table-pager-page,
 .co-modal-overlay .co-table-pager-page{
   font-size:11.5px;
   padding:0 8px;
   white-space:nowrap;
 }
-.crewing-co-portal .co-table-pager-page strong,
+.co-table-pager-page strong,
 .co-modal-overlay .co-table-pager-page strong{color:var(--text);font-weight:600}
-.crewing-co-portal .co-table-pager-btn,
+.co-table-pager-btn,
 .co-modal-overlay .co-table-pager-btn{
   display:inline-flex;
   align-items:center;
@@ -1407,28 +1415,42 @@
   cursor:pointer;
   transition:background .15s ease,border-color .15s ease,color .15s ease;
 }
-.crewing-co-portal .co-table-pager-btn:hover:not(:disabled),
+.co-table-pager-btn:hover:not(:disabled),
 .co-modal-overlay .co-table-pager-btn:hover:not(:disabled){
   background:rgba(26,143,227,.16);
   border-color:rgba(26,143,227,.4);
-  color:var(--accent);
+  color:var(--accent, var(--brand-light));
 }
-.crewing-co-portal .co-table-pager-btn:disabled,
+.co-table-pager-btn:disabled,
 .co-modal-overlay .co-table-pager-btn:disabled{
   opacity:.4;
   cursor:not-allowed;
 }
-/* Page-size dropdown inherits the standard custom-select styling, but we
- * constrain its width and height so it stays compact within the pager bar. */
+/* Hide native page-size select once custom dropdown is wired */
+.co-table-pager .co-table-pager-size.co-custom-select-native,
+.co-table-pager select.co-table-pager-size:not(.co-custom-select-native){
+  position:absolute;
+  width:1px;
+  height:1px;
+  padding:0;
+  margin:-1px;
+  overflow:hidden;
+  clip:rect(0,0,0,0);
+  white-space:nowrap;
+  border:0;
+}
 .co-table-pager .co-custom-select{
   width:auto;
   min-width:96px;
+  max-width:120px;
+  flex-shrink:0;
 }
 .co-table-pager .co-custom-select-trigger{
   padding:5px 10px;
   font-size:11px;
   border-radius:6px;
   min-height:28px;
+  width:auto;
 }
 .co-table-pager .co-custom-select-value{font-size:11px}
 .co-table-pager .co-custom-select-chevron{font-size:9px}
@@ -1438,16 +1460,21 @@
 }
 
 @media (max-width:540px){
-  .crewing-co-portal .co-table-pager,
+  .co-table-pager,
   .co-modal-overlay .co-table-pager{
-    padding:8px 10px;
-    gap:6px;
+    padding:10px 12px;
+    gap:8px;
   }
-  .crewing-co-portal .co-table-pager-btn,
+  .co-table-pager-controls,
+  .co-modal-overlay .co-table-pager-controls{
+    width:100%;
+    justify-content:flex-start;
+  }
+  .co-table-pager-btn,
   .co-modal-overlay .co-table-pager-btn{width:26px;height:26px}
-  .crewing-co-portal .co-table-pager-info,
+  .co-table-pager-info,
   .co-modal-overlay .co-table-pager-info{font-size:10.5px}
-  .crewing-co-portal .co-table-pager-page,
+  .co-table-pager-page,
   .co-modal-overlay .co-table-pager-page{font-size:10.5px;padding:0 4px}
 }
 
@@ -2040,4 +2067,155 @@
 }
 @media (max-width:560px){
   .crewing-co-portal #s-reports .tp .fg{grid-template-columns:1fr}
+}
+
+/* ===== Live KPI stat grids — shared across crewing portals ===== */
+.crewing-co-portal .kpi-stat-grid,
+.crewing-supt-portal .kpi-stat-grid,
+.cm-portal-dom-root .kpi-stat-grid,
+.fd-portal-wrapper .kpi-stat-grid,
+.md-portal-wrapper .kpi-stat-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+  flex-direction: unset;
+}
+
+.crewing-co-portal #s-kpi .kpi-stat-grid,
+.crewing-supt-portal #s-kpi .kpi-stat-grid,
+.cm-portal-dom-root #s-kpi .kpi-stat-grid,
+.fd-portal-wrapper #fleet-kpi-detail .kpi-stat-grid,
+.md-portal-wrapper #kpi-targets-detail .kpi-stat-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.crewing-co-portal #s-dash .kpi-stat-grid,
+.crewing-supt-portal #s-dash .kpi-stat-grid,
+.cm-portal-dom-root #s-dash .kpi-stat-grid,
+.crewing-supt-portal #s-retention .kpi-stat-grid {
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.crewing-co-portal #s-kpi .kpi-stat-grid .sc,
+.crewing-supt-portal #s-kpi .kpi-stat-grid .sc,
+.cm-portal-dom-root #s-kpi .kpi-stat-grid .sc,
+.fd-portal-wrapper #fleet-kpi-detail .kpi-stat-grid .sc,
+.md-portal-wrapper #kpi-targets-detail .kpi-stat-grid .sc {
+  padding: 14px 16px;
+}
+
+.crewing-co-portal #s-kpi .kpi-stat-grid .sc .sl,
+.crewing-supt-portal #s-kpi .kpi-stat-grid .sc .sl,
+.cm-portal-dom-root #s-kpi .kpi-stat-grid .sc .sl,
+.fd-portal-wrapper #fleet-kpi-detail .kpi-stat-grid .sc .sl,
+.md-portal-wrapper #kpi-targets-detail .kpi-stat-grid .sc .sl {
+  font-size: 9.5px;
+  line-height: 1.25;
+}
+
+.crewing-co-portal #s-kpi .kpi-stat-grid .sc .sv,
+.crewing-supt-portal #s-kpi .kpi-stat-grid .sc .sv,
+.cm-portal-dom-root #s-kpi .kpi-stat-grid .sc .sv,
+.fd-portal-wrapper #fleet-kpi-detail .kpi-stat-grid .sc .sv,
+.md-portal-wrapper #kpi-targets-detail .kpi-stat-grid .sc .sv {
+  font-size: 24px;
+  margin: 6px 0 2px;
+}
+
+.crewing-co-portal #s-kpi .kpi-stat-grid .sc small,
+.crewing-supt-portal #s-kpi .kpi-stat-grid .sc small,
+.cm-portal-dom-root #s-kpi .kpi-stat-grid .sc small,
+.fd-portal-wrapper #fleet-kpi-detail .kpi-stat-grid .sc small,
+.md-portal-wrapper #kpi-targets-detail .kpi-stat-grid .sc small {
+  font-size: 9.5px;
+  color: var(--text2);
+}
+
+@media (max-width: 1280px) {
+  .crewing-co-portal #s-kpi .kpi-stat-grid,
+  .crewing-supt-portal #s-kpi .kpi-stat-grid,
+  .cm-portal-dom-root #s-kpi .kpi-stat-grid,
+  .fd-portal-wrapper #fleet-kpi-detail .kpi-stat-grid,
+  .md-portal-wrapper #kpi-targets-detail .kpi-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .crewing-co-portal #s-kpi .kpi-stat-grid,
+  .crewing-supt-portal #s-kpi .kpi-stat-grid,
+  .cm-portal-dom-root #s-kpi .kpi-stat-grid,
+  .fd-portal-wrapper #fleet-kpi-detail .kpi-stat-grid,
+  .md-portal-wrapper #kpi-targets-detail .kpi-stat-grid,
+  .crewing-co-portal #s-dash .kpi-stat-grid,
+  .crewing-supt-portal #s-dash .kpi-stat-grid,
+  .cm-portal-dom-root #s-dash .kpi-stat-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ===== KPI dashboard spacing & table pagination ===== */
+.crewing-co-portal .kpi-dashboard-shell > .card,
+.crewing-supt-portal .kpi-dashboard-shell > .card,
+.cm-portal-dom-root .kpi-dashboard-shell > .card,
+.fd-portal-wrapper .kpi-dashboard-shell > .card,
+.md-portal-wrapper .kpi-dashboard-shell > .card,
+.crewing-co-portal .kpi-executive-stack > .card,
+.md-portal-wrapper .kpi-executive-stack > .card,
+.fd-portal-wrapper .kpi-executive-stack > .card {
+  margin-bottom: 16px;
+}
+
+.crewing-co-portal .kpi-dashboard-shell > .tabs,
+.crewing-supt-portal .kpi-dashboard-shell > .tabs,
+.cm-portal-dom-root .kpi-dashboard-shell > .tabs,
+.fd-portal-wrapper .kpi-dashboard-shell > .tabs,
+.md-portal-wrapper .kpi-dashboard-shell > .tabs {
+  margin-bottom: 16px;
+}
+
+.crewing-co-portal .kpi-dashboard-shell > .tp,
+.crewing-supt-portal .kpi-dashboard-shell > .tp,
+.cm-portal-dom-root .kpi-dashboard-shell > .tp,
+.fd-portal-wrapper .kpi-dashboard-shell > .tp,
+.md-portal-wrapper .kpi-dashboard-shell > .tp {
+  margin-top: 4px;
+}
+
+.crewing-co-portal .kpi-executive-stack > .kpi-dashboard-shell,
+.crewing-supt-portal .kpi-executive-stack > .kpi-dashboard-shell,
+.cm-portal-dom-root .kpi-executive-stack > .kpi-dashboard-shell,
+.fd-portal-wrapper .kpi-executive-stack > .kpi-dashboard-shell,
+.md-portal-wrapper .kpi-executive-stack > .kpi-dashboard-shell {
+  margin-top: 20px;
+}
+
+.crewing-co-portal .kpi-executive-stack > .sh,
+.md-portal-wrapper .kpi-executive-stack > .sh,
+.fd-portal-wrapper .kpi-executive-stack > .sh {
+  margin-bottom: 16px;
+}
+
+.crewing-co-portal .kpi-table-card .ch,
+.crewing-supt-portal .kpi-table-card .ch,
+.cm-portal-dom-root .kpi-table-card .ch,
+.fd-portal-wrapper .kpi-table-card .ch,
+.md-portal-wrapper .kpi-table-card .ch {
+  padding-bottom: 12px;
+}
+
+.crewing-co-portal .kpi-table-card .tw,
+.crewing-supt-portal .kpi-table-card .tw,
+.cm-portal-dom-root .kpi-table-card .tw,
+.fd-portal-wrapper .kpi-table-card .tw,
+.md-portal-wrapper .kpi-table-card .tw {
+  padding-top: 4px;
+}
+
+/* KPI tables reuse global .co-table-pager (see block above) */
+.kpi-table-card .tw .co-table-pager {
+  margin-top: -1px;
 }

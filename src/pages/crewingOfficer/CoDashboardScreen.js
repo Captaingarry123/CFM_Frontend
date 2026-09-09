@@ -91,7 +91,7 @@ export default function CoDashboardScreen({ screenRootId = 's-dash', onKpisLoade
 
   return (
     <div className="screen active" id={screenRootId}>
-      <div className="fg">
+      <div className="kpi-stat-grid">
         <div className="sc" style={{ borderLeft: '3px solid var(--brand)' }}>
           <div className="sl">Managed Crew</div>
           <div className="sv">{overview.managedCrew}</div>

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
+import KpiPaginatedTable from '../../components/kpi/KpiPaginatedTable';
 import { fetchCrewingKpis } from '../../services/crewingPhase1Api';
 
 const TAB_STATE_KEY = 'co-portal-tab-state';
@@ -57,7 +58,7 @@ function CurrentKpisTab({ current }) {
     },
     {
       label: 'Task Completion Rate',
-      value: `${current.taskCompletionPct}%`,
+      value: current.taskCompletionPct != null ? `${current.taskCompletionPct}%` : '—',
       sub: 'Target: >90%',
       color: 'var(--success)',
     },
@@ -89,7 +90,7 @@ function CurrentKpisTab({ current }) {
 
   return (
     <>
-      <div className="fg">
+      <div className="kpi-stat-grid">
         {cards.slice(0, 4).map((card) => (
           <div className="sc" key={card.label}>
             <div className="sl">{card.label}</div>
@@ -100,7 +101,7 @@ function CurrentKpisTab({ current }) {
           </div>
         ))}
       </div>
-      <div className="fg">
+      <div className="kpi-stat-grid">
         {cards.slice(4).map((card) => (
           <div className="sc" key={card.label}>
             <div className="sl">{card.label}</div>
@@ -117,41 +118,33 @@ function CurrentKpisTab({ current }) {
 
 function TrendTab({ trend }) {
   return (
-    <div className="card">
+    <div className="card kpi-table-card">
       <div className="ch">
         <h4 style={{ margin: 0 }}>Monthly KPI Trend</h4>
       </div>
       <div className="tw">
-        <table className="tbl">
-          <thead>
-            <tr>
-              <th>Month</th>
-              <th>Crew Changes</th>
-              <th>Avg Time</th>
-              <th>Cert Compliance</th>
-              <th>Task Rate</th>
-              <th>Escalation %</th>
-              <th>Budget Var</th>
-              <th>Overall</th>
-            </tr>
-          </thead>
-          <tbody>
-            {(trend || []).map((row) => (
-              <tr key={row.month}>
-                <td>{row.label}</td>
-                <td>{row.crewChanges}</td>
-                <td>{row.avgTimeDays}</td>
-                <td>{row.certCompliance}</td>
-                <td>{row.taskRate}</td>
-                <td>{row.escalationRate}</td>
-                <td>{row.budgetVariance}</td>
-                <td>
-                  <span className={`b ${toneClass(row.overallTone)}`}>{row.overall}</span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <KpiPaginatedTable
+          rows={trend || []}
+          rowKey="month"
+          pageSize={6}
+          emptyMessage="No monthly trend data yet."
+          columns={[
+            { key: 'label', label: 'Month' },
+            { key: 'crewChanges', label: 'Crew Changes' },
+            { key: 'avgTimeDays', label: 'Avg Time' },
+            { key: 'certCompliance', label: 'Cert Compliance' },
+            { key: 'taskRate', label: 'Task Rate', render: (row) => row.taskRate ?? '—' },
+            { key: 'escalationRate', label: 'Escalation %' },
+            { key: 'budgetVariance', label: 'Budget Var' },
+            {
+              key: 'overall',
+              label: 'Overall',
+              render: (row) => (
+                <span className={`b ${toneClass(row.overallTone)}`}>{row.overall}</span>
+              ),
+            },
+          ]}
+        />
       </div>
     </div>
   );
@@ -159,37 +152,31 @@ function TrendTab({ trend }) {
 
 function TargetsTab({ targets }) {
   return (
-    <div className="card">
+    <div className="card kpi-table-card">
       <div className="ch">
         <h4 style={{ margin: 0 }}>KPI Targets — Set by Superintendent</h4>
       </div>
       <div className="tw">
-        <table className="tbl">
-          <thead>
-            <tr>
-              <th>KPI</th>
-              <th>Description</th>
-              <th>Target</th>
-              <th>Weight</th>
-              <th>Current</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {(targets || []).map((row) => (
-              <tr key={row.id}>
-                <td style={{ fontWeight: 600 }}>{row.name}</td>
-                <td>{row.description}</td>
-                <td>{row.target}</td>
-                <td>{row.weight}</td>
-                <td>{row.currentDisplay}</td>
-                <td>
-                  <span className={`b ${toneClass(row.status?.tone)}`}>{row.status?.label}</span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <KpiPaginatedTable
+          rows={targets || []}
+          rowKey="id"
+          pageSize={8}
+          emptyMessage="No KPI targets configured."
+          columns={[
+            { key: 'name', label: 'KPI', render: (row) => <strong>{row.name}</strong> },
+            { key: 'description', label: 'Description' },
+            { key: 'target', label: 'Target' },
+            { key: 'weight', label: 'Weight' },
+            { key: 'currentDisplay', label: 'Current' },
+            {
+              key: 'status',
+              label: 'Status',
+              render: (row) => (
+                <span className={`b ${toneClass(row.status?.tone)}`}>{row.status?.label}</span>
+              ),
+            },
+          ]}
+        />
       </div>
     </div>
   );
@@ -225,8 +212,8 @@ export default function KpiDashboardScreen({ screenRootId = SCREEN_ID, onKpisLoa
   };
 
   return (
-    <div className="screen active" id={screenRootId}>
-      <div className="card">
+    <div className="screen active kpi-dashboard-shell" id={screenRootId}>
+      <div className="card kpi-dashboard-header">
         <div className="ch">
           <h3>
             <i className="fa-solid fa-chart-line" style={{ color: 'var(--brand)' }} /> KPI Dashboard

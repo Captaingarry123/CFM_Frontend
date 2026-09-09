@@ -99,7 +99,8 @@ const openMenu = (root, wrapper) => {
   // (portal shell when inline, or the modal overlay when wrapper lives
   // inside a createPortal'd modal that isn't a DOM child of the portal).
   const themedAncestor =
-    wrapper.closest('.co-theme-light') || root.closest?.('.co-theme-light');
+    wrapper.closest('.co-theme-light, .supt-theme-light, .cm-theme-light')
+    || root.closest?.('.co-theme-light, .supt-theme-light, .cm-theme-light');
   menu.classList.toggle('co-theme-light', Boolean(themedAncestor));
   const inModal = Boolean(wrapper.closest('.co-modal-overlay'));
   menu.classList.toggle('co-menu-from-modal', inModal);

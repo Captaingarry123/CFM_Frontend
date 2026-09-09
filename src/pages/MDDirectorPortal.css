@@ -1821,3 +1821,43 @@
 .md-portal-wrapper.dark-theme .tl {
   color: #fff;
 }
+
+/* ===== KPI Dashboard stat cards (ExecutiveKpiTargetsScreen) ===== */
+.md-portal-wrapper #kpi-targets-detail .kpi-stat-grid {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.md-portal-wrapper #kpi-targets-detail .kpi-stat-grid .sc {
+  padding: 14px 16px;
+  min-width: 0;
+}
+
+.md-portal-wrapper #kpi-targets-detail .kpi-stat-grid .sc .sl {
+  font-size: 9.5px;
+  line-height: 1.25;
+}
+
+.md-portal-wrapper #kpi-targets-detail .kpi-stat-grid .sc .sv {
+  font-size: 24px;
+  margin: 6px 0 2px;
+}
+
+.md-portal-wrapper #kpi-targets-detail .kpi-stat-grid .sc small {
+  font-size: 9.5px;
+  color: var(--text2);
+}
+
+@media (max-width: 1280px) {
+  .md-portal-wrapper #kpi-targets-detail .kpi-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .md-portal-wrapper #kpi-targets-detail .kpi-stat-grid {
+    grid-template-columns: 1fr;
+  }
+}

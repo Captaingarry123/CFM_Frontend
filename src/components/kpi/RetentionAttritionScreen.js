@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { fetchCrewingKpis } from '../../services/crewingPhase1Api';
+import KpiPaginatedTable from './KpiPaginatedTable';
 import { statusBadgeClass } from './kpiUiHelpers';
 
 const TAB_LABELS = ['Overview', 'Attrition Analysis', 'Retention Programs', 'Exit Interviews'];
@@ -64,8 +65,8 @@ export default function RetentionAttritionScreen({ screenRootId = 's-retention',
   );
 
   return (
-    <div className="screen active" id={screenRootId}>
-      <div className="info-bar">
+    <div className="screen active kpi-dashboard-shell" id={screenRootId}>
+      <div className="info-bar">  
         <i className="fa-solid fa-database" /> <strong>Live data</strong> — Retention &amp; attrition metrics from assignments, contracts, and crew changes via <code>GET /api/crewing-phase1/kpis</code>
       </div>
 
@@ -140,37 +141,30 @@ export default function RetentionAttritionScreen({ screenRootId = 's-retention',
               </div>
             </div>
 
-            <div className="card">
+            <div className="card kpi-table-card">
               <div className="ch"><h3>Retention by Category</h3></div>
               <div className="tw">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Category</th>
-                      <th>Total</th>
-                      <th>Retained</th>
-                      <th>Left</th>
-                      <th>Retention %</th>
-                      <th>Trend</th>
-                      <th>Industry Avg</th>
-                      <th>Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(retention.retentionByCategory || []).map((row) => (
-                      <tr key={row.category}>
-                        <td>{row.category}</td>
-                        <td>{row.total}</td>
-                        <td>{row.retained}</td>
-                        <td>{row.left}</td>
-                        <td>{row.retentionPct}%</td>
-                        <td>{row.trend}</td>
-                        <td>{row.industryAvg}</td>
-                        <td><span className={statusBadgeClass(row.status)}>{row.status?.label}</span></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <KpiPaginatedTable
+                  rows={retention.retentionByCategory || []}
+                  rowKey="category"
+                  emptyMessage="No retention category data."
+                  columns={[
+                    { key: 'category', label: 'Category' },
+                    { key: 'total', label: 'Total' },
+                    { key: 'retained', label: 'Retained' },
+                    { key: 'left', label: 'Left' },
+                    { key: 'retentionPct', label: 'Retention %', render: (row) => `${row.retentionPct}%` },
+                    { key: 'trend', label: 'Trend' },
+                    { key: 'industryAvg', label: 'Industry Avg' },
+                    {
+                      key: 'status',
+                      label: 'Status',
+                      render: (row) => (
+                        <span className={statusBadgeClass(row.status)}>{row.status?.label}</span>
+                      ),
+                    },
+                  ]}
+                />
               </div>
             </div>
           </div>
@@ -219,33 +213,27 @@ export default function RetentionAttritionScreen({ screenRootId = 's-retention',
               </div>
             </div>
 
-            <div className="card">
+            <div className="card kpi-table-card">
               <div className="ch"><h4>At-Risk Crew</h4></div>
               <div className="tw">
-                <table>
-                  <thead>
-                    <tr><th>Crew Member</th><th>Rank</th><th>Vessel</th><th>Risk Score</th><th>Primary Factor</th></tr>
-                  </thead>
-                  <tbody>
-                    {(retention.atRiskCrew || []).length ? (
-                      retention.atRiskCrew.map((row) => (
-                        <tr key={`${row.name}-${row.vessel}`}>
-                          <td><strong>{row.name}</strong></td>
-                          <td>{row.rank}</td>
-                          <td>{row.vessel}</td>
-                          <td><span className={row.riskScore >= 80 ? 'b b-red' : 'b b-gold'}>{row.riskScore}%</span></td>
-                          <td>{row.factor}</td>
-                        </tr>
-                      ))
-                    ) : (
-                      <tr>
-                        <td colSpan={5} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>
-                          No high-risk crew flagged from live data.
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
+                <KpiPaginatedTable
+                  rows={retention.atRiskCrew || []}
+                  rowKey={(row) => `${row.name}-${row.vessel}`}
+                  emptyMessage="No high-risk crew flagged from live data."
+                  columns={[
+                    { key: 'name', label: 'Crew Member', render: (row) => <strong>{row.name}</strong> },
+                    { key: 'rank', label: 'Rank' },
+                    { key: 'vessel', label: 'Vessel' },
+                    {
+                      key: 'riskScore',
+                      label: 'Risk Score',
+                      render: (row) => (
+                        <span className={row.riskScore >= 80 ? 'b b-red' : 'b b-gold'}>{row.riskScore}%</span>
+                      ),
+                    },
+                    { key: 'factor', label: 'Primary Factor' },
+                  ]}
+                />
               </div>
             </div>
           </div>
@@ -271,7 +259,7 @@ export default function RetentionAttritionScreen({ screenRootId = 's-retention',
                 </table>
               </div>
             </div>
-            <div className="fg" style={{ marginTop: 14 }}>
+            <div className="kpi-stat-grid" style={{ marginTop: 14 }}>
               <div className="sc"><div className="sl">Contracts Expiring (60d)</div><div className="sv" style={{ color: 'var(--danger)' }}>{retention.expiringContracts60}</div></div>
               <div className="sc"><div className="sl">At-Risk Crew</div><div className="sv">{retention.atRiskCrew?.length || 0}</div></div>
               <div className="sc"><div className="sl">Sign-offs (YTD)</div><div className="sv">{retention.signOffsYtd}</div></div>
@@ -280,34 +268,23 @@ export default function RetentionAttritionScreen({ screenRootId = 's-retention',
           </div>
 
           <div className={`tp${activeTab === 3 ? ' active' : ''}`}>
-            <div className="card">
+            <div className="card kpi-table-card">
               <div className="ch"><h4>Recent Exit / Sign-off Records</h4></div>
               <div className="tw">
-                <table>
-                  <thead>
-                    <tr><th>Crew Member</th><th>Rank</th><th>Vessel</th><th>Sign-off Date</th><th>Reason</th><th>Notes</th></tr>
-                  </thead>
-                  <tbody>
-                    {(retention.exitInterviews || []).length ? (
-                      retention.exitInterviews.map((row, idx) => (
-                        <tr key={`${row.crewMember}-${row.signOffDate}-${idx}`}>
-                          <td><strong>{row.crewMember}</strong></td>
-                          <td>{row.rank}</td>
-                          <td>{row.vessel}</td>
-                          <td>{row.signOffDate}</td>
-                          <td>{row.reason}</td>
-                          <td>{row.notes}</td>
-                        </tr>
-                      ))
-                    ) : (
-                      <tr>
-                        <td colSpan={6} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>
-                          No sign-off records found in assignment history.
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
+                <KpiPaginatedTable
+                  rows={retention.exitInterviews || []}
+                  rowKey={(row, idx) => `${row.crewMember}-${row.signOffDate}-${idx}`}
+                  pageSize={8}
+                  emptyMessage="No sign-off records found in assignment history."
+                  columns={[
+                    { key: 'crewMember', label: 'Crew Member', render: (row) => <strong>{row.crewMember}</strong> },
+                    { key: 'rank', label: 'Rank' },
+                    { key: 'vessel', label: 'Vessel' },
+                    { key: 'signOffDate', label: 'Sign-off Date' },
+                    { key: 'reason', label: 'Reason' },
+                    { key: 'notes', label: 'Notes' },
+                  ]}
+                />
               </div>
             </div>
           </div>

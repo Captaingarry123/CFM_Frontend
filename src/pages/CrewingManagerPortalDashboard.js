@@ -3525,7 +3525,7 @@ const CrewingManagerPortalDashboard = () => {
 
                 {renderAiScreen({ activeScreen, setOpenModal })}
 
-                {!['s-dash', 's-account', 's-fleet-vessels', 's-approvals', 's-staff', 's-gantt', 's-crewmatrix', 's-manning', 's-manning-detail', 's-pool', 's-profile', 's-profile-detail', 's-crewchange', 's-rotation', 's-signon', 's-contract', 's-certdoc', 's-certexpiry', 's-training', 's-psc', 's-flag', 's-budget', 's-wage', 's-travel', 's-manningagent', 's-portagent', 's-leave', 's-medical', 's-provisions', 's-complaints', 's-discipline', 's-recruit', 's-appraisal', 's-insurance', 's-policy', 's-comms', 's-reports', 's-escalation', 's-audit', 's-settings', 's-ai-match'].includes(activeScreen) && (
+                {!['s-dash', 's-kpi', 's-account', 's-fleet-vessels', 's-approvals', 's-staff', 's-gantt', 's-crewmatrix', 's-manning', 's-manning-detail', 's-pool', 's-profile', 's-profile-detail', 's-crewchange', 's-rotation', 's-signon', 's-contract', 's-certdoc', 's-certexpiry', 's-training', 's-psc', 's-flag', 's-budget', 's-wage', 's-travel', 's-manningagent', 's-portagent', 's-leave', 's-medical', 's-provisions', 's-complaints', 's-discipline', 's-recruit', 's-appraisal', 's-insurance', 's-policy', 's-comms', 's-reports', 's-escalation', 's-audit', 's-settings', 's-ai-match'].includes(activeScreen) && (
                   <div className="card">
                     <div className="ch"><h3>{pageTitle}</h3></div>
                     <div className="placeholder">This screen is wired with full navigation and will be rendered in the same layout block-by-block next. AI screens are split into a separate file as requested.</div>

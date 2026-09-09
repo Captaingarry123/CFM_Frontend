@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { fetchCrewingKpis } from '../../services/crewingPhase1Api';
+import KpiPaginatedTable from './KpiPaginatedTable';
 import { statusBadgeClass } from './kpiUiHelpers';
 
 const COLORS = ['var(--brand)', '#f59e0b', 'var(--gold)', '#0fc4b5', 'var(--purple)', '#1a8fe3', '#e84545', '#2ecc71'];
@@ -137,25 +138,28 @@ export default function WorkforceAnalyticsLive({ onKpisLoaded }) {
       </div>
 
       {(data?.strategic || []).length ? (
-        <div className="card" style={{ marginTop: 14 }}>
+        <div className="card kpi-table-card" style={{ marginTop: 14 }}>
           <div className="ch"><h3>Executive KPI Alignment</h3></div>
           <div className="tw">
-            <table>
-              <thead>
-                <tr><th>KPI</th><th>Target</th><th>Actual</th><th>Status</th><th>Owner</th></tr>
-              </thead>
-              <tbody>
-                {data.strategic.slice(0, 8).map((row) => (
-                  <tr key={row.kpi}>
-                    <td><strong>{row.kpi}</strong></td>
-                    <td>{row.target}</td>
-                    <td>{row.actual}</td>
-                    <td><span className={statusBadgeClass(row.status)}>{row.status?.label}</span></td>
-                    <td>{row.owner}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <KpiPaginatedTable
+              rows={data.strategic}
+              rowKey="kpi"
+              pageSize={8}
+              emptyMessage="No executive KPI alignment data."
+              columns={[
+                { key: 'kpi', label: 'KPI', render: (row) => <strong>{row.kpi}</strong> },
+                { key: 'target', label: 'Target' },
+                { key: 'actual', label: 'Actual' },
+                {
+                  key: 'status',
+                  label: 'Status',
+                  render: (row) => (
+                    <span className={statusBadgeClass(row.status)}>{row.status?.label}</span>
+                  ),
+                },
+                { key: 'owner', label: 'Owner' },
+              ]}
+            />
           </div>
         </div>
       ) : null}

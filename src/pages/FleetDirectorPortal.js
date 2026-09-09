@@ -1773,7 +1773,7 @@ const FleetDirectorPortal = () => {
 
           {/* SCREEN 14: KPI DASHBOARD */}
           {activeScreen === 'kpi' ? (
-            <div className="screen active" id="sc-kpi">
+            <div className="screen active kpi-executive-stack" id="sc-kpi">
               <div className="sh">
                 <div>
                   <h2>KPI Dashboard</h2>
@@ -1781,9 +1781,7 @@ const FleetDirectorPortal = () => {
                 </div>
               </div>
               <StrategicKpiTable rowsKey="fleet" title="Fleet KPI Scorecard — Live" />
-              <div style={{ marginTop: 14 }}>
-                <KpiDashboardScreen screenRootId="fleet-kpi-detail" />
-              </div>
+              <KpiDashboardScreen screenRootId="fleet-kpi-detail" />
             </div>
           ) : null}
 
