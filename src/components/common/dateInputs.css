@@ -47,11 +47,7 @@
 .date-input-wrap input[type='date']::-webkit-calendar-picker-indicator,
 .date-input-wrap input[type='time']::-webkit-calendar-picker-indicator,
 .date-input-wrap input[type='datetime-local']::-webkit-calendar-picker-indicator,
-.date-input-wrap input[type='month']::-webkit-calendar-picker-indicator,
-input[type='date'].date-input-enhanced::-webkit-calendar-picker-indicator,
-input[type='time'].date-input-enhanced::-webkit-calendar-picker-indicator,
-input[type='datetime-local'].date-input-enhanced::-webkit-calendar-picker-indicator,
-input[type='month'].date-input-enhanced::-webkit-calendar-picker-indicator {
+.date-input-wrap input[type='month']::-webkit-calendar-picker-indicator {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -59,10 +55,7 @@ input[type='month'].date-input-enhanced::-webkit-calendar-picker-indicator {
   margin: 0;
   padding: 0;
   cursor: pointer;
-  opacity: 0 !important;
-  background: transparent !important;
-  color: transparent !important;
-  filter: none !important;
+  opacity: 0;
   z-index: 2;
 }
 

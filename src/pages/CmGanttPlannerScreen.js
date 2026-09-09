@@ -2,7 +2,14 @@ import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { createPortal } from 'react-dom';
 import toast from 'react-hot-toast';
 import { getClientVessels } from '../constants/clientFleet';
-import { getLocalSignOnOff, formatDateShort } from '../services/crewChangeWiring';
+import {
+  formatDateShort,
+  signOnOffRecordToGanttBar,
+  loadGanttItemsFromSignOnOffRecords,
+  mergeGanttWithSignOnOffRecords,
+  getLocalSignOnOff,
+  isSignOnOffRecord,
+} from '../services/crewChangeWiring';
 import SignOnOffFormModal from '../components/SignOnOffFormModal';
 import OtbLetterFormModal from '../components/OtbLetterFormModal';
 import {
@@ -31,179 +38,6 @@ function hostIsLight(host) {
   );
 }
 
-// Initial rich rotation schedule data (staggered realistic rotation intervals)
-const INITIAL_GANTT_DATA = [
-  {
-    id: 'gantt-1',
-    vessel: 'MV Meridian Star',
-    crewMember: "Capt. R. D'Souza",
-    rank: 'Master',
-    signOnDate: '2026-05-01',
-    signOffDate: '2026-05-16',
-    portSignOn: 'Singapore',
-    portSignOff: 'Fujairah',
-    status: 'on_board',
-    contractDuration: '6 months',
-    relieverName: 'Capt. L. Costa',
-  },
-  {
-    id: 'gantt-2',
-    vessel: 'MV Meridian Star',
-    crewMember: 'Capt. L. Costa',
-    rank: 'Master',
-    signOnDate: '2026-05-16',
-    signOffDate: '2026-05-31',
-    portSignOn: 'Fujairah',
-    portSignOff: 'Rotterdam',
-    status: 'reliever_assigned',
-    contractDuration: '6 months',
-    relieverName: '',
-  },
-  {
-    id: 'gantt-3',
-    vessel: 'MV Meridian Star',
-    crewMember: 'M. Rahman',
-    rank: 'C/O',
-    signOnDate: '2026-05-05',
-    signOffDate: '2026-05-24',
-    portSignOn: 'Dubai',
-    portSignOff: 'Singapore',
-    status: 'on_board',
-    contractDuration: '6 months',
-    relieverName: 'Viktor Petrov',
-  },
-  {
-    id: 'gantt-4',
-    vessel: 'MV Meridian Star',
-    crewMember: 'V. Novik',
-    rank: 'C/E',
-    signOnDate: '2026-05-09',
-    signOffDate: '2026-05-27',
-    portSignOn: 'Rotterdam',
-    portSignOff: 'Port Said',
-    status: 'approaching_end',
-    contractDuration: '5 months',
-    relieverName: 'Pedro Garcia',
-  },
-  {
-    id: 'gantt-5',
-    vessel: 'MV Nordic Spirit',
-    crewMember: 'Capt. John Smith',
-    rank: 'Master',
-    signOnDate: '2026-05-02',
-    signOffDate: '2026-05-18',
-    portSignOn: 'Singapore',
-    portSignOff: 'Fujairah',
-    status: 'on_board',
-    contractDuration: '6 months',
-    relieverName: 'Capt. Hans Becker',
-  },
-  {
-    id: 'gantt-6',
-    vessel: 'MV Nordic Spirit',
-    crewMember: 'Andrei Kozlov',
-    rank: 'C/O',
-    signOnDate: '2026-05-15',
-    signOffDate: '2026-05-30',
-    portSignOn: 'Fujairah',
-    portSignOff: 'Singapore',
-    status: 'on_board',
-    contractDuration: '6 months',
-    relieverName: 'Fernando Lopez',
-  },
-  {
-    id: 'gantt-7',
-    vessel: 'MV Nordic Spirit',
-    crewMember: 'Viktor Petrov',
-    rank: 'C/O',
-    signOnDate: '2026-05-04',
-    signOffDate: '2026-05-20',
-    portSignOn: 'Singapore',
-    portSignOff: 'India',
-    status: 'approaching_end',
-    contractDuration: '6 months',
-    relieverName: 'Andrei Kozlov',
-  },
-  {
-    id: 'gantt-8',
-    vessel: 'MV Nordic Spirit',
-    crewMember: 'Carlos Mendez',
-    rank: 'Bosun',
-    signOnDate: '2026-05-08',
-    signOffDate: '2026-05-24',
-    portSignOn: 'Colombo',
-    portSignOff: 'Dubai',
-    status: 'on_board',
-    contractDuration: '6 months',
-    relieverName: 'Michael Torres',
-  },
-  {
-    id: 'gantt-9',
-    vessel: 'MV Gulf Pioneer',
-    crewMember: 'Paulo Garcia',
-    rank: 'AB',
-    signOnDate: '2026-05-03',
-    signOffDate: '2026-05-19',
-    portSignOn: 'Fujairah',
-    portSignOff: 'Singapore',
-    status: 'on_board',
-    contractDuration: '6 months',
-    relieverName: 'Ahmed Hassan',
-  },
-  {
-    id: 'gantt-10',
-    vessel: 'MV Gulf Pioneer',
-    crewMember: 'Wei Chen',
-    rank: '3/E',
-    signOnDate: '2026-05-11',
-    signOffDate: '2026-05-28',
-    portSignOn: 'Singapore',
-    portSignOff: 'Fujairah',
-    status: 'approaching_end',
-    contractDuration: '5 months',
-    relieverName: 'VACANT',
-  },
-  {
-    id: 'gantt-11',
-    vessel: 'MV Coral Pioneer',
-    crewMember: 'A. Fjord',
-    rank: 'Master',
-    signOnDate: '2026-05-06',
-    signOffDate: '2026-05-23',
-    portSignOn: 'Oslo',
-    portSignOff: 'Rotterdam',
-    status: 'on_board',
-    contractDuration: '6 months',
-    relieverName: '',
-  },
-  {
-    id: 'gantt-12',
-    vessel: 'MV Coral Pioneer',
-    crewMember: 'GAP — No Reliever Assigned',
-    rank: 'C/E',
-    signOnDate: '2026-05-18',
-    signOffDate: '2026-05-31',
-    portSignOn: 'Rotterdam',
-    portSignOff: 'Singapore',
-    status: 'gap_emergency',
-    contractDuration: 'Urgent',
-    relieverName: '',
-  },
-  {
-    id: 'gantt-13',
-    vessel: 'MV Northern Crest',
-    crewMember: 'Emergency Repatriation',
-    rank: 'Master',
-    signOnDate: '2026-05-04',
-    signOffDate: '2026-05-16',
-    portSignOn: 'Houston',
-    portSignOff: 'Rotterdam',
-    status: 'gap_emergency',
-    contractDuration: 'Urgent Relief',
-    relieverName: '',
-  },
-];
-
 const GANTT_STORAGE_KEY = 'co-gantt-planner-items-v2';
 const GANTT_TIME_SCALE_KEY = 'co-gantt-time-scale';
 
@@ -219,16 +53,8 @@ export function CmGanttPlannerScreen({
   wrapClassName = '',
   extraTabs = [],
 }) {
-  // State
-  const [items, setItems] = useState(() => {
-    try {
-      const saved = localStorage.getItem(GANTT_STORAGE_KEY);
-      if (saved) return JSON.parse(saved);
-    } catch {
-      // ignore
-    }
-    return INITIAL_GANTT_DATA;
-  });
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   // Filter states - Persist Time Scale in localStorage
   const [viewMode, setViewMode] = useState(() => {
@@ -277,89 +103,76 @@ export function CmGanttPlannerScreen({
   const [dragging, setDragging] = useState(null); // { id, handle: 'bar'|'left'|'right', startX, originalStart, originalEnd }
   const trackRef = useRef(null);
 
-  // Load newly added sign on/off records from local storage
-  useEffect(() => {
-    const localSoo = getLocalSignOnOff();
-    if (localSoo && localSoo.length > 0) {
-      setItems((prev) => {
-        const existingIds = new Set(prev.map((i) => i.id || i._id));
-        const newItems = [];
-        localSoo.forEach((soo) => {
-          const id = soo.id || soo._id;
-          if (!existingIds.has(id)) {
-            const isSignOn = (soo.changeType || '').toLowerCase().includes('sign on');
-            const targetDate = soo.targetDate || new Date().toISOString().slice(0, 10);
-            const d = new Date(targetDate);
-            const signOn = isSignOn ? targetDate : new Date(d.getTime() - 16 * 86400000).toISOString().slice(0, 10);
-            const signOff = isSignOn ? new Date(d.getTime() + 16 * 86400000).toISOString().slice(0, 10) : targetDate;
-
-            newItems.push({
-              id,
-              vessel: soo.vesselName || soo.vessel || 'MV Nordic Spirit',
-              crewMember: soo.crewMember || soo.seafarerName || 'Seafarer',
-              rank: soo.rank || 'C/O',
-              signOnDate: signOn,
-              signOffDate: signOff,
-              portSignOn: isSignOn ? (soo.port || 'Fujairah') : 'Singapore',
-              portSignOff: !isSignOn ? (soo.port || 'Singapore') : 'Fujairah',
-              status: isSignOn ? 'on_board' : 'approaching_end',
-              contractDuration: soo.contractDuration || '6 months',
-              relieverName: soo.replacementCrew || '',
-            });
-          }
-        });
-        if (newItems.length > 0) {
-          const merged = [...newItems, ...prev];
-          try {
-            localStorage.setItem(GANTT_STORAGE_KEY, JSON.stringify(merged));
-          } catch {}
-          return merged;
+  const syncGanttFromSignOnOff = useCallback(async () => {
+    try {
+      const merged = await loadGanttItemsFromSignOnOffRecords();
+      setItems(merged);
+      try {
+        localStorage.setItem(GANTT_STORAGE_KEY, JSON.stringify(merged));
+      } catch {
+        // ignore
+      }
+      if (merged.length > 0) {
+        const latest = merged[0];
+        const anchor = new Date(latest.signOnDate || latest.signOffDate);
+        if (!Number.isNaN(anchor.getTime())) {
+          setSelectedYear(anchor.getFullYear());
+          setSelectedMonth(anchor.getMonth());
         }
-        return prev;
-      });
+      }
+    } catch (err) {
+      console.error('[Gantt] Failed to load sign-on/off records', err);
+      const localOnly = mergeGanttWithSignOnOffRecords([], getLocalSignOnOff().filter(isSignOnOffRecord));
+      setItems(localOnly);
+    } finally {
+      setLoading(false);
     }
   }, []);
 
-  // Realtime Socket.IO Sync for Gantt rotation & Sign-On/Off changes
+  // Load Gantt bars from Sign-On/Sign-Off records (same source as Sign On/Off screen)
+  useEffect(() => {
+    syncGanttFromSignOnOff();
+  }, [syncGanttFromSignOnOff]);
+
+  // Realtime sync: bar drag-resize + sign-on/off create/update/delete
   useEffect(() => {
     const unsubGantt = subscribeToGanttUpdates((updatedList) => {
-      if (Array.isArray(updatedList) && updatedList.length > 0) {
-        console.log('⚡ [Socket.IO] Realtime Gantt rotation update received');
-        setItems(updatedList);
+      if (!Array.isArray(updatedList) || updatedList.length === 0) return;
+      setItems((prev) => {
+        const updatedById = new Map(
+          updatedList.map((item) => [String(item.id || item._id), item])
+        );
+        const next = prev.map((item) => {
+          const id = String(item.id || item._id);
+          const updated = updatedById.get(id);
+          if (!updated) return item;
+          return {
+            ...item,
+            signOnDate: updated.signOnDate || item.signOnDate,
+            signOffDate: updated.signOffDate || item.signOffDate,
+          };
+        });
         try {
-          localStorage.setItem(GANTT_STORAGE_KEY, JSON.stringify(updatedList));
-        } catch {}
-      }
+          localStorage.setItem(GANTT_STORAGE_KEY, JSON.stringify(next));
+        } catch {
+          // ignore
+        }
+        return next;
+      });
     });
 
     const unsubCrew = subscribeToCrewChanges(({ type, data }) => {
-      console.log('⚡ [Socket.IO] Crew change event on Gantt:', type, data);
-      if (type === 'created' && data) {
-        const isSignOn = String(data.changeType || data.type || '').toLowerCase().includes('sign on');
-        const targetDate = data.targetDate || new Date().toISOString().slice(0, 10);
-        const d = new Date(targetDate);
-        const signOn = isSignOn ? targetDate : new Date(d.getTime() - 16 * 86400000).toISOString().slice(0, 10);
-        const signOff = isSignOn ? new Date(d.getTime() + 16 * 86400000).toISOString().slice(0, 10) : targetDate;
-
-        const newBar = {
-          id: data.id || data._id || 'gantt-' + Date.now(),
-          vessel: data.vesselName || data.vessel || 'MV Meridian Star',
-          crewMember: data.crewMember || data.seafarerName || 'Seafarer',
-          rank: data.rank || 'C/O',
-          signOnDate: signOn,
-          signOffDate: signOff,
-          portSignOn: data.port || 'Fujairah',
-          portSignOff: 'Singapore',
-          status: isSignOn ? 'on_board' : 'approaching_end',
-          contractDuration: data.contractDuration || '6 months',
-          relieverName: data.replacementCrew || '',
-        };
-
+      if (!data) return;
+      if ((type === 'created' || type === 'updated') && isSignOnOffRecord(data)) {
+        const newBar = signOnOffRecordToGanttBar(data);
+        if (!newBar) return;
         setItems((prev) => {
-          const next = [newBar, ...prev.filter((i) => i.id !== newBar.id)];
+          const next = [newBar, ...prev.filter((i) => String(i.id || i._id) !== String(newBar.id))];
           try {
             localStorage.setItem(GANTT_STORAGE_KEY, JSON.stringify(next));
-          } catch {}
+          } catch {
+            // ignore
+          }
           return next;
         });
       } else if (type === 'deleted' && data?.id) {
@@ -367,7 +180,9 @@ export function CmGanttPlannerScreen({
           const next = prev.filter((i) => String(i.id || i._id) !== String(data.id));
           try {
             localStorage.setItem(GANTT_STORAGE_KEY, JSON.stringify(next));
-          } catch {}
+          } catch {
+            // ignore
+          }
           return next;
         });
       }
@@ -714,15 +529,13 @@ export function CmGanttPlannerScreen({
             <button
               type="button"
               className="tbtn"
-              onClick={() => {
-                setItems(INITIAL_GANTT_DATA);
-                try {
-                  localStorage.removeItem(GANTT_STORAGE_KEY);
-                } catch {}
-                toast.success('Gantt planner reset to default fleet rotation');
+              onClick={async () => {
+                setLoading(true);
+                await syncGanttFromSignOnOff();
+                toast.success('Gantt refreshed from Sign-On/Sign-Off records');
               }}
             >
-              <i className="fa-solid fa-arrow-rotate-right" /> Reset
+              <i className="fa-solid fa-arrow-rotate-right" /> Refresh
             </button>
           </div>
         </div>
@@ -1004,10 +817,15 @@ export function CmGanttPlannerScreen({
         {/* Gantt Body: Grouped by Vessel */}
         <div style={{ width: '100%' }}>
           <div style={{ width: '100%' }}>
-            {Object.keys(vesselGroups).length === 0 ? (
+            {loading ? (
+              <div style={{ padding: 40, textAlign: 'center', color: 'var(--text2)' }}>
+                <i className="fa-solid fa-spinner fa-spin" style={{ fontSize: 28, marginBottom: 12, opacity: 0.5 }} />
+                <div>Loading Sign-On/Sign-Off records…</div>
+              </div>
+            ) : Object.keys(vesselGroups).length === 0 ? (
               <div style={{ padding: 40, textAlign: 'center', color: 'var(--text2)' }}>
                 <i className="fa-solid fa-ship" style={{ fontSize: 32, marginBottom: 12, opacity: 0.4 }} />
-                <div>No assignments match the selected filters.</div>
+                <div>No Sign-On/Sign-Off records found. Create records from Sign On/Off or use Process Sign-On/Sign-Off above.</div>
               </div>
             ) : (
               Object.entries(vesselGroups).map(([vesselName, groupItems]) => (
@@ -1516,23 +1334,10 @@ export function CmGanttPlannerScreen({
         onClose={() => setQuickSignOnOpen(false)}
         onCreated={(rec) => {
           setQuickSignOnOpen(false);
-          const targetDate = rec.targetDate || new Date().toISOString().slice(0, 10);
-          const d = new Date(targetDate);
-          const signOff = new Date(d.getTime() + 16 * 86400000).toISOString().slice(0, 10);
-          const newGantt = {
-            id: rec.id || rec._id || 'gantt-' + Date.now(),
-            vessel: rec.vesselName || rec.vessel || 'MV Meridian Star',
-            crewMember: rec.crewMember || rec.seafarerName || 'Seafarer',
-            rank: rec.rank || 'C/O',
-            signOnDate: targetDate,
-            signOffDate: signOff,
-            portSignOn: rec.port || 'Fujairah',
-            portSignOff: 'Singapore',
-            status: 'on_board',
-            contractDuration: rec.contractDuration || '6 months',
-            relieverName: rec.replacementCrew || '',
-          };
-          persistItems([newGantt, ...items]);
+          const newGantt = signOnOffRecordToGanttBar(rec);
+          if (newGantt) {
+            persistItems([newGantt, ...items.filter((i) => String(i.id) !== String(newGantt.id))]);
+          }
         }}
       />
 
@@ -1542,23 +1347,10 @@ export function CmGanttPlannerScreen({
         onClose={() => setQuickSignOffOpen(false)}
         onCreated={(rec) => {
           setQuickSignOffOpen(false);
-          const targetDate = rec.targetDate || new Date().toISOString().slice(0, 10);
-          const d = new Date(targetDate);
-          const signOn = new Date(d.getTime() - 16 * 86400000).toISOString().slice(0, 10);
-          const newGantt = {
-            id: rec.id || rec._id || 'gantt-' + Date.now(),
-            vessel: rec.vesselName || rec.vessel || 'MV Meridian Star',
-            crewMember: rec.crewMember || rec.seafarerName || 'Seafarer',
-            rank: rec.rank || 'C/O',
-            signOnDate: signOn,
-            signOffDate: targetDate,
-            portSignOn: 'Fujairah',
-            portSignOff: rec.port || 'Singapore',
-            status: 'approaching_end',
-            contractDuration: rec.contractDuration || '6 months',
-            relieverName: rec.replacementCrew || '',
-          };
-          persistItems([newGantt, ...items]);
+          const newGantt = signOnOffRecordToGanttBar(rec);
+          if (newGantt) {
+            persistItems([newGantt, ...items.filter((i) => String(i.id) !== String(newGantt.id))]);
+          }
         }}
       />
 

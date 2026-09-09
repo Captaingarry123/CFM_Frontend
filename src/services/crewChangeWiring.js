@@ -109,6 +109,7 @@ export function rankDisplay(item) {
 }
 
 export function vesselNameOf(item) {
+  if (item?.vesselName) return item.vesselName;
   if (!item?.vessel) return '—';
   if (typeof item.vessel === 'object') return item.vessel.name || '—';
   return String(item.vessel);
@@ -323,6 +324,145 @@ export function storeLocalSignOnOff(record) {
   }
 }
 
+export function isSignOnOffRecord(record) {
+  const type = String(record?.changeType || '').toLowerCase();
+  return type.includes('sign on') || type.includes('sign off');
+}
+
+function parseContractMonths(durationStr) {
+  if (!durationStr) return null;
+  const match = String(durationStr).match(/(\d+(?:\.\d+)?)\s*month/i);
+  return match ? Number(match[1]) : null;
+}
+
+function addDaysToIsoDate(isoDate, days) {
+  const d = new Date(isoDate);
+  if (Number.isNaN(d.getTime())) return isoDate;
+  d.setDate(d.getDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+function addMonthsToIsoDate(isoDate, months) {
+  const d = new Date(isoDate);
+  if (Number.isNaN(d.getTime())) return isoDate;
+  d.setMonth(d.getMonth() + months);
+  return d.toISOString().slice(0, 10);
+}
+
+function resolveCrewMemberName(record) {
+  return (
+    record?.crewMember ||
+    record?.seafarerName ||
+    signerDisplay(record?.onSigners) ||
+    signerDisplay(record?.offSigners) ||
+    '—'
+  );
+}
+
+function resolveRecordRank(record) {
+  const direct = record?.rank;
+  if (direct && direct !== '—') return direct;
+  const fromRank = rankDisplay(record);
+  return fromRank !== '—' ? fromRank : 'C/O';
+}
+
+function ganttStatusFromRecord(record, isSignOn) {
+  const status = String(record?.status || '').toLowerCase();
+  if (status === 'completed' || status === 'approved') {
+    return isSignOn ? 'on_board' : 'approaching_end';
+  }
+  if (status === 'pending_approval' || status === 'draft') return 'reliever_assigned';
+  if (status === 'rejected' || status === 'cancelled') return 'gap_emergency';
+  return isSignOn ? 'on_board' : 'approaching_end';
+}
+
+/** Map a Sign-On/Sign-Off record to a Gantt planner bar. */
+export function signOnOffRecordToGanttBar(record) {
+  if (!record) return null;
+  const isSignOn = String(record.changeType || '').toLowerCase().includes('sign on');
+  const targetDate = record.targetDate || record.createdAt?.slice?.(0, 10) || new Date().toISOString().slice(0, 10);
+  const contractMonths = parseContractMonths(record.contractDuration);
+  const defaultSpanDays = 7;
+
+  let signOnDate;
+  let signOffDate;
+  if (isSignOn) {
+    signOnDate = targetDate;
+    signOffDate = contractMonths
+      ? addMonthsToIsoDate(targetDate, contractMonths)
+      : addDaysToIsoDate(targetDate, defaultSpanDays);
+  } else {
+    signOffDate = targetDate;
+    signOnDate = contractMonths
+      ? addMonthsToIsoDate(targetDate, -contractMonths)
+      : addDaysToIsoDate(targetDate, -defaultSpanDays);
+  }
+
+  const id = record.id || record._id || `soo-${Date.now()}`;
+
+  return {
+    id,
+    sourceRecordId: id,
+    changeType: isSignOn ? 'Sign On' : 'Sign Off',
+    vessel: vesselNameOf(record),
+    crewMember: resolveCrewMemberName(record),
+    rank: resolveRecordRank(record),
+    signOnDate,
+    signOffDate,
+    portSignOn: isSignOn ? (record.port || '—') : '—',
+    portSignOff: !isSignOn ? (record.port || '—') : '—',
+    status: ganttStatusFromRecord(record, isSignOn),
+    contractDuration: record.contractDuration || '6 months',
+    relieverName: record.replacementCrew || '',
+    recordStatus: record.status || 'completed',
+    otbLetterGenerated: Boolean(record.otbLetterGenerated),
+  };
+}
+
+export function buildGanttItemsFromSignOnOffRecords(records = []) {
+  return records
+    .filter(isSignOnOffRecord)
+    .map(signOnOffRecordToGanttBar)
+    .filter(Boolean)
+    .sort((a, b) => new Date(b.signOnDate) - new Date(a.signOnDate));
+}
+
+/** Merge sign-on/off records with saved Gantt drag-resize overrides. */
+export function mergeGanttWithSignOnOffRecords(savedGanttItems = [], sooRecords = []) {
+  const savedById = new Map(
+    (Array.isArray(savedGanttItems) ? savedGanttItems : [])
+      .filter((item) => item?.id || item?._id)
+      .map((item) => [String(item.id || item._id), item])
+  );
+
+  return buildGanttItemsFromSignOnOffRecords(sooRecords).map((bar) => {
+    const saved = savedById.get(String(bar.id));
+    if (!saved) return bar;
+    return {
+      ...bar,
+      signOnDate: saved.signOnDate || bar.signOnDate,
+      signOffDate: saved.signOffDate || bar.signOffDate,
+    };
+  });
+}
+
+export async function loadSignOnOffRecordsForGantt() {
+  const all = await fetchCrewChangesForTab('all');
+  return all.filter(isSignOnOffRecord);
+}
+
+export async function loadGanttItemsFromSignOnOffRecords() {
+  const records = await loadSignOnOffRecordsForGantt();
+  let savedGantt = [];
+  try {
+    const raw = localStorage.getItem('co-gantt-planner-items-v2');
+    savedGantt = raw ? JSON.parse(raw) : [];
+  } catch {
+    savedGantt = [];
+  }
+  return mergeGanttWithSignOnOffRecords(savedGantt, records);
+}
+
 export async function submitSignOnOffFromForm(panel, type = 'Sign On') {
   if (!panel) return null;
   const isSignOn = type === 'Sign On';
@@ -433,6 +573,7 @@ export async function submitSignOnOffFromForm(panel, type = 'Sign On') {
     storeLocalSignOnOff(createdRecord);
   }
 
+  emitSignOnOffChange(createdRecord);
   toast.success(`${isSignOn ? 'Sign-On' : 'Sign-Off'} record created successfully!`);
   return createdRecord;
 }
