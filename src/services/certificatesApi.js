@@ -55,6 +55,10 @@ export const updateCertificate = (crewId, certKey, formData) =>
 export const createCertificateJson = (payload) =>
   api.post('/certificates', payload);
 
+/** F04 — submit certificate for document_verification approval */
+export const submitCertificate = (certificateId) =>
+  api.post(`/certificates/${encodeURIComponent(certificateId)}/submit`);
+
 const certificatesApi = {
   listCertificates,
   fetchCertificateTracker,
@@ -66,6 +70,7 @@ const certificatesApi = {
   uploadCertificate,
   updateCertificate,
   createCertificateJson,
+  submitCertificate,
 };
 
 export default certificatesApi;

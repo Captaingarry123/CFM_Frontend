@@ -20,25 +20,7 @@ const CERT_TYPE_OPTIONS = [
   { key: 'tankerEndorsement', label: 'Tanker Endorsement' },
 ];
 
-function findPortalHost() {
-  if (typeof document === 'undefined') return null;
-  return (
-    document.querySelector('.crewing-co-portal') ||
-    document.querySelector('.crewing-supt-portal') ||
-    document.querySelector('.ca-co-embedded-host') ||
-    document.body
-  );
-}
-
-function hostIsLight(host) {
-  if (!host) return false;
-  if (host.classList?.contains('co-theme-light')) return true;
-  return Boolean(
-    document.querySelector(
-      '.crewing-co-portal.co-theme-light, .crewing-supt-portal.co-theme-light, .ca-co-embedded-host.co-theme-light'
-    )
-  );
-}
+import { findPortalHost, isLightPortal } from '../../utils/portalTheme';
 
 const emptyCertForm = () => ({
   certificateType: 'stcwTraining',
@@ -194,7 +176,7 @@ const PortalCrewProfileDetail = ({
     setPortalHost(findPortalHost());
   }, []);
 
-  const light = hostIsLight(portalHost);
+  const light = isLightPortal(portalHost);
 
   const [activeTabIndex, setActiveTabIndex] = useState(() =>
     getStoredTabIndex(tabStorageKey, screenId, structure?.defaultTabIndex ?? 0)

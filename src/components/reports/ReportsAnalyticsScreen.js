@@ -102,7 +102,7 @@ const QUICK_VIEWS = ['Dashboard', 'Monthly Trends', 'Vessel Performance'];
 
 export default function ReportsAnalyticsScreen({
   title = 'Reports & Analytics',
-  subtitle = 'Quick Reports, Custom Report Builder, and History from GET /api/reports',
+  subtitle = 'Quick reports, custom report builder, and download history.',
   embedded = false,
   initialTab = 0,
 }) {
@@ -215,8 +215,7 @@ export default function ReportsAnalyticsScreen({
                 }}
               >
                 <i className="fa-solid fa-chart-pie" style={{ marginRight: 8 }} />
-                Same GET /api/reports data for Fleet Director, HR Director, DPA, Crew Manager,
-                Superintendent, Senior Officer, and Coordinator. Vessel-scoped users keep their own vessel.
+                Reports are shared across management portals. Vessel users see data for their assigned vessel only.
               </div>
               <ScreenTabs size="sm" tabs={QUICK_VIEWS} current={quickView} onChange={setQuickView} />
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 16 }}>
@@ -322,8 +321,7 @@ export default function ReportsAnalyticsScreen({
                 }}
               >
                 <i className="fa-solid fa-wand-magic-sparkles" style={{ marginRight: 8 }} />
-                Custom Report Builder posts to /api/reports/generate, then polls /api/reports/:id
-                until status is ready and downloads PDF / XLSX / CSV.
+                Build a custom report, wait while it generates, then download as PDF, XLSX, or CSV.
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, marginBottom: 14 }}>
                 <label style={{ fontSize: 12 }}>

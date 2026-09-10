@@ -1,6 +1,8 @@
 /* ===== Crewing Assistant Portal (Level 9 — Document Controller) =====
    Styles converted from DexCentral_Crewing_Coordinator_Portal.html  */
 
+@import '../../components/shared/portalFormSpacing.css';
+
 .ca-portal {
   --ca-brand: #0E7490;
   --ca-brand-light: #22D3EE;
@@ -33,6 +35,7 @@
   --border: var(--ca-border);
   --card: var(--ca-card);
   --card2: #F8F9FA;
+  --navy3: #ffffff;
   --brand: var(--ca-brand);
   font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
   background: var(--ca-bg);
@@ -2287,6 +2290,7 @@
   --ca-pp-bg: rgba(167, 139, 250, 0.18);
 
   --card2: #0F172A;
+  --navy3: var(--ca-card);
   --brand: var(--ca-brand);
   color-scheme: dark;
 }

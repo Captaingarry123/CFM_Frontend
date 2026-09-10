@@ -298,7 +298,7 @@ function travelRows(list = []) {
 
 export default function TravelLogisticsScreen({
   title = 'Travel, Visa & Logistics',
-  subtitle = 'Shared GET/POST /api/travel — same Travel records across Officer, Coordinator, Manager, Superintendent, Senior Officer, and Master',
+  subtitle = 'Travel bookings, approvals, and logistics across connected portals.',
   canWrite = false,
   initialSection,
   embedded = false,
@@ -420,7 +420,7 @@ export default function TravelLogisticsScreen({
       />
 
       {loading && !data ? (
-        <div className="card" style={{ padding: 20 }}>Loading Travel from GET /api/travel…</div>
+        <div className="card" style={{ padding: 20 }}>Loading travel records…</div>
       ) : (
         <>
           {section === 'overview' && (
@@ -446,7 +446,7 @@ export default function TravelLogisticsScreen({
               <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>
                 {preset === 'assistant'
                   ? 'Book joining / leaving travel. Record appears immediately in Active Bookings.'
-                  : 'POST /api/travel — Officer / Coordinator write. Same record is visible immediately in Manager, Senior Officer, Officer, and Coordinator portals.'}
+                  : 'Create a travel booking. It appears immediately in Active Travel across connected portals.'}
               </p>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, margin: '12px 0' }}>
                 <Field label="Crew Member">
@@ -504,7 +504,7 @@ export default function TravelLogisticsScreen({
               <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>
                 {preset === 'assistant'
                   ? 'Active flight, hotel, and transfer bookings for joining and leaving crew.'
-                  : 'GET /api/travel?status=active'}
+                  : 'Currently active flight, hotel, and transfer bookings.'}
               </p>
               <Table
                 columns={preset === 'assistant'
@@ -531,8 +531,7 @@ export default function TravelLogisticsScreen({
           {section === 'visa' && (
             <div className="card">
               <h3>Visa & Documents</h3>
-              <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>Read-only GET /api/travel</p>
-              <Table
+                            <Table
                 columns={['Ref', 'Crew Member', 'Route', 'Travel date', 'Visa / details', 'Cost', 'Status']}
                 rows={travelRows(visaDocuments)}
                 empty="No visa records"
@@ -562,9 +561,6 @@ export default function TravelLogisticsScreen({
                   }
                 }}
               />
-              {(immTab === 'otb' || immTab === 'transit') && (
-                <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>Read-only GET /api/travel</p>
-              )}
               <Table
                 columns={['Ref', 'Crew Member', 'Route', 'Travel date', 'Details', 'Cost', 'Status']}
                 rows={travelRows(visaSlice)}
@@ -629,26 +625,22 @@ export default function TravelLogisticsScreen({
               />
               {approvalTab === 'pending' && (
                 <>
-                  <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>GET /api/travel?status=pending</p>
-                  <Table columns={['Ref', 'Crew Member', 'Route', 'Travel date', 'Details', 'Cost', 'Status']} rows={travelRows(pending)} empty="No pending approvals" />
+                                    <Table columns={['Ref', 'Crew Member', 'Route', 'Travel date', 'Details', 'Cost', 'Status']} rows={travelRows(pending)} empty="No pending approvals" />
                 </>
               )}
               {approvalTab === 'tickets' && (
                 <>
-                  <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>GET /api/travel</p>
-                  <Table columns={['Ref', 'Crew Member', 'Route', 'Travel date', 'Details', 'Cost', 'Status']} rows={travelRows(tickets)} empty="No ticket approvals" />
+                                    <Table columns={['Ref', 'Crew Member', 'Route', 'Travel date', 'Details', 'Cost', 'Status']} rows={travelRows(tickets)} empty="No ticket approvals" />
                 </>
               )}
               {approvalTab === 'hotels' && (
                 <>
-                  <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>GET /api/travel</p>
-                  <Table columns={['Ref', 'Crew Member', 'Route', 'Travel date', 'Details', 'Cost', 'Status']} rows={travelRows(hotels)} empty="No hotel approvals" />
+                                    <Table columns={['Ref', 'Crew Member', 'Route', 'Travel date', 'Details', 'Cost', 'Status']} rows={travelRows(hotels)} empty="No hotel approvals" />
                 </>
               )}
               {approvalTab === 'budget' && (
                 <>
-                  <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>GET /api/travel?page=&limit=</p>
-                  <Table
+                                    <Table
                     columns={['Ref', 'Crew Member', 'Route', 'Travel date', 'Details', 'Allocated', 'Status']}
                     rows={(budgetItems || []).map((row) => ({
                       key: row.id,
@@ -672,7 +664,7 @@ export default function TravelLogisticsScreen({
           {section === 'skynav' && (
             <div className="card">
               <h3>SkyNav Book Flight</h3>
-              <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>POST /api/travel — booking appears in Active Travel and permitted portals.</p>
+              <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>Saved bookings appear in Active Travel across connected portals.</p>
               <Table columns={['Ref', 'Crew Member', 'Route', 'Travel date', 'Details', 'Cost', 'Status']} rows={travelRows(skynav)} empty="No SkyNav bookings" />
               {canWrite && (
                 <div style={{ marginTop: 16 }}>
@@ -893,7 +885,7 @@ export default function TravelLogisticsScreen({
                 </>
               ) : (
                 <>
-                  <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>Read-only GET /api/travel — same data for Manager, Superintendent, Senior Officer, Officer.</p>
+                  <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>View travel records shared across management portals.</p>
                   <Table columns={['Ref', 'Crew Member', 'Route', 'Travel date', 'Details', 'Cost', 'Status']} rows={travelRows(itineraries)} empty="No itineraries yet" />
                 </>
               )}
@@ -943,8 +935,7 @@ export default function TravelLogisticsScreen({
           {section === 'history' && (
             <div className="card">
               <h3>History</h3>
-              <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>GET /api/travel?includeHistory=true</p>
-              <Table
+                            <Table
                 columns={['Ref', 'Crew Member', 'Route', 'Travel date', 'Details', 'Cost', 'Status']}
                 rows={travelRows(history)}
                 empty="No travel history"

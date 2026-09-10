@@ -1,4 +1,33 @@
-/* Joining Formalities — Process Joining popup */
+/* Joining Formalities — Process Joining popup
+   Self-contained theme tokens (modal may render via portal outside .ca-portal). */
+
+.jf-modal-root {
+  --jf-bg: #ffffff;
+  --jf-text: #0f172a;
+  --jf-text2: #64748b;
+  --jf-border: #e2e8f0;
+  --jf-input-bg: #f8fafc;
+  --jf-brand: #0e7490;
+  --jf-brand-ring: rgba(14, 116, 144, 0.12);
+  --jf-overlay: rgba(15, 23, 42, 0.45);
+  --jf-shadow: 0 24px 70px rgba(15, 23, 42, 0.18);
+  --jf-check-divider: #f1f5f9;
+  color-scheme: light;
+}
+
+.jf-modal-root.jf-theme-dark {
+  --jf-bg: #131c2e;
+  --jf-text: #e2e8f0;
+  --jf-text2: #94a3b8;
+  --jf-border: #243049;
+  --jf-input-bg: #0f172a;
+  --jf-brand: #22d3ee;
+  --jf-brand-ring: rgba(34, 211, 238, 0.18);
+  --jf-overlay: rgba(2, 6, 23, 0.72);
+  --jf-shadow: 0 24px 70px rgba(0, 0, 0, 0.45);
+  --jf-check-divider: #1e293b;
+  color-scheme: dark;
+}
 
 .jf-modal-overlay {
   position: fixed;
@@ -8,7 +37,7 @@
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: rgba(15, 23, 42, 0.48);
+  background: var(--jf-overlay);
   backdrop-filter: blur(3px);
 }
 
@@ -17,11 +46,11 @@
   max-width: 760px;
   max-height: 90vh;
   overflow: auto;
-  background: var(--card, #fff);
-  color: var(--text, #0f172a);
-  border: 1px solid var(--border, #e2e8f0);
+  background: var(--jf-bg);
+  color: var(--jf-text);
+  border: 1px solid var(--jf-border);
   border-radius: 16px;
-  box-shadow: 0 24px 70px rgba(15, 23, 42, 0.22);
+  box-shadow: var(--jf-shadow);
   padding: 22px 24px 20px;
 }
 
@@ -39,10 +68,11 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  color: var(--jf-text);
 }
 
 .jf-modal-head h3 i {
-  color: var(--ca-brand, var(--brand, #0e7490));
+  color: var(--jf-brand);
 }
 
 .jf-modal-close {
@@ -52,32 +82,33 @@
   font-size: 22px;
   line-height: 1;
   cursor: pointer;
-  color: var(--text2, #64748b);
+  color: var(--jf-text2);
   padding: 2px 6px;
   font-family: inherit;
 }
 
 .jf-modal-close:hover {
-  color: var(--text, #0f172a);
+  color: var(--jf-text);
 }
 
 .jf-modal-sub {
   margin: 0 0 16px;
-  font-size: 12px;
-  color: var(--text2, #64748b);
+  font-size: 13px;
+  color: var(--jf-text2);
+  line-height: 1.45;
 }
 
 .jf-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px 16px;
-  margin-bottom: 16px;
+  gap: 18px 18px;
+  margin-bottom: 20px;
 }
 
 .jf-field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -88,51 +119,95 @@
 .jf-field label {
   font-size: 11px;
   font-weight: 700;
-  color: var(--text2, #64748b);
+  color: var(--jf-text2);
   text-transform: uppercase;
   letter-spacing: 0.45px;
 }
 
-.jf-field input,
+.jf-field input:not([type='checkbox']):not([type='radio']),
 .jf-field select,
 .jf-field textarea {
+  box-sizing: border-box;
   width: 100%;
   padding: 10px 12px;
-  border: 1px solid var(--border, #cbd5e1);
+  border: 1px solid var(--jf-border);
   border-radius: 10px;
   font-size: 13px;
   font-family: inherit;
-  background: var(--card2, #f8fafc);
-  color: inherit;
+  background: var(--jf-input-bg);
+  color: var(--jf-text);
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.jf-field select {
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 32px;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'><path fill='%2394a3b8' d='M1.5 3.5l3.5 3.5 3.5-3.5z'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 10px 10px;
 }
 
 .jf-field textarea {
-  min-height: 72px;
+  min-height: 88px;
   resize: vertical;
 }
 
-.jf-field input:focus,
+.jf-field input:not([type='checkbox']):not([type='radio'])::placeholder,
+.jf-field textarea::placeholder {
+  color: var(--jf-text2);
+  opacity: 0.85;
+}
+
+.jf-field input:not([type='checkbox']):not([type='radio']):focus,
 .jf-field select:focus,
 .jf-field textarea:focus {
   outline: none;
-  border-color: var(--ca-brand, var(--brand, #0e7490));
-  box-shadow: 0 0 0 3px rgba(14, 116, 144, 0.12);
+  border-color: var(--jf-brand);
+  box-shadow: 0 0 0 3px var(--jf-brand-ring);
+}
+
+.jf-field input[type='file'] {
+  padding: 8px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.jf-field input[type='file']::file-selector-button {
+  margin-right: 10px;
+  padding: 6px 12px;
+  border: 1px solid var(--jf-border);
+  border-radius: 7px;
+  background: var(--jf-bg);
+  color: var(--jf-brand);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.jf-field input[type='file']::file-selector-button:hover {
+  border-color: var(--jf-brand);
+  background: var(--jf-input-bg);
 }
 
 .jf-section-title {
   margin: 4px 0 8px;
   font-size: 14px;
   font-weight: 700;
+  color: var(--jf-text);
 }
 
 .jf-checks {
   max-height: 230px;
   overflow-y: auto;
-  padding-right: 4px;
   margin-bottom: 14px;
-  border: 1px solid var(--border, #e2e8f0);
+  border: 1px solid var(--jf-border);
   border-radius: 10px;
   padding: 4px 12px;
+  background: var(--jf-input-bg);
 }
 
 .jf-check {
@@ -140,19 +215,22 @@
   align-items: center;
   gap: 10px;
   padding: 8px 0;
-  border-bottom: 1px solid var(--border, #f1f5f9);
+  border-bottom: 1px solid var(--jf-check-divider);
   font-size: 13px;
+  color: var(--jf-text);
+  cursor: pointer;
 }
 
 .jf-check:last-child {
   border-bottom: none;
 }
 
-.jf-check input {
+.jf-check input[type='checkbox'] {
   width: 16px;
   height: 16px;
-  accent-color: var(--ca-brand, var(--brand, #0e7490));
+  accent-color: var(--jf-brand);
   flex-shrink: 0;
+  cursor: pointer;
 }
 
 .jf-actions {
@@ -181,14 +259,14 @@
 }
 
 .jf-btn-primary {
-  background: var(--ca-brand, var(--brand, #0e7490));
+  background: var(--jf-brand);
   color: #fff;
 }
 
 .jf-btn-secondary {
   background: transparent;
-  color: var(--ca-brand, var(--brand, #0e7490));
-  border-color: var(--ca-brand, var(--brand, #0e7490));
+  color: var(--jf-brand);
+  border-color: var(--jf-brand);
 }
 
 .jf-btn-warn {
@@ -197,25 +275,15 @@
   border-color: #fb923c;
 }
 
+.jf-theme-dark .jf-btn-warn {
+  color: #fdba74;
+  border-color: #ea580c;
+}
+
 .jf-btn-ghost {
   background: transparent;
-  color: inherit;
-  border-color: var(--border, #cbd5e1);
-}
-
-.ca-portal.ca-theme-dark .jf-modal {
-  background: var(--ca-card);
-  border-color: var(--ca-border);
-  color: var(--ca-text);
-}
-
-.ca-portal.ca-theme-dark .jf-field input,
-.ca-portal.ca-theme-dark .jf-field select,
-.ca-portal.ca-theme-dark .jf-field textarea,
-.ca-portal.ca-theme-dark .jf-checks {
-  background: #0f172a;
-  border-color: var(--ca-border);
-  color: var(--ca-text);
+  color: var(--jf-text);
+  border-color: var(--jf-border);
 }
 
 @media (max-width: 720px) {

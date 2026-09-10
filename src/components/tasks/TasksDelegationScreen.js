@@ -17,6 +17,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import ScreenTabs from '../shared/ScreenTabs';
+import '../shared/sharedPortalForm.css';
 import {
   loadTaskBoard,
   loadActiveTasks,
@@ -85,7 +86,7 @@ export default function TasksDelegationScreen({
   embedded = false,
   canCreate = true,
   title = 'Tasks & Delegation',
-  subtitle = 'Shared GET/POST/PUT /api/tasks — same Task collection across connected portals',
+  subtitle = 'Create, assign, and track tasks across your team.',
   defaultTab = 'board',
 }) {
   const tabs = useMemo(
@@ -219,8 +220,10 @@ export default function TasksDelegationScreen({
       {embedded && (
         <div style={{ marginBottom: 10, display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'flex-start' }}>
           <div>
-            <h2 style={{ margin: 0 }}>{title}</h2>
-            <div className="sub">{subtitle}</div>
+            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>{title}</h2>
+            {subtitle ? (
+              <p style={{ color: 'var(--text2, #64748b)', fontSize: 13, margin: '4px 0 0', lineHeight: 1.45 }}>{subtitle}</p>
+            ) : null}
           </div>
           <button type="button" className="tbtn" onClick={() => refresh(tab, page)} disabled={loading}>
             <i className="fa-solid fa-rotate" /> Refresh
@@ -231,33 +234,36 @@ export default function TasksDelegationScreen({
       <ScreenTabs tabs={tabs} current={tab} onChange={onChangeTab} />
 
       {tab === 'create' && (
-        <div className="card">
+        <div className="card portal-shared-form">
           <div className="ch"><h3>Create / Delegate Task</h3></div>
-          <form onSubmit={onCreate}>
-            <div className="fg">
-              <label className="fl">Title</label>
+          <form className="spf-form" onSubmit={onCreate}>
+            <div className="spf-field">
+              <label className="spf-label" htmlFor="task-create-title">Title *</label>
               <input
-                className="fi"
+                id="task-create-title"
+                className="spf-input"
                 value={form.title}
                 onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
                 placeholder="Task title"
               />
             </div>
-            <div className="fg">
-              <label className="fl">Description</label>
+            <div className="spf-field">
+              <label className="spf-label" htmlFor="task-create-description">Description</label>
               <textarea
-                className="fi"
-                rows={3}
+                id="task-create-description"
+                className="spf-textarea"
+                rows={4}
                 value={form.description}
                 onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
                 placeholder="What should the assignee complete?"
               />
             </div>
-            <div className="form-row">
-              <div className="fg">
-                <label className="fl">Assign / Delegate To</label>
+            <div className="spf-grid spf-grid--3">
+              <div className="spf-field">
+                <label className="spf-label" htmlFor="task-create-assign">Assign / Delegate To</label>
                 <select
-                  className="fi"
+                  id="task-create-assign"
+                  className="spf-select"
                   value={form.assignTo}
                   onChange={(e) => setForm((p) => ({ ...p, assignTo: e.target.value }))}
                 >
@@ -266,10 +272,11 @@ export default function TasksDelegationScreen({
                   ))}
                 </select>
               </div>
-              <div className="fg">
-                <label className="fl">Priority</label>
+              <div className="spf-field">
+                <label className="spf-label" htmlFor="task-create-priority">Priority</label>
                 <select
-                  className="fi"
+                  id="task-create-priority"
+                  className="spf-select"
                   value={form.priority}
                   onChange={(e) => setForm((p) => ({ ...p, priority: e.target.value }))}
                 >
@@ -278,17 +285,18 @@ export default function TasksDelegationScreen({
                   ))}
                 </select>
               </div>
-              <div className="fg">
-                <label className="fl">Due date</label>
+              <div className="spf-field">
+                <label className="spf-label" htmlFor="task-create-due">Due date</label>
                 <input
-                  className="fi"
+                  id="task-create-due"
+                  className="spf-input"
                   type="date"
                   value={form.dueDate}
                   onChange={(e) => setForm((p) => ({ ...p, dueDate: e.target.value }))}
                 />
               </div>
             </div>
-            <div style={{ marginTop: 12 }}>
+            <div className="spf-actions">
               <button type="submit" className="tbtn pri" disabled={submitting}>
                 {submitting ? 'Saving…' : 'Create / Save'}
               </button>
@@ -424,39 +432,43 @@ export default function TasksDelegationScreen({
       )}
 
       {progressTask && (
-        <div className="card" style={{ marginTop: 12 }}>
+        <div className="card portal-shared-form" style={{ marginTop: 12 }}>
           <div className="ch">
             <h3>Update Progress — {progressTask.taskCode || progressTask.title}</h3>
           </div>
-          <div className="fg">
-            <label className="fl">Progress ({progressValue}%)</label>
-            <input
-              className="fi"
-              type="range"
-              min="0"
-              max="100"
-              value={progressValue}
-              onChange={(e) => setProgressValue(Number(e.target.value))}
-            />
-          </div>
-          <div className="fg">
-            <label className="fl">Notes</label>
-            <textarea
-              className="fi"
-              rows={2}
-              value={progressNotes}
-              onChange={(e) => setProgressNotes(e.target.value)}
-              placeholder="Progress notes"
-            />
-          </div>
-          <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-            <button type="button" className="tbtn pri" disabled={savingProgress} onClick={() => onSaveProgress(false)}>
-              {savingProgress ? 'Saving…' : 'Save'}
-            </button>
-            <button type="button" className="tbtn" disabled={savingProgress} onClick={() => onSaveProgress(true)}>
-              Complete task
-            </button>
-            <button type="button" className="tbtn" onClick={() => setProgressTask(null)}>Cancel</button>
+          <div className="spf-form">
+            <div className="spf-field">
+              <label className="spf-label" htmlFor="task-progress-range">Progress ({progressValue}%)</label>
+              <input
+                id="task-progress-range"
+                className="spf-input"
+                type="range"
+                min="0"
+                max="100"
+                value={progressValue}
+                onChange={(e) => setProgressValue(Number(e.target.value))}
+              />
+            </div>
+            <div className="spf-field">
+              <label className="spf-label" htmlFor="task-progress-notes">Notes</label>
+              <textarea
+                id="task-progress-notes"
+                className="spf-textarea"
+                rows={3}
+                value={progressNotes}
+                onChange={(e) => setProgressNotes(e.target.value)}
+                placeholder="Progress notes"
+              />
+            </div>
+            <div className="spf-actions">
+              <button type="button" className="tbtn pri" disabled={savingProgress} onClick={() => onSaveProgress(false)}>
+                {savingProgress ? 'Saving…' : 'Save'}
+              </button>
+              <button type="button" className="tbtn" disabled={savingProgress} onClick={() => onSaveProgress(true)}>
+                Complete task
+              </button>
+              <button type="button" className="tbtn" onClick={() => setProgressTask(null)}>Cancel</button>
+            </div>
           </div>
         </div>
       )}

@@ -24,7 +24,7 @@ import {
   signerDisplay,
   vesselNameOf,
 } from '../../services/crewChangeWiring';
-import { subscribeToCrewChanges } from '../../services/socket';
+import { subscribeToPortalLiveRefresh } from '../../services/socket';
 import {
   computeCertificateStats,
   daysUntil,
@@ -86,7 +86,7 @@ SCREEN_REGISTRY['s-crewchange'] = function CrewChangeScreen({ getTab, setTab }) 
   }, [reload]);
 
   useEffect(() => {
-    const unsub = subscribeToCrewChanges(() => {
+    const unsub = subscribeToPortalLiveRefresh(() => {
       reload();
     });
     return () => {
@@ -1152,7 +1152,7 @@ SCREEN_REGISTRY['s-expiry'] = function ExpiryScreen({ getTab, setTab }) {
       <Tabs tabs={['🔴 Critical', '🟡 Expiring 90d', '🟢 Valid']} current={t} onChange={(i) => setTab('exp', i)} />
       <TabPanel active={t === 0 || t === 1}>
         <InfoBar tone="rd" icon="fa-clock">
-          Color-coded expiry from shared API — Critical uses <code>?severity=critical</code>, Expiring uses <code>?expiringDays=90</code>.
+          Color-coded expiry — critical and expired certificates shown in red; expiring soon in yellow.
         </InfoBar>
         <div className="ca-sg">
           <Stat name="Critical / Expired" value={String(d0to7)} color="var(--ca-rd)" />
@@ -1186,7 +1186,7 @@ SCREEN_REGISTRY['s-expiry'] = function ExpiryScreen({ getTab, setTab }) {
         </Table>
       </TabPanel>
       <TabPanel active={t === 2}>
-        <InfoBar icon="fa-check">Valid certificates from GET /api/certificates (status Valid).</InfoBar>
+        <InfoBar icon="fa-check">Valid certificates currently in compliance.</InfoBar>
         <div className="ca-sg">
           <Stat name="Valid" value={String(stats.valid)} color="var(--ca-gn)" />
           <Stat name="Total Tracked" value={String(stats.total)} color="var(--ca-bl)" />
@@ -1259,7 +1259,7 @@ SCREEN_REGISTRY['s-upload'] = function UploadScreen({ getTab, setTab }) {
       <CardHeader title="Upload Certificate" icon="fa-cloud-arrow-up" iconColor="var(--ca-brand)" />
       <Tabs tabs={['Recent', 'Upload Certificate']} current={t} onChange={(i) => setTab('upl', i)} />
       <TabPanel active={t === 0}>
-        <InfoBar icon="fa-certificate">Shared certificate tracker — uploads appear immediately for Fleet Director, DPA, Crew Manager, Senior Officer, and Coordinator.</InfoBar>
+        <InfoBar icon="fa-certificate">Recently uploaded certificates — open a row in Expiry Tracker to submit for verification.</InfoBar>
         <Table>
           <tbody>
             <tr><th>Crew</th><th>Type</th><th>Number</th><th>Issue</th><th>Expiry</th><th>Status</th></tr>
@@ -1280,7 +1280,7 @@ SCREEN_REGISTRY['s-upload'] = function UploadScreen({ getTab, setTab }) {
       </TabPanel>
       <TabPanel active={t === 1}>
         <h4>Upload Certificate</h4>
-        <InfoBar icon="fa-cloud-arrow-up">POST /api/certificates — Coordinator write access. No approval chain after save.</InfoBar>
+        <InfoBar icon="fa-cloud-arrow-up">Upload and save certificates directly from this screen.</InfoBar>
         <div ref={formRef}>
           <FormRow>
             <Field label="Crew Member *">

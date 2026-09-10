@@ -18,29 +18,7 @@ import {
   completeCrewChange,
 } from '../services/crewChangesApi';
 
-function findPortalHost() {
-  if (typeof document === 'undefined') return null;
-  return (
-    document.querySelector('.crewing-co-portal') ||
-    document.querySelector('.crewing-supt-portal') ||
-    document.querySelector('.cm-portal-dom-root') ||
-    document.querySelector('.cm-portal-app') ||
-    document.querySelector('.crew-portal') ||
-    document.body
-  );
-}
-
-function detectThemeClass(host) {
-  if (!host) return '';
-  const themed =
-    host.closest('.co-theme-light') ||
-    host.closest('.cm-theme-light') ||
-    host.closest('.supt-theme-light') ||
-    (host.classList.contains('co-theme-light') ? host : null) ||
-    (host.classList.contains('cm-theme-light') ? host : null) ||
-    (host.classList.contains('supt-theme-light') ? host : null);
-  return themed ? ' co-theme-light' : '';
-}
+import { coModalThemeClass, findPortalHost } from '../utils/portalTheme';
 
 const ReadOnlyField = ({ label, value, multiline = false }) => {
   const display = sanitizeDisplayText(value) || '—';
@@ -48,9 +26,9 @@ const ReadOnlyField = ({ label, value, multiline = false }) => {
     <div className="fi" style={{ flex: 1, minWidth: 160 }}>
       <label>{label}</label>
       {multiline ? (
-        <textarea readOnly className="fi co-field-readonly" rows={3} value={display} />
+        <textarea readOnly className="co-field-readonly" rows={3} value={display} />
       ) : (
-        <input type="text" readOnly className="fi co-field-readonly" value={display} />
+        <input type="text" readOnly className="co-field-readonly" value={display} />
       )}
     </div>
   );
@@ -81,7 +59,7 @@ export default function CrewChangeActionModal({
     }
     const target = findPortalHost();
     setPortalTarget(target);
-    setThemeClass(detectThemeClass(target));
+    setThemeClass(coModalThemeClass(target));
     return undefined;
   }, [open]);
 

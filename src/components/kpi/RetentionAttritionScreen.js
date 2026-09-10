@@ -67,7 +67,7 @@ export default function RetentionAttritionScreen({ screenRootId = 's-retention',
   return (
     <div className="screen active kpi-dashboard-shell" id={screenRootId}>
       <div className="info-bar">  
-        <i className="fa-solid fa-database" /> <strong>Live data</strong> — Retention &amp; attrition metrics from assignments, contracts, and crew changes via <code>GET /api/crewing-phase1/kpis</code>
+        <i className="fa-solid fa-database" /> <strong>Live data</strong> — Retention and attrition metrics from live assignments, contracts, and crew changes
       </div>
 
       <div className="card">

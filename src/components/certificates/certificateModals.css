@@ -1,0 +1,192 @@
+@import '../shared/portalFormSpacing.css';
+
+.cert-action-role-bar {
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(15, 23, 42, 0.35);
+}
+.cert-action-role-bar[data-tone='bl'] {
+  border-color: rgba(59, 130, 246, 0.35);
+  background: rgba(59, 130, 246, 0.08);
+}
+.cert-action-role-bar[data-tone='gn'] {
+  border-color: rgba(34, 197, 94, 0.35);
+  background: rgba(34, 197, 94, 0.08);
+}
+.cert-action-role-bar[data-tone='yl'] {
+  border-color: rgba(234, 179, 8, 0.35);
+  background: rgba(234, 179, 8, 0.08);
+}
+.cert-action-role-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+.cert-action-role-label {
+  font-weight: 600;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text2, #94a3b8);
+}
+.cert-action-role-body {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text2, #94a3b8);
+}
+.cert-action-chain {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.2));
+  background: var(--card2, rgba(15, 23, 42, 0.25));
+}
+.cert-action-chain-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--text2, #94a3b8);
+  margin-bottom: 10px;
+}
+.cert-action-chain-step {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.cert-action-step-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--brand, #2563eb);
+  color: #fff;
+  flex-shrink: 0;
+}
+.cert-action-step-status {
+  font-size: 12px;
+  color: var(--text2, #94a3b8);
+  margin-top: 2px;
+}
+.cert-action-notice {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(148, 163, 184, 0.06);
+}
+.cert-action-notice[data-state='pending'] {
+  border-color: rgba(234, 179, 8, 0.35);
+  background: rgba(234, 179, 8, 0.08);
+}
+.cert-action-notice[data-state='done'] {
+  border-color: rgba(34, 197, 94, 0.35);
+  background: rgba(34, 197, 94, 0.08);
+}
+.cert-action-notice i {
+  margin-top: 2px;
+  opacity: 0.9;
+}
+.co-theme-light .cert-action-role-bar {
+  background: rgba(241, 245, 249, 0.9);
+}
+.co-theme-light .cert-action-role-bar .cert-action-role-body,
+.co-theme-light .cert-action-role-bar .cert-action-role-label {
+  color: #475569;
+}
+.co-theme-light .cert-action-chain {
+  background: #f8fafc;
+}
+.co-theme-light .cert-action-notice {
+  background: rgba(241, 245, 249, 0.9);
+  color: #334155;
+}
+
+.cert-upload-block {
+  margin: 16px 0;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px dashed rgba(148, 163, 184, 0.45);
+  background: rgba(15, 23, 42, 0.2);
+}
+.cert-upload-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.cert-upload-hint {
+  margin: 0 0 10px;
+  font-size: 12px;
+  color: var(--text2, #94a3b8);
+  line-height: 1.4;
+}
+.cert-upload-drop {
+  display: block;
+  cursor: pointer;
+}
+.cert-upload-drop input[type='file'] {
+  position: absolute;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  overflow: hidden;
+}
+.cert-upload-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 20px 16px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(255, 255, 255, 0.03);
+  text-align: center;
+  font-size: 13px;
+  transition: border-color 0.15s, background 0.15s;
+}
+.cert-upload-drop:hover .cert-upload-inner {
+  border-color: var(--brand, #2563eb);
+  background: rgba(37, 99, 235, 0.06);
+}
+.cert-upload-name {
+  font-weight: 600;
+  word-break: break-all;
+}
+.cert-upload-size {
+  font-size: 11px;
+  color: var(--text2, #94a3b8);
+}
+.cert-upload-clear {
+  margin-top: 8px;
+  font-size: 11px;
+}
+.co-theme-light .cert-upload-block {
+  background: #f8fafc;
+}
+.co-theme-light .cert-upload-inner {
+  background: #fff;
+}
+
+.screen-tabs-actions .tbtn.pri {
+  white-space: nowrap;
+}

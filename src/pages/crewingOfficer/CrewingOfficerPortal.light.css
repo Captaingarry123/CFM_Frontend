@@ -715,6 +715,8 @@
 .crewing-supt-portal.supt-theme-light .co-modal-overlay,
 .cm-portal-dom-root.cm-theme-light .co-modal-overlay,
 .ca-co-embedded-host.co-theme-light .co-modal-overlay,
+.ca-portal:not(.ca-theme-dark) .co-modal-overlay,
+.ca-portal.ca-theme-light .co-modal-overlay,
 .co-theme-light .co-modal-overlay,
 body.co-theme-light .co-modal-overlay {
   background: rgba(15, 23, 42, 0.45);

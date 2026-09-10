@@ -21,6 +21,7 @@ import './CrewingAssistantPortal.css';
 import './CrewingAssistantPortalScreens';
 import './CrewingAssistantPortalScreens2';
 import TasksDelegationScreen from '../../components/tasks/TasksDelegationScreen';
+import AuditActivityHistoryScreen from '../../components/audit/AuditActivityHistoryScreen';
 import { fetchCrewingKpis } from '../../services/crewingPhase1Api';
 import { resolveKpiSidebarBadge } from '../../components/kpi/kpiPortalHelpers';
 
@@ -1051,8 +1052,18 @@ const CrewingAssistantPortal = () => {
           <TasksDelegationScreen
             embedded
             title="My Tasks"
-            subtitle="GET /api/tasks?status=active — same Task collection as MD, Fleet Director, Crew Manager, Crew Superintendent, Senior Officer, and Officer"
+            subtitle="Active tasks assigned to you — updated in real time across all portals."
             defaultTab="mine"
+          />
+        );
+      case 's-auditlog':
+        return (
+          <AuditActivityHistoryScreen
+            embedded
+            showTabs={false}
+            title="Activity Log"
+            subtitle="View system activity and change history (read-only)."
+            tableTitle="Activity Log"
           />
         );
       default: {

@@ -229,7 +229,7 @@ const DexCentralRbacPortal = () => {
             <div className={`screen ${isScreenActive('audit-log') ? 'active' : ''}`} id="sc-audit-log">
               <AuditActivityHistoryScreen
                 title="Audit Log"
-                subtitle="Activity History — every POST / PUT / PATCH / DELETE, including failed attempts. GET /api/audit"
+                subtitle="Recent system activity and changes across connected portals."
               />
             </div>
           )}

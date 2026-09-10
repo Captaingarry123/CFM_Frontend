@@ -24,6 +24,7 @@ import {
   crewOptionLabel,
   crewIdOf,
 } from '../../services/onboardingWiring';
+import { findPortalHost, isDarkPortal } from '../../utils/portalTheme';
 import './joiningFormalities.css';
 
 const PORTS = ['Singapore', 'Fujairah', 'Mumbai', 'Chennai', 'Jebel Ali', 'Rotterdam', 'Other'];
@@ -166,6 +167,8 @@ export default function JoiningFormalitiesScreen({
   const [detail, setDetail] = useState(null);
   const [form, setForm] = useState(emptyForm);
   const [docChecks, setDocChecks] = useState({});
+  const [portalHost, setPortalHost] = useState(null);
+  const [modalDark, setModalDark] = useState(false);
 
   const patchForm = (patch) => setForm((prev) => ({ ...prev, ...patch }));
 
@@ -199,6 +202,9 @@ export default function JoiningFormalitiesScreen({
 
   useEffect(() => {
     if (!modalOpen) return undefined;
+    const host = findPortalHost();
+    setPortalHost(host);
+    setModalDark(isDarkPortal(host));
     const onKey = (e) => {
       if (e.key === 'Escape') closeModal();
     };
@@ -455,11 +461,15 @@ export default function JoiningFormalitiesScreen({
         padding: 16,
       };
 
-  const modal = modalOpen ? createPortal(
+  const modalHost = portalHost || (typeof document !== 'undefined' ? document.body : null);
+  const modal = modalOpen && modalHost ? createPortal(
     <div
-      className="jf-modal-overlay"
-      onClick={(e) => { if (e.target === e.currentTarget) closeModal(); }}
+      className={`jf-modal-root${modalDark ? ' jf-theme-dark' : ''}`}
     >
+      <div
+        className="jf-modal-overlay"
+        onClick={(e) => { if (e.target === e.currentTarget) closeModal(); }}
+      >
       <div className="jf-modal" role="dialog" aria-modal="true" aria-labelledby="jf-modal-title">
         <div className="jf-modal-head">
           <h3 id="jf-modal-title">
@@ -604,8 +614,9 @@ export default function JoiningFormalitiesScreen({
           </div>
         )}
       </div>
+      </div>
     </div>,
-    document.body
+    modalHost
   ) : null;
 
   return (
@@ -634,7 +645,7 @@ export default function JoiningFormalitiesScreen({
         }}
       >
         <i className="fa-solid fa-plane-arrival" />{' '}
-        Process joining formalities via <strong>GET/POST/PUT /api/onboarding</strong>
+        Process joining formalities for new crew members
         {' '}— documents, checklist, CrewChange link. No separate approval chain.
         {readOnly ? ' (Read-only)' : ''}
       </div>

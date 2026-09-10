@@ -2,44 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { formatDateShort, formatStatusLabel, statusBadgeClass } from '../services/crewChangeWiring';
 
-function findPortalHost() {
-  if (typeof document === 'undefined') return null;
-  return (
-    document.querySelector('.crewing-co-portal') ||
-    document.querySelector('.crewing-supt-portal') ||
-    document.querySelector('.cm-portal-dom-root') ||
-    document.querySelector('.cm-portal-app') ||
-    document.querySelector('.ca-co-embedded-host') ||
-    document.body
-  );
-}
-
-function hostIsLight(host) {
-  if (!host) return false;
-  if (
-    host.classList?.contains('co-theme-light') ||
-    host.classList?.contains('cm-theme-light') ||
-    host.classList?.contains('supt-theme-light')
-  ) {
-    return true;
-  }
-  let node = host;
-  while (node && node !== document.body) {
-    if (
-      node.classList?.contains('co-theme-light') ||
-      node.classList?.contains('cm-theme-light') ||
-      node.classList?.contains('supt-theme-light')
-    ) {
-      return true;
-    }
-    node = node.parentElement;
-  }
-  return Boolean(
-    document.querySelector(
-      '.crewing-co-portal.co-theme-light, .crewing-supt-portal.co-theme-light, .crewing-supt-portal.supt-theme-light, .cm-portal-dom-root.cm-theme-light, .ca-co-embedded-host.co-theme-light'
-    )
-  );
-}
+import { findPortalHost, isLightPortal } from '../utils/portalTheme';
 
 function ViewField({ label, value, multiline = false, flex = 1 }) {
   return (
@@ -68,7 +31,7 @@ export default function SignOnOffViewModal({ open, record, onClose }) {
 
   if (!open || !portalHost || !record) return null;
 
-  const light = hostIsLight(portalHost);
+  const light = isLightPortal(portalHost);
 
   const isSignOn =
     String(record.changeType || record.type || '').toLowerCase().includes('sign on') ||

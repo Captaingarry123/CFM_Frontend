@@ -171,7 +171,7 @@ function Table({ columns, rows, empty = 'No records' }) {
 
 export default function ManningPlanScreen({
   title = 'Manning Plan & Pool',
-  subtitle = 'Shared GET /api/manning data — Vessel.manningScale, Assignment, CrewMember',
+  subtitle = 'Manning scale, assignments, and vessel crew levels.',
   canWrite = false,
   initialSection = 'status',
   embedded = false,
@@ -400,7 +400,7 @@ export default function ManningPlanScreen({
       />
 
       {loading && !data ? (
-        <div className="card" style={{ padding: 20 }}>Loading Manning from GET /api/manning…</div>
+        <div className="card" style={{ padding: 20 }}>Loading manning data…</div>
       ) : (
         <>
           {!isScalePreset && (

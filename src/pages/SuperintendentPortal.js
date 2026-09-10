@@ -24,7 +24,7 @@ import {
   statusBadgeClass,
   vesselNameOf,
 } from '../services/crewChangeWiring';
-import { subscribeToCrewChanges } from '../services/socket';
+import { subscribeToPortalLiveRefresh } from '../services/socket';
 import CrewChangeActionModal from '../components/CrewChangeActionModal';
 import "./SuperintendentPortal.css";
 
@@ -258,7 +258,7 @@ const SuperintendentPortal = () => {
   useEffect(() => { loadScreenData(); }, [loadScreenData]);
 
   useEffect(() => {
-    const unsub = subscribeToCrewChanges(() => {
+    const unsub = subscribeToPortalLiveRefresh(() => {
       loadUpcomingCrewChanges();
     });
     return () => {

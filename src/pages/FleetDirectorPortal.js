@@ -22,7 +22,7 @@ import {
   paintApprovalTable,
   wireCrewChangeTableActions,
 } from '../services/crewChangeWiring';
-import { subscribeToCrewChanges } from '../services/socket';
+import { subscribeToPortalLiveRefresh } from '../services/socket';
 import CrewChangeActionModal from '../components/CrewChangeActionModal';
 import {
   loadCertificates,
@@ -577,7 +577,7 @@ const FleetDirectorPortal = () => {
   }, [activeScreen, fetchVesselStats]);
 
   useEffect(() => {
-    const unsub = subscribeToCrewChanges(() => {
+    const unsub = subscribeToPortalLiveRefresh(() => {
       setPhase1RefreshTick((t) => t + 1);
     });
     return () => {
@@ -1635,7 +1635,7 @@ const FleetDirectorPortal = () => {
 
           {/* SCREEN 9: MANNING STATUS */}
           <div className={`screen ${activeScreen === 'manning' ? 'active' : ''}`} id="sc-manning">
-            <div className="sh"><div><h2>Manning Status</h2><div className="sub">Read-only GET /api/manning — same Vessel.manningScale / Assignment / CrewMember data as Crew Manager</div></div></div>
+            <div className="sh"><div><h2>Manning Status</h2><div className="sub">Manning scale, assignments, and vessel crew levels (read-only)</div></div></div>
             {activeScreen === 'manning' ? (
               <ManningPlanScreen embedded canWrite={false} initialSection="status" title="Manning Status" />
             ) : null}
@@ -1817,7 +1817,7 @@ const FleetDirectorPortal = () => {
 
           {/* SCREEN 16: PSC READINESS */}
           <div className={`screen ${activeScreen === 'psc' ? 'active' : ''}`} id="sc-psc">
-            <div className="sh"><div><h2>STCW / MLC / Flag / PSC Compliance</h2><div className="sub">Readiness Check from GET /api/compliance — same backend data as Coordinator</div></div></div>
+            <div className="sh"><div><h2>STCW / MLC / Flag / PSC Compliance</h2><div className="sub">STCW, MLC, flag state, and PSC readiness overview</div></div></div>
             {activeScreen === 'psc' ? <ComplianceReadinessScreen embedded /> : null}
           </div>
 
@@ -1837,21 +1837,20 @@ const FleetDirectorPortal = () => {
 
           {/* SCREEN 18: CERTIFICATES */}
           <div className={`screen ${activeScreen === 'certificates' ? 'active' : ''}`} id="sc-certificates">
-            <div className="sh"><div><h2>Certificates</h2><div className="sub">Read-only GET /api/certificates — same Certificate collection as Officer / Coordinator / Senior Officer. Writes return 403.</div></div></div>
+            <div className="sh"><div><h2>Certificates</h2><div className="sub">Fleet-wide certificate compliance overview — read-only at your position.</div></div></div>
             {activeScreen === 'certificates' ? (
               <CertificatesExpiryScreen
                 embedded
                 canWrite={false}
                 preset="reader"
                 title="Certificates"
-                subtitle="GET /api/certificates — same Certificate records as HR Director, DPA, Crew Manager, Senior Officer, Officer, and Coordinator"
               />
             ) : null}
           </div>
 
           {/* SCREEN 19: REPORTS */}
           <div className={`screen ${activeScreen === 'reports' ? 'active' : ''}`} id="sc-reports">
-            <ReportsAnalyticsScreen title="Reports" subtitle="Generate fleet reports for MD and board — same GET /api/reports data" />
+            <ReportsAnalyticsScreen title="Reports" subtitle="Generate fleet reports for MD and board review." />
           </div>
 
           {/* SCREEN 19a: TASKS & DELEGATION */}
@@ -1859,7 +1858,7 @@ const FleetDirectorPortal = () => {
             {activeScreen === 'tasks-delegation' ? (
               <TasksDelegationScreen
                 title="Tasks & Delegation"
-                subtitle="GET/POST/PUT /api/tasks — same Task collection as MD, Crew Manager, Crew Superintendent, Senior Officer, Officer, and Coordinator"
+                subtitle="Create, assign, and track tasks across your team."
               />
             ) : null}
           </div>
@@ -1869,7 +1868,7 @@ const FleetDirectorPortal = () => {
             {activeScreen === 'audit-log' ? (
               <AuditActivityHistoryScreen
                 title="Audit Log"
-                subtitle="Activity History — every POST / PUT / PATCH / DELETE, including failed attempts. GET /api/audit"
+                subtitle="Recent system activity and changes across connected portals."
               />
             ) : null}
           </div>

@@ -1,20 +1,23 @@
 /**
- * STEP 31 — Shared Audit Log / Activity History screen
+ * F03 — Audit Trail & Activity Log (live)
  *
- * Used by: MD, Directors, DPA, Crewing Manager
- * GET /api/audit — same HttpAudit collection for every permitted portal.
+ * Used by: MD Director, Directors, DPA, Crewing Manager, Crewing Coordinator
+ * GET /api/audit — shared HttpAudit collection (read-only; system writes via middleware)
  */
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import ScreenTabs from '../shared/ScreenTabs';
 import {
   loadAuditLog,
+  filterAuditRows,
   formatTimestamp,
   statusTone,
   methodTone,
   previewBody,
   roleLabel,
 } from '../../services/auditWiring';
+import useLiveSocketRefresh from '../../hooks/useLiveSocketRefresh';
+import { AUDIT_REFRESH_EVENTS } from '../../services/socket';
 
 function Badge({ tone = 'gy', children }) {
   const colors = {
@@ -43,17 +46,25 @@ function Badge({ tone = 'gy', children }) {
   );
 }
 
-const TABS = [
+const DEFAULT_TABS = [
   { id: 'activity', label: 'Activity History' },
   { id: 'all', label: 'All Writes' },
 ];
 
 export default function AuditActivityHistoryScreen({
   title = 'Audit Log',
-  subtitle = 'Activity History — every POST / PUT / PATCH / DELETE, including failed attempts',
+  subtitle = 'Recent system activity and changes across connected portals.',
   embedded = false,
+  readOnly = true,
+  showTabs = true,
+  tabs = DEFAULT_TABS,
+  defaultTab = 'activity',
+  queryParams = {},
+  rowFilter = null,
+  emptyMessage = 'No activity records yet. Changes will appear here automatically.',
+  tableTitle,
 }) {
-  const [tab, setTab] = useState('activity');
+  const [tab, setTab] = useState(defaultTab);
   const [loading, setLoading] = useState(true);
   const [rows, setRows] = useState([]);
   const [total, setTotal] = useState(0);
@@ -62,27 +73,40 @@ export default function AuditActivityHistoryScreen({
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
-      const result = await loadAuditLog({ limit: 100 });
+      const result = await loadAuditLog({ limit: 100, includeHistory: true, ...queryParams });
       setRows(Array.isArray(result.items) ? result.items : []);
       setTotal(result.meta?.total || 0);
     } catch (err) {
       const status = err?.response?.status;
-      const message = err?.response?.data?.message || err?.message || 'Failed to load Audit Log';
+      const message = err?.response?.data?.message || err?.response?.data?.error || err?.message || 'Failed to load Audit Log';
       toast.error(status === 403 ? 'Not authorized to view Audit Log' : message);
       setRows([]);
       setTotal(0);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [queryParams]);
 
   useEffect(() => {
     refresh();
   }, [refresh]);
 
-  const visible = tab === 'activity'
-    ? rows.slice(0, 50)
-    : rows;
+  useLiveSocketRefresh(refresh, AUDIT_REFRESH_EVENTS);
+
+  const filteredRows = useMemo(() => {
+    let items = rows;
+    if (typeof rowFilter === 'function') {
+      items = rowFilter(items);
+    } else if (rowFilter && typeof rowFilter === 'object') {
+      items = filterAuditRows(items, rowFilter);
+    } else if (tab === 'activity' && showTabs) {
+      items = items.slice(0, 50);
+    }
+    return items;
+  }, [rows, rowFilter, tab, showTabs]);
+
+  const panelTitle = tableTitle
+    || (tab === 'activity' && showTabs ? 'Recent Activity' : 'All Write Actions');
 
   return (
     <div className={embedded ? '' : 'screen active'}>
@@ -100,22 +124,30 @@ export default function AuditActivityHistoryScreen({
         </div>
       )}
 
-      <ScreenTabs
-        tabs={TABS}
-        current={tab}
-        onChange={setTab}
-        actions={embedded ? (
-          <button type="button" className="tbtn" onClick={refresh} disabled={loading}>
-            <i className="fa-solid fa-rotate" /> Refresh
-          </button>
-        ) : null}
-      />
+      {readOnly && (
+        <div className="info-bar" style={{ marginBottom: 12 }}>
+          <i className="fa-solid fa-lock" /> Read-only — audit entries are created automatically by the system. Manual create is not permitted.
+        </div>
+      )}
+
+      {showTabs ? (
+        <ScreenTabs
+          tabs={tabs}
+          current={tab}
+          onChange={setTab}
+          actions={embedded ? (
+            <button type="button" className="tbtn" onClick={refresh} disabled={loading}>
+              <i className="fa-solid fa-rotate" /> Refresh
+            </button>
+          ) : null}
+        />
+      ) : null}
 
       <div className="card">
         <div className="ch">
-          <h3>{tab === 'activity' ? 'Recent Activity' : 'All Write Actions'}</h3>
+          <h3>{panelTitle}</h3>
           <div className="ca" style={{ fontSize: 12, opacity: 0.7 }}>
-            {loading ? 'Loading…' : `${visible.length} of ${total} records`}
+            {loading ? 'Loading…' : `${filteredRows.length} shown · ${total} total`}
           </div>
         </div>
         <div className="tw">
@@ -123,6 +155,7 @@ export default function AuditActivityHistoryScreen({
             <thead>
               <tr>
                 <th>Timestamp</th>
+                <th>Audit ID</th>
                 <th>User ID</th>
                 <th>Role</th>
                 <th>Method</th>
@@ -135,19 +168,19 @@ export default function AuditActivityHistoryScreen({
             <tbody>
               {loading && (
                 <tr>
-                  <td colSpan={8} style={{ textAlign: 'center', padding: 16, opacity: 0.7 }}>
+                  <td colSpan={9} style={{ textAlign: 'center', padding: 16, opacity: 0.7 }}>
                     Loading audit records…
                   </td>
                 </tr>
               )}
-              {!loading && visible.length === 0 && (
+              {!loading && filteredRows.length === 0 && (
                 <tr>
-                  <td colSpan={8} style={{ textAlign: 'center', padding: 16, opacity: 0.7 }}>
-                    No audit records yet. Write actions (POST / PUT / PATCH / DELETE) appear here.
+                  <td colSpan={9} style={{ textAlign: 'center', padding: 16, opacity: 0.7 }}>
+                    {emptyMessage}
                   </td>
                 </tr>
               )}
-              {!loading && visible.map((row) => {
+              {!loading && filteredRows.map((row) => {
                 const open = expanded === row.id;
                 return (
                   <React.Fragment key={row.id}>
@@ -156,6 +189,7 @@ export default function AuditActivityHistoryScreen({
                       onClick={() => setExpanded(open ? null : row.id)}
                     >
                       <td>{formatTimestamp(row.createdAt)}</td>
+                      <td style={{ fontFamily: 'monospace', fontSize: 11 }}>{row.id}</td>
                       <td style={{ fontFamily: 'monospace', fontSize: 11 }}>{row.userId || '—'}</td>
                       <td>{roleLabel(row.role)}</td>
                       <td><Badge tone={methodTone(row.method)}>{row.method}</Badge></td>
@@ -168,7 +202,7 @@ export default function AuditActivityHistoryScreen({
                     </tr>
                     {open && (
                       <tr>
-                        <td colSpan={8} style={{ background: 'var(--card2, rgba(0,0,0,.04))', fontSize: 12 }}>
+                        <td colSpan={9} style={{ background: 'var(--card2, rgba(0,0,0,.04))', fontSize: 12 }}>
                           <div style={{ padding: 10 }}>
                             <div><strong>Audit ID:</strong> {row.id}</div>
                             <pre style={{ margin: '8px 0 0', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>

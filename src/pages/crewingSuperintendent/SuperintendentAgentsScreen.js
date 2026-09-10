@@ -165,7 +165,7 @@ export default function SuperintendentAgentsScreen({ agentType = 'port' }) {
       <div className="info-bar">
         <i className={`fa-solid ${isManning ? 'fa-building' : 'fa-anchor'}`} />{' '}
         <strong>Crewing Superintendent</strong> — same shared Agent data as Crew Manager
-        (GET/POST <code>/api/agents</code>). Create/update is immediately visible across portals.
+        Create and update agents — changes sync immediately across portals.
       </div>
 
       <div className="tabs" style={{ marginBottom: 12 }}>

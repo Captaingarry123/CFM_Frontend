@@ -28,6 +28,7 @@ import CertificatesExpiryScreen from '../components/certificates/CertificatesExp
 import ReportsAnalyticsScreen from '../components/reports/ReportsAnalyticsScreen';
 import AuditActivityHistoryScreen from '../components/audit/AuditActivityHistoryScreen';
 import SafetyKpiAnalyticsLive from '../components/kpi/SafetyKpiAnalyticsLive';
+import { subscribeToPortalLiveRefresh } from '../services/socket';
 
 const DPA_PREDEFINED_BANNERS = [
   { id: 1, name: 'Deep Sea', url: 'https://images.unsplash.com/photo-1551244072-5d12893278ab?auto=format&fit=crop&q=80' },
@@ -287,6 +288,16 @@ const DPAPortal = () => {
   const [expandedVesselId, setExpandedVesselId] = useState(null);
   const [escBannerVisible, setEscBannerVisible] = useState(false);
   const [phase1RefreshTick, setPhase1RefreshTick] = useState(0);
+
+  useEffect(() => {
+    const unsub = subscribeToPortalLiveRefresh(() => {
+      setPhase1RefreshTick((t) => t + 1);
+    });
+    return () => {
+      if (typeof unsub === 'function') unsub();
+    };
+  }, []);
+
   const flipNotif = (i) => setNotifToggles((prev) => {
     const n = [...prev];
     n[i] = !n[i];
@@ -2206,7 +2217,7 @@ const DPAPortal = () => {
               <div className="sh">
                 <div>
                   <h2>STCW / MLC / Flag / PSC Compliance</h2>
-                  <div className="sub">Readiness Check from GET /api/compliance — same Certificate, Assignment, and Rest Hours data as Coordinator</div>
+                  <div className="sub">STCW, MLC, flag state, and PSC readiness overview</div>
                 </div>
               </div>
               <ComplianceReadinessScreen embedded />
@@ -2218,7 +2229,7 @@ const DPAPortal = () => {
               <div className="sh">
                 <div>
                   <h2>Manning Status</h2>
-                  <div className="sub">Read-only GET /api/manning — same Vessel.manningScale as Crew Manager. Update Manning Scale returns 403 for DPA.</div>
+                  <div className="sub">View manning scale and assignments (read-only for DPA)</div>
                 </div>
               </div>
               <ManningPlanScreen embedded canWrite={false} initialSection="status" />
@@ -2345,14 +2356,12 @@ const DPAPortal = () => {
           {/* ==================== SCREEN 20: VESSEL CERTIFICATES ==================== */}
           {activeScreen === 'vessel-certs' && (
             <div className="screen active">
-              <div className="sh"><div><h2>Certificates</h2><div className="sub">Read-only GET /api/certificates — same Certificate collection as Officer / Coordinator / Senior Officer. Writes return 403.</div></div></div>
-              <CollapsibleNotice className="al al-i"><i className="fa-solid fa-link"></i> <strong>Inter-Portal:</strong> Certificates written by Officer / Coordinator / Senior Officer. DPA sees the same backend Certificate data.</CollapsibleNotice>
+              <div className="sh"><div><h2>Certificates</h2><div className="sub">Vessel and crew certificate status — read-only at your position.</div></div></div>
               <CertificatesExpiryScreen
                 embedded
                 canWrite={false}
                 preset="reader"
                 title="Certificates"
-                subtitle="GET /api/certificates — same Certificate records as Fleet Director, HR Director, Crew Manager, Officer, and Coordinator"
               />
             </div>
           )}
@@ -2565,14 +2574,14 @@ const DPAPortal = () => {
           {/* ==================== SCREEN 23: CREW COMPETENCY ==================== */}
           {activeScreen === 'crew-comp' && (
             <div className="screen active" id="sc-crew-comp">
-              <div className="sh"><div><h2>Crew Competency & Safety Training</h2><div className="sub">Read-only GET /api/training — same Training collection as Officer / Master / HOD. Writes return 403.</div></div></div>
+              <div className="sh"><div><h2>Crew Competency & Safety Training</h2><div className="sub">View crew training and competency records (read-only)</div></div></div>
               <CollapsibleNotice className="al al-i"><i className="fa-solid fa-link"></i> <strong>Inter-Portal:</strong> Training records created by Officer / Master / HOD. DPA sees the same backend Training data.</CollapsibleNotice>
               <TrainingCompetencyScreen
                 embedded
                 canWrite={false}
                 preset="dpa"
                 title="Crew Competency and Safety Training"
-                subtitle="GET /api/training — same Training records as Crew Manager, Superintendent, and HR Director"
+                subtitle="Training records shared across management portals."
               />
             </div>
           )}
@@ -2613,7 +2622,7 @@ const DPAPortal = () => {
           {/* ==================== SCREEN 26: REPORTS CENTER ==================== */}
           {activeScreen === 'reports' && (
             <div className="screen active">
-              <ReportsAnalyticsScreen title="Reports Center" subtitle="Generate safety reports, analytics exports & regulatory submissions — GET /api/reports" />
+              <ReportsAnalyticsScreen title="Reports Center" subtitle="Generate safety reports, analytics exports, and regulatory submissions." />
             </div>
           )}
 
@@ -3038,7 +3047,7 @@ const DPAPortal = () => {
             <div className="screen active">
               <AuditActivityHistoryScreen
                 title="Audit Log"
-                subtitle="Activity History — every POST / PUT / PATCH / DELETE, including failed attempts. GET /api/audit"
+                subtitle="Recent system activity and changes across connected portals."
               />
             </div>
           )}

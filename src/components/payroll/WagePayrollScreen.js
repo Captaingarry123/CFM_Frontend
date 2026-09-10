@@ -206,7 +206,7 @@ function Table({ columns, rows, empty = 'No payroll records' }) {
 
 export default function WagePayrollScreen({
   title = 'Wage & Payroll',
-  subtitle = 'Shared GET/POST /api/payroll — same Payroll records across HR Director, Officer, Crew Manager, Superintendent, and Senior Officer',
+  subtitle = 'Payroll entries, wage overview, and payment history.',
   canWrite = false,
   preset = 'full',
   initialSection,
@@ -349,8 +349,7 @@ export default function WagePayrollScreen({
           {section === 'allotments' && (
             <div className="card">
               <div className="ch"><h3>Allotments</h3></div>
-              <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>GET /api/payroll?page=&limit= — read only</p>
-              <Table
+                            <Table
                 columns={['Crew', 'Rank', 'Vessel', 'Monthly', 'Allottee', 'Bank', 'Currency', 'Status']}
                 rows={allotments.map((row) => ({
                   key: row.id,
@@ -373,7 +372,7 @@ export default function WagePayrollScreen({
           {section === 'overtime-write' && (
             <div className="card">
               <div className="ch"><h3>Overtime Records</h3></div>
-              <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>POST /api/payroll — visible immediately on every connected portal</p>
+              <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>Payroll entries sync immediately across connected portals</p>
               {canWrite ? (
                 <form
                   onSubmit={(e) => {
@@ -408,7 +407,7 @@ export default function WagePayrollScreen({
                   </div>
                 </form>
               ) : (
-                <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>Read-only on this portal. Writes return 403.</p>
+                <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>Read-only on this portal — contact HR to make changes.</p>
               )}
               <Table
                 columns={['Crew', 'Vessel', 'Period', 'Hours', 'Rate', 'Cost', 'Status']}
@@ -519,8 +518,7 @@ export default function WagePayrollScreen({
           {section === 'history' && (
             <div className="card">
               <div className="ch"><h3>History</h3></div>
-              <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>GET /api/payroll?includeHistory=true</p>
-              <Table
+                            <Table
                 columns={['Code', 'Crew', 'Vessel', 'Kind', 'Net', 'Status']}
                 rows={history.map((row) => ({
                   key: row.id,
@@ -610,7 +608,7 @@ export default function WagePayrollScreen({
           {section === 'entry' && (
             <div className="card">
               <div className="ch"><h3>New Entry</h3></div>
-              <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>POST /api/payroll — HR Director / Officer write</p>
+              <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>HR Director and Officer can create payroll entries here</p>
               {canWrite ? (
                 <form
                   onSubmit={(e) => {
@@ -663,7 +661,7 @@ export default function WagePayrollScreen({
                   </div>
                 </form>
               ) : (
-                <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>Read-only on this portal. Writes return 403.</p>
+                <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>Read-only on this portal — contact HR to make changes.</p>
               )}
             </div>
           )}

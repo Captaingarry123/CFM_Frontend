@@ -41,6 +41,7 @@ import AuditActivityHistoryScreen from '../components/audit/AuditActivityHistory
 import WorkforceAnalyticsLive from '../components/kpi/WorkforceAnalyticsLive';
 import { listApprovals } from '../services/crewChangesApi';
 import { decideApproval } from '../services/crewChangeWiring';
+import { subscribeToPortalLiveRefresh } from '../services/socket';
 /** Demo pending leave queue — pagination on Leave Management screen. */
 const PENDING_LEAVE_REQUESTS_DEMO = [
   { id: 'PL-001', name: 'Capt. Rodriguez', rank: 'Master', vessel: 'MV Crystal Bay', type: 'Annual Leave', dur: '28 days', from: 'Dec 15', ava: 'CR' },
@@ -408,6 +409,15 @@ const HRDirectorPortal = () => {
 
   useEffect(() => {
     reloadHrApprovals();
+  }, [reloadHrApprovals]);
+
+  useEffect(() => {
+    const unsub = subscribeToPortalLiveRefresh(() => {
+      reloadHrApprovals();
+    });
+    return () => {
+      if (typeof unsub === 'function') unsub();
+    };
   }, [reloadHrApprovals]);
 
   const [crewDbTabPages, setCrewDbTabPages] = useState({
@@ -1641,7 +1651,7 @@ const HRDirectorPortal = () => {
         canWrite
         preset="writer"
         title="Recruitment & Talent"
-        subtitle="GET/POST /api/recruitment — same Candidate records as Senior Officer, Officer, Crew Manager, and HR Director"
+        subtitle="Candidate pipeline, open positions, and hiring status."
       />
     </div>
   );
@@ -1760,7 +1770,7 @@ const HRDirectorPortal = () => {
             canWrite={false}
             initialSection="status"
             title="Manning Board"
-            subtitle="Read-only GET /api/manning — same Vessel.manningScale as Crew Manager"
+            subtitle="View manning scale and vessel assignments (read-only)."
           />
         </div>
       )}
@@ -2743,7 +2753,7 @@ const HRDirectorPortal = () => {
   const renderCompliance = () => (
     <div className="screen active">
       <div className="sh">
-        <div><h2>STCW / MLC / Flag / PSC Compliance</h2><div className="sub">Readiness Check from GET /api/compliance — same Certificate, Assignment, and Rest Hours data as Coordinator</div></div>
+        <div><h2>STCW / MLC / Flag / PSC Compliance</h2><div className="sub">STCW, MLC, flag state, and PSC readiness overview</div></div>
       </div>
       <ComplianceReadinessScreen embedded />
     </div>
@@ -2944,7 +2954,7 @@ const HRDirectorPortal = () => {
 
   const renderReports = () => (
     <div className="screen active">
-      <ReportsAnalyticsScreen title="Reports Center" subtitle="Generate, schedule, and download reports — GET /api/reports" />
+      <ReportsAnalyticsScreen title="Reports Center" subtitle="Generate, schedule, and download operational reports." />
     </div>
   );
 
@@ -2954,7 +2964,7 @@ const HRDirectorPortal = () => {
         embedded
         canWrite
         title="Budget / Cost & Expenses"
-        subtitle="GET /api/budget · POST /api/budget/expenses — same Budget and Expense records as Crew Manager / MD. spentUSD from approved expenses only."
+        subtitle="Track budget, expenses, and variance. Only approved expenses count as spent."
       />
     </div>
   );
@@ -2963,7 +2973,7 @@ const HRDirectorPortal = () => {
     <div className="screen active">
       <AuditActivityHistoryScreen
         title="Audit Log"
-        subtitle="Activity History — every POST / PUT / PATCH / DELETE, including failed attempts. GET /api/audit"
+        subtitle="Recent system activity and changes across connected portals."
       />
     </div>
   );
@@ -3383,7 +3393,7 @@ const HRDirectorPortal = () => {
           <div className="sh">
             <div>
               <h2>Payroll & Benefits</h2>
-              <div className="sub">GET/POST /api/payroll — same Payroll records as Officer, Crew Manager, Crew Superintendent, and Senior Officer</div>
+              <div className="sub">Payroll entries, wage overview, and payment history</div>
             </div>
           </div>
           <WagePayrollScreen
@@ -3402,7 +3412,7 @@ const HRDirectorPortal = () => {
           <div className="sh">
             <div>
               <h2>Training and Certifications</h2>
-              <div className="sub">Read-only GET /api/training — same Training records as Officer / Master / HOD. Writes return 403.</div>
+              <div className="sub">View crew training and competency records (read-only)</div>
             </div>
           </div>
           <TrainingCompetencyScreen
@@ -3410,7 +3420,7 @@ const HRDirectorPortal = () => {
             canWrite={false}
             preset="hr"
             title="Training and Certifications"
-            subtitle="GET /api/training — shared Training collection with DPA, Crew Manager, and Crew Superintendent"
+            subtitle="Training records shared across management portals."
           />
         </div>
       );
@@ -3419,7 +3429,7 @@ const HRDirectorPortal = () => {
           <div className="sh">
             <div>
               <h2>Certificates</h2>
-              <div className="sub">Read-only GET /api/certificates — same Certificate records as Officer / Coordinator / Senior Officer. Writes return 403.</div>
+              <div className="sub">Training and certificate compliance — read-only at your position.</div>
             </div>
           </div>
           <CertificatesExpiryScreen
@@ -3427,7 +3437,6 @@ const HRDirectorPortal = () => {
             canWrite={false}
             preset="reader"
             title="Certificates"
-            subtitle="GET /api/certificates — shared Certificate collection with Fleet Director, DPA, Crew Manager, Officer, and Coordinator"
           />
         </div>
       );

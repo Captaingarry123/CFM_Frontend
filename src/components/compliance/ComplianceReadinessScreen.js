@@ -142,7 +142,7 @@ export default function ComplianceReadinessScreen({
 
   const handleShowPack = () => {
     setTab(1);
-    toast.success('Document pack is built from the current GET /api/compliance data (read-only)');
+    toast.success('Document pack is built from current compliance data');
   };
 
   const inner = (
@@ -256,7 +256,7 @@ export default function ComplianceReadinessScreen({
                 }}
               >
                 <i className="fa-solid fa-file-zipper" style={{ marginRight: 8 }} />
-                Document pack is assembled from the same GET /api/compliance result. No separate
+                Document pack is assembled from current compliance data. No separate
                 generate endpoint is used.
               </div>
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 16 }}>

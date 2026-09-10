@@ -38,6 +38,7 @@ import { populateRankSelects } from '../../constants/crewRanks';
 import { populateVesselSelects, setClientVessels, ensureClientVessels, getClientVessels } from '../../constants/clientFleet';
 import HandoverNotesModal from '../../components/HandoverNotesModal';
 import { buttonText, createFromForm } from '../../services/crewChangeWiring';
+import { createApprovalFromForm, submitApprovalById } from '../../services/approvalWiring';
 import { createQuickAddCrewFromForm } from '../../services/crewingPhase1Api';
 import { loadClientCrewList } from '../../services/clientCrewWiring';
 
@@ -528,6 +529,34 @@ const CrewingOfficerPortal = () => {
       }
     }
 
+    if (actionBtn && activeModal === 'modal-approval') {
+      const text = buttonText(actionBtn);
+      if (text.includes('save as draft') || text.includes('submit for approval')) {
+        event.preventDefault();
+        event.stopPropagation();
+        const panel = actionBtn.closest('.co-modal-panel') || actionBtn.closest('.co-modal-content');
+        try {
+          actionBtn.disabled = true;
+          const created = await createApprovalFromForm(panel);
+          if (created) {
+            const id = created._id || created.id;
+            if (text.includes('submit for approval') && id) {
+              await submitApprovalById(id);
+            }
+            closeModal();
+            setCrewRefreshKey((n) => n + 1);
+            setScreenTabIndex('s-approvals', text.includes('save as draft') ? 1 : 0);
+            setActiveScreen('s-approvals');
+          }
+        } catch (err) {
+          console.error('[CO] create approval failed', err);
+        } finally {
+          actionBtn.disabled = false;
+        }
+        return;
+      }
+    }
+
     event.stopPropagation();
   };
 
@@ -778,14 +807,13 @@ const CrewingOfficerPortal = () => {
               canWrite
               preset="writer"
               title="Certificates"
-              subtitle="GET/POST /api/certificates — same Certificate records as Fleet Director, HR Director, DPA, Crew Manager, Senior Officer, Officer, and Coordinator"
             />
           ) : activeScreen === TALENT_SCREEN_ID ? (
             <RecruitmentTalentScreen
               canWrite
               preset="writer"
               title="Recruitment & Talent"
-              subtitle="GET/POST /api/recruitment — same Candidate records as HR Director, Crew Manager, Senior Officer, and Officer"
+              subtitle="Candidate pipeline, open positions, and hiring status."
             />
           ) : activeScreen === PAYROLL_SCREEN_ID ? (
             <WagePayrollScreen
@@ -794,8 +822,8 @@ const CrewingOfficerPortal = () => {
               title="Payroll & Wages"
               subtitle={
                 isSeniorOfficer
-                  ? 'Read-only GET /api/payroll — same Payroll records as HR Director / Officer. Writes return 403.'
-                  : 'GET/POST /api/payroll — same Payroll records as HR Director, Crew Manager, Crew Superintendent, and Senior Officer'
+                  ? 'View payroll records and wage overview (read-only).'
+                  : 'Payroll entries, wage overview, and payment history.'
               }
             />
           ) : activeScreen === TRAINING_SCREEN_ID ? (
@@ -803,14 +831,14 @@ const CrewingOfficerPortal = () => {
               canWrite
               preset="officer-schedule"
               title="Training Schedule"
-              subtitle="GET/POST /api/training — same Training records as DPA, Crew Manager, Superintendent, Senior Officer, and Coordinator"
+              subtitle="Training records, schedules, and competency tracking."
             />
           ) : activeScreen === EVALUATION_SCREEN_ID ? (
             <TrainingCompetencyScreen
               canWrite
               preset="officer-eval"
               title="Familiarization & Eval"
-              subtitle="GET /api/training and GET /api/training?includeHistory=true — same Training collection"
+              subtitle="Current and historical training records."
             />
           ) : activeScreen === TRAVEL_SCREEN_ID ? (
             <TravelLogisticsScreen
@@ -827,11 +855,11 @@ const CrewingOfficerPortal = () => {
           ) : activeScreen === LOGISTICS_SCREEN_ID ? (
             <HotelTransferScreen />
           ) : activeScreen === REPORTS_SCREEN_ID ? (
-            <ReportsAnalyticsScreen title="Reports" subtitle="Quick Reports, Custom Report Builder, and History from GET /api/reports" />
+            <ReportsAnalyticsScreen title="Reports" subtitle="Quick reports, custom report builder, and download history." />
           ) : activeScreen === TASKS_SCREEN_ID ? (
             <TasksDelegationScreen
               title={isSeniorOfficer ? 'Tasks & Delegation' : 'My Tasks'}
-              subtitle="GET/POST/PUT /api/tasks — same Task collection as MD, Fleet Director, Crew Manager, Crew Superintendent, Senior Officer, Officer, and Coordinator"
+              subtitle="Create, assign, and track tasks across your team."
               defaultTab={isSeniorOfficer ? 'board' : 'mine'}
             />
           ) : (

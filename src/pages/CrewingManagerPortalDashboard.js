@@ -36,6 +36,7 @@ import ReportsAnalyticsScreen from '../components/reports/ReportsAnalyticsScreen
 import TravelLogisticsScreen from '../components/travel/TravelLogisticsScreen';
 import TrainingCompetencyScreen from '../components/training/TrainingCompetencyScreen';
 import CertificatesExpiryScreen from '../components/certificates/CertificatesExpiryScreen';
+import CommunicationsInboxScreen from '../components/messages/CommunicationsInboxScreen';
 import WagePayrollScreen from '../components/payroll/WagePayrollScreen';
 import BudgetCostExpensesScreen from '../components/budget/BudgetCostExpensesScreen';
 import AuditActivityHistoryScreen from '../components/audit/AuditActivityHistoryScreen';
@@ -60,7 +61,7 @@ import {
 } from '../services/assignmentsWiring';
 import { createAgent, listAgents } from '../services/agentsApi';
 import CrewChangeActionModal from '../components/CrewChangeActionModal';
-import { subscribeToCrewChanges } from '../services/socket';
+import { subscribeToPortalLiveRefresh } from '../services/socket';
 import { computeApprovalStats, filterApprovalsByType } from '../services/approvalWiring';
 
 function cmApprovalTypeBadge(item) {
@@ -492,13 +493,13 @@ const portalStyles = `
 .info-bar{background:rgba(48,63,159,.12);border:1px solid rgba(48,63,159,.3);border-radius:8px;padding:10px 14px;font-size:11px;color:var(--brand-light);display:flex;align-items:center;gap:8px;margin-bottom:14px}
 .fg{margin-bottom:12px}
 .fl{display:block;font-size:11px;font-weight:600;color:var(--text2);margin-bottom:4px;text-transform:uppercase;letter-spacing:.4px}
-input.fi,select.fi,textarea.fi{width:100%;background:var(--navy);border:1px solid var(--border);border-radius:7px;padding:8px 12px;color:var(--text);font-size:12px;outline:none}
-input.fi::placeholder,textarea.fi::placeholder{color:rgba(152,175,199,.4)}
-select.fi{cursor:pointer}
-textarea.fi{resize:vertical;min-height:60px}
-.form-row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px}
-.form-row > .fi,.form-row .fg{flex:1;min-width:180px;background:transparent!important;border:none!important;padding:0!important;box-shadow:none!important}
-.form-row > .fi label,.form-row .fg .fl{display:block;font-size:10.5px;font-weight:600;color:var(--text2);margin-bottom:4px;text-transform:uppercase;letter-spacing:.3px}
+.cm-portal-dom-root input.fi,.cm-portal-dom-root select.fi,.cm-portal-dom-root textarea.fi{width:100%;background:var(--field-bg,var(--navy3));border:1px solid var(--border);border-radius:7px;padding:8px 12px;color:var(--text);font-size:12px;outline:none}
+.cm-portal-dom-root input.fi::placeholder,.cm-portal-dom-root textarea.fi::placeholder{color:var(--text2);opacity:.55}
+.cm-portal-dom-root select.fi{cursor:pointer}
+.cm-portal-dom-root textarea.fi{resize:vertical;min-height:72px}
+.cm-portal-dom-root .form-row{display:flex;gap:16px 18px;flex-wrap:wrap;margin-bottom:20px;align-items:flex-start}
+.cm-portal-dom-root .form-row > .fi,.cm-portal-dom-root .form-row .fg{flex:1 1 180px;min-width:160px;display:flex;flex-direction:column;gap:8px;background:transparent!important;border:none!important;padding:0!important;box-shadow:none!important}
+.cm-portal-dom-root .form-row > .fi label,.cm-portal-dom-root .form-row .fg .fl{display:block;font-size:10.5px;font-weight:600;color:var(--text2);margin-bottom:0;text-transform:uppercase;letter-spacing:.3px;line-height:1.3}
 .ai-glow{border:1px solid rgba(168,85,247,.35);background:linear-gradient(135deg,rgba(48,63,159,.08),rgba(142,68,173,.08))}
 .ai-tag{display:inline-flex;align-items:center;gap:4px;background:rgba(168,85,247,.15);color:#a855f7;border:1px solid rgba(168,85,247,.3);padding:2px 8px;border-radius:12px;font-size:10px;font-weight:700}
 .progress-bar{height:6px;background:var(--navy);border-radius:3px;overflow:hidden;margin-top:6px}
@@ -1289,15 +1290,16 @@ const CrewingManagerPortalDashboard = () => {
   }, [activeScreen, fetchVesselStats, refreshKpiData]);
 
   useEffect(() => {
-    const unsub = subscribeToCrewChanges(() => {
+    const unsub = subscribeToPortalLiveRefresh(() => {
       refreshApprovals();
       refreshCrewChanges();
       refreshCrewChangeStats();
+      refreshCertificates();
     });
     return () => {
       if (typeof unsub === 'function') unsub();
     };
-  }, [refreshApprovals, refreshCrewChanges, refreshCrewChangeStats]);
+  }, [refreshApprovals, refreshCrewChanges, refreshCrewChangeStats, refreshCertificates]);
 
   useEffect(() => {
     if (activeScreen === 's-approvals') refreshApprovals();
@@ -2196,10 +2198,13 @@ const CrewingManagerPortalDashboard = () => {
                       </tbody></table></CmTableWrap></div></div>
                     )}
                     {activeTabs.staff === 'activity' && (
-                      <div className="card"><h3>Activity Log</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Timestamp</th><th>User</th><th>Role</th><th>Target</th><th>Vessel</th><th>Details</th><th>Action</th><th>Status</th></tr></thead><tbody>
-                        <tr><td>08-May 09:42</td><td>Anna Kim</td><td>Sr Crewing Officer</td><td>CC-0034</td><td>MV Pacific Star</td><td>Master crew change</td><td><button type="button" className="tbtn" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-check" /> Approved</button></td><td><span className="b b-green">Done</span></td></tr>
-                        <tr><td>08-May 09:15</td><td>Rita Lopez</td><td>Doc Controller</td><td>STCW CoC</td><td>MV Dragon Bulk</td><td>3/E cert renewal</td><td><button type="button" className="tbtn purple" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-upload" /> Uploaded</button></td><td><span className="b b-green">Done</span></td></tr>
-                      </tbody></table></CmTableWrap></div></div>
+                      <AuditActivityHistoryScreen
+                        embedded
+                        showTabs={false}
+                        title="Staff Activity Monitor"
+                        subtitle="Live activity synced with the audit trail across portals."
+                        tableTitle="Activity Log"
+                      />
                     )}
                     {activeTabs.staff === 'workload' && (
                       <div className="card"><h3>Workload Distribution</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Staff</th><th>Role</th><th>CCs</th><th>Contracts</th><th>Certs</th><th>Escalations</th><th>Total</th><th>Capacity</th><th>Action</th></tr></thead><tbody>
@@ -2313,21 +2318,21 @@ const CrewingManagerPortalDashboard = () => {
 
                 {activeScreen === 's-manning' && (
                   <>
-                    <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Manning Status from GET /api/manning. Crew Manager can Update Manning Scale; Fleet Director / HR / Officer / DPA see the same Vessel.manningScale data.</CollapsibleNotice>
+                    <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Manning status is shared with Fleet Director, HR, Crewing Officer, and DPA. You can update manning scale from this screen.</CollapsibleNotice>
                     <ManningPlanScreen embedded canWrite initialSection="status" title="Vessel Manning Status" />
                   </>
                 )}
 
                 {activeScreen === 's-manning-detail' && (
                   <>
-                    <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Crew Manifest, Manning Scale, Position Matrix, Crew Change Plan, and Compliance all load from GET /api/manning.</CollapsibleNotice>
+                    <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Crew manifest, manning scale, position matrix, crew change plan, and compliance in one view.</CollapsibleNotice>
                     <ManningPlanScreen embedded canWrite initialSection="vessel" title="Vessel Manning Detail" />
                   </>
                 )}
 
                 {activeScreen === 's-pool' && (
                   <>
-                    <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Read-only:</strong> Crew Pool from GET /api/manning (Vessel.manningScale + Assignment + CrewMember). Officers / Ratings / Available are slices of the same payload — no ?status=available.</CollapsibleNotice>
+                    <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Read-only:</strong> Crew pool grouped by officers, ratings, and available crew across the fleet.</CollapsibleNotice>
                     <ManningPlanScreen embedded canWrite={false} sections={POOL_SECTIONS} initialSection="pool" title="Crew Pool (View)" />
                   </>
                 )}
@@ -2694,8 +2699,8 @@ const CrewingManagerPortalDashboard = () => {
                           <td>{c.certificateTypeLabel || c.certificateType}</td>
                           <td>{formatDateShort(c.expiryDate)}</td>
                           <td><span className={certStatusBadge(c.status)}>{c.status}</span></td>
-                          <td>—</td>
-                          <td><span className="b b-green">Yes</span></td>
+                          <td>{c.createdByName || c.createdByRole || '—'}</td>
+                          <td><span className={c.verified ? 'b b-green' : 'b b-gold'}>{c.verified ? 'Yes' : 'Pending'}</span></td>
                           <td><button type="button" className="tbtn"><i className="fa-solid fa-eye" /></button></td>
                         </tr>
                       ))}
@@ -2763,33 +2768,32 @@ const CrewingManagerPortalDashboard = () => {
 
                 {activeScreen === 's-certexpiry' && (
                   <>
-                    <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Expiry tracking automated. Crewing Manager reviews the same Certificate collection (read-only GET /api/certificates). Writes return 403.</CollapsibleNotice>
+                    <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-certificate" /> <strong>Certificate Expiry:</strong> Upload and track fleet certificates. Submitted records go to the Coordinator verification queue.</CollapsibleNotice>
                     <CertificatesExpiryScreen
                       embedded
-                      canWrite={false}
-                      preset="reader"
+                      canWrite
+                      preset="writer"
                       title="Certificate Expiry"
-                      subtitle="Read-only GET /api/certificates — same Certificate records as Officer / Coordinator / Senior Officer. Writes return 403."
                     />
                   </>
                 )}
 
                 {activeScreen === 's-training' && (
                   <>
-                    <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Training scheduled by Crewing Officers. Crewing Manager reviews the same Training collection (read-only GET /api/training). Writes return 403.</CollapsibleNotice>
+                    <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Training is scheduled by Crewing Officers. This view is read-only for Crewing Manager.</CollapsibleNotice>
                     <TrainingCompetencyScreen
                       embedded
                       canWrite={false}
                       preset="manager"
                       title="Training and Competency"
-                      subtitle="Read-only GET /api/training — same Training records as Officer / Master / HOD. Writes return 403."
+                      subtitle="View training records and schedules (read-only)."
                     />
                   </>
                 )}
 
                 {activeScreen === 's-psc' && (
                   <>
-                    <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Read-only:</strong> STCW / MLC / Flag / PSC readiness from GET /api/compliance — same Certificate, Assignment, and Rest Hours data as Coordinator, DPA, and HR Director.</CollapsibleNotice>
+                    <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Read-only:</strong> STCW, MLC, flag state, and PSC readiness from certificates, assignments, and rest hours.</CollapsibleNotice>
                     <ComplianceReadinessScreen embedded />
                   </>
                 )}
@@ -2814,38 +2818,38 @@ const CrewingManagerPortalDashboard = () => {
 
                 {activeScreen === 's-budget' && (
                   <>
-                    <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-wallet" /> <strong>Budget / Cost &amp; Expenses:</strong> GET /api/budget — same Budget and Expense records as HR Director / MD. Write via POST /api/budget/expenses. spentUSD counts approved expenses only.</CollapsibleNotice>
+                    <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-wallet" /> <strong>Budget / Cost &amp; Expenses:</strong> Budget and expenses shared with HR Director and MD. Only approved expenses count toward spent totals.</CollapsibleNotice>
                     <BudgetCostExpensesScreen
                       embedded
                       canWrite
                       title="Budget / Cost & Expenses"
-                      subtitle="GET /api/budget · POST /api/budget/expenses — Crew Manager write. Pending invoices do not increase spentUSD."
+                      subtitle="Track budget, expenses, and variance. Pending items are not counted as spent."
                     />
                   </>
                 )}
 
                 {activeScreen === 's-wage' && (
                   <>
-                    <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Payroll processed by Crewing Officers / HR. Crewing Manager oversees the same Payroll collection (read-only GET /api/payroll). Writes return 403.</CollapsibleNotice>
+                    <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Payroll is processed by Crewing Officers and HR. This view is read-only for Crewing Manager.</CollapsibleNotice>
                     <WagePayrollScreen
                       embedded
                       canWrite={false}
                       preset="manager"
                       title="Wage & Payroll"
-                      subtitle="Read-only GET /api/payroll — same Payroll records as HR Director / Officer. Writes return 403."
+                      subtitle="View payroll records and wage overview (read-only)."
                     />
                   </>
                 )}
 
                 {activeScreen === 's-travel' && (
                   <>
-                    <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Travel bookings handled by Crewing Coordinators. Crewing Manager oversees travel budget and approves high-cost bookings. Read-only GET /api/travel — writes return 403.</CollapsibleNotice>
+                    <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Travel is booked by Crewing Coordinators. Crewing Manager can review budget and approve high-cost bookings (read-only).</CollapsibleNotice>
                     <TravelLogisticsScreen
                       embedded
                       canWrite={false}
                       initialSection="overview"
                       title="Travel & Logistics"
-                      subtitle="Read-only GET /api/travel — same Travel records as Officer / Coordinator"
+                      subtitle="View travel bookings and logistics (read-only)."
                     />
                   </>
                 )}
@@ -3229,13 +3233,13 @@ const CrewingManagerPortalDashboard = () => {
 
                 {activeScreen === 's-recruit' && (
                   <>
-                    <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Read-only oversight:</strong> Crew Manager views the same Candidate collection (GET /api/recruitment). Writes return 403.</CollapsibleNotice>
+                    <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Read-only oversight:</strong> View the shared candidate pipeline (read-only for Crewing Manager).</CollapsibleNotice>
                     <RecruitmentTalentScreen
                       embedded
                       canWrite={false}
                       preset="reader"
                       title="Recruitment & Talent"
-                      subtitle="Read-only GET /api/recruitment — same Candidate records as Senior Officer, Officer, and HR Director. Writes return 403."
+                      subtitle="View candidate pipeline and open positions (read-only)."
                     />
                   </>
                 )}
@@ -3376,40 +3380,13 @@ const CrewingManagerPortalDashboard = () => {
                 {activeScreen === 's-comms' && (
                   <>
                     <CollapsibleNotice className="info-bar"><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Crew communication managed by Crewing Officers. Crewing Manager issues company-wide notices, directives, and policy circulars.</CollapsibleNotice>
-                    <div className="tabs">
-                      <button type="button" className={`tb ${activeTabs.comms === 'notices' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, comms: 'notices' }))}>Notices &amp; Circulars</button>
-                      <button type="button" className={`tb ${activeTabs.comms === 'directives' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, comms: 'directives' }))}>Directives</button>
-                      <button type="button" className={`tb ${activeTabs.comms === 'messages' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, comms: 'messages' }))}>Messages</button>
-                      <button type="button" className={`tb ${activeTabs.comms === 'templates' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, comms: 'templates' }))}>Templates</button>
-                    </div>
-                    {activeTabs.comms === 'notices' && (
-                      <div className="card">
-                        <div className="ch"><h3>Notices &amp; Circulars</h3><div className="ca"><button type="button" className="tbtn pri" onClick={() => setOpenModal('m-notice')}><i className="fa-solid fa-plus" /> Issue Notice</button></div></div>
-                        <div className="tw"><CmTableWrap><table><thead><tr><th>Notice ID</th><th>Subject</th><th>Type</th><th>Target</th><th>Issued</th><th>Read</th><th>Priority</th><th>Actions</th></tr></thead><tbody>
-                          <tr><td>NTC-0089</td><td>Updated COVID protocols</td><td>Circular</td><td>All Vessels</td><td>28-Apr-26</td><td>38/48</td><td><span className="b b-gold">Important</span></td><td><button type="button" className="tbtn"><i className="fa-solid fa-eye" /></button></td></tr>
-                          <tr><td>NTC-0088</td><td>New CBA wage rates</td><td>Notice</td><td>All Crew</td><td>25-Apr-26</td><td>1,204/2,847</td><td><span className="b b-blue">Normal</span></td><td><button type="button" className="tbtn"><i className="fa-solid fa-eye" /></button></td></tr>
-                        </tbody></table></CmTableWrap></div>
-                      </div>
-                    )}
-                    {activeTabs.comms === 'directives' && (
-                      <div className="card"><h3>Crewing Manager Directives</h3><div className="tw" style={{ marginTop: 10 }}><CmTableWrap><table><thead><tr><th>Directive</th><th>Subject</th><th>Target</th><th>Issued</th><th>Acknowledged</th><th>Status</th></tr></thead><tbody>
-                        <tr><td>DIR-0015</td><td>Updated CBA wage implementation</td><td>All Staff</td><td>25-Apr-26</td><td>8/12</td><td><span className="b b-blue">Active</span></td></tr>
-                        <tr><td>DIR-0014</td><td>PSC readiness — all vessels review</td><td>Crewing Officers</td><td>20-Apr-26</td><td>4/4</td><td><span className="b b-green">Completed</span></td></tr>
-                      </tbody></table></CmTableWrap></div></div>
-                    )}
-                    {activeTabs.comms === 'messages' && (
-                      <div className="card"><h3>Direct Messages</h3><div className="tw" style={{ marginTop: 10 }}><CmTableWrap><table><thead><tr><th>From/To</th><th>Subject</th><th>Date</th><th>Read</th><th>Priority</th><th>Actions</th></tr></thead><tbody>
-                        <tr><td>→ Fleet Director</td><td>Q3 manning budget review</td><td>28-Apr-26</td><td><span className="b b-green">Read</span></td><td><span className="b b-blue">Normal</span></td><td><button type="button" className="tbtn"><i className="fa-solid fa-eye" /></button></td></tr>
-                        <tr><td>← DPA</td><td>ISM audit crew documentation</td><td>27-Apr-26</td><td><span className="b b-green">Read</span></td><td><span className="b b-red">High</span></td><td><button type="button" className="tbtn"><i className="fa-solid fa-reply" /> Reply</button></td></tr>
-                      </tbody></table></CmTableWrap></div></div>
-                    )}
-                    {activeTabs.comms === 'templates' && (
-                      <div className="card"><h3>Message Templates</h3><div className="tw" style={{ marginTop: 10 }}><CmTableWrap><table><thead><tr><th>Template</th><th>Category</th><th>Used</th><th>Last Updated</th><th>Actions</th></tr></thead><tbody>
-                        <tr><td>Crew Change Notification</td><td>Operations</td><td>142 times</td><td>01-Mar-26</td><td><button type="button" className="tbtn"><i className="fa-solid fa-pen" /></button></td></tr>
-                        <tr><td>Contract Extension Offer</td><td>HR</td><td>68 times</td><td>15-Feb-26</td><td><button type="button" className="tbtn"><i className="fa-solid fa-pen" /></button></td></tr>
-                        <tr><td>Training Enrollment</td><td>Training</td><td>89 times</td><td>01-Jan-26</td><td><button type="button" className="tbtn"><i className="fa-solid fa-pen" /></button></td></tr>
-                      </tbody></table></CmTableWrap></div></div>
-                    )}
+                    <CommunicationsInboxScreen
+                      preset="manager"
+                      embedded
+                      canWrite
+                      title="Crew Communication"
+                      subtitle="Notices, directives, messages, and templates from the shared inbox."
+                    />
                   </>
                 )}
 
@@ -3486,28 +3463,41 @@ const CrewingManagerPortalDashboard = () => {
                       <AuditActivityHistoryScreen
                         embedded
                         title="Audit Trail & Logs"
-                        subtitle="Activity History — GET /api/audit. Same write trail as MD, Directors, and DPA."
+                        subtitle="Shared audit trail across management portals."
                       />
                     )}
                     {activeTabs.audit === 'changes' && (
-                      <div className="card"><h3>Change History</h3><div className="tw" style={{ marginTop: 10 }}><CmTableWrap><table><thead><tr><th>Timestamp</th><th>User</th><th>Module</th><th>Field</th><th>Old Value</th><th>New Value</th></tr></thead><tbody>
-                        <tr><td>30-Apr-26 10:42</td><td>Crewing Manager</td><td>Crew Change</td><td>CC-0034 Status</td><td>Pending</td><td>Approved</td></tr>
-                        <tr><td>30-Apr-26 10:38</td><td>Anna Kim</td><td>Crew Pool</td><td>New Record</td><td>—</td><td>CRW-0042 created</td></tr>
-                        <tr><td>30-Apr-26 10:30</td><td>Sarah Lee</td><td>Rotation</td><td>MV Dragon C/E</td><td>Extended</td><td>Find replacement</td></tr>
-                      </tbody></table></CmTableWrap></div></div>
+                      <AuditActivityHistoryScreen
+                        embedded
+                        showTabs={false}
+                        title="Audit Trail & Logs"
+                        subtitle="Record updates from the live audit trail."
+                        tableTitle="Change History"
+                        rowFilter={{ methods: ['PUT', 'PATCH'] }}
+                        emptyMessage="No PUT/PATCH changes recorded yet."
+                      />
                     )}
                     {activeTabs.audit === 'login' && (
-                      <div className="card"><h3>Login History</h3><div className="tw" style={{ marginTop: 10 }}><CmTableWrap><table><thead><tr><th>Timestamp</th><th>User</th><th>Role</th><th>IP Address</th><th>Location</th><th>Status</th></tr></thead><tbody>
-                        <tr><td>30-Apr-26 08:15</td><td>Crewing Manager</td><td>CM</td><td>203.45.xx.xx</td><td>Singapore</td><td><span className="b b-green">Success</span></td></tr>
-                        <tr><td>30-Apr-26 08:22</td><td>Sarah Lee</td><td>Supt</td><td>203.45.xx.xx</td><td>Singapore</td><td><span className="b b-green">Success</span></td></tr>
-                        <tr><td>30-Apr-26 08:30</td><td>Anna Kim</td><td>CO</td><td>203.45.xx.xx</td><td>Singapore</td><td><span className="b b-green">Success</span></td></tr>
-                      </tbody></table></CmTableWrap></div></div>
+                      <AuditActivityHistoryScreen
+                        embedded
+                        showTabs={false}
+                        title="Audit Trail & Logs"
+                        subtitle="Authentication-related writes from live audit trail"
+                        tableTitle="Login History"
+                        rowFilter={{ pathIncludes: ['/auth', '/login'] }}
+                        emptyMessage="No login-related audit entries yet."
+                      />
                     )}
                     {activeTabs.audit === 'export' && (
-                      <div className="card"><h3>Export Logs</h3><div className="tw" style={{ marginTop: 10 }}><CmTableWrap><table><thead><tr><th>Date</th><th>User</th><th>Type</th><th>Records</th><th>Format</th><th>Size</th></tr></thead><tbody>
-                        <tr><td>28-Apr-26</td><td>Crewing Manager</td><td>Crew Pool Export</td><td>2,847</td><td>Excel</td><td>1.2 MB</td></tr>
-                        <tr><td>25-Apr-26</td><td>Sarah Lee</td><td>Cert Expiry Report</td><td>67</td><td>PDF</td><td>420 KB</td></tr>
-                      </tbody></table></CmTableWrap></div></div>
+                      <AuditActivityHistoryScreen
+                        embedded
+                        showTabs={false}
+                        title="Audit Trail & Logs"
+                        subtitle="Export / report generation actions from live audit trail"
+                        tableTitle="Export Logs"
+                        rowFilter={{ pathIncludes: ['export', 'report', 'download'] }}
+                        emptyMessage="No export actions recorded yet."
+                      />
                     )}
                   </>
                 )}

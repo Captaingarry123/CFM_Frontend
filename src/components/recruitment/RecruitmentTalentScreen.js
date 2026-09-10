@@ -160,7 +160,7 @@ export default function RecruitmentTalentScreen({
   preset = 'full',
   embedded = false,
   title = 'Recruitment & Talent',
-  subtitle = 'Shared GET/POST /api/recruitment — same Candidate records across Senior Officer, Officer, HR Director, and Crew Manager',
+  subtitle = 'Candidate pipeline, open positions, and hiring status.',
 }) {
   const sections = (canWrite ? PRESET_SECTIONS[preset] : PRESET_SECTIONS.reader)
     || PRESET_SECTIONS.full;
@@ -306,8 +306,8 @@ export default function RecruitmentTalentScreen({
       {loading && ((section === 'open' && !openPayload) || (section !== 'open' && !payload)) ? (
         <div className="card" style={{ padding: 20 }}>
           {section === 'open'
-            ? 'Loading Open Positions from GET /api/recruitment?status=open…'
-            : 'Loading Recruitment from GET /api/recruitment…'}
+            ? 'Loading open positions…'
+            : 'Loading recruitment data…'}
         </div>
       ) : (
         <>
@@ -320,7 +320,7 @@ export default function RecruitmentTalentScreen({
                 <Stat name="Onboarding" value={stats.onboarding || 0} color="#16a34a" />
               </div>
               <h3>Pipeline Overview</h3>
-              <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>GET /api/recruitment — same Candidate collection across connected portals.</p>
+              <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>Candidates shared across connected recruitment portals.</p>
               <Table
                 columns={TABLE_COLUMNS}
                 rows={candidateRows(pipeline)}
@@ -332,7 +332,7 @@ export default function RecruitmentTalentScreen({
           {section === 'open' && (
             <div className="card">
               <h3>Open Positions</h3>
-              <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>GET /api/recruitment?status=open — applied, screening, interview, and offer only.</p>
+              <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>Open roles in applied, screening, interview, and offer stages.</p>
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 16 }}>
                 {openPositions.length ? openPositions.map((pos) => (
                   <Stat
@@ -354,7 +354,7 @@ export default function RecruitmentTalentScreen({
           {section === 'review' && (
             <div className="card">
               <h3>Candidate Review</h3>
-              <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>GET /api/recruitment — candidate information from the shared Candidate collection.</p>
+              <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>Review candidate details from the shared recruitment pipeline.</p>
               <Table
                 columns={TABLE_COLUMNS}
                 rows={candidateRows(review)}
@@ -366,7 +366,7 @@ export default function RecruitmentTalentScreen({
           {section === 'onboarding' && (
             <div className="card">
               <h3>Onboarding</h3>
-              <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>GET /api/recruitment — offer and accepted candidates.</p>
+              <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>Candidates in offer and onboarding stages.</p>
               <Table
                 columns={TABLE_COLUMNS}
                 rows={candidateRows(onboarding)}
@@ -379,7 +379,7 @@ export default function RecruitmentTalentScreen({
             <div className="card">
               <h3>Add Candidate</h3>
               <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>
-                Existing write control — POST /api/recruitment. Creates a Candidate at stage applied. Nested Interview is stored on the same record.
+                Add a new candidate to the pipeline at the applied stage.
               </p>
               <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 12 }}>
                 <Field label="First Name *">

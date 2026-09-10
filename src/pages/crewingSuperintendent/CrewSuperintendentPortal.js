@@ -24,6 +24,7 @@ import TasksDelegationScreen from '../../components/tasks/TasksDelegationScreen'
 import { fetchCrewingKpis } from '../../services/crewingPhase1Api';
 import { resolveKpiSidebarBadge } from '../../components/kpi/kpiPortalHelpers';
 import RetentionAttritionScreen from '../../components/kpi/RetentionAttritionScreen';
+import CommunicationsInboxScreen from '../../components/messages/CommunicationsInboxScreen';
 import './CrewSuperintendentPortal.css';
 import './CrewSuperintendentPortal.light.css';
 import PortalLogoutButton from '../../components/PortalLogoutButton';
@@ -450,28 +451,28 @@ const CrewSuperintendentPortal = () => {
                 sections={activeScreen === 's-pool' ? POOL_SECTIONS : undefined}
                 initialSection={activeScreen === 's-pool' ? 'pool' : 'status'}
                 title={activeScreen === 's-pool' ? 'Crew Pool & Availability' : 'Manning Planning & Forecast'}
-                subtitle="GET /api/manning — same Vessel.manningScale / Assignment / CrewMember data as Crew Manager"
+                subtitle="Manning scale, assignments, and vessel crew levels."
               />
             ) : activeScreen === 's-training' ? (
               <TrainingCompetencyScreen
                 canWrite={false}
                 preset="manager"
                 title="Training and Development"
-                subtitle="Read-only GET /api/training — same Training records as Officer / Master / HOD. Writes return 403."
+                subtitle="View training records and schedules (read-only)."
               />
             ) : activeScreen === 's-competency' ? (
               <TrainingCompetencyScreen
                 canWrite={false}
                 preset="competency"
                 title="Competency Management"
-                subtitle="GET /api/training — Framework and Assessments from the shared Training collection"
+                subtitle="Training framework, assessments, and competency records."
               />
             ) : activeScreen === 's-wages' ? (
               <WagePayrollScreen
                 canWrite={false}
                 preset="superintendent"
                 title="Wages & Payroll"
-                subtitle="Read-only GET /api/payroll — same Payroll records as HR Director / Officer. Writes return 403."
+                subtitle="View payroll records and wage overview (read-only)."
               />
             ) : activeScreen === 's-travel' || activeScreen === 's-travel-approvals' || activeScreen === 's-skynav' ? (
               <TravelLogisticsScreen
@@ -490,7 +491,7 @@ const CrewSuperintendentPortal = () => {
                       ? 'SkyNav Book Flight'
                       : 'Travel & Logistics'
                 }
-                subtitle="Read-only GET /api/travel — same Travel records as Officer / Coordinator. Writes return 403."
+                subtitle="View travel bookings and logistics (read-only)."
               />
             ) : activeScreen === RETENTION_SCREEN_ID ? (
               <RetentionAttritionScreen screenRootId={RETENTION_SCREEN_ID} onKpisLoaded={handleKpisLoaded} />
@@ -501,12 +502,19 @@ const CrewSuperintendentPortal = () => {
             ) : activeScreen === 's-vessel-perf' || activeScreen === 's-reports' ? (
               <ReportsAnalyticsScreen
                 title={activeScreen === 's-vessel-perf' ? 'Vessel Performance' : 'Reports & Analytics'}
-                subtitle="Dashboard, monthly trends, and vessel performance from GET /api/reports"
+                subtitle="Dashboard, monthly trends, and vessel performance reports."
               />
             ) : activeScreen === 's-tasks' ? (
               <TasksDelegationScreen
                 title="Task Management"
-                subtitle="GET/POST/PUT /api/tasks — same Task collection as MD, Fleet Director, Crew Manager, Senior Officer, Officer, and Coordinator"
+                subtitle="Create, assign, and track tasks across your team."
+              />
+            ) : activeScreen === 's-comms' ? (
+              <CommunicationsInboxScreen
+                preset="superintendent"
+                canWrite
+                title="Dept Communications"
+                subtitle="Inbox, circulars, and announcements across all portals."
               />
             ) : activeScreen === CREW_PROFILE_DETAIL_SCREEN_ID ? (
               <PortalCrewProfileDetail

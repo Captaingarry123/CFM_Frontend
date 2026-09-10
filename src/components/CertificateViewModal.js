@@ -2,21 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { formatDateShort, certStatusBadge } from '../services/assignmentsWiring';
 
-function findPortalHost() {
-  if (typeof document === 'undefined') return null;
-  return (
-    document.querySelector('.crewing-co-portal')
-    || document.querySelector('.crewing-supt-portal')
-    || document.querySelector('.ca-co-embedded-host')
-    || document.body
-  );
-}
-
-function hostIsLight(host) {
-  if (!host) return false;
-  if (host.classList?.contains('co-theme-light')) return true;
-  return Boolean(document.querySelector('.crewing-co-portal.co-theme-light, .crewing-supt-portal.co-theme-light, .ca-co-embedded-host.co-theme-light'));
-}
+import { findPortalHost, isLightPortal } from '../utils/portalTheme';
 
 const Field = ({ label, value }) => (
   <div className="co-cert-field">
@@ -40,7 +26,7 @@ export default function CertificateViewModal({ open, certificates = [], crewMemb
   if (!open || !portalHost) return null;
 
   const rows = Array.isArray(certificates) ? certificates : [];
-  const light = hostIsLight(portalHost);
+  const light = isLightPortal(portalHost);
 
   return createPortal(
     <div

@@ -8,17 +8,7 @@ import {
   vesselNameOf,
 } from '../services/crewChangeWiring';
 
-function findPortalHost() {
-  if (typeof document === 'undefined') return null;
-  return (
-    document.querySelector('.crewing-co-portal') ||
-    document.querySelector('.crewing-supt-portal') ||
-    document.querySelector('.cm-portal-dom-root') ||
-    document.querySelector('.cm-portal-app') ||
-    document.querySelector('.crew-portal') ||
-    document.body
-  );
-}
+import { coModalThemeClass, findPortalHost } from '../utils/portalTheme';
 
 function formatDayHeading(dayKey) {
   if (!dayKey) return 'Crew Changes';
@@ -43,13 +33,17 @@ export default function CrewChangeCalendarDayModal({
   onViewItem,
 }) {
   const [portalHost, setPortalHost] = useState(null);
+  const [themeClass, setThemeClass] = useState('');
 
   useEffect(() => {
     if (!open) {
       setPortalHost(null);
+      setThemeClass('');
       return undefined;
     }
-    setPortalHost(findPortalHost());
+    const target = findPortalHost();
+    setPortalHost(target);
+    setThemeClass(coModalThemeClass(target));
     return undefined;
   }, [open]);
 
@@ -60,7 +54,7 @@ export default function CrewChangeCalendarDayModal({
 
   return createPortal(
     <div
-      className="co-modal-overlay open cc-cal-day-overlay"
+      className={`co-modal-overlay open cc-cal-day-overlay${themeClass}`}
       role="dialog"
       aria-modal="true"
       style={{

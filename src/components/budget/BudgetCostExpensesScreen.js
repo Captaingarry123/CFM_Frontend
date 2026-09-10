@@ -16,6 +16,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import ScreenTabs from '../shared/ScreenTabs';
+import '../shared/sharedPortalForm.css';
 import {
   loadBudget,
   loadBudgetVariance,
@@ -90,7 +91,7 @@ export default function BudgetCostExpensesScreen({
   embedded = false,
   canWrite = false,
   title = 'Budget / Cost & Expenses',
-  subtitle = 'Shared GET/POST /api/budget — same Budget and Expense records across permitted portals',
+  subtitle = 'Budget allocation, expenses, and variance tracking.',
 }) {
   const [section, setSection] = useState('overview');
   const [data, setData] = useState(null);
@@ -229,8 +230,7 @@ export default function BudgetCostExpensesScreen({
       {section === 'pending' && (
         <div className="card">
           <h3>Pending Invoices</h3>
-          <p style={{ color: 'var(--text2)', fontSize: 13 }}>GET /api/budget?status=pending — pending expenses do not increase spentUSD</p>
-          <div className="tw">
+                    <div className="tw">
             <table>
               <thead>
                 <tr>
@@ -265,8 +265,7 @@ export default function BudgetCostExpensesScreen({
       {section === 'tracking' && (
         <div className="card">
           <h3>Budget Tracking</h3>
-          <p style={{ color: 'var(--text2)', fontSize: 13 }}>GET /api/budget — spentUSD from approved expenses only</p>
-          <div className="fg" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 10 }}>
+                    <div className="fg" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 10 }}>
             <Stat name="Allocated" value={financialVisible ? money(data?.tracking?.allocatedUSD) : 'Restricted'} />
             <Stat name="Spent" value={financialVisible ? money(data?.tracking?.spentUSD) : 'Restricted'} />
             <Stat name="Variance" value={financialVisible ? money(data?.tracking?.varianceUSD) : 'Restricted'} />
@@ -278,8 +277,7 @@ export default function BudgetCostExpensesScreen({
       {section === 'variance' && (
         <div className="card">
           <h3>Variance</h3>
-          <p style={{ color: 'var(--text2)', fontSize: 13 }}>GET /api/budget/variance — allocatedUSD − spentUSD</p>
-          <div className="fg" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10, marginBottom: 14 }}>
+                    <div className="fg" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10, marginBottom: 14 }}>
             <Stat name="Allocated" value={financialVisible ? money(variance?.allocatedUSD ?? budget.allocatedUSD) : 'Restricted'} />
             <Stat name="Spent" value={financialVisible ? money(variance?.spentUSD ?? budget.spentUSD) : 'Restricted'} />
             <Stat name="Variance" value={financialVisible ? money(variance?.varianceUSD ?? budget.varianceUSD) : 'Restricted'} />
@@ -288,21 +286,21 @@ export default function BudgetCostExpensesScreen({
       )}
 
       {section === 'expense' && canWrite && (
-        <div className="card">
+        <div className="card portal-shared-form">
           <h3>New Request / Expense</h3>
-          <p style={{ color: 'var(--text2)', fontSize: 13 }}>POST /api/budget/expenses — Crew Manager / HR Director. Starts pending.</p>
-          <form onSubmit={onSubmit}>
-            <div className="form-row">
-              <div className="fg">
-                <label className="fl">Period *</label>
-                <div style={{
-                  display: 'grid',
-                  gridTemplateColumns: form.periodKind === 'year' ? '1fr 1fr' : '0.9fr 1.4fr 0.9fr',
-                  gap: 8,
-                }}
+          <p className="spf-hint">New expenses start as pending until approved.</p>
+          <form className="spf-form" onSubmit={onSubmit}>
+            <div className="spf-grid spf-grid--2">
+              <div className="spf-field">
+                <span className="spf-label">Period *</span>
+                <div
+                  className="spf-inline-grid"
+                  style={{
+                    gridTemplateColumns: form.periodKind === 'year' ? '1fr 1fr' : '0.9fr 1.4fr 0.9fr',
+                  }}
                 >
                   <select
-                    className="fi"
+                    className="spf-select"
                     value={form.periodKind || 'month'}
                     onChange={(e) => setForm((p) => ({ ...p, periodKind: e.target.value }))}
                     aria-label="Period type"
@@ -313,7 +311,7 @@ export default function BudgetCostExpensesScreen({
                   </select>
                   {form.periodKind === 'month' && (
                     <select
-                      className="fi"
+                      className="spf-select"
                       required
                       value={form.periodMonth}
                       onChange={(e) => setForm((p) => ({ ...p, periodMonth: e.target.value }))}
@@ -326,7 +324,7 @@ export default function BudgetCostExpensesScreen({
                   )}
                   {form.periodKind === 'quarter' && (
                     <select
-                      className="fi"
+                      className="spf-select"
                       required
                       value={form.periodQuarter}
                       onChange={(e) => setForm((p) => ({ ...p, periodQuarter: e.target.value }))}
@@ -338,7 +336,7 @@ export default function BudgetCostExpensesScreen({
                     </select>
                   )}
                   <select
-                    className="fi"
+                    className="spf-select"
                     required
                     value={form.periodYear}
                     onChange={(e) => setForm((p) => ({ ...p, periodYear: e.target.value }))}
@@ -350,10 +348,11 @@ export default function BudgetCostExpensesScreen({
                   </select>
                 </div>
               </div>
-              <div className="fg">
-                <label className="fl">Scope *</label>
+              <div className="spf-field">
+                <label className="spf-label" htmlFor="budget-expense-scope">Scope *</label>
                 <select
-                  className="fi"
+                  id="budget-expense-scope"
+                  className="spf-select"
                   value={form.scope}
                   onChange={(e) => setForm((p) => ({ ...p, scope: e.target.value }))}
                 >
@@ -363,11 +362,12 @@ export default function BudgetCostExpensesScreen({
                 </select>
               </div>
             </div>
-            <div className="form-row">
-              <div className="fg">
-                <label className="fl">Amount USD *</label>
+            <div className="spf-grid spf-grid--2">
+              <div className="spf-field">
+                <label className="spf-label" htmlFor="budget-expense-amount">Amount USD *</label>
                 <input
-                  className="fi"
+                  id="budget-expense-amount"
+                  className="spf-input"
                   type="number"
                   min="0.01"
                   step="0.01"
@@ -376,29 +376,33 @@ export default function BudgetCostExpensesScreen({
                   onChange={(e) => setForm((p) => ({ ...p, amountUSD: e.target.value }))}
                 />
               </div>
-              <div className="fg">
-                <label className="fl">Category *</label>
+              <div className="spf-field">
+                <label className="spf-label" htmlFor="budget-expense-category">Category *</label>
                 <input
-                  className="fi"
+                  id="budget-expense-category"
+                  className="spf-input"
                   required
                   value={form.category}
                   onChange={(e) => setForm((p) => ({ ...p, category: e.target.value }))}
                 />
               </div>
             </div>
-            <div className="fg">
-              <label className="fl">Description *</label>
+            <div className="spf-field">
+              <label className="spf-label" htmlFor="budget-expense-description">Description *</label>
               <textarea
-                className="fi"
+                id="budget-expense-description"
+                className="spf-textarea"
                 required
                 rows={3}
                 value={form.description}
                 onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
               />
             </div>
-            <button type="submit" className="tbtn pri" disabled={submitting}>
-              {submitting ? 'Submitting…' : 'Submit'}
-            </button>
+            <div className="spf-actions">
+              <button type="submit" className="tbtn pri" disabled={submitting}>
+                {submitting ? 'Submitting…' : 'Submit'}
+              </button>
+            </div>
           </form>
         </div>
       )}

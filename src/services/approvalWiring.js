@@ -136,7 +136,7 @@ export function paintMyApprovalsTable(root, items = []) {
   tbody.innerHTML = '';
 
   if (!items.length) {
-    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:16px;color:var(--text2)">No submissions yet. Use Submit for Approval tab to create one.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:16px;color:var(--text2)">No submissions yet. Click <strong>New Request</strong> to create one.</td></tr>';
     return;
   }
 

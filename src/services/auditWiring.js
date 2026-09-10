@@ -12,6 +12,33 @@ export async function loadAuditLog(params = {}) {
   };
 }
 
+/** Client-side filters for CM sub-tabs (same shared GET /api/audit payload). */
+export function filterAuditRows(items = [], options = {}) {
+  let rows = Array.isArray(items) ? [...items] : [];
+  const methods = options.methods || options.method;
+  if (methods) {
+    const allowed = new Set(
+      (Array.isArray(methods) ? methods : [methods]).map((m) => String(m).toUpperCase())
+    );
+    rows = rows.filter((row) => allowed.has(String(row.method || '').toUpperCase()));
+  }
+  if (options.pathIncludes) {
+    const needles = Array.isArray(options.pathIncludes) ? options.pathIncludes : [options.pathIncludes];
+    rows = rows.filter((row) => {
+      const path = String(row.path || '').toLowerCase();
+      return needles.some((n) => path.includes(String(n).toLowerCase()));
+    });
+  }
+  if (options.pathExcludes) {
+    const needles = Array.isArray(options.pathExcludes) ? options.pathExcludes : [options.pathExcludes];
+    rows = rows.filter((row) => {
+      const path = String(row.path || '').toLowerCase();
+      return !needles.some((n) => path.includes(String(n).toLowerCase()));
+    });
+  }
+  return rows;
+}
+
 export function formatTimestamp(value) {
   if (!value) return '—';
   const d = new Date(value);

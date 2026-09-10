@@ -32,7 +32,7 @@ import coPortalModals from '../crewingOfficer/portalModals.json';
 import HandoverNotesModal from '../../components/HandoverNotesModal';
 import CrewChangeCalendarDayModal from '../../components/CrewChangeCalendarDayModal';
 import SignOnOffViewModal from '../../components/SignOnOffViewModal';
-import { subscribeToCrewChanges } from '../../services/socket';
+import { subscribeToPortalLiveRefresh } from '../../services/socket';
 import {
   loadActiveAssignments,
   loadExpiringAssignments,
@@ -507,7 +507,7 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
   const [newAnnouncementFormHtml, setNewAnnouncementFormHtml] = useState('');
 
   useEffect(() => {
-    const unsub = subscribeToCrewChanges(() => {
+    const unsub = subscribeToPortalLiveRefresh(() => {
       setCcRefreshTick((t) => t + 1);
     });
     return () => {

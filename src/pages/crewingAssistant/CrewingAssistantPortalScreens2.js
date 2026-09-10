@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import SCREEN_REGISTRY from './screenRegistry';
 import TrainingCompetencyScreen from '../../components/training/TrainingCompetencyScreen';
 import CertificatesExpiryScreen from '../../components/certificates/CertificatesExpiryScreen';
+import CommunicationsInboxScreen from '../../components/messages/CommunicationsInboxScreen';
 import ComplianceReadinessScreen from '../../components/compliance/ComplianceReadinessScreen';
 import ReportsAnalyticsScreen from '../../components/reports/ReportsAnalyticsScreen';
 import {
@@ -932,7 +933,7 @@ SCREEN_REGISTRY['s-training'] = function TrainingScreen() {
         canWrite
         preset="assistant"
         title="Training and Competency"
-        subtitle="GET/POST /api/training — same Training records as DPA, Crew Manager, Superintendent, Senior Officer, and Officer"
+        subtitle="Training records, schedules, and competency tracking."
       />
     </div>
   );
@@ -945,8 +946,35 @@ SCREEN_REGISTRY['s-expiry'] = function ExpiryScreen() {
         embedded
         canWrite
         preset="writer"
-        title="Certificate Expiry"
-        subtitle="GET /api/certificates?severity=critical and GET /api/certificates?expiringDays=90 — same Certificate collection"
+        title="Expiry Tracker"
+      />
+    </div>
+  );
+};
+
+SCREEN_REGISTRY['s-certificates'] = function CertificatesTrackerScreen() {
+  return (
+    <div className="ca-card" style={{ padding: 16 }}>
+      <CertificatesExpiryScreen
+        embedded
+        canWrite
+        preset="tracker"
+        categoryFilter="stcw"
+        title="Certificate Tracker"
+      />
+    </div>
+  );
+};
+
+SCREEN_REGISTRY['s-medical'] = function MedicalCertificatesScreen() {
+  return (
+    <div className="ca-card" style={{ padding: 16 }}>
+      <CertificatesExpiryScreen
+        embedded
+        canWrite
+        preset="medical"
+        categoryFilter="medical"
+        title="Medical Certificates"
       />
     </div>
   );
@@ -1046,93 +1074,31 @@ SCREEN_REGISTRY['s-audit'] = function AuditScreen({ getTab, setTab }) {
 };
 
 /* ----------- Communication Hub ----------- */
-SCREEN_REGISTRY['s-comms'] = function CommsScreen({ getTab, setTab }) {
-  const t = getTab('com');
+SCREEN_REGISTRY['s-comms'] = function CommsScreen() {
   return (
     <Card>
-      <CardHeader title="Communication Hub" icon="fa-comments" iconColor="var(--ca-bl)" />
-      <Tabs tabs={['Messages', 'Compose']} current={t} onChange={(i) => setTab('com', i)} />
-      <TabPanel active={t === 0}>
-        <Table>
-          <tbody>
-            <tr><th>From</th><th>To</th><th>Subject</th><th>Date</th><th>Type</th><th>Action</th></tr>
-            <tr><td>CO — Priya Sharma</td><td>You</td><td>Please prepare SIRE docs for MV Horizon by May 30</td><td>May 27</td><td><Badge tone="bl">Directive</Badge></td><td><Btn tone="s" sm>Acknowledge</Btn></td></tr>
-            <tr><td>Master — Capt. Singh</td><td>You</td><td>Cabin assignment docs needed for new joiner</td><td>May 27</td><td><Badge tone="yl">Request</Badge></td><td><Btn tone="s" sm>Reply</Btn></td></tr>
-            <tr><td>Manning Agent</td><td>You</td><td>Candidate documents sent for 2/E position</td><td>May 27</td><td><Badge tone="gn">Info</Badge></td><td><Btn tone="s" sm>File</Btn></td></tr>
-            <tr><td>Supt — Capt. Nair</td><td>You</td><td>Internal audit prep — MV Neptune, start collecting docs</td><td>May 26</td><td><Badge tone="pp">Task</Badge></td><td><Btn tone="s" sm>Acknowledge</Btn></td></tr>
-          </tbody>
-        </Table>
-        <h4 style={{ marginTop: 20 }}>Quick Acknowledge / Reply</h4>
-        <FormRow>
-          <Field label="Select Message"><select><option>CO — Prepare SIRE docs (Directive)</option><option>Master — Cabin assignment docs (Request)</option><option>Manning Agent — Candidate docs (Info)</option><option>Supt — Internal audit prep (Task)</option></select></Field>
-          <Field label="Response"><select><option>Acknowledged</option><option>In Progress</option><option>Completed</option><option>Need Clarification</option><option>Escalate</option></select></Field>
-        </FormRow>
-        <FormRow><Field label="Quick Reply"><textarea placeholder="Brief response..." /></Field></FormRow>
-        <div style={{ marginTop: 10 }}>
-          <Btn tone="p" icon="fa-paper-plane">Send</Btn>
-        </div>
-      </TabPanel>
-      <TabPanel active={t === 1}>
-        <h4>Send Message</h4>
-        <FormRow>
-          <Field label="To"><select><option>CO — Priya Sharma (L7)</option><option>Superintendent — Capt. Nair (L6)</option><option>Master — Capt. Mehta (MV Horizon)</option><option>Master — Capt. Singh (MV Neptune)</option><option>Manning Agent — SeaLink Crew</option><option>Port Agent</option><option>Flag State Authority</option></select></Field>
-          <Field label="Message Type"><select><option>Task Update</option><option>Document Request</option><option>Query</option><option>Escalation</option><option>General</option></select></Field>
-        </FormRow>
-        <FormRow><Field label="Subject"><input type="text" placeholder="Subject..." /></Field></FormRow>
-        <FormRow><Field label="Message"><textarea placeholder="Your message..." style={{ minHeight: 80 }} /></Field></FormRow>
-        <FormRow><Field label="Attach File"><input type="file" accept=".pdf,.jpg,.png,.doc,.xlsx" /></Field></FormRow>
-        <div style={{ marginTop: 10 }}>
-          <Btn tone="p" icon="fa-paper-plane">Send</Btn>{' '}
-          <Btn tone="s">Save Draft</Btn>
-        </div>
-      </TabPanel>
+      <CommunicationsInboxScreen
+        preset="coordinator"
+        embedded
+        canWrite
+        title="Inbox & Messages"
+        subtitle="Shared inbox — compose, pending items, and history."
+      />
     </Card>
   );
 };
 
 /* ----------- Master Requests ----------- */
-SCREEN_REGISTRY['s-masters'] = function MastersScreen({ openModal, getTab, setTab }) {
-  const t = getTab('msr');
+SCREEN_REGISTRY['s-masters'] = function MastersScreen() {
   return (
     <Card>
-      <CardHeader title="Master Requests" icon="fa-anchor" iconColor="var(--ca-yl)" />
-      <Tabs tabs={['Requests', 'Respond']} current={t} onChange={(i) => setTab('msr', i)} />
-      <TabPanel active={t === 0}>
-        <InfoBar icon="fa-anchor">Requests received from Masters for crew documentation, replacements, and administrative support. Process and respond promptly — escalate to CO if beyond your authority.</InfoBar>
-        <Table>
-          <tbody>
-            <tr><th>Master</th><th>Vessel</th><th>Request</th><th>Date</th><th>Priority</th><th>Status</th><th>Action</th></tr>
-            <tr><td>Capt. Singh</td><td>MV Neptune</td><td>Cabin assignment docs for new 2/E</td><td>May 27</td><td><Badge tone="bl">Normal</Badge></td><td><Badge tone="yl">Pending</Badge></td><td><Btn tone="s" sm>Process</Btn></td></tr>
-            <tr><td>Capt. Mehta</td><td>MV Horizon</td><td>Need Bosun medical renewal urgently before sailing</td><td>May 26</td><td><Badge tone="rd">Urgent</Badge></td><td><Badge tone="yl">In Progress</Badge></td><td><Btn tone="s" sm>Update</Btn></td></tr>
-            <tr><td>Capt. Rao</td><td>MV Pacific Voyager</td><td>Request AB replacement — current AB requesting early sign-off</td><td>May 25</td><td><Badge tone="yl">High</Badge></td><td><Badge tone="bl">Escalated to CO</Badge></td><td><Btn tone="s" sm>View</Btn></td></tr>
-            <tr><td>Capt. Thomas</td><td>MV Atlantic Pride</td><td>Copies of all STCW certs needed for upcoming PSC</td><td>May 24</td><td><Badge tone="yl">Medium</Badge></td><td><Badge tone="gn">Completed</Badge></td><td><Btn tone="s" sm>View</Btn></td></tr>
-          </tbody>
-        </Table>
-        <h4 style={{ marginTop: 20 }}>Quick Response to Master</h4>
-        <FormRow>
-          <Field label="Select Request"><select><option>Capt. Singh — Cabin docs for 2/E</option><option>Capt. Mehta — Bosun medical (MV Horizon)</option><option>Capt. Rao — AB replacement (MV Pacific Voyager)</option><option>Capt. Thomas — STCW certs (MV Atlantic Pride)</option></select></Field>
-          <Field label="Response"><select><option>Documents Sent</option><option>In Progress — will send by [date]</option><option>Escalated to CO</option><option>Need More Info</option><option>Cannot Process</option></select></Field>
-        </FormRow>
-        <FormRow><Field label="Notes"><textarea placeholder="Response details..." /></Field></FormRow>
-        <FormRow><Field label="Attach Document"><input type="file" accept=".pdf,.jpg,.png,.doc" /></Field></FormRow>
-        <div style={{ marginTop: 10 }}>
-          <Btn tone="p" icon="fa-reply">Send</Btn>{' '}
-          <Btn tone="w" icon="fa-arrow-up" onClick={() => openModal('escalate')}>Escalate</Btn>
-        </div>
-      </TabPanel>
-      <TabPanel active={t === 1}>
-        <h4>Respond to Master Request</h4>
-        <FormRow>
-          <Field label="Select Request"><select><option>Capt. Singh — Cabin docs for 2/E (MV Neptune)</option><option>Capt. Mehta — Bosun medical (MV Horizon)</option><option>Capt. Rao — AB replacement (MV Pacific Voyager)</option></select></Field>
-          <Field label="Response Type"><select><option>Document Sent</option><option>In Progress — will send by [date]</option><option>Escalated to CO</option><option>Need More Info</option><option>Cannot Process — Reason</option></select></Field>
-        </FormRow>
-        <FormRow><Field label="Response Notes"><textarea placeholder="Details of your response to the Master..." /></Field></FormRow>
-        <FormRow><Field label="Attach Document"><input type="file" accept=".pdf,.jpg,.png,.doc" /></Field></FormRow>
-        <div style={{ marginTop: 10 }}>
-          <Btn tone="p" icon="fa-reply">Send Response</Btn>{' '}
-          <Btn tone="w" icon="fa-arrow-up" onClick={() => openModal('escalate')}>Escalate to CO</Btn>
-        </div>
-      </TabPanel>
+      <CommunicationsInboxScreen
+        preset="masterRequests"
+        embedded
+        canWrite
+        title="Master Requests"
+        subtitle="Requests from vessel Masters — respond and track status."
+      />
     </Card>
   );
 };
@@ -1446,28 +1412,4 @@ SCREEN_REGISTRY['s-settings'] = function SettingsScreen({ getTab, setTab }) {
   );
 };
 
-/* ----------- Activity Log ----------- */
-SCREEN_REGISTRY['s-auditlog'] = function AuditLogScreen() {
-  return (
-    <Card>
-      <CardHeader title="Activity Log" icon="fa-clock-rotate-left" iconColor="var(--ca-text2)" />
-      <FormRow>
-        <Field label="Filter"><select><option>All Activities</option><option>Document Uploads</option><option>Task Completions</option><option>Escalations</option><option>Messages</option><option>Login/Logout</option></select></Field>
-        <Field label="Date"><select><option>Today</option><option>Last 7 Days</option><option>This Month</option><option>Custom</option></select></Field>
-      </FormRow>
-      <Table>
-        <tbody>
-          <tr><th>Time</th><th>Action</th><th>Details</th><th>Category</th></tr>
-          <tr><td>May 28, 10:30</td><td>Document Upload</td><td>Uploaded COC_Master_AvinashMehta.pdf — verified and filed</td><td><Badge tone="bl">Document</Badge></td></tr>
-          <tr><td>May 28, 09:15</td><td>Document Upload</td><td>Uploaded GMDSS_Renewal_Desai.pdf — auto-filed</td><td><Badge tone="bl">Document</Badge></td></tr>
-          <tr><td>May 28, 09:00</td><td>Task Acknowledged</td><td>Acknowledged SIRE doc prep task from CO</td><td><Badge tone="gn">Task</Badge></td></tr>
-          <tr><td>May 27, 16:30</td><td>Message Received</td><td>SIRE inspection scheduled — from Supt Nair</td><td><Badge tone="pp">Message</Badge></td></tr>
-          <tr><td>May 27, 16:00</td><td>Document Upload</td><td>Uploaded Medical_Scan_Fernandes.jpg — needs review</td><td><Badge tone="yl">Document</Badge></td></tr>
-          <tr><td>May 27, 15:30</td><td>Flag Endorsement</td><td>Submitted Panama endorsement application — C/E Das</td><td><Badge tone="bl">Flag State</Badge></td></tr>
-          <tr><td>May 27, 14:00</td><td>Travel Booking</td><td>Confirmed Mumbai→Singapore flight for 2/E Ramesh</td><td><Badge tone="gn">Travel</Badge></td></tr>
-          <tr><td>May 27, 11:00</td><td>Login</td><td>Logged in from Mumbai Office</td><td><Badge tone="gy">System</Badge></td></tr>
-        </tbody>
-      </Table>
-    </Card>
-  );
-};
+/* s-auditlog — live Activity Log wired in CrewingAssistantPortal.js (GET /api/audit) */

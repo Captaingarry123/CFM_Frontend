@@ -11,7 +11,7 @@ export default function VesselTrainingScreen() {
       canWrite
       preset="full"
       title="Training and Competency"
-      subtitle="GET/POST /api/training — Master / HOD write. Same Training collection as Officer, DPA, Crew Manager, and Superintendent."
+      subtitle="Training records and schedules for vessel crew."
     />
   );
 }

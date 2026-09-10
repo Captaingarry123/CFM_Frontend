@@ -30,7 +30,6 @@ import {
 } from '../../services/crewChangeWiring';
 import { listApprovals, submitCrewChange } from '../../services/crewChangesApi';
 import {
-  createApprovalFromForm,
   submitApprovalById,
   fetchMyApprovalSubmissions,
   fetchPendingApprovalsList,
@@ -39,7 +38,7 @@ import {
   updateApprovalHeaderBadge,
 } from '../../services/approvalWiring';
 import { getApproval } from '../../services/crewChangesApi';
-import { subscribeToCrewChanges } from '../../services/socket';
+import { subscribeToPortalLiveRefresh } from '../../services/socket';
 import {
   loadActiveAssignments,
   loadExpiringAssignments,
@@ -169,10 +168,9 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
     clampTabIndex(getStoredTabIndex(screenId, structure?.defaultTabIndex ?? 0))
   );
 
-  // Realtime Socket.IO updates for Crew Changes & Sign-On/Off
+  // Realtime Socket.IO — crew changes, approvals, certificates, audit
   useEffect(() => {
-    const unsub = subscribeToCrewChanges(({ type, data }) => {
-      console.log('⚡ [Socket.IO] Crew change event received:', type, data);
+    const unsub = subscribeToPortalLiveRefresh(() => {
       setRefreshTick((t) => t + 1);
     });
     return () => {
@@ -390,11 +388,11 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
             if (cancelled) return;
             paintApprovalTable(panel(), pending, { readOnly: true });
             updateApprovalHeaderBadge(root, pending.length);
-          } else if (activeTabIndex === 2) {
+          } else if (activeTabIndex === 1) {
             const mine = await fetchMyApprovalSubmissions();
             if (cancelled) return;
             paintMyApprovalsTable(root, mine);
-          } else if (activeTabIndex === 3) {
+          } else if (activeTabIndex === 2) {
             const history = await listApprovals({
               includeHistory: true,
               mineOnly: 'false',
@@ -1080,6 +1078,15 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
       }
 
       if (screenId === 's-approvals') {
+        const newApprovalBtn = event.target.closest('[data-co-new-approval]');
+        if (newApprovalBtn && root.contains(newApprovalBtn)) {
+          event.preventDefault();
+          if (typeof onOpenModal === 'function') {
+            onOpenModal('modal-approval');
+          }
+          return;
+        }
+
         const approvalSubmitBtn = event.target.closest('[data-approval-submit]');
         if (approvalSubmitBtn && root.contains(approvalSubmitBtn)) {
           event.preventDefault();
@@ -1094,36 +1101,6 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
             approvalSubmitBtn.disabled = false;
           }
           return;
-        }
-
-        const actionBtn = event.target.closest('button.tbtn, button');
-        if (actionBtn && root.contains(actionBtn)) {
-          const text = buttonText(actionBtn);
-          const formPanel = root.querySelector('.tp.active') || root;
-          if (activeTabIndex === 1 && (text.includes('save as draft') || text.includes('submit for approval'))) {
-            event.preventDefault();
-            try {
-              actionBtn.disabled = true;
-              const created = await createApprovalFromForm(formPanel);
-              if (created) {
-                const id = created._id || created.id;
-                if (text.includes('submit for approval') && id) {
-                  await submitApprovalById(id);
-                }
-                setRefreshTick((n) => n + 1);
-                if (text.includes('save as draft')) {
-                  setActiveTabIndex(2);
-                } else {
-                  setActiveTabIndex(0);
-                }
-              }
-            } catch (err) {
-              toast.error(err?.response?.data?.message || 'Save failed');
-            } finally {
-              actionBtn.disabled = false;
-            }
-            return;
-          }
         }
       }
 

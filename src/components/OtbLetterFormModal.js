@@ -4,25 +4,7 @@ import toast from 'react-hot-toast';
 import { getClientVessels } from '../constants/clientFleet';
 import { formatDateShort } from '../services/crewChangeWiring';
 
-function findPortalHost() {
-  if (typeof document === 'undefined') return null;
-  return (
-    document.querySelector('.crewing-co-portal') ||
-    document.querySelector('.crewing-supt-portal') ||
-    document.querySelector('.ca-co-embedded-host') ||
-    document.body
-  );
-}
-
-function hostIsLight(host) {
-  if (!host) return false;
-  if (host.classList?.contains('co-theme-light')) return true;
-  return Boolean(
-    document.querySelector(
-      '.crewing-co-portal.co-theme-light, .crewing-supt-portal.co-theme-light, .ca-co-embedded-host.co-theme-light'
-    )
-  );
-}
+import { findPortalHost, isLightPortal } from '../utils/portalTheme';
 
 const DEFAULT_CREW_OPTIONS = [
   'Andrei Kozlov — C/O',
@@ -98,7 +80,7 @@ export default function OtbLetterFormModal({ open, onClose, onGenerated }) {
 
   if (!open || !portalHost) return null;
 
-  const light = hostIsLight(portalHost);
+  const light = isLightPortal(portalHost);
 
   const handleGenerate = (e) => {
     if (e) e.preventDefault();

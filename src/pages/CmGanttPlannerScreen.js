@@ -18,26 +18,7 @@ import {
   emitGanttUpdate,
 } from '../services/socket';
 
-function findPortalHost() {
-  if (typeof document === 'undefined') return null;
-  return (
-    document.querySelector('.crewing-co-portal') ||
-    document.querySelector('.crewing-supt-portal') ||
-    document.querySelector('.cm-portal-app') ||
-    document.querySelector('.ca-co-embedded-host') ||
-    document.body
-  );
-}
-
-function hostIsLight(host) {
-  if (!host) return false;
-  if (host.classList?.contains('co-theme-light')) return true;
-  return Boolean(
-    document.querySelector(
-      '.crewing-co-portal.co-theme-light, .crewing-supt-portal.co-theme-light, .cm-portal-app.cm-theme-light, .ca-co-embedded-host.co-theme-light'
-    )
-  );
-}
+import { findPortalHost, isLightPortal } from '../utils/portalTheme';
 
 const GANTT_STORAGE_KEY = 'co-gantt-planner-items-v2';
 const GANTT_TIME_SCALE_KEY = 'co-gantt-time-scale';
@@ -98,7 +79,7 @@ export function CmGanttPlannerScreen({
     setPortalHost(findPortalHost());
   }, []);
 
-  const light = hostIsLight(portalHost);
+  const light = isLightPortal(portalHost);
 
   // Dragging state
   const [dragging, setDragging] = useState(null); // { id, handle: 'bar'|'left'|'right', startX, originalStart, originalEnd }

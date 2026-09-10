@@ -1,8 +1,8 @@
 /**
  * STEP 23 — Shared Certificates & Expiry screen
  *
- * Used by: Officer / Coordinator / Senior Officer (write),
- * DPA, Master, Crew Manager, Fleet Director, HR Director (read)
+ * Used by: Officer / Coordinator / Senior Officer / Crewing Manager (write),
+ * DPA, Master, Fleet Director, HR Director (read)
  *
  * Dashboard                       → GET /api/certificates
  * Critical                        → GET /api/certificates?severity=critical
@@ -11,18 +11,27 @@
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
+import { useAuth } from '../../contexts/AuthContext';
 import ScreenTabs from '../shared/ScreenTabs';
+import CertificateActionModal from './CertificateActionModal';
+import CertificateReadOnlyNoticeModal from './CertificateReadOnlyNoticeModal';
+import CertificateUploadModal from './CertificateUploadModal';
+import './certificateModals.css';
 import {
   loadCertificateDashboard,
   loadCriticalCertificates,
   loadExpiringCertificates,
-  createCertificateRecord,
   formatDate,
   statusTone,
   statusLabel,
+  verificationTone,
+  verificationLabel,
   certNameOf,
-  CERTIFICATE_CATEGORIES,
+  filterByCategory,
 } from '../../services/certificatesWiring';
+import { listCertificates } from '../../services/certificatesApi';
+import useLiveSocketRefresh from '../../hooks/useLiveSocketRefresh';
+import { CERTIFICATE_REFRESH_EVENTS } from '../../services/socket';
 
 const PRESET_SECTIONS = {
   full: [
@@ -33,46 +42,36 @@ const PRESET_SECTIONS = {
     { id: 'progress', label: 'Renewal Progress' },
   ],
   writer: [
-    { id: 'dashboard', label: 'Dashboard' },
+    { id: 'dashboard', label: 'All Expiry' },
     { id: 'critical', label: 'Critical' },
     { id: '30d', label: 'Expiring 30d' },
     { id: '90d', label: 'Expiring 90d' },
-    { id: 'progress', label: 'Renewal Progress' },
+    { id: 'pending', label: 'Pending Verification' },
+    { id: 'progress', label: 'Renewals' },
   ],
   reader: [
     { id: 'dashboard', label: 'Dashboard' },
     { id: 'critical', label: 'Critical' },
     { id: '30d', label: 'Expiring 30d' },
     { id: '90d', label: 'Expiring 90d' },
+    { id: 'pending', label: 'Pending Verification' },
     { id: 'progress', label: 'Renewal Progress' },
   ],
+  medical: [
+    { id: 'dashboard', label: 'Medical Status' },
+    { id: 'critical', label: 'Critical' },
+    { id: '90d', label: 'Expiring 90d' },
+    { id: 'pending', label: 'Pending Verification' },
+    { id: 'progress', label: 'Renewals' },
+  ],
+  tracker: [
+    { id: 'dashboard', label: 'COC Overview' },
+    { id: 'critical', label: 'Critical' },
+    { id: '90d', label: 'Expiring 90d' },
+    { id: 'pending', label: 'Pending Verification' },
+    { id: 'progress', label: 'Renewals' },
+  ],
 };
-
-const emptyRenewal = {
-  ownerType: 'crew',
-  crewMemberId: '',
-  vesselId: '',
-  crewMember: '',
-  rank: '',
-  vesselName: '',
-  category: 'stcw',
-  certificateName: '',
-  certificateNumber: '',
-  issuingAuthority: '',
-  issueDate: '',
-  expiryDate: '',
-  notes: '',
-};
-
-const inputStyle = () => ({
-  width: '100%',
-  minWidth: 180,
-  padding: '8px 10px',
-  borderRadius: 6,
-  border: '1px solid var(--border, #cbd5e1)',
-  background: 'var(--surface, #fff)',
-  color: 'inherit',
-});
 
 function Stat({ name, value, color }) {
   return (
@@ -80,15 +79,6 @@ function Stat({ name, value, color }) {
       <div className="sl">{name}</div>
       <div className="sv" style={color ? { color } : undefined}>{value}</div>
     </div>
-  );
-}
-
-function Field({ label, children }) {
-  return (
-    <label style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 180, flex: '1 1 220px' }}>
-      <span style={{ fontSize: 12, fontWeight: 600 }}>{label}</span>
-      {children}
-    </label>
   );
 }
 
@@ -133,10 +123,17 @@ function Table({ columns, rows, empty }) {
   );
 }
 
-function certRows(items) {
-  return (items || []).map((row) => ({
-    key: row.id || row._id,
-    cells: [
+function resolveViewerMode(user, canWrite) {
+  const designation = String(user?.staffDesignation || user?.designation || user?.role || '').toLowerCase();
+  if (/coordinator|assistant/.test(designation)) return 'coordinator';
+  if (canWrite) return 'writer';
+  return 'reader';
+}
+
+function certRows(items, { showVerification = false, onView } = {}) {
+  return (items || []).map((row) => {
+    const id = row.id || row._id;
+    const cells = [
       row.crewMember || (row.vesselId ? row.vesselName || 'Vessel' : '—'),
       row.rank || '—',
       row.vesselName || row.vessel || '—',
@@ -144,108 +141,110 @@ function certRows(items) {
       formatDate(row.expiryDate),
       row.daysLeft == null ? '—' : row.daysLeft < 0 ? 'EXPIRED' : `${row.daysLeft} days`,
       <Badge key="st" tone={statusTone(row.status)}>{statusLabel(row.status)}</Badge>,
-    ],
-  }));
+    ];
+    if (showVerification) {
+      cells.push(
+        <Badge key="vf" tone={verificationTone(row)}>{verificationLabel(row)}</Badge>
+      );
+    }
+    cells.push(
+      <Btn key="act" onClick={() => onView?.(row)}>
+        <i className="fa-solid fa-eye" /> View
+      </Btn>
+    );
+    return { key: id, cells };
+  });
 }
 
 export default function CertificatesExpiryScreen({
   canWrite = false,
   preset = 'full',
   embedded = false,
+  categoryFilter = '',
+  showVerification = true,
+  viewerMode = '',
+  viewerRoleLabel = '',
   title = 'Certificates',
-  subtitle = 'Shared GET/POST /api/certificates — same Certificate records across Officer, Coordinator, Senior Officer, DPA, Crew Manager, Fleet Director, and HR Director',
+  subtitle = '',
 }) {
+  const { user } = useAuth();
+  const roleLabel = viewerRoleLabel || user?.staffDesignation || user?.designation || user?.role || '';
+  const mode = viewerMode || resolveViewerMode(user, canWrite);
+
   const sections = PRESET_SECTIONS[preset] || PRESET_SECTIONS.full;
   const [section, setSection] = useState(sections[0]?.id || 'dashboard');
   const [payload, setPayload] = useState(null);
   const [criticalRows, setCriticalRows] = useState([]);
   const [expiringRows, setExpiringRows] = useState([]);
+  const [pendingRows, setPendingRows] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [renewalForm, setRenewalForm] = useState(emptyRenewal);
+  const [selectedCert, setSelectedCert] = useState(null);
+  const [readOnlyNoticeOpen, setReadOnlyNoticeOpen] = useState(false);
+  const [uploadOpen, setUploadOpen] = useState(false);
 
-  const refresh = useCallback(async (tab = section) => {
+  const defaultUploadCategory = categoryFilter || 'stcw';
+
+  const handleOpenUpload = () => {
+    if (!canWrite) {
+      setReadOnlyNoticeOpen(true);
+      return;
+    }
+    setUploadOpen(true);
+  };
+
+  const applyCategory = useCallback(
+    (items) => filterByCategory(items, categoryFilter),
+    [categoryFilter]
+  );
+
+  const refresh = useCallback(async () => {
     setLoading(true);
     try {
-      const [dash, critical, expiring] = await Promise.all([
+      const [dash, critical, expiring, pendingRes] = await Promise.all([
         loadCertificateDashboard(),
         loadCriticalCertificates(),
         loadExpiringCertificates(90),
+        listCertificates({ status: 'pending' }),
       ]);
       setPayload(dash);
-      setCriticalRows(critical);
-      setExpiringRows(expiring);
-      if (tab === 'critical' || tab === '30d' || tab === '90d') {
-        /* query already issued with the documented endpoints */
-      }
+      setCriticalRows(applyCategory(critical));
+      setExpiringRows(applyCategory(expiring));
+      const pendingBody = pendingRes?.data?.data || pendingRes?.data || {};
+      const pendingList = pendingBody.certificates || pendingBody.records || pendingBody.pending || [];
+      setPendingRows(applyCategory(pendingList));
     } catch (err) {
       console.error('[Certificates] load failed', err);
       toast.error(err?.response?.data?.error || err?.response?.data?.message || 'Failed to load certificates');
     } finally {
       setLoading(false);
     }
-  }, [section]);
+  }, [applyCategory]);
 
   useEffect(() => {
-    refresh(section);
-  }, [refresh, section]);
+    refresh();
+  }, [refresh]);
+
+  useLiveSocketRefresh(refresh, CERTIFICATE_REFRESH_EVENTS);
 
   const stats = payload?.stats || {};
-  const dashboard = payload?.dashboard || payload?.certificates || [];
+  const dashboard = applyCategory(payload?.dashboard || payload?.certificates || []);
+
+  const tableColumns = useMemo(() => {
+    const cols = ['Crew / Vessel', 'Rank', 'Vessel', 'Certificate', 'Expiry', 'Days Left', 'Status'];
+    if (showVerification) cols.push('Verified');
+    cols.push('Actions');
+    return cols;
+  }, [showVerification]);
+
+  const rowOptions = useMemo(() => ({
+    showVerification,
+    onView: (row) => setSelectedCert(row),
+  }), [showVerification]);
 
   const rows30 = useMemo(
     () => expiringRows.filter((c) => c.daysLeft != null && c.daysLeft >= 0 && c.daysLeft <= 30),
     [expiringRows]
   );
-
-  const handleSave = async () => {
-    if (!canWrite) {
-      toast.error('Read-only role cannot write certificates');
-      return;
-    }
-    const name = String(renewalForm.certificateName || '').trim();
-    if (name.length < 2 || name.length > 120) {
-      toast.error('Certificate name must be 2–120 characters');
-      return;
-    }
-    const ownerType = renewalForm.ownerType;
-    const crewMemberId = String(renewalForm.crewMemberId || '').trim();
-    const vesselId = String(renewalForm.vesselId || '').trim();
-    if (ownerType === 'crew' && !crewMemberId) {
-      toast.error('Crew member ID is required for a crew certificate');
-      return;
-    }
-    if (ownerType === 'vessel' && !vesselId) {
-      toast.error('Vessel ID is required for a vessel certificate');
-      return;
-    }
-    setSaving(true);
-    try {
-      const payloadBody = {
-        category: renewalForm.category,
-        certificateName: name,
-        certificateNumber: renewalForm.certificateNumber,
-        issuingAuthority: renewalForm.issuingAuthority,
-        issueDate: renewalForm.issueDate,
-        expiryDate: renewalForm.expiryDate,
-        crewMember: renewalForm.crewMember,
-        rank: renewalForm.rank,
-        vesselName: renewalForm.vesselName,
-        notes: renewalForm.notes,
-        sourceChannel: 'renewal',
-      };
-      if (ownerType === 'crew') payloadBody.crewMemberId = crewMemberId;
-      else payloadBody.vesselId = vesselId;
-      const saved = await createCertificateRecord(payloadBody);
-      toast.success(saved?.message || 'Certificate updated/created');
-      setRenewalForm(emptyRenewal);
-      await refresh('progress');
-    } catch (err) {
-      toast.error(err?.response?.data?.error || err?.response?.data?.message || 'Failed to save certificate');
-    } finally {
-      setSaving(false);
-    }
-  };
 
   return (
     <div className={embedded ? '' : 'card'} style={embedded ? undefined : { padding: 16 }}>
@@ -253,14 +252,44 @@ export default function CertificatesExpiryScreen({
         <div className="sh" style={{ marginBottom: 12 }}>
           <div>
             <h2>{title}</h2>
-            <div className="sub">{subtitle}</div>
+            {subtitle ? <div className="sub">{subtitle}</div> : null}
           </div>
         </div>
       )}
       {embedded && (
         <div style={{ marginBottom: 12 }}>
           <h3 style={{ margin: 0 }}>{title}</h3>
-          <p style={{ color: 'var(--text2, #64748b)', fontSize: 13, marginTop: 4 }}>{subtitle}</p>
+          {subtitle ? (
+            <p style={{ color: 'var(--text2, #64748b)', fontSize: 13, marginTop: 4 }}>{subtitle}</p>
+          ) : null}
+        </div>
+      )}
+
+      {mode === 'reader' && (
+        <div className="cert-action-notice" data-state="info" style={{ marginBottom: 12 }}>
+          <i className="fa-solid fa-eye" />
+          <span>
+            <strong>{roleLabel || 'Your position'}</strong> — view only. You can open any row to see details,
+            but cannot upload, submit, or verify certificates from this position.
+          </span>
+        </div>
+      )}
+      {mode === 'writer' && (
+        <div className="cert-action-notice" data-state="info" style={{ marginBottom: 12 }}>
+          <i className="fa-solid fa-pen" />
+          <span>
+            <strong>{roleLabel || 'Crewing Office'}</strong> — click Upload Certificate, save with document,
+            then open a row and submit for Coordinator verification.
+          </span>
+        </div>
+      )}
+      {mode === 'coordinator' && (
+        <div className="cert-action-notice" data-state="pending" style={{ marginBottom: 12 }}>
+          <i className="fa-solid fa-clipboard-check" />
+          <span>
+            <strong>{roleLabel || 'Crewing Coordinator'}</strong> — verify pending documents from the
+            Approvals queue or use View → Verify on pending rows.
+          </span>
         </div>
       )}
 
@@ -268,11 +297,18 @@ export default function CertificatesExpiryScreen({
         tabs={sections}
         current={section}
         onChange={setSection}
-        actions={<Btn icon="fa-rotate" onClick={() => refresh(section)}>Refresh</Btn>}
+        actions={(
+          <>
+            {canWrite ? (
+              <Btn tone="p" icon="fa-plus" onClick={handleOpenUpload}>Upload Certificate</Btn>
+            ) : null}
+            <Btn icon="fa-rotate" onClick={() => refresh()}>Refresh</Btn>
+          </>
+        )}
       />
 
       {loading && !payload ? (
-        <div className="card" style={{ padding: 20 }}>Loading Certificates from GET /api/certificates…</div>
+        <div className="card" style={{ padding: 20 }}>Loading certificates…</div>
       ) : (
         <>
           {section === 'dashboard' && (
@@ -284,10 +320,10 @@ export default function CertificatesExpiryScreen({
                 <Stat name="Critical" value={stats.critical || 0} color="#dc2626" />
               </div>
               <h3>Certificates Dashboard</h3>
-              <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>GET /api/certificates — same Certificate collection across connected portals.</p>
+              <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>Fleet-wide certificate overview with expiry status and verification state.</p>
               <Table
-                columns={['Crew / Vessel', 'Rank', 'Vessel', 'Certificate', 'Expiry', 'Days Left', 'Status']}
-                rows={certRows(dashboard)}
+                columns={tableColumns}
+                rows={certRows(dashboard, rowOptions)}
                 empty="No certificates yet"
               />
             </div>
@@ -296,10 +332,10 @@ export default function CertificatesExpiryScreen({
           {section === 'critical' && (
             <div className="card">
               <h3>Critical</h3>
-              <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>GET /api/certificates?severity=critical</p>
+              <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>Expired and urgent certificates requiring immediate action.</p>
               <Table
-                columns={['Crew / Vessel', 'Rank', 'Vessel', 'Certificate', 'Expiry', 'Days Left', 'Status']}
-                rows={certRows(criticalRows)}
+                columns={tableColumns}
+                rows={certRows(criticalRows, rowOptions)}
                 empty="No critical certificates"
               />
             </div>
@@ -309,11 +345,11 @@ export default function CertificatesExpiryScreen({
             <div className="card">
               <h3>Expiring 30d</h3>
               <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>
-                UI calls GET /api/certificates?expiringDays=90 — the specification maps this view to 90 days. Do not invent a 30-day endpoint.
+                Certificates expiring within the next 30 days.
               </p>
               <Table
-                columns={['Crew / Vessel', 'Rank', 'Vessel', 'Certificate', 'Expiry', 'Days Left', 'Status']}
-                rows={certRows(rows30.length ? rows30 : expiringRows)}
+                columns={tableColumns}
+                rows={certRows(rows30.length ? rows30 : expiringRows, rowOptions)}
                 empty="No certificates in the documented expiring window"
               />
             </div>
@@ -322,135 +358,73 @@ export default function CertificatesExpiryScreen({
           {section === '90d' && (
             <div className="card">
               <h3>Expiring 90d</h3>
-              <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>GET /api/certificates?expiringDays=90</p>
+              <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>Certificates expiring within the next 90 days.</p>
               <Table
-                columns={['Crew / Vessel', 'Rank', 'Vessel', 'Certificate', 'Expiry', 'Days Left', 'Status']}
-                rows={certRows(expiringRows)}
+                columns={tableColumns}
+                rows={certRows(expiringRows, rowOptions)}
                 empty="No certificates expiring within 90 days"
+              />
+            </div>
+          )}
+
+          {section === 'pending' && (
+            <div className="card">
+              <h3>Pending Verification</h3>
+              <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>
+                Documents submitted and awaiting Coordinator verification.
+              </p>
+              <Table
+                columns={tableColumns}
+                rows={certRows(pendingRows, rowOptions)}
+                empty="No certificates awaiting verification"
               />
             </div>
           )}
 
           {section === 'progress' && (
             <div className="card">
-              <h3>Renewal Progress</h3>
-              <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>
-                {canWrite
-                  ? 'POST /api/certificates — Officer / Coordinator / Senior Officer. Same record is visible immediately in Fleet Director, HR Director, DPA, Crew Manager, Senior Officer, Officer, and Coordinator.'
-                  : 'Read-only. Renewals are written by Officer / Coordinator / Senior Officer. Writes return 403.'}
-              </p>
-              {canWrite && (
-                <>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, margin: '12px 0' }}>
-                    <Field label="Owner">
-                      <select
-                        style={inputStyle()}
-                        value={renewalForm.ownerType}
-                        onChange={(e) => setRenewalForm((p) => ({ ...p, ownerType: e.target.value }))}
-                      >
-                        <option value="crew">Crew member</option>
-                        <option value="vessel">Vessel</option>
-                      </select>
-                    </Field>
-                    {renewalForm.ownerType === 'crew' ? (
-                      <Field label="Crew Member ID">
-                        <input
-                          style={inputStyle()}
-                          value={renewalForm.crewMemberId}
-                          onChange={(e) => setRenewalForm((p) => ({ ...p, crewMemberId: e.target.value }))}
-                          placeholder="Existing crew ObjectId"
-                        />
-                      </Field>
-                    ) : (
-                      <Field label="Vessel ID">
-                        <input
-                          style={inputStyle()}
-                          value={renewalForm.vesselId}
-                          onChange={(e) => setRenewalForm((p) => ({ ...p, vesselId: e.target.value }))}
-                          placeholder="Existing vessel ObjectId"
-                        />
-                      </Field>
-                    )}
-                    <Field label="Name">
-                      <input
-                        style={inputStyle()}
-                        value={renewalForm.crewMember}
-                        onChange={(e) => setRenewalForm((p) => ({ ...p, crewMember: e.target.value }))}
-                        placeholder={renewalForm.ownerType === 'crew' ? 'Crew name' : 'Vessel name'}
-                      />
-                    </Field>
-                    <Field label="Rank">
-                      <input
-                        style={inputStyle()}
-                        value={renewalForm.rank}
-                        onChange={(e) => setRenewalForm((p) => ({ ...p, rank: e.target.value }))}
-                        placeholder="Rank"
-                      />
-                    </Field>
-                    <Field label="Category">
-                      <select
-                        style={inputStyle()}
-                        value={renewalForm.category}
-                        onChange={(e) => setRenewalForm((p) => ({ ...p, category: e.target.value }))}
-                      >
-                        {CERTIFICATE_CATEGORIES.map((c) => (
-                          <option key={c.value} value={c.value}>{c.label}</option>
-                        ))}
-                      </select>
-                    </Field>
-                    <Field label="Certificate Name">
-                      <input
-                        style={inputStyle()}
-                        value={renewalForm.certificateName}
-                        onChange={(e) => setRenewalForm((p) => ({ ...p, certificateName: e.target.value }))}
-                        placeholder="2–120 characters"
-                      />
-                    </Field>
-                    <Field label="Certificate Number">
-                      <input
-                        style={inputStyle()}
-                        value={renewalForm.certificateNumber}
-                        onChange={(e) => setRenewalForm((p) => ({ ...p, certificateNumber: e.target.value }))}
-                      />
-                    </Field>
-                    <Field label="Issuing Authority">
-                      <input
-                        style={inputStyle()}
-                        value={renewalForm.issuingAuthority}
-                        onChange={(e) => setRenewalForm((p) => ({ ...p, issuingAuthority: e.target.value }))}
-                      />
-                    </Field>
-                    <Field label="Issue Date">
-                      <input
-                        type="date"
-                        style={inputStyle()}
-                        value={renewalForm.issueDate}
-                        onChange={(e) => setRenewalForm((p) => ({ ...p, issueDate: e.target.value }))}
-                      />
-                    </Field>
-                    <Field label="Expiry Date">
-                      <input
-                        type="date"
-                        style={inputStyle()}
-                        value={renewalForm.expiryDate}
-                        onChange={(e) => setRenewalForm((p) => ({ ...p, expiryDate: e.target.value }))}
-                      />
-                    </Field>
-                  </div>
-                  <Btn tone="p" icon="fa-save" disabled={saving} onClick={handleSave}>Save Renewal</Btn>
-                </>
-              )}
-              <div style={{ marginTop: 16 }}>
-                <Table
-                  columns={['Crew / Vessel', 'Rank', 'Vessel', 'Certificate', 'Expiry', 'Days Left', 'Status']}
-                  rows={certRows(payload?.renewal || expiringRows)}
-                  empty="No certificates in renewal window"
-                />
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 12 }}>
+                <div>
+                  <h3 style={{ margin: 0 }}>Renewals</h3>
+                  <p style={{ color: 'var(--text2, #64748b)', fontSize: 13, margin: '4px 0 0' }}>
+                    {canWrite
+                      ? 'Certificates in renewal window. Use Upload Certificate to add a new record.'
+                      : 'View only — renewals are handled by Crewing Office.'}
+                  </p>
+                </div>
+                {canWrite ? (
+                  <Btn tone="p" icon="fa-plus" onClick={handleOpenUpload}>Upload Certificate</Btn>
+                ) : null}
               </div>
+              <Table
+                columns={tableColumns}
+                rows={certRows(applyCategory(payload?.renewal || expiringRows), rowOptions)}
+                empty="No certificates in renewal window"
+              />
             </div>
           )}
         </>
       )}
+
+      <CertificateActionModal
+        open={Boolean(selectedCert)}
+        certificate={selectedCert}
+        mode={mode}
+        roleLabel={roleLabel}
+        onClose={() => setSelectedCert(null)}
+        onChanged={refresh}
+      />
+      <CertificateReadOnlyNoticeModal
+        open={readOnlyNoticeOpen}
+        roleLabel={roleLabel}
+        onClose={() => setReadOnlyNoticeOpen(false)}
+      />
+      <CertificateUploadModal
+        open={uploadOpen}
+        defaultCategory={defaultUploadCategory}
+        onClose={() => setUploadOpen(false)}
+        onSaved={refresh}
+      />
     </div>
   );
 }

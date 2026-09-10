@@ -5,9 +5,11 @@
 import {
   listCertificates,
   saveCertificate,
+  submitCertificate,
   fetchCriticalCertificates,
   fetchExpiringCertificates,
 } from './certificatesApi';
+import { api } from '../utils/api';
 
 export const CERTIFICATE_CATEGORIES = [
   { value: 'stcw', label: 'STCW' },
@@ -56,6 +58,53 @@ export async function loadExpiringCertificates(days = 90, params = {}) {
 export async function createCertificateRecord(payload) {
   const res = await saveCertificate(payload);
   return unwrapCertificatePayload(res);
+}
+
+/** POST /api/certificates with multipart scan attachment */
+export async function createCertificateWithDocument(payload = {}, file = null) {
+  if (!file) return createCertificateRecord(payload);
+
+  const fd = new FormData();
+  Object.entries(payload).forEach(([key, value]) => {
+    if (value != null && value !== '') fd.append(key, value);
+  });
+  fd.append('scan', file);
+
+  const res = await api.post('/certificates', fd, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return unwrapCertificatePayload(res);
+}
+
+export async function submitCertificateForApproval(certificateId) {
+  const res = await submitCertificate(certificateId);
+  return unwrapCertificatePayload(res);
+}
+
+export function verificationTone(row) {
+  if (row?.verified) return 'gn';
+  if (row?.verificationStatus === 'pending_approval') return 'yl';
+  if (row?.verificationStatus === 'rejected') return 'rd';
+  return 'bl';
+}
+
+export function verificationLabel(row) {
+  if (row?.verified) return 'Verified';
+  if (row?.verificationStatus === 'pending_approval') return 'Pending Approval';
+  if (row?.verificationStatus === 'rejected') return 'Rejected';
+  return 'Draft';
+}
+
+export function filterByCategory(items, category) {
+  if (!category) return items || [];
+  const key = String(category).toLowerCase();
+  return (items || []).filter((row) => {
+    const cat = String(row.category || '').toLowerCase();
+    if (key === 'endorse' || key === 'flag') return cat === 'flag';
+    if (key === 'stcw') return cat === 'stcw';
+    if (key === 'medical') return cat === 'medical';
+    return cat === key;
+  });
 }
 
 export function formatDate(value) {

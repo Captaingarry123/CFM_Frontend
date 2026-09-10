@@ -11,25 +11,7 @@ import {
   listCrewContracts,
 } from '../../services/crewContractsApi';
 
-function findPortalHost() {
-  if (typeof document === 'undefined') return null;
-  return (
-    document.querySelector('.crewing-co-portal') ||
-    document.querySelector('.crewing-supt-portal') ||
-    document.querySelector('.ca-co-embedded-host') ||
-    document.body
-  );
-}
-
-function hostIsLight(host) {
-  if (!host) return false;
-  if (host.classList?.contains('co-theme-light')) return true;
-  return Boolean(
-    document.querySelector(
-      '.crewing-co-portal.co-theme-light, .crewing-supt-portal.co-theme-light, .ca-co-embedded-host.co-theme-light'
-    )
-  );
-}
+import { findPortalHost, isLightPortal } from '../../utils/portalTheme';
 
 const DURATION_OPTIONS = [
   { label: '3 months (+/- 1 month)', months: 3 },
@@ -178,7 +160,7 @@ const CrewContractsScreen = ({ screenId = 's-contracts' }) => {
     setPortalHost(findPortalHost());
   }, []);
 
-  const light = hostIsLight(portalHost);
+  const light = isLightPortal(portalHost);
 
   useEffect(() => {
     const unsub = subscribeClientVessels((next) => setVessels(next));

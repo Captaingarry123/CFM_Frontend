@@ -6,44 +6,7 @@ import { storeLocalSignOnOff } from '../services/crewChangeWiring';
 import { createCrewChange } from '../services/crewChangesApi';
 import { emitSignOnOffChange } from '../services/socket';
 
-function findPortalHost() {
-  if (typeof document === 'undefined') return null;
-  return (
-    document.querySelector('.crewing-co-portal') ||
-    document.querySelector('.crewing-supt-portal') ||
-    document.querySelector('.cm-portal-dom-root') ||
-    document.querySelector('.cm-portal-app') ||
-    document.querySelector('.ca-co-embedded-host') ||
-    document.body
-  );
-}
-
-function hostIsLight(host) {
-  if (!host) return false;
-  if (
-    host.classList?.contains('co-theme-light') ||
-    host.classList?.contains('cm-theme-light') ||
-    host.classList?.contains('supt-theme-light')
-  ) {
-    return true;
-  }
-  let node = host;
-  while (node && node !== document.body) {
-    if (
-      node.classList?.contains('co-theme-light') ||
-      node.classList?.contains('cm-theme-light') ||
-      node.classList?.contains('supt-theme-light')
-    ) {
-      return true;
-    }
-    node = node.parentElement;
-  }
-  return Boolean(
-    document.querySelector(
-      '.crewing-co-portal.co-theme-light, .crewing-supt-portal.co-theme-light, .crewing-supt-portal.supt-theme-light, .cm-portal-dom-root.cm-theme-light, .ca-co-embedded-host.co-theme-light'
-    )
-  );
-}
+import { findPortalHost, isLightPortal } from '../utils/portalTheme';
 
 const DEFAULT_SIGNON_CREW = [
   { name: 'Andrei Kozlov', rank: 'C/O', label: 'Andrei Kozlov — C/O (Available)' },
@@ -140,7 +103,7 @@ export default function SignOnOffFormModal({ open, type = 'Sign On', onClose, on
 
   if (!open || !portalHost) return null;
 
-  const light = hostIsLight(portalHost);
+  const light = isLightPortal(portalHost);
 
   const handleSubmit = async (e) => {
     if (e) e.preventDefault();

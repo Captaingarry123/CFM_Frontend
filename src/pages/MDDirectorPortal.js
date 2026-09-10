@@ -72,6 +72,7 @@ import PortalLogoutButton from "../components/PortalLogoutButton";
 import PortalSidebarLogo from "../components/PortalSidebarLogo";
 import AuditActivityHistoryScreen from "../components/audit/AuditActivityHistoryScreen";
 import TasksDelegationScreen from "../components/tasks/TasksDelegationScreen";
+import { subscribeToPortalLiveRefresh } from "../services/socket";
 
 const SCREEN_TITLES = {
   dashboard: 'Executive Dashboard',
@@ -377,6 +378,15 @@ const MDDirectorPortal = () => {
       console.error('[MD] approvals reload failed', err);
     }
   }, []);
+
+  useEffect(() => {
+    const unsub = subscribeToPortalLiveRefresh(() => {
+      reloadApprovals();
+    });
+    return () => {
+      if (typeof unsub === 'function') unsub();
+    };
+  }, [reloadApprovals]);
 
   const readMdDecisionNotes = () => {
     const modal = document.querySelector('.md-modal.show');
@@ -2033,7 +2043,7 @@ const MDDirectorPortal = () => {
 
           {/*  SCREEN 9: COMPLIANCE STATUS  */}
           <div className={`screen ${isScreenActive('compliance') ? 'active' : ''}`} id="sc-compliance">
-            <div className="sh"><div><h2>STCW / MLC / Flag / PSC Compliance</h2><div className="sub">Readiness Check from GET /api/compliance — same backend data as Coordinator</div></div></div>
+            <div className="sh"><div><h2>STCW / MLC / Flag / PSC Compliance</h2><div className="sub">STCW, MLC, flag state, and PSC readiness overview</div></div></div>
             {isScreenActive('compliance') ? <ComplianceReadinessScreen embedded /> : null}
           </div>
 
@@ -2058,7 +2068,7 @@ const MDDirectorPortal = () => {
 
           {/*  SCREEN 11: PSC READINESS  */}
           <div className={`screen ${isScreenActive('psc') ? 'active' : ''}`} id="sc-psc">
-            <div className="sh"><div><h2>PSC Readiness</h2><div className="sub">Same GET /api/compliance payload as Compliance Status</div></div></div>
+            <div className="sh"><div><h2>PSC Readiness</h2><div className="sub">Port State Control inspection readiness</div></div></div>
             {isScreenActive('psc') ? <ComplianceReadinessScreen embedded /> : null}
           </div>
 
@@ -2181,7 +2191,7 @@ const MDDirectorPortal = () => {
             {isScreenActive('tasks-delegation') ? (
               <TasksDelegationScreen
                 title="Tasks & Delegation"
-                subtitle="GET/POST/PUT /api/tasks — same Task collection as Fleet Director, Crew Manager, Crew Superintendent, Senior Officer, Officer, and Coordinator"
+                subtitle="Create, assign, and track tasks across your team."
               />
             ) : null}
           </div>
@@ -2191,7 +2201,7 @@ const MDDirectorPortal = () => {
             {isScreenActive('audit-log') ? (
               <AuditActivityHistoryScreen
                 title="Audit Log"
-                subtitle="Activity History — every POST / PUT / PATCH / DELETE, including failed attempts. GET /api/audit"
+                subtitle="Recent system activity and changes across connected portals."
               />
             ) : null}
           </div>

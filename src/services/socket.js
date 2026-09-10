@@ -98,6 +98,73 @@ export function subscribeToGanttUpdates(callback) {
   };
 }
 
+/** Live data events for F02 Approvals, F03 Audit, F04 Certificates */
+export const LIVE_EVENTS = {
+  CERTIFICATE: 'certificate:updated',
+  APPROVAL: 'approval:updated',
+  AUDIT: 'audit:updated',
+  MESSAGE: 'message:updated',
+};
+
+export const PORTAL_LIVE_EVENTS = [
+  'crew_change:created',
+  'crew_change:updated',
+  'crew_change:deleted',
+  LIVE_EVENTS.CERTIFICATE,
+  LIVE_EVENTS.APPROVAL,
+  LIVE_EVENTS.AUDIT,
+  LIVE_EVENTS.MESSAGE,
+];
+
+export const CERTIFICATE_REFRESH_EVENTS = [LIVE_EVENTS.CERTIFICATE, LIVE_EVENTS.APPROVAL];
+export const AUDIT_REFRESH_EVENTS = [LIVE_EVENTS.AUDIT];
+export const MESSAGE_REFRESH_EVENTS = [LIVE_EVENTS.MESSAGE];
+
+export function subscribeToLiveEvents(events, callback) {
+  const s = getSocket();
+  if (!s || !Array.isArray(events) || !events.length) return () => {};
+
+  const handler = (payload) => {
+    try {
+      callback(payload);
+    } catch (e) {
+      console.error('[Socket.IO] Live event callback error:', e);
+    }
+  };
+
+  events.forEach((event) => s.on(event, handler));
+  return () => {
+    events.forEach((event) => s.off(event, handler));
+  };
+}
+
+/**
+ * Debounced refresh for portal tables — batches rapid socket bursts (~1s).
+ */
+export function subscribeToLiveRefresh(events, refreshFn, debounceMs = 800) {
+  if (typeof refreshFn !== 'function') return () => {};
+  let timer = null;
+
+  const debounced = () => {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => {
+      timer = null;
+      refreshFn();
+    }, debounceMs);
+  };
+
+  const unsub = subscribeToLiveEvents(events, debounced);
+  return () => {
+    if (timer) clearTimeout(timer);
+    unsub();
+  };
+}
+
+/** Crew changes + certificates + approvals + audit (all Phase 1 live screens). */
+export function subscribeToPortalLiveRefresh(refreshFn, debounceMs = 800) {
+  return subscribeToLiveRefresh(PORTAL_LIVE_EVENTS, refreshFn, debounceMs);
+}
+
 export function subscribeToCrewChanges(callback) {
   const s = getSocket();
   if (!s) return () => {};
@@ -144,4 +211,9 @@ export default {
   emitCrewChangeDelete,
   subscribeToGanttUpdates,
   subscribeToCrewChanges,
+  LIVE_EVENTS,
+  PORTAL_LIVE_EVENTS,
+  subscribeToLiveEvents,
+  subscribeToLiveRefresh,
+  subscribeToPortalLiveRefresh,
 };

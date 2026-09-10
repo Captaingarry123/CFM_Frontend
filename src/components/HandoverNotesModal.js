@@ -9,23 +9,14 @@ import {
 } from '../services/crewChangeWiring';
 import { getCrewChange } from '../services/crewChangesApi';
 
-function findPortalHost() {
-  if (typeof document === 'undefined') return null;
-  return (
-    document.querySelector('.crewing-co-portal') ||
-    document.querySelector('.crewing-supt-portal') ||
-    document.querySelector('.cm-portal-dom-root') ||
-    document.querySelector('.cm-portal-app') ||
-    document.querySelector('.crew-portal') ||
-    document.body
-  );
-}
+import { coModalThemeClass, findPortalHost } from '../utils/portalTheme';
 
 /**
  * Popup form for handover notes — saves live via PATCH /api/crew-changes/:id
  */
 export default function HandoverNotesModal({ open, onClose, onSaved, preselectedId = '' }) {
   const [portalHost, setPortalHost] = useState(null);
+  const [themeClass, setThemeClass] = useState('');
   const [options, setOptions] = useState([]);
   const [crewChangeId, setCrewChangeId] = useState('');
   const [handoverNotes, setHandoverNotes] = useState('');
@@ -57,9 +48,12 @@ export default function HandoverNotesModal({ open, onClose, onSaved, preselected
   useEffect(() => {
     if (!open) {
       setPortalHost(null);
+      setThemeClass('');
       return undefined;
     }
-    setPortalHost(findPortalHost());
+    const target = findPortalHost();
+    setPortalHost(target);
+    setThemeClass(coModalThemeClass(target));
     loadOptions();
     return undefined;
   }, [open, loadOptions]);
@@ -122,7 +116,7 @@ export default function HandoverNotesModal({ open, onClose, onSaved, preselected
 
   return createPortal(
     <div
-      className="co-modal-overlay open"
+      className={`co-modal-overlay open${themeClass}`}
       role="dialog"
       aria-modal="true"
       style={{
@@ -159,7 +153,6 @@ export default function HandoverNotesModal({ open, onClose, onSaved, preselected
               <div className="fi" style={{ flex: 1 }}>
                 <label>Crew Change</label>
                 <select
-                  className="fi"
                   value={crewChangeId}
                   onChange={(e) => setCrewChangeId(e.target.value)}
                   disabled={loading || busy}
@@ -178,7 +171,6 @@ export default function HandoverNotesModal({ open, onClose, onSaved, preselected
               <div className="fi" style={{ flex: 1 }}>
                 <label>Off-Signer Handover Notes</label>
                 <textarea
-                  className="fi"
                   rows={5}
                   value={handoverNotes}
                   onChange={(e) => setHandoverNotes(e.target.value)}
@@ -191,7 +183,6 @@ export default function HandoverNotesModal({ open, onClose, onSaved, preselected
               <div className="fi" style={{ flex: 1 }}>
                 <label>Special Equipment / Training</label>
                 <textarea
-                  className="fi"
                   rows={4}
                   value={specialEquipmentTraining}
                   onChange={(e) => setSpecialEquipmentTraining(e.target.value)}

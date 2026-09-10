@@ -1,0 +1,106 @@
+/* Universal form-row / .fi field spacing — CM, CO, CA, Supt, modals & inline pages.
+   Loaded by portal stylesheets and shared modal CSS. */
+
+.co-modal-overlay .form-row,
+.cm-portal-dom-root .form-row,
+.crewing-co-portal .form-row,
+.ca-portal .form-row,
+.crewing-supt-portal .form-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 18px;
+  margin-bottom: 20px;
+  align-items: flex-start;
+}
+
+.co-modal-overlay .form-row:last-child,
+.cm-portal-dom-root .form-row:last-child,
+.crewing-co-portal .form-row:last-child,
+.ca-portal .form-row:last-child,
+.crewing-supt-portal .form-row:last-child {
+  margin-bottom: 0;
+}
+
+/* Field cell — label stacked above control with breathing room */
+.co-modal-overlay .form-row > .fi,
+.co-modal-overlay .form-row > .fg,
+.co-modal-overlay .co-modal-body > .form-row > .fi,
+.cm-portal-dom-root .form-row > .fi,
+.cm-portal-dom-root .form-row > .fg,
+.cm-portal-dom-root .co-modal-overlay .form-row > .fi,
+.crewing-co-portal .form-row > .fi,
+.crewing-co-portal .form-row > .fg,
+.crewing-co-portal .form-row .fi,
+.ca-portal .form-row > .fi,
+.ca-portal .form-row > .fg,
+.crewing-supt-portal .form-row > .fi,
+.crewing-supt-portal .form-row > .fg {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1 1 180px;
+  min-width: 160px;
+}
+
+/* Let parent gap handle label↔input spacing */
+.co-modal-overlay .form-row > .fi > label,
+.co-modal-overlay .fi label,
+.cm-portal-dom-root .form-row > .fi > label,
+.cm-portal-dom-root .fi label,
+.cm-portal-dom-root .form-row .fg .fl,
+.crewing-co-portal .form-row > .fi > label,
+.crewing-co-portal .form-row .fg .fl,
+.ca-portal .form-row > .fi > label,
+.crewing-supt-portal .form-row > .fi > label {
+  margin-bottom: 0;
+}
+
+.co-modal-overlay .fi input,
+.co-modal-overlay .fi select,
+.co-modal-overlay .fi textarea,
+.cm-portal-dom-root .fi input,
+.cm-portal-dom-root .fi select,
+.cm-portal-dom-root .fi textarea,
+.crewing-co-portal .fi input,
+.crewing-co-portal .fi select,
+.crewing-co-portal .fi textarea {
+  min-height: 38px;
+}
+
+.co-modal-overlay .fi textarea,
+.cm-portal-dom-root .fi textarea,
+.crewing-co-portal .fi textarea {
+  min-height: 88px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+/* Certificate / shared modal field blocks */
+.cert-action-panel .form-row,
+.cert-upload-panel .form-row {
+  gap: 16px 18px;
+  margin-bottom: 20px;
+}
+
+.cert-action-panel .form-row > .fi,
+.cert-upload-panel .form-row > .fi {
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .co-modal-overlay .form-row,
+  .cm-portal-dom-root .form-row,
+  .crewing-co-portal .form-row,
+  .ca-portal .form-row,
+  .crewing-supt-portal .form-row {
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+
+  .co-modal-overlay .form-row > .fi,
+  .cm-portal-dom-root .form-row > .fi,
+  .crewing-co-portal .form-row > .fi {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+}

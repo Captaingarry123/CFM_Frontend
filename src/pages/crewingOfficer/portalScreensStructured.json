@@ -631,7 +631,7 @@
   },
   "s-approvals": {
     "hasTabs": true,
-    "header": "<div class=\"card\">\n<div class=\"ch\"><h3><i class=\"fa-solid fa-clipboard-check\" style=\"color:var(--gold)\"></i> Approvals Queue</h3><div class=\"ca\"><span class=\"b gold\">—</span></div></div></div>",
+    "header": "<div class=\"card\">\n<div class=\"ch\"><h3><i class=\"fa-solid fa-clipboard-check\" style=\"color:var(--gold)\"></i> Approvals Queue</h3><div class=\"ca\"><button type=\"button\" class=\"tbtn tbtn-primary co-new-approval-btn\" data-co-new-approval><i class=\"fa-solid fa-plus\"></i> New Request</button> <span class=\"b gold\">—</span></div></div></div>",
     "tabs": [
       {
         "group": "apq",
@@ -642,18 +642,12 @@
       {
         "group": "apq",
         "index": 1,
-        "label": "Submit for Approval",
-        "active": false
-      },
-      {
-        "group": "apq",
-        "index": 2,
         "label": "My Submissions",
         "active": false
       },
       {
         "group": "apq",
-        "index": 3,
+        "index": 2,
         "label": "Approved History",
         "active": false
       }
@@ -670,20 +664,13 @@
         "group": "apq",
         "id": "apq-1",
         "index": 1,
-        "html": "<h4>Submit Item for Superintendent Approval</h4>\n<div class=\"form-row\"><div class=\"fi\"><label>Approval Type *</label><select><option value=\"\">Select Type</option><option>Crew Change Request</option><option>Contract Extension</option><option>Travel Booking (over $500)</option><option>Manning Agent Payment</option><option>Budget Overrun</option><option>Emergency Repatriation</option><option>Overtime Approval</option><option>Training Course Enrollment</option><option>Vendor Payment</option><option>Special Leave Request</option></select></div>\n<div class=\"fi\"><label>Vessel</label><select data-vessel-source=\"all\"><option value=\\\"\\\">Select Vessel</option></select></div>\n<div class=\"fi\"><label>Priority</label><select><option>Normal</option><option>High</option><option>Urgent — Same Day</option></select></div></div>\n<div class=\"form-row\"><div class=\"fi\" style=\"flex:3\"><label>Subject *</label><input type=\"text\" placeholder=\"Brief subject for approval request\"></div></div>\n<div class=\"form-row\"><div class=\"fi\" style=\"flex:3\"><label>Details & Justification *</label><textarea rows=\"4\" placeholder=\"Provide full details, justification for the request, and any relevant context...\"></textarea></div></div>\n<div class=\"form-row\"><div class=\"fi\"><label>Amount (USD, if applicable)</label><input type=\"number\" placeholder=\"0.00\"></div>\n<div class=\"fi\"><label>Crew Member (if applicable)</label><input type=\"text\" placeholder=\"Search crew name...\"></div>\n<div class=\"fi\"><label>Required By Date</label><input type=\"date\"></div></div>\n<div class=\"form-row\"><div class=\"fi\"><label>Supporting Documents</label><input type=\"file\" multiple></div>\n<div class=\"fi\"><label>CC Others</label><input type=\"text\" placeholder=\"e.g. HR, Crewing Manager\"></div></div>\n<div style=\"margin-top:15px\"><button class=\"tbtn tbtn-primary\"><i class=\"fa-solid fa-paper-plane\"></i> Submit for Approval</button> <button class=\"tbtn\">Save as Draft</button>",
+        "html": "<h4>My Submitted Requests</h4>\n<table><thead><tr><th>Request</th><th>Type</th><th>Subject</th><th>Submitted</th><th>Status</th><th>Actions</th></tr></thead><tbody></tbody></table>",
         "active": false
       },
       {
         "group": "apq",
         "id": "apq-2",
         "index": 2,
-        "html": "<h4>My Submitted Requests</h4>\n<table><thead><tr><th>Request</th><th>Type</th><th>Submitted</th><th>Status</th></tr></thead><tbody></tbody></table>",
-        "active": false
-      },
-      {
-        "group": "apq",
-        "id": "apq-3",
-        "index": 3,
         "html": "<h4>Approved Items (Last 30 Days)</h4>\n<table><thead><tr><th>Request</th><th>Type</th><th>Approved By</th><th>Date</th></tr></thead><tbody></tbody></table>\n</div>\n</div>",
         "active": false
       }

@@ -334,7 +334,7 @@ function trainingRows(list = [], extra = []) {
 
 export default function TrainingCompetencyScreen({
   title = 'Training & Competency',
-  subtitle = 'Shared GET/POST /api/training — same Training records across Officer, Master, HOD, DPA, Crew Manager, and Superintendent',
+  subtitle = 'Training records, schedules, and competency tracking.',
   canWrite = false,
   preset = 'full',
   initialSection,
@@ -451,7 +451,7 @@ export default function TrainingCompetencyScreen({
       )}
 
       {loading && !data ? (
-        <div className="card" style={{ padding: 20 }}>Loading Training from GET /api/training…</div>
+        <div className="card" style={{ padding: 20 }}>Loading training records…</div>
       ) : (
         <>
           {section === 'overview' && (
@@ -474,7 +474,7 @@ export default function TrainingCompetencyScreen({
           {section === 'register' && (
             <div className="card">
               <h3>Register Training</h3>
-              <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>POST /api/training — Officer / Master / HOD. Same record is visible immediately in DPA, Crew Manager, Superintendent, Senior Officer, and Officer portals.</p>
+              <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>Register training for crew. Records sync immediately across connected portals.</p>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, margin: '12px 0' }}>
                 <Field label="Crew Member">
                   <input style={inputStyle()} value={registerForm.crewMember} onChange={(e) => setRegisterForm((p) => ({ ...p, crewMember: e.target.value }))} placeholder="Crew name" />
@@ -686,7 +686,7 @@ export default function TrainingCompetencyScreen({
               <h3>Records</h3>
               {canWrite && (
                 <>
-                  <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>POST /api/training — write action. Record is visible immediately in DPA, Crew Superintendent, Senior Officer, Officer, and Coordinator.</p>
+                  <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>Save training records that sync immediately across connected portals.</p>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, margin: '12px 0' }}>
                     <Field label="Crew"><input style={inputStyle()} value={recordForm.crewMember} onChange={(e) => setRecordForm((p) => ({ ...p, crewMember: e.target.value }))} /></Field>
                     <Field label="Course"><input style={inputStyle()} value={recordForm.course} onChange={(e) => setRecordForm((p) => ({ ...p, course: e.target.value }))} /></Field>
@@ -726,7 +726,7 @@ export default function TrainingCompetencyScreen({
           {section === 'schedule-new' && (
             <div className="card">
               <h3>Schedule New Training</h3>
-              <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>POST /api/training — same schedule appears in DPA, Crew Manager, Superintendent, Senior Officer, and Coordinator.</p>
+              <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>Scheduled training appears across connected management portals.</p>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, margin: '12px 0' }}>
                 <Field label="Crew Member(s) *">
                   <input style={inputStyle()} value={scheduleForm.crewMember} onChange={(e) => setScheduleForm((p) => ({ ...p, crewMember: e.target.value }))} placeholder="Crew name" />
