@@ -48,6 +48,7 @@ import { submitCrewChange } from '../../services/crewChangesApi';
 import { enhanceTables } from '../crewingOfficer/coTableEnhance';
 import CrewChangeActionModal from '../../components/CrewChangeActionModal';
 import toast from 'react-hot-toast';
+import { updateApprovalHeaderBadge } from '../../services/approvalWiring';
 import { CmGanttPlannerScreen } from '../CmGanttPlannerScreen';
 
 const TAB_STATE_STORAGE_KEY = 'supt-portal-tab-state';
@@ -700,19 +701,27 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
       }
       try {
         if (screenId === 's-approvals') {
-          // Crew Changes tab and All Pending → live inbox; Completed → approved history
           if (activeTabIndex === 5) {
             const items = await fetchApprovalHistory();
             if (cancelled) return;
-            paintApprovalTable(panel(), items);
-          } else if (activeTabIndex === 0 || activeTabIndex === 1) {
-            const items = await fetchApprovalInbox();
-            if (cancelled) return;
-            paintApprovalTable(panel(), items);
+            paintApprovalTable(panel(), items, { readOnly: true });
           } else {
-            // Other approval categories: clear static, show empty live state
+            const inbox = await fetchApprovalInbox();
             if (cancelled) return;
-            paintApprovalTable(panel(), []);
+            const typeByTab = {
+              0: null,
+              1: 'crew_change',
+              2: 'budget',
+              3: 'contract',
+              4: 'other',
+            };
+            const filtered = typeByTab[activeTabIndex]
+              ? inbox.filter((item) => String(item.type || '').toLowerCase() === typeByTab[activeTabIndex])
+              : inbox;
+            paintApprovalTable(panel(), filtered, { actorRoleKey: 'crewing_superintendent' });
+            if (activeTabIndex === 0) {
+              updateApprovalHeaderBadge(panel(), filtered.length);
+            }
           }
           enhanceTables(panel(), { force: true });
           return;
@@ -997,31 +1006,36 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
       }
 
       if (screenId === 's-approvals') {
-        const actionBtn = event.target.closest('button.tbtn');
-        if (actionBtn && root.contains(actionBtn)) {
-          const quickAct = actionBtn.getAttribute('data-approval-act');
+        const approvalActBtn = event.target.closest('[data-approval-act]');
+        if (approvalActBtn && root.contains(approvalActBtn)) {
+          const quickAct = approvalActBtn.getAttribute('data-approval-act');
           if (quickAct === 'approved' || quickAct === 'rejected') {
             event.preventDefault();
             const approvalId =
-              actionBtn.getAttribute('data-approval-id') ||
-              actionBtn.closest('tr')?.getAttribute('data-approval-id') ||
+              approvalActBtn.getAttribute('data-approval-id') ||
+              approvalActBtn.closest('tr')?.getAttribute('data-approval-id') ||
               '';
+            if (quickAct === 'rejected' && !window.confirm('Reject this approval request?')) return;
             (async () => {
               try {
-                actionBtn.disabled = true;
+                approvalActBtn.disabled = true;
                 await decideApproval(approvalId, quickAct);
                 const items = await fetchApprovalInbox();
                 const panel = root.querySelector('.tp.active') || root;
-                paintApprovalTable(panel, items);
+                paintApprovalTable(panel, items, { actorRoleKey: 'crewing_superintendent' });
                 enhanceTables(panel, { force: true });
               } catch (err) {
-                console.error('[Supt] quick approval failed', err);
+                toast.error(err?.response?.data?.message || 'Approval action failed');
               } finally {
-                actionBtn.disabled = false;
+                approvalActBtn.disabled = false;
               }
             })();
             return;
           }
+        }
+
+        const actionBtn = event.target.closest('button.tbtn');
+        if (actionBtn && root.contains(actionBtn)) {
 
           const actionText = String(actionBtn.textContent || '').toLowerCase().trim();
 

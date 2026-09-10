@@ -17,6 +17,7 @@ import {
   createFromForm,
   decideApproval,
   fetchApprovalInbox,
+  fetchApprovalHistory,
   fetchCrewChangesForTab,
   fetchCrewChangeHistory,
   fetchAllCrewChanges,
@@ -60,6 +61,64 @@ import {
 import { createAgent, listAgents } from '../services/agentsApi';
 import CrewChangeActionModal from '../components/CrewChangeActionModal';
 import { subscribeToCrewChanges } from '../services/socket';
+import { computeApprovalStats, filterApprovalsByType } from '../services/approvalWiring';
+
+function cmApprovalTypeBadge(item) {
+  const type = item?.type || 'other';
+  const label = item?.typeLabel || type;
+  const cls =
+    type === 'budget' ? 'b-gold'
+      : type === 'crew_change' ? 'b-teal'
+        : type === 'contract' ? 'b-purple'
+          : type === 'travel' ? 'b-blue'
+            : 'b-gray';
+  return <span className={`b ${cls}`}>{label}</span>;
+}
+
+function cmPriorityBadge(priority = 'normal') {
+  const p = String(priority || 'normal').toLowerCase();
+  if (p === 'urgent') return <span className="b b-red">Urgent</span>;
+  if (p === 'high') return <span className="b b-gold">High</span>;
+  return <span className="b b-blue">Normal</span>;
+}
+
+function CmLiveApprovalRows({ items, colSpan, onApprove, onReject, viewOnly = false }) {
+  if (!items.length) {
+    return (
+      <tr>
+        <td colSpan={colSpan} style={{ textAlign: 'center', padding: 16 }}>
+          No live approval records for this view.
+        </td>
+      </tr>
+    );
+  }
+  return items.map((item) => (
+    <tr key={item._id || item.id}>
+      <td>{item.referenceCode || item._id}</td>
+      <td>{cmApprovalTypeBadge(item)}</td>
+      <td>{item.title || item.description || '—'}</td>
+      <td>{item.requestedByName || '—'}</td>
+      <td>{item.vessel?.name || '—'}</td>
+      <td>{formatDateShort(item.submittedAt || item.createdAt)}</td>
+      <td>{cmPriorityBadge(item.priority)}</td>
+      <td><span className={statusBadgeClass(item.status)}>{formatStatusLabel(item.status)}</span></td>
+      <td>
+        {viewOnly ? (
+          <span className="apr-btn apr-btn-await">Completed</span>
+        ) : (
+          <div className="approval-actions">
+            <button className="apr-btn apr-btn-approve" type="button" onClick={() => onApprove(item._id || item.id)}>
+              <i className="fa-solid fa-check" /><span>Approve</span>
+            </button>
+            <button className="apr-btn apr-btn-reject" type="button" onClick={() => onReject(item._id || item.id)}>
+              <i className="fa-solid fa-xmark" /><span>Reject</span>
+            </button>
+          </div>
+        )}
+      </td>
+    </tr>
+  ));
+}
 
 const EMPTY_MANNING_FORM = {
   name: '',
@@ -453,7 +512,7 @@ textarea.fi{resize:vertical;min-height:60px}
 `;
 
 const menu = [
-  { label: 'Strategic Overview', items: [{ id: 's-dash', icon: 'gauge-high', text: 'Dashboard', badge: 'Live', badgeClass: 'bl' }, { id: 's-kpi', icon: 'chart-line', text: 'KPI Dashboard' }, { id: 's-approvals', icon: 'clipboard-check', text: 'Approval Queue', badge: '14' }, { id: 's-staff', icon: 'users-gear', text: 'Staff Activity Monitor' }] },
+  { label: 'Strategic Overview', items: [{ id: 's-dash', icon: 'gauge-high', text: 'Dashboard', badge: 'Live', badgeClass: 'bl' }, { id: 's-kpi', icon: 'chart-line', text: 'KPI Dashboard' }, { id: 's-approvals', icon: 'clipboard-check', text: 'Approval Queue' }, { id: 's-staff', icon: 'users-gear', text: 'Staff Activity Monitor' }] },
   { label: 'Fleet & Manning', items: [{ id: 's-gantt', icon: 'bars-staggered', text: 'Gantt Planner' }, { id: 's-crewmatrix', icon: 'table-cells', text: 'Crew Matrix & Budget' }, { id: 's-manning', icon: 'ship', text: 'Vessel Manning Status' }, { id: 's-manning-detail', icon: 'users-rectangle', text: 'Vessel Manning Detail' }, { id: 's-pool', icon: 'database', text: 'Crew Pool (View)' }, { id: 's-profile', icon: 'id-card', text: 'Crew Profile (View)' }] },
   { label: 'Operations Oversight', items: [{ id: 's-crewchange', icon: 'right-left', text: 'Crew Changes', badge: '12' }, { id: 's-rotation', icon: 'rotate', text: 'Rotation Overview' }, { id: 's-signon', icon: 'arrow-right-to-bracket', text: 'Sign-On / Sign-Off' }, { id: 's-contract', icon: 'file-signature', text: 'Contracts (Review)' }] },
   { label: 'Documents & Compliance', items: [{ id: 's-certdoc', icon: 'certificate', text: 'Certificates & Docs' }, { id: 's-certexpiry', icon: 'clock-rotate-left', text: 'Certificate Expiry', badge: '28', badgeClass: 'w' }, { id: 's-training', icon: 'graduation-cap', text: 'Training & Competency' }, { id: 's-psc', icon: 'passport', text: 'STCW / MLC / Flag / PSC' }, { id: 's-flag', icon: 'flag', text: 'Flag State Compliance' }] },
@@ -827,6 +886,13 @@ const CrewingManagerPortalDashboard = () => {
   const [selectedApprovalId, setSelectedApprovalId] = useState('');
   const [detailCcId, setDetailCcId] = useState('');
   const [approvalInbox, setApprovalInbox] = useState([]);
+  const [approvalHistory, setApprovalHistory] = useState([]);
+  const [approvalStats, setApprovalStats] = useState({
+    urgent: 0,
+    pending: 0,
+    approvedMtd: 0,
+    rejectedMtd: 0,
+  });
   const [crewChangeRows, setCrewChangeRows] = useState([]);
   const [crewChangeStats, setCrewChangeStats] = useState({
     totalPending: 0,
@@ -898,12 +964,26 @@ const CrewingManagerPortalDashboard = () => {
 
   const refreshApprovals = useCallback(async () => {
     try {
-      const items = await fetchApprovalInbox();
-      setApprovalInbox(items);
+      const [inbox, history] = await Promise.all([
+        fetchApprovalInbox(),
+        fetchApprovalHistory(),
+      ]);
+      setApprovalInbox(inbox);
+      setApprovalHistory(history);
+      setApprovalStats(computeApprovalStats(inbox, history));
     } catch (err) {
       console.error('[CM] approval inbox failed', err);
+      setApprovalInbox([]);
+      setApprovalHistory([]);
+      setApprovalStats({ urgent: 0, pending: 0, approvedMtd: 0, rejectedMtd: 0 });
     }
   }, []);
+
+  const handleQuickApproval = useCallback(async (approvalId, action) => {
+    if (action === 'rejected' && !window.confirm('Reject this approval request?')) return;
+    await decideApproval(approvalId, action);
+    await refreshApprovals();
+  }, [refreshApprovals]);
 
   const refreshCrewChangeStats = useCallback(async () => {
     try {
@@ -1605,7 +1685,7 @@ const CrewingManagerPortalDashboard = () => {
                   <i className="fa-solid fa-bell" /> <span className="nb">{CM_NOTIFICATIONS_LIST.length}</span>
                 </button>
                 <button className="tbtn brand"><i className="fa-solid fa-robot" /> AI Assistant</button>
-                <button className="tbtn" onClick={() => setActiveScreen('s-approvals')}><i className="fa-solid fa-clipboard-check" /> Approvals <span className="nb">14</span></button>
+                <button className="tbtn" onClick={() => setActiveScreen('s-approvals')}><i className="fa-solid fa-clipboard-check" /> Approvals <span className="nb">{approvalInbox.length || kpiOverview?.pendingApprovals || 0}</span></button>
                 <button className="tbtn emergency" onClick={() => setOpenModal('m-emergency')}><i className="fa-solid fa-triangle-exclamation" /> Emergency</button>
                 <button
                   type="button"
@@ -1899,83 +1979,72 @@ const CrewingManagerPortalDashboard = () => {
                     {activeTabs.appr === 'all' && (
                       <>
                         <div className="row">
-                          <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#e84545,#c0392b)', color: '#fff' }}><i className="fa-solid fa-clipboard-check" /></div><div className="sl">Urgent</div><div className="sv">3</div><div className="ss">Immediate action</div></div></div>
-                          <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#f39c12,#e67e22)', color: '#fff' }}><i className="fa-solid fa-clock" /></div><div className="sl">Pending</div><div className="sv">14</div><div className="ss">Awaiting review</div></div></div>
-                          <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#2ecc71,#27ae60)', color: '#fff' }}><i className="fa-solid fa-check-circle" /></div><div className="sl">Approved (MTD)</div><div className="sv">42</div><div className="ss">This month</div></div></div>
-                          <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#1a8fe3,#1565c0)', color: '#fff' }}><i className="fa-solid fa-xmark-circle" /></div><div className="sl">Rejected (MTD)</div><div className="sv">3</div><div className="ss">With reasons</div></div></div>
+                          <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#e84545,#c0392b)', color: '#fff' }}><i className="fa-solid fa-clipboard-check" /></div><div className="sl">Urgent</div><div className="sv">{approvalStats.urgent}</div><div className="ss">Immediate action</div></div></div>
+                          <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#f39c12,#e67e22)', color: '#fff' }}><i className="fa-solid fa-clock" /></div><div className="sl">Pending</div><div className="sv">{approvalStats.pending}</div><div className="ss">Awaiting review</div></div></div>
+                          <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#2ecc71,#27ae60)', color: '#fff' }}><i className="fa-solid fa-check-circle" /></div><div className="sl">Approved (MTD)</div><div className="sv">{approvalStats.approvedMtd}</div><div className="ss">This month</div></div></div>
+                          <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#1a8fe3,#1565c0)', color: '#fff' }}><i className="fa-solid fa-xmark-circle" /></div><div className="sl">Rejected (MTD)</div><div className="sv">{approvalStats.rejectedMtd}</div><div className="ss">With reasons</div></div></div>
                         </div>
-                        <div className="card"><div className="ch"><h3>Pending Approvals</h3><div className="ca"><button className="tbtn"><i className="fa-solid fa-filter" /> Filter</button></div></div>
+                        <div className="card"><div className="ch"><h3>Pending Approvals</h3></div>
                           <div className="tw"><CmTableWrap><table><thead><tr><th>#</th><th>Type</th><th>Subject</th><th>Submitted By</th><th>Vessel</th><th>Date</th><th>Priority</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-                            {approvalInbox.length === 0 ? (
-                              <tr><td colSpan={9} style={{ textAlign: 'center', padding: 16 }}>No pending approvals in your inbox.</td></tr>
-                            ) : (
-                              approvalInbox.map((item) => (
-                                <tr key={item._id}>
-                                  <td>{item.referenceCode || item._id}</td>
-                                  <td><span className="b b-teal">Crew Change</span></td>
-                                  <td>{item.title || item.description || 'Crew Change'}</td>
-                                  <td>{item.requestedByName || '—'}</td>
-                                  <td>{item.vessel?.name || '—'}</td>
-                                  <td>{formatDateShort(item.createdAt)}</td>
-                                  <td><span className="b b-gold">Normal</span></td>
-                                  <td><span className="b b-gold">Pending</span></td>
-                                  <td>
-                                    <button className="tbtn green" type="button" onClick={() => openApproveModal(item._id)}><i className="fa-solid fa-check" /> Approve</button>
-                                    {' '}
-                                    <button className="tbtn danger" type="button" onClick={async () => { await decideApproval(item._id, 'rejected'); refreshApprovals(); }}><i className="fa-solid fa-xmark" /></button>
-                                  </td>
-                                </tr>
-                              ))
-                            )}
+                            <CmLiveApprovalRows
+                              items={approvalInbox}
+                              colSpan={9}
+                              onApprove={(id) => openApproveModal(id)}
+                              onReject={(id) => handleQuickApproval(id, 'rejected')}
+                            />
                           </tbody></table></CmTableWrap></div>
                         </div>
                       </>
                     )}
                     {activeTabs.appr === 'crew' && (
-                      <div className="card"><h3>Crew Change Approvals</h3><CmTableWrap><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11 }}><tbody><tr style={{ background: 'var(--navy3)' }}><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>CC ID</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Vessel</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Subject</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Submitted</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Date</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Status</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Actions</th></tr>
-                        {approvalInbox.length === 0 ? (
-                          <tr><td colSpan={7} style={{ padding: 12 }}>No crew change approvals pending.</td></tr>
-                        ) : (
-                          approvalInbox.map((item) => (
-                            <tr key={item._id}>
-                              <td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>{item.referenceCode || item._id}</td>
-                              <td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>{item.vessel?.name || '—'}</td>
-                              <td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>{item.title || 'Crew Change'}</td>
-                              <td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>{item.requestedByName || '—'}</td>
-                              <td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>{formatDateShort(item.createdAt)}</td>
-                              <td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}><span className="b b-gold">Pending</span></td>
-                              <td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}><button type="button" className="tbtn" onClick={() => openApproveModal(item._id)}><i className="fa-solid fa-eye" /> Review</button></td>
-                            </tr>
-                          ))
-                        )}
+                      <div className="card"><h3>Crew Change Approvals</h3><CmTableWrap><table><thead><tr><th>#</th><th>Type</th><th>Subject</th><th>Submitted By</th><th>Vessel</th><th>Date</th><th>Priority</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+                        <CmLiveApprovalRows
+                          items={filterApprovalsByType(approvalInbox, 'crew_change')}
+                          colSpan={9}
+                          onApprove={(id) => openApproveModal(id)}
+                          onReject={(id) => handleQuickApproval(id, 'rejected')}
+                        />
                       </tbody></table></CmTableWrap></div>
                     )}
                     {activeTabs.appr === 'budget' && (
-                      <div className="card"><h3>Budget & Finance Approvals</h3><CmTableWrap><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11 }}><tbody><tr style={{ background: 'var(--navy3)' }}><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Req ID</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Category</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Amount</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Requestor</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Justification</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Date</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Status</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Actions</th></tr>
-                        <tr><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>BUD-041</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>Training Q3</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>$24,000</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>Anna Kim</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>ECDIS upgrade 8 officers</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>02-May-26</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}><span className="b b-gold">Pending</span></td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}><button type="button" className="tbtn green" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-check" /> Approve</button><button type="button" className="tbtn danger" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-xmark" /> Reject</button></td></tr>
-                        <tr><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>BUD-042</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>Travel Overspend</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>$8,200</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>Sarah Lee</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>Emergency repatriation Master</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>30-Apr-26</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}><span className="b b-red">Urgent</span></td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}><button type="button" className="tbtn green" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-check" /> Approve</button><button type="button" className="tbtn danger" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-xmark" /> Reject</button></td></tr>
+                      <div className="card"><h3>Budget & Finance Approvals</h3><CmTableWrap><table><thead><tr><th>#</th><th>Type</th><th>Subject</th><th>Submitted By</th><th>Vessel</th><th>Date</th><th>Priority</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+                        <CmLiveApprovalRows
+                          items={filterApprovalsByType(approvalInbox, 'budget')}
+                          colSpan={9}
+                          onApprove={(id) => openApproveModal(id)}
+                          onReject={(id) => handleQuickApproval(id, 'rejected')}
+                        />
                       </tbody></table></CmTableWrap></div>
                     )}
                     {activeTabs.appr === 'contracts' && (
-                      <div className="card"><h3>Contract Approvals</h3><CmTableWrap><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11 }}><tbody><tr style={{ background: 'var(--navy3)' }}><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Contract</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Crew</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Rank</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Vessel</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Duration</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Wage</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Submitted</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Type</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Status</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Actions</th></tr>
-                        <tr><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>CON-0901</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>Kim Sung-Ho</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>3/E</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>MV Dragon Bulk</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>6m</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>$5,800/m</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>Sarah Lee</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>New Hire</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}><span className="b b-gold">Pending</span></td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}><button type="button" className="tbtn" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-eye" /> Review</button></td></tr>
-                        <tr><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>CON-0902</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>Michael Brown</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>Master</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>MV Pacific Star</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>9m</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>$13,000/m</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>Anna Kim</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>Extension</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}><span className="b b-gold">Pending</span></td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}><button type="button" className="tbtn" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-eye" /> Review</button></td></tr>
+                      <div className="card"><h3>Contract Approvals</h3><CmTableWrap><table><thead><tr><th>#</th><th>Type</th><th>Subject</th><th>Submitted By</th><th>Vessel</th><th>Date</th><th>Priority</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+                        <CmLiveApprovalRows
+                          items={filterApprovalsByType(approvalInbox, 'contract')}
+                          colSpan={9}
+                          onApprove={(id) => openApproveModal(id)}
+                          onReject={(id) => handleQuickApproval(id, 'rejected')}
+                        />
                       </tbody></table></CmTableWrap></div>
                     )}
                     {activeTabs.appr === 'training' && (
-                      <div className="card"><h3>Training Approvals</h3><CmTableWrap><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11 }}><tbody><tr style={{ background: 'var(--navy3)' }}><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Req ID</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Course</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Crew Count</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Provider</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Cost</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Requested By</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Start</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Status</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Actions</th></tr>
-                        <tr><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>TRN-081</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>ECDIS Generic</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>8</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>MSTC Manila</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>$24,000</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>Anna Kim</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>15-Jun-26</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}><span className="b b-gold">Pending</span></td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}><button type="button" className="tbtn green" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-check" /> Approve</button><button type="button" className="tbtn danger" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-xmark" /> Reject</button></td></tr>
-                        <tr><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>TRN-082</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>BRM/BTM Refresher</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>12</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>Warsash Maritime</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>$18,000</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>Sarah Lee</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>01-Jul-26</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}><span className="b b-gold">Pending</span></td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}><button type="button" className="tbtn green" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-check" /> Approve</button><button type="button" className="tbtn danger" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-xmark" /> Reject</button></td></tr>
+                      <div className="card"><h3>Training Approvals</h3><CmTableWrap><table><thead><tr><th>#</th><th>Type</th><th>Subject</th><th>Submitted By</th><th>Vessel</th><th>Date</th><th>Priority</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+                        <CmLiveApprovalRows
+                          items={filterApprovalsByType(approvalInbox, 'other')}
+                          colSpan={9}
+                          onApprove={(id) => openApproveModal(id)}
+                          onReject={(id) => handleQuickApproval(id, 'rejected')}
+                        />
                       </tbody></table></CmTableWrap></div>
                     )}
                     {activeTabs.appr === 'esc' && (
-                      <div className="card"><h3>Escalation Approvals</h3><CmTableWrap><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11 }}><tbody><tr style={{ background: 'var(--navy3)' }}><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>ESC ID</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>From</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Subject</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Priority</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Days Open</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>SLA</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Status</th><th style={{ padding: 6, textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Actions</th></tr>
-                        <tr><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>ESC-DPA→CM-0033</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>DPA</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>ISM audit crew doc gaps</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>Critical</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>2</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}><span className="b b-red">Breach Risk</span></td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}><span className="b b-red">Urgent</span></td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}><button type="button" className="tbtn pri" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-gavel" /> Decide</button></td></tr>
-                        <tr><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>ESC-SUPT→CM-0018</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>Superintendent</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>Manning shortage MV Horizon</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>High</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}>3</td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}><span className="b b-orange">Warning</span></td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}><span className="b b-gold">Pending</span></td><td style={{ padding: 6, borderBottom: '1px solid var(--border)' }}><button type="button" className="tbtn" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-eye" /> Review</button></td></tr>
+                      <div className="card"><h3>Escalation Approvals</h3><CmTableWrap><table><thead><tr><th>#</th><th>Type</th><th>Subject</th><th>Submitted By</th><th>Vessel</th><th>Date</th><th>Priority</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+                        <CmLiveApprovalRows items={[]} colSpan={9} onApprove={() => {}} onReject={() => {}} />
                       </tbody></table></CmTableWrap></div>
                     )}
                     {activeTabs.appr === 'resolved' && (
-                      <div className="card"><h3>Resolved Items</h3><p style={{ color: 'var(--text2)', fontSize: 12, marginTop: 8 }}>Filtered view of resolved items.</p></div>
+                      <div className="card"><h3>Resolved Items</h3><CmTableWrap><table><thead><tr><th>#</th><th>Type</th><th>Subject</th><th>Submitted By</th><th>Vessel</th><th>Date</th><th>Priority</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+                        <CmLiveApprovalRows items={approvalHistory} colSpan={9} viewOnly onApprove={() => {}} onReject={() => {}} />
+                      </tbody></table></CmTableWrap></div>
                     )}
                   </>
                 )}

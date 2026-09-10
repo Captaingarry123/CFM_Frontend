@@ -932,6 +932,93 @@
   cursor: pointer;
   pointer-events: auto;
 }
+
+/* Professional approval action buttons */
+.crewing-co-portal .approval-actions,
+.crewing-supt-portal .approval-actions,
+#sc-approvals .approval-actions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.crewing-co-portal .apr-btn,
+.crewing-supt-portal .apr-btn,
+#sc-approvals .apr-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 12px;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  white-space: nowrap;
+}
+.crewing-co-portal .apr-btn:hover:not(.apr-btn-await),
+.crewing-supt-portal .apr-btn:hover:not(.apr-btn-await),
+#sc-approvals .apr-btn:hover:not(.apr-btn-await) {
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+}
+.crewing-co-portal .apr-btn-view,
+.crewing-supt-portal .apr-btn-view,
+#sc-approvals .apr-btn-view {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  color: #334155;
+}
+.crewing-co-portal .apr-btn-view:hover,
+.crewing-supt-portal .apr-btn-view:hover,
+#sc-approvals .apr-btn-view:hover {
+  background: #eef2f7;
+  border-color: #94a3b8;
+}
+.crewing-co-portal .apr-btn-approve,
+.crewing-supt-portal .apr-btn-approve,
+#sc-approvals .apr-btn-approve {
+  background: #ecfdf5;
+  border-color: #34d399;
+  color: #047857;
+}
+.crewing-co-portal .apr-btn-approve:hover,
+.crewing-supt-portal .apr-btn-approve:hover,
+#sc-approvals .apr-btn-approve:hover {
+  background: #d1fae5;
+  border-color: #10b981;
+}
+.crewing-co-portal .apr-btn-reject,
+.crewing-supt-portal .apr-btn-reject,
+#sc-approvals .apr-btn-reject {
+  background: #fef2f2;
+  border-color: #f87171;
+  color: #b91c1c;
+}
+.crewing-co-portal .apr-btn-reject:hover,
+.crewing-supt-portal .apr-btn-reject:hover,
+#sc-approvals .apr-btn-reject:hover {
+  background: #fee2e2;
+  border-color: #ef4444;
+}
+.crewing-co-portal .apr-btn-await,
+.crewing-supt-portal .apr-btn-await,
+#sc-approvals .apr-btn-await {
+  background: #fffbeb;
+  border-color: #fcd34d;
+  color: #92400e;
+  cursor: default;
+  font-size: 10.5px;
+  padding: 5px 10px;
+}
+.crewing-co-portal .apr-btn:disabled,
+.crewing-supt-portal .apr-btn:disabled,
+#sc-approvals .apr-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
 .crewing-co-portal tbody tr:hover td{color:var(--text)}
 .crewing-co-portal .card .ch+.tw,.crewing-co-portal .card>.tw{margin-top:14px}
 .crewing-co-portal #s-crewprofile-detail .co-screen-card{padding:24px 28px}

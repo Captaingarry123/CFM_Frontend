@@ -16,6 +16,7 @@ import {
   listCrewChanges,
   actOnApproval,
   getMyApprovalInbox,
+  getApprovalInboxApi,
   getApprovalHistory,
   completeCrewChange,
   deleteCrewChange,
@@ -82,6 +83,7 @@ export function formatStatusLabel(status) {
   const map = {
     draft: 'Draft',
     pending_approval: 'Pending Approval',
+    pending: 'Pending Approval',
     approved: 'Approved',
     completed: 'Completed',
     rejected: 'Rejected',
@@ -865,12 +867,12 @@ export async function fetchAllCrewChanges() {
 }
 
 export async function fetchApprovalInbox() {
-  const res = await getMyApprovalInbox();
+  const res = await getApprovalInboxApi().catch(() => getMyApprovalInbox());
   return res?.data?.data || [];
 }
 
 export async function fetchApprovalHistory() {
-  const res = await getApprovalHistory({ type: 'crew_change' });
+  const res = await getApprovalHistory();
   return res?.data?.data || [];
 }
 
@@ -1171,10 +1173,67 @@ export function paintCrewChangeTable(root, items, { showComplete = false } = {})
     .join('');
 }
 
+/** Map logged-in user → backend roleKey for approval step checks */
+export function resolveActorRoleKey(user = {}) {
+  const raw = String(
+    user?.portalRole || user?.roleKey || user?.staffDesignation || user?.designation || user?.role || ''
+  ).toLowerCase();
+  if (raw.includes('crewing_superintendent') || raw.includes('crew supt') || raw.includes('superintendent')) {
+    return 'crewing_superintendent';
+  }
+  if (raw.includes('crewing_manager') || raw.includes('crew manager')) return 'crewing_manager';
+  if (raw.includes('senior') && raw.includes('officer')) return 'senior_crewing_officer';
+  if (raw.includes('crewing_officer') || raw.includes('crewing officer')) return 'crewing_officer';
+  if (raw.includes('hr_director') || raw.includes('hr director')) return 'hr_director';
+  if (raw.includes('fleet_director') || raw.includes('fleet director')) return 'fleet_director';
+  if (raw.includes('md_director') || raw.includes('md') || raw.includes('director')) return 'md_director';
+  if (raw.includes('dpa')) return 'dpa';
+  return raw.replace(/[\s-]+/g, '_') || '';
+}
+
+export function canActorActOnApproval(item, actorRoleKey) {
+  if (!item || !actorRoleKey) return false;
+  if (String(item.status || '').toLowerCase() !== 'pending') return false;
+  return String(item.currentApprover || '') === String(actorRoleKey);
+}
+
+export function buildApprovalActionCell(item, options = {}) {
+  const id = item._id || item.id;
+  const relatedId =
+    item.relatedId?._id ||
+    (typeof item.relatedId === 'string' ? item.relatedId : '') ||
+    '';
+  const readOnly = options.readOnly === true;
+  const actorRoleKey = options.actorRoleKey || '';
+  const canAct = !readOnly && canActorActOnApproval(item, actorRoleKey);
+
+  const viewBtn = relatedId
+    ? `<button type="button" class="apr-btn apr-btn-view" data-cc-view="${relatedId}" title="View details"><i class="fa-solid fa-eye"></i><span>View</span></button>`
+    : `<button type="button" class="apr-btn apr-btn-view" data-approval-view="${id}" title="View details"><i class="fa-solid fa-eye"></i><span>View</span></button>`;
+
+  if (canAct) {
+    return `<div class="approval-actions cc-actions-cell">
+      ${viewBtn}
+      <button type="button" class="apr-btn apr-btn-approve" data-approval-act="approved" data-approval-id="${id}" title="Approve this request">
+        <i class="fa-solid fa-check"></i><span>Approve</span>
+      </button>
+      <button type="button" class="apr-btn apr-btn-reject" data-approval-act="rejected" data-approval-id="${id}" title="Reject this request">
+        <i class="fa-solid fa-xmark"></i><span>Reject</span>
+      </button>
+    </div>`;
+  }
+
+  const awaiting = item.currentApproverLabel
+    ? `<span class="apr-btn apr-btn-await" title="Waiting for ${item.currentApproverLabel}"><i class="fa-solid fa-hourglass-half"></i> ${item.currentApproverLabel}</span>`
+    : '';
+
+  return `<div class="approval-actions cc-actions-cell">${viewBtn}${awaiting}</div>`;
+}
+
 /**
  * Paint approval inbox table rows matching thead columns.
  */
-export function paintApprovalTable(root, items) {
+export function paintApprovalTable(root, items, options = {}) {
   if (!root) return;
   const table = root.querySelector('table');
   if (!table) return;
@@ -1199,45 +1258,50 @@ export function paintApprovalTable(root, items) {
     return;
   }
 
+  const buildActionCell = options.buildActionCell
+    || ((item) => buildApprovalActionCell(item, options));
+
   const cellFor = (header, item) => {
     const h = header;
     const id = item._id;
     const ref = item.referenceCode || id;
     if (h.includes('id') || h.includes('request') || h.includes('req') || h === '#') return ref;
-    if (h.includes('type')) return '<span class="b b-teal">Crew Change</span>';
+    if (h.includes('type')) {
+      const label = item.typeLabel || item.type || 'Other';
+      const cls =
+        item.type === 'budget' ? 'b-gold'
+          : item.type === 'travel' ? 'b-blue'
+            : item.type === 'contract' ? 'b-purple'
+              : item.type === 'crew_change' ? 'b-teal'
+                : 'b-gray';
+      return `<span class="b ${cls}">${label}</span>`;
+    }
     if (h.includes('subject') || h.includes('description')) {
       return item.title || item.description || 'Crew Change';
     }
-    if (h.includes('from') || h.includes('submitted') || h.includes('approver')) {
-      return item.requestedByName || '—';
-    }
+    if (h.includes('approver')) return item.currentApproverLabel || '—';
+    if (h.includes('from') || h.includes('submitted')) return item.requestedByName || '—';
     if (h.includes('vessel')) return item.vessel?.name || '—';
     if (h.includes('amount') || h.includes('cost')) return '—';
-    if (h.includes('priority') || h.includes('sla')) return '<span class="b b-gold">Normal</span>';
+    if (h.includes('priority') || h.includes('sla')) {
+      const p = String(item.priority || 'normal').toLowerCase();
+      if (p === 'urgent') return '<span class="b b-red">Urgent</span>';
+      if (h.includes('sla') && item.currentApproverLabel) {
+        return `<span class="b b-gold">${item.currentApproverLabel}</span>`;
+      }
+      if (p === 'high') return '<span class="b b-gold">High</span>';
+      return '<span class="b b-blue">Normal</span>';
+    }
     if (h.includes('date') || h.includes('join')) return formatDateShort(item.createdAt);
-    if (h.includes('status')) return '<span class="b b-gold">Pending</span>';
+    if (h.includes('status')) {
+      const s = item.status || 'pending';
+      return `<span class="${statusBadgeClass(s)}">${formatStatusLabel(s)}</span>`;
+    }
     if (h.includes('position') || h.includes('rank')) return '—';
     if (h.includes('current') || h.includes('replacement') || h.includes('reason') || h.includes('manning')) {
       return '—';
     }
-    if (h.includes('action')) {
-      const relatedId =
-        item.relatedId?._id ||
-        (typeof item.relatedId === 'string' ? item.relatedId : '') ||
-        '';
-      const viewBtn = relatedId
-        ? `<button type="button" class="tbtn tbtn-sm" data-cc-view="${relatedId}"><i class="fa-solid fa-eye"></i> View</button>`
-        : '';
-      return `<div class="cc-actions-cell">
-          ${viewBtn}
-          <button type="button" class="tbtn green" data-approval-act="approved" data-approval-id="${id}">
-            <i class="fa-solid fa-check"></i> Approve
-          </button>
-          <button type="button" class="tbtn danger" data-approval-act="rejected" data-approval-id="${id}">
-            <i class="fa-solid fa-xmark"></i>
-          </button>
-        </div>`;
-    }
+    if (h.includes('action')) return buildActionCell(item);
     return '—';
   };
 
@@ -1254,15 +1318,7 @@ export function paintApprovalTable(root, items) {
           <td>${item.vessel?.name || '—'}</td>
           <td>${formatDateShort(item.createdAt)}</td>
           <td><span class="b b-gold">Pending</span></td>
-          <td><div class="cc-actions-cell">
-            ${
-              item.relatedId?._id || item.relatedId
-                ? `<button type="button" class="tbtn tbtn-sm" data-cc-view="${item.relatedId?._id || item.relatedId}"><i class="fa-solid fa-eye"></i> View</button>`
-                : ''
-            }
-            <button type="button" class="tbtn green" data-approval-act="approved" data-approval-id="${id}"><i class="fa-solid fa-check"></i> Approve</button>
-            <button type="button" class="tbtn danger" data-approval-act="rejected" data-approval-id="${id}"><i class="fa-solid fa-xmark"></i></button>
-          </div></td>
+          <td>${buildActionCell(item)}</td>
         </tr>`;
       }
       const tds = headers
@@ -1400,6 +1456,7 @@ export function wireCrewChangeTableActions(root, callbacks = {}) {
         approvalBtn.getAttribute('data-approval-id') ||
         approvalBtn.closest('tr')?.getAttribute('data-approval-id') ||
         '';
+      if (quickAct === 'rejected' && !window.confirm('Reject this approval request?')) return;
       try {
         approvalBtn.disabled = true;
         await decideApproval(approvalId, quickAct);

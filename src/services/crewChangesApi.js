@@ -38,6 +38,15 @@ export const deleteCrewChange = (id) =>
 export const listApprovals = (params = {}) =>
   api.get('/approvals', { params });
 
+export const createApproval = (payload) =>
+  api.post('/approvals', payload);
+
+export const submitApprovalRequest = (id) =>
+  api.post(`/approvals/${id}/submit`);
+
+export const getApprovalInboxApi = (params = {}) =>
+  api.get('/approvals/inbox', { params });
+
 export const getApproval = (id) =>
   api.get(`/approvals/${id}`);
 
@@ -67,7 +76,9 @@ export const getCompletedCrewChanges = (params = {}) =>
   listCrewChanges({ ...params, status: 'completed' });
 
 export const getMyApprovalInbox = (params = {}) =>
-  listApprovals({ status: 'pending', mineOnly: 'true', type: 'crew_change', ...params });
+  getApprovalInboxApi({ type: 'crew_change', ...params }).catch(() =>
+    listApprovals({ status: 'pending', mineOnly: 'true', type: 'crew_change', ...params })
+  );
 
 export const getPendingApprovals = (params = {}) =>
   listApprovals({ status: 'pending', mineOnly: 'false', ...params });
@@ -84,6 +95,9 @@ const crewChangesApi = {
   completeCrewChange,
   cancelCrewChange,
   listApprovals,
+  createApproval,
+  submitApprovalRequest,
+  getApprovalInboxApi,
   getApproval,
   actOnApproval,
   getUpcomingCrewChanges,

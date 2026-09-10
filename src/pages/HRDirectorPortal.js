@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { bindCustomSelectMenuScroll } from '../utils/customSelectMenuScroll';
 import { useAuth } from '../contexts/AuthContext';
 import { api } from '../utils/api';
@@ -39,6 +39,8 @@ import BudgetCostExpensesScreen from '../components/budget/BudgetCostExpensesScr
 import ReportsAnalyticsScreen from '../components/reports/ReportsAnalyticsScreen';
 import AuditActivityHistoryScreen from '../components/audit/AuditActivityHistoryScreen';
 import WorkforceAnalyticsLive from '../components/kpi/WorkforceAnalyticsLive';
+import { listApprovals } from '../services/crewChangesApi';
+import { decideApproval } from '../services/crewChangeWiring';
 /** Demo pending leave queue — pagination on Leave Management screen. */
 const PENDING_LEAVE_REQUESTS_DEMO = [
   { id: 'PL-001', name: 'Capt. Rodriguez', rank: 'Master', vessel: 'MV Crystal Bay', type: 'Annual Leave', dur: '28 days', from: 'Dec 15', ava: 'CR' },
@@ -245,7 +247,7 @@ const HR_METRICS = {
   trainingCertActions: 15,
   complianceOpenFindings: 5,
   grievancesOpen: 3,
-  approvalsPending: 7,
+  approvalsPending: 0,
   certExpiring60d: 47,
   certCritical30d: 8,
   vesselsBelowMin: 3,
@@ -294,7 +296,7 @@ const HR_DEFAULT_ACTIVE_TABS = {
   pay: 'Payroll Summary',
   tr: 'Certificate Tracker',
   perf: 'Pending Reviews',
-  app: `Pending (${HR_METRICS.approvalsPending})`,
+  app: 'Pending',
   set: 'General',
   leaveUi: 'pending',
   plan: 'Manning Board',
@@ -382,6 +384,32 @@ const HRDirectorPortal = () => {
   const [leaveCalMode, setLeaveCalMode] = useState('month');
   const [planCalYM, setPlanCalYM] = useState({ y: 2026, m: 4 });
   const [planCalMode, setPlanCalMode] = useState('month');
+  const [pendingApprovals, setPendingApprovals] = useState([]);
+  const [approvedApprovals, setApprovedApprovals] = useState([]);
+  const [rejectedApprovals, setRejectedApprovals] = useState([]);
+
+  const reloadHrApprovals = useCallback(async () => {
+    try {
+      const [pendingRes, approvedRes, rejectedRes] = await Promise.all([
+        listApprovals({ status: 'pending', mineOnly: 'false' }).catch(() => null),
+        listApprovals({ status: 'approved', mineOnly: 'false' }).catch(() => null),
+        listApprovals({ status: 'rejected', mineOnly: 'false' }).catch(() => null),
+      ]);
+      setPendingApprovals(pendingRes?.data?.data || []);
+      setApprovedApprovals(approvedRes?.data?.data || []);
+      setRejectedApprovals(rejectedRes?.data?.data || []);
+    } catch (err) {
+      console.error('[HR] approvals reload failed', err);
+      setPendingApprovals([]);
+      setApprovedApprovals([]);
+      setRejectedApprovals([]);
+    }
+  }, []);
+
+  useEffect(() => {
+    reloadHrApprovals();
+  }, [reloadHrApprovals]);
+
   const [crewDbTabPages, setCrewDbTabPages] = useState({
     'All Crew': 1,
     'On Board': 1,
@@ -1288,15 +1316,18 @@ const HRDirectorPortal = () => {
         </div>
 
         <div className="c2 card">
-          <div className="ch"><h3><i className="fa-solid fa-stamp" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Pending Approvals</h3><button className="tbtn green" type="button" onClick={() => nav('approvals')}>View All ({HR_METRICS.approvalsPending})</button></div>
-          <button type="button" className="tl-item" onClick={() => nav('payroll')} title="Review in Payroll">
-            <div className="tl-dot" style={{ borderColor: 'var(--danger)', color: 'var(--danger)', background: 'rgba(232,69,69,.1)' }}><i className="fa-solid fa-dollar-sign"></i></div>
-            <div className="tl-body"><div className="tt">Overtime Budget Override — MV Oceanic Pride</div><div className="tm">$28,500 | Submitted by Fleet Director | 2 hours ago</div></div>
-          </button>
-          <button type="button" className="tl-item" onClick={() => nav('recruitment')} title="Open Recruitment">
-            <div className="tl-dot" style={{ borderColor: 'var(--gold)', color: 'var(--gold)', background: 'rgba(244,185,66,.1)' }}><i className="fa-solid fa-user-plus"></i></div>
-            <div className="tl-body"><div className="tt">Recruitment Requisition — Chief Engineer</div><div className="tm">MT Pacific Star | Priority: High | 6 hours ago</div></div>
-          </button>
+          <div className="ch"><h3><i className="fa-solid fa-stamp" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Pending Approvals</h3><button className="tbtn green" type="button" onClick={() => nav('approvals')}>View All ({pendingApprovals.length})</button></div>
+          {pendingApprovals.length === 0 ? (
+            <div style={{ padding: '12px 0', color: 'var(--text2)', fontSize: 12 }}>No pending approvals.</div>
+          ) : pendingApprovals.slice(0, 3).map((item) => (
+            <button key={item._id} type="button" className="tl-item" onClick={() => nav('approvals')} title="Open Approvals Center">
+              <div className="tl-dot" style={{ borderColor: 'var(--brand)', color: 'var(--brand)', background: 'rgba(26,143,227,.1)' }}><i className="fa-solid fa-stamp"></i></div>
+              <div className="tl-body">
+                <div className="tt">{item.title || item.description || item.referenceCode}</div>
+                <div className="tm">{item.requestedByName || '—'} | {formatDateShort(item.submittedAt || item.createdAt)}</div>
+              </div>
+            </button>
+          ))}
           <button type="button" className="tl-item" onClick={() => nav('leave')} title="Open Leave Management">
             <div className="tl-dot" style={{ borderColor: 'var(--brand)', color: 'var(--brand)', background: 'var(--brand-glow)' }}><i className="fa-solid fa-plane"></i></div>
             <div className="tl-body"><div className="tt">Annual Leave — Capt. Rodriguez (28 days)</div><div className="tm">MV Crystal Bay | Dec 15-Jan 12 | Replacement arranged</div></div>
@@ -2937,15 +2968,73 @@ const HRDirectorPortal = () => {
     </div>
   );
 
+  const hrApprovalTypeBadge = (item) => {
+    const type = item?.type || 'other';
+    const label = item?.typeLabel || type;
+    const cls =
+      type === 'budget' ? 'b-gold'
+        : type === 'crew_change' ? 'b-teal'
+          : type === 'contract' ? 'b-purple'
+            : type === 'travel' ? 'b-blue'
+              : 'b-gray';
+    return <span className={`b ${cls}`}>{label}</span>;
+  };
+
+  const hrPriorityBadge = (priority = 'normal') => {
+    const p = String(priority || 'normal').toLowerCase();
+    if (p === 'urgent') return <span className="b b-red">Urgent</span>;
+    if (p === 'high') return <span className="b b-gold">High</span>;
+    return <span className="b b-blue">Normal</span>;
+  };
+
+  const renderHrApprovalActions = (item, canAct = false) => (
+    <div className="ca">
+      {canAct ? (
+        <>
+          <button
+            type="button"
+            className="tbtn success"
+            title="Approve"
+            onClick={async () => {
+              await decideApproval(item._id, 'approved');
+              await reloadHrApprovals();
+            }}
+          >
+            <i className="fa-solid fa-check"></i> Approve
+          </button>
+          <button
+            type="button"
+            className="tbtn danger"
+            title="Reject"
+            onClick={async () => {
+              await decideApproval(item._id, 'rejected');
+              await reloadHrApprovals();
+            }}
+          >
+            <i className="fa-solid fa-xmark"></i>
+          </button>
+        </>
+      ) : (
+        <span className="b b-gray">View only</span>
+      )}
+    </div>
+  );
+
   const renderApprovals = () => {
-    const pendingTabLabel = `Pending (${HR_METRICS.approvalsPending})`;
-    const appTab = activeTabs.app || pendingTabLabel;
+    const pendingTabLabel = `Pending (${pendingApprovals.length})`;
+    const appTab = activeTabs.app === 'Pending' || String(activeTabs.app || '').startsWith('Pending')
+      ? pendingTabLabel
+      : (activeTabs.app || pendingTabLabel);
     const approvalSub =
-      appTab === pendingTabLabel ? 'Pending HR approvals — review and action requests'
+      appTab.startsWith('Pending') ? 'Live pending approvals from shared collection'
         : appTab === 'Approved' ? 'Approved decisions with approver and timestamp'
           : appTab === 'Rejected' ? 'Rejected requests with reason and reviewer'
-            : appTab === 'Escalated to MD' ? 'Items sent to Managing Director for policy or high-value decisions'
+            : appTab === 'Escalated to MD' ? 'Budget items pending MD step in approval chain'
               : 'Approval workflow';
+
+    const emptyRow = (cols, message) => (
+      <tr><td colSpan={cols} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>{message}</td></tr>
+    );
 
     return (
       <div className="screen active">
@@ -2954,52 +3043,87 @@ const HRDirectorPortal = () => {
         </div>
         <div className="tabs">
           {[pendingTabLabel, 'Approved', 'Rejected', 'Escalated to MD'].map((tab) => (
-            <button key={tab} type="button" className={`tb ${activeTabs.app === tab ? 'active' : ''}`} onClick={() => switchTab('app', tab)}>{tab}</button>
+            <button key={tab} type="button" className={`tb ${appTab === tab || (tab.startsWith('Pending') && appTab.startsWith('Pending')) ? 'active' : ''}`} onClick={() => switchTab('app', tab.startsWith('Pending') ? 'Pending' : tab)}>{tab}</button>
           ))}
         </div>
         <div className="card">
           <div className="tw">
-            {(appTab === pendingTabLabel || appTab.startsWith('Pending')) && (
+            {(appTab.startsWith('Pending')) && (
               <table>
-                <thead><tr><th>ID</th><th>Type</th><th>Description</th><th>Requester</th><th>Amount</th><th>Priority</th><th>Time</th><th>Actions</th></tr></thead>
+                <thead><tr><th>ID</th><th>Type</th><th>Description</th><th>Requester</th><th>Priority</th><th>Time</th><th>Actions</th></tr></thead>
                 <tbody>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-087</td><td><span className="b b-gold">Budget</span></td><td>Overtime Override — MV Oceanic</td><td>Fleet Dir</td><td>$28,500</td><td><span className="b b-red">High</span></td><td>2h ago</td><td><div className="ca"><button type="button" className="tbtn success" title="Approve"><i className="fa-solid fa-check"></i> Approve</button><button type="button" className="tbtn gold" title="Escalate"><i className="fa-solid fa-arrow-up-right-from-square"></i> Escalate</button></div></td></tr>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-086</td><td><span className="b b-blue">Recruitment</span></td><td>Req — Chief Eng, Pacific Star</td><td>Crewing Mgr</td><td>—</td><td><span className="b b-red">Critical</span></td><td>6h ago</td><td><div className="ca"><button type="button" className="tbtn success" title="Approve"><i className="fa-solid fa-check"></i> Approve</button></div></td></tr>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-085</td><td><span className="b b-teal">Leave</span></td><td>Annual Leave 28d — Rodriguez</td><td>Rodriguez</td><td>—</td><td><span className="b b-blue">Medium</span></td><td>1d ago</td><td><div className="ca"><button type="button" className="tbtn success" title="Approve"><i className="fa-solid fa-check"></i> Approve</button></div></td></tr>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-084</td><td><span className="b b-gold">Budget</span></td><td>Port call allowance — MV Crystal Bay</td><td>Masters Union Rep</td><td>$4,200</td><td><span className="b b-gold">Medium</span></td><td>2d ago</td><td><div className="ca"><button type="button" className="tbtn success" title="Approve"><i className="fa-solid fa-check"></i> Approve</button><button type="button" className="tbtn gold" title="Escalate"><i className="fa-solid fa-arrow-up-right-from-square"></i> Escalate</button></div></td></tr>
+                  {pendingApprovals.length === 0 ? emptyRow(7, 'No pending approvals.') : pendingApprovals.map((item) => (
+                    <tr key={item._id}>
+                      <td style={{ fontWeight: 600, color: 'var(--brand)' }}>{item.referenceCode || item._id}</td>
+                      <td>{hrApprovalTypeBadge(item)}</td>
+                      <td>{item.title || item.description || '—'}</td>
+                      <td>{item.requestedByName || '—'}</td>
+                      <td>{hrPriorityBadge(item.priority)}</td>
+                      <td>{formatDateShort(item.submittedAt || item.createdAt)}</td>
+                      <td>{renderHrApprovalActions(item, item.type === 'budget')}</td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             )}
             {appTab === 'Approved' && (
               <table>
-                <thead><tr><th>ID</th><th>Type</th><th>Description</th><th>Requester</th><th>Amount</th><th>Priority</th><th>Approved By</th><th>Approved</th><th>Actions</th></tr></thead>
+                <thead><tr><th>ID</th><th>Type</th><th>Description</th><th>Requester</th><th>Priority</th><th>Approved By</th><th>Approved</th></tr></thead>
                 <tbody>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-082</td><td><span className="b b-teal">Training</span></td><td>STCW Refresher batch — Manila Center</td><td>Training Mgr</td><td>$18,200</td><td><span className="b b-blue">Medium</span></td><td>You (HR Dir)</td><td>Apr 26, 2026</td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i></button></div></td></tr>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-078</td><td><span className="b b-blue">Recruitment</span></td><td>AB pool expansion (x6) — Pacific route</td><td>Crewing Mgr</td><td>—</td><td><span className="b b-gold">Normal</span></td><td>You (HR Dir)</td><td>Apr 24, 2026</td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i></button></div></td></tr>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-071</td><td><span className="b b-gold">Budget</span></td><td>Crew welfare Wi-Fi upgrade — fleet-wide</td><td>Fleet Dir</td><td>$62,000</td><td><span className="b b-red">High</span></td><td>MD Office</td><td>Apr 18, 2026</td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i></button></div></td></tr>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-065</td><td><span className="b b-teal">Leave</span></td><td>Compassionate leave — Santos (AB)</td><td>John Santos</td><td>—</td><td><span className="b b-blue">Medium</span></td><td>You (HR Dir)</td><td>Apr 12, 2026</td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i></button></div></td></tr>
+                  {approvedApprovals.length === 0 ? emptyRow(7, 'No approved items yet.') : approvedApprovals.map((item) => {
+                    const lastStep = (item.steps || []).filter((s) => s.status === 'approved').pop();
+                    return (
+                      <tr key={item._id}>
+                        <td style={{ fontWeight: 600, color: 'var(--brand)' }}>{item.referenceCode || item._id}</td>
+                        <td>{hrApprovalTypeBadge(item)}</td>
+                        <td>{item.title || item.description || '—'}</td>
+                        <td>{item.requestedByName || '—'}</td>
+                        <td>{hrPriorityBadge(item.priority)}</td>
+                        <td>{lastStep?.actedByName || '—'}</td>
+                        <td>{formatDateShort(item.completedAt || item.updatedAt)}</td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             )}
             {appTab === 'Rejected' && (
               <table>
-                <thead><tr><th>ID</th><th>Type</th><th>Description</th><th>Requester</th><th>Amount</th><th>Priority</th><th>Rejected By</th><th>Reason</th><th>Rejected</th><th>Actions</th></tr></thead>
+                <thead><tr><th>ID</th><th>Type</th><th>Description</th><th>Requester</th><th>Rejected By</th><th>Reason</th><th>Rejected</th></tr></thead>
                 <tbody>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-081</td><td><span className="b b-gold">Budget</span></td><td>Discretionary bonus pool — Q1 repeat</td><td>Fleet Dir</td><td>$210,000</td><td><span className="b b-red">High</span></td><td>You (HR Dir)</td><td>Outside FY26 envelope; resubmit with CFO sign-off</td><td>Apr 27, 2026</td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i></button></div></td></tr>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-076</td><td><span className="b b-purple">Medical</span></td><td>Premium clinic upgrade — elective</td><td>P&amp;I Coord</td><td>$9,800</td><td><span className="b b-blue">Medium</span></td><td>You (HR Dir)</td><td>Policy covers standard tier only</td><td>Apr 22, 2026</td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i></button></div></td></tr>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-069</td><td><span className="b b-blue">Recruitment</span></td><td>Rapid hire — no STCW proof on file</td><td>Crewing Mgr</td><td>—</td><td><span className="b b-red">Critical</span></td><td>You (HR Dir)</td><td>Certs validation failed — hold until verified</td><td>Apr 15, 2026</td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i></button></div></td></tr>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-058</td><td><span className="b b-teal">Leave</span></td><td>Open-ended shore leave extension</td><td>Wei Zhang</td><td>—</td><td><span className="b b-gold">Low</span></td><td>You (HR Dir)</td><td>Replacement not secured — revise dates</td><td>Apr 08, 2026</td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i></button></div></td></tr>
+                  {rejectedApprovals.length === 0 ? emptyRow(7, 'No rejected items.') : rejectedApprovals.map((item) => {
+                    const rejectedStep = (item.steps || []).find((s) => s.status === 'rejected');
+                    return (
+                      <tr key={item._id}>
+                        <td style={{ fontWeight: 600, color: 'var(--brand)' }}>{item.referenceCode || item._id}</td>
+                        <td>{hrApprovalTypeBadge(item)}</td>
+                        <td>{item.title || item.description || '—'}</td>
+                        <td>{item.requestedByName || '—'}</td>
+                        <td>{rejectedStep?.actedByName || '—'}</td>
+                        <td>{rejectedStep?.comments || '—'}</td>
+                        <td>{formatDateShort(item.completedAt || item.updatedAt)}</td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             )}
             {appTab === 'Escalated to MD' && (
               <table>
-                <thead><tr><th>ID</th><th>Type</th><th>Description</th><th>Requester</th><th>Amount</th><th>Priority</th><th>Escalated</th><th>MD Status</th><th>Actions</th></tr></thead>
+                <thead><tr><th>ID</th><th>Type</th><th>Description</th><th>Requester</th><th>Priority</th><th>Status</th></tr></thead>
                 <tbody>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-088</td><td><span className="b b-gold">Budget</span></td><td>Fleet-wide wage increment pilot (5%)</td><td>HR Dir → MD</td><td>$1.2M est.</td><td><span className="b b-red">Critical</span></td><td>Apr 27, 2026</td><td><span className="b b-gold">Awaiting MD</span></td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i></button><button type="button" className="tbtn gold" title="Open in MD Portal"><i className="fa-solid fa-arrow-up-right-from-square"></i></button></div></td></tr>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-074</td><td><span className="b b-gold">Policy</span></td><td>Union CBA deviation — overtime caps</td><td>Fleet Dir → MD</td><td>—</td><td><span className="b b-red">High</span></td><td>Apr 20, 2026</td><td><span className="b b-blue">Under review</span></td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i></button></div></td></tr>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-063</td><td><span className="b b-gold">Budget</span></td><td>Newbuilding crew pre-mobilization budget</td><td>CFO Office → MD</td><td>$340,000</td><td><span className="b b-red">High</span></td><td>Apr 09, 2026</td><td><span className="b b-green">MD approved</span></td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i></button></div></td></tr>
-                  <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>HR-2026-055</td><td><span className="b b-purple">Legal</span></td><td>Cross-border tax restructuring — crew pay</td><td>Legal Counsel → MD</td><td>—</td><td><span className="b b-red">Critical</span></td><td>Mar 28, 2026</td><td><span className="b b-gold">Awaiting MD</span></td><td><div className="ca"><button type="button" className="tbtn" title="View"><i className="fa-solid fa-eye"></i></button></div></td></tr>
+                  {pendingApprovals.filter((item) => item.type === 'budget' && item.currentApprover === 'md_director').length === 0
+                    ? emptyRow(6, 'No items currently escalated to MD.')
+                    : pendingApprovals.filter((item) => item.type === 'budget' && item.currentApprover === 'md_director').map((item) => (
+                      <tr key={item._id}>
+                        <td style={{ fontWeight: 600, color: 'var(--brand)' }}>{item.referenceCode || item._id}</td>
+                        <td>{hrApprovalTypeBadge(item)}</td>
+                        <td>{item.title || item.description || '—'}</td>
+                        <td>{item.requestedByName || '—'}</td>
+                        <td>{hrPriorityBadge(item.priority)}</td>
+                        <td><span className="b b-gold">Awaiting MD</span></td>
+                      </tr>
+                    ))}
                 </tbody>
               </table>
             )}
@@ -3368,7 +3492,7 @@ const HRDirectorPortal = () => {
           <div className={`ni ${activeScreen === 'audit-log' ? 'active' : ''}`} onClick={() => nav('audit-log')}><i className="fa-solid fa-clock-rotate-left"></i> <span>Audit Log</span></div>
 
           <div className="sbl">Administration</div>
-          <div className={`ni ${activeScreen === 'approvals' ? 'active' : ''}`} onClick={() => nav('approvals')}><i className="fa-solid fa-stamp"></i> <span>Approvals Center</span> <span className="nb">{HR_METRICS.approvalsPending}</span></div>
+          <div className={`ni ${activeScreen === 'approvals' ? 'active' : ''}`} onClick={() => nav('approvals')}><i className="fa-solid fa-stamp"></i> <span>Approvals Center</span> {pendingApprovals.length > 0 ? <span className="nb">{pendingApprovals.length}</span> : null}</div>
           <div className={`ni ${activeScreen === 'documents' ? 'active' : ''}`} onClick={() => nav('documents')}><i className="fa-solid fa-folder-open"></i> <span>Documents</span></div>
           <div className={`ni ${activeScreen === 'settings' ? 'active' : ''}`} onClick={() => nav('settings')}><i className="fa-solid fa-gear"></i> <span>Settings</span></div>
         </div>
@@ -3412,7 +3536,7 @@ const HRDirectorPortal = () => {
             <i className="fa-solid fa-bolt"></i> Quick Actions
           </button>
           <button className="tbtn green" type="button" disabled style={{ opacity: 0.65, cursor: 'not-allowed' }}>
-            <i className="fa-solid fa-stamp"></i> Pending Approvals <span className="nb" style={{ marginLeft: '4px' }}>{HR_METRICS.approvalsPending}</span>
+            <i className="fa-solid fa-stamp"></i> Pending Approvals {pendingApprovals.length > 0 ? <span className="nb" style={{ marginLeft: '4px' }}>{pendingApprovals.length}</span> : null}
           </button>
           <div className="topbar-menu-wrap" ref={topbarDropdownRef}>
             <button

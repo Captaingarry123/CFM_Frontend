@@ -661,7 +661,7 @@ const DPAPortal = () => {
           );
           if (cancelled) return;
           const items = res?.data?.data || res?.data?.approvals || [];
-          paintApprovalTable(panel, items);
+          paintApprovalTable(panel, items, { readOnly: true });
           const badge = document.querySelector('#sc-approvals .sh-actions .b');
           if (badge && tab === 'tp-app-pend') {
             badge.textContent = `${items.length} Pending`;

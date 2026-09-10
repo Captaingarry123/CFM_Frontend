@@ -631,7 +631,7 @@
   },
   "s-approvals": {
     "hasTabs": true,
-    "header": "<div class=\"card\">\n<div class=\"ch\"><h3><i class=\"fa-solid fa-clipboard-check\" style=\"color:var(--gold)\"></i> Approvals Queue</h3><div class=\"ca\"><span class=\"b gold\">4 Pending</span></div></div></div>",
+    "header": "<div class=\"card\">\n<div class=\"ch\"><h3><i class=\"fa-solid fa-clipboard-check\" style=\"color:var(--gold)\"></i> Approvals Queue</h3><div class=\"ca\"><span class=\"b gold\">—</span></div></div></div>",
     "tabs": [
       {
         "group": "apq",

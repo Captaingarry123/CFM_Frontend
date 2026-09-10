@@ -29,6 +29,16 @@ import {
   masterComplete,
 } from '../../services/crewChangeWiring';
 import { listApprovals, submitCrewChange } from '../../services/crewChangesApi';
+import {
+  createApprovalFromForm,
+  submitApprovalById,
+  fetchMyApprovalSubmissions,
+  fetchPendingApprovalsList,
+  paintMyApprovalsTable,
+  paintApprovalHistoryTable,
+  updateApprovalHeaderBadge,
+} from '../../services/approvalWiring';
+import { getApproval } from '../../services/crewChangesApi';
 import { subscribeToCrewChanges } from '../../services/socket';
 import {
   loadActiveAssignments,
@@ -375,27 +385,24 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
         }
 
         if (screenId === 's-approvals') {
-          // Officer: my submissions + pending list from crew-changes/approvals
-          if (activeTabIndex === 0 || activeTabIndex === 2 || activeTabIndex === 3) {
-            const [pending, allCc] = await Promise.all([
-              listApprovals({
-                ...(activeTabIndex === 3
-                  ? { includeHistory: true }
-                  : { status: 'pending' }),
-                mineOnly: 'false',
-                type: 'crew_change',
-              }).then((r) => r?.data?.data || []),
-              fetchCrewChangesForTab(activeTabIndex === 3 ? 'completed' : 'upcoming'),
-            ]);
+          if (activeTabIndex === 0) {
+            const pending = await fetchPendingApprovalsList();
             if (cancelled) return;
-            if (activeTabIndex === 2) {
-              // My Submissions → crew changes I can see
-              paintCrewChangeTable(panel(), allCc);
-            } else {
-              paintApprovalTable(panel(), pending);
-            }
-            enhanceTables(panel(), { force: true });
+            paintApprovalTable(panel(), pending, { readOnly: true });
+            updateApprovalHeaderBadge(root, pending.length);
+          } else if (activeTabIndex === 2) {
+            const mine = await fetchMyApprovalSubmissions();
+            if (cancelled) return;
+            paintMyApprovalsTable(root, mine);
+          } else if (activeTabIndex === 3) {
+            const history = await listApprovals({
+              includeHistory: true,
+              mineOnly: 'false',
+            }).then((r) => r?.data?.data || []);
+            if (cancelled) return;
+            paintApprovalHistoryTable(root, history);
           }
+          enhanceTables(panel(), { force: true });
           return;
         }
 
@@ -1072,6 +1079,54 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
         }
       }
 
+      if (screenId === 's-approvals') {
+        const approvalSubmitBtn = event.target.closest('[data-approval-submit]');
+        if (approvalSubmitBtn && root.contains(approvalSubmitBtn)) {
+          event.preventDefault();
+          const approvalId = approvalSubmitBtn.getAttribute('data-approval-submit');
+          try {
+            approvalSubmitBtn.disabled = true;
+            await submitApprovalById(approvalId);
+            setRefreshTick((n) => n + 1);
+          } catch (err) {
+            toast.error(err?.response?.data?.message || 'Submit failed');
+          } finally {
+            approvalSubmitBtn.disabled = false;
+          }
+          return;
+        }
+
+        const actionBtn = event.target.closest('button.tbtn, button');
+        if (actionBtn && root.contains(actionBtn)) {
+          const text = buttonText(actionBtn);
+          const formPanel = root.querySelector('.tp.active') || root;
+          if (activeTabIndex === 1 && (text.includes('save as draft') || text.includes('submit for approval'))) {
+            event.preventDefault();
+            try {
+              actionBtn.disabled = true;
+              const created = await createApprovalFromForm(formPanel);
+              if (created) {
+                const id = created._id || created.id;
+                if (text.includes('submit for approval') && id) {
+                  await submitApprovalById(id);
+                }
+                setRefreshTick((n) => n + 1);
+                if (text.includes('save as draft')) {
+                  setActiveTabIndex(2);
+                } else {
+                  setActiveTabIndex(0);
+                }
+              }
+            } catch (err) {
+              toast.error(err?.response?.data?.message || 'Save failed');
+            } finally {
+              actionBtn.disabled = false;
+            }
+            return;
+          }
+        }
+      }
+
       // Submit from approvals / sign-on tables too
       const submitAnywhere = event.target.closest('[data-cc-submit]');
       if (submitAnywhere && root.contains(submitAnywhere)) {
@@ -1090,7 +1145,28 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
         return;
       }
 
-      // Approve / Reject from painted approval tables
+      const approvalViewBtn = event.target.closest('[data-approval-view]');
+      if (approvalViewBtn && root.contains(approvalViewBtn)) {
+        event.preventDefault();
+        const approvalId = approvalViewBtn.getAttribute('data-approval-view');
+        if (approvalId) {
+          try {
+            const res = await getApproval(approvalId);
+            const a = res?.data?.data || res?.data;
+            if (a) {
+              toast.success(
+                `${a.referenceCode || approvalId}: ${a.title || a.description || 'Approval'} — ${formatStatusLabel(a.status)} (${a.currentApproverLabel || '—'})`,
+                { duration: 5000 }
+              );
+            }
+          } catch (err) {
+            toast.error(err?.response?.data?.message || 'Could not load approval');
+          }
+        }
+        return;
+      }
+
+      // Approve / Reject — only when user holds current step (buttons hidden otherwise)
       const approvalBtn = event.target.closest('[data-approval-act]');
       if (approvalBtn && root.contains(approvalBtn)) {
         event.preventDefault();
@@ -1100,6 +1176,7 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
           || approvalBtn.closest('tr')?.getAttribute('data-approval-id')
           || '';
         if (quickAct === 'approved' || quickAct === 'rejected') {
+          if (quickAct === 'rejected' && !window.confirm('Reject this approval request?')) return;
           try {
             approvalBtn.disabled = true;
             await decideApproval(approvalId, quickAct);

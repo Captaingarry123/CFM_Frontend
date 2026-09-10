@@ -71,6 +71,7 @@ const FleetDirectorPortal = () => {
   const [vesselStatsLoading, setVesselStatsLoading] = useState(false);
   const [expandedFleetVesselId, setExpandedFleetVesselId] = useState(null);
   const [phase1RefreshTick, setPhase1RefreshTick] = useState(0);
+  const [approvalPendingCount, setApprovalPendingCount] = useState(0);
   const [detailCcId, setDetailCcId] = useState('');
   const [ccFleetSummary, setCcFleetSummary] = useState({
     overdueCount: 0,
@@ -589,6 +590,15 @@ const FleetDirectorPortal = () => {
     let cancelled = false;
 
     const paint = async () => {
+      try {
+        const pendingRes = await listApprovals({ status: 'pending', mineOnly: 'false' });
+        if (!cancelled) {
+          setApprovalPendingCount((pendingRes?.data?.data || []).length);
+        }
+      } catch {
+        if (!cancelled) setApprovalPendingCount(0);
+      }
+
       if (activeScreen === 'crew-changes' || activeScreen === 'dashboard' || activeScreen === 'vessel-drilldown') {
         try {
           const { upcoming, history } = await fetchLiveCrewChangesForPlanning();
@@ -658,16 +668,16 @@ const FleetDirectorPortal = () => {
           };
           const res = await listApprovals(
             tab === 4
-              ? { includeHistory: true, mineOnly: 'false', type: 'crew_change' }
+              ? { includeHistory: true, mineOnly: 'false' }
               : {
                   status: statusMap[tab],
-                  type: 'crew_change',
                   mineOnly: 'false',
                 }
           );
           if (cancelled) return;
           const items = res?.data?.data || res?.data?.approvals || [];
-          paintApprovalTable(panel, items);
+          paintApprovalTable(panel, items, { readOnly: true });
+          if (tab === 0) setApprovalPendingCount(items.length);
         } catch (err) {
           console.error('[FleetDir] approvals load failed', err);
           if (!cancelled) paintCcLoading(panel, 'Failed to load approvals.');
@@ -1431,10 +1441,10 @@ const FleetDirectorPortal = () => {
           {/* SCREEN 5: APPROVALS CENTER */}
           <div className={`screen ${activeScreen === 'approvals' ? 'active' : ''}`} id="sc-approvals">
             <div className="sh"><div><h2>Approvals</h2><div className="sub">Items requiring Fleet Director authorization — budget ≤$10K, crew changes, transfers, operational</div></div>
-              <div className="sh-actions"><span className="b b-blue">7 Pending</span></div>
+              <div className="sh-actions"><span className="b b-blue">{approvalPendingCount} Pending</span></div>
             </div>
             <div className="tabs">
-              <button className={`tb ${activeTabs['ap-tabs'] === 0 ? 'active' : ''}`} onClick={() => switchTab('ap-tabs', 0)}>Pending (7)</button>
+              <button className={`tb ${activeTabs['ap-tabs'] === 0 ? 'active' : ''}`} onClick={() => switchTab('ap-tabs', 0)}>Pending ({approvalPendingCount})</button>
               <button className={`tb ${activeTabs['ap-tabs'] === 1 ? 'active' : ''}`} onClick={() => switchTab('ap-tabs', 1)}>Approved</button>
               <button className={`tb ${activeTabs['ap-tabs'] === 2 ? 'active' : ''}`} onClick={() => switchTab('ap-tabs', 2)}>Rejected</button>
               <button className={`tb ${activeTabs['ap-tabs'] === 3 ? 'active' : ''}`} onClick={() => switchTab('ap-tabs', 3)}>Escalated to MD</button>
