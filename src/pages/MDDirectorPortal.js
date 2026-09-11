@@ -2200,8 +2200,8 @@ const MDDirectorPortal = () => {
           <div className={`screen ${isScreenActive('audit-log') ? 'active' : ''}`} id="sc-audit-log">
             {isScreenActive('audit-log') ? (
               <AuditActivityHistoryScreen
-                title="Audit Log"
-                subtitle="Recent system activity and changes across connected portals."
+                title="Activity History"
+                subtitle="See who did what across approvals, certificates, crew changes, and communications."
               />
             ) : null}
           </div>
