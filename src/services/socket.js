@@ -104,6 +104,7 @@ export const LIVE_EVENTS = {
   APPROVAL: 'approval:updated',
   AUDIT: 'audit:updated',
   MESSAGE: 'message:updated',
+  ASSIGNMENT: 'assignment:updated',
 };
 
 export const PORTAL_LIVE_EVENTS = [
@@ -114,11 +115,13 @@ export const PORTAL_LIVE_EVENTS = [
   LIVE_EVENTS.APPROVAL,
   LIVE_EVENTS.AUDIT,
   LIVE_EVENTS.MESSAGE,
+  LIVE_EVENTS.ASSIGNMENT,
 ];
 
 export const CERTIFICATE_REFRESH_EVENTS = [LIVE_EVENTS.CERTIFICATE, LIVE_EVENTS.APPROVAL];
 export const AUDIT_REFRESH_EVENTS = [LIVE_EVENTS.AUDIT];
 export const MESSAGE_REFRESH_EVENTS = [LIVE_EVENTS.MESSAGE];
+export const ASSIGNMENT_REFRESH_EVENTS = [LIVE_EVENTS.ASSIGNMENT, LIVE_EVENTS.APPROVAL];
 
 export function subscribeToLiveEvents(events, callback) {
   const s = getSocket();
@@ -139,7 +142,7 @@ export function subscribeToLiveEvents(events, callback) {
 }
 
 /**
- * Debounced refresh for portal tables — batches rapid socket bursts (~1s).
+ * Debounced live refresh for portal tables — Socket.io events only, no polling.
  */
 export function subscribeToLiveRefresh(events, refreshFn, debounceMs = 800) {
   if (typeof refreshFn !== 'function') return () => {};

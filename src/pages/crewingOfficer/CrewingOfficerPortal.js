@@ -16,7 +16,7 @@ import CoDashboardScreen from './CoDashboardScreen';
 import KpiDashboardScreen from './KpiDashboardScreen';
 import { fetchCrewingKpis } from '../../services/crewingPhase1Api';
 import CoCrewActionRequestForm from './CoCrewActionRequestForm';
-import CrewContractsScreen from './CrewContractsScreen';
+import AssignmentsContractsScreen from '../../components/assignments/AssignmentsContractsScreen';
 import JoiningFormalitiesScreen from '../../components/onboarding/JoiningFormalitiesScreen';
 import ComplianceReadinessScreen from '../../components/compliance/ComplianceReadinessScreen';
 import ManningPlanScreen, { MANNING_SCALE_SECTIONS } from '../../components/manning/ManningPlanScreen';
@@ -41,6 +41,7 @@ import { buttonText, createFromForm } from '../../services/crewChangeWiring';
 import { createApprovalFromForm, submitApprovalById } from '../../services/approvalWiring';
 import { createQuickAddCrewFromForm } from '../../services/crewingPhase1Api';
 import { loadClientCrewList } from '../../services/clientCrewWiring';
+import LiveCrewProfileDirectory from '../../components/portal/LiveCrewProfileDirectory';
 
 const ACTIVE_SCREEN_STORAGE_KEY = 'co-portal-active-screen';
 const TAB_STATE_STORAGE_KEY = 'co-portal-tab-state';
@@ -52,6 +53,7 @@ const GANTT_SCREEN_ID = 's-gantt';
 const SIGNONOFF_SCREEN_ID = 's-signonoff';
 const KPI_SCREEN_ID = 's-kpi';
 const CONTRACTS_SCREEN_ID = 's-contracts';
+const ROTATION_SCREEN_ID = 's-rotation';
 const JOINING_SCREEN_ID = 's-joining';
 const COMPLIANCE_SCREEN_ID = 's-mlc';
 const REPORTS_SCREEN_ID = 's-reports';
@@ -755,6 +757,15 @@ const CrewingOfficerPortal = () => {
               onNavigate={handleNavigate}
               onOpenModal={handleOpenModal}
             />
+          ) : activeScreen === 's-crewprofile' ? (
+            <LiveCrewProfileDirectory
+              screenId="s-crewprofile"
+              title="Crew Profile"
+              subtitle="Browse crew directory — live CRW IDs from shared crew database"
+              detailScreenId="s-crewprofile-detail"
+              showAddCrew={false}
+              onViewProfile={(crewId, row) => handleNavigate('s-crewprofile-detail', crewId, row)}
+            />
           ) : activeScreen === DASH_SCREEN_ID ? (
             <CoDashboardScreen screenRootId={DASH_SCREEN_ID} onKpisLoaded={handleKpisLoaded} />
           ) : activeScreen === KPI_SCREEN_ID ? (
@@ -785,8 +796,22 @@ const CrewingOfficerPortal = () => {
             />
           ) : activeScreen === SIGNONOFF_SCREEN_ID ? (
             <SignOnOffPortalScreen screenRootId={SIGNONOFF_SCREEN_ID} />
+          ) : activeScreen === ROTATION_SCREEN_ID ? (
+            <AssignmentsContractsScreen
+              preset={isSeniorOfficer ? 'senior' : 'officer'}
+              canWrite
+              defaultSection="rotation"
+              title={isSeniorOfficer ? 'Rotation Planning' : 'Rotation Plan'}
+              subtitle="Live rotation overview and contract assignments — shared across all portals."
+            />
           ) : activeScreen === CONTRACTS_SCREEN_ID ? (
-            <CrewContractsScreen screenId={CONTRACTS_SCREEN_ID} />
+            <AssignmentsContractsScreen
+              preset={isSeniorOfficer ? 'senior' : 'officer'}
+              canWrite
+              defaultSection="contracts"
+              title="Contracts"
+              subtitle="Active contracts and new contract generation."
+            />
           ) : activeScreen === JOINING_SCREEN_ID ? (
             <JoiningFormalitiesScreen title="Joining Formalities" />
           ) : activeScreen === COMPLIANCE_SCREEN_ID ? (

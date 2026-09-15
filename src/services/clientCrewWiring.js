@@ -3,6 +3,7 @@
  */
 import { listClientCrew } from './clientCrewApi';
 import { createQuickAddCrewFromForm } from './crewingPhase1Api';
+import { crewReferenceId } from '../utils/entityReferenceIds';
 
 /**
  * Keep one row per person — by id, email, then name+rank (newest first).
@@ -17,7 +18,7 @@ export function dedupeCrewList(crews = []) {
 
   const seenId = new Set();
   const seenEmail = new Set();
-  const seenNameRank = new Set();
+  const seenName = new Set();
   const out = [];
 
   list.forEach((crew) => {
@@ -25,16 +26,14 @@ export function dedupeCrewList(crews = []) {
     const id = String(crew.id || crew._id || '').trim();
     const email = String(crew.email || '').trim().toLowerCase();
     const name = String(crew.fullName || '').trim().toLowerCase().replace(/\s+/g, ' ');
-    const rank = String(crew.rank || '').trim().toLowerCase();
-    const nameRank = name ? `${name}::${rank}` : '';
 
     if (id && seenId.has(id)) return;
-    if (email && seenEmail.has(email)) return;
-    if (nameRank && seenNameRank.has(nameRank)) return;
+    if (email && email.includes('@') && seenEmail.has(email)) return;
+    if (name.length >= 3 && seenName.has(name)) return;
 
     if (id) seenId.add(id);
-    if (email) seenEmail.add(email);
-    if (nameRank) seenNameRank.add(nameRank);
+    if (email && email.includes('@')) seenEmail.add(email);
+    if (name.length >= 3) seenName.add(name);
     out.push(crew);
   });
 
@@ -167,6 +166,9 @@ export function paintCrewDatabaseTable(root, crews = []) {
     const h = header;
     const id = crew.id || crew._id || '';
     const status = statusLabel(crew);
+    if (h === 'id' || (h.includes('id') && !h.includes('valid') && !h.includes('cdc'))) {
+      return crewReferenceId(crew) || '—';
+    }
     if (h.includes('cdc')) return cdcOf(crew);
     if (h.includes('name')) {
       return `<span style="font-weight:600">${crew.fullName || '—'}</span>`;

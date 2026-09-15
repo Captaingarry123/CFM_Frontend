@@ -6,10 +6,8 @@ import SCREEN_REGISTRY from './screenRegistry';
 import PortalLogoutButton from '../../components/PortalLogoutButton';
 import CrewingAssistantProfileView from './CrewingAssistantProfileView';
 import { CmFleetVesselsDatabaseScreen, CM_TOPBAR_VESSELS } from '../CmFleetVesselsDatabaseScreen';
-import {
-  CM_CREW_DIRECTORY_ROWS,
-  getPortalCrewProfile,
-} from '../../components/portal/portalCrewProfiles';
+import { getPortalCrewProfile } from '../../components/portal/portalCrewProfiles';
+import LiveCrewProfileDirectory from '../../components/portal/LiveCrewProfileDirectory';
 import CrewingOfficerPortalScreen from '../crewingOfficer/CrewingOfficerPortalScreen';
 import CrewingOfficerProfileDetail from '../crewingOfficer/CrewingOfficerProfileDetail';
 import coPortalScreensStructured from '../crewingOfficer/portalScreensStructured.json';
@@ -920,7 +918,7 @@ const CrewingAssistantPortal = () => {
     setShowProfile(false);
     if (id === CREW_PROFILE_DETAIL_SCREEN_ID && crewId) {
       setSelectedCrewId(crewId);
-      setSelectedCrewRow(CM_CREW_DIRECTORY_ROWS.find((row) => row.id === crewId) || null);
+      setSelectedCrewRow(null);
     }
     if (id === 's-crewprofile') {
       setSelectedCrewId('');
@@ -948,7 +946,7 @@ const CrewingAssistantPortal = () => {
 
   const openCrewProfileDetail = useCallback((crewId, row) => {
     setSelectedCrewId(crewId);
-    setSelectedCrewRow(row || CM_CREW_DIRECTORY_ROWS.find((item) => item.id === crewId) || null);
+    setSelectedCrewRow(row || null);
     setShowProfile(false);
     setActive(CREW_PROFILE_DETAIL_SCREEN_ID);
     if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1028,10 +1026,19 @@ const CrewingAssistantPortal = () => {
         <div className={embeddedHostClass}>
           {active === CREW_PROFILE_DETAIL_SCREEN_ID ? (
             <CrewingOfficerProfileDetail
-              crewId={selectedCrewId || CM_CREW_DIRECTORY_ROWS[0]?.id}
+              crewId={selectedCrewId}
               profileRow={selectedCrewRow}
               onNavigate={handleCoNavigate}
               onOpenModal={handleCoOpenModal}
+            />
+          ) : active === 's-crewprofile' ? (
+            <LiveCrewProfileDirectory
+              screenId="s-crewprofile"
+              title="Crew Profile"
+              subtitle="Browse crew directory — live CRW IDs"
+              detailScreenId={CREW_PROFILE_DETAIL_SCREEN_ID}
+              showAddCrew={false}
+              onViewProfile={openCrewProfileDetail}
             />
           ) : (
             <CrewingOfficerPortalScreen

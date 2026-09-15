@@ -8,6 +8,7 @@ import {
   PORTAL_CREW_PROFILES,
 } from './portalCrewProfiles';
 import { getSharedCrewProfile, updateSharedCrewProfile } from '../../services/sharedCrewApi';
+import { isLiveReferenceId } from '../../utils/entityReferenceIds';
 import { uploadCertificate, updateCertificate } from '../../services/certificatesApi';
 /* CSS loaded once via App.js (fixed order) to avoid mini-css-extract conflicts */
 
@@ -182,19 +183,26 @@ const PortalCrewProfileDetail = ({
     getStoredTabIndex(tabStorageKey, screenId, structure?.defaultTabIndex ?? 0)
   );
 
-  const applyLoadedCrew = useCallback((data, id) => {
+  const applyLoadedCrew = useCallback((data, requestedId) => {
     const mapped = mapApiCrewToPortalProfile(data);
     if (!mapped) {
       setLoadError('Crew profile not found');
       return false;
     }
-    const returnedId = String(mapped.id || data._id || data.id || '');
-    if (returnedId && id && returnedId !== id) {
+    const req = String(requestedId || '').trim();
+    const returnedMongo = String(mapped.mongoId || data._id || '').trim();
+    const returnedCode = String(mapped.crewCode || data.crewCode || '').trim();
+    const idsMatch = !req
+      || req === returnedMongo
+      || (returnedCode && req.toUpperCase() === returnedCode.toUpperCase())
+      || (isLiveReferenceId(req) && returnedCode && req.toUpperCase() === returnedCode.toUpperCase());
+
+    if (req && returnedMongo && !idsMatch) {
       setLoadError('Profile mismatch — wrong crew returned');
       return false;
     }
     setApiCrew(data);
-    setLiveProfile({ ...mapped, id: id || returnedId });
+    setLiveProfile({ ...mapped, id: returnedMongo || req });
     setLoadError('');
     return true;
   }, []);
@@ -553,13 +561,50 @@ const PortalCrewProfileDetail = ({
     </table>
   );
 
+  const renderPairedProfileTable = (leftRows, rightRows) => {
+    const rowCount = Math.max(leftRows.length, rightRows.length);
+    return (
+      <table className="co-profile-details-table co-profile-details-table-paired">
+        <tbody>
+          {Array.from({ length: rowCount }, (_, index) => {
+            const left = leftRows[index];
+            const right = rightRows[index];
+            return (
+              <tr key={left?.label || right?.label || index}>
+                {left ? (
+                  <>
+                    <td className="co-profile-label">{left.label}</td>
+                    <td className="co-profile-field">{left.content}</td>
+                  </>
+                ) : (
+                  <>
+                    <td className="co-profile-label" aria-hidden="true">&nbsp;</td>
+                    <td className="co-profile-field" aria-hidden="true">&nbsp;</td>
+                  </>
+                )}
+                {right ? (
+                  <>
+                    <td className="co-profile-label co-profile-label-right">{right.label}</td>
+                    <td className="co-profile-field">{right.content}</td>
+                  </>
+                ) : (
+                  <>
+                    <td className="co-profile-label co-profile-label-right" aria-hidden="true">&nbsp;</td>
+                    <td className="co-profile-field" aria-hidden="true">&nbsp;</td>
+                  </>
+                )}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    );
+  };
+
   const generalInfoPanel = (
     <div className="co-profile-layout">
       <div className="co-profile-details-panel card">
-        <div className="co-profile-details-grid">
-          {renderProfileTable(generalInfoRowsLeft)}
-          {renderProfileTable(generalInfoRowsRight)}
-        </div>
+        {renderPairedProfileTable(generalInfoRowsLeft, generalInfoRowsRight)}
       </div>
       <div className="card co-profile-summary">
         <div className="co-profile-ava">{crew.initials}</div>

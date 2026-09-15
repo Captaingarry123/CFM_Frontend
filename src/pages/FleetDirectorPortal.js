@@ -33,6 +33,7 @@ import {
 import { listApprovals } from '../services/crewChangesApi';
 import KpiDashboardScreen from './crewingOfficer/KpiDashboardScreen';
 import StrategicKpiTable from '../components/kpi/StrategicKpiTable';
+import AssignmentsContractsScreen from '../components/assignments/AssignmentsContractsScreen';
 
 const FleetDirectorPortal = () => {
   const { user, logout, setUser } = useAuth();
@@ -1643,15 +1644,13 @@ const FleetDirectorPortal = () => {
 
           {/* SCREEN 10: ROTATION PLANNING */}
           <div className={`screen ${activeScreen === 'rotation' ? 'active' : ''}`} id="sc-rotation">
-            <div className="sh"><div><h2>Rotation Planning</h2><div className="sub">Crew rotation schedules — optimize changes and reduce costs</div></div>
-              <div className="sh-actions"><button className="tbtn blue"><i className="fa-solid fa-robot"></i> AI Optimize</button></div>
-            </div>
-            <div className="card"><div className="ch"><h3>Rotation Summary — Q2 2026</h3></div>
-              <div className="row"><div className="sc c4"><div className="sl">PLANNED CHANGES</div><div className="sv">168</div></div><div className="sc c4"><div className="sl">RELIEF CONFIRMED</div><div className="sv" style={{ color: 'var(--success)' }}>124</div></div><div className="sc c4"><div className="sl">PENDING RELIEF</div><div className="sv" style={{ color: 'var(--gold)' }}>44</div></div><div className="sc c4"><div className="sl">EST. TRAVEL COST</div><div className="sv">$312K</div></div></div>
-              <div className="ai-panel"><div className="ai-label"><i className="fa-solid fa-robot"></i> AI ROTATION OPTIMIZER</div>
-                <p>AI identified 12 crew changes that can be consolidated to 3 hub ports (Shanghai, Rotterdam, Rotterdam). Potential savings: <strong>$18,400</strong> in travel costs. Recommend grouping: 6 changes at Shanghai (28-30 Apr), 4 at Rotterdam (22-25 Apr), 2 at Rotterdam (01-03 May).</p>
-              </div>
-            </div>
+            <AssignmentsContractsScreen
+              preset="fleet"
+              canWrite={false}
+              defaultSection="rotation"
+              title="Rotation Planning"
+              subtitle="Live shared crew rotation and contract assignments — view only."
+            />
           </div>
 
           {/* SCREEN 11: DRY DOCK SCHEDULE */}

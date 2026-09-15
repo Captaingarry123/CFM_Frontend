@@ -33,6 +33,7 @@ import ComplianceReadinessScreen from '../components/compliance/ComplianceReadin
 import ManningPlanScreen from '../components/manning/ManningPlanScreen';
 import TrainingCompetencyScreen from '../components/training/TrainingCompetencyScreen';
 import CertificatesExpiryScreen from '../components/certificates/CertificatesExpiryScreen';
+import AssignmentsContractsScreen from '../components/assignments/AssignmentsContractsScreen';
 import RecruitmentTalentScreen from '../components/recruitment/RecruitmentTalentScreen';
 import WagePayrollScreen from '../components/payroll/WagePayrollScreen';
 import BudgetCostExpensesScreen from '../components/budget/BudgetCostExpensesScreen';
@@ -1600,49 +1601,15 @@ const HRDirectorPortal = () => {
   );
 
   const renderContracts = () => (
-      <div className="screen active">
-        <div className="sh">
-          <div><h2>Contract Management</h2><div className="sub">Seafarer employment agreements, renewals, and MLC compliance</div></div>
-          <div className="sh-actions">
-            <button type="button" className="tbtn pri" onClick={() => openModal('m-contract')}><i className="fa-solid fa-plus"></i> New Contract</button>
-            <button type="button" className="tbtn blue" onClick={() => openModal('m-upload-contract')}><i className="fa-solid fa-upload"></i> Upload Contract</button>
-            <button type="button" className="tbtn green"><i className="fa-solid fa-download"></i> Export</button>
-          </div>
-        </div>
-        <CollapsibleNotice className="al al-w" style={{ marginBottom: '14px' }}><i className="fa-solid fa-exclamation-triangle"></i> <strong>{hrExpiringContracts} contracts</strong> expiring within 60 days — review and initiate renewal process.</CollapsibleNotice>
-        <div className="kpi-row">
-          <div className="kpi"><div className="kl">Active Contracts</div><div className="kv" style={{ color: 'var(--brand)' }}>{hrContractRows.length}</div></div>
-          <div className="kpi"><div className="kl">Expiring (60d)</div><div className="kv" style={{ color: 'var(--danger)' }}>{hrExpiringContracts}</div></div>
-          <div className="kpi"><div className="kl">Pending Renewal</div><div className="kv" style={{ color: 'var(--gold)' }}>{hrContractRows.filter((c) => String(c.status).toLowerCase() === 'expiring').length}</div></div>
-          <div className="kpi"><div className="kl">Total Records</div><div className="kv">{hrContractRows.length}</div></div>
-        </div>
-
-        <div className="card">
-          <div className="tw">
-            <table>
-              <thead><tr><th>Contract ID</th><th>Crew Member</th><th>Rank</th><th>Vessel</th><th>Type</th><th>Start</th><th>End</th><th>MLC Compliant</th><th>Status</th><th>Actions</th></tr></thead>
-              <tbody>
-                {hrContractRows.length === 0 ? (
-                  <tr><td colSpan={10} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No active contracts.</td></tr>
-                ) : hrContractRows.map((c) => (
-                  <tr key={c.id || c.contractId}>
-                    <td style={{ fontWeight: 600, color: 'var(--brand)' }}>{c.contractId || c.id}</td>
-                    <td>{c.crewMember}</td>
-                    <td>{c.rank}</td>
-                    <td>{c.vessel}</td>
-                    <td>{c.contractType || 'Fixed Term'}</td>
-                    <td>{formatDateShort(c.startDate)}</td>
-                    <td>{formatDateShort(c.endDate)}</td>
-                    <td><span className="b b-green"><i className="fa-solid fa-check"></i> Yes</span></td>
-                    <td><span className={contractStatusBadge(c.status)}>{c.status || 'Active'}</span></td>
-                    <td><div className="contract-actions-stack"><button type="button" className="contract-act-btn contract-act-view" title="View contract"><i className="fa-solid fa-eye"></i></button></div></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
+    <div className="screen active">
+      <AssignmentsContractsScreen
+        preset="hr"
+        canWrite={false}
+        defaultSection="contracts"
+        title="Contract Management"
+        subtitle="Seafarer employment agreements — live shared data from crewing office (view only)."
+      />
+    </div>
   );
 
   const renderRecruitment = () => (

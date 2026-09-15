@@ -25,6 +25,7 @@ import { fetchCrewingKpis } from '../../services/crewingPhase1Api';
 import { resolveKpiSidebarBadge } from '../../components/kpi/kpiPortalHelpers';
 import RetentionAttritionScreen from '../../components/kpi/RetentionAttritionScreen';
 import CommunicationsInboxScreen from '../../components/messages/CommunicationsInboxScreen';
+import AssignmentsContractsScreen from '../../components/assignments/AssignmentsContractsScreen';
 import './CrewSuperintendentPortal.css';
 import './CrewSuperintendentPortal.light.css';
 import PortalLogoutButton from '../../components/PortalLogoutButton';
@@ -529,6 +530,22 @@ const CrewSuperintendentPortal = () => {
                 activeTabs={activeTabs}
                 setActiveTabs={setActiveTabs}
                 screenRootId="s-gantt"
+              />
+            ) : activeScreen === 's-rotation' ? (
+              <AssignmentsContractsScreen
+                preset="superintendent"
+                canWrite={false}
+                defaultSection="rotation"
+                title="Rotation Planner"
+                subtitle="View-only rotation overview — same shared assignment records."
+              />
+            ) : activeScreen === 's-contracts' ? (
+              <AssignmentsContractsScreen
+                preset="superintendent"
+                canWrite={false}
+                defaultSection="contracts"
+                title="Contracts & Agreements"
+                subtitle="View-only contracts — approve via Approval Queue."
               />
             ) : (
               <PortalScreen

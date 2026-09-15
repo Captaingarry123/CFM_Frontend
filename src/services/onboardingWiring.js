@@ -8,6 +8,7 @@ import {
   updateOnboarding,
 } from './onboardingApi';
 import { listSharedCrew } from './sharedCrewApi';
+import { crewSelectLabel as formatCrewSelectLabel } from '../utils/entityReferenceIds';
 
 export function formatJoinDate(value) {
   if (!value) return '—';
@@ -89,9 +90,7 @@ export async function loadCrewOptions() {
 }
 
 export function crewOptionLabel(c) {
-  const name = c.fullName || c.name || [c.firstName, c.lastName].filter(Boolean).join(' ') || 'Crew';
-  const rank = c.rank || '';
-  return rank ? `${name} — ${rank}` : name;
+  return formatCrewSelectLabel(c);
 }
 
 export function crewIdOf(c) {

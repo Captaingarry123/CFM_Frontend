@@ -23,7 +23,12 @@ const findScrollBoundary = (wrapper) => {
 const getMenu = (wrapper) =>
   wrapper._coMenu || wrapper.querySelector('.co-custom-select-menu');
 
-const positionMenu = (wrapper) => {
+const getMenuZIndex = (wrapper) => {
+  if (wrapper.closest('.co-modal-overlay')) return '50000';
+  return '10001';
+};
+
+const positionMenu = (wrapper, { scrollSelectedIntoView = false } = {}) => {
   const menu = getMenu(wrapper);
   const trigger = wrapper.querySelector('.co-custom-select-trigger');
   if (!menu || !trigger) return;
@@ -43,14 +48,24 @@ const positionMenu = (wrapper) => {
   menu.style.left = `${triggerRect.left}px`;
   menu.style.width = `${triggerRect.width}px`;
   menu.style.maxHeight = `${maxHeight}px`;
-  menu.style.zIndex = '10001';
+  menu.style.overflowY = 'auto';
+  menu.style.overflowX = 'hidden';
+  menu.style.zIndex = getMenuZIndex(wrapper);
   menu.style.top = openUp
     ? `${Math.max(VIEWPORT_GUTTER, triggerRect.top - maxHeight)}px`
     : `${triggerRect.bottom}px`;
 
-  const selected = menu.querySelector('.co-custom-select-option.selected');
-  if (selected) {
-    selected.scrollIntoView({ block: 'nearest' });
+  // Force a bounded scroll container — maxHeight alone can fail to clip in portaled menus.
+  menu.style.height = 'auto';
+  if (menu.scrollHeight > maxHeight) {
+    menu.style.height = `${maxHeight}px`;
+  }
+
+  if (scrollSelectedIntoView) {
+    const selected = menu.querySelector('.co-custom-select-option.selected');
+    if (selected) {
+      selected.scrollIntoView({ block: 'nearest' });
+    }
   }
 };
 
@@ -62,6 +77,9 @@ const resetMenuPosition = (wrapper) => {
   menu.style.top = '';
   menu.style.width = '';
   menu.style.maxHeight = '';
+  menu.style.height = '';
+  menu.style.overflowY = '';
+  menu.style.overflowX = '';
   menu.style.zIndex = '';
 };
 
@@ -108,7 +126,7 @@ const openMenu = (root, wrapper) => {
   menu.hidden = false;
   trigger.setAttribute('aria-expanded', 'true');
   wrapper.classList.add('open');
-  positionMenu(wrapper);
+  positionMenu(wrapper, { scrollSelectedIntoView: true });
 };
 
 const buildSingleSelect = (select, root, ownedMenus) => {
@@ -303,6 +321,23 @@ const buildMultiSelect = (select, root, ownedMenus) => {
   syncMenuChecks();
 };
 
+/** Tear down custom wrappers so selects can be re-enhanced after async options load. */
+export const resetCoCustomSelectEnhancement = (root) => {
+  if (!root) return;
+  root.querySelectorAll('.co-custom-select').forEach((wrapper) => {
+    const select = wrapper.querySelector('select');
+    const menu = wrapper._coMenu || wrapper.querySelector('.co-custom-select-menu');
+    if (menu?.parentElement) menu.remove();
+    if (select?.parentNode) {
+      wrapper.parentNode.insertBefore(select, wrapper);
+      delete select.dataset.coEnhanced;
+      select.classList.remove('co-custom-select-native');
+      select.tabIndex = 0;
+    }
+    wrapper.remove();
+  });
+};
+
 export const enhanceCoModalSelects = (root, options = {}) => {
   if (!root) return () => {};
 
@@ -321,9 +356,20 @@ export const enhanceCoModalSelects = (root, options = {}) => {
     }
   });
 
-  const handleDocumentClick = () => closeAllMenus(root, null);
+  const handleDocumentClick = (event) => {
+    const target = event.target;
+    if (
+      target instanceof Element
+      && (target.closest('.co-custom-select-menu') || target.closest('.co-custom-select-trigger'))
+    ) {
+      return;
+    }
+    closeAllMenus(root, null);
+  };
   const handleReposition = () => {
-    root.querySelectorAll('.co-custom-select.open').forEach(positionMenu);
+    root.querySelectorAll('.co-custom-select.open').forEach((wrapper) => {
+      positionMenu(wrapper);
+    });
   };
 
   document.addEventListener('click', handleDocumentClick);

@@ -205,15 +205,15 @@ const PortalCrewProfileDirectory = ({
                         type="button"
                         className="tbtn pri"
                         data-nav-screen={detailScreenId}
-                        data-crew-id={row.id}
-                        onClick={() => onViewProfile?.(row.id, row)}
+                        data-crew-id={row.mongoId || row.id}
+                        onClick={() => onViewProfile?.(row.mongoId || row.id, row)}
                       >
                         <i className="fa-solid fa-user" aria-hidden="true" /> View Profile
                       </button>
                       <button
                         type="button"
                         className="tbtn blue"
-                        onClick={() => onViewHistory?.(row.id, row)}
+                        onClick={() => onViewHistory?.(row.mongoId || row.id, row)}
                       >
                         <i className="fa-solid fa-clock-rotate-left" aria-hidden="true" /> History
                       </button>

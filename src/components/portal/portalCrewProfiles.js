@@ -331,9 +331,15 @@ export const buildProfileFromRow = (row) => {
     || '—';
   const vesselLabel = vessel && vessel !== '—' ? vessel : '—';
   const status = row.statusLabel || formatStatusFromApi(row) || row.status || 'Available';
-  const id = row.crewId || row.id || row._id || '';
+  const rawId = String(row.id || row._id || row.crewId || row.mongoId || '').trim();
+  const mongoId = /^[a-f0-9]{24}$/i.test(rawId) ? rawId : String(row.mongoId || row._id || '').trim();
+  const crewCode = String(row.crewCode || row.liveId || '').trim();
+  const id = mongoId || crewCode || rawId;
   return {
     id: String(id),
+    mongoId: mongoId ? String(mongoId) : '',
+    crewCode,
+    liveId: crewCode,
     initials: row.initials || getInitials(name),
     displayName: name,
     fullName: name,

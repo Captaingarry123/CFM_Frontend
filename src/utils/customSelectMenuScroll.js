@@ -18,17 +18,17 @@ export const bindCustomSelectMenuScroll = (menu) => {
       if (maxScroll <= 0) return;
 
       const next = menu.scrollTop + event.deltaY;
-      if (next >= 0 && next <= maxScroll) {
+      if (next > 0 && next < maxScroll) {
         event.preventDefault();
         menu.scrollTop = next;
         return;
       }
-      if (next < 0) {
+      if (next <= 0) {
         event.preventDefault();
         menu.scrollTop = 0;
         return;
       }
-      if (next > maxScroll) {
+      if (next >= maxScroll) {
         event.preventDefault();
         menu.scrollTop = maxScroll;
       }

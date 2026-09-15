@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import toast from 'react-hot-toast';
 import { formatDateShort, certStatusBadge } from '../services/assignmentsWiring';
+import { openCertificateScan } from '../services/certificatesApi';
 
 import { findPortalHost, isLightPortal } from '../utils/portalTheme';
 
@@ -13,6 +15,7 @@ const Field = ({ label, value }) => (
 
 export default function CertificateViewModal({ open, certificates = [], crewMember = '', onClose }) {
   const [portalHost, setPortalHost] = useState(null);
+  const [openingScanId, setOpeningScanId] = useState(null);
 
   useEffect(() => {
     if (!open) {
@@ -22,6 +25,22 @@ export default function CertificateViewModal({ open, certificates = [], crewMemb
     setPortalHost(findPortalHost());
     return undefined;
   }, [open]);
+
+  const handleViewScan = async (cert) => {
+    const id = cert?.id || cert?._id;
+    if (!id) {
+      toast.error('Certificate id missing');
+      return;
+    }
+    try {
+      setOpeningScanId(id);
+      await openCertificateScan(id);
+    } catch (err) {
+      toast.error(err?.response?.data?.message || err?.message || 'Could not open document');
+    } finally {
+      setOpeningScanId(null);
+    }
+  };
 
   if (!open || !portalHost) return null;
 
@@ -76,14 +95,14 @@ export default function CertificateViewModal({ open, certificates = [], crewMemb
                   </div>
                   {cert.scanUrl ? (
                     <div className="co-cert-scan-row">
-                      <a
-                        href={cert.scanUrl}
-                        target="_blank"
-                        rel="noreferrer"
+                      <button
+                        type="button"
                         className="tbtn pri"
+                        disabled={openingScanId === (cert.id || cert._id)}
+                        onClick={() => handleViewScan(cert)}
                       >
                         <i className="fa-solid fa-file-arrow-down" /> View Scan
-                      </a>
+                      </button>
                     </div>
                   ) : null}
                 </div>

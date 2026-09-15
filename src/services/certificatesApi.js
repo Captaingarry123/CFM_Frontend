@@ -59,6 +59,26 @@ export const createCertificateJson = (payload) =>
 export const submitCertificate = (certificateId) =>
   api.post(`/certificates/${encodeURIComponent(certificateId)}/submit`);
 
+/** Open certificate scan via authenticated API (private S3 bucket). */
+export async function openCertificateScan(certificateId) {
+  const id = String(certificateId || '').trim();
+  if (!id) {
+    throw new Error('Certificate id is required');
+  }
+  const response = await api.get(`/certificates/${encodeURIComponent(id)}/scan`, {
+    responseType: 'blob',
+  });
+  const contentType = response.headers['content-type'] || 'application/octet-stream';
+  const blob = new Blob([response.data], { type: contentType });
+  const objectUrl = URL.createObjectURL(blob);
+  const popup = window.open(objectUrl, '_blank', 'noopener,noreferrer');
+  if (!popup) {
+    URL.revokeObjectURL(objectUrl);
+    throw new Error('Pop-up blocked — allow pop-ups to view the document.');
+  }
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 120000);
+}
+
 const certificatesApi = {
   listCertificates,
   fetchCertificateTracker,
@@ -71,6 +91,7 @@ const certificatesApi = {
   updateCertificate,
   createCertificateJson,
   submitCertificate,
+  openCertificateScan,
 };
 
 export default certificatesApi;

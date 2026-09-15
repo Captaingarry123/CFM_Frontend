@@ -30,6 +30,9 @@ export const createAssignment = (payload) =>
 export const updateAssignment = (payload) =>
   api.put('/assignments', payload);
 
+export const submitAssignment = (assignmentId) =>
+  api.post(`/assignments/${encodeURIComponent(assignmentId)}/submit`);
+
 const assignmentsApi = {
   listAssignments,
   fetchActiveAssignments,
@@ -38,6 +41,7 @@ const assignmentsApi = {
   fetchOverdueAssignments,
   createAssignment,
   updateAssignment,
+  submitAssignment,
 };
 
 export default assignmentsApi;

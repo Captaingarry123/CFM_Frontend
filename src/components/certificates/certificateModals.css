@@ -190,3 +190,81 @@
 .screen-tabs-actions .tbtn.pri {
   white-space: nowrap;
 }
+
+/* Upload form — same .fi + co-custom-select pattern as other portal modals */
+.cert-upload-panel .cert-upload-form-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 16px;
+  align-items: flex-start;
+}
+
+.cert-upload-panel .cert-upload-form-grid > .fi {
+  flex: 1 1 200px;
+  min-width: 160px;
+  margin: 0;
+}
+
+.cert-upload-panel .fi label {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text2, #64748b);
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  line-height: 1.3;
+}
+
+.cert-upload-panel .fi input,
+.cert-upload-panel .fi select:not(.co-custom-select-native) {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  background: var(--field-bg, var(--navy3, #1e293b));
+  border: 1px solid var(--border, #cbd5e1);
+  border-radius: 7px;
+  color: var(--text, inherit);
+  font-size: 12px;
+  font-family: inherit;
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+
+.cert-upload-panel .fi input:focus,
+.cert-upload-panel .fi select:not(.co-custom-select-native):focus {
+  outline: none;
+  border-color: var(--brand, #2563eb);
+  box-shadow: 0 0 0 3px var(--brand-glow, rgba(37, 99, 235, 0.15));
+}
+
+.cert-upload-panel .fi input:disabled,
+.cert-upload-panel .fi select:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.cert-upload-panel .co-custom-select {
+  width: 100%;
+}
+
+/* Dropdown menu must sit above cert modal overlay and scroll freely */
+.co-custom-select-menu.co-menu-from-modal {
+  z-index: 50000;
+  overflow-y: auto !important;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  pointer-events: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+
+.co-theme-light .cert-upload-panel .fi input,
+.co-theme-light .cert-upload-panel .fi select:not(.co-custom-select-native) {
+  background: #fff;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+.co-theme-light .cert-upload-panel .fi label {
+  color: #64748b;
+}

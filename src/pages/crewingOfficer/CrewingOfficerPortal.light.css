@@ -81,6 +81,21 @@
   transform: translateY(-1px);
 }
 
+.crewing-co-portal.co-theme-light #s-crewprofile-detail .co-screen-card,
+.crewing-co-portal.co-theme-light .portal-crew-profile-detail .co-screen-card,
+.crewing-co-portal.co-theme-light #s-crewprofile .co-screen-card,
+.crewing-co-portal.co-theme-light .portal-crew-profile-directory .co-screen-card {
+  animation: none !important;
+  transform: none !important;
+}
+
+.crewing-co-portal.co-theme-light .portal-crew-profile-detail .card:hover,
+.crewing-co-portal.co-theme-light .portal-crew-profile-detail .co-profile-details-panel:hover,
+.crewing-co-portal.co-theme-light .portal-crew-profile-detail .co-profile-summary:hover,
+.crewing-co-portal.co-theme-light #s-crewprofile-detail .card:hover {
+  transform: none !important;
+}
+
 /* Screen-header cards are visual wrappers only - the parent screen card
  * already provides the background. Keep them transparent so the heading
  * doesn't appear inside a tinted strip in light mode. */

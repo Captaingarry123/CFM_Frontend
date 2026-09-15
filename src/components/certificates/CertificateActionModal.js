@@ -11,6 +11,7 @@ import {
   submitCertificateForApproval,
 } from '../../services/certificatesWiring';
 import { actOnApproval } from '../../services/crewChangesApi';
+import { openCertificateScan } from '../../services/certificatesApi';
 import { coModalThemeClass, findPortalHost } from '../../utils/portalTheme';
 import './certificateModals.css';
 
@@ -132,6 +133,22 @@ export default function CertificateActionModal({
     toast.success('Certificate verified');
   });
 
+  const handleViewDocument = async () => {
+    const id = cert?.id || cert?._id;
+    if (!id) {
+      toast.error('Certificate id missing');
+      return;
+    }
+    try {
+      setBusy(true);
+      await openCertificateScan(id);
+    } catch (err) {
+      toast.error(err?.response?.data?.message || err?.message || 'Could not open document');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   if (!open || !portalTarget || !cert) return null;
 
   return createPortal(
@@ -218,15 +235,15 @@ export default function CertificateActionModal({
 
             {cert.scanUrl ? (
               <div style={{ marginTop: 12 }}>
-                <a
-                  href={cert.scanUrl}
-                  target="_blank"
-                  rel="noreferrer"
+                <button
+                  type="button"
                   className="tbtn pri"
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6, textDecoration: 'none' }}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                  disabled={busy}
+                  onClick={handleViewDocument}
                 >
                   <i className="fa-solid fa-file-arrow-down" /> View uploaded document
-                </a>
+                </button>
               </div>
             ) : null}
 

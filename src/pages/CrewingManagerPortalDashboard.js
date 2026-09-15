@@ -11,7 +11,8 @@ import PortalLogoutButton from '../components/PortalLogoutButton';
 import PortalSidebarLogo from '../components/PortalSidebarLogo';
 import PortalCrewProfileDetail from '../components/portal/PortalCrewProfileDetail';
 import PortalCrewProfileDirectory from '../components/portal/PortalCrewProfileDirectory';
-import { CM_CREW_DIRECTORY_ROWS, PORTAL_CREW_DIRECTORY_STATS, getPortalCrewProfile } from '../components/portal/portalCrewProfiles';
+import { getPortalCrewProfile } from '../components/portal/portalCrewProfiles';
+import LiveCrewProfileDirectory from '../components/portal/LiveCrewProfileDirectory';
 import { setClientVessels, populateVesselSelects, ensureClientVessels, getClientVessels } from '../constants/clientFleet';
 import {
   createFromForm,
@@ -37,6 +38,7 @@ import TravelLogisticsScreen from '../components/travel/TravelLogisticsScreen';
 import TrainingCompetencyScreen from '../components/training/TrainingCompetencyScreen';
 import CertificatesExpiryScreen from '../components/certificates/CertificatesExpiryScreen';
 import CommunicationsInboxScreen from '../components/messages/CommunicationsInboxScreen';
+import AssignmentsContractsScreen from '../components/assignments/AssignmentsContractsScreen';
 import WagePayrollScreen from '../components/payroll/WagePayrollScreen';
 import BudgetCostExpensesScreen from '../components/budget/BudgetCostExpensesScreen';
 import AuditActivityHistoryScreen from '../components/audit/AuditActivityHistoryScreen';
@@ -1295,11 +1297,12 @@ const CrewingManagerPortalDashboard = () => {
       refreshCrewChanges();
       refreshCrewChangeStats();
       refreshCertificates();
+      refreshContracts();
     });
     return () => {
       if (typeof unsub === 'function') unsub();
     };
-  }, [refreshApprovals, refreshCrewChanges, refreshCrewChangeStats, refreshCertificates]);
+  }, [refreshApprovals, refreshCrewChanges, refreshCrewChangeStats, refreshCertificates, refreshContracts]);
 
   useEffect(() => {
     if (activeScreen === 's-approvals') refreshApprovals();
@@ -1545,7 +1548,7 @@ const CrewingManagerPortalDashboard = () => {
 
   const openCrewProfileDetail = useCallback((crewId, row) => {
     setSelectedCrewId(crewId);
-    setSelectedCrewRow(row || CM_CREW_DIRECTORY_ROWS.find((item) => item.id === crewId) || null);
+    setSelectedCrewRow(row || null);
     setActiveScreen('s-profile-detail');
   }, []);
 
@@ -2202,7 +2205,7 @@ const CrewingManagerPortalDashboard = () => {
                         embedded
                         showTabs={false}
                         title="Staff Activity Monitor"
-                        subtitle="Live activity synced with the audit trail across portals."
+                        subtitle="Live activity updates via Socket.io across portals."
                         tableTitle="Activity Log"
                       />
                     )}
@@ -2340,12 +2343,10 @@ const CrewingManagerPortalDashboard = () => {
                 {activeScreen === 's-profile' && (
                   <>
                     <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Crew profile managed by Crewing Officers. Crewing Manager views full profile, reviews flagged items, and approves special requests.</CollapsibleNotice>
-                    <PortalCrewProfileDirectory
+                    <LiveCrewProfileDirectory
                       screenId="s-profile"
                       title="Crew Profile (View)"
-                      subtitle="Browse crew directory and open full profiles"
-                      stats={PORTAL_CREW_DIRECTORY_STATS}
-                      rows={CM_CREW_DIRECTORY_ROWS}
+                      subtitle="Browse crew directory and open full profiles — live CRW IDs"
                       detailScreenId="s-profile-detail"
                       onViewProfile={openCrewProfileDetail}
                     />
@@ -2507,73 +2508,13 @@ const CrewingManagerPortalDashboard = () => {
                 )}
 
                 {activeScreen === 's-rotation' && (
-                  <>
-                    <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Crew rotations planned by Crewing Officers. Crewing Manager oversees vessel-wise and Crewing Officer-wise rotation schedules. Can intervene to adjust plans.</CollapsibleNotice>
-                    <div className="tabs">
-                      <button className={`tb ${activeTabs.rotation === 'schedule' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, rotation: 'schedule' }))}>Rotation Schedule</button>
-                      <button className={`tb ${activeTabs.rotation === 'vessel' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, rotation: 'vessel' }))}>By Vessel</button>
-                      <button className={`tb ${activeTabs.rotation === 'officer' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, rotation: 'officer' }))}>By Crewing Officer</button>
-                      <button className={`tb ${activeTabs.rotation === 'overdue' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, rotation: 'overdue' }))}>Overdue Rotations</button>
-                      <button className={`tb ${activeTabs.rotation === 'accommodation' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, rotation: 'accommodation' }))}>Accommodation</button>
-                    </div>
-                    {activeTabs.rotation === 'schedule' && <div className="card"><div className="ch"><h3>Rotation Schedule</h3><div className="ca"><button className="tbtn brand"><i className="fa-solid fa-robot" /> AI Optimize</button><button className="tbtn" onClick={() => setActiveScreen('s-gantt')}><i className="fa-solid fa-bars-staggered" /> Gantt View</button></div></div><div className="tw"><CmTableWrap><table><thead><tr><th>Vessel</th><th>Rank</th><th>Current Crew</th><th>Sign-Off Due</th><th>Reliever</th><th>Managed By</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-                      {rotationRows.length === 0 ? (
-                        <tr><td colSpan={8} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No rotation records.</td></tr>
-                      ) : rotationRows.map((r) => (
-                        <tr key={r.id || `${r.vessel}-${r.crewMember}`}>
-                          <td>{r.vessel}</td>
-                          <td>{r.rank}</td>
-                          <td>{r.crewMember}</td>
-                          <td>{formatDateShort(r.endDate)}</td>
-                          <td>—</td>
-                          <td>—</td>
-                          <td><span className={contractStatusBadge(r.status)}>{r.status || '—'}</span></td>
-                          <td><button type="button" className="tbtn"><i className="fa-solid fa-eye" /></button></td>
-                        </tr>
-                      ))}
-                    </tbody></table></CmTableWrap></div></div>}
-                    {activeTabs.rotation === 'vessel' && <div className="card"><h3>By Vessel</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Vessel</th><th>Total Crew</th><th>Due This Month</th><th>Due Next Month</th><th>Gaps</th><th>Status</th></tr></thead><tbody>
-                      {rotationRows.length === 0 ? (
-                        <tr><td colSpan={6} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No rotation records.</td></tr>
-                      ) : Object.entries(rotationRows.reduce((acc, r) => {
-                        const v = r.vessel || '—';
-                        if (!acc[v]) acc[v] = [];
-                        acc[v].push(r);
-                        return acc;
-                      }, {})).map(([vessel, rows]) => (
-                        <tr key={vessel}>
-                          <td>{vessel}</td>
-                          <td>{rows.length}</td>
-                          <td>{rows.filter((r) => { const d = daysUntil(r.endDate); return d != null && d >= 0 && d <= 30; }).length}</td>
-                          <td>{rows.filter((r) => { const d = daysUntil(r.endDate); return d != null && d > 30 && d <= 60; }).length}</td>
-                          <td><span className="b b-green">0</span></td>
-                          <td><span className="b b-green">On Track</span></td>
-                        </tr>
-                      ))}
-                    </tbody></table></CmTableWrap></div></div>}
-                    {activeTabs.rotation === 'officer' && <div className="card"><h3>By Crewing Officer</h3><p className="placeholder" style={{ padding: 16, color: 'var(--text2)' }}>Officer-wise rotation breakdown is not available from shared assignment data.</p></div>}
-                    {activeTabs.rotation === 'overdue' && <div className="card"><h3>Overdue Rotations</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>Vessel</th><th>Contract End</th><th>Days Over</th><th>Reason</th><th>Impact</th><th>Managed By</th><th>Action</th></tr></thead><tbody>
-                      {expiringContractRows.filter((r) => (daysUntil(r.endDate) ?? 1) < 0).length === 0 ? (
-                        <tr><td colSpan={9} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No overdue rotations.</td></tr>
-                      ) : expiringContractRows.filter((r) => (daysUntil(r.endDate) ?? 1) < 0).map((r) => {
-                        const over = Math.abs(daysUntil(r.endDate) || 0);
-                        return (
-                          <tr key={r.id || r.contractId}>
-                            <td>{r.crewMember}</td>
-                            <td>{r.rank}</td>
-                            <td>{r.vessel}</td>
-                            <td>{formatDateShort(r.endDate)}</td>
-                            <td>{over}</td>
-                            <td>Contract ended</td>
-                            <td>Rotation overdue</td>
-                            <td>—</td>
-                            <td><button type="button" className="tbtn danger" onClick={() => setOpenModal('m-emergency')}><i className="fa-solid fa-user-plus" /> Assign reliever</button></td>
-                          </tr>
-                        );
-                      })}
-                    </tbody></table></CmTableWrap></div></div>}
-                    {activeTabs.rotation === 'accommodation' && <div className="card"><h3>Accommodation</h3><p className="placeholder" style={{ padding: 16, color: 'var(--text2)' }}>No accommodation records in shared assignment data.</p></div>}
-                  </>
+                  <AssignmentsContractsScreen
+                    preset="manager"
+                    canWrite
+                    defaultSection="rotation"
+                    title="Rotation Overview"
+                    subtitle="Live shared assignments — same records as Crewing Officer and Gantt Planner."
+                  />
                 )}
 
                 {activeScreen === 's-signon' && (
@@ -2589,89 +2530,13 @@ const CrewingManagerPortalDashboard = () => {
                 )}
 
                 {activeScreen === 's-contract' && (
-                  <>
-                    <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Employment contracts created by HR Director. Crewing Manager reviews, approves extensions/modifications, and ensures MLC compliance. Cannot create contracts.</CollapsibleNotice>
-                    <div className="row">
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#303F9F,#1A237E)', color: '#fff' }}><i className="fa-solid fa-file-signature" /></div><div className="sl">Active</div><div className="sv">{contractRows.length}</div></div></div>
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#f39c12,#e67e22)', color: '#fff' }}><i className="fa-solid fa-clock" /></div><div className="sl">Expiring (60d)</div><div className="sv">{expiringContractRows.filter((c) => (daysUntil(c.endDate) ?? 999) <= 60).length}</div></div></div>
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#e84545,#c0392b)', color: '#fff' }}><i className="fa-solid fa-clipboard-check" /></div><div className="sl">Pending Approval</div><div className="sv">{pendingContractRows.length}</div></div></div>
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#2ecc71,#27ae60)', color: '#fff' }}><i className="fa-solid fa-check" /></div><div className="sl">Total Contracts</div><div className="sv">{contractRows.length + terminatedContractRows.length}</div></div></div>
-                    </div>
-                    <div className="tabs">
-                      <button className={`tb ${activeTabs.contract === 'pending' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, contract: 'pending' }))}>Pending Approval</button>
-                      <button className={`tb ${activeTabs.contract === 'active' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, contract: 'active' }))}>Active Contracts</button>
-                      <button className={`tb ${activeTabs.contract === 'expiring' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, contract: 'expiring' }))}>Expiring</button>
-                      <button className={`tb ${activeTabs.contract === 'terminated' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, contract: 'terminated' }))}>Terminated</button>
-                      <button className={`tb ${activeTabs.contract === 'templates' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, contract: 'templates' }))}>Templates</button>
-                    </div>
-                    {activeTabs.contract === 'pending' && <div className="card"><div className="ch"><h3>Pending Approval</h3></div><div className="tw"><CmTableWrap><table><thead><tr><th>Contract ID</th><th>Crew</th><th>Rank</th><th>Vessel</th><th>Duration</th><th>Wage</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-                      {pendingContractRows.length === 0 ? (
-                        <tr><td colSpan={8} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No pending contracts.</td></tr>
-                      ) : pendingContractRows.map((c) => (
-                        <tr key={c.id || c.contractId}>
-                          <td>{c.contractId || c.id}</td>
-                          <td>{c.crewMember}</td>
-                          <td>{c.rank}</td>
-                          <td>{c.vessel}</td>
-                          <td>{c.durationLabel || '—'}</td>
-                          <td>{c.basicWage ? `$${Number(c.basicWage).toLocaleString()}/m` : '—'}</td>
-                          <td><span className={contractStatusBadge(c.status)}>{c.status}</span></td>
-                          <td><button type="button" className="tbtn"><i className="fa-solid fa-eye" /></button></td>
-                        </tr>
-                      ))}
-                    </tbody></table></CmTableWrap></div></div>}
-                    {activeTabs.contract === 'active' && <div className="card"><h3>Active Contracts</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Contract</th><th>Crew</th><th>Rank</th><th>Vessel</th><th>Start</th><th>End</th><th>Wage</th><th>MLC</th><th>Status</th></tr></thead><tbody>
-                      {contractRows.length === 0 ? (
-                        <tr><td colSpan={9} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No active contracts.</td></tr>
-                      ) : contractRows.map((c) => (
-                        <tr key={c.id || c.contractId}>
-                          <td>{c.contractId || c.id}</td>
-                          <td>{c.crewMember}</td>
-                          <td>{c.rank}</td>
-                          <td>{c.vessel}</td>
-                          <td>{formatDateShort(c.startDate)}</td>
-                          <td>{formatDateShort(c.endDate)}</td>
-                          <td>{c.basicWage ? `$${Number(c.basicWage).toLocaleString()}` : '—'}</td>
-                          <td><span className="b b-green">Yes</span></td>
-                          <td><span className={contractStatusBadge(c.status)}>{c.status || 'Active'}</span></td>
-                        </tr>
-                      ))}
-                    </tbody></table></CmTableWrap></div></div>}
-                    {activeTabs.contract === 'expiring' && <div className="card"><h3>Expiring</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Contract</th><th>Crew</th><th>Rank</th><th>Vessel</th><th>End Date</th><th>Days Left</th><th>Extension</th><th>Status</th></tr></thead><tbody>
-                      {expiringContractRows.length === 0 ? (
-                        <tr><td colSpan={8} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No expiring contracts in the next 90 days.</td></tr>
-                      ) : expiringContractRows.map((c) => {
-                        const days = daysUntil(c.endDate);
-                        return (
-                          <tr key={c.id || c.contractId}>
-                            <td>{c.contractId || c.id}</td>
-                            <td>{c.crewMember}</td>
-                            <td>{c.rank}</td>
-                            <td>{c.vessel}</td>
-                            <td>{formatDateShort(c.endDate)}</td>
-                            <td><span className={days != null && days <= 30 ? 'b b-gold' : 'b b-blue'}>{days == null ? '—' : `${days} days`}</span></td>
-                            <td>—</td>
-                            <td><span className={contractStatusBadge(c.status)}>{c.status || 'Expiring'}</span></td>
-                          </tr>
-                        );
-                      })}
-                    </tbody></table></CmTableWrap></div></div>}
-                    {activeTabs.contract === 'terminated' && <div className="card"><h3>Terminated</h3><div className="tw"><CmTableWrap><table><thead><tr><th>Contract</th><th>Crew</th><th>Rank</th><th>Vessel</th><th>End Date</th><th>Status</th></tr></thead><tbody>
-                      {terminatedContractRows.length === 0 ? (
-                        <tr><td colSpan={6} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No terminated contracts.</td></tr>
-                      ) : terminatedContractRows.map((c) => (
-                        <tr key={c.id || c.contractId}>
-                          <td>{c.contractId || c.id}</td>
-                          <td>{c.crewMember}</td>
-                          <td>{c.rank}</td>
-                          <td>{c.vessel}</td>
-                          <td>{formatDateShort(c.endDate)}</td>
-                          <td><span className="b b-red">{c.status || 'Expired'}</span></td>
-                        </tr>
-                      ))}
-                    </tbody></table></CmTableWrap></div></div>}
-                    {activeTabs.contract === 'templates' && <div className="card"><h3>Templates</h3><p className="placeholder" style={{ padding: 16, color: 'var(--text2)' }}>Contract templates are not stored in the shared assignment API.</p></div>}
-                  </>
+                  <AssignmentsContractsScreen
+                    preset="manager"
+                    canWrite
+                    defaultSection="contracts"
+                    title="Contracts (Review)"
+                    subtitle="Review and manage shared contract assignments from the crewing office."
+                  />
                 )}
 
                 {activeScreen === 's-certdoc' && (

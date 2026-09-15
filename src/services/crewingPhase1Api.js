@@ -68,13 +68,17 @@ export async function createQuickAddCrewFromForm(root) {
     toast.error('Phone is required');
     throw new Error('Phone required');
   }
-  if (!payload.rank) {
-    toast.error('Rank is required');
+  if (!payload.rank || payload.rank.length < 2 || /^[a-z]{1,2}$/i.test(payload.rank)) {
+    toast.error('Enter a valid rank');
     throw new Error('Rank required');
   }
-  if (!payload.nationality) {
-    toast.error('Nationality is required');
+  if (!payload.nationality || payload.nationality.length < 2 || /^[a-z]{1,2}$/i.test(payload.nationality)) {
+    toast.error('Enter a valid nationality');
     throw new Error('Nationality required');
+  }
+  if (!payload.email.includes('@')) {
+    toast.error('Enter a valid email address');
+    throw new Error('Email invalid');
   }
   if (!payload.dateOfBirth) {
     toast.error('Date of birth is required');
