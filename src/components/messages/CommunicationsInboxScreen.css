@@ -419,7 +419,287 @@ select.msg-compose-input {
   box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.2);
 }
 
+/* ——— Inbox table ——— */
+.communications-inbox {
+  --msg-brand: var(--ca-brand, var(--brand, #00695c));
+  --msg-surface: var(--card, #ffffff);
+  --msg-surface-soft: var(--card2, #f8fafc);
+  --msg-border: var(--border, #e2e8f0);
+  --msg-text: var(--text, #0f172a);
+  --msg-text2: var(--text2, #64748b);
+}
+
+.communications-inbox-table-wrap {
+  overflow-x: auto;
+  border-radius: 10px;
+  border: 1px solid var(--msg-border);
+  background: var(--msg-surface);
+}
+
+.communications-inbox-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  color: var(--msg-text);
+}
+
+.communications-inbox-table thead th {
+  padding: 10px 12px;
+  text-align: left;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.35px;
+  color: var(--msg-text2);
+  background: var(--msg-surface-soft);
+  border-bottom: 1px solid var(--msg-border);
+  white-space: nowrap;
+}
+
+.communications-inbox-table tbody td {
+  padding: 10px 12px;
+  vertical-align: middle;
+  color: var(--msg-text);
+  border-bottom: 1px solid var(--msg-border);
+}
+
+.communications-inbox-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.communications-inbox-table tbody tr:hover td {
+  background: rgba(0, 105, 92, 0.04);
+}
+
+.communications-inbox-empty {
+  text-align: center;
+  padding: 20px 16px !important;
+  color: var(--msg-text2) !important;
+}
+
+.communications-inbox .tbtn {
+  color: var(--msg-text);
+  border-color: var(--msg-border);
+  background: var(--msg-surface);
+}
+
+.communications-inbox .tbtn:hover {
+  border-color: var(--msg-brand);
+  color: var(--msg-brand);
+}
+
+/* ——— View message modal (portaled to body; no animation) ——— */
+.msg-view-portal-root {
+  --msg-brand: #303f9f;
+  --msg-surface: #ffffff;
+  --msg-surface-soft: #f1f5f9;
+  --msg-border: #cbd5e1;
+  --msg-text: #0d1b2a;
+  --msg-text2: #334155;
+}
+
+.msg-view-portal-root:not(.msg-view-portal-root--light) {
+  --msg-brand: #22d3ee;
+  --msg-surface: #131c2e;
+  --msg-surface-soft: #0f172a;
+  --msg-border: #243049;
+  --msg-text: #e2e8f0;
+  --msg-text2: #94a3b8;
+}
+
+.msg-view-portal-root,
+.msg-view-portal-root * {
+  animation: none !important;
+  transition: none !important;
+}
+
+.msg-view-portal-root .msg-view-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.45);
+  transform: none !important;
+}
+
+.msg-view-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.45);
+  animation: none !important;
+  transition: none !important;
+}
+
+.msg-view-portal-root .msg-view-panel,
+.msg-view-panel {
+  width: 100%;
+  max-width: 640px;
+  max-height: min(85vh, 720px);
+  overflow: auto;
+  padding: 20px 22px;
+  border-radius: 14px;
+  border: 1px solid var(--msg-border, #e2e8f0);
+  background: var(--msg-surface, #ffffff);
+  color: var(--msg-text, #0f172a);
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.18);
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+}
+
+.msg-view-portal-root .msg-view-panel:hover {
+  transform: none !important;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.18);
+}
+
+.msg-view-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+  padding-bottom: 0;
+  border: none;
+  border-bottom: none;
+}
+
+.msg-view-title {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--msg-text, #0f172a) !important;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.msg-view-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--msg-border, #e2e8f0);
+  border-radius: 8px;
+  background: var(--msg-surface-soft, #f8fafc);
+  color: var(--msg-text2, #64748b);
+  cursor: pointer;
+}
+
+.msg-view-close:hover {
+  background: rgba(232, 69, 69, 0.08);
+  border-color: rgba(232, 69, 69, 0.35);
+  color: #e84545;
+}
+
+.msg-view-meta {
+  margin: 0 0 14px;
+  padding: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--msg-text2, #334155) !important;
+  word-break: break-word;
+  border: none;
+  border-top: none;
+  border-bottom: none;
+}
+
+.msg-view-body {
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+  font-size: 14px;
+  color: var(--msg-text, #0f172a) !important;
+  border: none;
+  border-top: none;
+}
+
+.msg-view-attachments {
+  margin-top: 16px;
+  padding-top: 0;
+  font-size: 13px;
+  color: var(--msg-text, #0f172a);
+}
+
+.msg-view-attachments strong {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.35px;
+  color: var(--msg-text2, #64748b);
+}
+
+.msg-view-attachments ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.msg-view-attachments a {
+  color: var(--msg-brand, #00695c);
+  text-decoration: none;
+}
+
+.msg-view-attachments a:hover {
+  text-decoration: underline;
+}
+
+/* CM portal light — force readable table text (modal is portaled separately) */
+.cm-portal-dom-root.cm-theme-light .communications-inbox {
+  --msg-text: #0d1b2a;
+  --msg-text2: #475569;
+  --msg-surface: #ffffff;
+  --msg-surface-soft: #f1f5f9;
+  --msg-border: #cbd5e1;
+}
+
+.cm-portal-dom-root.cm-theme-light .communications-inbox .card:hover {
+  transform: none !important;
+}
+
+.msg-view-portal-root--light .msg-view-title,
+.msg-view-portal-root--light .msg-view-body,
+.msg-view-portal-root--light .msg-view-attachments {
+  color: #0d1b2a !important;
+}
+
+.msg-view-portal-root--light .msg-view-meta,
+.msg-view-portal-root--light .msg-view-attachments strong {
+  color: #334155 !important;
+}
+
+.communications-inbox .card {
+  padding: 0;
+  overflow: hidden;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
 @media (max-width: 640px) {
+  .msg-view-overlay {
+    padding: 12px;
+  }
+
+  .msg-view-panel {
+    padding: 16px;
+    max-height: 90vh;
+  }
+
   .msg-compose-grid--2 {
     grid-template-columns: 1fr;
   }

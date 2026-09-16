@@ -94,13 +94,140 @@ export function categoryLabel(category) {
 }
 
 export function statusTone(row) {
-  if (row?.unread) return 'yl';
-  if (String(row?.status || '').toLowerCase() === 'read') return 'gn';
+  const st = String(row?.status || '').toLowerCase();
+  if (row?.unread || st === 'unread') return 'yl';
+  if (st === 'read' || row?.viewed) return 'gn';
+  if (st === 'published') return 'bl';
   return 'bl';
 }
 
 export function statusLabel(row) {
-  if (row?.unread) return 'Unread';
-  if (String(row?.status || '').toLowerCase() === 'read') return 'Read';
+  const st = String(row?.status || '').toLowerCase();
+  if (row?.unread || st === 'unread') return 'Unread';
+  if (st === 'read' || row?.viewed) return 'Read';
+  if (st === 'published') return 'Published';
+  if (st === 'sent') return 'Sent';
   return row?.status || 'Sent';
+}
+
+export function applyReadState(row = {}) {
+  return {
+    ...row,
+    unread: false,
+    viewed: true,
+    status: 'read',
+  };
+}
+
+const ROLE_LABEL_MAP = Object.fromEntries(
+  RECIPIENT_ROLE_OPTIONS.map(({ value, label }) => [value, label])
+);
+
+export function formatRoleLabels(roles = []) {
+  const list = Array.isArray(roles) ? roles : [roles];
+  const labels = list
+    .map((role) => {
+      const key = String(role || '').trim().toLowerCase();
+      if (!key) return '';
+      return ROLE_LABEL_MAP[key] || key.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+    })
+    .filter(Boolean);
+  return labels.length ? labels.join(', ') : '';
+}
+
+function normalizeRoleKey(role) {
+  return String(role || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '_');
+}
+
+function normalizeSectionKey(raw) {
+  return String(raw || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '');
+}
+
+const SECTION_CATEGORY_MAP = {
+  message: ['message'],
+  messages: ['message'],
+  compose: ['message'],
+  inbox: ['message'],
+  notice: ['notice', 'circular'],
+  notices: ['notice', 'circular'],
+  circular: ['notice', 'circular'],
+  circulars: ['notice', 'circular'],
+  noticescirculars: ['notice', 'circular'],
+  noticesandcirculars: ['notice', 'circular'],
+  directive: ['directive'],
+  directives: ['directive'],
+  template: ['template'],
+  templates: ['template'],
+  announcement: ['announcement'],
+  announcements: ['announcement'],
+  request: ['request'],
+  requests: ['request'],
+  respond: ['request'],
+};
+
+/** True/false = match; null = cannot decide (use API refresh). */
+export function messageMatchesSection(message = {}, query = {}) {
+  if (!query || typeof query !== 'object') return true;
+
+  if (query.status || query.includeHistory) return null;
+
+  const section = normalizeSectionKey(query.section);
+  if (section) {
+    const allowed = SECTION_CATEGORY_MAP[section];
+    if (allowed) {
+      const category = String(message.category || '').toLowerCase();
+      if (!allowed.includes(category)) return false;
+    }
+  }
+
+  const search = String(query.q || '').trim().toLowerCase();
+  if (search) {
+    const subject = String(message.subject || '').toLowerCase();
+    if (!subject.includes(search)) return false;
+  }
+
+  return true;
+}
+
+export function applyViewerMessageStatus(message = {}, viewer = {}) {
+  const staffId = String(viewer?.staffId || viewer?._id || '').trim();
+  const role = normalizeRoleKey(
+    viewer?.portalRole || viewer?.designation || viewer?.staffDesignation || viewer?.role || ''
+  );
+  const readBy = Array.isArray(message.readBy) ? message.readBy : [];
+  const read = Boolean(
+    staffId && readBy.some((entry) => String(entry?.staffId || '') === staffId)
+  );
+  const toRoles = (message.toRoles || []).map((item) => normalizeRoleKey(item));
+  const toUserIds = (message.toUserIds || []).map((item) => String(item));
+  const isRecipient = Boolean(
+    (staffId && toUserIds.includes(staffId))
+    || (role && toRoles.includes(role))
+  );
+
+  let status = String(message.status || 'sent').toLowerCase();
+  if (read) status = 'read';
+  else if (isRecipient) status = 'unread';
+
+  return {
+    ...message,
+    id: message.id || message._id,
+    _id: message._id || message.id,
+    status,
+    unread: isRecipient && !read,
+    viewed: read,
+  };
+}
+
+export function mergeMessageIntoRows(rows = [], message = {}, { prepend = true } = {}) {
+  const id = message?.id || message?._id;
+  if (!id) return rows;
+  const key = String(id);
+  const index = rows.findIndex((row) => String(row?.id || row?._id) === key);
+  if (index >= 0) {
+    const next = rows.slice();
+    next[index] = { ...next[index], ...message, id: key, _id: key };
+    return next;
+  }
+  return prepend ? [message, ...rows] : [...rows, message];
 }

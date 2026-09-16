@@ -5,11 +5,12 @@
  * GET/POST /api/messages — same Message records across portals
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import toast from 'react-hot-toast';
+import { findPortalHost, isLightPortal } from '../../utils/portalTheme';
 import { useAuth } from '../../contexts/AuthContext';
 import ScreenTabs from '../shared/ScreenTabs';
-import useLiveSocketRefresh from '../../hooks/useLiveSocketRefresh';
-import { MESSAGE_REFRESH_EVENTS } from '../../services/socket';
+import { MESSAGE_REFRESH_EVENTS, subscribeToLiveEvents } from '../../services/socket';
 import {
   loadMessages,
   sendMessage,
@@ -22,6 +23,11 @@ import {
   categoryLabel,
   statusTone,
   statusLabel,
+  applyReadState,
+  applyViewerMessageStatus,
+  formatRoleLabels,
+  mergeMessageIntoRows,
+  messageMatchesSection,
   RECIPIENT_ROLE_OPTIONS,
 } from '../../services/messagesWiring';
 import './CommunicationsInboxScreen.css';
@@ -78,24 +84,24 @@ function Btn({ tone, icon, disabled, onClick, children }) {
 
 function Table({ columns, rows, empty }) {
   return (
-    <div className="tw" style={{ overflowX: 'auto' }}>
-      <table style={{ width: '100%', borderCollapse: 'collapse', color: 'var(--text, inherit)' }}>
+    <div className="tw communications-inbox-table-wrap">
+      <table className="communications-inbox-table">
         <thead>
           <tr>
             {columns.map((col) => (
-              <th key={col} style={{ color: 'var(--text2, inherit)', background: 'transparent' }}>{col}</th>
+              <th key={col}>{col}</th>
             ))}
           </tr>
         </thead>
         <tbody>
           {!rows.length ? (
             <tr>
-              <td colSpan={columns.length} style={{ textAlign: 'center', padding: 16, color: 'var(--text2, inherit)' }}>
+              <td colSpan={columns.length} className="communications-inbox-empty">
                 {empty}
               </td>
             </tr>
           ) : rows.map((row) => (
-            <tr key={row.key}>{row.cells.map((cell, i) => <td key={i} style={{ color: 'var(--text, inherit)' }}>{cell}</td>)}</tr>
+            <tr key={row.key}>{row.cells.map((cell, i) => <td key={i}>{cell}</td>)}</tr>
           ))}
         </tbody>
       </table>
@@ -130,6 +136,7 @@ export default function CommunicationsInboxScreen({
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState(null);
+  const [portalHost, setPortalHost] = useState(null);
   const [compose, setCompose] = useState(emptyCompose);
   const [saving, setSaving] = useState(false);
   const [uploadingAttachment, setUploadingAttachment] = useState(false);
@@ -143,12 +150,12 @@ export default function CommunicationsInboxScreen({
 
   const isCompose = showCompose;
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async ({ silent = false } = {}) => {
     if (isCompose) {
       setLoading(false);
       return;
     }
-    setLoading(true);
+    if (!silent) setLoading(true);
     try {
       const params = {
         limit: 100,
@@ -159,18 +166,79 @@ export default function CommunicationsInboxScreen({
       setRows(Array.isArray(result.items) ? result.items : []);
     } catch (err) {
       console.error('[Messages] load failed', err);
-      toast.error(err?.response?.data?.error || err?.response?.data?.message || 'Failed to load messages');
-      setRows([]);
+      if (!silent) {
+        toast.error(err?.response?.data?.error || err?.response?.data?.message || 'Failed to load messages');
+        setRows([]);
+      }
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [activeSection, isCompose, search]);
+
+  const silentRefresh = useCallback(() => refresh({ silent: true }), [refresh]);
 
   useEffect(() => {
     refresh();
   }, [refresh]);
 
-  useLiveSocketRefresh(refresh, MESSAGE_REFRESH_EVENTS);
+  const applySocketPayload = useCallback((payload) => {
+    const incoming = payload?.message;
+    if (!incoming) {
+      silentRefresh();
+      return;
+    }
+
+    const clientId = String(user?._id || user?.client || '');
+    if (payload?.clientId && clientId && String(payload.clientId) !== clientId) return;
+
+    const normalized = applyViewerMessageStatus(incoming, user);
+    const sectionQuery = {
+      ...(activeSection?.query || {}),
+      ...(search.trim() ? { q: search.trim() } : {}),
+    };
+    const match = messageMatchesSection(normalized, sectionQuery);
+
+    if (match === null) {
+      silentRefresh();
+      return;
+    }
+
+    if (match === false) {
+      const id = String(normalized.id || normalized._id || '');
+      if (!id) return;
+      setRows((prev) => prev.filter((row) => String(row.id || row._id) !== id));
+      return;
+    }
+
+    setRows((prev) => mergeMessageIntoRows(prev, normalized));
+
+    setSelected((current) => {
+      if (!current) return current;
+      const currentId = String(current.id || current._id || '');
+      const incomingId = String(normalized.id || normalized._id || '');
+      return currentId === incomingId ? { ...current, ...normalized } : current;
+    });
+  }, [user, activeSection, search, silentRefresh]);
+
+  useEffect(() => subscribeToLiveEvents(MESSAGE_REFRESH_EVENTS, applySocketPayload), [applySocketPayload]);
+
+  useEffect(() => {
+    if (!selected) {
+      setPortalHost(null);
+      return undefined;
+    }
+    setPortalHost(findPortalHost());
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') setSelected(null);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [selected]);
 
   const openCompose = useCallback(() => {
     setShowCompose(true);
@@ -185,16 +253,33 @@ export default function CommunicationsInboxScreen({
   }, []);
 
   const handleView = useCallback(async (row) => {
-    setSelected(row);
-    if (row?.unread && row?.id) {
-      try {
-        await readMessage(row.id);
-        refresh();
-      } catch (err) {
-        console.warn('[Messages] mark read failed', err);
+    const id = row?.id || row?._id;
+    const readRow = applyReadState(row);
+    setSelected(readRow);
+
+    if (!id) return;
+
+    setRows((prev) => prev.map((item) => (
+      String(item.id || item._id) === String(id) ? applyReadState(item) : item
+    )));
+
+    try {
+      const updated = await readMessage(id);
+      if (updated) {
+        setSelected((current) => (
+          String(current?.id || current?._id) === String(id) ? applyReadState({ ...current, ...updated }) : current
+        ));
+        setRows((prev) => prev.map((item) => (
+          String(item.id || item._id) === String(id)
+            ? applyReadState({ ...item, ...updated })
+            : item
+        )));
       }
+    } catch (err) {
+      console.warn('[Messages] mark read failed', err);
+      silentRefresh();
     }
-  }, [refresh]);
+  }, [silentRefresh]);
 
   const toggleRole = (role) => {
     setCompose((prev) => {
@@ -266,6 +351,16 @@ export default function CommunicationsInboxScreen({
       }
       const saved = await sendMessage(payload);
       toast.success(saved?.duplicate ? 'Message already saved' : 'Message sent');
+      if (saved) {
+        const normalized = applyViewerMessageStatus(saved, user);
+        const sectionQuery = {
+          ...(activeSection?.query || {}),
+          ...(search.trim() ? { q: search.trim() } : {}),
+        };
+        if (messageMatchesSection(normalized, sectionQuery) !== false) {
+          setRows((prev) => mergeMessageIntoRows(prev, normalized));
+        }
+      }
       setCompose({
         ...emptyCompose,
         category: activeSection?.defaultCategory || 'message',
@@ -299,7 +394,7 @@ export default function CommunicationsInboxScreen({
           String(id).slice(-6).toUpperCase(),
           row.subject || '—',
           categoryLabel(row.category),
-          row.toName || (row.toRoles || []).join(', ') || '—',
+          row.toName || formatRoleLabels(row.toRoles) || '—',
           formatMessageDate(row.sentAt || row.createdAt),
           <Badge key="pr" tone={priorityTone(row.priority)}>{priorityLabel(row.priority)}</Badge>,
           <Badge key="st" tone={statusTone(row)}>{statusLabel(row)}</Badge>,
@@ -316,7 +411,7 @@ export default function CommunicationsInboxScreen({
           ]
         : [
             row.fromName || '—',
-            row.toName || (row.toRoles || []).join(', ') || '—',
+            row.toName || formatRoleLabels(row.toRoles) || '—',
             row.subject || '—',
             formatMessageDate(row.sentAt || row.createdAt),
             categoryLabel(row.category),
@@ -326,6 +421,60 @@ export default function CommunicationsInboxScreen({
           ];
     return { key: id, cells };
   }), [rows, preset, handleView]);
+
+  const recipientLabel = selected
+    ? (selected.toName || formatRoleLabels(selected.toRoles) || '—')
+    : '—';
+
+  const viewModalHost = selected ? (portalHost || findPortalHost()) : null;
+
+  const viewModal = selected && viewModalHost ? createPortal(
+    <div
+      className={`msg-view-portal-root${isLightPortal(viewModalHost) ? ' msg-view-portal-root--light' : ''}`}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="msg-view-title"
+        className="msg-view-overlay"
+        onClick={() => setSelected(null)}
+      >
+        <div
+          className="msg-view-panel"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="msg-view-header">
+            <h3 id="msg-view-title" className="msg-view-title">{selected.subject || 'Message'}</h3>
+            <button type="button" className="msg-view-close" onClick={() => setSelected(null)} aria-label="Close">
+              <i className="fa-solid fa-xmark" />
+            </button>
+          </div>
+          <p className="msg-view-meta">
+            From {selected.fromName || '—'} → {recipientLabel}
+            {' · '}{formatMessageDate(selected.sentAt || selected.createdAt)}
+          </p>
+          <div className="msg-view-body">{selected.body}</div>
+          {selected.attachments?.length ? (
+            <div className="msg-view-attachments">
+              <strong>Attachments</strong>
+              <ul>
+                {selected.attachments.map((a, i) => (
+                  <li key={`${a.name}-${i}`}>
+                    {a.url ? (
+                      <a href={a.url} target="_blank" rel="noopener noreferrer">{a.name}</a>
+                    ) : (
+                      a.name
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </div>
+      </div>
+    </div>,
+    document.body
+  ) : null;
 
   return (
     <div className={`communications-inbox${embedded ? '' : ' card'}`} style={embedded ? undefined : { padding: 16 }}>
@@ -550,57 +699,7 @@ export default function CommunicationsInboxScreen({
         </div>
       )}
 
-      {selected && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0,0,0,.45)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 9999,
-            padding: 16,
-          }}
-          onClick={() => setSelected(null)}
-        >
-          <div
-            className="card"
-            style={{ maxWidth: 560, width: '100%', padding: 20, maxHeight: '85vh', overflow: 'auto' }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginBottom: 12 }}>
-              <h3 style={{ margin: 0 }}>{selected.subject}</h3>
-              <button type="button" className="tbtn" onClick={() => setSelected(null)} aria-label="Close">
-                <i className="fa-solid fa-xmark" />
-              </button>
-            </div>
-            <p style={{ fontSize: 13, color: 'var(--text2, #64748b)', margin: '0 0 12px' }}>
-              From {selected.fromName || '—'} → {selected.toName || (selected.toRoles || []).join(', ') || '—'}
-              {' · '}{formatMessageDate(selected.sentAt || selected.createdAt)}
-            </p>
-            <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>{selected.body}</div>
-            {selected.attachments?.length ? (
-              <div style={{ marginTop: 12, fontSize: 13 }}>
-                <strong>Attachments:</strong>
-                <ul style={{ margin: '8px 0 0', paddingLeft: 18 }}>
-                  {selected.attachments.map((a, i) => (
-                    <li key={`${a.name}-${i}`}>
-                      {a.url ? (
-                        <a href={a.url} target="_blank" rel="noopener noreferrer">{a.name}</a>
-                      ) : (
-                        a.name
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
-          </div>
-        </div>
-      )}
+      {viewModal}
     </div>
   );
 }
