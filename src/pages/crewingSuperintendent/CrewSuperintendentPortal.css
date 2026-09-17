@@ -1590,11 +1590,14 @@ body.supt-form-modal-open,
   margin-right: 0;
 }
 
-.crewing-supt-portal .cc-actions-cell {
+.crewing-supt-portal .cc-actions-cell,
+.crewing-supt-portal .msg-row-actions,
+.crewing-supt-portal .co-table-actions-cell {
   display: inline-flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 6px;
+  white-space: nowrap;
 }
 
 .crewing-supt-portal td:has(.cc-actions-cell) {

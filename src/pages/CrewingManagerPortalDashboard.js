@@ -517,12 +517,12 @@ const portalStyles = `
 const menu = [
   { label: 'Strategic Overview', items: [{ id: 's-dash', icon: 'gauge-high', text: 'Dashboard', badge: 'Live', badgeClass: 'bl' }, { id: 's-kpi', icon: 'chart-line', text: 'KPI Dashboard' }, { id: 's-approvals', icon: 'clipboard-check', text: 'Approval Queue' }, { id: 's-staff', icon: 'users-gear', text: 'Staff Activity Monitor' }] },
   { label: 'Fleet & Manning', items: [{ id: 's-gantt', icon: 'bars-staggered', text: 'Gantt Planner' }, { id: 's-crewmatrix', icon: 'table-cells', text: 'Crew Matrix & Budget' }, { id: 's-manning', icon: 'ship', text: 'Vessel Manning Status' }, { id: 's-manning-detail', icon: 'users-rectangle', text: 'Vessel Manning Detail' }, { id: 's-pool', icon: 'database', text: 'Crew Pool (View)' }, { id: 's-profile', icon: 'id-card', text: 'Crew Profile (View)' }] },
-  { label: 'Operations Oversight', items: [{ id: 's-crewchange', icon: 'right-left', text: 'Crew Changes', badge: '12' }, { id: 's-rotation', icon: 'rotate', text: 'Rotation Overview' }, { id: 's-signon', icon: 'arrow-right-to-bracket', text: 'Sign-On / Sign-Off' }, { id: 's-contract', icon: 'file-signature', text: 'Contracts (Review)' }] },
+  { label: 'Operations Oversight', items: [{ id: 's-crewchange', icon: 'right-left', text: 'Crew Changes', badge: '12' }, { id: 's-rotation', icon: 'rotate', text: 'Crew Rotation Planning' }, { id: 's-signon', icon: 'arrow-right-to-bracket', text: 'Sign-On / Sign-Off' }, { id: 's-contract', icon: 'file-signature', text: 'Contracts (Review)' }] },
   { label: 'Documents & Compliance', items: [{ id: 's-certdoc', icon: 'certificate', text: 'Certificates & Docs' }, { id: 's-certexpiry', icon: 'clock-rotate-left', text: 'Certificate Expiry', badge: '28', badgeClass: 'w' }, { id: 's-training', icon: 'graduation-cap', text: 'Training & Competency' }, { id: 's-psc', icon: 'passport', text: 'STCW / MLC / Flag / PSC' }, { id: 's-flag', icon: 'flag', text: 'Flag State Compliance' }] },
   { label: 'Budget & Finance', items: [{ id: 's-budget', icon: 'wallet', text: 'Budget / Cost & Expenses' }, { id: 's-wage', icon: 'money-bill-wave', text: 'Wage & Payroll' }, { id: 's-travel', icon: 'plane', text: 'Travel & Logistics' }] },
   { label: 'Agencies & Agents', items: [{ id: 's-manningagent', icon: 'building', text: 'Manning Agencies' }, { id: 's-portagent', icon: 'anchor', text: 'Port Agents' }] },
   { label: 'HR & Welfare', items: [{ id: 's-leave', icon: 'calendar-check', text: 'Leave & Vacation' }, { id: 's-medical', icon: 'heart-pulse', text: 'Medical & Fitness' }, { id: 's-provisions', icon: 'utensils', text: 'Provisions & Accommodation' }, { id: 's-complaints', icon: 'comment-dots', text: 'Complaints & Grievances' }, { id: 's-discipline', icon: 'gavel', text: 'Disciplinary Actions' }, { id: 's-recruit', icon: 'user-plus', text: 'Recruitment & Talent' }, { id: 's-appraisal', icon: 'star-half-stroke', text: 'Crew Appraisals' }, { id: 's-insurance', icon: 'shield-heart', text: 'Insurance & P&I' }] },
-  { label: 'Policy & Strategy', items: [{ id: 's-policy', icon: 'book', text: 'Policy & SOP' }, { id: 's-comms', icon: 'tower-broadcast', text: 'Crew Communication' }, { id: 's-reports', icon: 'chart-pie', text: 'Reports & Analytics' }] },
+  { label: 'Policy & Strategy', items: [{ id: 's-policy', icon: 'book', text: 'Policy & SOP' }, { id: 's-comms', icon: 'tower-broadcast', text: 'Communication Hub' }, { id: 's-reports', icon: 'chart-pie', text: 'Reports & Analytics' }] },
   { label: 'AI Features', items: [{ id: 's-ai-match', icon: 'brain', text: 'AI Crew Match' }, { id: 's-ai-schedule', icon: 'calendar-check', text: 'AI Crew Scheduler' }, { id: 's-ai-chat', icon: 'comments', text: 'AI Chat' }, { id: 's-ai-compliance', icon: 'shield-halved', text: 'AI Compliance' }] },
   { label: 'System', items: [{ id: 's-escalation', icon: 'arrows-up-down', text: 'Inter-Portal Escalations', badge: '5' }, { id: 's-audit', icon: 'list-check', text: 'Audit Trail & Logs' }, { id: 's-settings', icon: 'sliders', text: 'Settings & Config' }] },
 ];
@@ -542,7 +542,7 @@ const titles = {
   's-profile': 'Crew Profile (View)',
   's-profile-detail': 'Crew Profile Details',
   's-crewchange': 'Crew Change Management',
-  's-rotation': 'Rotation Overview',
+  's-rotation': 'Crew Rotation Planning',
   's-signon': 'Sign-On / Sign-Off',
   's-contract': 'Contracts (Review)',
   's-certdoc': 'Certificates & Docs',
@@ -564,7 +564,7 @@ const titles = {
   's-appraisal': 'Crew Appraisals',
   's-insurance': 'Insurance & P&I',
   's-policy': 'Policy & SOP',
-  's-comms': 'Crew Communication',
+  's-comms': 'Communication Hub',
   's-reports': 'Reports & Analytics',
   's-ai-match': 'AI Crew Match',
   's-ai-schedule': 'AI Crew Scheduler',
@@ -2509,11 +2509,9 @@ const CrewingManagerPortalDashboard = () => {
 
                 {activeScreen === 's-rotation' && (
                   <AssignmentsContractsScreen
-                    preset="manager"
+                    preset="rotation"
                     canWrite
                     defaultSection="rotation"
-                    title="Rotation Overview"
-                    subtitle="Live shared assignments — same records as Crewing Officer and Gantt Planner."
                   />
                 )}
 
@@ -2531,11 +2529,9 @@ const CrewingManagerPortalDashboard = () => {
 
                 {activeScreen === 's-contract' && (
                   <AssignmentsContractsScreen
-                    preset="manager"
+                    preset="rotation"
                     canWrite
                     defaultSection="contracts"
-                    title="Contracts (Review)"
-                    subtitle="Review and manage shared contract assignments from the crewing office."
                   />
                 )}
 
@@ -3249,7 +3245,7 @@ const CrewingManagerPortalDashboard = () => {
                       preset="manager"
                       embedded
                       canWrite
-                      title="Crew Communication"
+                      title="Communication Hub"
                       subtitle="Notices, directives, messages, and templates from the shared inbox."
                     />
                   </>

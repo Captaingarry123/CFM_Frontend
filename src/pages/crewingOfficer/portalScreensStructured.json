@@ -636,7 +636,7 @@
       {
         "group": "apq",
         "index": 0,
-        "label": "Pending Superintendent Approval",
+        "label": "Awaiting My Approval",
         "active": true
       },
       {
@@ -657,7 +657,7 @@
         "group": "apq",
         "id": "apq-0",
         "index": 0,
-        "html": "<div class=\"info-bar\" style=\"border-left:3px solid var(--gold)\"><i class=\"fa-solid fa-info-circle\"></i> Items submitted by CO for Superintendent approval. CO can track status but cannot approve own submissions.</div>\n<table><thead><tr><th>Request #</th><th>Type</th><th>Description</th><th>Submitted</th><th>Approver</th><th>Status</th><th>Actions</th></tr></thead><tbody></tbody></table>\n</div>",
+        "html": "<div class=\"info-bar\" style=\"border-left:3px solid var(--gold)\"><i class=\"fa-solid fa-info-circle\"></i> Items waiting for your action (e.g. contract Step 1). Use <strong>Approve</strong> or <strong>Reject</strong> — then Superintendent completes Step 2.</div>\n<table><thead><tr><th>Request #</th><th>Type</th><th>Description</th><th>Submitted</th><th>Approver</th><th>Status</th><th>Actions</th></tr></thead><tbody></tbody></table>\n</div>",
         "active": true
       },
       {

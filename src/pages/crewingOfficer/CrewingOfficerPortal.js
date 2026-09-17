@@ -29,6 +29,7 @@ import CertificatesExpiryScreen from '../../components/certificates/Certificates
 import RecruitmentTalentScreen from '../../components/recruitment/RecruitmentTalentScreen';
 import WagePayrollScreen from '../../components/payroll/WagePayrollScreen';
 import TasksDelegationScreen from '../../components/tasks/TasksDelegationScreen';
+import CommunicationsInboxScreen from '../../components/messages/CommunicationsInboxScreen';
 /* CrewingOfficerPortal + PortalSidebar CSS loaded once via App.js (fixed order) */
 import PortalLogoutButton from '../../components/PortalLogoutButton';
 import PortalSidebarLogo from '../../components/PortalSidebarLogo';
@@ -69,6 +70,7 @@ const CERTIFICATES_SCREEN_ID = 's-expiry';
 const TALENT_SCREEN_ID = 's-talent';
 const PAYROLL_SCREEN_ID = 's-payroll';
 const TASKS_SCREEN_ID = 's-mytasks';
+const COMMS_SCREEN_ID = 's-comms';
 
 const decodeHtml = (value = '') =>
   String(value)
@@ -798,19 +800,17 @@ const CrewingOfficerPortal = () => {
             <SignOnOffPortalScreen screenRootId={SIGNONOFF_SCREEN_ID} />
           ) : activeScreen === ROTATION_SCREEN_ID ? (
             <AssignmentsContractsScreen
-              preset={isSeniorOfficer ? 'senior' : 'officer'}
+              preset="rotation"
               canWrite
+              screenRootId={ROTATION_SCREEN_ID}
               defaultSection="rotation"
-              title={isSeniorOfficer ? 'Rotation Planning' : 'Rotation Plan'}
-              subtitle="Live rotation overview and contract assignments — shared across all portals."
             />
           ) : activeScreen === CONTRACTS_SCREEN_ID ? (
             <AssignmentsContractsScreen
-              preset={isSeniorOfficer ? 'senior' : 'officer'}
+              preset="rotation"
               canWrite
+              screenRootId={CONTRACTS_SCREEN_ID}
               defaultSection="contracts"
-              title="Contracts"
-              subtitle="Active contracts and new contract generation."
             />
           ) : activeScreen === JOINING_SCREEN_ID ? (
             <JoiningFormalitiesScreen title="Joining Formalities" />
@@ -886,6 +886,14 @@ const CrewingOfficerPortal = () => {
               title={isSeniorOfficer ? 'Tasks & Delegation' : 'My Tasks'}
               subtitle="Create, assign, and track tasks across your team."
               defaultTab={isSeniorOfficer ? 'board' : 'mine'}
+            />
+          ) : activeScreen === COMMS_SCREEN_ID ? (
+            <CommunicationsInboxScreen
+              preset="coordinator"
+              embedded
+              canWrite
+              title="Communication Hub"
+              subtitle="Shared inbox — compose, pending items, and history."
             />
           ) : (
             <CrewingOfficerPortalScreen

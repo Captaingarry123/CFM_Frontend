@@ -441,7 +441,7 @@
   border-radius: 7px;
   font-size: 11px;
   cursor: pointer;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 5px;
   transition: transform 0.12s ease, box-shadow 0.12s ease;
@@ -1618,23 +1618,40 @@
 }
 
 /* Table action cells: all .tbtn controls stay on one horizontal line (portal + AI screens) */
-.cm-portal-dom-root table tbody td:has(.tbtn) {
+.cm-portal-dom-root table tbody td:has(.tbtn),
+.cm-portal-dom-root table tbody td:has(.msg-row-actions),
+.cm-portal-dom-root table tbody td:has(.co-table-actions-cell) {
   white-space: nowrap;
   vertical-align: middle;
   width: 1%;
   max-width: none;
 }
 
-.cm-portal-dom-root table tbody td:has(.tbtn) .tbtn {
-  display: inline-flex;
+.cm-portal-dom-root table tbody td:has(.tbtn) .tbtn,
+.cm-portal-dom-root table tbody td:has(.msg-row-actions) .tbtn,
+.cm-portal-dom-root table tbody td:has(.co-table-actions-cell) .tbtn {
+  display: inline-flex !important;
   align-items: center;
   vertical-align: middle;
   margin-right: 6px;
   flex-shrink: 0;
+  width: auto;
 }
 
-.cm-portal-dom-root table tbody td:has(.tbtn) .tbtn:last-child {
+.cm-portal-dom-root table tbody td:has(.tbtn) .tbtn:last-child,
+.cm-portal-dom-root table tbody td:has(.msg-row-actions) .tbtn:last-child,
+.cm-portal-dom-root table tbody td:has(.co-table-actions-cell) .tbtn:last-child {
   margin-right: 0;
+}
+
+.cm-portal-dom-root .msg-row-actions,
+.cm-portal-dom-root .co-table-actions-cell {
+  display: inline-flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
 }
 
 /* —— Section header (HR portal parity) —— */

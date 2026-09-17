@@ -26,12 +26,16 @@ export const uploadMessageAttachment = (file) => {
 export const markMessageRead = (messageId) =>
   api.patch(`/messages/${encodeURIComponent(messageId)}/read`);
 
+export const deleteMessage = (messageId) =>
+  api.delete(`/messages/${encodeURIComponent(messageId)}`);
+
 const messagesApi = {
   listMessages,
   getMessage,
   createMessage,
   uploadMessageAttachment,
   markMessageRead,
+  deleteMessage,
 };
 
 export default messagesApi;

@@ -955,9 +955,9 @@ const FleetDirectorPortal = () => {
             <span className="ni-text">Manning Status</span>
             <span className="nb t">96.4%</span>
           </div>
-          <div className={`ni ${activeScreen === 'rotation' ? 'active' : ''}`} onClick={() => nav('rotation')} title="Rotation Planning">
+          <div className={`ni ${activeScreen === 'rotation' ? 'active' : ''}`} onClick={() => nav('rotation')} title="Crew Rotation Planning">
             <i className="fa-solid fa-rotate"></i>
-            <span className="ni-text">Rotation Planning</span>
+            <span className="ni-text">Crew Rotation Planning</span>
           </div>
           <div className={`ni ${activeScreen === 'dry-dock' ? 'active' : ''}`} onClick={() => nav('dry-dock')} title="Dry Dock Schedule">
             <i className="fa-solid fa-wrench"></i>
@@ -1645,11 +1645,10 @@ const FleetDirectorPortal = () => {
           {/* SCREEN 10: ROTATION PLANNING */}
           <div className={`screen ${activeScreen === 'rotation' ? 'active' : ''}`} id="sc-rotation">
             <AssignmentsContractsScreen
-              preset="fleet"
+              preset="rotation"
               canWrite={false}
               defaultSection="rotation"
-              title="Rotation Planning"
-              subtitle="Live shared crew rotation and contract assignments — view only."
+              screenRootId="sc-rotation"
             />
           </div>
 

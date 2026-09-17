@@ -888,10 +888,23 @@
 .crewing-co-portal tbody td:has(.tbtn){white-space:nowrap}
 .crewing-co-portal tbody td:has(.tbtn) .tbtn{white-space:nowrap;flex-shrink:0}
 .crewing-co-portal tbody td:has(.tbtn) .tbtn+.tbtn{margin-left:6px}
+.crewing-co-portal tbody td:has(.msg-row-actions),
+.crewing-supt-portal tbody td:has(.msg-row-actions),
+.ca-portal tbody td:has(.msg-row-actions),
+.cm-portal-dom-root tbody td:has(.msg-row-actions){
+  white-space:nowrap;
+  vertical-align:middle;
+  width:1%;
+}
 
 /* Table action buttons — always one horizontal row */
 .crewing-co-portal .co-table-actions-cell,
+.crewing-co-portal .msg-row-actions,
 .crewing-supt-portal .co-table-actions-cell,
+.crewing-supt-portal .msg-row-actions,
+.ca-portal .co-table-actions-cell,
+.ca-portal .msg-row-actions,
+.cm-portal-dom-root .msg-row-actions,
 .co-modal-overlay .co-table-actions-cell {
   display: inline-flex;
   align-items: center;

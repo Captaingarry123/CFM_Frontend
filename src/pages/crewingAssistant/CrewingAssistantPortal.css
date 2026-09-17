@@ -683,6 +683,31 @@
  * the Crewing Officer portal (slate pill container + dark-teal active
  * button). Do NOT add Assistant-flavoured overrides for `.tabs` / `.tb`
  * here — that would diverge from the shared design. */
+.ca-portal .msg-row-actions,
+.ca-portal .co-table-actions-cell {
+  display: inline-flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.ca-portal tbody td:has(.msg-row-actions),
+.ca-portal tbody td:has(.co-table-actions-cell) {
+  white-space: nowrap;
+  vertical-align: middle;
+  width: 1%;
+}
+
+.ca-portal .msg-row-actions .tbtn,
+.ca-portal .co-table-actions-cell .tbtn {
+  display: inline-flex !important;
+  flex-shrink: 0;
+  width: auto;
+  margin: 0 !important;
+}
+
 .ca-portal .ca-co-embedded-host.crewing-co-portal .tbtn {
   background: var(--ca-card);
   color: var(--ca-text);

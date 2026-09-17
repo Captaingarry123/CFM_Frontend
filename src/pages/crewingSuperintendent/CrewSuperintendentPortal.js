@@ -514,7 +514,7 @@ const CrewSuperintendentPortal = () => {
               <CommunicationsInboxScreen
                 preset="superintendent"
                 canWrite
-                title="Dept Communications"
+                title="Communication Hub"
                 subtitle="Inbox, circulars, and announcements across all portals."
               />
             ) : activeScreen === CREW_PROFILE_DETAIL_SCREEN_ID ? (
@@ -533,19 +533,17 @@ const CrewSuperintendentPortal = () => {
               />
             ) : activeScreen === 's-rotation' ? (
               <AssignmentsContractsScreen
-                preset="superintendent"
+                preset="rotation"
                 canWrite={false}
                 defaultSection="rotation"
-                title="Rotation Planner"
-                subtitle="View-only rotation overview — same shared assignment records."
+                screenRootId="s-rotation"
               />
             ) : activeScreen === 's-contracts' ? (
               <AssignmentsContractsScreen
-                preset="superintendent"
+                preset="rotation"
                 canWrite={false}
                 defaultSection="contracts"
-                title="Contracts & Agreements"
-                subtitle="View-only contracts — approve via Approval Queue."
+                screenRootId="s-contracts"
               />
             ) : (
               <PortalScreen

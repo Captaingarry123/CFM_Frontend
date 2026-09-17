@@ -9,6 +9,7 @@ import {
 } from './crewChangesApi';
 import {
   buttonText,
+  buildApprovalActionCell,
   labelFieldMatches,
   readFieldByLabel,
   resolveVesselId,
@@ -123,7 +124,8 @@ function priorityBadge(priority = 'normal') {
   return '<span class="b b-blue">Normal</span>';
 }
 
-export function paintMyApprovalsTable(root, items = []) {
+export function paintMyApprovalsTable(root, items = [], options = {}) {
+  const actorRoleKey = options.actorRoleKey || '';
   const panel = root?.querySelector?.('.tp.active') || root;
   if (!panel) return;
   const table = panel.querySelector('table');
@@ -148,13 +150,16 @@ export function paintMyApprovalsTable(root, items = []) {
     const submitBtn = status === 'draft'
       ? `<button type="button" class="tbtn tbtn-primary tbtn-sm" data-approval-submit="${id}"><i class="fa-solid fa-paper-plane"></i> Submit for Approval</button>`
       : '';
+    const actionsHtml = status === 'draft'
+      ? submitBtn
+      : buildApprovalActionCell(item, { actorRoleKey });
     return `<tr data-approval-id="${id}">
       <td style="font-weight:600">${ref}</td>
       <td>${typeBadge(item.type, item.typeLabel)}</td>
       <td>${item.title || item.description || '—'}</td>
       <td>${formatDateShort(item.submittedAt || item.createdAt)}</td>
       <td>${statusHtml}</td>
-      <td><div class="cc-actions-cell">${submitBtn}</div></td>
+      <td><div class="cc-actions-cell">${actionsHtml}</div></td>
     </tr>`;
   }).join('');
 }

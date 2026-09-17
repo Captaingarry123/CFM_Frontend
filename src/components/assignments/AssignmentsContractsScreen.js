@@ -2,7 +2,8 @@
  * F06 — Shared Contracts, Rotation & Planner screen
  * GET/POST /api/assignments — same Assignment records across all portals
  */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../contexts/AuthContext';
 import ScreenTabs from '../shared/ScreenTabs';
@@ -16,42 +17,42 @@ import {
 import {
   formatDateShort,
   contractStatusBadge,
+  userFacingAssignmentError,
 } from '../../services/assignmentsWiring';
+import { ALL_CREW_RANKS } from '../../constants/crewRanks';
+import { loadCrewOptions, crewOptionLabel, crewIdOf } from '../../services/onboardingWiring';
+import { fetchPhase1Vessels } from '../../services/crewingPhase1Api';
+import { vesselSelectLabel } from '../../utils/entityReferenceIds';
+import { findPortalHost, isLightPortal } from '../../utils/portalTheme';
+import { enhanceCoModalSelects, resetCoCustomSelectEnhancement } from '../../pages/crewingOfficer/coModalSelects';
+import { enhanceDateInputs } from '../../utils/enhanceDateInputs';
+import './AssignmentsContractsScreen.css';
+
+/** Shared across every portal — same tabs, labels, and live data. */
+export const ROTATION_PLANNING_TITLE = 'Crew Rotation Planning';
+export const ROTATION_PLANNING_SUBTITLE =
+  'Live rotation overview and contract assignments — shared across all portals.';
+
+const SHARED_ROTATION_SECTIONS = [
+  { id: 'rotation', label: 'Rotation Overview', query: {} },
+  { id: 'contracts', label: 'Active Contracts', query: { status: 'active' } },
+  { id: 'pending', label: 'Pending', query: { status: 'pending' } },
+  { id: 'history', label: 'History', query: { status: 'completed', includeHistory: true } },
+  { id: 'compose', label: 'New Contract', compose: true },
+];
 
 const PRESET_SECTIONS = {
-  officer: [
-    { id: 'rotation', label: 'Rotation Overview', query: {} },
-    { id: 'contracts', label: 'Active Contracts', query: { status: 'active' } },
-    { id: 'pending', label: 'Pending', query: { status: 'pending' } },
-    { id: 'compose', label: 'New Contract', compose: true },
-  ],
-  senior: [
-    { id: 'rotation', label: 'Rotation Matrix', query: {} },
-    { id: 'contracts', label: 'SEA Contracts', query: { status: 'active' } },
-    { id: 'pending', label: 'Pending', query: { status: 'pending' } },
-    { id: 'compose', label: 'New Contract', compose: true },
-  ],
-  manager: [
-    { id: 'rotation', label: 'Rotation Overview', query: {} },
-    { id: 'contracts', label: 'Contracts (Review)', query: { status: 'active' } },
-    { id: 'pending', label: 'Pending Approval', query: { status: 'pending' } },
-    { id: 'history', label: 'Completed', query: { status: 'completed', includeHistory: true } },
-    { id: 'compose', label: 'New Assignment', compose: true },
-  ],
-  superintendent: [
-    { id: 'rotation', label: 'Rotation Overview', query: {} },
-    { id: 'contracts', label: 'Contracts & Agreements', query: { status: 'active' } },
-    { id: 'history', label: 'Completed', query: { status: 'completed', includeHistory: true } },
-  ],
-  fleet: [
-    { id: 'rotation', label: 'Rotation Planning', query: {} },
-    { id: 'contracts', label: 'Active Contracts', query: { status: 'active' } },
-  ],
-  hr: [
-    { id: 'contracts', label: 'Active Contracts', query: { status: 'active' } },
-    { id: 'history', label: 'Contract History', query: { status: 'completed', includeHistory: true } },
-  ],
+  rotation: SHARED_ROTATION_SECTIONS,
+  officer: SHARED_ROTATION_SECTIONS,
+  senior: SHARED_ROTATION_SECTIONS,
+  manager: SHARED_ROTATION_SECTIONS,
+  superintendent: SHARED_ROTATION_SECTIONS,
+  fleet: SHARED_ROTATION_SECTIONS,
+  hr: SHARED_ROTATION_SECTIONS,
 };
+
+const CONTRACT_MONTHS = ['4', '6', '8', '9', '12'];
+const SIGN_ON_PORTS = ['Singapore', 'Fujairah', 'Mumbai', 'Chennai', 'Jebel Ali', 'Rotterdam', 'Other'];
 
 const emptyForm = {
   crewMemberId: '',
@@ -61,7 +62,7 @@ const emptyForm = {
   rank: '',
   plannedSignOn: '',
   plannedSignOff: '',
-  contractMonths: '',
+  contractMonths: '6',
   wageUSD: '',
   signOnPort: '',
   assignmentType: 'contract',
@@ -77,6 +78,18 @@ function Btn({ tone, icon, disabled, onClick, children }) {
     <button type="button" className={cls} disabled={disabled} onClick={onClick}>
       {icon ? <i className={`fa-solid ${icon}`} /> : null} {children}
     </button>
+  );
+}
+
+function FormField({ label, required, children }) {
+  return (
+    <div className="fg">
+      <label className="fl">
+        {label}
+        {required ? ' *' : ''}
+      </label>
+      {children}
+    </div>
   );
 }
 
@@ -98,18 +111,24 @@ function verificationBadge(status) {
 }
 
 export default function AssignmentsContractsScreen({
-  preset = 'officer',
+  preset = 'rotation',
   embedded = false,
   canWrite = true,
-  title = 'Contracts & Rotation',
-  subtitle = '',
+  title = ROTATION_PLANNING_TITLE,
+  subtitle = ROTATION_PLANNING_SUBTITLE,
   defaultSection = '',
+  screenRootId = '',
 }) {
   const { user } = useAuth();
-  const sections = PRESET_SECTIONS[preset] || PRESET_SECTIONS.officer;
-  const initialSection = defaultSection && sections.some((s) => s.id === defaultSection)
+  const sections = PRESET_SECTIONS[preset] || PRESET_SECTIONS.rotation;
+  const tabSections = useMemo(() => sections.filter((s) => !s.compose), [sections]);
+  const composeSection = useMemo(() => sections.find((s) => s.compose), [sections]);
+  const composeLabel = composeSection?.label || 'New Contract';
+
+  const initialSection = defaultSection && tabSections.some((s) => s.id === defaultSection)
     ? defaultSection
-    : (sections[0]?.id || 'rotation');
+    : (tabSections[0]?.id || 'rotation');
+
   const [section, setSection] = useState(initialSection);
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -117,42 +136,148 @@ export default function AssignmentsContractsScreen({
   const [saving, setSaving] = useState(false);
   const [submittingId, setSubmittingId] = useState(null);
   const [search, setSearch] = useState('');
+  const [composeOpen, setComposeOpen] = useState(false);
+  const [crewOptions, setCrewOptions] = useState([]);
+  const [vesselOptions, setVesselOptions] = useState([]);
+  const [optionsLoading, setOptionsLoading] = useState(false);
+  const modalBodyRef = useRef(null);
+  const portalHost = useMemo(() => findPortalHost(), [composeOpen]);
+  const lightModal = portalHost ? isLightPortal(portalHost) : false;
 
   const activeSection = useMemo(
-    () => sections.find((s) => s.id === section) || sections[0],
-    [sections, section]
+    () => tabSections.find((s) => s.id === section) || tabSections[0],
+    [tabSections, section]
   );
-  const isCompose = Boolean(activeSection?.compose);
 
-  const refresh = useCallback(async () => {
-    if (isCompose) {
-      setLoading(false);
-      return;
+  const fetchRows = useCallback(async () => {
+    const params = { limit: 200, ...(activeSection?.query || {}) };
+    const res = await listAssignments(params);
+    let items = unwrapRows(res);
+    if (search.trim()) {
+      const q = search.trim().toLowerCase();
+      items = items.filter((row) => (
+        String(row.crewMember || '').toLowerCase().includes(q)
+        || String(row.vesselName || row.vessel || '').toLowerCase().includes(q)
+        || String(row.contractReference || row.id || '').toLowerCase().includes(q)
+      ));
     }
-    setLoading(true);
+    return items;
+  }, [activeSection, search]);
+
+  const silentRefresh = useCallback(async () => {
     try {
-      const params = { limit: 200, ...(activeSection?.query || {}) };
-      const res = await listAssignments(params);
-      let items = unwrapRows(res);
-      if (search.trim()) {
-        const q = search.trim().toLowerCase();
-        items = items.filter((row) => (
-          String(row.crewMember || '').toLowerCase().includes(q)
-          || String(row.vesselName || row.vessel || '').toLowerCase().includes(q)
-          || String(row.contractReference || row.id || '').toLowerCase().includes(q)
-        ));
-      }
+      const items = await fetchRows();
       setRows(items);
     } catch (err) {
-      toast.error(err?.response?.data?.error || 'Failed to load assignments');
+      console.warn('[assignments] live refresh failed', err);
+    }
+  }, [fetchRows]);
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    try {
+      const items = await fetchRows();
+      setRows(items);
+    } catch (err) {
+      toast.error(userFacingAssignmentError(err, 'Could not load rotation records. Please refresh.'));
       setRows([]);
     } finally {
       setLoading(false);
     }
-  }, [activeSection, isCompose, search]);
+  }, [fetchRows]);
 
   useEffect(() => { refresh(); }, [refresh]);
-  useLiveSocketRefresh(refresh, ASSIGNMENT_REFRESH_EVENTS);
+  useLiveSocketRefresh(silentRefresh, ASSIGNMENT_REFRESH_EVENTS);
+
+  useEffect(() => {
+    if (defaultSection && tabSections.some((s) => s.id === defaultSection)) {
+      setSection(defaultSection);
+    }
+  }, [defaultSection, tabSections]);
+
+  useEffect(() => {
+    if (!composeOpen) return undefined;
+    let cancelled = false;
+    setOptionsLoading(true);
+    Promise.all([loadCrewOptions(), fetchPhase1Vessels()])
+      .then(([crews, vessels]) => {
+        if (cancelled) return;
+        setCrewOptions(Array.isArray(crews) ? crews : []);
+        setVesselOptions(Array.isArray(vessels) ? vessels : []);
+      })
+      .catch(() => {
+        if (!cancelled) toast.error('Could not load crew or vessel list');
+      })
+      .finally(() => {
+        if (!cancelled) setOptionsLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [composeOpen]);
+
+  useEffect(() => {
+    if (!composeOpen || optionsLoading) return undefined;
+    const panel = modalBodyRef.current;
+    if (!panel) return undefined;
+
+    let cleanup = () => {};
+    const frame = window.requestAnimationFrame(() => {
+      resetCoCustomSelectEnhancement(panel);
+      enhanceDateInputs(panel);
+      cleanup = enhanceCoModalSelects(panel) || (() => {});
+    });
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      cleanup();
+    };
+  }, [
+    composeOpen,
+    optionsLoading,
+    crewOptions.length,
+    vesselOptions.length,
+    form.crewMemberId,
+    form.vesselId,
+    form.rank,
+    form.plannedSignOn,
+    form.plannedSignOff,
+  ]);
+
+  const closeCompose = useCallback(() => {
+    if (saving) return;
+    setComposeOpen(false);
+    setForm(emptyForm);
+  }, [saving]);
+
+  const openCompose = useCallback(() => {
+    if (!canWrite) {
+      toast.error('Your position cannot create assignments from this screen');
+      return;
+    }
+    setForm(emptyForm);
+    setComposeOpen(true);
+  }, [canWrite]);
+
+  const handleCrewChange = (crewId) => {
+    const crew = crewOptions.find((c) => crewIdOf(c) === crewId);
+    const name = crew
+      ? String(crew.fullName || crew.name || [crew.firstName, crew.lastName].filter(Boolean).join(' ') || '').trim()
+      : '';
+    setForm((prev) => ({
+      ...prev,
+      crewMemberId: crewId,
+      crewMember: name,
+      rank: crew?.rank || prev.rank,
+    }));
+  };
+
+  const handleVesselChange = (vesselId) => {
+    const vessel = vesselOptions.find((v) => String(v._id || v.id || '') === vesselId);
+    setForm((prev) => ({
+      ...prev,
+      vesselId,
+      vesselName: vessel?.name || vessel?.vesselName || '',
+    }));
+  };
 
   const handleSave = async () => {
     if (!canWrite) {
@@ -194,14 +319,20 @@ export default function AssignmentsContractsScreen({
       };
       const res = await createAssignment(payload);
       const saved = res?.data?.data?.assignment || res?.data?.assignment;
-      toast.success(res?.data?.duplicate ? 'Assignment already saved' : 'Contract saved — status proposed');
+      toast.success(
+        res?.data?.duplicate
+          ? 'This contract is already saved — same assignment ID returned.'
+          : 'Contract saved — status: proposed. Submit when ready for approval.'
+      );
       setForm(emptyForm);
-      setSection(sections.find((s) => s.id === 'rotation')?.id || sections[0].id);
+      setComposeOpen(false);
       if (saved?.id) {
         sessionStorage.setItem('lastAssignmentId', saved.id);
       }
+      setSection('rotation');
+      /* live update via Socket.io assignment:updated */
     } catch (err) {
-      toast.error(err?.response?.data?.error || 'Failed to save assignment');
+      toast.error(userFacingAssignmentError(err, 'Could not save the contract. Check all fields and try again.'));
     } finally {
       setSaving(false);
     }
@@ -212,11 +343,17 @@ export default function AssignmentsContractsScreen({
     if (!id) return;
     setSubmittingId(id);
     try {
-      await submitAssignment(id);
-      toast.success('Submitted for approval');
-      refresh();
+      const res = await submitAssignment(id);
+      if (res?.data?.alreadySubmitted) {
+        toast.success('This contract is already in the approval queue.');
+      } else {
+        toast.success(
+          'Submitted for approval — Step 1: Crewing Officer, then Crew Superintendent will approve in Approval Queue.'
+        );
+      }
+      /* live update via Socket.io assignment:updated + approval:updated */
     } catch (err) {
-      toast.error(err?.response?.data?.error || 'Submit failed');
+      toast.error(userFacingAssignmentError(err, 'Could not submit for approval. Please try again.'));
     } finally {
       setSubmittingId(null);
     }
@@ -234,8 +371,174 @@ export default function AssignmentsContractsScreen({
     'Actions',
   ], []);
 
+  const renderComposeForm = () => (
+    <div className="acs-contract-form">
+      <div className="form-row">
+        <FormField label="Crew Member" required>
+          <select
+            className="fi"
+            value={form.crewMemberId}
+            onChange={(e) => handleCrewChange(e.target.value)}
+            disabled={optionsLoading || saving}
+          >
+            <option value="">Select crew member</option>
+            {crewOptions.length === 0 && !optionsLoading ? (
+              <option value="" disabled>No live crew found</option>
+            ) : (
+              crewOptions.map((crew) => {
+                const id = crewIdOf(crew);
+                return (
+                  <option key={id} value={id}>{crewOptionLabel(crew)}</option>
+                );
+              })
+            )}
+          </select>
+        </FormField>
+        <FormField label="Vessel" required>
+          <select
+            className="fi"
+            value={form.vesselId}
+            onChange={(e) => handleVesselChange(e.target.value)}
+            disabled={optionsLoading || saving}
+          >
+            <option value="">Select vessel</option>
+            {vesselOptions.map((vessel) => {
+              const id = String(vessel._id || vessel.id || vessel.name || '');
+              return (
+                <option key={id} value={id}>{vesselSelectLabel(vessel)}</option>
+              );
+            })}
+          </select>
+        </FormField>
+        <FormField label="Rank" required>
+          <select
+            className="fi"
+            value={form.rank}
+            onChange={(e) => setForm((p) => ({ ...p, rank: e.target.value }))}
+            disabled={saving}
+          >
+            <option value="">Select rank</option>
+            {ALL_CREW_RANKS.map((rank) => (
+              <option key={rank} value={rank}>{rank}</option>
+            ))}
+          </select>
+        </FormField>
+      </div>
+
+      <div className="form-row">
+        <FormField label="Contract Months">
+          <select
+            className="fi"
+            value={form.contractMonths}
+            onChange={(e) => setForm((p) => ({ ...p, contractMonths: e.target.value }))}
+            disabled={saving}
+          >
+            {CONTRACT_MONTHS.map((months) => (
+              <option key={months} value={months}>{months} months</option>
+            ))}
+          </select>
+        </FormField>
+        <FormField label="Wage USD">
+          <input
+            className="fi"
+            type="number"
+            min="0"
+            step="1"
+            placeholder="e.g. 3500"
+            value={form.wageUSD}
+            onChange={(e) => setForm((p) => ({ ...p, wageUSD: e.target.value }))}
+            disabled={saving}
+          />
+        </FormField>
+        <FormField label="Sign-On Port">
+          <select
+            className="fi"
+            value={form.signOnPort}
+            onChange={(e) => setForm((p) => ({ ...p, signOnPort: e.target.value }))}
+            disabled={saving}
+          >
+            <option value="">Select port</option>
+            {SIGN_ON_PORTS.map((port) => (
+              <option key={port} value={port}>{port}</option>
+            ))}
+          </select>
+        </FormField>
+      </div>
+
+      <div className="form-row acs-form-row-2">
+        <FormField label="Planned Sign-On" required>
+          <input
+            className="fi"
+            type="date"
+            value={form.plannedSignOn}
+            onChange={(e) => setForm((p) => ({ ...p, plannedSignOn: e.target.value }))}
+            disabled={saving}
+          />
+        </FormField>
+        <FormField label="Planned Sign-Off" required>
+          <input
+            className="fi"
+            type="date"
+            value={form.plannedSignOff}
+            onChange={(e) => setForm((p) => ({ ...p, plannedSignOff: e.target.value }))}
+            disabled={saving}
+          />
+        </FormField>
+      </div>
+    </div>
+  );
+
+  const composeModal = composeOpen && portalHost ? createPortal(
+    <div
+      className={`co-modal-overlay open${lightModal ? ' co-theme-light' : ''}`}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="acs-compose-title"
+      onClick={closeCompose}
+    >
+      <div className="co-modal-panel" style={{ maxWidth: 820 }} onClick={(e) => e.stopPropagation()}>
+        <div className="co-modal-content">
+          <div className="co-modal-header">
+            <h3 id="acs-compose-title">
+              <i className="fa-solid fa-file-signature" style={{ color: 'var(--brand)' }} />
+              Generate New Contract
+            </h3>
+            <button type="button" className="co-modal-close" aria-label="Close" onClick={closeCompose}>
+              <i className="fa-solid fa-xmark" />
+            </button>
+          </div>
+          <div className="co-modal-body" ref={modalBodyRef}>
+            {optionsLoading ? (
+              <div style={{ padding: '12px 0', color: 'var(--text2)', fontSize: 13 }}>
+                <i className="fa-solid fa-spinner fa-spin" /> Loading crew and vessels…
+              </div>
+            ) : null}
+            {renderComposeForm()}
+          </div>
+          <div className="co-modal-footer">
+            <button type="button" className="tbtn co-modal-cancel" onClick={closeCompose} disabled={saving}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="tbtn pri tbtn-primary"
+              onClick={handleSave}
+              disabled={saving || !canWrite || optionsLoading}
+            >
+              <i className={`fa-solid ${saving ? 'fa-spinner fa-spin' : 'fa-floppy-disk'}`} />
+              {saving ? 'Saving…' : 'Save Contract'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>,
+    portalHost
+  ) : null;
+
+  const rootProps = screenRootId ? { id: screenRootId } : {};
+
   return (
-    <div className={embedded ? '' : 'card'} style={embedded ? undefined : { padding: 16 }}>
+    <div {...rootProps} className={`acs-root${embedded ? '' : ' card'}`} style={embedded ? undefined : { padding: 16 }}>
       {!embedded && (
         <div className="sh" style={{ marginBottom: 12 }}>
           <div>
@@ -260,10 +563,10 @@ export default function AssignmentsContractsScreen({
       </div>
 
       <ScreenTabs
-        tabs={sections.map((s) => ({ id: s.id, label: s.label }))}
+        tabs={tabSections.map((s) => ({ id: s.id, label: s.label }))}
         current={section}
         onChange={setSection}
-        actions={!isCompose && (
+        actions={(
           <>
             <input
               type="search"
@@ -273,66 +576,18 @@ export default function AssignmentsContractsScreen({
               style={{ padding: '6px 10px', borderRadius: 6, border: '1px solid var(--border, #cbd5e1)', minWidth: 180 }}
             />
             <Btn icon="fa-rotate" onClick={refresh}>Refresh</Btn>
+            {canWrite && composeSection ? (
+              <Btn tone="p" icon="fa-plus" onClick={openCompose}>{composeLabel}</Btn>
+            ) : null}
           </>
         )}
       />
 
-      {isCompose ? (
-        <div className="card" style={{ padding: 16 }}>
-          <h3 style={{ marginTop: 0 }}>Generate New Contract</h3>
-          <div className="form-row" style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
-            <label>
-              <span className="fl">Crew Member ID *</span>
-              <input className="fi" value={form.crewMemberId} onChange={(e) => setForm((p) => ({ ...p, crewMemberId: e.target.value }))} placeholder="MongoDB crew id" />
-            </label>
-            <label>
-              <span className="fl">Crew Name</span>
-              <input className="fi" value={form.crewMember} onChange={(e) => setForm((p) => ({ ...p, crewMember: e.target.value }))} placeholder="Display name" />
-            </label>
-            <label>
-              <span className="fl">Vessel ID *</span>
-              <input className="fi" value={form.vesselId} onChange={(e) => setForm((p) => ({ ...p, vesselId: e.target.value }))} placeholder="MongoDB vessel id" />
-            </label>
-            <label>
-              <span className="fl">Vessel Name</span>
-              <input className="fi" value={form.vesselName} onChange={(e) => setForm((p) => ({ ...p, vesselName: e.target.value }))} />
-            </label>
-            <label>
-              <span className="fl">Rank *</span>
-              <input className="fi" value={form.rank} onChange={(e) => setForm((p) => ({ ...p, rank: e.target.value }))} placeholder="e.g. 2/O" />
-            </label>
-            <label>
-              <span className="fl">Contract Months</span>
-              <input className="fi" type="number" min="1" value={form.contractMonths} onChange={(e) => setForm((p) => ({ ...p, contractMonths: e.target.value }))} />
-            </label>
-            <label>
-              <span className="fl">Wage USD</span>
-              <input className="fi" type="number" min="0" value={form.wageUSD} onChange={(e) => setForm((p) => ({ ...p, wageUSD: e.target.value }))} />
-            </label>
-            <label>
-              <span className="fl">Sign-On Port</span>
-              <input className="fi" value={form.signOnPort} onChange={(e) => setForm((p) => ({ ...p, signOnPort: e.target.value }))} />
-            </label>
-            <label>
-              <span className="fl">Planned Sign-On *</span>
-              <input className="fi" type="date" value={form.plannedSignOn} onChange={(e) => setForm((p) => ({ ...p, plannedSignOn: e.target.value }))} />
-            </label>
-            <label>
-              <span className="fl">Planned Sign-Off *</span>
-              <input className="fi" type="date" value={form.plannedSignOff} onChange={(e) => setForm((p) => ({ ...p, plannedSignOff: e.target.value }))} />
-            </label>
-          </div>
-          <div style={{ marginTop: 16 }}>
-            <Btn tone="p" icon="fa-floppy-disk" disabled={saving || !canWrite} onClick={handleSave}>
-              {saving ? 'Saving…' : 'Save Contract'}
-            </Btn>
-          </div>
-        </div>
-      ) : loading ? (
+      {loading ? (
         <div className="card" style={{ padding: 20 }}>Loading assignments…</div>
       ) : (
-        <div className="tw" style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+        <div className="tw acs-table-wrap">
+          <table>
             <thead>
               <tr>
                 {tableColumns.map((col) => <th key={col}>{col}</th>)}
@@ -341,15 +596,17 @@ export default function AssignmentsContractsScreen({
             <tbody>
               {!rows.length ? (
                 <tr>
-                  <td colSpan={tableColumns.length} style={{ textAlign: 'center', padding: 16 }}>
-                    No assignment records yet. {canWrite ? 'Use New Contract to create one.' : 'Records appear here when crewing office creates them.'}
+                  <td colSpan={tableColumns.length} className="acs-table-empty">
+                    No assignment records yet.
+                    {canWrite && composeSection ? ` Click "${composeLabel}" to create one.` : ' Records appear here when crewing office creates them.'}
                   </td>
                 </tr>
               ) : rows.map((row) => {
                 const id = row.id || row._id;
                 const vf = verificationBadge(row.verificationStatus);
-                const canSubmit = canWrite
-                  && ['proposed', 'draft', 'rejected'].includes(String(row.verificationStatus || 'proposed').toLowerCase());
+                const vsNorm = String(row.verificationStatus || 'proposed').toLowerCase();
+                const canSubmit = canWrite && ['proposed', 'draft', 'rejected'].includes(vsNorm);
+                const inApprovalQueue = vsNorm === 'pending_approval';
                 return (
                   <tr key={id}>
                     <td>{row.contractReference || String(id).slice(-8).toUpperCase()}</td>
@@ -360,17 +617,23 @@ export default function AssignmentsContractsScreen({
                     <td>{formatDateShort(row.endDate || row.expectedSignOffDate)}</td>
                     <td><Badge cls={contractStatusBadge(row.status)}>{row.status || '—'}</Badge></td>
                     <td><Badge cls={vf.cls}>{vf.label}</Badge></td>
-                    <td style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                      {canSubmit ? (
-                        <Btn
-                          tone="p"
-                          icon="fa-paper-plane"
-                          disabled={submittingId === id}
-                          onClick={() => handleSubmit(row)}
-                        >
-                          Submit
-                        </Btn>
-                      ) : null}
+                    <td>
+                      <div className="acs-row-actions">
+                        {canSubmit ? (
+                          <Btn
+                            tone="p"
+                            icon="fa-paper-plane"
+                            disabled={submittingId === id}
+                            onClick={() => handleSubmit(row)}
+                          >
+                            Submit
+                          </Btn>
+                        ) : inApprovalQueue ? (
+                          <span className="acs-awaiting-approval" title="Approve in Approval Queue">
+                            In Approval Queue
+                          </span>
+                        ) : null}
+                      </div>
                     </td>
                   </tr>
                 );
@@ -379,6 +642,8 @@ export default function AssignmentsContractsScreen({
           </table>
         </div>
       )}
+
+      {composeModal}
     </div>
   );
 }

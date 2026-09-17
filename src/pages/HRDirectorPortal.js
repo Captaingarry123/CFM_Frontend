@@ -1603,11 +1603,9 @@ const HRDirectorPortal = () => {
   const renderContracts = () => (
     <div className="screen active">
       <AssignmentsContractsScreen
-        preset="hr"
+        preset="rotation"
         canWrite={false}
         defaultSection="contracts"
-        title="Contract Management"
-        subtitle="Seafarer employment agreements — live shared data from crewing office (view only)."
       />
     </div>
   );

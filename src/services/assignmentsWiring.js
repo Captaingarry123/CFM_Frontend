@@ -35,6 +35,30 @@ export function formatDateShort(value) {
   return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' });
 }
 
+/** Plain-language API errors — hide Mongoose/validation jargon from portal users. */
+export function userFacingAssignmentError(err, fallback = 'Something went wrong. Please try again.') {
+  const raw = String(
+    err?.response?.data?.error
+    || err?.response?.data?.message
+    || err?.message
+    || ''
+  ).trim();
+  if (!raw) return fallback;
+  if (/validation failed|enum value for path|cast to objectid/i.test(raw)) {
+    return fallback;
+  }
+  if (/already approved/i.test(raw)) {
+    return 'This contract has already been approved.';
+  }
+  if (/already submitted|pending_approval|waiting for approval/i.test(raw)) {
+    return 'This contract is already waiting for approval.';
+  }
+  if (/not found/i.test(raw)) {
+    return 'Contract record not found. Refresh the page and try again.';
+  }
+  return raw;
+}
+
 export function daysUntil(value) {
   if (!value) return null;
   const d = new Date(value);

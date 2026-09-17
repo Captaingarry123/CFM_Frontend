@@ -14,6 +14,7 @@ import {
   fetchCrewChangeHistory,
   fetchLiveCrewChangesForPlanning,
   paintApprovalTable,
+  resolveActorRoleKey,
   paintCrewChangeTable,
   paintCrewChangeSelects,
   paintCrewChangeCalendar,
@@ -28,7 +29,7 @@ import {
   deleteSignOnOffRecord,
   masterComplete,
 } from '../../services/crewChangeWiring';
-import { listApprovals, submitCrewChange } from '../../services/crewChangesApi';
+import { getApprovalInboxApi, listApprovals, submitCrewChange } from '../../services/crewChangesApi';
 import {
   submitApprovalById,
   fetchMyApprovalSubmissions,
@@ -157,6 +158,8 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
   const [refreshTick, setRefreshTick] = useState(0);
   const crewCacheRef = useRef([]);
   const certCacheRef = useRef([]);
+  /** Same screen+tab → skip "Loading…" overlay; Socket.io silent repaint only */
+  const liveLoadKeyRef = useRef('');
   const tabCount = structure?.tabs?.length ?? 0;
   const clampTabIndex = (idx) => {
     if (tabCount <= 0) return 0;
@@ -243,9 +246,11 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
 
     const load = async () => {
         if (screenId === 's-crewdb' && activeTabIndex !== 0) return;
+      const loadKey = `${screenId}:${activeTabIndex}`;
+      const silentLiveReload = liveLoadKeyRef.current === loadKey;
       if (screenId === 's-screening') {
         // Don't wipe Screening form with loading table
-      } else {
+      } else if (!silentLiveReload) {
         paintLoadingTable(panel(), 'Loading live data…');
       }
       try {
@@ -383,15 +388,18 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
         }
 
         if (screenId === 's-approvals') {
+          const actorRoleKey = resolveActorRoleKey(user || {});
           if (activeTabIndex === 0) {
-            const pending = await fetchPendingApprovalsList();
+            const pending = await getApprovalInboxApi()
+              .then((r) => r?.data?.data || [])
+              .catch(() => fetchPendingApprovalsList());
             if (cancelled) return;
-            paintApprovalTable(panel(), pending, { readOnly: true });
+            paintApprovalTable(panel(), pending, { actorRoleKey });
             updateApprovalHeaderBadge(root, pending.length);
           } else if (activeTabIndex === 1) {
             const mine = await fetchMyApprovalSubmissions();
             if (cancelled) return;
-            paintMyApprovalsTable(root, mine);
+            paintMyApprovalsTable(root, mine, { actorRoleKey });
           } else if (activeTabIndex === 2) {
             const history = await listApprovals({
               includeHistory: true,
@@ -406,7 +414,11 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
 
       } catch (err) {
         console.error('[CO] live load failed', err);
-        if (!cancelled) paintLoadingTable(panel(), 'Failed to load. Retry by switching tabs.');
+        if (!cancelled && !silentLiveReload) {
+          paintLoadingTable(panel(), 'Failed to load. Retry by switching tabs.');
+        }
+      } finally {
+        if (!cancelled) liveLoadKeyRef.current = loadKey;
       }
     };
 
@@ -453,10 +465,12 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
     const panel = () => root.querySelector('.tp.active') || root;
 
     const load = async () => {
+      const loadKey = `${screenId}:${activeTabIndex}`;
+      const silentLiveReload = liveLoadKeyRef.current === loadKey;
       try {
         if (screenId === 's-rotation') {
           if (activeTabIndex === 1) return;
-          if (activeTabIndex === 0) paintLoadingTable(panel(), 'Loading live data…');
+          if (activeTabIndex === 0 && !silentLiveReload) paintLoadingTable(panel(), 'Loading live data…');
           const items = await loadRotationAssignments();
           if (cancelled) return;
           if (activeTabIndex === 2) {
@@ -481,7 +495,7 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
             }
             return;
           }
-          paintLoadingTable(panel(), 'Loading live data…');
+          if (!silentLiveReload) paintLoadingTable(panel(), 'Loading live data…');
           // Tab 0 Overview = all certs; Tab 2 Renewal Tracker = expiring/critical (renew via Upload)
           const items =
             activeTabIndex === 2
@@ -495,7 +509,7 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
         }
 
         if (screenId === 's-expiry') {
-          paintLoadingTable(panel(), 'Loading live data…');
+          if (!silentLiveReload) paintLoadingTable(panel(), 'Loading live data…');
           // Color-coded expiry via shared API filters
           const [all, critical, expiring90] = await Promise.all([
             loadCertificates(),
@@ -535,9 +549,11 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
         }
       } catch (err) {
         console.error('[CO] assignments/certificates load failed', err);
-        if (!cancelled && activeTabIndex !== 1) {
+        if (!cancelled && activeTabIndex !== 1 && !silentLiveReload) {
           paintLoadingTable(panel(), 'Failed to load. Retry by switching tabs.');
         }
+      } finally {
+        if (!cancelled) liveLoadKeyRef.current = loadKey;
       }
     };
 
@@ -630,7 +646,7 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
           deleteBtn.disabled = true;
           await deleteSignOnOffRecord(id);
           toast.success('Record deleted');
-          setRefreshTick((n) => n + 1);
+          /* live update via Socket.io crew_change:deleted */
         } catch (err) {
           toast.error(err?.response?.data?.message || 'Delete failed');
         } finally {
@@ -648,7 +664,7 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
         try {
           completeBtn.disabled = true;
           await masterComplete(id);
-          setRefreshTick((n) => n + 1);
+          /* live update via Socket.io crew_change:updated */
         } catch (err) {
           toast.error(err?.response?.data?.message || 'Complete failed');
         } finally {
@@ -798,7 +814,6 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
                 submit: shouldSubmit || text.includes('create & submit'),
               });
               if (created) {
-                setRefreshTick((n) => n + 1);
                 setActiveTabIndex(0);
               }
             } catch (err) {
@@ -1065,8 +1080,8 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
             try {
               actionBtn.disabled = true;
               await uploadCertificateFromForm(root);
-              setRefreshTick((n) => n + 1);
               setActiveTabIndex(0);
+              /* live update via Socket.io certificate:updated */
             } catch (err) {
               console.error('[CO] certificate upload failed', err);
             } finally {
@@ -1094,7 +1109,7 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
           try {
             approvalSubmitBtn.disabled = true;
             await submitApprovalById(approvalId);
-            setRefreshTick((n) => n + 1);
+            /* live update via Socket.io approval:updated */
           } catch (err) {
             toast.error(err?.response?.data?.message || 'Submit failed');
           } finally {
@@ -1113,7 +1128,7 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
           submitAnywhere.disabled = true;
           await submitCrewChange(id);
           toast.success('Submitted for approval');
-          setRefreshTick((n) => n + 1);
+          /* live update via Socket.io crew_change:updated / approval:updated */
         } catch (err) {
           toast.error(err?.response?.data?.message || 'Submit failed');
         } finally {
@@ -1157,7 +1172,7 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
           try {
             approvalBtn.disabled = true;
             await decideApproval(approvalId, quickAct);
-            setRefreshTick((n) => n + 1);
+            /* live update via Socket.io approval:updated (+ assignment:updated for contracts) */
           } catch (err) {
             toast.error(err?.response?.data?.message || 'Approval action failed');
           } finally {
@@ -1178,7 +1193,7 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
         crewChangeId={detailCcId}
         mode="officer"
         onClose={() => setDetailCcId('')}
-        onChanged={() => setRefreshTick((n) => n + 1)}
+        onChanged={() => { /* live update via Socket.io */ }}
       />
       <CrewChangeCalendarDayModal
         open={Boolean(calendarDayModal)}

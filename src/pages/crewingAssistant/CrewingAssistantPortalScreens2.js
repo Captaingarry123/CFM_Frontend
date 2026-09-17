@@ -1081,7 +1081,7 @@ SCREEN_REGISTRY['s-comms'] = function CommsScreen() {
         preset="coordinator"
         embedded
         canWrite
-        title="Inbox & Messages"
+        title="Communication Hub"
         subtitle="Shared inbox — compose, pending items, and history."
       />
     </Card>

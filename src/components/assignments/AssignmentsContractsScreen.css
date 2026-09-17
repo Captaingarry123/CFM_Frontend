@@ -1,0 +1,280 @@
+/* Assignments / Rotation — shared screen + New Contract modal */
+
+.acs-root {
+  width: 100%;
+}
+
+.acs-root .acs-table-wrap {
+  overflow-x: auto;
+}
+
+.acs-root .acs-table-wrap table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.acs-root .acs-table-wrap th,
+.acs-root .acs-table-wrap td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--border, #243049);
+  font-size: 12.5px;
+  vertical-align: middle;
+}
+
+.acs-root .acs-table-wrap th {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.35px;
+  color: var(--text2, #94a3b8);
+}
+
+.acs-root .acs-table-empty {
+  text-align: center;
+  padding: 18px 12px !important;
+  color: var(--text2, #94a3b8);
+}
+
+.acs-root .acs-awaiting-approval {
+  font-size: 12px;
+  color: var(--text2, #64748b);
+  white-space: nowrap;
+}
+
+.acs-root .acs-row-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Contract form — matches CO portal .form-row + .fg + .fl + .fi */
+.acs-contract-form .form-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 16px;
+  margin-bottom: 14px;
+}
+
+.acs-contract-form .form-row.acs-form-row-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.acs-contract-form .form-row.acs-form-row-full {
+  grid-template-columns: 1fr;
+}
+
+.acs-contract-form .fg {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.acs-contract-form .fl {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.35px;
+  color: var(--text2, #94a3b8);
+  text-transform: uppercase;
+}
+
+.acs-contract-form .fg > input.fi,
+.acs-contract-form .fg > select.fi,
+.acs-contract-form .fg > .co-custom-select,
+.acs-contract-form .fg > .date-input-wrap {
+  flex: 0 0 auto;
+}
+
+.acs-contract-form .fg > .date-input-wrap {
+  width: 100%;
+}
+
+.acs-contract-form .fg > input.fi,
+.acs-contract-form .fg > select.fi,
+.acs-contract-form .fg .date-input-wrap > input.fi {
+  width: 100%;
+  box-sizing: border-box;
+  height: 42px;
+  min-height: 42px;
+  max-height: 42px;
+  background: var(--navy2, #1a222c);
+  border: 1px solid var(--border, #243049);
+  border-radius: 8px;
+  padding: 10px 14px;
+  color: var(--text, #e2e8f0);
+  font-size: 12.5px;
+  font-family: inherit;
+  outline: none;
+  resize: none;
+  line-height: 1.25;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+
+.acs-contract-form .fg .date-input-wrap > input.fi {
+  padding-right: 2.75rem !important;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.acs-contract-form .fg .date-input-wrap > input.fi::-webkit-datetime-edit,
+.acs-contract-form .fg .date-input-wrap > input.fi::-webkit-datetime-edit-fields-wrapper,
+.acs-contract-form .fg .date-input-wrap > input.fi::-webkit-datetime-edit-text,
+.acs-contract-form .fg .date-input-wrap > input.fi::-webkit-datetime-edit-month-field,
+.acs-contract-form .fg .date-input-wrap > input.fi::-webkit-datetime-edit-day-field,
+.acs-contract-form .fg .date-input-wrap > input.fi::-webkit-datetime-edit-year-field,
+.acs-contract-form .fg > input.fi[type='date']::-webkit-datetime-edit,
+.acs-contract-form .fg > input.fi[type='date']::-webkit-datetime-edit-fields-wrapper,
+.acs-contract-form .fg > input.fi[type='date']::-webkit-datetime-edit-text,
+.acs-contract-form .fg > input.fi[type='date']::-webkit-datetime-edit-month-field,
+.acs-contract-form .fg > input.fi[type='date']::-webkit-datetime-edit-day-field,
+.acs-contract-form .fg > input.fi[type='date']::-webkit-datetime-edit-year-field {
+  font-size: 12.5px;
+  font-weight: 500;
+  padding: 0;
+  color: inherit;
+}
+
+.acs-contract-form .fg .date-input-wrap > input.fi:invalid::-webkit-datetime-edit,
+.acs-contract-form .fg > input.fi[type='date']:invalid::-webkit-datetime-edit {
+  color: var(--text2, #94a3b8);
+}
+
+.acs-contract-form .fg .date-input-wrap:focus-within > input.fi,
+.acs-contract-form .fg > input.fi[type='date']:focus {
+  border-color: var(--brand, #0e7490);
+  box-shadow: 0 0 0 2px var(--brand-glow, rgba(14, 116, 144, 0.18));
+  background: var(--navy3, #222c3a);
+}
+
+.acs-contract-form .fg .date-input-wrap .date-input-icon {
+  right: 13px;
+  color: var(--text2, #94a3b8);
+  font-size: 14px;
+}
+
+.acs-contract-form .fg .date-input-wrap:focus-within .date-input-icon {
+  color: var(--brand, #0e7490);
+}
+
+.acs-contract-form .fg > .co-custom-select .co-custom-select-trigger {
+  height: 42px;
+  min-height: 42px;
+  box-sizing: border-box;
+}
+
+.acs-contract-form .fg > input.fi[type='number'] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.acs-contract-form .fg > input.fi[type='number']::-webkit-outer-spin-button,
+.acs-contract-form .fg > input.fi[type='number']::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.acs-contract-form .fg > select.fi {
+  appearance: none;
+  cursor: pointer;
+  padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2394a3b8'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px;
+}
+
+.acs-contract-form .fg > input.fi:focus,
+.acs-contract-form .fg > select.fi:focus {
+  border-color: var(--brand, #0e7490);
+  box-shadow: 0 0 0 2px var(--brand-glow, rgba(14, 116, 144, 0.18));
+  background: var(--navy3, #222c3a);
+}
+
+.acs-contract-form .fg > input.fi[type='date'] {
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 2.75rem;
+}
+
+.acs-contract-form .fg > select.fi option {
+  background: #1a222c;
+  color: #fff;
+}
+
+.acs-contract-form .fg > input.fi[type='date'],
+.acs-contract-form .fg .date-input-wrap > input.fi[type='date'] {
+  color-scheme: dark;
+}
+
+.co-theme-light .acs-contract-form .fg > input.fi,
+.co-theme-light .acs-contract-form .fg > select.fi,
+.co-theme-light .acs-contract-form .fg .date-input-wrap > input.fi,
+.cm-theme-light .acs-contract-form .fg > input.fi,
+.cm-theme-light .acs-contract-form .fg > select.fi,
+.cm-theme-light .acs-contract-form .fg .date-input-wrap > input.fi,
+.supt-theme-light .acs-contract-form .fg > input.fi,
+.supt-theme-light .acs-contract-form .fg > select.fi,
+.supt-theme-light .acs-contract-form .fg .date-input-wrap > input.fi {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+  color: #0f172a;
+}
+
+.co-theme-light .acs-contract-form .fg .date-input-wrap .date-input-icon,
+.cm-theme-light .acs-contract-form .fg .date-input-wrap .date-input-icon,
+.supt-theme-light .acs-contract-form .fg .date-input-wrap .date-input-icon {
+  color: #64748b;
+}
+
+.co-theme-light .acs-contract-form .fg .date-input-wrap:focus-within .date-input-icon,
+.cm-theme-light .acs-contract-form .fg .date-input-wrap:focus-within .date-input-icon,
+.supt-theme-light .acs-contract-form .fg .date-input-wrap:focus-within .date-input-icon {
+  color: #0e7490;
+}
+
+.co-theme-light .acs-contract-form .fg > select.fi option,
+.cm-theme-light .acs-contract-form .fg > select.fi option,
+.supt-theme-light .acs-contract-form .fg > select.fi option {
+  background: #fff;
+  color: #0f172a;
+}
+
+.co-theme-light .acs-contract-form .fg > input.fi[type='date'],
+.co-theme-light .acs-contract-form .fg .date-input-wrap > input.fi[type='date'],
+.cm-theme-light .acs-contract-form .fg > input.fi[type='date'],
+.cm-theme-light .acs-contract-form .fg .date-input-wrap > input.fi[type='date'],
+.supt-theme-light .acs-contract-form .fg > input.fi[type='date'],
+.supt-theme-light .acs-contract-form .fg .date-input-wrap > input.fi[type='date'] {
+  color-scheme: light;
+}
+
+.co-theme-light .acs-contract-form .fg > input.fi[type='date']:invalid::-webkit-datetime-edit,
+.co-theme-light .acs-contract-form .fg .date-input-wrap > input.fi:invalid::-webkit-datetime-edit,
+.cm-theme-light .acs-contract-form .fg > input.fi[type='date']:invalid::-webkit-datetime-edit,
+.cm-theme-light .acs-contract-form .fg .date-input-wrap > input.fi:invalid::-webkit-datetime-edit,
+.supt-theme-light .acs-contract-form .fg > input.fi[type='date']:invalid::-webkit-datetime-edit,
+.supt-theme-light .acs-contract-form .fg .date-input-wrap > input.fi:invalid::-webkit-datetime-edit {
+  color: #94a3b8;
+}
+
+/* Undo portal-wide .fi { flex: 1 } stretching inputs inside modal forms */
+.crewing-co-portal .acs-contract-form .fg > input.fi,
+.co-modal-overlay .acs-contract-form .fg > input.fi,
+.crewing-co-portal .acs-contract-form .fg .date-input-wrap > input.fi,
+.co-modal-overlay .acs-contract-form .fg .date-input-wrap > input.fi {
+  flex: 0 0 auto !important;
+  height: 42px !important;
+  min-height: 42px !important;
+  max-height: 42px !important;
+}
+
+@media (max-width: 900px) {
+  .acs-contract-form .form-row,
+  .acs-contract-form .form-row.acs-form-row-2 {
+    grid-template-columns: 1fr;
+  }
+}
