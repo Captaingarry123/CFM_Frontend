@@ -868,7 +868,7 @@ const ChiefOfficerPortal = ({ onSignOut, session }) => {
   return (
     <div
       ref={rootRef}
-      className={`co-shell${isMinimized ? ' minimized' : ''}`}
+      className={`crew-portal co-shell${isMinimized ? ' minimized' : ''}`}
     >
       <nav className="sidebar">
         <button

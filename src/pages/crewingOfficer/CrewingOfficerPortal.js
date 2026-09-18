@@ -17,6 +17,7 @@ import KpiDashboardScreen from './KpiDashboardScreen';
 import { fetchCrewingKpis } from '../../services/crewingPhase1Api';
 import CoCrewActionRequestForm from './CoCrewActionRequestForm';
 import AssignmentsContractsScreen from '../../components/assignments/AssignmentsContractsScreen';
+import CrewChangePlanningScreen from '../../components/crewchanges/CrewChangePlanningScreen';
 import JoiningFormalitiesScreen from '../../components/onboarding/JoiningFormalitiesScreen';
 import ComplianceReadinessScreen from '../../components/compliance/ComplianceReadinessScreen';
 import ManningPlanScreen, { MANNING_SCALE_SECTIONS } from '../../components/manning/ManningPlanScreen';
@@ -55,6 +56,7 @@ const SIGNONOFF_SCREEN_ID = 's-signonoff';
 const KPI_SCREEN_ID = 's-kpi';
 const CONTRACTS_SCREEN_ID = 's-contracts';
 const ROTATION_SCREEN_ID = 's-rotation';
+const CREWCHANGE_SCREEN_ID = 's-crewchange';
 const JOINING_SCREEN_ID = 's-joining';
 const COMPLIANCE_SCREEN_ID = 's-mlc';
 const REPORTS_SCREEN_ID = 's-reports';
@@ -798,6 +800,15 @@ const CrewingOfficerPortal = () => {
             />
           ) : activeScreen === SIGNONOFF_SCREEN_ID ? (
             <SignOnOffPortalScreen screenRootId={SIGNONOFF_SCREEN_ID} />
+          ) : activeScreen === CREWCHANGE_SCREEN_ID ? (
+            <CrewChangePlanningScreen
+              preset={isSeniorOfficer ? 'senior' : 'officer'}
+              canWrite
+              screenRootId={CREWCHANGE_SCREEN_ID}
+              defaultSection="records"
+              title={isSeniorOfficer ? 'Sign On/Off Records' : 'Crew Change Plan'}
+              subtitle="Create, submit, and track crew changes — shared live across all portals."
+            />
           ) : activeScreen === ROTATION_SCREEN_ID ? (
             <AssignmentsContractsScreen
               preset="rotation"

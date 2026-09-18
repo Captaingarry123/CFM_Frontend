@@ -222,6 +222,47 @@ export function approvalPriorityBadge(priority = 'normal') {
   return '<span class="b b-blue">Normal</span>';
 }
 
+function isMongoObjectId(value) {
+  return /^[a-f0-9]{24}$/i.test(String(value || '').trim());
+}
+
+/** Human-readable label for approval modals (not raw MongoDB id). */
+export function formatApprovalItemReference(approval) {
+  if (!approval) return '';
+  const ref = String(approval.referenceCode || approval.reference || '').trim();
+  const title = String(approval.title || approval.description || '').trim();
+  const typeLabel = String(approval.typeLabel || approval.type || 'Approval').trim();
+  const vessel = String(approval.vessel?.name || approval.vesselName || '').trim();
+
+  const displayRef = ref && !isMongoObjectId(ref) ? ref : '';
+  if (displayRef) {
+    const extras = [typeLabel, vessel].filter(Boolean);
+    return extras.length ? `${displayRef} — ${extras.join(' · ')}` : displayRef;
+  }
+  if (title && !isMongoObjectId(title)) return title;
+  return typeLabel || 'Approval item';
+}
+
+export function findApprovalInCollections(approvalId, collections = []) {
+  const id = String(approvalId || '').trim();
+  if (!id) return null;
+  for (const list of collections) {
+    if (!Array.isArray(list)) continue;
+    const found = list.find((item) => String(item._id || item.id) === id);
+    if (found) return found;
+  }
+  return null;
+}
+
+export function resolveApprovalItemReference(approvalId, collections = [], fallbackRow = null) {
+  const found = findApprovalInCollections(approvalId, collections);
+  if (found) return formatApprovalItemReference(found);
+  if (fallbackRow) return formatApprovalItemReference(fallbackRow);
+  const raw = String(approvalId || '').trim();
+  if (raw && !isMongoObjectId(raw)) return raw;
+  return '';
+}
+
 export function computeApprovalStats(inbox = [], history = []) {
   const now = new Date();
   const mtd = (item) => {

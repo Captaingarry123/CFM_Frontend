@@ -26,6 +26,7 @@ import { resolveKpiSidebarBadge } from '../../components/kpi/kpiPortalHelpers';
 import RetentionAttritionScreen from '../../components/kpi/RetentionAttritionScreen';
 import CommunicationsInboxScreen from '../../components/messages/CommunicationsInboxScreen';
 import AssignmentsContractsScreen from '../../components/assignments/AssignmentsContractsScreen';
+import CrewChangePlanningScreen from '../../components/crewchanges/CrewChangePlanningScreen';
 import './CrewSuperintendentPortal.css';
 import './CrewSuperintendentPortal.light.css';
 import PortalLogoutButton from '../../components/PortalLogoutButton';
@@ -524,6 +525,14 @@ const CrewSuperintendentPortal = () => {
                 screenId={CREW_PROFILE_DETAIL_SCREEN_ID}
                 tabStorageKey="supt-portal-tab-state"
                 onNavigate={handleNavigate}
+              />
+            ) : activeScreen === 's-crewchange' ? (
+              <CrewChangePlanningScreen
+                preset="superintendent"
+                canWrite
+                defaultSection="records"
+                title="Crew Change Calendar"
+                subtitle="Plan and track crew changes — live shared records."
               />
             ) : activeScreen === 's-gantt' ? (
               <CmGanttPlannerScreen

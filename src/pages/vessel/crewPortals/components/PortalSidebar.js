@@ -126,7 +126,7 @@ export function PortalShellLayout({
   return (
     <div
       ref={shellRef}
-      className={`${prefix}-shell${isMinimized ? ' minimized' : ''}`}
+      className={`crew-portal ${prefix}-shell${isMinimized ? ' minimized' : ''}`}
     >
       <nav className="sidebar">
         <button

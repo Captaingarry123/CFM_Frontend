@@ -678,49 +678,21 @@ export async function submitSignOnOffFromForm(panel, type = 'Sign On') {
     otbLetterGenerated: otbLetter === 'Yes' || isSignOn,
     onSigners: isSignOn ? [{ name: crewName, rank: rank || 'AB' }] : [],
     offSigners: !isSignOn ? [{ name: crewName, rank: rank || 'C/O' }] : [],
-    status: 'completed',
   };
 
-  let createdRecord = null;
-  if (vesselId) {
-    try {
-      const res = await createCrewChange(payload);
-      createdRecord = res?.data?.data || res?.data;
-    } catch (e) {
-      console.warn('Backend POST crew-change failed, fallback to local record', e);
-    }
+  if (!vesselId) {
+    toast.error('Select a valid vessel from the fleet list');
+    return null;
   }
 
-  if (!createdRecord) {
-    createdRecord = {
-      _id: 'soo-' + Date.now(),
-      id: 'soo-' + Date.now(),
-      referenceCode: 'SOO-' + Math.floor(1000 + Math.random() * 9000),
-      crewMember: crewName,
-      rank: rank || (isSignOn ? 'AB' : 'C/O'),
-      vessel: vesselRaw || 'MV Nordic Spirit',
-      vesselName: vesselRaw || 'MV Nordic Spirit',
-      changeType: isSignOn ? 'Sign On' : 'Sign Off',
-      port: payload.port,
-      targetDate: payload.targetDate,
-      createdAt: new Date().toISOString(),
-      status: 'completed',
-      otbLetterGenerated: payload.otbLetterGenerated,
-      checklist,
-      notes: notes || '',
-      contractDuration,
-      contractType,
-      wageScale,
-      onSigners: payload.onSigners,
-      offSigners: payload.offSigners,
-    };
-    storeLocalSignOnOff(createdRecord);
-  } else {
-    storeLocalSignOnOff(createdRecord);
+  const res = await createCrewChange(payload);
+  const createdRecord = res?.data?.data || res?.data;
+  if (!createdRecord?._id) {
+    toast.error('Failed to save Sign-On/Off record');
+    return null;
   }
 
-  emitSignOnOffChange(createdRecord);
-  toast.success(`${isSignOn ? 'Sign-On' : 'Sign-Off'} record created successfully!`);
+  toast.success(`${isSignOn ? 'Sign-On' : 'Sign-Off'} record saved (draft)`);
   return createdRecord;
 }
 
@@ -734,14 +706,16 @@ export function dedupeCrewChangesById(items = []) {
   return [...byId.values()];
 }
 
-export async function fetchCrewChangesForTab(tab, { includeLocal = true } = {}) {
+export async function fetchCrewChangesForTab(tab, { includeLocal = false } = {}) {
   const params =
     tab === 'completed'
-      ? { status: 'completed' }
+      ? { status: 'completed', includeHistory: true }
       : tab === 'rejected'
         ? { status: 'rejected' }
       : tab === 'cancelled'
         ? { status: 'cancelled' }
+        : tab === 'pending'
+          ? { status: 'pending' }
         : tab === 'in_progress' || tab === 'progress'
           ? { tab: 'in_progress' }
           : tab === 'upcoming'

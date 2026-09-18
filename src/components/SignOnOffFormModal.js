@@ -2,9 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import toast from 'react-hot-toast';
 import { getClientVessels } from '../constants/clientFleet';
-import { storeLocalSignOnOff } from '../services/crewChangeWiring';
 import { createCrewChange } from '../services/crewChangesApi';
-import { emitSignOnOffChange } from '../services/socket';
 
 import { findPortalHost, isLightPortal } from '../utils/portalTheme';
 
@@ -134,76 +132,34 @@ export default function SignOnOffFormModal({ open, type = 'Sign On', onClose, on
     const selectedRank = rank || (isSignOn ? 'AB' : 'C/O');
     const selectedPort = port || (isSignOn ? 'Fujairah' : 'Singapore');
 
-    const recordData = {
-      _id: 'soo-' + Date.now(),
-      id: 'soo-' + Date.now(),
-      referenceCode: 'SOO-' + Math.floor(1000 + Math.random() * 9000),
-      crewMember: nameStr,
-      seafarerName: nameStr,
-      rank: selectedRank,
-      vesselName: vessel,
-      vessel: vessel,
-      changeType: isSignOn ? 'Sign On' : 'Sign Off',
-      port: selectedPort,
-      targetDate: targetDate,
-      createdAt: new Date().toISOString(),
-      status: 'completed',
-      otbLetterGenerated: otbLetter === 'Yes' || isSignOn,
-      checklist,
-      notes: notes || '',
-      contractDuration,
-      contractType,
-      wageScale,
-      signOffReason,
-      replacementRequired,
-      replacementCrew,
-      travelArrangement,
-      dischargeBook,
-      appraisal,
-      onSigners: isSignOn ? [{ name: nameStr, rank: selectedRank }] : [],
-      offSigners: !isSignOn ? [{ name: nameStr, rank: selectedRank }] : [],
-    };
-
     try {
       const vesselMatch = vesselOptions.find((v) => v.name === vessel || v.id === vessel);
       const vesselId = vesselMatch?.id || vesselMatch?._id;
       const isValidVesselId = vesselId && /^[a-f\d]{24}$/i.test(String(vesselId));
 
-      let savedRecord = recordData;
-
-      if (isValidVesselId) {
-        try {
-          const res = await createCrewChange({
-            vesselId,
-            vesselName: vessel,
-            changeType: isSignOn ? 'Sign On' : 'Sign Off',
-            port: selectedPort,
-            targetDate,
-            reason: isSignOn ? `${contractDuration} (${contractType})` : signOffReason,
-            notes: notes || '',
-            onSigners: recordData.onSigners,
-            offSigners: recordData.offSigners,
-            status: 'completed',
-          });
-          const created = res?.data?.data || res?.data;
-          if (created && created._id) {
-            savedRecord = {
-              ...recordData,
-              _id: created._id,
-              id: created._id,
-              referenceCode: created.referenceCode || recordData.referenceCode,
-            };
-          }
-        } catch (e) {
-          console.warn('Backend POST fallback to local', e);
-        }
+      if (!isValidVesselId) {
+        toast.error('Select a valid vessel from the fleet list');
+        return;
       }
 
-      storeLocalSignOnOff(savedRecord);
-      emitSignOnOffChange(savedRecord);
+      const res = await createCrewChange({
+        vesselId,
+        vesselName: vessel,
+        changeType: isSignOn ? 'Sign On' : 'Sign Off',
+        port: selectedPort,
+        targetDate,
+        reason: isSignOn ? `${contractDuration} (${contractType})` : signOffReason,
+        notes: [notes, `Checklist: ${JSON.stringify(checklist)}`].filter(Boolean).join(' | '),
+        onSigners: isSignOn ? [{ name: nameStr, rank: selectedRank }] : [],
+        offSigners: !isSignOn ? [{ name: nameStr, rank: selectedRank }] : [],
+      });
+      const created = res?.data?.data || res?.data;
+      if (!created?._id) {
+        throw new Error('No record returned from server');
+      }
 
-      toast.success(`${type} record created successfully!`);
-      if (onCreated) onCreated(savedRecord);
+      toast.success(`${type} record saved (draft) — submit for approval when ready`);
+      if (onCreated) onCreated(created);
       onClose();
     } catch (err) {
       toast.error(err?.message || 'Failed to submit form');

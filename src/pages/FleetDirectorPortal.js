@@ -34,6 +34,7 @@ import { listApprovals } from '../services/crewChangesApi';
 import KpiDashboardScreen from './crewingOfficer/KpiDashboardScreen';
 import StrategicKpiTable from '../components/kpi/StrategicKpiTable';
 import AssignmentsContractsScreen from '../components/assignments/AssignmentsContractsScreen';
+import CrewChangePlanningScreen from '../components/crewchanges/CrewChangePlanningScreen';
 
 const FleetDirectorPortal = () => {
   const { user, logout, setUser } = useAuth();
@@ -1400,43 +1401,13 @@ const FleetDirectorPortal = () => {
 
           {/* SCREEN 4: CREW CHANGES */}
           <div className={`screen ${activeScreen === 'crew-changes' ? 'active' : ''}`} id="sc-crew-changes">
-            <div className="sh"><div><h2>Crew Changes</h2><div className="sub">Fleet-wide crew change planning — {ccFleetSummary.due30Count} due in next 30 days, {ccFleetSummary.overdueCount} overdue</div></div>
-              <div className="sh-actions"><button className="tbtn success" onClick={() => openModal('crew-change')}><i className="fa-solid fa-plus"></i> Plan Crew Change</button></div>
-            </div>
-            <div className="tabs">
-              <button className={`tb ${activeTabs['cc-tabs'] === 0 ? 'active' : ''}`} onClick={() => switchTab('cc-tabs', 0)}>Overdue ({ccFleetSummary.overdueCount})</button>
-              <button className={`tb ${activeTabs['cc-tabs'] === 1 ? 'active' : ''}`} onClick={() => switchTab('cc-tabs', 1)}>Due ≤30 Days ({ccFleetSummary.due30Count})</button>
-              <button className={`tb ${activeTabs['cc-tabs'] === 2 ? 'active' : ''}`} onClick={() => switchTab('cc-tabs', 2)}>Upcoming 30-90 Days ({ccFleetSummary.due30to90Count})</button>
-              <button className={`tb ${activeTabs['cc-tabs'] === 3 ? 'active' : ''}`} onClick={() => switchTab('cc-tabs', 3)}>Completed ({ccFleetSummary.completedMtdCount})</button>
-            </div>
-            <div className="tab-panels" id="cc-tabs">
-              <div className={`tp ${activeTabs['cc-tabs'] === 0 ? 'active' : ''}`}>
-                <div className="card"><div className="ch"><h3 style={{ color: 'var(--danger)' }}><i className="fa-solid fa-triangle-exclamation"></i> Overdue Crew Changes</h3></div>
-                  <div className="tw"><table><thead><tr><th>Vessel</th><th>Rank</th><th>Off-signer</th><th>On-signer</th><th>Port</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead>
-                    <tbody></tbody></table></div>
-                </div>
-              </div>
-              <div className={`tp ${activeTabs['cc-tabs'] === 1 ? 'active' : ''}`}>
-                <div className="card"><div className="ch"><h3>Due Within 30 Days</h3></div>
-                  <div className="tw"><table><thead><tr><th>Vessel</th><th>Rank</th><th>Off-signer</th><th>On-signer</th><th>Port</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead>
-                    <tbody></tbody></table></div>
-                </div>
-              </div>
-              <div className={`tp ${activeTabs['cc-tabs'] === 2 ? 'active' : ''}`}>
-                <div className="card"><div className="ch"><h3>Upcoming 30-90 Days</h3></div>
-                  <div className="row"><div className="sc c3"><div className="sl">TOTAL DUE</div><div className="sv">{ccFleetSummary.due30to90Count}</div><div className="ss">30-90 day window</div></div><div className="sc c3"><div className="sl">RELIEF IDENTIFIED</div><div className="sv" style={{ color: 'var(--success)' }}>{ccFleetSummary.reliefIdentifiedCount}</div><div className="ss">{ccFleetSummary.due30to90Count ? `${Math.round((ccFleetSummary.reliefIdentifiedCount / ccFleetSummary.due30to90Count) * 100)}% coverage` : '—'}</div></div><div className="sc c3"><div className="sl">NEEDS PLANNING</div><div className="sv" style={{ color: 'var(--gold)' }}>{ccFleetSummary.needsPlanningCount}</div><div className="ss">No relief assigned yet</div></div></div>
-                  <div className="tw" style={{ marginTop: 14 }}><table><thead><tr><th>Vessel</th><th>Rank</th><th>Off-signer</th><th>On-signer</th><th>Port</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead>
-                    <tbody></tbody></table></div>
-                </div>
-              </div>
-              <div className={`tp ${activeTabs['cc-tabs'] === 3 ? 'active' : ''}`}>
-                <div className="card"><div className="ch"><h3>Completed Crew Changes</h3></div>
-                  <div className="row"><div className="sc c4"><div className="sl">TOTAL COMPLETED</div><div className="sv">{ccFleetSummary.completedCount}</div></div><div className="sc c4"><div className="sl">THIS MONTH</div><div className="sv" style={{ color: 'var(--success)' }}>{ccFleetSummary.completedMtdCount}</div></div></div>
-                  <div className="tw" style={{ marginTop: 14 }}><table><thead><tr><th>Vessel</th><th>Rank</th><th>Off-signer</th><th>On-signer</th><th>Port</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead>
-                    <tbody></tbody></table></div>
-                </div>
-              </div>
-            </div>
+            <CrewChangePlanningScreen
+              preset="fleet"
+              canWrite={false}
+              defaultSection="records"
+              title="Crew Changes"
+              subtitle={`Fleet-wide crew change planning — ${ccFleetSummary.due30Count} due in next 30 days, ${ccFleetSummary.overdueCount} overdue (view only).`}
+            />
           </div>
 
           {/* SCREEN 5: APPROVALS CENTER */}

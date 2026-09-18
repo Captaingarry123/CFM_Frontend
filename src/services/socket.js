@@ -122,6 +122,12 @@ export const CERTIFICATE_REFRESH_EVENTS = [LIVE_EVENTS.CERTIFICATE, LIVE_EVENTS.
 export const AUDIT_REFRESH_EVENTS = [LIVE_EVENTS.AUDIT];
 export const MESSAGE_REFRESH_EVENTS = [LIVE_EVENTS.MESSAGE];
 export const ASSIGNMENT_REFRESH_EVENTS = [LIVE_EVENTS.ASSIGNMENT, LIVE_EVENTS.APPROVAL];
+export const CREW_CHANGE_REFRESH_EVENTS = [
+  'crew_change:created',
+  'crew_change:updated',
+  'crew_change:deleted',
+  LIVE_EVENTS.APPROVAL,
+];
 
 export function subscribeToLiveEvents(events, callback) {
   const s = getSocket();
@@ -164,8 +170,21 @@ export function subscribeToLiveRefresh(events, refreshFn, debounceMs = 800) {
 }
 
 /** Crew changes + certificates + approvals + audit (all Phase 1 live screens). */
-export function subscribeToPortalLiveRefresh(refreshFn, debounceMs = 800) {
+export function subscribeToPortalLiveRefresh(refreshFn, debounceMs = 600) {
   return subscribeToLiveRefresh(PORTAL_LIVE_EVENTS, refreshFn, debounceMs);
+}
+
+/** Merge one crew-change record into a list (instant socket patch). */
+export function mergeCrewChangeRecord(list, record) {
+  if (!record) return Array.isArray(list) ? list : [];
+  const id = String(record._id || record.id || '').trim();
+  if (!id) return Array.isArray(list) ? list : [];
+  const rest = (Array.isArray(list) ? list : []).filter(
+    (row) => String(row._id || row.id || '') !== id
+  );
+  return [record, ...rest].sort(
+    (a, b) => new Date(b.targetDate || b.createdAt || 0) - new Date(a.targetDate || a.createdAt || 0)
+  );
 }
 
 export function subscribeToCrewChanges(callback) {

@@ -628,7 +628,7 @@ const SecondEngineerPortal = ({ onSignOut, session }) => {
   return (
     <div
       ref={rootRef}
-      className={`se-shell${isMinimized ? ' minimized' : ''}`}
+      className={`crew-portal se-shell${isMinimized ? ' minimized' : ''}`}
     >
       <nav className="sidebar">
         <button

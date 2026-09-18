@@ -13,7 +13,12 @@ import {
   statusBadgeClass,
   vesselNameOf,
 } from '../services/crewChangeWiring';
-import { subscribeToCrewChanges } from '../services/socket';
+import useLiveSocketRefresh from '../hooks/useLiveSocketRefresh';
+import {
+  subscribeToCrewChanges,
+  mergeCrewChangeRecord,
+  CREW_CHANGE_REFRESH_EVENTS,
+} from '../services/socket';
 
 function crewNameOf(record) {
   return (
@@ -50,7 +55,7 @@ export default function SignOnOffRecordsScreen({
   const loadRecords = useCallback(async () => {
     setLoading(true);
     try {
-      const all = await fetchCrewChangesForTab('all');
+      const all = await fetchCrewChangesForTab('all', { includeLocal: false });
       setRecords(all.filter(isSignOnOffRecord));
     } catch (err) {
       console.error('[SignOnOffRecordsScreen] load failed', err);
@@ -69,22 +74,19 @@ export default function SignOnOffRecordsScreen({
     const unsub = subscribeToCrewChanges(({ type, data }) => {
       if (!data || !isSignOnOffRecord(data)) return;
       if (type === 'created' || type === 'updated') {
-        setRecords((prev) => {
-          const id = String(data.id || data._id);
-          const next = [data, ...prev.filter((r) => String(r.id || r._id) !== id)];
-          return next.sort(
-            (a, b) =>
-              new Date(b.targetDate || b.createdAt) - new Date(a.targetDate || a.createdAt)
-          );
-        });
-      } else if (type === 'deleted' && data?.id) {
-        setRecords((prev) => prev.filter((r) => String(r.id || r._id) !== String(data.id)));
+        setRecords((prev) => mergeCrewChangeRecord(prev, data));
+      } else if (type === 'deleted') {
+        const id = String(data?.id || data?._id || '');
+        if (!id) return;
+        setRecords((prev) => prev.filter((r) => String(r.id || r._id) !== id));
       }
     });
     return () => {
       if (typeof unsub === 'function') unsub();
     };
   }, []);
+
+  useLiveSocketRefresh(loadRecords, CREW_CHANGE_REFRESH_EVENTS, 500);
 
   const vessels = useMemo(() => {
     const names = new Set(records.map((r) => vesselNameOf(r)).filter((v) => v && v !== '—'));

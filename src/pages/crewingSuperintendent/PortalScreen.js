@@ -48,7 +48,11 @@ import { submitCrewChange } from '../../services/crewChangesApi';
 import { enhanceTables } from '../crewingOfficer/coTableEnhance';
 import CrewChangeActionModal from '../../components/CrewChangeActionModal';
 import toast from 'react-hot-toast';
-import { updateApprovalHeaderBadge } from '../../services/approvalWiring';
+import {
+  updateApprovalHeaderBadge,
+  formatApprovalItemReference,
+  findApprovalInCollections,
+} from '../../services/approvalWiring';
 import { CmGanttPlannerScreen } from '../CmGanttPlannerScreen';
 
 const TAB_STATE_STORAGE_KEY = 'supt-portal-tab-state';
@@ -431,6 +435,8 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
 
   const [approvalFormOpen, setApprovalFormOpen] = useState(false);
   const [selectedApprovalId, setSelectedApprovalId] = useState('');
+  const [selectedApprovalLabel, setSelectedApprovalLabel] = useState('');
+  const approvalItemsRef = useRef([]);
   const [detailCcId, setDetailCcId] = useState('');
   const [ccRefreshTick, setCcRefreshTick] = useState(0);
   const [approvalFormHtml, setApprovalFormHtml] = useState('');
@@ -719,6 +725,7 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
               ? inbox.filter((item) => String(item.type || '').toLowerCase() === typeByTab[activeTabIndex])
               : inbox;
             paintApprovalTable(panel(), filtered, { actorRoleKey: 'crewing_superintendent' });
+            approvalItemsRef.current = filtered;
             if (activeTabIndex === 0) {
               updateApprovalHeaderBadge(panel(), filtered.length);
             }
@@ -1045,9 +1052,15 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
             const approvalId =
               actionBtn.getAttribute('data-approval-id') ||
               row?.getAttribute('data-approval-id') ||
-              row?.querySelector('td')?.textContent?.trim() ||
               '';
+            const cached = findApprovalInCollections(approvalId, [approvalItemsRef.current]);
+            const refFromRow = row?.querySelector('td')?.textContent?.trim() || '';
             setSelectedApprovalId(approvalId);
+            setSelectedApprovalLabel(
+              formatApprovalItemReference(cached)
+              || (refFromRow && !/^[a-f0-9]{24}$/i.test(refFromRow) ? refFromRow : '')
+              || refFromRow
+            );
             setApprovalFormOpen(true);
             return;
           }
@@ -2508,13 +2521,23 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
     if (!modalBody) return;
 
     const selectApprovalField = modalBody.querySelector('select.fi');
-    if (selectApprovalField && selectedApprovalId) {
-      const matchingOption = Array.from(selectApprovalField.options || []).find((opt) =>
-        String(opt.textContent || '').includes(selectedApprovalId)
-      );
-      if (matchingOption) selectApprovalField.value = matchingOption.value;
+    const selectFg = selectApprovalField?.closest('.fg');
+    if (selectFg && selectedApprovalLabel) {
+      let refInput = selectFg.querySelector('[data-live-approval-ref]');
+      if (!refInput) {
+        if (selectApprovalField) selectApprovalField.style.display = 'none';
+        const labelEl = selectFg.querySelector('.fl');
+        if (labelEl) labelEl.textContent = 'Item Reference';
+        refInput = document.createElement('input');
+        refInput.type = 'text';
+        refInput.className = 'fi';
+        refInput.readOnly = true;
+        refInput.dataset.liveApprovalRef = '1';
+        selectFg.appendChild(refInput);
+      }
+      refInput.value = selectedApprovalLabel;
     }
-  }, [approvalFormOpen, screenId, selectedApprovalId, approvalFormHtml]);
+  }, [approvalFormOpen, screenId, selectedApprovalId, selectedApprovalLabel, approvalFormHtml]);
 
   useEffect(() => {
     if (!travelRejectionFormOpen || screenId !== 's-travel-approvals') return;

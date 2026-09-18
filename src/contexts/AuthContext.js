@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { api } from '../utils/api';
 import { withSanitizedProfileImage } from '../utils/profileImage';
+import { getSocket } from '../services/socket';
 
 const AuthContext = createContext();
 
@@ -284,6 +285,10 @@ export const AuthProvider = ({ children }) => {
       ? (prev) => applyUser(next(prev))
       : applyUser(next));
   };
+
+  useEffect(() => {
+    if (user) getSocket();
+  }, [user]);
 
   const value = {
     user,

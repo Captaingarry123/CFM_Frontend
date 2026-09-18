@@ -272,7 +272,7 @@ const CrewRankPortal = () => {
     .find((item) => item.id === activeTab);
 
   return (
-    <div className="crp-shell" style={accentVars}>
+    <div className="crew-portal crp-shell" style={accentVars}>
       {/* Sidebar */}
       <aside className={`crp-sidebar ${collapsed ? 'collapsed' : ''}`}>
         <button

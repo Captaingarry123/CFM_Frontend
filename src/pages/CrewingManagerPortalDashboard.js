@@ -64,7 +64,12 @@ import {
 import { createAgent, listAgents } from '../services/agentsApi';
 import CrewChangeActionModal from '../components/CrewChangeActionModal';
 import { subscribeToPortalLiveRefresh } from '../services/socket';
-import { computeApprovalStats, filterApprovalsByType } from '../services/approvalWiring';
+import {
+  computeApprovalStats,
+  filterApprovalsByType,
+  formatApprovalItemReference,
+  findApprovalInCollections,
+} from '../services/approvalWiring';
 
 function cmApprovalTypeBadge(item) {
   const type = item?.type || 'other';
@@ -887,6 +892,7 @@ const CrewingManagerPortalDashboard = () => {
   };
   const [openModal, setOpenModal] = useState('');
   const [selectedApprovalId, setSelectedApprovalId] = useState('');
+  const [selectedApprovalItem, setSelectedApprovalItem] = useState(null);
   const [detailCcId, setDetailCcId] = useState('');
   const [approvalInbox, setApprovalInbox] = useState([]);
   const [approvalHistory, setApprovalHistory] = useState([]);
@@ -1228,8 +1234,25 @@ const CrewingManagerPortalDashboard = () => {
     }
   };
 
-  const openApproveModal = (approvalId) => {
-    setSelectedApprovalId(approvalId || '');
+  const openApproveModal = (approvalId, fallbackItem = null) => {
+    const id = approvalId || '';
+    setSelectedApprovalId(id);
+    const fromLists = findApprovalInCollections(id, [approvalInbox, approvalHistory]);
+    const fromCrewChange = crewChangeRows.find(
+      (row) => String(row.approval?._id || row.approval || '') === String(id)
+    );
+    const resolved = fromLists
+      || fallbackItem
+      || (fromCrewChange
+        ? {
+          referenceCode: fromCrewChange.referenceCode,
+          title: `Crew Change ${fromCrewChange.referenceCode || ''}`.trim(),
+          type: 'crew_change',
+          typeLabel: 'Crew Change',
+          vessel: fromCrewChange.vessel,
+        }
+        : null);
+    setSelectedApprovalItem(resolved);
     setOpenModal('m-approve');
   };
 
@@ -1254,6 +1277,7 @@ const CrewingManagerPortalDashboard = () => {
       await decideApproval(selectedApprovalId, action, remarks);
       setOpenModal('');
       setSelectedApprovalId('');
+      setSelectedApprovalItem(null);
       await refreshApprovals();
       await refreshCrewChanges();
     } catch (err) {
@@ -3516,14 +3540,29 @@ const CrewingManagerPortalDashboard = () => {
           )}
 
           {openModal === 'm-approve' && (
-            <div className="modal-overlay open"><div className="modal"><div className="mh"><h2><i className="fa-solid fa-clipboard-check" /> Approval Decision</h2><button className="mx" onClick={() => setOpenModal('')}><i className="fa-solid fa-xmark" /></button></div><div className="mb" ref={approveModalRef}>
-              <div className="fg"><label className="fl">Item Reference</label><input type="text" className="fi" readOnly value={selectedApprovalId} placeholder="Auto-filled reference ID" /></div>
+            <div className="modal-overlay open"><div className="modal"><div className="mh"><h2><i className="fa-solid fa-clipboard-check" /> Approval Decision</h2><button className="mx" onClick={() => { setOpenModal(''); setSelectedApprovalItem(null); setSelectedApprovalId(''); }}><i className="fa-solid fa-xmark" /></button></div><div className="mb" ref={approveModalRef}>
+              <div className="fg">
+                <label className="fl">Item Reference</label>
+                <input
+                  type="text"
+                  className="fi"
+                  readOnly
+                  value={formatApprovalItemReference(selectedApprovalItem) || '—'}
+                  placeholder="Reference code (e.g. CC-2026-0012)"
+                />
+              </div>
+              {selectedApprovalItem?.title ? (
+                <div className="fg">
+                  <label className="fl">Subject</label>
+                  <input type="text" className="fi" readOnly value={selectedApprovalItem.title} />
+                </div>
+              ) : null}
               <div className="fg"><label className="fl">Decision</label><select className="fi" defaultValue="Approve"><option value="">- Select -</option><option>Approve</option><option>Approve with Conditions</option><option>Reject</option><option>Return for Revision</option><option>Escalate to MD</option></select></div>
               <div className="fg"><label className="fl">Conditions (if any)</label><textarea className="fi" rows="3" placeholder="Specify conditions for approval..." /></div>
               <div className="fg"><label className="fl">Budget Impact Acknowledged</label><select className="fi"><option value="">- Select -</option><option>Yes - Within Budget</option><option>Yes - Over Budget (Approved)</option><option>No - Escalate to MD for Budget Override</option></select></div>
               <div className="fg"><label className="fl">Notify</label><select className="fi"><option value="">- Select -</option><option>Submitter Only</option><option>Submitter + Team</option><option>All Connected Portals</option></select></div>
               <div className="fg"><label className="fl">CM Remarks</label><textarea className="fi" rows="3" placeholder="Crewing Manager remarks..." /></div>
-            </div><div className="mf"><button className="tbtn" onClick={() => setOpenModal('')}>Cancel</button><button className="tbtn pri" type="button" onClick={handleApprovalSave}><i className="fa-solid fa-save" /> Save</button></div></div></div>
+            </div><div className="mf"><button className="tbtn" onClick={() => { setOpenModal(''); setSelectedApprovalItem(null); setSelectedApprovalId(''); }}>Cancel</button><button className="tbtn pri" type="button" onClick={handleApprovalSave}><i className="fa-solid fa-save" /> Save</button></div></div></div>
           )}
 
           <CrewChangeActionModal

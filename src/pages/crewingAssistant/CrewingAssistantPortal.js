@@ -22,6 +22,7 @@ import TasksDelegationScreen from '../../components/tasks/TasksDelegationScreen'
 import AuditActivityHistoryScreen from '../../components/audit/AuditActivityHistoryScreen';
 import { fetchCrewingKpis } from '../../services/crewingPhase1Api';
 import { resolveKpiSidebarBadge } from '../../components/kpi/kpiPortalHelpers';
+import CrewChangePlanningScreen from '../../components/crewchanges/CrewChangePlanningScreen';
 
 const CREW_PROFILE_DETAIL_SCREEN_ID = 's-crewprofile-detail';
 // Screens that should reuse the Crewing Officer portal's exact React component
@@ -1071,6 +1072,16 @@ const CrewingAssistantPortal = () => {
             title="Activity Log"
             subtitle="View system activity and change history (read-only)."
             tableTitle="Activity Log"
+          />
+        );
+      case 's-crewchange':
+        return (
+          <CrewChangePlanningScreen
+            preset="coordinator"
+            canWrite={false}
+            defaultSection="records"
+            title="Crew Change Support"
+            subtitle="Checklist and live crew change records (view only)."
           />
         );
       default: {

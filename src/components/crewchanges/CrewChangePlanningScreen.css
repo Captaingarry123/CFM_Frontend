@@ -1,0 +1,341 @@
+/* Crew Change Plan — shared screen + Plan New Change modal */
+
+.ccp-root {
+  width: 100%;
+}
+
+.ccp-root .ccp-table-wrap {
+  overflow-x: auto;
+}
+
+.ccp-root .ccp-table-wrap table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.ccp-root .ccp-table-wrap th,
+.ccp-root .ccp-table-wrap td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--border, #243049);
+  font-size: 12.5px;
+  vertical-align: middle;
+}
+
+.ccp-root .ccp-table-wrap th {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.35px;
+  color: var(--text2, #94a3b8);
+}
+
+.ccp-root .ccp-table-empty {
+  text-align: center;
+  padding: 18px 12px !important;
+  color: var(--text2, #94a3b8);
+}
+
+.ccp-root .ccp-row-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.ccp-change-form .form-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 16px;
+  margin-bottom: 14px;
+}
+
+.ccp-change-form .form-row.ccp-form-row-full {
+  grid-template-columns: 1fr;
+}
+
+.ccp-change-form .fg {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ccp-change-form .fl {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.35px;
+  color: var(--text2, #94a3b8);
+  text-transform: uppercase;
+}
+
+/* Shared control styling — .fg children + signer grid */
+.ccp-change-form .fg > input.fi,
+.ccp-change-form .fg > select.fi,
+.ccp-change-form .fg > textarea.fi,
+.ccp-change-form .fg > .co-custom-select,
+.ccp-change-form .fg > .date-input-wrap,
+.ccp-change-form .ccp-signer-field > input.fi,
+.ccp-change-form .ccp-signer-field > select.fi,
+.ccp-change-form .ccp-signer-field > .co-custom-select,
+.ccp-change-form .ccp-signer-field > .date-input-wrap {
+  flex: 0 0 auto;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.ccp-change-form .fg > input.fi,
+.ccp-change-form .fg > select.fi,
+.ccp-change-form .fg > textarea.fi,
+.ccp-change-form .fg .date-input-wrap > input.fi,
+.ccp-change-form .ccp-signer-field > input.fi,
+.ccp-change-form .ccp-signer-field > select.fi,
+.ccp-change-form .ccp-signer-field .date-input-wrap > input.fi {
+  min-height: 42px;
+  background: var(--navy2, #1a222c);
+  border: 1px solid var(--border, #243049);
+  border-radius: 8px;
+  padding: 10px 14px;
+  color: var(--text, #e2e8f0);
+  font-size: 12.5px;
+  font-family: inherit;
+  outline: none;
+  line-height: 1.25;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+
+.ccp-change-form .fg > input.fi,
+.ccp-change-form .fg > select.fi,
+.ccp-change-form .fg .date-input-wrap > input.fi,
+.ccp-change-form .ccp-signer-field > input.fi,
+.ccp-change-form .ccp-signer-field > select.fi,
+.ccp-change-form .ccp-signer-field .date-input-wrap > input.fi {
+  height: 42px;
+  max-height: 42px;
+}
+
+.ccp-change-form .fg > textarea.fi {
+  height: auto;
+  min-height: 72px;
+  resize: vertical;
+}
+
+.ccp-change-form .fg > .date-input-wrap,
+.ccp-change-form .ccp-signer-field > .date-input-wrap {
+  width: 100%;
+}
+
+.ccp-change-form .ccp-signer-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+  align-items: stretch;
+}
+
+.ccp-change-form .ccp-signer-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ccp-change-form .ccp-signer-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.ccp-change-form .ccp-signer-block > .fl {
+  margin-bottom: 2px;
+}
+
+.ccp-change-form .fg .date-input-wrap > input.fi,
+.ccp-change-form .ccp-signer-field .date-input-wrap > input.fi {
+  padding-right: 2.75rem !important;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.ccp-change-form .fg > .co-custom-select .co-custom-select-trigger,
+.ccp-change-form .ccp-signer-field > .co-custom-select .co-custom-select-trigger {
+  height: 42px;
+  min-height: 42px;
+  box-sizing: border-box;
+}
+
+.ccp-change-form .fg > input.fi[type='number'],
+.ccp-change-form .ccp-signer-field > input.fi[type='number'] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.ccp-change-form .fg > input.fi[type='number']::-webkit-outer-spin-button,
+.ccp-change-form .fg > input.fi[type='number']::-webkit-inner-spin-button,
+.ccp-change-form .ccp-signer-field > input.fi[type='number']::-webkit-outer-spin-button,
+.ccp-change-form .ccp-signer-field > input.fi[type='number']::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.ccp-change-form .fg > select.fi,
+.ccp-change-form .ccp-signer-field > select.fi {
+  appearance: none;
+  cursor: pointer;
+  padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2394a3b8'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px;
+}
+
+.ccp-change-form .fg > input.fi:focus,
+.ccp-change-form .fg > select.fi:focus,
+.ccp-change-form .fg > textarea.fi:focus,
+.ccp-change-form .fg .date-input-wrap:focus-within > input.fi,
+.ccp-change-form .ccp-signer-field > input.fi:focus,
+.ccp-change-form .ccp-signer-field > select.fi:focus,
+.ccp-change-form .ccp-signer-field .date-input-wrap:focus-within > input.fi {
+  border-color: var(--brand, #0e7490);
+  box-shadow: 0 0 0 2px var(--brand-glow, rgba(14, 116, 144, 0.18));
+  background: var(--navy3, #222c3a);
+}
+
+.ccp-change-form .fg > select.fi option,
+.ccp-change-form .ccp-signer-field > select.fi option {
+  background: #1a222c;
+  color: #fff;
+}
+
+.ccp-change-form .fg > input.fi[type='date'],
+.ccp-change-form .fg .date-input-wrap > input.fi[type='date'],
+.ccp-change-form .ccp-signer-field > input.fi[type='date'] {
+  color-scheme: dark;
+  cursor: pointer;
+}
+
+.ccp-change-form .fg .date-input-wrap .date-input-icon {
+  right: 13px;
+  color: var(--text2, #94a3b8);
+  font-size: 14px;
+}
+
+.ccp-change-form .fg .date-input-wrap:focus-within .date-input-icon {
+  color: var(--brand, #0e7490);
+}
+
+/* Light modal theme — match New Contract form */
+.co-theme-light .ccp-change-form .fg > input.fi,
+.co-theme-light .ccp-change-form .fg > select.fi,
+.co-theme-light .ccp-change-form .fg > textarea.fi,
+.co-theme-light .ccp-change-form .fg .date-input-wrap > input.fi,
+.co-theme-light .ccp-change-form .ccp-signer-field > input.fi,
+.co-theme-light .ccp-change-form .ccp-signer-field > select.fi,
+.co-theme-light .ccp-change-form .ccp-signer-field .date-input-wrap > input.fi {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #0f172a;
+}
+
+.co-theme-light .ccp-change-form .fg > input.fi:focus,
+.co-theme-light .ccp-change-form .fg > select.fi:focus,
+.co-theme-light .ccp-change-form .fg > textarea.fi:focus,
+.co-theme-light .ccp-change-form .fg .date-input-wrap:focus-within > input.fi,
+.co-theme-light .ccp-change-form .ccp-signer-field > input.fi:focus,
+.co-theme-light .ccp-change-form .ccp-signer-field > select.fi:focus,
+.co-theme-light .ccp-change-form .ccp-signer-field .date-input-wrap:focus-within > input.fi {
+  background: #fff;
+  border-color: #0e7490;
+  box-shadow: 0 0 0 2px rgba(14, 116, 144, 0.15);
+}
+
+.co-theme-light .ccp-change-form .fg > select.fi option,
+.co-theme-light .ccp-change-form .ccp-signer-field > select.fi option {
+  background: #fff;
+  color: #0f172a;
+}
+
+.co-theme-light .ccp-change-form .fg > input.fi[type='date'],
+.co-theme-light .ccp-change-form .fg .date-input-wrap > input.fi[type='date'],
+.co-theme-light .ccp-change-form .ccp-signer-field > input.fi[type='date'] {
+  color-scheme: light;
+}
+
+.co-theme-light .ccp-change-form .fg > input.fi[type='date']:invalid::-webkit-datetime-edit,
+.co-theme-light .ccp-change-form .fg .date-input-wrap > input.fi:invalid::-webkit-datetime-edit {
+  color: #94a3b8;
+}
+
+.co-theme-light .ccp-change-form .fg .date-input-wrap .date-input-icon {
+  color: #64748b;
+}
+
+.co-theme-light .ccp-change-form .fg .date-input-wrap:focus-within .date-input-icon {
+  color: #0e7490;
+}
+
+/* Override portal-wide .fi { flex: 1 } on bare input.fi / select.fi in modal */
+.crewing-co-portal .co-modal-overlay .ccp-change-form .fg > input.fi,
+.crewing-co-portal .co-modal-overlay .ccp-change-form .fg > select.fi,
+.crewing-co-portal .co-modal-overlay .ccp-change-form .fg .date-input-wrap > input.fi,
+.crewing-co-portal .co-modal-overlay .ccp-change-form .ccp-signer-field > input.fi,
+.crewing-co-portal .co-modal-overlay .ccp-change-form .ccp-signer-field > select.fi,
+.co-modal-overlay .ccp-change-form .fg > input.fi,
+.co-modal-overlay .ccp-change-form .fg > select.fi,
+.co-modal-overlay .ccp-change-form .fg .date-input-wrap > input.fi,
+.co-modal-overlay .ccp-change-form .ccp-signer-field > input.fi,
+.co-modal-overlay .ccp-change-form .ccp-signer-field > select.fi {
+  flex: 0 0 auto !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  height: 42px !important;
+  min-height: 42px !important;
+  max-height: 42px !important;
+  border: 1px solid var(--border, #243049) !important;
+  box-shadow: none;
+}
+
+.co-theme-light.co-modal-overlay .ccp-change-form .fg > input.fi,
+.co-theme-light.co-modal-overlay .ccp-change-form .fg > select.fi,
+.co-theme-light.co-modal-overlay .ccp-change-form .fg .date-input-wrap > input.fi,
+.co-theme-light.co-modal-overlay .ccp-change-form .ccp-signer-field > input.fi,
+.co-theme-light.co-modal-overlay .ccp-change-form .ccp-signer-field > select.fi,
+.co-modal-overlay.co-theme-light .ccp-change-form .fg > input.fi,
+.co-modal-overlay.co-theme-light .ccp-change-form .fg > select.fi,
+.co-modal-overlay.co-theme-light .ccp-change-form .fg .date-input-wrap > input.fi,
+.co-modal-overlay.co-theme-light .ccp-change-form .ccp-signer-field > input.fi,
+.co-modal-overlay.co-theme-light .ccp-change-form .ccp-signer-field > select.fi {
+  background: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+.co-modal-overlay .ccp-change-form .fg > textarea.fi {
+  height: auto !important;
+  min-height: 72px !important;
+  max-height: none !important;
+}
+
+.co-modal-overlay .ccp-change-form .fg > .co-custom-select,
+.co-modal-overlay .ccp-change-form .ccp-signer-field > .co-custom-select {
+  flex: 0 0 auto !important;
+  min-width: 0 !important;
+  width: 100% !important;
+}
+
+@media (max-width: 900px) {
+  .ccp-change-form .form-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ccp-change-form .ccp-signer-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .ccp-change-form .form-row {
+    grid-template-columns: 1fr;
+  }
+}

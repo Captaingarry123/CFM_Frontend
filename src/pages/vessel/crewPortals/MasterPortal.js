@@ -542,7 +542,7 @@ const MasterPortal = ({ onSignOut, session }) => {
   return (
     <div
       ref={rootRef}
-      className={`mp-shell${isMinimized ? ' minimized' : ''}`}
+      className={`crew-portal mp-shell${isMinimized ? ' minimized' : ''}`}
       style={{
         position: 'fixed',
         inset: 0,

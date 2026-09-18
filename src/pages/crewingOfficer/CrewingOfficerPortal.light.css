@@ -1298,3 +1298,72 @@ body.co-theme-light .co-modal-overlay {
   color: #94a3b8;
 }
 
+/* Vessel rank portals (Master, C/O, etc.) — light modals on light main canvas */
+.crew-portal > .co-modal-overlay.cc-detail-overlay .co-modal-content,
+.crp-shell > .co-modal-overlay.cc-detail-overlay .co-modal-content {
+  background: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  color: #0d1b2a !important;
+}
+
+.crew-portal > .co-modal-overlay.cc-detail-overlay .co-modal-header,
+.crp-shell > .co-modal-overlay.cc-detail-overlay .co-modal-header {
+  background: #f8fafc !important;
+  border-bottom-color: #e2e8f0 !important;
+}
+
+.crew-portal > .co-modal-overlay.cc-detail-overlay .co-modal-header h3,
+.crp-shell > .co-modal-overlay.cc-detail-overlay .co-modal-header h3 {
+  color: #0d1b2a !important;
+}
+
+.crew-portal > .co-modal-overlay.cc-detail-overlay .co-modal-body,
+.crp-shell > .co-modal-overlay.cc-detail-overlay .co-modal-body {
+  background: #ffffff !important;
+  color: #0d1b2a !important;
+}
+
+.crew-portal > .co-modal-overlay.cc-detail-overlay .co-modal-footer,
+.crp-shell > .co-modal-overlay.cc-detail-overlay .co-modal-footer {
+  background: #f8fafc !important;
+  border-top-color: #e2e8f0 !important;
+}
+
+.crew-portal > .co-modal-overlay.cc-detail-overlay .fi label,
+.crp-shell > .co-modal-overlay.cc-detail-overlay .fi label {
+  color: #64748b !important;
+}
+
+.crew-portal > .co-modal-overlay.cc-detail-overlay .fi input,
+.crew-portal > .co-modal-overlay.cc-detail-overlay .fi textarea,
+.crp-shell > .co-modal-overlay.cc-detail-overlay .fi input,
+.crp-shell > .co-modal-overlay.cc-detail-overlay .fi textarea {
+  background: #ffffff !important;
+  color: #0d1b2a !important;
+  -webkit-text-fill-color: #0d1b2a !important;
+  border-color: #cbd5e1 !important;
+}
+
+.crew-portal > .co-modal-overlay.cc-detail-overlay .fi input.co-field-readonly,
+.crew-portal > .co-modal-overlay.cc-detail-overlay .fi textarea.co-field-readonly,
+.crp-shell > .co-modal-overlay.cc-detail-overlay .fi input.co-field-readonly,
+.crp-shell > .co-modal-overlay.cc-detail-overlay .fi textarea.co-field-readonly {
+  background: #f8fafc !important;
+  color: #0d1b2a !important;
+  -webkit-text-fill-color: #0d1b2a !important;
+  border-color: #e2e8f0 !important;
+}
+
+.crew-portal > .co-modal-overlay.cc-detail-overlay .co-modal-close,
+.crp-shell > .co-modal-overlay.cc-detail-overlay .co-modal-close {
+  background: #e2e8f0 !important;
+  color: #475569 !important;
+}
+
+.crew-portal > .co-modal-overlay.cc-detail-overlay .tbtn.co-modal-cancel,
+.crp-shell > .co-modal-overlay.cc-detail-overlay .tbtn.co-modal-cancel {
+  background: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #475569 !important;
+}
+
