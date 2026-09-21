@@ -44,7 +44,8 @@ const CHANGE_TYPES = [
 
 const PRESET_SECTIONS = {
   officer: [
-    { id: 'records', label: 'All Records', query: {} },
+    { id: 'records', label: 'Sign On/Off Records', query: {} },
+    { id: 'upcoming', label: 'Upcoming Changes', query: { tab: 'upcoming' } },
     { id: 'pending', label: 'Pending', query: { status: 'pending' } },
     { id: 'completed', label: 'History', query: { status: 'completed', includeHistory: true } },
   ],
@@ -77,8 +78,8 @@ const PRESET_SECTIONS = {
 };
 
 const COMPOSE_LABEL_BY_PRESET = {
-  officer: 'Plan New Change',
-  senior: 'Plan New Change',
+  officer: 'New Crew Change',
+  senior: 'New Crew Change',
   superintendent: 'Plan New Change',
   manager: 'Plan New Change',
   fleet: 'Plan New Change',
@@ -113,6 +114,7 @@ function recordMatchesSection(row, section) {
   const status = String(row?.status || '').toLowerCase();
   if (q.status === 'pending') return status === 'pending_approval';
   if (q.status === 'completed') return status === 'completed';
+  if (q.tab === 'upcoming') return ['draft', 'pending_approval', 'approved'].includes(status);
   if (q.tab === 'in_progress') return status === 'pending_approval' || status === 'approved';
   if (q.overdue === true || q.overdue === 'true') {
     const due = row?.targetDate ? new Date(row.targetDate) : null;
@@ -165,10 +167,11 @@ export default function CrewChangePlanningScreen({
   subtitle = '',
   defaultSection = '',
   screenRootId = '',
+  composeLabel: composeLabelProp,
 }) {
   const { user } = useAuth();
   const sections = PRESET_SECTIONS[preset] || PRESET_SECTIONS.officer;
-  const composeLabel = COMPOSE_LABEL_BY_PRESET[preset] || 'Plan New Change';
+  const composeLabel = composeLabelProp || COMPOSE_LABEL_BY_PRESET[preset] || 'Plan New Change';
 
   const initialSection = defaultSection && sections.some((s) => s.id === defaultSection)
     ? defaultSection
@@ -411,6 +414,7 @@ export default function CrewChangePlanningScreen({
         vesselId: form.vesselId,
         changeType: form.changeType,
         port: form.port.trim(),
+        plannedDate: form.plannedDate,
         targetDate: form.plannedDate,
         country: form.country.trim() || undefined,
         agentId: form.agentId.trim() || undefined,
@@ -692,7 +696,7 @@ export default function CrewChangePlanningScreen({
               disabled={saving || !canWrite || optionsLoading}
             >
               <i className={`fa-solid ${saving ? 'fa-spinner fa-spin' : 'fa-floppy-disk'}`} />
-              {saving ? 'Saving…' : 'Save Crew Change'}
+              {saving ? 'Saving…' : 'Save'}
             </button>
           </div>
         </div>

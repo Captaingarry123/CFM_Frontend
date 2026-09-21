@@ -11,6 +11,19 @@ export const listSharedCrew = (params = {}) =>
 export const createSharedCrew = (payload) =>
   api.post('/crew', payload);
 
+export function unwrapCrewList(res) {
+  const body = res?.data;
+  if (Array.isArray(body?.data)) return body.data;
+  if (Array.isArray(body?.crews)) return body.crews;
+  if (Array.isArray(body)) return body;
+  return [];
+}
+
+export function unwrapCrewRecord(res) {
+  const body = res?.data;
+  return body?.data || body?.crew || body || null;
+}
+
 export const updateSharedCrewContact = (payload) =>
   api.put('/crew', payload);
 
@@ -28,7 +41,7 @@ export const getSharedCrewProfile = async (crewId) => {
 
   try {
     const res = await api.get(`/crew/${id}`);
-    const data = res.data?.crew || res.data;
+    const data = unwrapCrewRecord(res);
     if (data && (data._id || data.id || data.fullName || data.profile)) {
       return data;
     }

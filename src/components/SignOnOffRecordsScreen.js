@@ -7,7 +7,6 @@ import {
   fetchCrewChangesForTab,
   formatDateShort,
   formatStatusLabel,
-  isSignOnOffRecord,
   rankDisplay,
   signerDisplay,
   statusBadgeClass,
@@ -56,7 +55,7 @@ export default function SignOnOffRecordsScreen({
     setLoading(true);
     try {
       const all = await fetchCrewChangesForTab('all', { includeLocal: false });
-      setRecords(all.filter(isSignOnOffRecord));
+      setRecords(all);
     } catch (err) {
       console.error('[SignOnOffRecordsScreen] load failed', err);
       toast.error('Failed to load Sign-On/Sign-Off records');
@@ -72,7 +71,7 @@ export default function SignOnOffRecordsScreen({
 
   useEffect(() => {
     const unsub = subscribeToCrewChanges(({ type, data }) => {
-      if (!data || !isSignOnOffRecord(data)) return;
+      if (!data) return;
       if (type === 'created' || type === 'updated') {
         setRecords((prev) => mergeCrewChangeRecord(prev, data));
       } else if (type === 'deleted') {

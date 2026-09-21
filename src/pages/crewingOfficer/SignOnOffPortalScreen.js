@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
-import SignOnOffRecordsScreen from '../../components/SignOnOffRecordsScreen';
+import CrewChangePlanningScreen from '../../components/crewchanges/CrewChangePlanningScreen';
 import OtbLetterFormModal, { getLocalOtbLetters } from '../../components/OtbLetterFormModal';
 
 const TAB_STATE_STORAGE_KEY = 'co-portal-tab-state';
@@ -146,9 +146,13 @@ export default function SignOnOffPortalScreen({ screenRootId = SCREEN_ID }) {
       </div>
 
       <div className={`tp${activeTab === 0 ? ' active' : ''}`}>
-        <SignOnOffRecordsScreen
+        <CrewChangePlanningScreen
+          preset="officer"
+          canWrite
+          defaultSection="records"
+          composeLabel="New Crew Change"
           title="Sign On / Sign Off Records"
-          subtitle="Records created here sync to Gantt Planner across all portals."
+          subtitle="Shared CrewChange records — create, submit, and track sign-on/off across all portals."
         />
       </div>
 

@@ -436,6 +436,7 @@ const MDDirectorPortal = () => {
         setRejectedApprovals(rejected.map((a) => mapApprovalRow(a)));
         setLiveCrewCount(
           crewRes?.data?.total
+          || crewRes?.data?.data?.length
           || crewRes?.data?.crews?.length
           || dashRes?.data?.managedCrew
           || 0

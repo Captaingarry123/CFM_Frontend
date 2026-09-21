@@ -2,6 +2,7 @@
  * Paint Crew Database tables from live GET /api/client/crew
  */
 import { listClientCrew } from './clientCrewApi';
+import { listSharedCrew, unwrapCrewList } from './sharedCrewApi';
 import { createQuickAddCrewFromForm } from './crewingPhase1Api';
 import { crewReferenceId } from '../utils/entityReferenceIds';
 
@@ -41,8 +42,18 @@ export function dedupeCrewList(crews = []) {
 }
 
 export async function loadClientCrewList(params = {}) {
-  const res = await listClientCrew({ limit: 500, ...params });
-  const crews = dedupeCrewList(res?.data?.crews || []);
+  let crews = [];
+  try {
+    const shared = await listSharedCrew({ limit: 500, ...params });
+    crews = unwrapCrewList(shared);
+  } catch {
+    crews = [];
+  }
+  if (!crews.length) {
+    const res = await listClientCrew({ limit: 500, ...params });
+    crews = res?.data?.data || res?.data?.crews || [];
+  }
+  crews = dedupeCrewList(crews);
   return {
     crews,
     total: crews.length,
