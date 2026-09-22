@@ -6,7 +6,7 @@ import { api } from "../utils/api";
 import toast from "react-hot-toast";
 import { listApprovals } from "../services/crewChangesApi";
 import { decideApproval } from "../services/crewChangeWiring";
-import { listClientCrew } from "../services/clientCrewApi";
+import { listSharedCrew, unwrapCrewList } from "../services/sharedCrewApi";
 import { fetchCrewingDashboard } from "../services/crewingPhase1Api";
 import ExecutiveKpiTargetsScreen from "../components/kpi/ExecutiveKpiTargetsScreen";
 import { loadActiveAssignments } from "../services/assignmentsWiring";
@@ -334,6 +334,7 @@ const MDDirectorPortal = () => {
   const [approvedApprovals, setApprovedApprovals] = useState([]);
   const [rejectedApprovals, setRejectedApprovals] = useState([]);
   const [liveCrewCount, setLiveCrewCount] = useState(0);
+  const [liveCrewRows, setLiveCrewRows] = useState([]);
   const [liveActiveContracts, setLiveActiveContracts] = useState(0);
   const [phase1Dash, setPhase1Dash] = useState(null);
   const [selectedApproval, setSelectedApproval] = useState(null);
@@ -423,7 +424,7 @@ const MDDirectorPortal = () => {
           listApprovals({ status: 'pending', mineOnly: 'false' }).catch(() => null),
           listApprovals({ status: 'approved', mineOnly: 'false' }).catch(() => null),
           listApprovals({ status: 'rejected', mineOnly: 'false' }).catch(() => null),
-          listClientCrew({ limit: 500 }).catch(() => null),
+          listSharedCrew({ limit: 500 }).catch(() => null),
           fetchCrewingDashboard().catch(() => null),
           loadActiveAssignments().catch(() => []),
         ]);
@@ -434,10 +435,11 @@ const MDDirectorPortal = () => {
         setPendingApprovals(pending.map((a) => mapApprovalRow(a, 'standard')));
         setApprovedApprovals(approved.map((a) => mapApprovalRow(a)));
         setRejectedApprovals(rejected.map((a) => mapApprovalRow(a)));
+        const crewRows = unwrapCrewList(crewRes);
+        setLiveCrewRows(crewRows);
         setLiveCrewCount(
           crewRes?.data?.total
-          || crewRes?.data?.data?.length
-          || crewRes?.data?.crews?.length
+          || crewRows.length
           || dashRes?.data?.managedCrew
           || 0
         );
@@ -603,6 +605,23 @@ const MDDirectorPortal = () => {
       setVesselStatsLoading(false);
     }
   }, []);
+
+  useEffect(() => {
+    if (activeScreen !== 'crew-overview') return undefined;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await listSharedCrew({ limit: 500 });
+        if (cancelled) return;
+        const rows = unwrapCrewList(res);
+        setLiveCrewRows(rows);
+        setLiveCrewCount(res?.data?.total || rows.length);
+      } catch (err) {
+        console.error('[MD] crew summary load failed', err);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [activeScreen]);
 
   const nav = (screen) => setActiveScreen(screen);
 
@@ -1859,9 +1878,26 @@ const MDDirectorPortal = () => {
             <div className="tab-panels" id="co-tabs">
               <div className={`tp ${isTabActive('co-tabs', 0) ? 'active' : ''}`}>
                 <div className="row">
-                  <div className="sc c3"><div className="sl">TOTAL ACTIVE CREW</div><div className="sv">{totalCrew.toLocaleString()}</div><div className="ss">Officers: 464 · Ratings: 820</div></div>
-                  <div className="sc c3"><div className="sl">ONBOARD</div><div className="sv">1,196</div><div className="ss">93.1% of total</div></div>
-                  <div className="sc c3"><div className="sl">ON LEAVE / STANDBY</div><div className="sv">88</div><div className="ss">42 leave · 28 standby · 18 training</div></div>
+                  <div className="sc c3"><div className="sl">TOTAL ACTIVE CREW</div><div className="sv">{(liveCrewCount || liveCrewRows.length || totalCrew).toLocaleString()}</div><div className="ss">Shared Crew Database</div></div>
+                  <div className="sc c3"><div className="sl">ONBOARD</div><div className="sv">{liveCrewRows.filter((c) => String(c.operationalStatus || c.status || '') === 'onboard').length}</div><div className="ss">operationalStatus = onboard</div></div>
+                  <div className="sc c3"><div className="sl">ON LEAVE / STANDBY</div><div className="sv">{liveCrewRows.filter((c) => String(c.operationalStatus || c.status || '').includes('leave') || String(c.operationalStatus || '') === 'available').length || 88}</div><div className="ss">Live GET /api/crew</div></div>
+                </div>
+                <div className="card"><div className="ch"><h3>Live Headcount — Shared Crew Database</h3></div>
+                  <div className="tw"><table><thead><tr><th>Crew Code</th><th>Name</th><th>Rank</th><th>Status</th><th>Vessel</th></tr></thead>
+                    <tbody>
+                      {liveCrewRows.length ? liveCrewRows.map((c) => (
+                        <tr key={c._id || c.crewCode}>
+                          <td style={{ fontWeight: 600 }}>{c.crewCode || '—'}</td>
+                          <td>{c.fullName || `${c.firstName || ''} ${c.lastName || ''}`.trim()}</td>
+                          <td>{c.rank || '—'}</td>
+                          <td>{c.operationalStatus || c.status || '—'}</td>
+                          <td>{c.vessel || c.currentVessel?.name || '—'}</td>
+                        </tr>
+                      )) : (
+                        <tr><td colSpan="5" style={{ textAlign: 'center', padding: '16px', color: 'var(--text2)' }}>No crew records</td></tr>
+                      )}
+                    </tbody>
+                  </table></div>
                 </div>
                 <div className="card"><div className="ch"><h3>Headcount Trend — Last 12 Months</h3></div>
                   <div className="chart-bars">

@@ -35,6 +35,7 @@ import KpiDashboardScreen from './crewingOfficer/KpiDashboardScreen';
 import StrategicKpiTable from '../components/kpi/StrategicKpiTable';
 import AssignmentsContractsScreen from '../components/assignments/AssignmentsContractsScreen';
 import CrewChangePlanningScreen from '../components/crewchanges/CrewChangePlanningScreen';
+import { listSharedCrew, unwrapCrewList } from '../services/sharedCrewApi';
 
 const FleetDirectorPortal = () => {
   const { user, logout, setUser } = useAuth();
@@ -73,6 +74,7 @@ const FleetDirectorPortal = () => {
   const [vesselStatsLoading, setVesselStatsLoading] = useState(false);
   const [expandedFleetVesselId, setExpandedFleetVesselId] = useState(null);
   const [phase1RefreshTick, setPhase1RefreshTick] = useState(0);
+  const [liveCrewRows, setLiveCrewRows] = useState([]);
   const [approvalPendingCount, setApprovalPendingCount] = useState(0);
   const [detailCcId, setDetailCcId] = useState('');
   const [ccFleetSummary, setCcFleetSummary] = useState({
@@ -577,6 +579,21 @@ const FleetDirectorPortal = () => {
       fetchVesselStats();
     }
   }, [activeScreen, fetchVesselStats]);
+
+  useEffect(() => {
+    if (activeScreen !== 'masters') return undefined;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await listSharedCrew({ limit: 500 });
+        if (!cancelled) setLiveCrewRows(unwrapCrewList(res));
+      } catch (err) {
+        console.error('[Fleet] Masters GET /api/crew failed', err);
+        if (!cancelled) setLiveCrewRows([]);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [activeScreen]);
 
   useEffect(() => {
     const unsub = subscribeToPortalLiveRefresh(() => {
@@ -1576,14 +1593,22 @@ const FleetDirectorPortal = () => {
           <div className={`screen ${activeScreen === 'masters' ? 'active' : ''}`} id="sc-masters">
             <div className="sh"><div><h2>Masters — All 47 Vessels</h2><div class="sub">Master performance, contracts, PSC record, and vessel assignment</div></div></div>
             <div className="fbar"><div className="sb2" style={{ maxWidth: '260px' }}><i className="fa-solid fa-magnifying-glass"></i><input placeholder="Search master name..." /></div><select className="fsel" defaultValue="All Segments"><option>All Segments</option><option>Bulk</option><option>Tanker</option><option>Container</option><option>Gas</option></select><select className="fsel" defaultValue="All Status"><option>All Status</option><option>Active Onboard</option><option>Due Relief</option><option>On Leave</option></select></div>
-            <div className="card"><div className="tw"><table><thead><tr><th>Vessel</th><th>Master</th><th>Nationality</th><th>Experience</th><th>Joined Vessel</th><th>Contract End</th><th>PSC Record</th><th>KPI Score</th><th>Status</th><th>Actions</th></tr></thead>
+            <div className="card"><div className="tw"><table><thead><tr><th>Crew Code</th><th>Name</th><th>Rank</th><th>Nationality</th><th>Vessel</th><th>Status</th></tr></thead>
               <tbody>
-                <tr><td>MV Ocean Voyager</td><td><strong>Capt. O. Sokolov</strong></td><td>Russia</td><td>18 yrs</td><td>10 Jan 2026</td><td>10 Oct 2026</td><td><span className="b b-green">0 detentions</span></td><td><span className="b b-green">94</span></td><td><span className="b b-green">Active</span></td><td><button className="tbtn">Profile</button> <button className="tbtn" onClick={() => openModal('master-eval')}>Evaluate</button></td></tr>
-                <tr><td>MV Sea Guardian</td><td><strong>Capt. E. Ramos</strong></td><td>Philippines</td><td>15 yrs</td><td>01 Mar 2026</td><td>01 Dec 2026</td><td><span className="b b-green">0 detentions</span></td><td><span className="b b-green">97</span></td><td><span className="b b-green">Active</span></td><td><button className="tbtn">Profile</button> <button className="tbtn" onClick={() => openModal('master-eval')}>Evaluate</button></td></tr>
-                <tr><td>MT Crimson Tide</td><td><strong>Capt. M. Rossi</strong></td><td>Greece</td><td>22 yrs</td><td>15 Oct 2025</td><td>15 Jul 2026</td><td><span className="b b-gold">3 deficiencies (Feb)</span></td><td><span className="b b-gold">79</span></td><td><span className="b b-green">Active</span></td><td><button className="tbtn">Profile</button> <button className="tbtn" onClick={() => openModal('master-eval')}>Evaluate</button></td></tr>
-                <tr><td>MT Azure Gas</td><td><strong>Capt. J. Lee</strong></td><td>Japan</td><td>20 yrs</td><td>01 Feb 2026</td><td>01 Nov 2026</td><td><span className="b b-green">0 detentions</span></td><td><span className="b b-green">96</span></td><td><span className="b b-green">Active</span></td><td><button className="tbtn">Profile</button> <button className="tbtn" onClick={() => openModal('master-eval')}>Evaluate</button></td></tr>
+                {liveCrewRows.length ? liveCrewRows.map((c) => (
+                  <tr key={c._id || c.crewCode}>
+                    <td style={{ fontWeight: 600 }}>{c.crewCode || '—'}</td>
+                    <td><strong>{c.fullName || `${c.firstName || ''} ${c.lastName || ''}`.trim()}</strong></td>
+                    <td>{c.rank || '—'}</td>
+                    <td>{c.nationality || '—'}</td>
+                    <td>{c.vessel || c.currentVessel?.name || '—'}</td>
+                    <td><span className="b b-green">{c.operationalStatus || c.status || '—'}</span></td>
+                  </tr>
+                )) : (
+                  <tr><td colSpan="6" style={{ textAlign: 'center', padding: '16px', color: 'var(--text2)' }}>No shared crew records</td></tr>
+                )}
               </tbody></table></div>
-              <div style={{ textAlign: 'center', padding: '8px', color: 'var(--text2)', fontSize: '11px' }}>Showing 4 of 47 masters</div>
+              <div style={{ textAlign: 'center', padding: '8px', color: 'var(--text2)', fontSize: '11px' }}>Showing {liveCrewRows.length} crew from GET /api/crew</div>
             </div>
           </div>
 
