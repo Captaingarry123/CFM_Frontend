@@ -13,6 +13,7 @@ const LIGHT_PORTAL_QUERY =
   + '.cm-portal-dom-root.cm-theme-light, '
   + '.cm-portal-app.cm-theme-light, '
   + '.ca-co-embedded-host.co-theme-light, '
+  + '.dpa-portal-root[data-theme="light"], '
   + '.crew-portal, '
   + '.crp-shell';
 
@@ -58,6 +59,7 @@ export function findPortalHost() {
     || document.querySelector('.cm-portal-dom-root')
     || document.querySelector('.cm-portal-app')
     || document.querySelector('.ca-co-embedded-host')
+    || document.querySelector('.dpa-portal-root')
     || document.body
   );
 }
@@ -82,6 +84,9 @@ function walkHostForLight(host) {
     }
     if (node.classList?.contains('cm-portal-dom-root') || node.classList?.contains('cm-portal-app')) {
       return node.classList.contains('cm-theme-light');
+    }
+    if (node.classList?.contains('dpa-portal-root')) {
+      return node.getAttribute('data-theme') === 'light';
     }
     if (hasLightMarker(node)) return true;
     node = node.parentElement;

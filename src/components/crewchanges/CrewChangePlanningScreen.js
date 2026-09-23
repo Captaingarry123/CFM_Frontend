@@ -27,12 +27,13 @@ import {
 } from '../../services/crewChangeWiring';
 import { ALL_CREW_RANKS } from '../../constants/crewRanks';
 import { loadCrewOptions, crewOptionLabel, crewIdOf } from '../../services/onboardingWiring';
-import { fetchPhase1Vessels } from '../../services/crewingPhase1Api';
+import { loadLiveVesselOptions, subscribeClientVessels } from '../../constants/clientFleet';
 import { vesselSelectLabel } from '../../utils/entityReferenceIds';
-import { findPortalHost, isLightPortal } from '../../utils/portalTheme';
+import usePortalModalTheme from '../../hooks/usePortalModalTheme';
 import { enhanceCoModalSelects, resetCoCustomSelectEnhancement } from '../../pages/crewingOfficer/coModalSelects';
 import { enhanceDateInputs } from '../../utils/enhanceDateInputs';
 import './CrewChangePlanningScreen.css';
+import '../shared/portalModalLight.css';
 
 const CHANGE_TYPES = [
   'Planned Rotation',
@@ -189,8 +190,7 @@ export default function CrewChangePlanningScreen({
   const [crewOptions, setCrewOptions] = useState([]);
   const [optionsLoading, setOptionsLoading] = useState(false);
   const modalBodyRef = useRef(null);
-  const portalHost = useMemo(() => findPortalHost(), [composeOpen]);
-  const lightModal = portalHost ? isLightPortal(portalHost) : false;
+  const { portalHost, themeClass: modalThemeClass } = usePortalModalTheme(composeOpen);
 
   const activeSection = useMemo(
     () => sections.find((s) => s.id === section) || sections[0],
@@ -281,11 +281,17 @@ export default function CrewChangePlanningScreen({
     if (!composeOpen) return undefined;
     let cancelled = false;
     setOptionsLoading(true);
-    Promise.all([loadCrewOptions(), fetchPhase1Vessels()])
+
+    const applyVessels = (vessels) => {
+      if (cancelled) return;
+      setVesselOptions(Array.isArray(vessels) ? vessels : []);
+    };
+
+    Promise.all([loadCrewOptions(), loadLiveVesselOptions()])
       .then(([crews, vessels]) => {
         if (cancelled) return;
         setCrewOptions(Array.isArray(crews) ? crews : []);
-        setVesselOptions(Array.isArray(vessels) ? vessels : []);
+        applyVessels(vessels);
       })
       .catch(() => {
         if (!cancelled) toast.error('Could not load crew or vessel list');
@@ -293,7 +299,17 @@ export default function CrewChangePlanningScreen({
       .finally(() => {
         if (!cancelled) setOptionsLoading(false);
       });
-    return () => { cancelled = true; };
+
+    const unsub = subscribeClientVessels((cached) => {
+      if (cached.length) {
+        applyVessels(cached.map((v) => ({ _id: v.id, id: v.id, name: v.name })));
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      unsub();
+    };
   }, [composeOpen]);
 
   useEffect(() => {
@@ -660,7 +676,7 @@ export default function CrewChangePlanningScreen({
 
   const composeModal = composeOpen && portalHost ? createPortal(
     <div
-      className={`co-modal-overlay open${lightModal ? ' co-theme-light' : ''}`}
+      className={`co-modal-overlay open${modalThemeClass}`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="ccp-compose-title"

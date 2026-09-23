@@ -105,6 +105,7 @@ export const LIVE_EVENTS = {
   AUDIT: 'audit:updated',
   MESSAGE: 'message:updated',
   ASSIGNMENT: 'assignment:updated',
+  NOTIFICATION: 'notification:updated',
 };
 
 export const PORTAL_LIVE_EVENTS = [
@@ -116,6 +117,7 @@ export const PORTAL_LIVE_EVENTS = [
   LIVE_EVENTS.AUDIT,
   LIVE_EVENTS.MESSAGE,
   LIVE_EVENTS.ASSIGNMENT,
+  LIVE_EVENTS.NOTIFICATION,
 ];
 
 export const CERTIFICATE_REFRESH_EVENTS = [LIVE_EVENTS.CERTIFICATE, LIVE_EVENTS.APPROVAL];
@@ -128,6 +130,69 @@ export const CREW_CHANGE_REFRESH_EVENTS = [
   'crew_change:deleted',
   LIVE_EVENTS.APPROVAL,
 ];
+export const EMERGENCY_REFRESH_EVENTS = [LIVE_EVENTS.NOTIFICATION];
+
+export function mergeEmergencyRecord(list, record) {
+  if (!record) return Array.isArray(list) ? list : [];
+  const id = String(record.notificationId || record.id || record._id || '').trim();
+  if (!id) return Array.isArray(list) ? list : [];
+  const rest = (Array.isArray(list) ? list : []).filter(
+    (row) => String(row.notificationId || row.id || row._id || '') !== id
+  );
+  return [record, ...rest].sort(
+    (a, b) => new Date(b.sentAt || b.createdAt || 0) - new Date(a.sentAt || a.createdAt || 0)
+  );
+}
+
+export function mergeAssignmentRecord(list, record) {
+  if (!record) return Array.isArray(list) ? list : [];
+  const id = String(record.id || record._id || record.assignmentId || '').trim();
+  if (!id) return Array.isArray(list) ? list : [];
+  const rest = (Array.isArray(list) ? list : []).filter(
+    (row) => String(row.id || row._id || row.assignmentId || '') !== id
+  );
+  return [record, ...rest].sort(
+    (a, b) => new Date(b.createdAt || b.startDate || 0) - new Date(a.createdAt || a.startDate || 0)
+  );
+}
+
+function isEmergencySocketPayload(payload = {}) {
+  const record = payload.record || payload;
+  if (record?.channel === 'emergency') return true;
+  const ref = String(record?.notificationId || record?.id || '');
+  return ref.startsWith('EMR-');
+}
+
+/** Instant F11 emergency row patch (no debounce). */
+export function subscribeToEmergencyUpdates(callback) {
+  return subscribeToLiveEvents([LIVE_EVENTS.NOTIFICATION], (payload) => {
+    if (!isEmergencySocketPayload(payload)) return;
+    try {
+      callback({
+        action: payload.action || 'updated',
+        record: payload.record || payload,
+      });
+    } catch (e) {
+      console.error('[Socket.IO] Emergency update callback error:', e);
+    }
+  });
+}
+
+/** Instant assignment row patch (no debounce). */
+export function subscribeToAssignmentUpdates(callback) {
+  return subscribeToLiveEvents([LIVE_EVENTS.ASSIGNMENT], (payload) => {
+    const record = payload?.assignment || payload?.record;
+    if (!record) return;
+    try {
+      callback({
+        action: payload.action || 'updated',
+        record,
+      });
+    } catch (e) {
+      console.error('[Socket.IO] Assignment update callback error:', e);
+    }
+  });
+}
 
 export function subscribeToLiveEvents(events, callback) {
   const s = getSocket();
@@ -233,6 +298,10 @@ export default {
   emitCrewChangeDelete,
   subscribeToGanttUpdates,
   subscribeToCrewChanges,
+  mergeEmergencyRecord,
+  mergeAssignmentRecord,
+  subscribeToEmergencyUpdates,
+  subscribeToAssignmentUpdates,
   LIVE_EVENTS,
   PORTAL_LIVE_EVENTS,
   subscribeToLiveEvents,

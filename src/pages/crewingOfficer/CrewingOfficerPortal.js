@@ -18,6 +18,7 @@ import { fetchCrewingKpis } from '../../services/crewingPhase1Api';
 import CoCrewActionRequestForm from './CoCrewActionRequestForm';
 import AssignmentsContractsScreen from '../../components/assignments/AssignmentsContractsScreen';
 import CrewChangePlanningScreen from '../../components/crewchanges/CrewChangePlanningScreen';
+import EmergencyResponseScreen from '../../components/emergency/EmergencyResponseScreen';
 import JoiningFormalitiesScreen from '../../components/onboarding/JoiningFormalitiesScreen';
 import ComplianceReadinessScreen from '../../components/compliance/ComplianceReadinessScreen';
 import ManningPlanScreen, { MANNING_SCALE_SECTIONS } from '../../components/manning/ManningPlanScreen';
@@ -57,6 +58,7 @@ const KPI_SCREEN_ID = 's-kpi';
 const CONTRACTS_SCREEN_ID = 's-contracts';
 const ROTATION_SCREEN_ID = 's-rotation';
 const CREWCHANGE_SCREEN_ID = 's-crewchange';
+const EMERGENCY_SCREEN_ID = 's-emergency';
 const JOINING_SCREEN_ID = 's-joining';
 const COMPLIANCE_SCREEN_ID = 's-mlc';
 const REPORTS_SCREEN_ID = 's-reports';
@@ -808,6 +810,13 @@ const CrewingOfficerPortal = () => {
               defaultSection="records"
               title={isSeniorOfficer ? 'Sign On/Off Records' : 'Crew Change Plan'}
               subtitle="Create, submit, and track crew changes — shared live across all portals."
+            />
+          ) : activeScreen === EMERGENCY_SCREEN_ID ? (
+            <EmergencyResponseScreen
+              preset={isSeniorOfficer ? 'senior' : 'officer'}
+              canWrite={false}
+              title={isSeniorOfficer ? 'Emergency Support' : 'Emergency Response'}
+              subtitle="View active and acknowledged emergencies broadcast by DPA — read only."
             />
           ) : activeScreen === ROTATION_SCREEN_ID ? (
             <AssignmentsContractsScreen

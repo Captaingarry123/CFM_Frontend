@@ -29,6 +29,8 @@ import ReportsAnalyticsScreen from '../components/reports/ReportsAnalyticsScreen
 import AuditActivityHistoryScreen from '../components/audit/AuditActivityHistoryScreen';
 import SafetyKpiAnalyticsLive from '../components/kpi/SafetyKpiAnalyticsLive';
 import { subscribeToPortalLiveRefresh } from '../services/socket';
+import { setClientVessels, loadLiveVesselOptions } from '../constants/clientFleet';
+import EmergencyResponseScreen from '../components/emergency/EmergencyResponseScreen';
 
 const DPA_PREDEFINED_BANNERS = [
   { id: 1, name: 'Deep Sea', url: 'https://images.unsplash.com/photo-1551244072-5d12893278ab?auto=format&fit=crop&q=80' },
@@ -623,16 +625,25 @@ const DPAPortal = () => {
     try {
       setVesselStatsLoading(true);
       const res = await api.get('/client/crewing/fleet-vessels-stats');
-      setVesselStats(res.data?.vessels || []);
+      const list = res.data?.vessels || [];
+      setVesselStats(list);
+      setClientVessels(list);
+      return list;
     } catch {
       toast.error('Failed to load fleet vessels stats.');
+      setClientVessels([]);
+      return [];
     } finally {
       setVesselStatsLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    if (activeScreen === 'dash' || activeScreen === 'fleet-vessels') {
+    loadLiveVesselOptions().catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (activeScreen === 'dash' || activeScreen === 'fleet-vessels' || activeScreen === 'emergency') {
       fetchVesselStats();
     }
   }, [activeScreen, fetchVesselStats]);
@@ -1973,49 +1984,13 @@ const DPAPortal = () => {
 
           {/* ==================== SCREEN 10: EMERGENCY RESPONSE ==================== */}
           {activeScreen === 'emergency' && (
-            <div className="screen active">
-              <div className="sh">
-                <div><h2>Emergency Response</h2><div className="sub">Emergency response plans, contacts & activation protocols — ISM Code Section 8</div></div>
-                <div className="sh-actions"><button className="tbtn danger" onClick={() => openModal('m-emergency')}><i className="fa-solid fa-bell"></i> Activate Emergency</button><button className="tbtn pri"><i className="fa-solid fa-phone"></i> Emergency Contacts</button></div>
-              </div>
-              <CollapsibleNotice className="al al-d"><i className="fa-solid fa-triangle-exclamation"></i> <strong>No active emergencies.</strong> All vessels reporting normal operations. Last emergency drill: Apr 22, 2026.</CollapsibleNotice>
-              <div className="row">
-                <div className="c2 card">
-                  <div className="ch"><h3><i className="fa-solid fa-phone" style={{ color: 'var(--danger)', marginRight: '6px' }}></i> Emergency Contact Tree</h3></div>
-                  <table>
-                    <thead><tr><th><div className="th-content"><span>Role</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Name</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Phone</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Available</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th></tr></thead>
-                    <tbody>
-                      <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>DPA</td><td>Suresh Menon</td><td>+65 9123 4567</td><td><span className="b b-green">24/7</span></td></tr>
-                      <tr><td>Alternate DPA</td><td>Priya Sharma</td><td>+65 9234 5678</td><td><span className="b b-green">24/7</span></td></tr>
-                      <tr><td>Safety Manager</td><td>James Wilson</td><td>+65 9345 6789</td><td><span className="b b-green">On Call</span></td></tr>
-                      <tr><td>MD Director</td><td>Antonio Russo</td><td>+65 9456 7890</td><td><span className="b b-gold">Office Hours</span></td></tr>
-                      <tr><td>P&amp;I Club</td><td>UK P&amp;I Club</td><td>+44 207 283 4646</td><td><span className="b b-green">24/7</span></td></tr>
-                      <tr><td>Class Society</td><td>DNV GL</td><td>+47 67 57 99 00</td><td><span className="b b-green">24/7</span></td></tr>
-                      <tr><td>MRCC</td><td>Regional MRCC</td><td>VHF Ch.16 / DSC</td><td><span className="b b-green">24/7</span></td></tr>
-                    </tbody>
-                  </table>
-<div className="table-pagination">
-  <span className="tp-info">Showing 1 to 5 of 24 entries</span>
-  <div className="tp-pages">
-    <button className="tbtn" disabled aria-disabled="true"><i className="fa-solid fa-chevron-left"></i></button>
-    <button className="tbtn pri">1</button>
-    <button className="tbtn">2</button>
-    <button className="tbtn">3</button>
-    <button className="tbtn"><i className="fa-solid fa-chevron-right"></i></button>
-  </div>
-</div>
-
-                </div>
-                <div className="c2 card">
-                  <div className="ch"><h3><i className="fa-solid fa-file-shield" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Emergency Plans</h3></div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                    <div className="req-card"><div style={{ fontWeight: 600, color: '#fff' }}><i className="fa-solid fa-fire" style={{ color: 'var(--danger)', marginRight: '6px' }}></i> Shipboard Oil Pollution Emergency Plan (SOPEP)</div><div style={{ fontSize: '10px', color: 'var(--text2)', marginTop: '4px' }}>MARPOL Annex I | Rev 3.0 | All tankers</div></div>
-                    <div className="req-card"><div style={{ fontWeight: 600, color: '#fff' }}><i className="fa-solid fa-ship" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Vessel Response Plan (VRP)</div><div style={{ fontSize: '10px', color: 'var(--text2)', marginTop: '4px' }}>ISM Code | Rev 2.1 | All vessels</div></div>
-                    <div className="req-card"><div style={{ fontWeight: 600, color: '#fff' }}><i className="fa-solid fa-biohazard" style={{ color: 'var(--gold)', marginRight: '6px' }}></i> Shipboard Marine Pollution Emergency Plan (SMPEP)</div><div style={{ fontSize: '10px', color: 'var(--text2)', marginTop: '4px' }}>MARPOL Annex II | Rev 1.5 | Chemical tankers</div></div>
-                    <div className="req-card"><div style={{ fontWeight: 600, color: '#fff' }}><i className="fa-solid fa-shield-halved" style={{ color: '#1a8fe3', marginRight: '6px' }}></i> Ship Security Plan (SSP)</div><div style={{ fontSize: '10px', color: 'var(--text2)', marginTop: '4px' }}>ISPS Code | Rev 2.0 | All vessels</div></div>
-                  </div>
-                </div>
-              </div>
+            <div className="screen active screen--no-animate">
+              <EmergencyResponseScreen
+                preset="dpa"
+                canWrite
+                title="Emergency Response"
+                subtitle="Broadcast critical emergencies to vessel and crewing office — immediate live alert."
+              />
             </div>
           )}
 

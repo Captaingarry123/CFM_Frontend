@@ -1,0 +1,97 @@
+/* Shared light modal shell — CO / CM / Supt / DPA / CA when portal is light-themed */
+
+.co-modal-overlay.co-theme-light,
+.dpa-portal-root[data-theme='light'] .co-modal-overlay {
+  background: rgba(15, 23, 42, 0.35);
+}
+
+.co-modal-overlay.co-theme-light .co-modal-content,
+.dpa-portal-root[data-theme='light'] .co-modal-overlay .co-modal-content {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.12);
+  color: #0f172a;
+}
+
+.co-modal-overlay.co-theme-light .co-modal-header,
+.dpa-portal-root[data-theme='light'] .co-modal-overlay .co-modal-header {
+  background: #fff;
+  border-bottom: 1px solid #e2e8f0;
+  color: #0f172a;
+}
+
+.co-modal-overlay.co-theme-light .co-modal-header h3,
+.dpa-portal-root[data-theme='light'] .co-modal-overlay .co-modal-header h3 {
+  color: #0f172a;
+}
+
+.co-modal-overlay.co-theme-light .co-modal-body,
+.dpa-portal-root[data-theme='light'] .co-modal-overlay .co-modal-body {
+  background: #fff;
+  color: #0f172a;
+}
+
+.co-modal-overlay.co-theme-light .co-modal-footer,
+.dpa-portal-root[data-theme='light'] .co-modal-overlay .co-modal-footer {
+  background: #f8fafc;
+  border-top: 1px solid #e2e8f0;
+}
+
+.co-modal-overlay.co-theme-light .co-modal-close,
+.dpa-portal-root[data-theme='light'] .co-modal-overlay .co-modal-close {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.co-modal-overlay.co-theme-light .co-modal-close:hover,
+.dpa-portal-root[data-theme='light'] .co-modal-overlay .co-modal-close:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.co-modal-overlay.co-theme-light .co-modal-footer .tbtn,
+.co-modal-overlay.co-theme-light .co-modal-cancel,
+.dpa-portal-root[data-theme='light'] .co-modal-overlay .co-modal-footer .tbtn,
+.dpa-portal-root[data-theme='light'] .co-modal-overlay .co-modal-cancel {
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  color: #334155;
+}
+
+.co-modal-overlay.co-theme-light .co-modal-footer .tbtn:hover,
+.dpa-portal-root[data-theme='light'] .co-modal-overlay .co-modal-footer .tbtn:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+}
+
+/* Form labels in light modals */
+.co-modal-overlay.co-theme-light .fl,
+.dpa-portal-root[data-theme='light'] .co-modal-overlay .fl {
+  color: #64748b;
+}
+
+/* DPA light — contract / crew-change / emergency form fields */
+.dpa-portal-root[data-theme='light'] .co-modal-overlay .acs-contract-form .fg > input.fi,
+.dpa-portal-root[data-theme='light'] .co-modal-overlay .acs-contract-form .fg > select.fi,
+.dpa-portal-root[data-theme='light'] .co-modal-overlay .acs-contract-form .fg > textarea.fi,
+.dpa-portal-root[data-theme='light'] .co-modal-overlay .acs-contract-form .fg .date-input-wrap > input.fi,
+.dpa-portal-root[data-theme='light'] .co-modal-overlay .ccp-change-form .fg > input.fi,
+.dpa-portal-root[data-theme='light'] .co-modal-overlay .ccp-change-form .fg > select.fi,
+.dpa-portal-root[data-theme='light'] .co-modal-overlay .ccp-change-form .fg > textarea.fi,
+.dpa-portal-root[data-theme='light'] .co-modal-overlay .ccp-change-form .fg .date-input-wrap > input.fi,
+.dpa-portal-root[data-theme='light'] .co-modal-overlay .ccp-change-form .ccp-signer-field > input.fi,
+.dpa-portal-root[data-theme='light'] .co-modal-overlay .ccp-change-form .ccp-signer-field > select.fi,
+.dpa-portal-root[data-theme='light'] .co-modal-overlay .ers-emergency-form .fg > input.fi,
+.dpa-portal-root[data-theme='light'] .co-modal-overlay .ers-emergency-form .fg > select.fi,
+.dpa-portal-root[data-theme='light'] .co-modal-overlay .ers-emergency-form .fg > textarea.fi {
+  background: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+.dpa-portal-root[data-theme='light'] .co-modal-overlay .acs-contract-form .fg > select.fi option,
+.dpa-portal-root[data-theme='light'] .co-modal-overlay .ccp-change-form .fg > select.fi option,
+.dpa-portal-root[data-theme='light'] .co-modal-overlay .ers-emergency-form .fg > select.fi option {
+  background: #fff;
+  color: #0f172a;
+}

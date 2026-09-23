@@ -6,7 +6,7 @@ import {
   CERTIFICATE_CATEGORIES,
 } from '../../services/certificatesWiring';
 import { loadCrewOptions } from '../../services/onboardingWiring';
-import { fetchPhase1Vessels } from '../../services/crewingPhase1Api';
+import { loadLiveVesselOptions, subscribeClientVessels } from '../../constants/clientFleet';
 import {
   crewReferenceId,
   crewSelectLabel,
@@ -17,8 +17,9 @@ import {
   enhanceCoModalSelects,
   resetCoCustomSelectEnhancement,
 } from '../../pages/crewingOfficer/coModalSelects';
-import { coModalThemeClass, findPortalHost } from '../../utils/portalTheme';
+import usePortalModalTheme from '../../hooks/usePortalModalTheme';
 import './certificateModals.css';
+import '../shared/portalModalLight.css';
 
 const emptyForm = (defaultCategory = 'stcw') => ({
   ownerType: 'crew',
@@ -43,8 +44,7 @@ export default function CertificateUploadModal({
   onSaved,
   defaultCategory = 'stcw',
 }) {
-  const [portalTarget, setPortalTarget] = useState(null);
-  const [themeClass, setThemeClass] = useState('');
+  const { portalHost: portalTarget, themeClass } = usePortalModalTheme(open);
   const [form, setForm] = useState(() => emptyForm(defaultCategory));
   const [scanFile, setScanFile] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -55,14 +55,7 @@ export default function CertificateUploadModal({
   const fileInputRef = useRef(null);
 
   useEffect(() => {
-    if (!open) {
-      setPortalTarget(null);
-      setThemeClass('');
-      return undefined;
-    }
-    const target = findPortalHost();
-    setPortalTarget(target);
-    setThemeClass(coModalThemeClass(target));
+    if (!open) return undefined;
     setForm(emptyForm(defaultCategory));
     setScanFile(null);
     setLoadingOwners(true);
@@ -74,11 +67,17 @@ export default function CertificateUploadModal({
     if (!open) return undefined;
     let cancelled = false;
     setLoadingOwners(true);
-    Promise.all([loadCrewOptions(), fetchPhase1Vessels()])
+
+    const applyVessels = (vessels) => {
+      if (cancelled) return;
+      setVesselOptions(Array.isArray(vessels) ? vessels : []);
+    };
+
+    Promise.all([loadCrewOptions(), loadLiveVesselOptions()])
       .then(([crews, vessels]) => {
         if (cancelled) return;
         setCrewOptions(Array.isArray(crews) ? crews : []);
-        setVesselOptions(Array.isArray(vessels) ? vessels : []);
+        applyVessels(vessels);
       })
       .catch(() => {
         if (!cancelled) toast.error('Could not load crew or vessel list');
@@ -86,8 +85,16 @@ export default function CertificateUploadModal({
       .finally(() => {
         if (!cancelled) setLoadingOwners(false);
       });
+
+    const unsub = subscribeClientVessels((cached) => {
+      if (cached.length) {
+        applyVessels(cached.map((v) => ({ _id: v.id, id: v.id, name: v.name })));
+      }
+    });
+
     return () => {
       cancelled = true;
+      unsub();
     };
   }, [open]);
 

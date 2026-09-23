@@ -122,6 +122,7 @@ const openMenu = (root, wrapper) => {
   menu.classList.toggle('co-theme-light', Boolean(themedAncestor));
   const inModal = Boolean(wrapper.closest('.co-modal-overlay'));
   menu.classList.toggle('co-menu-from-modal', inModal);
+  menu.classList.toggle('ers-emergency-select-menu', Boolean(wrapper.closest('.ers-modal-overlay')));
 
   menu.hidden = false;
   trigger.setAttribute('aria-expanded', 'true');

@@ -1,0 +1,606 @@
+/* F11 Emergency Response — table + New Emergency modal form */
+
+.ers-root {
+  width: 100%;
+}
+
+/* DPA — no screen/card/table fade-in or row transitions on emergency screen */
+.dpa-portal-root .screen.active.screen--no-animate,
+.dpa-portal-root .screen.active.screen--no-animate .ers-root,
+.dpa-portal-root .screen.active.screen--no-animate .ers-root.card,
+.dpa-portal-root .ers-root,
+.dpa-portal-root .ers-root.card,
+.dpa-portal-root .ers-table-wrap,
+.dpa-portal-root .ers-table-wrap.tw {
+  animation: none !important;
+  transition: none !important;
+}
+
+.dpa-portal-root .ers-table-wrap tbody tr {
+  transition: none !important;
+}
+
+.ers-root .ers-table-wrap {
+  overflow-x: auto;
+}
+
+.ers-root .ers-table-wrap table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.ers-root .ers-table-wrap th,
+.ers-root .ers-table-wrap td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--border, #243049);
+  font-size: 12.5px;
+  vertical-align: middle;
+}
+
+.ers-root .ers-table-wrap th {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.35px;
+  color: var(--text2, #94a3b8);
+}
+
+.ers-root .ers-table-empty {
+  text-align: center;
+  padding: 18px 12px !important;
+  color: var(--text2, #94a3b8);
+}
+
+.ers-root .ers-row-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.ers-root .ers-awaiting-label {
+  font-size: 11.5px;
+  color: var(--text2, #64748b);
+  white-space: nowrap;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgba(148, 163, 184, 0.12);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+.dpa-portal-root[data-theme='light'] .ers-root .ers-awaiting-label {
+  color: #64748b;
+  background: #f1f5f9;
+  border-color: #e2e8f0;
+}
+
+.ers-detail-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ers-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 20px;
+}
+
+.ers-detail-label {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.35px;
+  text-transform: uppercase;
+  color: var(--text2, #94a3b8);
+  margin-bottom: 4px;
+}
+
+.ers-detail-message p {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: inherit;
+  white-space: pre-wrap;
+}
+
+/* Form — matches Crew Change / New Contract modal */
+.ers-emergency-form .form-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 16px;
+  margin-bottom: 14px;
+}
+
+.ers-emergency-form .form-row.ers-form-row-full {
+  grid-template-columns: 1fr;
+}
+
+.ers-emergency-form .fg {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ers-emergency-form .fl {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.35px;
+  color: var(--text2, #94a3b8);
+  text-transform: uppercase;
+}
+
+.ers-emergency-form .fg > input.fi,
+.ers-emergency-form .fg > select.fi,
+.ers-emergency-form .fg > textarea.fi,
+.ers-emergency-form .fg > .co-custom-select,
+.ers-emergency-form .fg > .portal-select-shell,
+.ers-emergency-form .fg > .date-input-wrap {
+  flex: 0 0 auto;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.ers-emergency-form .fg > input.fi,
+.ers-emergency-form .fg > select.fi,
+.ers-emergency-form .fg > textarea.fi,
+.ers-emergency-form .fg .date-input-wrap > input.fi {
+  min-height: 42px;
+  background: var(--navy2, #1a222c);
+  border: 1px solid var(--border, #243049);
+  border-radius: 8px;
+  padding: 10px 14px;
+  color: var(--text, #e2e8f0);
+  font-size: 12.5px;
+  font-family: inherit;
+  outline: none;
+  line-height: 1.25;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+
+.ers-emergency-form .fg > input.fi,
+.ers-emergency-form .fg > select.fi,
+.ers-emergency-form .fg .date-input-wrap > input.fi {
+  height: 42px;
+  max-height: 42px;
+}
+
+.ers-emergency-form .fg > textarea.fi {
+  height: auto;
+  min-height: 110px;
+  resize: vertical;
+}
+
+.ers-emergency-form .fg > select.fi {
+  appearance: none;
+  cursor: pointer;
+  padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2394a3b8'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px;
+}
+
+.ers-emergency-form .fg > input.fi:focus,
+.ers-emergency-form .fg > select.fi:focus,
+.ers-emergency-form .fg > textarea.fi:focus {
+  border-color: var(--brand, #0e7490);
+  box-shadow: 0 0 0 2px var(--brand-glow, rgba(14, 116, 144, 0.18));
+  background: var(--navy3, #222c3a);
+}
+
+.ers-emergency-form .fg > select.fi option {
+  background: #1a222c;
+  color: #fff;
+}
+
+.ers-emergency-form .fg > .co-custom-select .co-custom-select-trigger,
+.ers-emergency-form .fg > .portal-select-shell.field .portal-select-trigger {
+  height: 42px;
+  min-height: 42px;
+  box-sizing: border-box;
+}
+
+/* Light modal / DPA light portal */
+.co-theme-light .ers-emergency-form .fg > input.fi,
+.co-theme-light .ers-emergency-form .fg > select.fi,
+.co-theme-light .ers-emergency-form .fg > textarea.fi,
+.dpa-portal-root[data-theme='light'] .ers-emergency-form .fg > input.fi,
+.dpa-portal-root[data-theme='light'] .ers-emergency-form .fg > select.fi,
+.dpa-portal-root[data-theme='light'] .ers-emergency-form .fg > textarea.fi {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #0f172a;
+}
+
+.co-theme-light .ers-emergency-form .fg > input.fi:focus,
+.co-theme-light .ers-emergency-form .fg > select.fi:focus,
+.co-theme-light .ers-emergency-form .fg > textarea.fi:focus,
+.dpa-portal-root[data-theme='light'] .ers-emergency-form .fg > input.fi:focus,
+.dpa-portal-root[data-theme='light'] .ers-emergency-form .fg > select.fi:focus,
+.dpa-portal-root[data-theme='light'] .ers-emergency-form .fg > textarea.fi:focus {
+  background: #fff;
+  border-color: #e65100;
+  box-shadow: 0 0 0 2px rgba(230, 81, 0, 0.15);
+}
+
+.co-theme-light .ers-emergency-form .fg > select.fi option,
+.dpa-portal-root[data-theme='light'] .ers-emergency-form .fg > select.fi option {
+  background: #fff;
+  color: #0f172a;
+}
+
+/* Modal shell (shared when CO modal CSS not loaded — e.g. DPA) */
+.co-modal-overlay.ers-modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(4, 12, 24, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.co-modal-overlay.ers-modal-overlay.open {
+  display: flex;
+}
+
+.ers-modal-overlay .co-modal-panel {
+  width: 100%;
+  max-width: 760px;
+  max-height: min(88vh, 860px);
+}
+
+.ers-modal-overlay .co-modal-content {
+  background: linear-gradient(180deg, var(--card2, #13253d) 0%, var(--card, #0d1b2a) 100%);
+  border: 1px solid var(--border, #243049);
+  border-radius: 16px;
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  max-height: min(88vh, 860px);
+  overflow: hidden;
+}
+
+.ers-modal-overlay.co-theme-light .co-modal-content,
+.dpa-portal-root[data-theme='light'] .ers-modal-overlay .co-modal-content {
+  background: #fff;
+  border-color: #e2e8f0;
+  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.12);
+}
+
+.ers-modal-overlay .co-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--border, #243049);
+  flex-shrink: 0;
+}
+
+.ers-modal-overlay.co-theme-light .co-modal-header,
+.dpa-portal-root[data-theme='light'] .ers-modal-overlay .co-modal-header {
+  background: #fff;
+  border-bottom-color: #e2e8f0;
+}
+
+.ers-modal-overlay .co-modal-header h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+}
+
+.ers-modal-overlay.co-theme-light .co-modal-header h3,
+.dpa-portal-root[data-theme='light'] .ers-modal-overlay .co-modal-header h3 {
+  color: #0f172a;
+}
+
+.ers-modal-overlay .co-modal-body {
+  padding: 20px 24px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.ers-modal-overlay .co-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 24px;
+  border-top: 1px solid var(--border, #243049);
+  flex-shrink: 0;
+}
+
+.ers-modal-overlay.co-theme-light .co-modal-footer,
+.dpa-portal-root[data-theme='light'] .ers-modal-overlay .co-modal-footer {
+  background: #f8fafc;
+  border-top-color: #e2e8f0;
+}
+
+.ers-modal-overlay .co-modal-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 8px;
+  background: rgba(148, 163, 184, 0.15);
+  color: inherit;
+  cursor: pointer;
+}
+
+.ers-modal-overlay .ers-broadcast-btn {
+  background: #e65100;
+  border: 1px solid #d84315;
+  color: #fff;
+  min-height: 38px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.ers-modal-overlay .ers-broadcast-btn:hover:not(:disabled) {
+  background: #d84315;
+}
+
+.ers-modal-overlay .ers-broadcast-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Emergency modal dropdowns — full orange accent (no portal teal/green) */
+.ers-modal-overlay .co-custom-select.open .co-custom-select-trigger,
+.dpa-portal-root .ers-modal-overlay .co-custom-select.open .co-custom-select-trigger {
+  border-color: #e65100 !important;
+  box-shadow: none;
+}
+
+.ers-modal-overlay .co-custom-select.open .co-custom-select-chevron,
+.dpa-portal-root .ers-modal-overlay .co-custom-select.open .co-custom-select-chevron {
+  color: #e65100 !important;
+}
+
+.co-custom-select-menu.ers-emergency-select-menu {
+  border-color: #e65100 !important;
+  box-shadow: 0 14px 28px rgba(15, 23, 42, 0.15), 0 0 0 1px rgba(230, 81, 0, 0.2) !important;
+}
+
+.co-custom-select-menu.ers-emergency-select-menu.co-theme-light {
+  background: #ffffff;
+  border: 1px solid #e65100 !important;
+}
+
+.co-custom-select-menu.ers-emergency-select-menu .co-custom-select-option.selected {
+  background: rgba(230, 81, 0, 0.12) !important;
+  font-weight: 600;
+}
+
+.co-custom-select-menu.ers-emergency-select-menu.co-theme-light .co-custom-select-option.selected {
+  color: #0d1b2a;
+}
+
+.co-custom-select-menu.ers-emergency-select-menu:not(.co-theme-light) .co-custom-select-option.selected {
+  color: #fff;
+}
+
+.co-custom-select-menu.ers-emergency-select-menu .co-custom-select-option.selected::before {
+  background: #e65100 !important;
+}
+
+.co-custom-select-menu.ers-emergency-select-menu .co-custom-select-option:hover {
+  background: rgba(230, 81, 0, 0.08) !important;
+}
+
+.co-custom-select-menu.ers-emergency-select-menu.co-theme-light .co-custom-select-option:hover {
+  color: #0d1b2a;
+}
+
+.co-custom-select-menu.ers-emergency-select-menu::-webkit-scrollbar-thumb {
+  background: rgba(230, 81, 0, 0.55) !important;
+  border-color: rgba(255, 255, 255, 0.04);
+}
+
+.co-custom-select-menu.ers-emergency-select-menu::-webkit-scrollbar-thumb:hover {
+  background: rgba(230, 81, 0, 0.85) !important;
+}
+
+.co-custom-select-menu.ers-emergency-select-menu .co-custom-select-option:focus-visible {
+  outline-color: #e65100;
+}
+
+/* Override portal .fi flex stretch inside modal */
+.co-modal-overlay .ers-emergency-form .fg > input.fi,
+.co-modal-overlay .ers-emergency-form .fg > select.fi,
+.dpa-portal-root .co-modal-overlay .ers-emergency-form .fg > input.fi,
+.dpa-portal-root .co-modal-overlay .ers-emergency-form .fg > select.fi {
+  flex: 0 0 auto !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  height: 42px !important;
+  min-height: 42px !important;
+  max-height: 42px !important;
+}
+
+.co-modal-overlay .ers-emergency-form .fg > textarea.fi,
+.dpa-portal-root .co-modal-overlay .ers-emergency-form .fg > textarea.fi {
+  height: auto !important;
+  min-height: 110px !important;
+  max-height: none !important;
+}
+
+.dpa-portal-root[data-theme='light'] .co-modal-overlay .ers-emergency-form .fg > input.fi,
+.dpa-portal-root[data-theme='light'] .co-modal-overlay .ers-emergency-form .fg > select.fi {
+  background: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+@media (max-width: 900px) {
+  .ers-emergency-form .form-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Vessel Master / embedded — match mp-shell Crew Change tab styling */
+.mp-shell .ers-root--vessel {
+  padding: 0;
+}
+
+.mp-shell .ers-root--vessel .ers-embedded-sub {
+  margin: 0 0 12px;
+  font-size: 12.5px;
+  color: var(--text2, #757575);
+  line-height: 1.45;
+}
+
+.mp-shell .ers-root--vessel .ers-live-bar {
+  margin-bottom: 14px;
+}
+
+.mp-shell .ers-root--vessel .screen-tabs-row {
+  margin-bottom: 14px;
+  gap: 8px;
+}
+
+.mp-shell .ers-root--vessel .screen-tabs {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  gap: 0;
+  border-bottom: 2px solid var(--border, #e0e0e0);
+  border-radius: 0;
+  width: 100%;
+}
+
+.mp-shell .ers-root--vessel .screen-tabs .tb {
+  padding: 10px 16px;
+  margin-bottom: -2px;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--text2, #757575);
+  font-size: 12.5px;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.mp-shell .ers-root--vessel .screen-tabs .tb:hover:not(.active) {
+  background: transparent;
+  color: var(--text, #212121);
+}
+
+.mp-shell .ers-root--vessel .screen-tabs .tb.active {
+  background: transparent;
+  color: var(--brand, #0f2c5a);
+  border-bottom-color: var(--brand, #0f2c5a);
+  box-shadow: none;
+}
+
+.mp-shell .ers-root--vessel .screen-tabs-actions {
+  margin-left: auto;
+}
+
+.mp-shell .ers-root--vessel .ers-vessel-search {
+  box-sizing: border-box;
+  min-width: 180px;
+  padding: 6px 10px;
+  border: 1px solid var(--border, #e0e0e0);
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-family: inherit;
+  background: #fff;
+  color: var(--text, #212121);
+}
+
+.mp-shell .ers-root--vessel .ers-vessel-search:focus {
+  outline: none;
+  border-color: var(--brand, #0f2c5a);
+  box-shadow: 0 0 0 3px rgba(15, 44, 90, 0.1);
+}
+
+.mp-shell .ers-root--vessel .ers-table-wrap {
+  overflow-x: auto;
+}
+
+.mp-shell .ers-root--vessel .ers-table-empty {
+  text-align: center;
+  padding: 16px 12px !important;
+  color: var(--text2, #757575);
+}
+
+.mp-shell .ers-root--vessel .ers-row-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.mp-shell .ers-root--vessel .ers-awaiting-label {
+  font-size: 11px;
+  color: #757575;
+  background: #f5f5f5;
+  border-color: #e0e0e0;
+}
+
+/* Crewing Officer / Senior — match CO portal tables */
+.crewing-co-portal .ers-root--co {
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+.crewing-co-portal .ers-root--co .cert-action-notice {
+  margin-bottom: 14px;
+}
+
+.crewing-co-portal .ers-root--co .ers-table-wrap.tw {
+  border-radius: 12px;
+  border: 1px solid var(--border, #243049);
+  background: var(--card, #fff);
+  overflow-x: auto;
+}
+
+.crewing-co-portal.co-theme-light .ers-root--co .ers-table-wrap.tw,
+.crewing-co-portal .ers-root--co .ers-table-wrap.tw {
+  background: var(--card, #fff);
+}
+
+.crewing-co-portal .ers-root--co .ers-table-wrap table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.crewing-co-portal .ers-root--co .ers-row-actions .tbtn {
+  min-height: 32px;
+  padding: 5px 12px;
+  font-size: 12px;
+}
+
+.crewing-co-portal .ers-root--co .ers-awaiting-label {
+  font-size: 11.5px;
+  color: var(--text2, #64748b);
+  background: rgba(148, 163, 184, 0.12);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 6px;
+  padding: 4px 8px;
+  white-space: nowrap;
+}

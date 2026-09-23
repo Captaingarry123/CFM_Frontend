@@ -7,6 +7,8 @@
  * and vessel-labeled selects in JSON-rendered HTML — no hard-coded dummy names.
  */
 
+import { api } from '../utils/api';
+
 let clientVessels = [];
 const subscribers = new Set();
 
@@ -72,8 +74,54 @@ export const ensureClientVessels = async (fetcher) => {
   if (typeof fetcher === 'function') {
     await fetcher();
   }
+  if (clientVessels.length > 0) return clientVessels;
+  await loadLiveVesselOptions();
   return clientVessels;
 };
+
+const mapVesselForForm = (raw) => {
+  if (!raw) return null;
+  const id = raw._id || raw.id;
+  const name = raw.name || raw.vesselName || raw.title;
+  if (!id && !name) return null;
+  return {
+    ...raw,
+    _id: id,
+    id: String(id || name),
+    name: String(name || ''),
+  };
+};
+
+/** Live fleet list for React modal selects — cache, phase-1 API, then fleet stats. */
+export async function loadLiveVesselOptions() {
+  if (clientVessels.length > 0) {
+    return clientVessels.map((v) => mapVesselForForm({ _id: v.id, id: v.id, name: v.name })).filter(Boolean);
+  }
+
+  try {
+    const res = await api.get('/crewing-phase1/vessels');
+    const list = Array.isArray(res.data?.data) ? res.data.data : [];
+    if (list.length) {
+      setClientVessels(list);
+      return list.map(mapVesselForForm).filter(Boolean);
+    }
+  } catch {
+    /* try fleet stats */
+  }
+
+  try {
+    const res = await api.get('/client/crewing/fleet-vessels-stats');
+    const list = Array.isArray(res.data?.vessels) ? res.data.vessels : [];
+    if (list.length) {
+      setClientVessels(list);
+      return list.map(mapVesselForForm).filter(Boolean);
+    }
+  } catch {
+    /* no vessels */
+  }
+
+  return [];
+}
 
 export const subscribeClientVessels = (fn) => {
   subscribers.add(fn);

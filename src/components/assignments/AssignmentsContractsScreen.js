@@ -8,7 +8,11 @@ import toast from 'react-hot-toast';
 import { useAuth } from '../../contexts/AuthContext';
 import ScreenTabs from '../shared/ScreenTabs';
 import useLiveSocketRefresh from '../../hooks/useLiveSocketRefresh';
-import { ASSIGNMENT_REFRESH_EVENTS } from '../../services/socket';
+import {
+  ASSIGNMENT_REFRESH_EVENTS,
+  mergeAssignmentRecord,
+  subscribeToAssignmentUpdates,
+} from '../../services/socket';
 import {
   listAssignments,
   createAssignment,
@@ -21,12 +25,13 @@ import {
 } from '../../services/assignmentsWiring';
 import { ALL_CREW_RANKS } from '../../constants/crewRanks';
 import { loadCrewOptions, crewOptionLabel, crewIdOf } from '../../services/onboardingWiring';
-import { fetchPhase1Vessels } from '../../services/crewingPhase1Api';
+import { loadLiveVesselOptions, subscribeClientVessels } from '../../constants/clientFleet';
 import { vesselSelectLabel } from '../../utils/entityReferenceIds';
-import { findPortalHost, isLightPortal } from '../../utils/portalTheme';
+import usePortalModalTheme from '../../hooks/usePortalModalTheme';
 import { enhanceCoModalSelects, resetCoCustomSelectEnhancement } from '../../pages/crewingOfficer/coModalSelects';
 import { enhanceDateInputs } from '../../utils/enhanceDateInputs';
 import './AssignmentsContractsScreen.css';
+import '../shared/portalModalLight.css';
 
 /** Shared across every portal — same tabs, labels, and live data. */
 export const ROTATION_PLANNING_TITLE = 'Crew Rotation Planning';
@@ -110,6 +115,33 @@ function verificationBadge(status) {
   return { cls: 'b b-blue', label: 'Proposed' };
 }
 
+function recordMatchesSection(row, section) {
+  const q = section?.query || {};
+  const vs = String(row?.verificationStatus || '').toLowerCase();
+  const status = String(row?.status || '').toLowerCase();
+
+  if (q.status === 'active') {
+    return vs === 'approved' && status !== 'completed';
+  }
+  if (q.status === 'pending') {
+    return ['proposed', 'pending_approval', 'draft'].includes(vs);
+  }
+  if (q.status === 'completed') {
+    return vs === 'approved' || vs === 'completed' || status === 'completed';
+  }
+  return true;
+}
+
+function rowMatchesSearch(row, term) {
+  if (!term.trim()) return true;
+  const q = term.trim().toLowerCase();
+  return (
+    String(row.crewMember || '').toLowerCase().includes(q)
+    || String(row.vesselName || row.vessel || '').toLowerCase().includes(q)
+    || String(row.contractReference || row.id || '').toLowerCase().includes(q)
+  );
+}
+
 export default function AssignmentsContractsScreen({
   preset = 'rotation',
   embedded = false,
@@ -141,8 +173,7 @@ export default function AssignmentsContractsScreen({
   const [vesselOptions, setVesselOptions] = useState([]);
   const [optionsLoading, setOptionsLoading] = useState(false);
   const modalBodyRef = useRef(null);
-  const portalHost = useMemo(() => findPortalHost(), [composeOpen]);
-  const lightModal = portalHost ? isLightPortal(portalHost) : false;
+  const { portalHost, themeClass: modalThemeClass } = usePortalModalTheme(composeOpen);
 
   const activeSection = useMemo(
     () => tabSections.find((s) => s.id === section) || tabSections[0],
@@ -162,6 +193,20 @@ export default function AssignmentsContractsScreen({
       ));
     }
     return items;
+  }, [activeSection, search]);
+
+  const applyRowPatch = useCallback((record) => {
+    if (!record) return;
+    const id = String(record.id || record._id || record.assignmentId || '').trim();
+    if (!id) return;
+    setRows((prev) => {
+      const without = prev.filter(
+        (row) => String(row.id || row._id || row.assignmentId || '') !== id
+      );
+      if (!recordMatchesSection(record, activeSection)) return without;
+      if (!rowMatchesSearch(record, search)) return without;
+      return mergeAssignmentRecord(without, record);
+    });
   }, [activeSection, search]);
 
   const silentRefresh = useCallback(async () => {
@@ -187,7 +232,17 @@ export default function AssignmentsContractsScreen({
   }, [fetchRows]);
 
   useEffect(() => { refresh(); }, [refresh]);
-  useLiveSocketRefresh(silentRefresh, ASSIGNMENT_REFRESH_EVENTS);
+
+  useEffect(() => {
+    const unsub = subscribeToAssignmentUpdates(({ record }) => {
+      if (record) applyRowPatch(record);
+    });
+    return () => {
+      if (typeof unsub === 'function') unsub();
+    };
+  }, [applyRowPatch]);
+
+  useLiveSocketRefresh(silentRefresh, ASSIGNMENT_REFRESH_EVENTS, 500);
 
   useEffect(() => {
     if (defaultSection && tabSections.some((s) => s.id === defaultSection)) {
@@ -199,11 +254,17 @@ export default function AssignmentsContractsScreen({
     if (!composeOpen) return undefined;
     let cancelled = false;
     setOptionsLoading(true);
-    Promise.all([loadCrewOptions(), fetchPhase1Vessels()])
+
+    const applyVessels = (vessels) => {
+      if (cancelled) return;
+      setVesselOptions(Array.isArray(vessels) ? vessels : []);
+    };
+
+    Promise.all([loadCrewOptions(), loadLiveVesselOptions()])
       .then(([crews, vessels]) => {
         if (cancelled) return;
         setCrewOptions(Array.isArray(crews) ? crews : []);
-        setVesselOptions(Array.isArray(vessels) ? vessels : []);
+        applyVessels(vessels);
       })
       .catch(() => {
         if (!cancelled) toast.error('Could not load crew or vessel list');
@@ -211,7 +272,17 @@ export default function AssignmentsContractsScreen({
       .finally(() => {
         if (!cancelled) setOptionsLoading(false);
       });
-    return () => { cancelled = true; };
+
+    const unsub = subscribeClientVessels((cached) => {
+      if (cached.length) {
+        applyVessels(cached.map((v) => ({ _id: v.id, id: v.id, name: v.name })));
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      unsub();
+    };
   }, [composeOpen]);
 
   useEffect(() => {
@@ -330,7 +401,7 @@ export default function AssignmentsContractsScreen({
         sessionStorage.setItem('lastAssignmentId', saved.id);
       }
       setSection('rotation');
-      /* live update via Socket.io assignment:updated */
+      if (saved) applyRowPatch(saved);
     } catch (err) {
       toast.error(userFacingAssignmentError(err, 'Could not save the contract. Check all fields and try again.'));
     } finally {
@@ -344,6 +415,9 @@ export default function AssignmentsContractsScreen({
     setSubmittingId(id);
     try {
       const res = await submitAssignment(id);
+      const updated = res?.data?.data?.assignment || res?.data?.assignment;
+      if (updated) applyRowPatch(updated);
+      else applyRowPatch({ ...row, verificationStatus: 'pending_approval' });
       if (res?.data?.alreadySubmitted) {
         toast.success('This contract is already in the approval queue.');
       } else {
@@ -351,7 +425,6 @@ export default function AssignmentsContractsScreen({
           'Submitted for approval — Step 1: Crewing Officer, then Crew Superintendent will approve in Approval Queue.'
         );
       }
-      /* live update via Socket.io assignment:updated + approval:updated */
     } catch (err) {
       toast.error(userFacingAssignmentError(err, 'Could not submit for approval. Please try again.'));
     } finally {
@@ -490,7 +563,7 @@ export default function AssignmentsContractsScreen({
 
   const composeModal = composeOpen && portalHost ? createPortal(
     <div
-      className={`co-modal-overlay open${lightModal ? ' co-theme-light' : ''}`}
+      className={`co-modal-overlay open${modalThemeClass}`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="acs-compose-title"

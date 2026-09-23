@@ -12,6 +12,7 @@ import {
 } from '../../../../../../services/crewChangeWiring';
 import HandoverNotesModal from '../../../../../../components/HandoverNotesModal';
 import { subscribeToCrewChanges } from '../../../../../../services/socket';
+import EmergencyResponseScreen from '../../../../../../components/emergency/EmergencyResponseScreen';
 
 const CrewChangeScreen = ({ portalHandlers }) => {
   const { activeTabs, onTab, onOpenModal } = portalHandlers;
@@ -104,6 +105,9 @@ const CrewChangeScreen = ({ portalHandlers }) => {
           </button>
           <button type="button" className={`tb${tab === 3 ? ' active' : ''}`} data-tabindex="3" onClick={() => onTab('cc', 3)}>
             Crew Change History
+          </button>
+          <button type="button" className={`tb${tab === 4 ? ' active' : ''}`} data-tabindex="4" onClick={() => onTab('cc', 4)}>
+            Emergency Alerts
           </button>
         </div>
 
@@ -239,6 +243,17 @@ const CrewChangeScreen = ({ portalHandlers }) => {
               )}
             </tbody>
           </table>
+        </div>
+
+        <div className={`tp${tab === 4 ? ' active' : ''}`} id="cc-4">
+          <EmergencyResponseScreen
+            embedded
+            skin="vessel"
+            preset="master"
+            canComplete
+            title="Emergency Alerts"
+            subtitle="Critical emergencies for your vessel — acknowledge when response is complete."
+          />
         </div>
       </div>
 
