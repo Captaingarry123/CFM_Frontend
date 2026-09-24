@@ -132,6 +132,121 @@ export const CREW_CHANGE_REFRESH_EVENTS = [
 ];
 export const EMERGENCY_REFRESH_EVENTS = [LIVE_EVENTS.NOTIFICATION];
 
+export const VESSEL_POSITION_EVENT = 'vessel:position:updated';
+
+export const AGENT_EVENTS = {
+  CREATED: 'agent:created',
+  UPDATED: 'agent:updated',
+  STATUS: 'agent:status:updated',
+};
+
+let agentsSocket = null;
+let agentsToken = '';
+
+export function getAgentsSocket() {
+  if (typeof window === 'undefined') return null;
+  const token = localStorage.getItem('token') || '';
+  if (!token) return null;
+  if (agentsSocket && agentsToken === token) return agentsSocket;
+  if (agentsSocket) {
+    agentsSocket.removeAllListeners();
+    agentsSocket.disconnect();
+    agentsSocket = null;
+  }
+  agentsToken = token;
+  agentsSocket = io(`${getSocketUrl()}/agents`, {
+    auth: { token },
+    transports: ['websocket', 'polling'],
+    reconnection: true,
+    reconnectionAttempts: Infinity,
+    reconnectionDelay: 1000,
+    withCredentials: true,
+    autoConnect: true,
+  });
+  return agentsSocket;
+}
+
+export function subscribeToAgentUpdates(callback) {
+  const s = getAgentsSocket();
+  if (!s) return () => {};
+  const handler = (payload) => {
+    try {
+      callback(payload);
+    } catch (e) {
+      console.error('[Socket.IO] Agent update callback error:', e);
+    }
+  };
+  const events = [AGENT_EVENTS.CREATED, AGENT_EVENTS.UPDATED, AGENT_EVENTS.STATUS];
+  events.forEach((event) => s.on(event, handler));
+  const onConnect = () => handler({ action: 'reconcile' });
+  s.on('connect', onConnect);
+  return () => {
+    events.forEach((event) => s.off(event, handler));
+    s.off('connect', onConnect);
+  };
+}
+
+export function mergeAgentRecord(list, record) {
+  if (!record) return Array.isArray(list) ? list : [];
+  const id = String(record.agentId || record.id || record._id || '');
+  if (!id) return Array.isArray(list) ? list : [];
+  const rest = (Array.isArray(list) ? list : []).filter(
+    (row) => String(row.agentId || row.id || row._id || '') !== id
+      && String(row._id || '') !== String(record._id || '')
+  );
+  return [record, ...rest];
+}
+
+let positionsSocket = null;
+let positionsToken = '';
+
+export function getPositionsSocket() {
+  if (typeof window === 'undefined') return null;
+  const token = localStorage.getItem('token') || '';
+  if (!token) return null;
+  if (positionsSocket && positionsToken === token) return positionsSocket;
+  if (positionsSocket) {
+    positionsSocket.removeAllListeners();
+    positionsSocket.disconnect();
+    positionsSocket = null;
+  }
+  positionsToken = token;
+  positionsSocket = io(`${getSocketUrl()}/positions`, {
+    auth: { token },
+    transports: ['websocket', 'polling'],
+    reconnection: true,
+    reconnectionAttempts: Infinity,
+    reconnectionDelay: 1000,
+    withCredentials: true,
+    autoConnect: true,
+  });
+  return positionsSocket;
+}
+
+export function disconnectPositionsSocket() {
+  if (!positionsSocket) return;
+  positionsSocket.removeAllListeners();
+  positionsSocket.disconnect();
+  positionsSocket = null;
+  positionsToken = '';
+}
+
+export function subscribeToVesselPositions(callback) {
+  const s = getPositionsSocket();
+  if (!s) return () => {};
+  const handler = (payload) => {
+    try {
+      callback(payload);
+    } catch (e) {
+      console.error('[Socket.IO] Vessel position callback error:', e);
+    }
+  };
+  s.on(VESSEL_POSITION_EVENT, handler);
+  return () => {
+    s.off(VESSEL_POSITION_EVENT, handler);
+  };
+}
+
 export function mergeEmergencyRecord(list, record) {
   if (!record) return Array.isArray(list) ? list : [];
   const id = String(record.notificationId || record.id || record._id || '').trim();
@@ -307,4 +422,8 @@ export default {
   subscribeToLiveEvents,
   subscribeToLiveRefresh,
   subscribeToPortalLiveRefresh,
+  getPositionsSocket,
+  disconnectPositionsSocket,
+  subscribeToVesselPositions,
+  VESSEL_POSITION_EVENT,
 };

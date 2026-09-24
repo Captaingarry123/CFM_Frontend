@@ -5,7 +5,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { api } from '../utils/api';
 import toast from 'react-hot-toast';
 import { Ship, Eye, EyeOff, Lock, ArrowLeft, UserCheck } from 'lucide-react';
-import { VESSEL_DEFAULT_LOCATION } from '../constants/vesselDefaultLocation';
+import { readDevicePosition } from '../utils/devicePosition';
 
 const TIER_ACCENTS = {
   '1': { color: '#f59e0b', soft: 'rgba(245, 158, 11, 0.10)', label: 'Senior Command' },
@@ -41,15 +41,17 @@ const VesselLogin = () => {
         hasPassword: !!data.password
       });
 
-      const locationData = {
-        latitude: VESSEL_DEFAULT_LOCATION.latitude,
-        longitude: VESSEL_DEFAULT_LOCATION.longitude
-      };
+      const locationData = await readDevicePosition();
+      if (!locationData) {
+        toast.error('Live location is required. Allow location access and try again.');
+        return;
+      }
 
       const response = await api.post('/auth/vessel/login', {
         vesselName: data.vesselName.trim(),
         password: data.password,
-        ...locationData
+        latitude: locationData.latitude,
+        longitude: locationData.longitude
       });
 
       console.log('[FRONTEND VESSEL LOGIN] Login response:', response);
@@ -60,7 +62,7 @@ const VesselLogin = () => {
       setUser(userData);
       setUserType('vessel');
 
-      toast.success(`Login successful at ${VESSEL_DEFAULT_LOCATION.place}`, { duration: 5000 });
+      toast.success('Login successful. Live position shared.', { duration: 5000 });
 
       navigate('/vessel/dashboard', { replace: true });
     } catch (error) {

@@ -73,6 +73,7 @@ import PortalSidebarLogo from "../components/PortalSidebarLogo";
 import AuditActivityHistoryScreen from "../components/audit/AuditActivityHistoryScreen";
 import TasksDelegationScreen from "../components/tasks/TasksDelegationScreen";
 import { subscribeToPortalLiveRefresh } from "../services/socket";
+import { connectionLabel, useLiveVesselPositions } from "../hooks/useLiveVesselPositions";
 
 const SCREEN_TITLES = {
   dashboard: 'Executive Dashboard',
@@ -300,9 +301,13 @@ const MDDirectorPortal = () => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mapLoaded, setMapLoaded] = useState(false);
   const [mapStyle, setMapStyle] = useState('default');
-  const [vesselMapLoading, setVesselMapLoading] = useState(false);
-  const [vesselLocations, setVesselLocations] = useState([]);
   const [locationNames, setLocationNames] = useState({});
+  const {
+    locations: vesselLocations,
+    loading: vesselMapLoading,
+    error: vesselMapError,
+    connectionState: vesselConnectionState,
+  } = useLiveVesselPositions(activeScreen === 'worldmap');
   const [profileUploading, setProfileUploading] = useState(false);
   const [openTopbarMenu, setOpenTopbarMenu] = useState(null);
   const [selectedTopbarPeriod, setSelectedTopbarPeriod] = useState('Q2 2026');
@@ -574,8 +579,8 @@ const MDDirectorPortal = () => {
         vesselName: item.vesselName || item.name || fallback.name || "Vessel",
         latitude,
         longitude,
-        color: fallback.color || "var(--success)",
-        status: fallback.status || "Operating",
+        color: item.color || fallback.color || "var(--success)",
+        status: item.status || fallback.status || "Operating",
         location: locationNames[`${latitude},${longitude}`] || item.location || fallback.location || "Live position",
         route: fallback.route || "Active route",
         speed: fallback.speed || "Live AIS",
@@ -583,7 +588,7 @@ const MDDirectorPortal = () => {
         crew: fallback.crew || "--"
       };
     })
-    .filter((item) => Number.isFinite(item.latitude) && Number.isFinite(item.longitude)), [rawFleetData, fallbackFleetMapLookup]);
+    .filter((item) => Number.isFinite(item.latitude) && Number.isFinite(item.longitude)), [rawFleetData, fallbackFleetMapLookup, locationNames]);
 
   const totalVesselPages = Math.ceil(processedFleetMapData.length / vesselsPerPage);
   const paginatedVessels = React.useMemo(() => processedFleetMapData.slice((vesselPage - 1) * vesselsPerPage, vesselPage * vesselsPerPage), [processedFleetMapData, vesselPage]);
@@ -824,43 +829,24 @@ const MDDirectorPortal = () => {
     }
   };
 
-  const fetchVesselLocations = async () => {
-    try {
-      setVesselMapLoading(true);
-      const response = await api.get('/admin/vessels/locations');
-      const fetchedLocations = response.data.locations || [];
-      setVesselLocations(fetchedLocations);
-
+  useEffect(() => {
+    if (activeScreen !== 'worldmap' || !vesselLocations.length) return undefined;
+    let cancelled = false;
+    const fillNames = async () => {
       const names = {};
-      for (let i = 0; i < fetchedLocations.length; i += 1) {
-        const loc = fetchedLocations[i];
+      for (let i = 0; i < vesselLocations.length; i += 1) {
+        if (cancelled) return;
+        const loc = vesselLocations[i];
         const locationKey = `${loc.latitude},${loc.longitude}`;
         names[locationKey] = await getLocationName(loc.latitude, loc.longitude);
-        if (i < fetchedLocations.length - 1) {
-          await new Promise((resolve) => setTimeout(resolve, 300));
-        }
       }
-      setLocationNames(names);
-    } catch (error) {
-      setVesselLocations([]);
-      setLocationNames({});
-    } finally {
-      setVesselMapLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    if (activeScreen !== 'worldmap') return;
-    fetchVesselLocations();
-  }, [activeScreen]);
-
-  useEffect(() => {
-    if (activeScreen !== 'worldmap') return undefined;
-    const interval = setInterval(() => {
-      fetchVesselLocations();
-    }, 30000);
-    return () => clearInterval(interval);
-  }, [activeScreen]);
+      if (!cancelled) setLocationNames(names);
+    };
+    fillNames();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeScreen, vesselLocations]);
 
   // 1. Initial Map Setup
   useEffect(() => {
@@ -1988,6 +1974,17 @@ const MDDirectorPortal = () => {
                     <span>Loading vessel positions...</span>
                   </div>
                 )}
+                {!vesselMapLoading && vesselMapError && (
+                  <div className="md-world-map-loading">
+                    <span>{vesselMapError}</span>
+                  </div>
+                )}
+                {!vesselMapLoading && !vesselMapError && vesselConnectionState === 'reconnecting' && (
+                  <div className="md-world-map-loading">
+                    <div className="md-world-map-spinner"></div>
+                    <span>Reconnecting...</span>
+                  </div>
+                )}
 
                 <div className="map-top-controls">
                   <div className="map-style-toggle" role="tablist" aria-label="Map style selector">
@@ -2008,7 +2005,7 @@ const MDDirectorPortal = () => {
                   </div>
                   <div className="map-top-chip">
                     <Clock3 size={14} strokeWidth={2.2} />
-                    Live updated {liveMapUpdatedAt}
+                    {connectionLabel(vesselConnectionState)} · {liveMapUpdatedAt}
                   </div>
                 </div>
 
@@ -2050,10 +2047,14 @@ const MDDirectorPortal = () => {
                   )}
                 </div>
                 <div className="world-vessel-list">
-                  {paginatedVessels.map((vessel) => (
+                  {paginatedVessels.length === 0 ? (
+                    <div className="world-vessel-empty">
+                      No live vessel positions yet. Positions appear when a vessel publishes its location.
+                    </div>
+                  ) : paginatedVessels.map((vessel) => (
                     <div
                       className="world-vessel-item"
-                      key={`${vessel.name}-card`}
+                      key={vessel.vesselId || vessel.name}
                       onClick={() => focusOnVessel(vessel)}
                     >
                       <div className="world-vessel-top">

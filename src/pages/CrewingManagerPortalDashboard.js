@@ -63,7 +63,7 @@ import {
 } from '../services/assignmentsWiring';
 import { createAgent, listAgents } from '../services/agentsApi';
 import CrewChangeActionModal from '../components/CrewChangeActionModal';
-import { subscribeToPortalLiveRefresh } from '../services/socket';
+import { subscribeToAgentUpdates, subscribeToPortalLiveRefresh } from '../services/socket';
 import {
   computeApprovalStats,
   filterApprovalsByType,
@@ -1338,6 +1338,11 @@ const CrewingManagerPortalDashboard = () => {
     if (activeScreen === 's-certdoc' || activeScreen === 's-certexpiry') refreshCertificates();
     if (activeScreen === 's-manningagent' || activeScreen === 's-portagent') refreshAgents();
   }, [activeScreen, activeTabs.appr, activeTabs.crewchange, activeTabs.certdoc, activeTabs.certexpiry, activeTabs.rotation, refreshApprovals, refreshCrewChanges, refreshCrewChangeStats, refreshContracts, refreshCertificates, refreshAgents]);
+
+  useEffect(() => {
+    if (activeScreen !== 's-manningagent' && activeScreen !== 's-portagent') return undefined;
+    return subscribeToAgentUpdates(() => refreshAgents());
+  }, [activeScreen, refreshAgents]);
 
   useEffect(() => {
     if (openModal !== 'm-emergency') return undefined;

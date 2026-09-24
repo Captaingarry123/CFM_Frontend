@@ -45,6 +45,7 @@ import { createApprovalFromForm, submitApprovalById } from '../../services/appro
 import { createQuickAddCrewFromForm } from '../../services/crewingPhase1Api';
 import { loadClientCrewList } from '../../services/clientCrewWiring';
 import LiveCrewProfileDirectory from '../../components/portal/LiveCrewProfileDirectory';
+import AgentDirectoryScreen from '../../components/agents/AgentDirectoryScreen';
 
 const ACTIVE_SCREEN_STORAGE_KEY = 'co-portal-active-screen';
 const TAB_STATE_STORAGE_KEY = 'co-portal-tab-state';
@@ -915,6 +916,15 @@ const CrewingOfficerPortal = () => {
               title="Communication Hub"
               subtitle="Shared inbox — compose, pending items, and history."
             />
+          ) : activeScreen === 's-portagents' || activeScreen === 's-manningagents' ? (
+            <AgentDirectoryScreen
+              title={activeScreen === 's-manningagents' ? 'Manning Agents' : 'Port Agents'}
+              agentType={activeScreen === 's-manningagents' ? 'manning' : 'port'}
+              canWrite={false}
+              tabLabel={isSeniorOfficer ? 'All Port Agents' : 'Agent Directory'}
+            />
+          ) : activeScreen === 's-vendors' ? (
+            <AgentDirectoryScreen title="Vendors" mode="vendors" canWrite={false} tabLabel="Vendor Directory" />
           ) : (
             <CrewingOfficerPortalScreen
               screenId={activeScreen}

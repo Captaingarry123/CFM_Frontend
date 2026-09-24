@@ -32,6 +32,10 @@ export const createAgent = (payload) =>
 export const updateAgent = (payload, params = {}) =>
   api.put('/agents', payload, { params });
 
+/** Company directory — existing Client company, no duplicate vendor rows. */
+export const listAgentCompanies = () =>
+  api.get('/agents/companies');
+
 /** POST update when body includes id (spec allows PUT or POST) */
 export const saveAgent = (payload, params = {}) => {
   if (payload?.id || payload?.agentId || payload?._id) {

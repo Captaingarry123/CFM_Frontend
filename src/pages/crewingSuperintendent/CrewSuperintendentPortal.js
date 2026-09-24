@@ -9,6 +9,7 @@ import { getPortalCrewProfile } from '../../components/portal/portalCrewProfiles
 import SuperintendentProfileView from './SuperintendentProfileView';
 import SuperintendentWorldMapScreen from './SuperintendentWorldMapScreen';
 import SuperintendentAgentsScreen from './SuperintendentAgentsScreen';
+import AgentDirectoryScreen from '../../components/agents/AgentDirectoryScreen';
 import JoiningFormalitiesScreen from '../../components/onboarding/JoiningFormalitiesScreen';
 import ComplianceReadinessScreen from '../../components/compliance/ComplianceReadinessScreen';
 import ManningPlanScreen, { POOL_SECTIONS } from '../../components/manning/ManningPlanScreen';
@@ -443,6 +444,13 @@ const CrewSuperintendentPortal = () => {
               <SuperintendentAgentsScreen agentType="manning" />
             ) : activeScreen === 's-portagent' ? (
               <SuperintendentAgentsScreen agentType="port" />
+            ) : activeScreen === 's-agent-monitor' ? (
+              <AgentDirectoryScreen
+                title="Agent Monitoring"
+                mode="monitoring"
+                canWrite
+                tabLabel="Manning Agent Updates"
+              />
             ) : activeScreen === 's-joining' ? (
               <JoiningFormalitiesScreen title="Onboarding / Joining Formalities" readOnly />
             ) : activeScreen === 's-mlc' || activeScreen === 's-flagpsc' ? (

@@ -25,7 +25,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { api } from '../../utils/api';
-import { VESSEL_DEFAULT_LOCATION } from '../../constants/vesselDefaultLocation';
+import { getPositionsSocket, subscribeToVesselPositions, disconnectPositionsSocket } from '../../services/socket';
 import {
   TECHNICAL_HUB_CREDENTIALS,
   TECHNICAL_ROLE_LOGINS,
@@ -166,10 +166,15 @@ const TechnicalHubDashboard = () => {
       }
     };
     load();
-    const id = setInterval(load, 30_000);
+    const socket = getPositionsSocket();
+    const onConnect = () => load();
+    if (socket) socket.on('connect', onConnect);
+    const unsubscribe = subscribeToVesselPositions(() => load());
     return () => {
       cancelled = true;
-      clearInterval(id);
+      unsubscribe();
+      if (socket) socket.off('connect', onConnect);
+      disconnectPositionsSocket();
     };
   }, [user?.vessel]);
 
@@ -204,7 +209,7 @@ const TechnicalHubDashboard = () => {
       hour12: false,
     }).format(date);
 
-  const activeVesselCount = Math.max(activeSessions.length, 1);
+  const activeVesselCount = activeSessions.length;
 
   const handleHubLogout = () => {
     clearTechnicalHubSession();
@@ -372,22 +377,9 @@ const TechnicalHubDashboard = () => {
           </div>
           <div className="th-panel-body">
             <div className="th-loc-scroll">
-              <div className="th-loc-card th-loc-card--you">
-                <span className="th-loc-icon">
-                  <MapPin className="h-5 w-5" />
-                </span>
-                <div className="min-w-0">
-                  <p className="th-loc-name">
-                    Fleet Operations Centre
-                    <span className="th-you-badge">You</span>
-                  </p>
-                  <p className="th-loc-place">{VESSEL_DEFAULT_LOCATION.place}</p>
-                  <p className="th-loc-coords">
-                    {VESSEL_DEFAULT_LOCATION.latitude.toFixed(4)}, {VESSEL_DEFAULT_LOCATION.longitude.toFixed(4)}
-                  </p>
-                </div>
-              </div>
-
+              {activeSessions.length === 0 ? (
+                <p className="th-loc-place">No live vessel positions right now.</p>
+              ) : null}
               {activeSessions.map((s) => (
                 <div
                   key={s.sessionId || `${s.vesselName}-${s.loginName}`}
@@ -397,10 +389,10 @@ const TechnicalHubDashboard = () => {
                     <Ship className="h-5 w-5" />
                   </span>
                   <div className="min-w-0">
-                    <p className="th-loc-name">{s.vesselName || 'Vessel'}</p>
-                    <p className="th-loc-place">{s.loginName || s.role || 'Online session'}</p>
+                    <p className="th-loc-name">{s.vessel?.name || s.vesselName || 'Vessel'}</p>
+                    <p className="th-loc-place">{s.fullName || s.loginName || s.role || 'Online session'}</p>
                     <p className="th-loc-coords">
-                      {Number(s.latitude || 0).toFixed(4)}, {Number(s.longitude || 0).toFixed(4)}
+                      {Number(s.location?.latitude ?? s.latitude).toFixed(4)}, {Number(s.location?.longitude ?? s.longitude).toFixed(4)}
                     </p>
                   </div>
                 </div>

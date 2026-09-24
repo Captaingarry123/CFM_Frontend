@@ -6,7 +6,8 @@ import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
 import { Save, Lock, Calendar, Users, ClipboardList, Unlock, Clock, List, CheckCircle, Plus, X, Ship, MapPin, UserPlus, ChevronRight, History, FileText, LogIn, ChevronDown, Crown, Anchor, Shield, Wrench, User2, UserCheck, AlertTriangle } from 'lucide-react';
 import { CREW_TIERS } from '../../constants/crewRanks';
-import { VESSEL_DEFAULT_LOCATION } from '../../constants/vesselDefaultLocation';
+import { watchDevicePosition } from '../../utils/devicePosition';
+import { getPositionsSocket, subscribeToVesselPositions, disconnectPositionsSocket } from '../../services/socket';
 import { validateContractLogin } from '../../utils/contractAuth';
 import './DailyCrewList.css';
 
@@ -233,7 +234,6 @@ const DailyCrewList = () => {
     loadSavedDates();
   }, [selectedDate]);
 
-  // Fixed vessel location shown while the vessel user is logged in.
   useEffect(() => {
     if (!user) {
       setLiveLocation(null);
@@ -242,25 +242,14 @@ const DailyCrewList = () => {
       return undefined;
     }
 
-    setLiveLocation({
-      latitude: VESSEL_DEFAULT_LOCATION.latitude,
-      longitude: VESSEL_DEFAULT_LOCATION.longitude,
-      accuracy: null,
-      place: VESSEL_DEFAULT_LOCATION.place
+    const stopWatch = watchDevicePosition((fix) => {
+      setLiveLocation({
+        latitude: fix.latitude,
+        longitude: fix.longitude,
+        accuracy: fix.accuracy,
+        place: ''
+      });
     });
-
-    return undefined;
-  }, [user]);
-
-  // Poll for other currently-logged-in vessel users so we can show their live
-  // locations side-by-side with our own. The backend returns sessions whose
-  // location was updated in the last ~10 minutes, so logged-out users
-  // disappear naturally.
-  useEffect(() => {
-    if (!user) {
-      setActiveSessions([]);
-      return undefined;
-    }
 
     let cancelled = false;
     const load = async () => {
@@ -275,10 +264,20 @@ const DailyCrewList = () => {
       }
     };
     load();
-    const id = setInterval(load, 30_000);
+
+    const socket = getPositionsSocket();
+    const onConnect = () => load();
+    if (socket) socket.on('connect', onConnect);
+    const unsubscribe = subscribeToVesselPositions(() => {
+      load();
+    });
+
     return () => {
       cancelled = true;
-      clearInterval(id);
+      stopWatch();
+      unsubscribe();
+      if (socket) socket.off('connect', onConnect);
+      disconnectPositionsSocket();
     };
   }, [user]);
 
@@ -825,7 +824,7 @@ const DailyCrewList = () => {
                   </h3>
                   <p className="text-xs text-slate-400 font-medium">
                     {activeSessions.length === 0
-                      ? `Vessel position: ${VESSEL_DEFAULT_LOCATION.place}. Other vessels will appear here when they log in.`
+                      ? 'Your live GPS position. Other vessels appear here only while they are online.'
                       : `${activeSessions.length} other ${activeSessions.length === 1 ? 'vessel is' : 'vessels are'} sharing live location right now`}
                   </p>
                 </div>

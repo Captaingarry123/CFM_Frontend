@@ -23,6 +23,7 @@ import {
   wireCrewChangeTableActions,
 } from '../services/crewChangeWiring';
 import { subscribeToPortalLiveRefresh } from '../services/socket';
+import { connectionLabel, useLiveVesselPositions } from '../hooks/useLiveVesselPositions';
 import CrewChangeActionModal from '../components/CrewChangeActionModal';
 import {
   loadCertificates,
@@ -66,9 +67,14 @@ const FleetDirectorPortal = () => {
   const [toast, setToast] = useState(null);
   const [mapLoaded, setMapLoaded] = useState(false);
   const [mapStyle, setMapStyle] = useState('default');
-  const [vesselLocations, setVesselLocations] = useState([]);
   const [locationNames, setLocationNames] = useState({});
-  const [vesselMapLoading, setVesselMapLoading] = useState(false);
+  const {
+    locations: vesselLocations,
+    loading: vesselMapLoading,
+    error: vesselMapError,
+    connectionState: vesselConnectionState,
+    refresh: refreshVesselPositions,
+  } = useLiveVesselPositions(activeScreen === 'worldmap');
   const [vesselPage, setVesselPage] = useState(1);
   const [vesselStats, setVesselStats] = useState([]);
   const [vesselStatsLoading, setVesselStatsLoading] = useState(false);
@@ -348,66 +354,38 @@ const FleetDirectorPortal = () => {
     }
   };
 
-  const fetchVesselLocations = async ({ silent = false } = {}) => {
-    try {
-      if (!silent) setVesselMapLoading(true);
-      const response = await api.get('/admin/vessels/locations');
-      const fetchedLocations = response.data.locations || [];
-      setVesselLocations(fetchedLocations);
-
+  useEffect(() => {
+    if (activeScreen !== 'worldmap' || !vesselLocations.length) return undefined;
+    let cancelled = false;
+    const fillNames = async () => {
       const names = { ...locationNamesRef.current };
-      for (let i = 0; i < fetchedLocations.length; i += 1) {
-        const loc = fetchedLocations[i];
+      for (let i = 0; i < vesselLocations.length; i += 1) {
+        if (cancelled) return;
+        const loc = vesselLocations[i];
         if (!Number.isFinite(Number(loc.latitude)) || !Number.isFinite(Number(loc.longitude))) continue;
-
         const locationKey = `${loc.latitude},${loc.longitude}`;
         if (!names[locationKey]) {
           names[locationKey] = await getLocationName(loc.latitude, loc.longitude);
         }
-
-        if (i < fetchedLocations.length - 1) {
-          await new Promise((resolve) => setTimeout(resolve, 250));
-        }
       }
-      setLocationNames(names);
-    } catch (error) {
-      setVesselLocations([]);
-      setLocationNames({});
-    } finally {
-      if (!silent) setVesselMapLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchVesselLocations({ silent: activeScreen !== 'worldmap' });
-  }, [activeScreen]);
-
-  useEffect(() => {
-    fetchVesselLocations({ silent: activeScreen !== 'worldmap' });
-
-    const interval = setInterval(() => {
-      fetchVesselLocations({ silent: activeScreen !== 'worldmap' });
-    }, 15000);
-
-    const handleWindowFocus = () => {
-      fetchVesselLocations({ silent: activeScreen !== 'worldmap' });
+      if (!cancelled) setLocationNames(names);
     };
+    fillNames();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeScreen, vesselLocations]);
 
+  useEffect(() => {
+    if (activeScreen !== 'worldmap') return undefined;
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
-        fetchVesselLocations({ silent: activeScreen !== 'worldmap' });
+        refreshVesselPositions({ silent: true });
       }
     };
-
-    window.addEventListener('focus', handleWindowFocus);
     document.addEventListener('visibilitychange', handleVisibilityChange);
-
-    return () => {
-      clearInterval(interval);
-      window.removeEventListener('focus', handleWindowFocus);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-    };
-  }, [activeScreen]);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, [activeScreen, refreshVesselPositions]);
 
   const predefinedBanners = [
     { id: 1, name: 'Crystal Coast Aerial', url: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1600&q=80' },
@@ -1679,6 +1657,17 @@ const FleetDirectorPortal = () => {
                     <span>Loading vessel positions...</span>
                   </div>
                 )}
+                {!vesselMapLoading && vesselMapError && (
+                  <div className="fd-world-map-loading">
+                    <span>{vesselMapError}</span>
+                  </div>
+                )}
+                {!vesselMapLoading && !vesselMapError && vesselConnectionState === 'reconnecting' && (
+                  <div className="fd-world-map-loading">
+                    <div className="fd-world-map-spinner"></div>
+                    <span>Reconnecting...</span>
+                  </div>
+                )}
 
                 <div className="map-top-controls">
                   <div className="map-style-toggle" role="tablist" aria-label="Map style selector">
@@ -1691,7 +1680,7 @@ const FleetDirectorPortal = () => {
                   </div>
                   <div className="map-top-chip">
                     <i className="fa-regular fa-clock"></i>
-                    Live updated {liveMapUpdatedAt}
+                    {connectionLabel(vesselConnectionState)} · {liveMapUpdatedAt}
                   </div>
                 </div>
 

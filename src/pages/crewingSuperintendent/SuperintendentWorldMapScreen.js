@@ -8,7 +8,7 @@ import {
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
-import { api } from '../../utils/api';
+import { connectionLabel, useLiveVesselPositions } from '../../hooks/useLiveVesselPositions';
 import './SuperintendentWorldMap.css';
 
 const MAP_CONTAINER_ID = 'supt-world-map-leaflet';
@@ -29,9 +29,13 @@ const clampLatitude = (latitude) => {
 const SuperintendentFleetMapPane = ({ isActive }) => {
   const [mapLoaded, setMapLoaded] = useState(false);
   const [mapStyle, setMapStyle] = useState('default');
-  const [vesselMapLoading, setVesselMapLoading] = useState(false);
-  const [vesselLocations, setVesselLocations] = useState([]);
   const [locationNames, setLocationNames] = useState({});
+  const {
+    locations: vesselLocations,
+    loading: vesselMapLoading,
+    error: vesselMapError,
+    connectionState: vesselConnectionState,
+  } = useLiveVesselPositions(isActive);
   const [vesselPage, setVesselPage] = useState(1);
 
   const worldMapRef = useRef(null);
@@ -187,44 +191,24 @@ const SuperintendentFleetMapPane = ({ isActive }) => {
     }
   };
 
-  const fetchVesselLocations = async () => {
-    try {
-      setVesselMapLoading(true);
-      const response = await api.get('/admin/vessels/locations');
-      const fetchedLocations = response.data.locations || [];
-      setVesselLocations(fetchedLocations);
-
+  useEffect(() => {
+    if (!isActive || !vesselLocations.length) return undefined;
+    let cancelled = false;
+    const fillNames = async () => {
       const names = {};
-      for (let i = 0; i < fetchedLocations.length; i += 1) {
-        const loc = fetchedLocations[i];
+      for (let i = 0; i < vesselLocations.length; i += 1) {
+        if (cancelled) return;
+        const loc = vesselLocations[i];
         const locationKey = `${loc.latitude},${loc.longitude}`;
         names[locationKey] = await getLocationName(loc.latitude, loc.longitude);
-        if (i < fetchedLocations.length - 1) {
-          await new Promise((resolve) => setTimeout(resolve, 300));
-        }
       }
-      setLocationNames(names);
-    } catch (error) {
-      setVesselLocations([]);
-      setLocationNames({});
-    } finally {
-      setVesselMapLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    if (!isActive) return undefined;
-    fetchVesselLocations();
-    return undefined;
-  }, [isActive]);
-
-  useEffect(() => {
-    if (!isActive) return undefined;
-    const interval = setInterval(() => {
-      fetchVesselLocations();
-    }, 30000);
-    return () => clearInterval(interval);
-  }, [isActive]);
+      if (!cancelled) setLocationNames(names);
+    };
+    fillNames();
+    return () => {
+      cancelled = true;
+    };
+  }, [isActive, vesselLocations]);
 
   useEffect(() => {
     if (!isActive || !mapLoaded || !window.L || worldMapRef.current) return undefined;
@@ -438,6 +422,17 @@ const SuperintendentFleetMapPane = ({ isActive }) => {
               <span>Loading vessel positions...</span>
             </div>
           ) : null}
+          {!vesselMapLoading && vesselMapError ? (
+            <div className="supt-world-map-loading">
+              <span>{vesselMapError}</span>
+            </div>
+          ) : null}
+          {!vesselMapLoading && !vesselMapError && vesselConnectionState === 'reconnecting' ? (
+            <div className="supt-world-map-loading">
+              <div className="supt-world-map-spinner" />
+              <span>Reconnecting...</span>
+            </div>
+          ) : null}
 
           <div className="supt-map-top-controls">
             <div className="supt-map-style-toggle" role="tablist" aria-label="Map style selector">
@@ -458,7 +453,7 @@ const SuperintendentFleetMapPane = ({ isActive }) => {
             </div>
             <div className="supt-map-top-chip">
               <Clock3 size={14} strokeWidth={2.2} />
-              Live updated {liveMapUpdatedAt}
+              {connectionLabel(vesselConnectionState)} · {liveMapUpdatedAt}
             </div>
           </div>
 
@@ -518,10 +513,14 @@ const SuperintendentFleetMapPane = ({ isActive }) => {
             ) : null}
           </div>
           <div className="supt-world-vessel-list">
-            {paginatedVessels.map((vessel) => (
+            {paginatedVessels.length === 0 ? (
+              <div className="supt-world-vessel-empty">
+                No live vessel positions yet. Positions appear when a vessel publishes its location.
+              </div>
+            ) : paginatedVessels.map((vessel) => (
               <div
                 className="supt-world-vessel-item"
-                key={`${vessel.name}-${vessel.latitude}-${vessel.longitude}`}
+                key={vessel.vesselId || vessel.name}
                 onClick={() => focusOnVessel(vessel)}
                 onKeyDown={(event) => {
                   if (event.key === 'Enter' || event.key === ' ') {

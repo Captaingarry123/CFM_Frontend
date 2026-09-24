@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { api } from '../utils/api';
-import { VESSEL_DEFAULT_LOCATION } from '../constants/vesselDefaultLocation';
+import { watchDevicePosition } from '../utils/devicePosition';
 import { LogOut, User, Anchor } from 'lucide-react';
 
 // Import all vessel pages
@@ -68,25 +68,28 @@ const VesselDashboard = () => {
   useEffect(() => {
     if (!user) return undefined;
 
-    const syncLocationToServer = async () => {
+    const stopWatch = watchDevicePosition(async (fix) => {
+      const prev = locationSyncRef.current;
+      const moved = prev.latitude == null
+        || Math.abs(prev.latitude - fix.latitude) > 0.0001
+        || Math.abs(prev.longitude - fix.longitude) > 0.0001;
+      const stale = Date.now() - (prev.timestamp || 0) > 20000;
+      if (!moved && !stale) return;
+      locationSyncRef.current = {
+        timestamp: Date.now(),
+        latitude: fix.latitude,
+        longitude: fix.longitude
+      };
       try {
         await api.post('/vessel/location', {
-          latitude: VESSEL_DEFAULT_LOCATION.latitude,
-          longitude: VESSEL_DEFAULT_LOCATION.longitude
+          latitude: fix.latitude,
+          longitude: fix.longitude
         });
-        locationSyncRef.current = {
-          timestamp: Date.now(),
-          latitude: VESSEL_DEFAULT_LOCATION.latitude,
-          longitude: VESSEL_DEFAULT_LOCATION.longitude
-        };
       } catch (error) {
-        // Keep silent to avoid noisy UX; maps will refresh on next successful sync.
+        // Next GPS tick retries. No fallback coordinates are sent.
       }
-    };
-
-    syncLocationToServer();
-    const id = setInterval(syncLocationToServer, 30_000);
-    return () => clearInterval(id);
+    });
+    return () => stopWatch();
   }, [user]);
 
   const handleLogout = () => {
