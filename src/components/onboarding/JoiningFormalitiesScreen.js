@@ -24,12 +24,22 @@ import {
   crewOptionLabel,
   crewIdOf,
 } from '../../services/onboardingWiring';
+import { listCrewChanges } from '../../services/crewChangesApi';
+import { subscribeToOnboardingUpdates } from '../../services/socket';
+import { loadLiveVesselOptions } from '../../constants/clientFleet';
 import { findPortalHost, isDarkPortal } from '../../utils/portalTheme';
 import './joiningFormalities.css';
 
 const PORTS = ['Singapore', 'Fujairah', 'Mumbai', 'Chennai', 'Jebel Ali', 'Rotterdam', 'Other'];
 const DURATIONS = ['4 months', '6 months', '8 months', '9 months', '12 months'];
-const FALLBACK_VESSELS = ['MV Neptune', 'MV Horizon', 'MV Oceanic Star', 'MV Pacific Voyager', 'Platform Alpha'];
+
+function vesselLabel(record) {
+  if (!record) return '';
+  if (record.vessel && typeof record.vessel === 'object') {
+    return record.vessel.name || record.vessel.vesselName || '';
+  }
+  return record.vesselName || record.name || '';
+}
 
 const JOINING_DOCS = [
   { key: 'cdc', label: 'CDC (Continuous Discharge Certificate)' },
@@ -56,6 +66,7 @@ const DEFAULT_CHECKLIST = [
 
 const emptyForm = () => ({
   crewId: '',
+  crewChangeId: '',
   vesselName: '',
   joinDate: '',
   port: 'Singapore',
@@ -155,12 +166,15 @@ export default function JoiningFormalitiesScreen({
   readOnly = false,
   title = 'Joining Formalities',
   embedded = false,
+  direction = 'JOINING',
 }) {
   const [tab, setTab] = useState(0);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [rows, setRows] = useState([]);
   const [crewOptions, setCrewOptions] = useState([]);
+  const [crewChanges, setCrewChanges] = useState([]);
+  const [vessels, setVessels] = useState([]);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState('create');
   const [selectedId, setSelectedId] = useState('');
@@ -175,7 +189,7 @@ export default function JoiningFormalitiesScreen({
   const reload = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await loadOnboardingList();
+      const data = await loadOnboardingList({ direction, status: tab === 0 ? 'pending' : 'completed' });
       setRows(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error('[JoiningFormalities] load failed', err);
@@ -184,7 +198,9 @@ export default function JoiningFormalitiesScreen({
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [direction, tab]);
+
+  useEffect(() => subscribeToOnboardingUpdates(() => { reload(); }), [reload]);
 
   useEffect(() => {
     reload();
@@ -196,6 +212,19 @@ export default function JoiningFormalitiesScreen({
     (async () => {
       const opts = await loadCrewOptions();
       if (!cancelled) setCrewOptions(opts);
+      try {
+        const liveVessels = await loadLiveVesselOptions();
+        if (!cancelled) setVessels(Array.isArray(liveVessels) ? liveVessels : []);
+      } catch (err) {
+        if (!cancelled) setVessels([]);
+      }
+      try {
+        const res = await listCrewChanges({ limit: 100 });
+        const items = res.data?.data || res.data?.crewChanges || res.data || [];
+        if (!cancelled) setCrewChanges(Array.isArray(items) ? items : []);
+      } catch (err) {
+        if (!cancelled) setCrewChanges([]);
+      }
     })();
     return () => { cancelled = true; };
   }, [readOnly]);
@@ -218,7 +247,7 @@ export default function JoiningFormalitiesScreen({
   }, [modalOpen]);
 
   const pendingRows = useMemo(
-    () => rows.filter((r) => r.status === 'pending' || r.status === 'in_progress'),
+    () => rows.filter((r) => ['not_started', 'pending', 'in_progress', 'pending_verification'].includes(r.status)),
     [rows]
   );
   const historyRows = useMemo(
@@ -227,14 +256,10 @@ export default function JoiningFormalitiesScreen({
   );
 
   const vesselOptions = useMemo(() => {
-    const names = new Set(FALLBACK_VESSELS);
-    crewOptions.forEach((c) => {
-      if (c.vesselName) names.add(c.vesselName);
-      if (c.currentVesselName) names.add(c.currentVesselName);
-    });
-    if (form.vesselName) names.add(form.vesselName);
-    return Array.from(names);
-  }, [crewOptions, form.vesselName]);
+    const names = vessels.map((v) => v.name).filter(Boolean);
+    if (form.vesselName && !names.includes(form.vesselName)) names.unshift(form.vesselName);
+    return names;
+  }, [vessels, form.vesselName]);
 
   const closeModal = () => {
     setModalOpen(false);
@@ -264,7 +289,8 @@ export default function JoiningFormalitiesScreen({
       if (docs[doc.key] == null) docs[doc.key] = false;
     });
     setForm({
-      crewId: String(d?.crew?._id || d?.crew || d?.crewId || ''),
+      crewId: String(d?.crewMemberId || d?.crew?._id || d?.crew || d?.crewId || ''),
+      crewChangeId: String(d?.crewChangeId || d?.crewChange || ''),
       vesselName: d?.vesselName || '',
       joinDate: toDateInput(d?.joinDate),
       port: d?.port || 'Singapore',
@@ -295,9 +321,7 @@ export default function JoiningFormalitiesScreen({
     key: d.key,
     label: d.label,
     required: true,
-    status: docChecks[d.key] ? 'verified' : 'missing',
-    fileName: docChecks[d.key] ? `${d.key}.pdf` : '',
-    fileUrl: docChecks[d.key] ? `verified://${d.key}` : '',
+    status: 'missing',
   }));
 
   const buildChecklist = (complete) => DEFAULT_CHECKLIST.map((c) => ({
@@ -311,8 +335,8 @@ export default function JoiningFormalitiesScreen({
 
   const persist = async (complete = false) => {
     if (readOnly) return;
-    if (modalMode === 'create' && !form.crewId) {
-      toast.error('Select a crew member');
+    if (modalMode === 'create' && (!form.crewId || !form.crewChangeId)) {
+      toast.error('Select a crew member and crew change');
       return;
     }
     setSaving(true);
@@ -321,14 +345,24 @@ export default function JoiningFormalitiesScreen({
         ? `\nUploaded files: ${form.files.map((f) => f.name).join(', ')}`
         : '';
       const payload = {
+        crewMemberId: form.crewId,
         crewId: form.crewId,
+        crewChangeId: form.crewChangeId,
+        direction,
         crewName: selectedCrew ? crewOptionLabel(selectedCrew) : undefined,
-        vesselName: form.vesselName,
         port: form.port,
         joinDate: form.joinDate || undefined,
         notes: `${composeNotes(form)}${extraFiles}`.trim(),
         documents: buildDocuments(),
-        checklistItems: buildChecklist(complete),
+        checklist: (direction === 'LEAVING'
+          ? [
+            { key: 'sign_off_procedures', label: 'Sign-off procedures' },
+            { key: 'document_return', label: 'Document return' },
+            { key: 'eos_settlement', label: 'EOS settlement' },
+            { key: 'repatriation', label: 'Repatriation coordination' },
+          ]
+          : DEFAULT_CHECKLIST
+        ).map((c) => ({ key: c.key, label: c.label, required: true })),
       };
 
       let id = selectedId;
@@ -351,8 +385,6 @@ export default function JoiningFormalitiesScreen({
           joinDate: form.joinDate || undefined,
           notes: payload.notes,
           documents: payload.documents,
-          checklistItems: payload.checklistItems,
-          ...(complete ? { complete: true } : {}),
         });
         toast.success(res?.message || (complete ? 'Joining completed' : 'Progress saved'));
       }
@@ -504,6 +536,32 @@ export default function JoiningFormalitiesScreen({
               {modalMode === 'detail' && detail?.crewName && !crewOptions.some((c) => crewIdOf(c) === form.crewId) ? (
                 <option value={form.crewId}>{detail.crewName}{detail.crewRank ? ` — ${detail.crewRank}` : ''}</option>
               ) : null}
+            </select>
+          </div>
+          <div className="jf-field">
+            <label>Crew Change</label>
+            <select
+              value={form.crewChangeId}
+              disabled={locked || modalMode === 'detail'}
+              onChange={(e) => {
+                const crewChangeId = e.target.value;
+                const change = crewChanges.find((cc) => String(cc.id || cc._id) === crewChangeId);
+                patchForm({
+                  crewChangeId,
+                  vesselName: vesselLabel(change) || form.vesselName,
+                });
+              }}
+            >
+              <option value="">Select crew change…</option>
+              {crewChanges.map((cc) => {
+                const id = String(cc.id || cc._id || '');
+                const ship = vesselLabel(cc);
+                return (
+                  <option key={id} value={id}>
+                    {cc.referenceCode || id}{ship ? ` — ${ship}` : ''}
+                  </option>
+                );
+              })}
             </select>
           </div>
           <div className="jf-field">

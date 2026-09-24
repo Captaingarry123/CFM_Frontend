@@ -13,15 +13,18 @@ import toast from 'react-hot-toast';
 import ScreenTabs from '../shared/ScreenTabs';
 import {
   loadReports,
+  loadReportList,
   loadReportHistory,
   startReportGeneration,
   pollReport,
   downloadGeneratedReport,
   formatDate,
+  formatPeriodSpan,
   statusTone,
   statusLabel,
   defaultPeriod,
 } from '../../services/reportsWiring';
+import { mergeReportRecord, subscribeToReportUpdates } from '../../services/socket';
 
 function Badge({ tone = 'gy', children }) {
   const colors = {
@@ -111,6 +114,7 @@ export default function ReportsAnalyticsScreen({
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState(null);
   const [history, setHistory] = useState([]);
+  const [reports, setReports] = useState([]);
   const [generating, setGenerating] = useState(false);
   const [lastStatus, setLastStatus] = useState('');
   const period = useMemo(() => defaultPeriod(), []);
@@ -135,6 +139,15 @@ export default function ReportsAnalyticsScreen({
     }
   }, []);
 
+  const reloadList = useCallback(async () => {
+    try {
+      const rows = await loadReportList();
+      setReports(Array.isArray(rows) ? rows : []);
+    } catch (err) {
+      console.error('[Reports] list failed', err);
+    }
+  }, []);
+
   const reloadHistory = useCallback(async () => {
     try {
       const payload = await loadReportHistory();
@@ -147,7 +160,38 @@ export default function ReportsAnalyticsScreen({
 
   useEffect(() => {
     reload();
-  }, [reload]);
+    reloadList();
+  }, [reload, reloadList]);
+
+  useEffect(() => {
+    const unsub = subscribeToReportUpdates((payload) => {
+      if (!payload || payload.action === 'reconcile') {
+        reloadList();
+        reloadHistory();
+        return;
+      }
+      const reportId = payload.reportId;
+      if (!reportId) return;
+      setLastStatus(payload.status || '');
+      const patch = {
+        reportId,
+        id: reportId,
+        status: payload.status,
+        category: payload.category,
+        format: payload.format,
+        title: payload.title,
+        periodFrom: payload.periodFrom,
+        periodTo: payload.periodTo,
+        documentId: payload.documentId,
+        errorMessage: payload.errorMessage,
+      };
+      setReports((prev) => mergeReportRecord(prev, patch));
+      setHistory((prev) => mergeReportRecord(prev, patch));
+      if (payload.status === 'ready') toast.success('Report ready');
+      if (payload.status === 'failed') toast.error(payload.errorMessage || 'Report generation failed');
+    });
+    return unsub;
+  }, [reloadList, reloadHistory]);
 
   useEffect(() => {
     if (tab === 2) reloadHistory();
@@ -171,8 +215,10 @@ export default function ReportsAnalyticsScreen({
       });
       if (!created?.reportId) throw new Error('No reportId returned');
       setLastStatus(created.status || 'queued');
-      toast.success(`Report ${created.status || 'queued'} — polling until ready`);
+      setReports((prev) => mergeReportRecord(prev, created));
+      toast.success(created.duplicate ? 'Existing report request is still running' : 'Report queued');
       const ready = await pollReport(created.reportId);
+      setReports((prev) => mergeReportRecord(prev, ready));
       setLastStatus(ready.status);
       toast.success('Report ready');
       await downloadGeneratedReport(ready.reportId, ready.fileName);
@@ -216,6 +262,33 @@ export default function ReportsAnalyticsScreen({
               >
                 <i className="fa-solid fa-chart-pie" style={{ marginRight: 8 }} />
                 Reports are shared across management portals. Vessel users see data for their assigned vessel only.
+              </div>
+              <div style={{ overflowX: 'auto', marginBottom: 16 }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+                  <thead>
+                    <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border, #e2e8f0)' }}>
+                      <th style={{ padding: 8 }}>Report</th>
+                      <th style={{ padding: 8 }}>Category</th>
+                      <th style={{ padding: 8 }}>Status</th>
+                      <th style={{ padding: 8 }}>Period</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {reports.length === 0 ? (
+                      <tr><td colSpan={4} style={{ padding: 16, textAlign: 'center' }}>No reports yet</td></tr>
+                    ) : reports.map((row) => (
+                      <tr key={row.reportId || row.id} style={{ borderBottom: '1px solid var(--border, #e2e8f0)' }}>
+                        <td style={{ padding: 8, fontWeight: 600 }}>{row.title || row.reportId}</td>
+                        <td style={{ padding: 8 }}>{row.category}</td>
+                        <td style={{ padding: 8 }}>
+                          <Badge tone={statusTone(row.status)}>{statusLabel(row.status)}</Badge>
+                          {row.status === 'failed' && row.errorMessage ? ` — ${row.errorMessage}` : ''}
+                        </td>
+                        <td style={{ padding: 8 }}>{formatPeriodSpan(row.periodFrom, row.periodTo)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
               <ScreenTabs size="sm" tabs={QUICK_VIEWS} current={quickView} onChange={setQuickView} />
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 16 }}>

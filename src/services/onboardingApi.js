@@ -25,6 +25,12 @@ export const completeChecklistItem = (id, itemKey, notes = '') =>
     { notes }
   );
 
+export const verifyOnboarding = (id) =>
+  api.post(`/onboarding/${encodeURIComponent(id)}/verify`);
+
+export const confirmOnboardingArrival = (id) =>
+  api.post(`/onboarding/${encodeURIComponent(id)}/arrival`);
+
 export default {
   listOnboarding,
   getOnboarding,

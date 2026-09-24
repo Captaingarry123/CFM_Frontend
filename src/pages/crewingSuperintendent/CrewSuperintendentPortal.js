@@ -28,6 +28,7 @@ import RetentionAttritionScreen from '../../components/kpi/RetentionAttritionScr
 import CommunicationsInboxScreen from '../../components/messages/CommunicationsInboxScreen';
 import AssignmentsContractsScreen from '../../components/assignments/AssignmentsContractsScreen';
 import CrewChangePlanningScreen from '../../components/crewchanges/CrewChangePlanningScreen';
+import EscalationNotificationsScreen from '../../components/notifications/EscalationNotificationsScreen';
 import './CrewSuperintendentPortal.css';
 import './CrewSuperintendentPortal.light.css';
 import PortalLogoutButton from '../../components/PortalLogoutButton';
@@ -459,7 +460,7 @@ const CrewSuperintendentPortal = () => {
               <ManningPlanScreen
                 canWrite
                 sections={activeScreen === 's-pool' ? POOL_SECTIONS : undefined}
-                initialSection={activeScreen === 's-pool' ? 'pool' : 'status'}
+                initialSection={activeScreen === 's-pool' ? 'availability' : 'status'}
                 title={activeScreen === 's-pool' ? 'Crew Pool & Availability' : 'Manning Planning & Forecast'}
                 subtitle="Manning scale, assignments, and vessel crew levels."
               />
@@ -541,6 +542,13 @@ const CrewSuperintendentPortal = () => {
                 defaultSection="records"
                 title="Crew Change Calendar"
                 subtitle="Plan and track crew changes — live shared records."
+              />
+            ) : activeScreen === 's-escalation' ? (
+              <EscalationNotificationsScreen
+                title="Escalation Management"
+                canCreate
+                initialTab="pending"
+                subtitle="Active escalations routed to you, and escalations you raise."
               />
             ) : activeScreen === 's-gantt' ? (
               <CmGanttPlannerScreen

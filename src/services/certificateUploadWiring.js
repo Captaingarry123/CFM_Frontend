@@ -52,11 +52,26 @@ function findVesselSelect(root) {
   if (byAttr) return byAttr;
   return (
     Array.from(root.querySelectorAll('select')).find((el) => {
-      const label =
-        el.closest('.fi, .fg')?.querySelector('label')?.textContent || '';
+      const label = fieldLabel(el);
       return /^vessel/i.test(String(label).trim());
     }) || null
   );
+}
+
+function fieldLabel(el) {
+  return (
+    el.closest('.ca-fi, .fi, .fg, .form-row > div, .co-custom-select')
+      ?.querySelector('label')
+      ?.textContent
+    || ''
+  );
+}
+
+function visibleSelectText(select) {
+  if (!select) return '';
+  const shell = select.nextElementSibling;
+  const label = shell?.querySelector?.('.portal-select-trigger-label, .co-custom-select-value');
+  return String(label?.textContent || '').trim();
 }
 
 function findTypeSelect(root) {
@@ -65,13 +80,7 @@ function findTypeSelect(root) {
   if (byAttr) return byAttr;
   return (
     Array.from(root.querySelectorAll('select')).find((el) => {
-      const label =
-        el.closest('.fi, .fg, .form-row > div, .co-custom-select')
-          ?.closest('.fi, .fg, .form-row > div')
-          ?.querySelector('label')
-          ?.textContent
-        || el.closest('.fi, .fg')?.querySelector('label')?.textContent
-        || '';
+      const label = fieldLabel(el);
       return /certificate type|type/i.test(label) && !/crew/i.test(label);
     }) || null
   );
@@ -111,6 +120,40 @@ function rebuildCustomSelectMenu(select) {
   if (valueEl) {
     const sel = select.options[select.selectedIndex];
     valueEl.textContent = sel?.text || 'Select crew…';
+  }
+}
+
+function rebuildPortalSelectShell(select) {
+  if (!select) return;
+  const shell = select.nextElementSibling;
+  if (!shell?.classList?.contains('portal-select-shell')) return;
+  const menu = shell.querySelector('.portal-select-menu');
+  const triggerLabel = shell.querySelector('.portal-select-trigger-label');
+  if (!menu) return;
+
+  menu.innerHTML = '';
+  Array.from(select.options).forEach((option) => {
+    const optionButton = document.createElement('button');
+    optionButton.type = 'button';
+    optionButton.className = `portal-select-option${option.selected ? ' selected' : ''}`;
+    optionButton.textContent = option.text;
+    optionButton.addEventListener('click', () => {
+      select.value = option.value;
+      Array.from(select.options).forEach((nativeOption) => {
+        nativeOption.selected = nativeOption === option;
+      });
+      if (triggerLabel) triggerLabel.textContent = option.text;
+      menu.querySelectorAll('.portal-select-option').forEach((item) => item.classList.remove('selected'));
+      optionButton.classList.add('selected');
+      shell.classList.remove('open');
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      select.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    menu.appendChild(optionButton);
+  });
+
+  if (triggerLabel) {
+    triggerLabel.textContent = select.options[select.selectedIndex]?.text || 'Select crew…';
   }
 }
 
@@ -157,6 +200,8 @@ export async function populateCertificateCrewSelect(root) {
   select.setAttribute('data-cert-crew-select', '1');
   select.dataset.crewHydrated = '1';
   rebuildCustomSelectMenu(select);
+  rebuildPortalSelectShell(select);
+  window.requestAnimationFrame(() => rebuildPortalSelectShell(select));
   return crews;
 }
 
@@ -211,8 +256,14 @@ export async function uploadCertificateFromForm(root) {
   const vesselSelect = findVesselSelect(formRoot) || findVesselSelect(root);
 
   const crewId = String(crewSelect?.value || '').trim();
+  const shownType = visibleSelectText(typeSelect);
   const typeValue = String(typeSelect?.value || '').trim();
-  const typeLabel = String(typeSelect?.selectedOptions?.[0]?.text || typeValue || '').trim();
+  const typeLabel = String(
+    (typeValue && typeSelect?.selectedOptions?.[0]?.text)
+    || (shownType && !/^select$/i.test(shownType) ? shownType : '')
+    || typeValue
+    || ''
+  ).trim();
   const vesselLabel = String(
     vesselSelect?.selectedOptions?.[0]?.text || vesselSelect?.value || ''
   ).trim();
@@ -244,11 +295,11 @@ export async function uploadCertificateFromForm(root) {
     toast.error('Select a crew member');
     throw new Error('crew required');
   }
-  if (!typeValue && (!typeLabel || /^select/i.test(typeLabel))) {
+  if (!typeLabel || /^select$/i.test(typeLabel)) {
     toast.error('Select certificate type');
     throw new Error('type required');
   }
-  if (!vesselLabel || /^select/i.test(vesselLabel)) {
+  if (vesselSelect && (!vesselLabel || /^select/i.test(vesselLabel))) {
     toast.error('Select a vessel');
     throw new Error('vessel required');
   }

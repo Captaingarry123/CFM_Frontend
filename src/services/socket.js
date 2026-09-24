@@ -166,6 +166,322 @@ export function getAgentsSocket() {
   return agentsSocket;
 }
 
+export const MANNING_EVENTS = {
+  CREATED: 'manning:created',
+  UPDATED: 'manning:updated',
+  STATUS: 'manning:status:updated',
+  ASSIGNMENT_CREATED: 'assignment:created',
+  ASSIGNMENT_UPDATED: 'assignment:updated',
+};
+
+let manningSocket = null;
+let manningToken = '';
+
+export function getManningSocket() {
+  if (typeof window === 'undefined') return null;
+  const token = localStorage.getItem('token') || '';
+  if (!token) return null;
+  if (manningSocket && manningToken === token) return manningSocket;
+  if (manningSocket) {
+    manningSocket.removeAllListeners();
+    manningSocket.disconnect();
+    manningSocket = null;
+  }
+  manningToken = token;
+  manningSocket = io(`${getSocketUrl()}/manning`, {
+    auth: { token },
+    transports: ['websocket', 'polling'],
+    reconnection: true,
+    reconnectionAttempts: Infinity,
+    reconnectionDelay: 1000,
+    withCredentials: true,
+    autoConnect: true,
+  });
+  return manningSocket;
+}
+
+export const NOTIFICATION_EVENTS = {
+  CREATED: 'notification:created',
+  UPDATED: 'notification:updated',
+  READ: 'notification:read',
+  ACKNOWLEDGED: 'notification:acknowledged',
+  DELIVERED: 'notification:delivered',
+};
+
+let notificationSocket = null;
+let notificationToken = '';
+
+export function getNotificationSocket() {
+  if (typeof window === 'undefined') return null;
+  const token = localStorage.getItem('token') || '';
+  if (!token) return null;
+  if (notificationSocket && notificationToken === token) return notificationSocket;
+  if (notificationSocket) {
+    notificationSocket.removeAllListeners();
+    notificationSocket.disconnect();
+    notificationSocket = null;
+  }
+  notificationToken = token;
+  notificationSocket = io(`${getSocketUrl()}/notifications`, {
+    auth: { token },
+    transports: ['websocket', 'polling'],
+    reconnection: true,
+    reconnectionAttempts: Infinity,
+    reconnectionDelay: 1000,
+    withCredentials: true,
+    autoConnect: true,
+  });
+  return notificationSocket;
+}
+
+export const ONBOARDING_EVENTS = {
+  CREATED: 'onboarding:created',
+  UPDATED: 'onboarding:updated',
+  CHECKLIST: 'onboarding:checklist:updated',
+  DOCUMENT: 'onboarding:document:updated',
+  VERIFIED: 'onboarding:verified',
+  ARRIVAL: 'onboarding:arrival:confirmed',
+  DEPARTURE: 'onboarding:departure:confirmed',
+  COMPLETED: 'onboarding:completed',
+};
+
+let onboardingSocket = null;
+let onboardingToken = '';
+
+export function getOnboardingSocket() {
+  if (typeof window === 'undefined') return null;
+  const token = localStorage.getItem('token') || '';
+  if (!token) return null;
+  if (onboardingSocket && onboardingToken === token) return onboardingSocket;
+  if (onboardingSocket) {
+    onboardingSocket.removeAllListeners();
+    onboardingSocket.disconnect();
+    onboardingSocket = null;
+  }
+  onboardingToken = token;
+  onboardingSocket = io(`${getSocketUrl()}/onboarding`, {
+    auth: { token },
+    transports: ['websocket', 'polling'],
+    reconnection: true,
+    reconnectionAttempts: Infinity,
+    reconnectionDelay: 1000,
+    withCredentials: true,
+    autoConnect: true,
+  });
+  return onboardingSocket;
+}
+
+export const REPORT_EVENTS = {
+  QUEUED: 'report:queued',
+  GENERATING: 'report:generating',
+  PROGRESS: 'report:progress',
+  READY: 'report:ready',
+  FAILED: 'report:failed',
+};
+
+let reportsSocket = null;
+let reportsToken = '';
+
+export function getReportsSocket() {
+  if (typeof window === 'undefined') return null;
+  const token = localStorage.getItem('token') || '';
+  if (!token) return null;
+  if (reportsSocket && reportsToken === token) return reportsSocket;
+  if (reportsSocket) {
+    reportsSocket.removeAllListeners();
+    reportsSocket.disconnect();
+    reportsSocket = null;
+  }
+  reportsToken = token;
+  reportsSocket = io(`${getSocketUrl()}/reports`, {
+    auth: { token },
+    transports: ['websocket', 'polling'],
+    reconnection: true,
+    reconnectionAttempts: Infinity,
+    reconnectionDelay: 1000,
+    withCredentials: true,
+    autoConnect: true,
+  });
+  return reportsSocket;
+}
+
+export const COMPLIANCE_EVENTS = {
+  UPDATED: 'compliance:updated',
+  WARNING: 'compliance:warning',
+  NON_COMPLIANT: 'compliance:non_compliant',
+  RESTORED: 'compliance:restored',
+};
+
+let complianceSocket = null;
+let complianceToken = '';
+
+export function getComplianceSocket() {
+  if (typeof window === 'undefined') return null;
+  const token = localStorage.getItem('token') || '';
+  if (!token) return null;
+  if (complianceSocket && complianceToken === token) return complianceSocket;
+  if (complianceSocket) {
+    complianceSocket.removeAllListeners();
+    complianceSocket.disconnect();
+    complianceSocket = null;
+  }
+  complianceToken = token;
+  complianceSocket = io(`${getSocketUrl()}/compliance`, {
+    auth: { token },
+    transports: ['websocket', 'polling'],
+    reconnection: true,
+    reconnectionAttempts: Infinity,
+    reconnectionDelay: 1000,
+    withCredentials: true,
+    autoConnect: true,
+  });
+  return complianceSocket;
+}
+
+export function subscribeToComplianceUpdates(callback) {
+  const s = getComplianceSocket();
+  if (!s) return () => {};
+  let lastVersion = 0;
+  const handler = (payload) => {
+    const version = Number(payload?.version || 0);
+    if (payload?.action !== 'reconcile' && version && version < lastVersion) return;
+    if (version) lastVersion = version;
+    try {
+      callback(payload);
+    } catch (e) {
+      console.error('[Socket.IO] Compliance callback error:', e);
+    }
+  };
+  const events = Object.values(COMPLIANCE_EVENTS);
+  events.forEach((event) => s.on(event, handler));
+  const onConnect = () => handler({ action: 'reconcile' });
+  s.on('connect', onConnect);
+  return () => {
+    events.forEach((event) => s.off(event, handler));
+    s.off('connect', onConnect);
+  };
+}
+
+export function subscribeToReportUpdates(callback) {
+  const s = getReportsSocket();
+  if (!s) return () => {};
+  const handler = (payload) => {
+    try {
+      callback(payload);
+    } catch (e) {
+      console.error('[Socket.IO] Report callback error:', e);
+    }
+  };
+  const events = Object.values(REPORT_EVENTS);
+  events.forEach((event) => s.on(event, handler));
+  const onConnect = () => handler({ action: 'reconcile' });
+  s.on('connect', onConnect);
+  return () => {
+    events.forEach((event) => s.off(event, handler));
+    s.off('connect', onConnect);
+  };
+}
+
+export function mergeReportRecord(list, record) {
+  if (!record) return Array.isArray(list) ? list : [];
+  const id = String(record.reportId || record.id || record._id || '');
+  if (!id) return Array.isArray(list) ? list : [];
+  const previous = (Array.isArray(list) ? list : []).find((row) => {
+    const rowId = String(row.reportId || row.id || row._id || '');
+    return rowId === id;
+  });
+  const rest = (Array.isArray(list) ? list : []).filter((row) => {
+    const rowId = String(row.reportId || row.id || row._id || '');
+    return rowId !== id;
+  });
+  return [{ ...previous, ...record, reportId: id, id }, ...rest].sort(
+    (a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
+  );
+}
+
+export function subscribeToOnboardingUpdates(callback) {
+  const s = getOnboardingSocket();
+  if (!s) return () => {};
+  const handler = (payload) => {
+    try {
+      callback(payload);
+    } catch (e) {
+      console.error('[Socket.IO] Onboarding callback error:', e);
+    }
+  };
+  const events = Object.values(ONBOARDING_EVENTS);
+  events.forEach((event) => s.on(event, handler));
+  const onConnect = () => handler({ action: 'reconcile' });
+  s.on('connect', onConnect);
+  return () => {
+    events.forEach((event) => s.off(event, handler));
+    s.off('connect', onConnect);
+  };
+}
+
+export function subscribeToNotificationUpdates(callback) {
+  const s = getNotificationSocket();
+  if (!s) return () => {};
+  const handler = (payload) => {
+    try {
+      callback(payload);
+    } catch (e) {
+      console.error('[Socket.IO] Notification callback error:', e);
+    }
+  };
+  const events = Object.values(NOTIFICATION_EVENTS);
+  events.forEach((event) => s.on(event, handler));
+  const onConnect = () => handler({ action: 'reconcile' });
+  s.on('connect', onConnect);
+  return () => {
+    events.forEach((event) => s.off(event, handler));
+    s.off('connect', onConnect);
+  };
+}
+
+export function mergeNotificationRecord(list, record) {
+  if (!record) return Array.isArray(list) ? list : [];
+  const id = String(record.notificationId || record.id || record._id || '');
+  if (!id) return Array.isArray(list) ? list : [];
+  const rest = (Array.isArray(list) ? list : []).filter((row) => {
+    const rowId = String(row.notificationId || row.id || row._id || '');
+    return rowId !== id && String(row._id || '') !== String(record._id || '');
+  });
+  return [record, ...rest].sort(
+    (a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
+  );
+}
+
+export function subscribeToManningUpdates(callback) {
+  const s = getManningSocket();
+  if (!s) return () => {};
+  const handler = (payload) => {
+    try {
+      callback(payload);
+    } catch (e) {
+      console.error('[Socket.IO] Manning update callback error:', e);
+    }
+  };
+  const events = Object.values(MANNING_EVENTS);
+  events.forEach((event) => s.on(event, handler));
+  const onConnect = () => handler({ action: 'reconcile' });
+  s.on('connect', onConnect);
+  return () => {
+    events.forEach((event) => s.off(event, handler));
+    s.off('connect', onConnect);
+  };
+}
+
+export function mergeManningRequirement(list, record) {
+  if (!record) return Array.isArray(list) ? list : [];
+  const key = `${record.vesselId || ''}:${String(record.rank || record.position || '').toLowerCase()}`;
+  const rest = (Array.isArray(list) ? list : []).filter((row) => {
+    const rowKey = `${row.vesselId || ''}:${String(row.rank || row.position || '').toLowerCase()}`;
+    return rowKey !== key;
+  });
+  return [record, ...rest];
+}
+
 export function subscribeToAgentUpdates(callback) {
   const s = getAgentsSocket();
   if (!s) return () => {};

@@ -18,6 +18,7 @@ import './CrewingAssistantPortal.css';
 // Side-effect imports populate SCREEN_REGISTRY with the remaining screens.
 import './CrewingAssistantPortalScreens';
 import './CrewingAssistantPortalScreens2';
+import EscalationNotificationsScreen from '../../components/notifications/EscalationNotificationsScreen';
 import TasksDelegationScreen from '../../components/tasks/TasksDelegationScreen';
 import AuditActivityHistoryScreen from '../../components/audit/AuditActivityHistoryScreen';
 import { fetchCrewingKpis } from '../../services/crewingPhase1Api';
@@ -104,7 +105,7 @@ const NAV_SECTIONS = [
     items: [
       { id: 's-docregistry', icon: 'fa-folder-open', label: 'Document Registry', badge: { text: '2', tone: 'bl' } },
       { id: 's-certificates', icon: 'fa-certificate', label: 'Certificate Tracker', badge: { text: '14', tone: 'r' } },
-      { id: 's-flagstate', icon: 'fa-flag', label: 'Flag State Endorsements', badge: { text: '6', tone: 'yl' } },
+      { id: 's-flagstate', icon: 'fa-flag', label: 'Flag State Endorsements' },
       { id: 's-medical', icon: 'fa-heart-pulse', label: 'Medical Certificates', badge: { text: '4', tone: 'r' } },
       { id: 's-expiry', icon: 'fa-clock', label: 'Expiry Tracker', badge: { text: '22', tone: 'r' } },
       { id: 's-upload', icon: 'fa-cloud-arrow-up', label: 'Scan & Upload' },
@@ -1072,6 +1073,26 @@ const CrewingAssistantPortal = () => {
             title="Activity Log"
             subtitle="View system activity and change history (read-only)."
             tableTitle="Activity Log"
+          />
+        );
+      case 's-uplinks':
+        return (
+          <EscalationNotificationsScreen
+            title="Upward Links"
+            canCreate
+            direction="outgoing"
+            initialTab="outgoing"
+            subtitle="Escalations routed to the next role."
+          />
+        );
+      case 's-downlinks':
+        return (
+          <EscalationNotificationsScreen
+            title="Downward Links"
+            canCreate={false}
+            direction="incoming"
+            initialTab="incoming"
+            subtitle="Incoming tasks routed to you."
           />
         );
       case 's-crewchange':

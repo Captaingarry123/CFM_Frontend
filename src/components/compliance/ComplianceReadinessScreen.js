@@ -18,6 +18,7 @@ import {
   impactTone,
   packStatusTone,
 } from '../../services/complianceWiring';
+import { subscribeToComplianceUpdates } from '../../services/socket';
 
 function Badge({ tone = 'gy', children }) {
   const colors = {
@@ -101,6 +102,9 @@ export default function ComplianceReadinessScreen({
   subtitle = 'Readiness Check and Document Pack from the same Certificate, Assignment, and Rest Hours data',
   embedded = false,
   initialTab = 0,
+  area = '',
+  status = '',
+  list = '',
 }) {
   const [tab, setTab] = useState(initialTab);
   const [loading, setLoading] = useState(true);
@@ -109,7 +113,10 @@ export default function ComplianceReadinessScreen({
   const reload = useCallback(async () => {
     setLoading(true);
     try {
-      const payload = await loadCompliance();
+      const payload = await loadCompliance({
+        ...(area ? { complianceArea: area } : {}),
+        ...(status ? { status } : {}),
+      });
       setData(payload);
     } catch (err) {
       console.error('[Compliance] load failed', err);
@@ -118,10 +125,16 @@ export default function ComplianceReadinessScreen({
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [area, status]);
 
   useEffect(() => {
     reload();
+  }, [reload]);
+
+  useEffect(() => {
+    return subscribeToComplianceUpdates(() => {
+      reload();
+    });
   }, [reload]);
 
   const readiness = data?.readiness || {};
@@ -131,6 +144,30 @@ export default function ComplianceReadinessScreen({
   const restHours = Array.isArray(data?.restHours) ? data.restHours : [];
   const certificates = Array.isArray(data?.certificates) ? data.certificates : [];
   const assignments = Array.isArray(data?.assignments) ? data.assignments : [];
+  const records = Array.isArray(data?.records) ? data.records : [];
+
+  const flagCertificates = useMemo(() => {
+    return certificates.filter((cert) => {
+      const raw = `${cert.category || ''} ${cert.certificateType || ''} ${cert.certificateTypeLabel || ''} ${cert.certificateName || ''}`.toLowerCase();
+      return cert.category === 'flag' || /flag|endorsement|panama|liberia|marshall|bahamas/.test(raw);
+    });
+  }, [certificates]);
+
+  const missingEndorsements = useMemo(() => (
+    records
+      .filter((row) => row.complianceArea === 'flag')
+      .flatMap((row) => row.missingItems || [])
+  ), [records]);
+
+  const visibleFlagCertificates = useMemo(() => {
+    if (list === 'open') {
+      return flagCertificates.filter((cert) => {
+        const s = String(cert.status || '').toLowerCase();
+        return s === 'expired' || s === 'expiring' || String(cert.verificationStatus || '').includes('pending');
+      });
+    }
+    return flagCertificates;
+  }, [flagCertificates, list]);
 
   const overallColor = useMemo(() => {
     const s = readiness.status;
@@ -241,6 +278,79 @@ export default function ComplianceReadinessScreen({
                   </tbody>
                 </table>
               </div>
+              {area === 'flag' && (
+                <>
+                  <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', margin: '16px 0' }}>
+                    <Stat name="Flag endorsements" value={String(flagCertificates.length)} color="#2563eb" />
+                    <Stat
+                      name="Valid"
+                      value={String(flagCertificates.filter((cert) => cert.status === 'Valid').length)}
+                      color="#16a34a"
+                    />
+                    <Stat name="Missing" value={String(missingEndorsements.length)} color="#ca8a04" />
+                    <Stat
+                      name="Expired"
+                      value={String(flagCertificates.filter((cert) => cert.status === 'Expired').length)}
+                      color="#dc2626"
+                    />
+                  </div>
+                  <h4 style={{ margin: '0 0 8px' }}>
+                    {list === 'missing' ? 'Missing flag endorsements' : list === 'open' ? 'Open flag endorsements' : 'Flag endorsements on file'}
+                  </h4>
+                  <div style={{ overflowX: 'auto' }}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+                      <thead>
+                        <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border, #e2e8f0)' }}>
+                          <th style={{ padding: 8 }}>Crew</th>
+                          <th style={{ padding: 8 }}>Rank</th>
+                          <th style={{ padding: 8 }}>Vessel</th>
+                          <th style={{ padding: 8 }}>Endorsement</th>
+                          <th style={{ padding: 8 }}>Number</th>
+                          <th style={{ padding: 8 }}>Expiry</th>
+                          <th style={{ padding: 8 }}>Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {list === 'missing' ? (
+                          missingEndorsements.length === 0 ? (
+                            <tr>
+                              <td colSpan={7} style={{ padding: 16, textAlign: 'center' }}>
+                                No missing flag endorsements in the current crew assignments.
+                              </td>
+                            </tr>
+                          ) : missingEndorsements.map((item, i) => (
+                            <tr key={`${item.crewMemberId || item.crew}-${i}`} style={{ borderBottom: '1px solid var(--border, #e2e8f0)' }}>
+                              <td style={{ padding: 8, fontWeight: 600 }}>{item.crew || '—'}</td>
+                              <td style={{ padding: 8 }}>{item.rank || '—'}</td>
+                              <td style={{ padding: 8 }}>{item.vessel || '—'}</td>
+                              <td style={{ padding: 8 }}>{item.issue}</td>
+                              <td style={{ padding: 8 }}>—</td>
+                              <td style={{ padding: 8 }}>—</td>
+                              <td style={{ padding: 8 }}><Badge tone="rd">Missing</Badge></td>
+                            </tr>
+                          ))
+                        ) : visibleFlagCertificates.length === 0 ? (
+                          <tr>
+                            <td colSpan={7} style={{ padding: 16, textAlign: 'center' }}>
+                              No flag endorsements on the current certificate records.
+                            </td>
+                          </tr>
+                        ) : visibleFlagCertificates.map((cert) => (
+                          <tr key={cert.id || cert._id} style={{ borderBottom: '1px solid var(--border, #e2e8f0)' }}>
+                            <td style={{ padding: 8, fontWeight: 600 }}>{cert.crewMember || '—'}</td>
+                            <td style={{ padding: 8 }}>{cert.rank || '—'}</td>
+                            <td style={{ padding: 8 }}>{cert.vessel || cert.vesselName || '—'}</td>
+                            <td style={{ padding: 8 }}>{cert.certificateTypeLabel || cert.certificateName || '—'}</td>
+                            <td style={{ padding: 8 }}>{cert.certificateNumber || '—'}</td>
+                            <td style={{ padding: 8 }}>{formatDate(cert.expiryDate)}</td>
+                            <td style={{ padding: 8 }}><Badge tone={statusTone(cert.status)}>{statusLabel(cert.status)}</Badge></td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              )}
             </>
           )}
 

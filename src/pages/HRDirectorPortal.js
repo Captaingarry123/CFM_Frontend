@@ -16,6 +16,7 @@ import {
 import './HRDirectorPortal.css';
 import { CollapsibleNotice } from './DPAPortalModals';
 import PortalLogoutButton from '../components/PortalLogoutButton';
+import EscalationNotificationsScreen from '../components/notifications/EscalationNotificationsScreen';
 import PortalSidebarLogo from '../components/PortalSidebarLogo';
 import PortalCrewProfileDetail from '../components/portal/PortalCrewProfileDetail';
 import { getPortalCrewProfile } from '../components/portal/portalCrewProfiles';
@@ -3347,6 +3348,13 @@ const HRDirectorPortal = () => {
 
   const renderScreen = () => {
     switch (activeScreen) {
+      case 'escalation': return (
+        <EscalationNotificationsScreen
+          title="Escalation Hub"
+          canCreate
+          subtitle="Escalations routed to HR and escalations HR raises."
+        />
+      );
       case 'dashboard': return renderDashboard();
       case 'crew-db': return renderCrewDB();
       case 'crew-profile-detail': return renderCrewProfileDetail();
@@ -3467,6 +3475,7 @@ const HRDirectorPortal = () => {
 
           <div className="sbl">Administration</div>
           <div className={`ni ${activeScreen === 'approvals' ? 'active' : ''}`} onClick={() => nav('approvals')}><i className="fa-solid fa-stamp"></i> <span>Approvals Center</span> {pendingApprovals.length > 0 ? <span className="nb">{pendingApprovals.length}</span> : null}</div>
+          <div className={`ni ${activeScreen === 'escalation' ? 'active' : ''}`} onClick={() => nav('escalation')}><i className="fa-solid fa-arrow-up-right-from-square"></i> <span>Escalation Hub</span></div>
           <div className={`ni ${activeScreen === 'documents' ? 'active' : ''}`} onClick={() => nav('documents')}><i className="fa-solid fa-folder-open"></i> <span>Documents</span></div>
           <div className={`ni ${activeScreen === 'settings' ? 'active' : ''}`} onClick={() => nav('settings')}><i className="fa-solid fa-gear"></i> <span>Settings</span></div>
         </div>

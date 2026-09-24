@@ -27,8 +27,14 @@ export const fetchVesselPerformance = (params = {}) =>
 export const fetchReportHistory = (params = {}) =>
   listReports({ includeHistory: true, section: 'history', ...params });
 
+export const createReport = (payload) =>
+  api.post('/reports', payload);
+
 export const generateReport = (payload) =>
   api.post('/reports/generate', payload);
+
+export const retryReport = (id) =>
+  api.post(`/reports/${encodeURIComponent(id)}/retry`);
 
 export const getReport = (id) =>
   api.get(`/reports/${encodeURIComponent(id)}`);

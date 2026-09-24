@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import { fetchAgentsByType } from '../../services/agentsApi';
-import { loadManning, formatDate } from '../../services/manningWiring';
+import { loadManning, formatDate, manningFlowLabel } from '../../services/manningWiring';
+import { subscribeToManningUpdates } from '../../services/socket';
 
 const TABS = [
   { id: 'overview', label: 'Pool Overview' },
@@ -10,11 +11,7 @@ const TABS = [
   { id: 'request', label: 'Request from Agent' },
 ];
 
-const FALLBACK_AGENTS = [
-  'Manila Maritime Agency',
-  'Mumbai Crew Solutions',
-  'Odessa Ship Management',
-];
+const FALLBACK_AGENTS = [];
 
 const RANK_OPTIONS = ['Master', 'C/O', '2/O', '3/O', 'C/E', '2/E', '3/E', 'ETO', 'Bosun', 'AB', 'OS'];
 
@@ -35,41 +32,8 @@ const EMPTY_REQUEST = {
 const DRAFT_KEY = 'co-manning-pool-request-draft';
 const SENT_KEY = 'co-manning-pool-agent-requests';
 
-const SEED_SUBMISSIONS = [
-  {
-    id: 'seed-1',
-    date: '24-May',
-    agent: 'Manila Maritime Agency',
-    candidates: '5 candidates',
-    forRank: 'AB (3), OS (2)',
-    status: 'Under Review',
-    people: [
-      { name: 'Juan Dela Cruz', rank: 'AB', nationality: 'Filipino', experience: '8 yrs' },
-      { name: 'Rico Santos', rank: 'AB', nationality: 'Filipino', experience: '6 yrs' },
-      { name: 'Mark Villanueva', rank: 'AB', nationality: 'Filipino', experience: '5 yrs' },
-      { name: 'Paolo Reyes', rank: 'OS', nationality: 'Filipino', experience: '2 yrs' },
-      { name: 'Carlo Mendoza', rank: 'OS', nationality: 'Filipino', experience: '3 yrs' },
-    ],
-  },
-  {
-    id: 'seed-2',
-    date: '20-May',
-    agent: 'Mumbai Crew Solutions',
-    candidates: '3 candidates',
-    forRank: '3/E (2), ETO (1)',
-    status: 'Reviewed',
-    people: [
-      { name: 'Rajesh Kumar', rank: '3/E', nationality: 'Indian', experience: '7 yrs' },
-      { name: 'Amit Sharma', rank: '3/E', nationality: 'Indian', experience: '4 yrs' },
-      { name: 'Vikram Patel', rank: 'ETO', nationality: 'Indian', experience: '9 yrs' },
-    ],
-  },
-];
-
-const SEED_STANDBY = [
-  { id: 'sb-1', name: 'Andrei Kozlov', rank: 'C/O', lastVessel: 'MV Gulf Pioneer', since: '22-Apr-2026', location: 'Manila' },
-  { id: 'sb-2', name: 'Ivan Popov', rank: 'Master', lastVessel: 'MV Pacific Star', since: '01-May-2026', location: 'Vladivostok' },
-];
+const SEED_SUBMISSIONS = [];
+const SEED_STANDBY = [];
 
 function readJson(key, fallback) {
   try {
@@ -131,8 +95,11 @@ export default function ManningPoolScreen() {
     refresh();
   }, [refresh]);
 
+  useEffect(() => subscribeToManningUpdates(() => refresh()), [refresh]);
+
   const analytics = data?.analytics || {};
-  const availableCount = analytics.available ?? 45;
+  const availableCount = analytics.available ?? 0;
+  const requirements = data?.requirements || [];
   const poolCrew = data?.pool?.crew || [];
   const availableCrew = data?.pool?.available || [];
 
@@ -269,6 +236,34 @@ export default function ManningPoolScreen() {
               <h4>From Agents</h4>
               <div className="sv">{submissions.length}</div>
             </div>
+          </div>
+          <div className="tw" style={{ marginBottom: 12 }}>
+            <table>
+              <thead>
+                <tr>
+                  <th>Vessel</th>
+                  <th>Rank</th>
+                  <th>Required</th>
+                  <th>Assigned</th>
+                  <th>Gap</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {requirements.length ? requirements.map((row) => (
+                  <tr key={row.id || `${row.vesselId}-${row.rank}`}>
+                    <td>{row.vesselName}</td>
+                    <td>{row.rank || row.position}</td>
+                    <td>{row.required}</td>
+                    <td>{row.assigned ?? row.current}</td>
+                    <td>{row.gap}</td>
+                    <td>{manningFlowLabel(row)}</td>
+                  </tr>
+                )) : (
+                  <tr><td colSpan={6}>No manning requirements</td></tr>
+                )}
+              </tbody>
+            </table>
           </div>
 
           <div className="form-row">

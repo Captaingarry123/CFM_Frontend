@@ -25,6 +25,7 @@ import {
   vesselNameOf,
 } from '../../services/crewChangeWiring';
 import { subscribeToPortalLiveRefresh } from '../../services/socket';
+import ComplianceReadinessScreen from '../../components/compliance/ComplianceReadinessScreen';
 import {
   computeCertificateStats,
   daysUntil,
@@ -289,49 +290,11 @@ SCREEN_REGISTRY['s-joining'] = function JoiningScreen() {
 };
 
 /* ----------- Leaving Formalities ----------- */
-SCREEN_REGISTRY['s-leaving'] = function LeavingScreen({ getTab, setTab, openModal }) {
-  const t = getTab('lfm');
+SCREEN_REGISTRY['s-leaving'] = function LeavingScreen() {
   return (
-    <Card>
-      <CardHeader
-        title="Leaving Formalities"
-        icon="fa-plane-departure"
-        iconColor="var(--ca-bl)"
-        actions={
-          t === 0
-            ? <Btn tone="p" sm icon="fa-plus" onClick={() => openModal && openModal('processleaving')}>Add</Btn>
-            : null
-        }
-      />
-      <Tabs tabs={['Pending Leavings', 'History']} current={t} onChange={(i) => setTab('lfm', i)} />
-      <TabPanel active={t === 0}>
-        <InfoBar icon="fa-plane-departure">Process leaving formalities: sign-off procedures, document return, EOS settlement, repatriation coordination.</InfoBar>
-        <Table>
-          <tbody>
-            <tr><th>Crew</th><th>Rank</th><th>Vessel</th><th>Leave Date</th><th>Port</th><th>Sign-Off</th><th>Docs Return</th><th>EOS</th><th>Status</th><th>Action</th></tr>
-            <tr><td>3/O K. Iyer</td><td>3rd Officer</td><td>MV Pacific Voyager</td><td>May 29</td><td>Jebel Ali</td><td><Badge tone="gn">Done</Badge></td><td><Badge tone="gn">Done</Badge></td><td><Badge tone="yl">Pending</Badge></td><td><Badge tone="yl">In Progress</Badge></td><td><Btn tone="s" sm>Process</Btn></td></tr>
-            <tr><td>Cook R. D&apos;Souza</td><td>Cook</td><td>MV Neptune</td><td>May 30</td><td>Singapore</td><td><Badge tone="yl">Pending</Badge></td><td><Badge tone="yl">Pending</Badge></td><td><Badge tone="gy">—</Badge></td><td><Badge tone="yl">In Progress</Badge></td><td><Btn tone="s" sm>Process</Btn></td></tr>
-          </tbody>
-        </Table>
-        <h4 style={{ marginTop: 16 }}>Quick Leaving Action</h4>
-        <FormRow>
-          <Field label="Crew Member"><select><option>3/O K. Iyer — MV Pacific Voyager</option><option>Cook R. D&apos;Souza — MV Neptune</option></select></Field>
-          <Field label="Action"><select><option>Mark Sign-Off Done</option><option>Mark Docs Returned</option><option>Mark EOS Settled</option><option>Update Status</option></select></Field>
-          <Field label="Notes"><input type="text" placeholder="Notes..." /></Field>
-        </FormRow>
-        <div style={{ marginTop: 10 }}><Btn tone="p" sm icon="fa-check">Apply</Btn></div>
-      </TabPanel>
-      <TabPanel active={t === 1}>
-        <h4>Recent Leavings Processed</h4>
-        <Table>
-          <tbody>
-            <tr><th>Crew</th><th>Rank</th><th>Vessel</th><th>Left</th><th>Reason</th><th>Assessment</th><th>Processed By</th></tr>
-            <tr><td>2/E P. Saxena</td><td>2nd Engineer</td><td>MV Neptune</td><td>May 15</td><td>Contract completion</td><td><Badge tone="gn">Excellent</Badge></td><td>Rajesh Kumar</td></tr>
-            <tr><td>OS T. Mathew</td><td>OS</td><td>MV Horizon</td><td>May 10</td><td>Mutual consent</td><td><Badge tone="bl">Good</Badge></td><td>Rajesh Kumar</td></tr>
-          </tbody>
-        </Table>
-      </TabPanel>
-    </Card>
+    <div className="ca-card" style={{ padding: 16 }}>
+      <JoiningFormalitiesScreen embedded title="Leaving Formalities" direction="LEAVING" />
+    </div>
   );
 };
 
@@ -745,129 +708,30 @@ SCREEN_REGISTRY['s-flagstate'] = function FlagStateScreen({ getTab, setTab }) {
       <CardHeader title="Flag State Endorsements" icon="fa-flag" iconColor="var(--ca-yl)" />
       <Tabs tabs={['Endorsement Matrix', 'Apply New', 'Track Applications']} current={t} onChange={(i) => setTab('fse', i)} />
       <TabPanel active={t === 0}>
-        <InfoBar icon="fa-flag">Track flag state endorsements required for officers to serve on vessels under specific flags. Officers need valid endorsements matching the vessel&apos;s flag state. <strong>STCW Regulation I/10</strong> governs recognition of certificates.</InfoBar>
-        <div className="ca-sg">
-          <Stat name="Total Endorsements" value="89" color="var(--ca-bl)" />
-          <Stat name="Valid" value="76" color="var(--ca-gn)" />
-          <Stat name="Applied / Pending" value="6" color="var(--ca-yl)" />
-          <Stat name="Expired / Needed" value="7" color="var(--ca-rd)" />
-        </div>
-        <Table>
-          <tbody>
-            <tr><th>Crew</th><th>Rank</th><th>Flag State</th><th>Endorsement No.</th><th>Vessel</th><th>Issued</th><th>Expiry</th><th>Status</th><th>Action</th></tr>
-            <tr><td>Capt. Mehta</td><td>Master</td><td>🇵🇦 Panama</td><td>PMA-7890</td><td>MV Horizon</td><td>Sep 2022</td><td>Aug 2027</td><td><Badge tone="gn">Valid</Badge></td><td><Btn tone="s" sm>View</Btn></td></tr>
-            <tr><td>Capt. Mehta</td><td>Master</td><td>🇱🇷 Liberia</td><td>LIB-3456</td><td>—</td><td>Apr 2022</td><td>Mar 2027</td><td><Badge tone="gn">Valid</Badge></td><td><Btn tone="s" sm>View</Btn></td></tr>
-            <tr><td>C/E Das</td><td>Chief Engineer</td><td>🇵🇦 Panama</td><td>PMA-Pending</td><td>MV Horizon</td><td>—</td><td>—</td><td><Badge tone="yl">Applied</Badge></td><td><Btn tone="s" sm>Track</Btn></td></tr>
-            <tr><td>2/O Patel</td><td>2nd Officer</td><td>🇲🇭 Marshall Islands</td><td>MI-Applied</td><td>MV Oceanic Star</td><td>—</td><td>—</td><td><Badge tone="yl">Applied</Badge></td><td><Btn tone="s" sm>Track</Btn></td></tr>
-            <tr><td>3/E Gupta</td><td>3rd Engineer</td><td>🇵🇦 Panama</td><td>PMA-9012 (Expired)</td><td>MV Pacific Voyager</td><td>Jun 2021</td><td>May 2026</td><td><Badge tone="rd">Expired</Badge></td><td><Btn tone="d" sm>Renew</Btn></td></tr>
-          </tbody>
-        </Table>
-
-        <h4 style={{ marginTop: 16 }}>Quick Endorsement Status Update</h4>
-        <FormRow>
-          <Field label="Select Endorsement">
-            <select>
-              <option>Capt. Mehta — Panama (PMA-7890)</option>
-              <option>Capt. Mehta — Liberia (LIB-3456)</option>
-              <option>C/E Das — Panama (PMA-Pending)</option>
-              <option>2/O Patel — Marshall Islands (MI-Applied)</option>
-              <option>3/E Gupta — Panama (PMA-9012)</option>
-            </select>
-          </Field>
-          <Field label="New Status">
-            <select>
-              <option>Applied</option>
-              <option>Under Review</option>
-              <option>Issued / Valid</option>
-              <option>Renewal Submitted</option>
-              <option>Rejected</option>
-              <option>Expired</option>
-            </select>
-          </Field>
-        </FormRow>
-        <FormRow>
-          <Field label="Reference / Endorsement No.">
-            <input type="text" placeholder="Update number if received..." />
-          </Field>
-          <Field label="Issued Date"><input type="date" /></Field>
-          <Field label="Expiry Date"><input type="date" /></Field>
-        </FormRow>
-        <FormRow>
-          <Field label="Notes"><input type="text" placeholder="Optional remarks for this update..." /></Field>
-        </FormRow>
-        <div style={{ marginTop: 10 }}>
-          <Btn tone="p" sm icon="fa-save">Update</Btn>{' '}
-          <Btn tone="w" sm icon="fa-arrow-up">Escalate to CO</Btn>
-        </div>
+        <ComplianceReadinessScreen
+          embedded
+          area="flag"
+          title="Endorsement Matrix"
+          subtitle="Flag-state endorsements computed from certificates, assignments, and rest hours"
+        />
       </TabPanel>
       <TabPanel active={t === 1}>
-        <h4>Apply for New Endorsement</h4>
-        <FormRow>
-          <Field label="Crew Member"><select><option>Capt. A. Mehta</option><option>C/O R. Desai</option><option>2/O S. Patel</option><option>C/E M. Das</option><option>2/E Ramesh K.</option><option>3/E V. Gupta</option></select></Field>
-          <Field label="Flag State"><select><option>Panama</option><option>Liberia</option><option>Marshall Islands</option><option>Bahamas</option><option>Singapore</option><option>Malta</option><option>Cyprus</option><option>Hong Kong</option><option>Bermuda</option></select></Field>
-        </FormRow>
-        <FormRow>
-          <Field label="COC Number (Indian)"><input type="text" placeholder="Original COC reference" /></Field>
-          <Field label="Application Date"><input type="date" /></Field>
-          <Field label="Agent / Facilitator"><input type="text" placeholder="If using agent for application" /></Field>
-        </FormRow>
-        <FormRow>
-          <Field label="Upload COC Copy"><input type="file" accept=".pdf,.jpg,.png" /></Field>
-          <Field label="Upload Passport Copy"><input type="file" accept=".pdf,.jpg,.png" /></Field>
-          <Field label="Upload Photo"><input type="file" accept=".jpg,.png" /></Field>
-        </FormRow>
-        <FormRow>
-          <Field label="Payment Reference"><input type="text" placeholder="Fee payment receipt number" /></Field>
-          <Field label="Application Fee (USD)"><input type="number" placeholder="Amount paid" /></Field>
-        </FormRow>
-        <FormRow><Field label="Notes"><textarea placeholder="Any remarks or special instructions..." /></Field></FormRow>
-        <div style={{ marginTop: 12 }}>
-          <Btn tone="p" icon="fa-paper-plane">Submit Application</Btn>{' '}
-          <Btn tone="s">Save Draft</Btn>
-        </div>
+        <ComplianceReadinessScreen
+          embedded
+          area="flag"
+          list="missing"
+          title="Missing flag endorsements"
+          subtitle="Required endorsements that are not on the current certificate records"
+        />
       </TabPanel>
       <TabPanel active={t === 2}>
-        <h4>Flag State Application Tracker</h4>
-        <Table>
-          <tbody>
-            <tr><th>Crew</th><th>Flag</th><th>Applied</th><th>Ref No.</th><th>Fee</th><th>Expected</th><th>Status</th><th>Action</th></tr>
-            <tr><td>C/E Das</td><td>🇵🇦 Panama</td><td>May 10</td><td>PMA-APP-2026-789</td><td>$150</td><td>Jun 10</td><td><Badge tone="yl">Processing</Badge></td><td><Btn tone="s" sm>Follow Up</Btn></td></tr>
-            <tr><td>2/O Patel</td><td>🇲🇭 Marshall Islands</td><td>May 15</td><td>MI-APP-2026-456</td><td>$200</td><td>Jun 15</td><td><Badge tone="bl">Under Review</Badge></td><td><Btn tone="s" sm>Follow Up</Btn></td></tr>
-            <tr><td>3/E Gupta</td><td>🇵🇦 Panama</td><td>May 25</td><td>PMA-REN-2026-012</td><td>$150</td><td>Jun 25</td><td><Badge tone="bl">Submitted</Badge></td><td><Btn tone="s" sm>Check</Btn></td></tr>
-          </tbody>
-        </Table>
-
-        <h4 style={{ marginTop: 16 }}>Update Application Status</h4>
-        <FormRow>
-          <Field label="Select Application">
-            <select>
-              <option>C/E Das — Panama (PMA-APP-2026-789)</option>
-              <option>2/O Patel — Marshall Islands (MI-APP-2026-456)</option>
-              <option>3/E Gupta — Panama (PMA-REN-2026-012)</option>
-            </select>
-          </Field>
-          <Field label="New Status">
-            <select>
-              <option>Submitted</option>
-              <option>Processing</option>
-              <option>Under Review</option>
-              <option>Issued / Valid</option>
-              <option>Rejected</option>
-              <option>Resubmission Required</option>
-            </select>
-          </Field>
-        </FormRow>
-        <FormRow>
-          <Field label="Endorsement Number (If Received)">
-            <input type="text" placeholder="Endorsement number from flag state" />
-          </Field>
-          <Field label="Upload Endorsement Copy">
-            <input type="file" accept=".pdf,.jpg,.png" />
-          </Field>
-        </FormRow>
-        <div style={{ marginTop: 10 }}>
-          <Btn tone="p" icon="fa-save">Update Status</Btn>
-        </div>
+        <ComplianceReadinessScreen
+          embedded
+          area="flag"
+          list="open"
+          title="Open flag endorsements"
+          subtitle="Expired, expiring, and pending flag endorsements from current certificates"
+        />
       </TabPanel>
     </Card>
   );
@@ -1287,7 +1151,7 @@ SCREEN_REGISTRY['s-upload'] = function UploadScreen({ getTab, setTab }) {
               <select data-cert-crew-select="1"><option value="">Select crew…</option></select>
             </Field>
             <Field label="Certificate Type *">
-              <select>
+              <select data-cert-type-select="1">
                 <option value="">Select</option>
                 <option>Certificate of Competency (CoC)</option>
                 <option>STCW Training Certificate</option>

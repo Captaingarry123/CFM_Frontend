@@ -4,7 +4,7 @@
 import {
   listReports,
   fetchReportHistory,
-  generateReport,
+  createReport,
   getReport,
   downloadReport,
 } from './reportsApi';
@@ -20,8 +20,14 @@ export async function loadReportHistory(params = {}) {
 }
 
 export async function startReportGeneration(payload) {
-  const res = await generateReport(payload);
+  const res = await createReport(payload);
   return res.data?.data || null;
+}
+
+export async function loadReportList(params = {}) {
+  const res = await listReports(params);
+  const data = res.data?.data;
+  return Array.isArray(data) ? data : [];
 }
 
 export async function pollReport(id, { timeoutMs = 60000, intervalMs = 800 } = {}) {
@@ -50,6 +56,27 @@ export async function downloadGeneratedReport(id, fileName) {
   link.click();
   link.remove();
   window.URL.revokeObjectURL(url);
+}
+
+export function formatPeriodSpan(from, to) {
+  if (!from || !to) return '—';
+  const start = new Date(from);
+  const end = new Date(to);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end < start) return '—';
+
+  let months = (end.getFullYear() - start.getFullYear()) * 12 + (end.getMonth() - start.getMonth());
+  let days = end.getDate() - start.getDate();
+  if (days < 0) {
+    months -= 1;
+    const previousMonthEnd = new Date(end.getFullYear(), end.getMonth(), 0).getDate();
+    days += previousMonthEnd;
+  }
+
+  const parts = [];
+  if (months > 0) parts.push(`${months} month${months === 1 ? '' : 's'}`);
+  if (days > 0 || months === 0) parts.push(`${days} day${days === 1 ? '' : 's'}`);
+  const range = `${formatDate(start)} – ${formatDate(end)}`;
+  return `${range} (${parts.join(' ')})`;
 }
 
 export function formatDate(value) {

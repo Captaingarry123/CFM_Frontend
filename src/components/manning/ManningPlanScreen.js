@@ -14,12 +14,15 @@ import ScreenTabs from '../shared/ScreenTabs';
 import {
   loadManning,
   saveManningScale,
+  registerManning,
   requestManningScaleChange,
   formatDate,
   statusTone,
   statusLabel,
   gapTone,
+  manningFlowLabel,
 } from '../../services/manningWiring';
+import { subscribeToManningUpdates, mergeManningRequirement } from '../../services/socket';
 import { ALL_CREW_RANKS } from '../../constants/crewRanks';
 
 const SECTIONS = [
@@ -29,6 +32,8 @@ const SECTIONS = [
 
 /** Dedicated Crew Pool views (sidebar), not shown on the main Manning Plan tabs. */
 export const POOL_SECTIONS = [
+  { id: 'availability', label: 'Availability Matrix' },
+  { id: 'rotation', label: 'Rotation Schedule' },
   { id: 'pool', label: 'Crew Pool' },
 ];
 
@@ -196,6 +201,8 @@ export default function ManningPlanScreen({
     required: '',
     reason: '',
   });
+  const [registerForm, setRegisterForm] = useState({ vesselId: '', rank: '', required: '' });
+  const [search, setSearch] = useState({ vessel: '', vesselId: '', rank: '', status: '' });
 
   const visibleSections = useMemo(() => {
     const list = sections?.length ? sections : (preset === 'scale' ? MANNING_SCALE_SECTIONS : SECTIONS);
@@ -215,6 +222,10 @@ export default function ManningPlanScreen({
     try {
       const params = { page: 1, limit: 100 };
       if (vesselId) params.vesselId = vesselId;
+      if (search.vessel) params.vessel = search.vessel;
+      if (search.vesselId) params.vesselId = search.vesselId;
+      if (search.rank) params.rank = search.rank;
+      if (search.status) params.status = search.status;
       const payload = await loadManning(params);
       setData(payload);
       const firstVessel = payload?.vessels?.[0];
@@ -227,10 +238,27 @@ export default function ManningPlanScreen({
     } finally {
       setLoading(false);
     }
-  }, [vesselId]);
+  }, [vesselId, search.vessel, search.vesselId, search.rank, search.status]);
 
   useEffect(() => {
     refresh();
+  }, [refresh]);
+
+  useEffect(() => {
+    return subscribeToManningUpdates((payload) => {
+      if (payload?.action === 'reconcile' || !payload?.requirement) {
+        refresh();
+        return;
+      }
+      setData((prev) => {
+        if (!prev) return prev;
+        const requirement = payload.requirement;
+        return {
+          ...prev,
+          requirements: mergeManningRequirement(prev.requirements, requirement),
+        };
+      });
+    });
   }, [refresh]);
 
   const summary = data?.status?.summary || {};
@@ -246,6 +274,38 @@ export default function ManningPlanScreen({
     if (poolTab === 'available') return pool.available || [];
     return pool.crew || [];
   }, [pool, poolTab]);
+
+  const onRegisterRequirement = async () => {
+    if (!canWrite) {
+      toast.error('Role not permitted for this action');
+      return;
+    }
+    if (!registerForm.vesselId || !String(registerForm.rank || '').trim() || registerForm.required === '') {
+      toast.error('Vessel, rank, and required count are required');
+      return;
+    }
+    setSaving(true);
+    try {
+      const saved = await registerManning({
+        vesselId: registerForm.vesselId,
+        rank: registerForm.rank.trim(),
+        required: Number(registerForm.required),
+      });
+      setData(saved);
+      toast.success(saved?.message || 'Manning requirement saved');
+      setSection('availability');
+      setRegisterForm((p) => ({ ...p, rank: '', required: '' }));
+    } catch (err) {
+      const status = err.response?.status;
+      toast.error(
+        status === 403
+          ? 'Role not permitted for this action'
+          : (err.response?.data?.error || err.message || 'Save failed')
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const onUpdateScale = async () => {
     if (!canWrite) {
@@ -433,6 +493,21 @@ export default function ManningPlanScreen({
                 }))}
                 empty="No vessels in Manning Status"
               />
+              <Table
+                columns={['Vessel', 'Rank', 'Required', 'Assigned', 'Gap', 'Status']}
+                rows={requirements.map((r) => ({
+                  key: `st-${r.id || r.vesselId}-${r.rank}`,
+                  cells: [
+                    r.vesselName,
+                    r.rank || r.position,
+                    r.required,
+                    r.assigned ?? r.current,
+                    <Badge key="g" tone={gapTone(r.gap)}>{r.gap}</Badge>,
+                    <Badge key="s" tone={statusTone(manningFlowLabel(r))}>{manningFlowLabel(r)}</Badge>,
+                  ],
+                }))}
+                empty="No manning requirements"
+              />
             </div>
           )}
 
@@ -493,7 +568,7 @@ export default function ManningPlanScreen({
                         r.required,
                         r.current ?? r.onboard ?? 0,
                         <span key="g" style={{ color: Number(r.gap) > 0 ? 'var(--danger, #dc2626)' : 'var(--success, #16a34a)' }}>{r.gap ?? 0}</span>,
-                        <Badge key="s" tone={statusTone(r.status)}>{Number(r.gap) > 0 ? 'Gap' : 'Manned'}</Badge>,
+                        <Badge key="s" tone={statusTone(manningFlowLabel(r))}>{manningFlowLabel(r)}</Badge>,
                       ],
                     })),
                     ...(scaleRequirementRows.length ? [{
@@ -515,20 +590,32 @@ export default function ManningPlanScreen({
                   empty="No manning requirements for this vessel"
                 />
               ) : (
-                <Table
-                  columns={['Vessel', 'Position', 'Required', 'Current', 'Gap', 'Status']}
-                  rows={requirements.map((r, i) => ({
-                    key: `${r.vesselId}-${r.position}-${i}`,
-                    cells: [
-                      r.vesselName,
-                      r.position,
-                      r.required,
-                      r.current,
-                      <Badge key="g" tone={gapTone(r.gap)}>{r.gap}</Badge>,
-                      <Badge key="s" tone={statusTone(r.status)}>{statusLabel(r.status)}</Badge>,
-                    ],
-                  }))}
-                />
+                <>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
+                    <input value={search.vessel} onChange={(e) => setSearch((p) => ({ ...p, vessel: e.target.value }))} placeholder="Vessel" style={{ padding: '6px 8px', borderRadius: 6, border: '1px solid var(--border, #cbd5e1)' }} />
+                    <input value={search.vesselId} onChange={(e) => setSearch((p) => ({ ...p, vesselId: e.target.value }))} placeholder="vesselId" style={{ padding: '6px 8px', borderRadius: 6, border: '1px solid var(--border, #cbd5e1)' }} />
+                    <input value={search.rank} onChange={(e) => setSearch((p) => ({ ...p, rank: e.target.value }))} placeholder="Rank" style={{ padding: '6px 8px', borderRadius: 6, border: '1px solid var(--border, #cbd5e1)' }} />
+                    <select value={search.status} onChange={(e) => setSearch((p) => ({ ...p, status: e.target.value }))} style={{ padding: '6px 8px', borderRadius: 6 }}>
+                      <option value="">All statuses</option>
+                      <option value="pending">Pending</option>
+                      <option value="completed">Completed</option>
+                    </select>
+                  </div>
+                  <Table
+                    columns={['Vessel', 'Rank', 'Required', 'Assigned', 'Gap', 'Status']}
+                    rows={requirements.map((r) => ({
+                      key: r.id || `${r.vesselId}-${r.rank || r.position}`,
+                      cells: [
+                        r.vesselName,
+                        r.rank || r.position,
+                        r.required,
+                        r.assigned ?? r.current,
+                        <Badge key="g" tone={gapTone(r.gap)}>{r.gap}</Badge>,
+                        <Badge key="s" tone={statusTone(manningFlowLabel(r))}>{manningFlowLabel(r)}</Badge>,
+                      ],
+                    }))}
+                  />
+                </>
               )}
             </div>
           )}
@@ -659,9 +746,59 @@ export default function ManningPlanScreen({
             </div>
           )}
 
+          {section === 'rotation' && (
+            <div className="card">
+              <div className="ch"><h3>Register Manning Requirement</h3></div>
+              {canWrite ? (
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
+                  <label style={{ display: 'grid', gap: 4, fontSize: 12 }}>
+                    Vessel *
+                    <select
+                      value={registerForm.vesselId}
+                      onChange={(e) => setRegisterForm((p) => ({ ...p, vesselId: e.target.value }))}
+                      style={{ padding: '6px 8px', borderRadius: 6 }}
+                    >
+                      <option value="">Select vessel</option>
+                      {(data?.vessels || []).map((v) => (
+                        <option key={v.id} value={v.id}>{v.name}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label style={{ display: 'grid', gap: 4, fontSize: 12 }}>
+                    Rank *
+                    <input
+                      value={registerForm.rank}
+                      onChange={(e) => setRegisterForm((p) => ({ ...p, rank: e.target.value }))}
+                      placeholder="Chief Officer"
+                      style={{ padding: '6px 8px', borderRadius: 6, border: '1px solid var(--border, #cbd5e1)' }}
+                    />
+                  </label>
+                  <label style={{ display: 'grid', gap: 4, fontSize: 12 }}>
+                    Required *
+                    <input
+                      type="number"
+                      min="0"
+                      value={registerForm.required}
+                      onChange={(e) => setRegisterForm((p) => ({ ...p, required: e.target.value }))}
+                      style={{ padding: '6px 8px', borderRadius: 6, border: '1px solid var(--border, #cbd5e1)', width: 90 }}
+                    />
+                  </label>
+                  <Btn tone="p" icon="fa-floppy-disk" disabled={saving} onClick={onRegisterRequirement}>Save</Btn>
+                </div>
+              ) : (
+                <Badge tone="bl">Read-only — requirement creation is not permitted for this role</Badge>
+              )}
+            </div>
+          )}
+
           {section === 'availability' && (
             <div className="card">
-              <div className="ch"><h3>Availability Matrix</h3></div>
+              <div className="ch" style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+                <h3>Availability Matrix</h3>
+                {canWrite ? (
+                  <Btn tone="p" icon="fa-plus" onClick={() => setSection('rotation')}>Register New Crew / Manning Requirement</Btn>
+                ) : null}
+              </div>
               <Table
                 columns={['Crew', 'Availability', 'Skills / Position']}
                 rows={(data?.availabilityMatrix || []).map((row) => ({

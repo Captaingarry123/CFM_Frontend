@@ -8,6 +8,7 @@ import './DPAPortal.css';
 import { CmFleetVesselsDatabaseScreen } from './CmFleetVesselsDatabaseScreen';
 import { DPAPortalModalChrome, CollapsibleNotice } from './DPAPortalModals';
 import PortalLogoutButton from '../components/PortalLogoutButton';
+import EscalationNotificationsScreen from '../components/notifications/EscalationNotificationsScreen';
 import PortalSidebarLogo from '../components/PortalSidebarLogo';
 import { Menu } from 'lucide-react';
 import {
@@ -2715,33 +2716,11 @@ const DPAPortal = () => {
 
           {/* ==================== SCREEN 29: ESCALATION HUB ==================== */}
           {activeScreen === 'escalation' && (
-            <div className="screen active">
-              <div className="sh">
-                <div><h2>Inter-Portal Escalation Hub</h2><div className="sub">DPA ↔ Safety Portal ↔ QHSE Portal ↔ Technical Dept ↔ MD/HR/Fleet Director</div></div>
-                <div className="sh-actions"><button className="tbtn pri" onClick={() => openModal('m-escalate')}><i className="fa-solid fa-arrow-up-right-from-square"></i> New Escalation</button></div>
-              </div>
-              <table>
-                <thead><tr><th><div className="th-content"><span>ESC ID</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Direction</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>From</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>To</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Subject</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Priority</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Date</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Status</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Actions</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th></tr></thead>
-                <tbody>
-                  <tr><td>ESC-SAF→DPA-012</td><td><span className="b b-red">← Incoming</span></td><td>Safety Portal</td><td>DPA</td><td>PSC detention risk — MV Crystal Bay fire extinguisher</td><td><span className="b b-red">Critical</span></td><td>Apr 26</td><td><span className="b b-brand">Pending</span></td><td><button className="tbtn pri"><i className="fa-solid fa-clipboard-check" aria-hidden="true"></i> Review</button></td></tr>
-                  <tr><td>ESC-QHSE→DPA-008</td><td><span className="b b-purple">← Incoming</span></td><td>QHSE Portal</td><td>DPA</td><td>QHSE audit NCR escalation — PMS compliance</td><td><span className="b b-gold">High</span></td><td>Apr 24</td><td><span className="b b-brand">Pending</span></td><td><button className="tbtn pri"><i className="fa-solid fa-clipboard-check" aria-hidden="true"></i> Review</button></td></tr>
-                  <tr><td>ESC-TECH→DPA-015</td><td><span className="b b-blue">← Incoming</span></td><td>Technical Dept</td><td>DPA</td><td>Main engine safety system alarm — MT Global Horizon</td><td><span className="b b-gold">High</span></td><td>Apr 22</td><td><span className="b b-brand">Pending</span></td><td><button className="tbtn pri"><i className="fa-solid fa-clipboard-check" aria-hidden="true"></i> Review</button></td></tr>
-                  <tr><td>ESC-DPA→MD-005</td><td><span className="b b-brand">→ Outgoing</span></td><td>DPA</td><td>MD Director</td><td>Budget override — safety equipment fleet upgrade $85K</td><td><span className="b b-red">Critical</span></td><td>Apr 20</td><td><span className="b b-green">Approved</span></td><td><button className="tbtn"><i className="fa-solid fa-eye" aria-hidden="true"></i> View</button></td></tr>
-                  <tr><td>ESC-DPA→HR-003</td><td><span className="b b-teal">→ Outgoing</span></td><td>DPA</td><td>HR Director</td><td>Safety training gap — 3 crew STCW expired</td><td><span className="b b-gold">High</span></td><td>Apr 18</td><td><span className="b b-teal">In Progress</span></td><td><button className="tbtn"><i className="fa-solid fa-eye" aria-hidden="true"></i> View</button></td></tr>
-                </tbody>
-              </table>
-<div className="table-pagination">
-  <span className="tp-info">Showing 1 to 5 of 24 entries</span>
-  <div className="tp-pages">
-    <button className="tbtn" disabled aria-disabled="true"><i className="fa-solid fa-chevron-left"></i></button>
-    <button className="tbtn pri">1</button>
-    <button className="tbtn">2</button>
-    <button className="tbtn">3</button>
-    <button className="tbtn"><i className="fa-solid fa-chevron-right"></i></button>
-  </div>
-</div>
-
-            </div>
+            <EscalationNotificationsScreen
+              title="Escalation Hub"
+              canCreate
+              subtitle="Escalations routed to DPA and escalations DPA raises."
+            />
           )}
 
           {/* ==================== SCREEN 30: SETTINGS ==================== */}

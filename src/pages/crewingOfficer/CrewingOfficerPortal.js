@@ -46,6 +46,7 @@ import { createQuickAddCrewFromForm } from '../../services/crewingPhase1Api';
 import { loadClientCrewList } from '../../services/clientCrewWiring';
 import LiveCrewProfileDirectory from '../../components/portal/LiveCrewProfileDirectory';
 import AgentDirectoryScreen from '../../components/agents/AgentDirectoryScreen';
+import EscalationNotificationsScreen, { useNotificationUnread } from '../../components/notifications/EscalationNotificationsScreen';
 
 const ACTIVE_SCREEN_STORAGE_KEY = 'co-portal-active-screen';
 const TAB_STATE_STORAGE_KEY = 'co-portal-tab-state';
@@ -98,6 +99,7 @@ const isSidebarScreenActive = (navId, activeScreen) =>
 
 const CrewingOfficerPortal = () => {
   const { user, logout } = useAuth();
+  const notificationUnread = useNotificationUnread();
   const isSeniorOfficer = /senior\s*crewing|sr\.?\s*crewing|senior\s*officer/i.test(
     String(user?.staffDesignation || user?.designation || user?.role || '')
   );
@@ -724,7 +726,7 @@ const CrewingOfficerPortal = () => {
             title="Notifications"
           >
             <i className="fa-solid fa-bell" aria-hidden="true" />
-            <span className="tbtn-label">14</span>
+            <span className="tbtn-label">{notificationUnread ?? '—'}</span>
           </button>
           <button
             type="button"
@@ -915,6 +917,35 @@ const CrewingOfficerPortal = () => {
               canWrite
               title="Communication Hub"
               subtitle="Shared inbox — compose, pending items, and history."
+            />
+          ) : activeScreen === 's-notifications' ? (
+            <EscalationNotificationsScreen
+              title="Notifications"
+              canCreate
+              subtitle="All notifications for your authorized scope."
+            />
+          ) : activeScreen === 's-escalations' ? (
+            <EscalationNotificationsScreen
+              title="Escalations"
+              canCreate
+              direction="outgoing"
+              subtitle="Escalations you raise follow the server escalation path."
+            />
+          ) : activeScreen === 's-uplinks' ? (
+            <EscalationNotificationsScreen
+              title="Upward Links"
+              canCreate
+              direction="outgoing"
+              initialTab="outgoing"
+              subtitle="Escalations routed to the next role."
+            />
+          ) : activeScreen === 's-downlinks' ? (
+            <EscalationNotificationsScreen
+              title="Downward Links"
+              canCreate={false}
+              direction="incoming"
+              initialTab="incoming"
+              subtitle="Escalations routed to you."
             />
           ) : activeScreen === 's-portagents' || activeScreen === 's-manningagents' ? (
             <AgentDirectoryScreen
