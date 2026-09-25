@@ -597,6 +597,7 @@ function App() {
               <Route path="/privacy" element={<LandingPrivacy />} />
               <Route path="/seafarers" element={<LandingSeafarers />} />
               <Route path="/portfolio" element={<LandingPortfolio />} />
+              <Route path="/gary" element={<LandingPortfolio />} />
               <Route path="/ganesh" element={<LandingPortfolio />} />
               <Route
                 path="/login"
