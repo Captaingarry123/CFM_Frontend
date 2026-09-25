@@ -836,7 +836,7 @@ const CrewingOfficerPortal = () => {
               defaultSection="contracts"
             />
           ) : activeScreen === JOINING_SCREEN_ID ? (
-            <JoiningFormalitiesScreen title="Joining Formalities" />
+            <JoiningFormalitiesScreen title="Joining Formalities" canVerify lockDirection={false} />
           ) : activeScreen === COMPLIANCE_SCREEN_ID ? (
             <ComplianceReadinessScreen title="STCW / MLC / Flag / PSC Compliance" />
           ) : activeScreen === MANNING_SCREEN_ID ? (

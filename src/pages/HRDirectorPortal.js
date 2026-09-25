@@ -1624,7 +1624,7 @@ const HRDirectorPortal = () => {
 
   const renderOnboarding = () => (
     <div className="screen active">
-      <JoiningFormalitiesScreen title="Onboarding / Joining Formalities" />
+      <JoiningFormalitiesScreen title="Onboarding / Joining Formalities" lockDirection={false} />
     </div>
   );
 

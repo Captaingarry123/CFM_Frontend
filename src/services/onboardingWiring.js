@@ -6,6 +6,7 @@ import {
   getOnboarding,
   createOnboarding,
   updateOnboarding,
+  verifyOnboarding,
 } from './onboardingApi';
 import { listSharedCrew } from './sharedCrewApi';
 import { crewSelectLabel as formatCrewSelectLabel } from '../utils/entityReferenceIds';
@@ -70,6 +71,11 @@ export async function saveOnboarding(id, payload) {
 
 export async function startOnboarding(payload) {
   const res = await createOnboarding(payload);
+  return res.data;
+}
+
+export async function verifyOnboardingRecord(id) {
+  const res = await verifyOnboarding(id);
   return res.data;
 }
 

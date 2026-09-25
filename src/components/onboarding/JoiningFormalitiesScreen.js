@@ -23,6 +23,7 @@ import {
   checklistSummary,
   crewOptionLabel,
   crewIdOf,
+  verifyOnboardingRecord,
 } from '../../services/onboardingWiring';
 import { listCrewChanges } from '../../services/crewChangesApi';
 import { subscribeToOnboardingUpdates } from '../../services/socket';
@@ -57,12 +58,27 @@ const JOINING_DOCS = [
 ];
 
 const DEFAULT_CHECKLIST = [
-  { key: 'document_verification', label: 'Document verification' },
+  { key: 'document_verification', label: 'Document verification', requiresDocument: true },
   { key: 'kit_preparation', label: 'Kit preparation' },
   { key: 'sign_on_procedures', label: 'Sign-on procedures' },
   { key: 'pi_club_notification', label: 'P&I club notification' },
   { key: 'joining_pack_complete', label: 'Joining pack complete' },
 ];
+
+const LEAVING_CHECKLIST = [
+  { key: 'sign_off_procedures', label: 'Sign-off procedures' },
+  { key: 'document_return', label: 'Document return', requiresDocument: true },
+  { key: 'eos_settlement', label: 'EOS settlement' },
+  { key: 'repatriation', label: 'Repatriation coordination' },
+];
+
+function checklistTemplate(dir) {
+  return dir === 'LEAVING' ? LEAVING_CHECKLIST : DEFAULT_CHECKLIST;
+}
+
+function directionLabel(value) {
+  return String(value || 'JOINING').toUpperCase() === 'LEAVING' ? 'Leaving' : 'Joining';
+}
 
 const emptyForm = () => ({
   crewId: '',
@@ -167,8 +183,15 @@ export default function JoiningFormalitiesScreen({
   title = 'Joining Formalities',
   embedded = false,
   direction = 'JOINING',
+  lockDirection = true,
+  canVerify = false,
 }) {
+  const [activeDirection, setActiveDirection] = useState(direction === 'LEAVING' ? 'LEAVING' : 'JOINING');
   const [tab, setTab] = useState(0);
+
+  useEffect(() => {
+    if (lockDirection) setActiveDirection(direction === 'LEAVING' ? 'LEAVING' : 'JOINING');
+  }, [direction, lockDirection]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [rows, setRows] = useState([]);
@@ -181,6 +204,9 @@ export default function JoiningFormalitiesScreen({
   const [detail, setDetail] = useState(null);
   const [form, setForm] = useState(emptyForm);
   const [docChecks, setDocChecks] = useState({});
+  const [docStatus, setDocStatus] = useState({});
+  const [checklistItems, setChecklistItems] = useState(() => checklistTemplate(direction));
+  const [checklistChecks, setChecklistChecks] = useState({});
   const [portalHost, setPortalHost] = useState(null);
   const [modalDark, setModalDark] = useState(false);
 
@@ -189,7 +215,7 @@ export default function JoiningFormalitiesScreen({
   const reload = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await loadOnboardingList({ direction, status: tab === 0 ? 'pending' : 'completed' });
+      const data = await loadOnboardingList({ direction: activeDirection, status: tab === 0 ? 'pending' : 'completed' });
       setRows(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error('[JoiningFormalities] load failed', err);
@@ -198,7 +224,7 @@ export default function JoiningFormalitiesScreen({
     } finally {
       setLoading(false);
     }
-  }, [direction, tab]);
+  }, [activeDirection, tab]);
 
   useEffect(() => subscribeToOnboardingUpdates(() => { reload(); }), [reload]);
 
@@ -267,6 +293,9 @@ export default function JoiningFormalitiesScreen({
     setDetail(null);
     setForm(emptyForm());
     setDocChecks({});
+    setDocStatus({});
+    setChecklistItems(checklistTemplate(activeDirection));
+    setChecklistChecks({});
   };
 
   const openCreate = () => {
@@ -276,18 +305,30 @@ export default function JoiningFormalitiesScreen({
     setDetail(null);
     setForm(emptyForm());
     setDocChecks({});
+    setDocStatus({});
+    setChecklistItems(checklistTemplate(activeDirection));
+    setChecklistChecks({});
     setModalOpen(true);
   };
 
   const fillFromDetail = (d) => {
     const parsed = parseNotes(d?.notes);
     const docs = {};
+    const statuses = {};
     (d?.documents || []).forEach((doc) => {
-      docs[doc.key] = doc.status === 'verified' || doc.status === 'uploaded';
+      statuses[doc.key] = doc.status === 'verified' ? 'verified' : 'missing';
+      docs[doc.key] = statuses[doc.key] === 'verified';
     });
     JOINING_DOCS.forEach((doc) => {
       if (docs[doc.key] == null) docs[doc.key] = false;
+      if (!statuses[doc.key]) statuses[doc.key] = 'missing';
     });
+    const items = Array.isArray(d?.checklist?.items) && d.checklist.items.length
+      ? d.checklist.items
+      : checklistTemplate(d?.direction || activeDirection);
+    setChecklistItems(items);
+    setChecklistChecks(Object.fromEntries(items.map((item) => [item.key, !!item.completed])));
+    setDocStatus(statuses);
     setForm({
       crewId: String(d?.crewMemberId || d?.crew?._id || d?.crew || d?.crewId || ''),
       crewChangeId: String(d?.crewChangeId || d?.crewChange || ''),
@@ -324,12 +365,16 @@ export default function JoiningFormalitiesScreen({
     status: 'missing',
   }));
 
-  const buildChecklist = (complete) => DEFAULT_CHECKLIST.map((c) => ({
-    key: c.key,
-    label: c.label,
-    required: true,
-    completed: !!complete,
-  }));
+  const checklistPayload = (markReady) => checklistItems.map((item) => {
+    const blocked = !!item.requiresDocument && !item.documentVerified;
+    const completed = blocked ? false : (markReady || !!checklistChecks[item.key]);
+    return {
+      key: item.key,
+      label: item.label,
+      required: item.required !== false,
+      completed,
+    };
+  });
 
   const selectedCrew = crewOptions.find((c) => crewIdOf(c) === form.crewId);
 
@@ -348,45 +393,43 @@ export default function JoiningFormalitiesScreen({
         crewMemberId: form.crewId,
         crewId: form.crewId,
         crewChangeId: form.crewChangeId,
-        direction,
         crewName: selectedCrew ? crewOptionLabel(selectedCrew) : undefined,
         port: form.port,
         joinDate: form.joinDate || undefined,
         notes: `${composeNotes(form)}${extraFiles}`.trim(),
-        documents: buildDocuments(),
-        checklist: (direction === 'LEAVING'
-          ? [
-            { key: 'sign_off_procedures', label: 'Sign-off procedures' },
-            { key: 'document_return', label: 'Document return' },
-            { key: 'eos_settlement', label: 'EOS settlement' },
-            { key: 'repatriation', label: 'Repatriation coordination' },
-          ]
-          : DEFAULT_CHECKLIST
-        ).map((c) => ({ key: c.key, label: c.label, required: true })),
+        direction: activeDirection,
+        checklist: checklistTemplate(activeDirection).map((c) => ({
+          key: c.key,
+          label: c.label,
+          required: true,
+          requiresDocument: !!c.requiresDocument,
+        })),
       };
 
       let id = selectedId;
       if (modalMode === 'create') {
         const res = await startOnboarding(payload);
-        id = res?.data?.id || res?.data?._id || '';
-        toast.success(res?.message || (complete ? 'Joining completed' : 'Joining formalities created'));
+        id = res?.data?.onboardingId || res?.data?.id || res?.data?._id || '';
+        toast.success(res?.message || 'Joining formalities created');
         if (complete && id) {
           await saveOnboarding(id, {
             notes: payload.notes,
-            documents: payload.documents,
-            checklistItems: payload.checklistItems,
-            complete: true,
+            checklistItems: checklistPayload(true),
           });
         }
       } else if (id) {
         const res = await saveOnboarding(id, {
-          vesselName: form.vesselName,
           port: form.port,
           joinDate: form.joinDate || undefined,
           notes: payload.notes,
-          documents: payload.documents,
+          checklistItems: checklistPayload(complete),
         });
-        toast.success(res?.message || (complete ? 'Joining completed' : 'Progress saved'));
+        const savedStatus = res?.data?.status;
+        toast.success(
+          savedStatus
+            ? `Progress saved — ${statusLabel(savedStatus)}`
+            : 'Progress saved'
+        );
       }
       await reload();
       closeModal();
@@ -435,7 +478,27 @@ export default function JoiningFormalitiesScreen({
     }
   };
 
+  const handleVerify = async () => {
+    if (!canVerify || !selectedId) return;
+    setSaving(true);
+    try {
+      const res = await verifyOnboardingRecord(selectedId);
+      toast.success(`Verified — ${statusLabel(res?.data?.status || 'pending_verification')}`);
+      await reload();
+      const d = await loadOnboardingDetail(selectedId);
+      setDetail(d);
+      fillFromDetail(d);
+    } catch (err) {
+      const status = err?.response?.status;
+      const message = err?.response?.data?.message || err?.response?.data?.error || 'Verification failed';
+      toast.error(status ? `${status}: ${message}` : message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const locked = readOnly || detail?.status === 'completed';
+  const leaving = activeDirection === 'LEAVING';
 
   const renderTable = (list) => (
     <div style={{ overflowX: 'auto' }}>
@@ -445,6 +508,7 @@ export default function JoiningFormalitiesScreen({
             <th style={{ padding: 8 }}>Crew</th>
             <th style={{ padding: 8 }}>Rank</th>
             <th style={{ padding: 8 }}>Vessel</th>
+            <th style={{ padding: 8 }}>Direction</th>
             <th style={{ padding: 8 }}>Join Date</th>
             <th style={{ padding: 8 }}>Port</th>
             <th style={{ padding: 8 }}>Docs</th>
@@ -455,9 +519,9 @@ export default function JoiningFormalitiesScreen({
         </thead>
         <tbody>
           {loading ? (
-            <tr><td colSpan={9} style={{ padding: 16, textAlign: 'center' }}>Loading…</td></tr>
+            <tr><td colSpan={10} style={{ padding: 16, textAlign: 'center' }}>Loading…</td></tr>
           ) : list.length === 0 ? (
-            <tr><td colSpan={9} style={{ padding: 16, textAlign: 'center' }}>No records found</td></tr>
+            <tr><td colSpan={10} style={{ padding: 16, textAlign: 'center' }}>No records found</td></tr>
           ) : list.map((r) => {
             const docs = docsSummary(r.documents);
             const cl = checklistSummary(r.checklist);
@@ -466,6 +530,7 @@ export default function JoiningFormalitiesScreen({
                 <td style={{ padding: 8, fontWeight: 600 }}>{r.crewName || '—'}</td>
                 <td style={{ padding: 8 }}>{r.crewRank || '—'}</td>
                 <td style={{ padding: 8 }}>{r.vesselName || '—'}</td>
+                <td style={{ padding: 8 }}>{directionLabel(r.direction)}</td>
                 <td style={{ padding: 8 }}>{formatJoinDate(r.joinDate)}</td>
                 <td style={{ padding: 8 }}>{r.port || '—'}</td>
                 <td style={{ padding: 8 }}><Badge tone={docs.tone}>{docs.label}</Badge></td>
@@ -505,13 +570,18 @@ export default function JoiningFormalitiesScreen({
       <div className="jf-modal" role="dialog" aria-modal="true" aria-labelledby="jf-modal-title">
         <div className="jf-modal-head">
           <h3 id="jf-modal-title">
-            <i className="fa-solid fa-plane-arrival" />
-            Process Joining
+            <i className={`fa-solid ${leaving ? 'fa-plane-departure' : 'fa-plane-arrival'}`} />
+            {leaving ? 'Process Leaving' : 'Process Joining'}
           </h3>
           <button type="button" className="jf-modal-close" onClick={closeModal} aria-label="Close">×</button>
         </div>
         <p className="jf-modal-sub">
-          Document verification, kit preparation, sign-on procedures &amp; P&amp;I club notification.
+          {detail?.onboardingId ? `onboardingId ${detail.onboardingId} · ` : ''}
+          {detail?.status ? `${statusLabel(detail.status)} · ` : ''}
+          {leaving ? 'Sign-off, document return, and repatriation.' : 'Document verification, kit preparation, sign-on procedures & P&I club notification.'}
+          {detail?.officerVerified ? ' Officer verified.' : ''}
+          {detail?.arrivalConfirmed ? ' Arrival confirmed.' : ''}
+          {detail?.departureConfirmed ? ' Departure confirmed.' : ''}
         </p>
 
         <div className="jf-grid">
@@ -627,8 +697,32 @@ export default function JoiningFormalitiesScreen({
                 onChange={(e) => setDocChecks((prev) => ({ ...prev, [doc.key]: e.target.checked }))}
               />
               <span>{doc.label}</span>
+              <Badge tone={(docStatus[doc.key] || 'missing') === 'verified' ? 'gn' : 'rd'}>
+                {(docStatus[doc.key] || 'missing') === 'verified' ? 'Verified' : 'Missing'}
+              </Badge>
             </label>
           ))}
+        </div>
+
+        <h4 className="jf-section-title">Checklist</h4>
+        <div className="jf-checks">
+          {checklistItems.map((item) => {
+            const blocked = !!item.requiresDocument && !item.documentVerified;
+            return (
+              <label key={item.key} className="jf-check">
+                <input
+                  type="checkbox"
+                  disabled={locked || blocked}
+                  checked={blocked ? false : !!checklistChecks[item.key]}
+                  onChange={(e) => setChecklistChecks((prev) => ({ ...prev, [item.key]: e.target.checked }))}
+                />
+                <span>
+                  {item.label}
+                  {blocked ? ' — needs a verified registry document' : ''}
+                </span>
+              </label>
+            );
+          })}
         </div>
 
         <div className="jf-field jf-field-full">
@@ -655,8 +749,13 @@ export default function JoiningFormalitiesScreen({
         {!locked && (
           <div className="jf-actions">
             <button type="button" className="jf-btn jf-btn-primary" disabled={saving} onClick={() => persist(true)}>
-              <i className="fa-solid fa-check" /> {saving ? 'Saving…' : 'Complete Joining Formalities'}
+              <i className="fa-solid fa-check" /> {saving ? 'Saving…' : (leaving ? 'Complete Leaving Formalities' : 'Complete Joining Formalities')}
             </button>
+            {canVerify && modalMode === 'detail' && selectedId && !detail?.officerVerified ? (
+              <button type="button" className="jf-btn jf-btn-secondary" disabled={saving} onClick={handleVerify}>
+                Officer Verify
+              </button>
+            ) : null}
             <button type="button" className="jf-btn jf-btn-secondary" disabled={saving} onClick={() => persist(false)}>
               {saving ? 'Saving…' : 'Save Progress'}
             </button>
@@ -685,6 +784,12 @@ export default function JoiningFormalitiesScreen({
           {title}
         </h2>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {!lockDirection && (
+            <>
+              <Btn tone={activeDirection === 'JOINING' ? 'p' : 's'} sm onClick={() => setActiveDirection('JOINING')}>Joining</Btn>
+              <Btn tone={activeDirection === 'LEAVING' ? 'p' : 's'} sm onClick={() => setActiveDirection('LEAVING')}>Leaving</Btn>
+            </>
+          )}
           {!readOnly && (
             <Btn tone="p" sm icon="fa-plus" onClick={openCreate}>Add</Btn>
           )}
