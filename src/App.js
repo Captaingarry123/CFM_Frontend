@@ -31,6 +31,7 @@ const LandingHome = lazy(() => import('./landing_page/pages/Home'));
 const LandingAbout = lazy(() => import('./landing_page/pages/About'));
 const LandingPrivacy = lazy(() => import('./landing_page/pages/Privacy'));
 const LandingSeafarers = lazy(() => import('./landing_page/pages/Seafarers'));
+const LandingPortfolio = lazy(() => import('./landing_page/pages/Portfolio'));
 const DexCentralLogin = lazy(() => import('./landing_page/pages/DexCentralLogin'));
 const AdminLogin = lazy(() => import('./pages/AdminLogin'));
 const ClientLogin = lazy(() => import('./pages/ClientLogin'));
@@ -595,6 +596,8 @@ function App() {
               <Route path="/about" element={<LandingAbout />} />
               <Route path="/privacy" element={<LandingPrivacy />} />
               <Route path="/seafarers" element={<LandingSeafarers />} />
+              <Route path="/portfolio" element={<LandingPortfolio />} />
+              <Route path="/ganesh" element={<LandingPortfolio />} />
               <Route
                 path="/login"
                 element={

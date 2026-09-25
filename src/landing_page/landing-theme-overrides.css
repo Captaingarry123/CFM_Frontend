@@ -1,0 +1,381 @@
+/* Portfolio-aligned visual overrides for all DexCentral landing pages */
+
+.dexcentral-root .landing-subpage {
+  padding-top: 7rem;
+  padding-bottom: 4rem;
+}
+
+.dexcentral-root .landing-subpage h3 {
+  font-family: var(--display);
+  font-weight: 800;
+  text-transform: uppercase;
+  font-size: var(--fs-h4);
+  letter-spacing: 0.005em;
+  margin-top: 2rem;
+}
+
+.dexcentral-root nav.scrolled::after {
+  background: rgba(248, 250, 249, 0.92);
+  border-bottom: 1px solid var(--line);
+}
+
+.dexcentral-root .nav-links a {
+  font-family: var(--sans);
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--ink);
+  letter-spacing: 0;
+}
+
+.dexcentral-root .nav-links a:hover {
+  color: var(--depth);
+}
+
+.dexcentral-root .nav-cta {
+  background: var(--ink);
+  color: var(--bg);
+  padding: 10px 16px;
+  border-radius: 2px;
+  font-family: var(--sans);
+  font-size: 0.82rem;
+  font-weight: 500;
+  box-shadow: none;
+  border: 1px solid var(--ink);
+}
+
+.dexcentral-root .nav-cta:hover {
+  background: var(--depth);
+  border-color: var(--depth);
+  color: var(--bg);
+  transform: none;
+  box-shadow: none;
+}
+
+.dexcentral-root .crew-apply-btn {
+  font-family: var(--sans);
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  background: transparent;
+  box-shadow: none;
+}
+
+.dexcentral-root .crew-apply-btn:hover {
+  border-color: var(--depth);
+  color: var(--depth);
+  transform: none;
+  box-shadow: none;
+}
+
+.dexcentral-root .hero-h1 {
+  font-weight: 800;
+  line-height: 0.92;
+  letter-spacing: 0.005em;
+  text-transform: uppercase;
+}
+
+.dexcentral-root .hero-h1 .line span {
+  background: none;
+  -webkit-background-clip: unset;
+  -webkit-text-fill-color: var(--ink);
+  color: var(--ink);
+}
+
+.dexcentral-root .hero-h1 .line span.accent,
+.dexcentral-root .hero-h1 .line:last-child span,
+.dexcentral-root .hero-h1 .hero-accent {
+  color: var(--depth);
+  -webkit-text-fill-color: var(--depth);
+}
+
+.dexcentral-root h2.display,
+.dexcentral-root h1.display {
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.005em;
+  line-height: 1;
+  background: none;
+  -webkit-background-clip: unset;
+  -webkit-text-fill-color: var(--ink);
+  color: var(--ink);
+}
+
+.dexcentral-root .eyebrow {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  gap: 0;
+}
+
+.dexcentral-root .eyebrow::before {
+  content: none;
+}
+
+.dexcentral-root .section-sub {
+  font-family: var(--sans);
+  color: var(--muted);
+}
+
+.dexcentral-root .btn-primary {
+  background: var(--ink);
+  color: var(--bg);
+  padding: 10px 16px;
+  border-radius: 2px;
+  font-family: var(--sans);
+  font-size: 0.9rem;
+  font-weight: 500;
+  border: 1px solid var(--ink);
+  box-shadow: none;
+}
+
+.dexcentral-root .btn-primary::before {
+  display: none;
+}
+
+.dexcentral-root .btn-primary:hover {
+  background: var(--depth);
+  border-color: var(--depth);
+  color: var(--bg);
+  transform: none;
+  box-shadow: none;
+}
+
+.dexcentral-root .btn-outline {
+  background: transparent;
+  color: var(--ink);
+  padding: 10px 16px;
+  border-radius: 2px;
+  font-family: var(--sans);
+  font-size: 0.9rem;
+  font-weight: 500;
+  border: 1px solid var(--ink);
+}
+
+.dexcentral-root .btn-outline:hover {
+  border-color: var(--depth);
+  color: var(--depth);
+  background: transparent;
+}
+
+.dexcentral-root .btn-hero-platform {
+  padding: 12px 20px;
+  border-radius: 2px;
+}
+
+.dexcentral-root .platform-stat {
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.dexcentral-root .platform-stat-val {
+  font-weight: 800;
+  background: none;
+  -webkit-background-clip: unset;
+  -webkit-text-fill-color: var(--ink);
+  color: var(--ink);
+}
+
+.dexcentral-root .platform-stat-lbl {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.dexcentral-root .modules-intro {
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.dexcentral-root .dash-frame,
+.dexcentral-root .int-card,
+.dexcentral-root .p-card,
+.dexcentral-root .card,
+.dexcentral-root .cm-panel {
+  border-radius: 2px;
+  border-color: var(--line);
+}
+
+.dexcentral-root .section-head {
+  border-bottom: 2px solid var(--ink);
+  padding-bottom: 10px;
+  margin-bottom: 24px;
+}
+
+.dexcentral-root .logo-name {
+  background: none;
+  -webkit-background-clip: unset;
+  -webkit-text-fill-color: var(--ink);
+  color: var(--ink);
+}
+
+.dexcentral-root .footer-tagline,
+.dexcentral-root .cm-sub,
+.dexcentral-root .mp-card-rank,
+.dexcentral-root .demo-tag {
+  font-family: var(--mono);
+}
+
+.dexcentral-root .status,
+.dexcentral-root .design-partner-badge {
+  font-family: var(--mono);
+  background: var(--brass-soft);
+  color: var(--ink);
+  border-radius: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dexcentral-root .btn-primary,
+  .dexcentral-root .btn-outline,
+  .dexcentral-root .nav-cta,
+  .dexcentral-root .nav-links a {
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+  }
+}
+
+/* Compact site footer — navy bar, portfolio typography */
+.dexcentral-root .site-footer {
+  position: relative;
+  z-index: 2;
+  background: linear-gradient(180deg, #0f172a 0%, #0b1324 100%);
+  color: #94a3b8;
+  border-top: 1px solid rgba(148, 163, 184, 0.12);
+  padding-block: 28px 16px;
+}
+
+.dexcentral-root .site-footer-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.85fr);
+  gap: 24px 32px;
+  align-items: start;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.dexcentral-root .site-footer-brand {
+  min-width: 0;
+}
+
+.dexcentral-root .site-footer-logo {
+  display: inline-flex;
+  text-decoration: none;
+}
+
+.dexcentral-root .site-footer-logo-img {
+  height: 36px;
+  width: auto;
+  object-fit: contain;
+  display: block;
+  border-radius: 4px;
+}
+
+.dexcentral-root .site-footer-tagline {
+  margin: 10px 0 0;
+  max-width: 28rem;
+  font-family: var(--sans);
+  font-size: 13px;
+  line-height: 1.5;
+  color: #94a3b8;
+}
+
+.dexcentral-root .site-footer-columns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px 20px;
+}
+
+.dexcentral-root .site-footer-col h4 {
+  margin: 0 0 8px;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #f8fafc;
+}
+
+.dexcentral-root .site-footer-col ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dexcentral-root .site-footer-col a {
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 500;
+  color: #94a3b8;
+  text-decoration: none;
+}
+
+.dexcentral-root .site-footer-col a:hover {
+  color: #7dd3fc;
+}
+
+.dexcentral-root .site-footer-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 12px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: #64748b;
+}
+
+.dexcentral-root .site-footer-bottom-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+.dexcentral-root .site-footer-bottom-links a {
+  color: #7dd3fc;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.dexcentral-root .site-footer-bottom-links a:hover {
+  color: #e0f2fe;
+}
+
+@media (max-width: 900px) {
+  .dexcentral-root .site-footer-main {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .dexcentral-root .site-footer-columns {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .dexcentral-root .site-footer {
+    padding-block: 22px 14px;
+  }
+
+  .dexcentral-root .site-footer-columns {
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 16px;
+  }
+
+  .dexcentral-root .site-footer-col:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .dexcentral-root .site-footer-bottom {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

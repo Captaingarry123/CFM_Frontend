@@ -1,14 +1,15 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
-import { Save, Lock, Calendar, Users, ClipboardList, Unlock, Clock, List, CheckCircle, Plus, X, Ship, MapPin, UserPlus, ChevronRight, History, FileText, LogIn, ChevronDown, Crown, Anchor, Shield, Wrench, User2, UserCheck, AlertTriangle } from 'lucide-react';
+import { Save, Lock, Calendar, Users, ClipboardList, Unlock, Clock, List, CheckCircle, Plus, X, Ship, MapPin, UserPlus, ChevronRight, History, FileText, LogIn, ChevronDown, Crown, Anchor, Shield, Wrench, User2, UserCheck, AlertTriangle, LocateFixed } from 'lucide-react';
 import { CREW_TIERS } from '../../constants/crewRanks';
-import { watchDevicePosition } from '../../utils/devicePosition';
+import { readDevicePosition, watchDevicePosition } from '../../utils/devicePosition';
 import { getPositionsSocket, subscribeToVesselPositions, disconnectPositionsSocket } from '../../services/socket';
 import { validateContractLogin } from '../../utils/contractAuth';
+import { resolveCityName } from '../../utils/reverseGeocode';
 import './DailyCrewList.css';
 
 const TIER_ICONS = { Crown, Shield, Anchor, Wrench };
@@ -37,6 +38,9 @@ const DailyCrewList = () => {
   });
   const [currentTime, setCurrentTime] = useState(new Date());
   const [manualTimezone, setManualTimezone] = useState(null); // For manual override
+  const [showTimezoneModal, setShowTimezoneModal] = useState(false);
+  const [timezoneInput, setTimezoneInput] = useState('');
+  const [timezoneDetecting, setTimezoneDetecting] = useState(false);
   const [savedDates, setSavedDates] = useState([]);
   const [showSavedDates, setShowSavedDates] = useState(false);
   const [showAddCrewModal, setShowAddCrewModal] = useState(false);
@@ -50,6 +54,8 @@ const DailyCrewList = () => {
   const [crewLoginSubmitting, setCrewLoginSubmitting] = useState(false);
   const [crewLoginError, setCrewLoginError] = useState(null);
   const [liveLocation, setLiveLocation] = useState(null); // { latitude, longitude, accuracy, place }
+  const [resolvingPlace, setResolvingPlace] = useState(false);
+  const [sessionPlaces, setSessionPlaces] = useState({});
   const [mapTarget, setMapTarget] = useState(null); // { latitude, longitude, accuracy?, place?, label?, subLabel? }
   const [activeSessions, setActiveSessions] = useState([]); // other vessel users currently online
 
@@ -243,12 +249,12 @@ const DailyCrewList = () => {
     }
 
     const stopWatch = watchDevicePosition((fix) => {
-      setLiveLocation({
+      setLiveLocation((prev) => ({
         latitude: fix.latitude,
         longitude: fix.longitude,
         accuracy: fix.accuracy,
-        place: ''
-      });
+        place: prev?.place || ''
+      }));
     });
 
     let cancelled = false;
@@ -281,6 +287,70 @@ const DailyCrewList = () => {
     };
   }, [user]);
 
+  useEffect(() => {
+    if (!user || liveLocation?.latitude == null || liveLocation?.longitude == null) {
+      setResolvingPlace(false);
+      return undefined;
+    }
+
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setResolvingPlace(true);
+      try {
+        const place = await resolveCityName(liveLocation.latitude, liveLocation.longitude);
+        if (cancelled || !place) return;
+
+        setLiveLocation((prev) => {
+          if (!prev) return prev;
+          if (prev.place === place) return prev;
+          return { ...prev, place };
+        });
+
+        await api.post('/vessel/location', {
+          latitude: liveLocation.latitude,
+          longitude: liveLocation.longitude,
+          place
+        });
+      } catch (err) {
+        console.warn('[LIVE PLACE] reverse geocode failed:', err?.message || err);
+      } finally {
+        if (!cancelled) setResolvingPlace(false);
+      }
+    }, 700);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [user, liveLocation?.latitude, liveLocation?.longitude]);
+
+  useEffect(() => {
+    if (!activeSessions.length) {
+      setSessionPlaces({});
+      return undefined;
+    }
+
+    let cancelled = false;
+    const resolveSessionPlaces = async () => {
+      await Promise.all(
+        activeSessions.map(async (session) => {
+          if (session.location?.place) return;
+          const place = await resolveCityName(session.location.latitude, session.location.longitude);
+          if (!cancelled && place) {
+            setSessionPlaces((prev) => (
+              prev[session.id] ? prev : { ...prev, [session.id]: place }
+            ));
+          }
+        })
+      );
+    };
+
+    resolveSessionPlaces();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeSessions]);
+
   const formatRelativeTime = (timestamp) => {
     if (!timestamp) return 'Just now';
     const diff = Math.max(0, Date.now() - new Date(timestamp).getTime());
@@ -292,6 +362,60 @@ const DailyCrewList = () => {
     const hr = Math.floor(min / 60);
     return `${hr}h ago`;
   };
+
+  const liveLocationRows = useMemo(() => {
+    const rows = [];
+
+    if (liveLocation) {
+      const vesselName = vesselInfo?.name || user?.vessel?.name || 'Your Vessel';
+      rows.push({
+        id: 'self',
+        vesselName,
+        crewName: user?.fullName || user?.loginName || 'You',
+        role: user?.role || '',
+        latitude: liveLocation.latitude,
+        longitude: liveLocation.longitude,
+        accuracy: liveLocation.accuracy,
+        place: liveLocation.place,
+        lastUpdated: null,
+        isSelf: true,
+        mapTarget: {
+          latitude: liveLocation.latitude,
+          longitude: liveLocation.longitude,
+          accuracy: liveLocation.accuracy,
+          place: liveLocation.place,
+          label: vesselName,
+          subLabel: 'Your live position'
+        }
+      });
+    }
+
+    activeSessions.forEach((s) => {
+      const vesselName = s.vessel?.name || 'Unknown vessel';
+      rows.push({
+        id: s.id,
+        vesselName,
+        crewName: s.fullName || 'Crew',
+        role: s.role || '',
+        latitude: s.location.latitude,
+        longitude: s.location.longitude,
+        accuracy: null,
+        place: s.location.place || sessionPlaces[s.id] || null,
+        lastUpdated: s.location.lastUpdated,
+        isSelf: false,
+        mapTarget: {
+          latitude: s.location.latitude,
+          longitude: s.location.longitude,
+          accuracy: null,
+          place: s.location.place || null,
+          label: vesselName,
+          subLabel: `${s.fullName || ''}${s.role ? ` · ${s.role}` : ''}`.trim()
+        }
+      });
+    });
+
+    return rows;
+  }, [liveLocation, activeSessions, sessionPlaces, vesselInfo, user]);
 
   // When Saved Lists modal opens, always load fresh data so saved changes are visible
   useEffect(() => {
@@ -687,6 +811,43 @@ const DailyCrewList = () => {
     }
   };
 
+  const handleAutoDetectTimezone = async () => {
+    setTimezoneDetecting(true);
+    try {
+      let lat = liveLocation?.latitude;
+      let lng = liveLocation?.longitude;
+      let place = liveLocation?.place?.trim() || '';
+
+      if (lat == null || lng == null) {
+        const fix = await readDevicePosition();
+        if (fix) {
+          lat = fix.latitude;
+          lng = fix.longitude;
+        }
+      }
+
+      if (!place && lat != null && lng != null) {
+        place = await resolveCityName(lat, lng);
+      }
+
+      if (place) {
+        setTimezoneInput(place);
+        toast.success(`Detected: ${place}`);
+        return;
+      }
+
+      const browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const regionLabel = browserTz.split('/').pop()?.replace(/_/g, ' ') || 'Local time';
+      setTimezoneInput(regionLabel);
+      toast.success('Using device timezone region');
+    } catch (err) {
+      console.warn('[TIMEZONE AUTO DETECT]', err);
+      toast.error('Could not detect your location. Enter manually or allow GPS.');
+    } finally {
+      setTimezoneDetecting(false);
+    }
+  };
+
   const getTimezoneAbbr = (location) => {
     try {
       const tz = getTimezoneByCountry(location);
@@ -711,7 +872,7 @@ const DailyCrewList = () => {
   };
 
   return (
-    <div className="daily-crew-list-container w-full max-w-[100%] mx-auto px-2 sm:px-3 md:px-4 py-4 sm:py-6 min-h-screen bg-slate-900">
+    <div className="daily-crew-list-container w-full max-w-[100%] mx-auto min-h-screen">
       <div className="max-w-[1600px] mx-auto">
         {/* Premium Header */}
         <div className="premium-vessel-header">
@@ -771,13 +932,12 @@ const DailyCrewList = () => {
                   </span>
                   {!isLocked && (
                     <button
+                      type="button"
                       onClick={() => {
-                        const tz = prompt('Enter country or port name for timezone (e.g., Dubai, Singapore, India):');
-                        if (tz && tz.trim()) {
-                          setManualTimezone(tz.trim());
-                        }
+                        setTimezoneInput(manualTimezone || '');
+                        setShowTimezoneModal(true);
                       }}
-                      className="text-[10px] text-sky-400 hover:text-sky-300 underline font-bold"
+                      className="vessel-set-tz-btn"
                     >
                       SET TZ
                     </button>
@@ -816,16 +976,16 @@ const DailyCrewList = () => {
               currently online. Hidden completely when the vessel user is
               logged out. */}
           {user && (liveLocation || activeSessions.length > 0) && (
-            <div className="mb-6">
-              <div className="flex items-center justify-between mb-3 px-1 flex-wrap gap-2">
+            <div className="vessel-live-locations mb-6">
+              <div className="flex items-center justify-between mb-4 px-1 flex-wrap gap-2">
                 <div>
-                  <h3 className="text-sm font-black text-white uppercase tracking-wider">
+                  <h3 className="text-sm font-black uppercase tracking-wider">
                     Live Locations
                   </h3>
                   <p className="text-xs text-slate-400 font-medium">
-                    {activeSessions.length === 0
+                    {liveLocationRows.length === 1 && activeSessions.length === 0
                       ? 'Your live GPS position. Other vessels appear here only while they are online.'
-                      : `${activeSessions.length} other ${activeSessions.length === 1 ? 'vessel is' : 'vessels are'} sharing live location right now`}
+                      : `${liveLocationRows.length} live ${liveLocationRows.length === 1 ? 'location' : 'locations'} — scroll the table when many vessels are online`}
                   </p>
                 </div>
                 <span className="flex items-center gap-2 text-xs font-bold text-emerald-400">
@@ -833,106 +993,80 @@ const DailyCrewList = () => {
                     <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400/60 animate-ping"></span>
                     <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500"></span>
                   </span>
-                  LIVE
+                  LIVE ({liveLocationRows.length})
                 </span>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-                {/* Own live location card - styled as the "You" card */}
-                {liveLocation && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setMapTarget({
-                        latitude: liveLocation.latitude,
-                        longitude: liveLocation.longitude,
-                        accuracy: liveLocation.accuracy,
-                        place: liveLocation.place,
-                        label: vesselInfo?.name || user?.vessel?.name || user?.fullName || 'This Vessel',
-                        subLabel: 'Your live position'
-                      })
-                    }
-                    className="bg-gradient-to-br from-emerald-50 to-white border-2 border-emerald-200 hover:border-emerald-400 hover:shadow-md rounded-2xl p-4 text-left transition-all flex items-start gap-3 group"
-                    title="Click to view on map"
-                  >
-                    <span className="relative inline-flex h-9 w-9 items-center justify-center bg-emerald-100 group-hover:bg-emerald-200 rounded-xl shrink-0 transition-colors">
-                      <span className="absolute inline-flex h-full w-full rounded-xl bg-emerald-400/30 animate-ping"></span>
-                      <MapPin className="relative h-5 w-5 text-emerald-600" />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 mb-0.5">
-                        <span className="text-sm font-bold text-slate-900 truncate">
-                          {vesselInfo?.name || user?.vessel?.name || 'Your Vessel'}
-                        </span>
-                        <span className="text-[9px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded uppercase tracking-wider shrink-0">
-                          You
-                        </span>
-                      </div>
-                      <p
-                        className="text-xs text-slate-700 font-semibold truncate"
-                        title={liveLocation.place || ''}
+              <div className="vessel-live-locations-table-wrap">
+                <table className="vessel-live-locations-table">
+                  <thead>
+                    <tr>
+                      <th>Vessel</th>
+                      <th>User</th>
+                      <th>Coordinates</th>
+                      <th>Place</th>
+                      <th className="hidden sm:table-cell">Accuracy</th>
+                      <th className="hidden lg:table-cell">Updated</th>
+                      <th>Status</th>
+                      <th>Map</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {liveLocationRows.map((row) => (
+                      <tr
+                        key={row.id}
+                        className={row.isSelf ? 'is-self' : ''}
+                        onClick={() => setMapTarget(row.mapTarget)}
+                        title="Click row to view on map"
                       >
-                        {liveLocation.place ||
-                          `${liveLocation.latitude.toFixed(4)}, ${liveLocation.longitude.toFixed(4)}`}
-                      </p>
-                      <p className="text-[11px] text-slate-500 font-mono mt-1 truncate">
-                        {Number(liveLocation.latitude).toFixed(4)},{' '}
-                        {Number(liveLocation.longitude).toFixed(4)}
-                      </p>
-                      {liveLocation.accuracy != null ? (
-                        <p className="text-[10px] text-slate-400 mt-0.5">
-                          Accuracy ~{Math.round(liveLocation.accuracy)}m · Tap for map
-                        </p>
-                      ) : (
-                        <p className="text-[10px] text-slate-400 mt-0.5">Tap for map</p>
-                      )}
-                    </div>
-                  </button>
-                )}
-
-                {/* Other active vessels */}
-                {activeSessions.map((s) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() =>
-                      setMapTarget({
-                        latitude: s.location.latitude,
-                        longitude: s.location.longitude,
-                        accuracy: null,
-                        place: null,
-                        label: s.vessel?.name || s.fullName || 'Vessel',
-                        subLabel: `${s.fullName || ''}${s.role ? ` · ${s.role}` : ''}`.trim()
-                      })
-                    }
-                    className="bg-white border border-slate-200 hover:border-emerald-300 hover:shadow-md rounded-2xl p-4 text-left transition-all flex items-start gap-3 group"
-                  >
-                    <div className="p-2 bg-emerald-50 group-hover:bg-emerald-100 rounded-xl text-emerald-600 shrink-0 transition-colors">
-                      <Ship className="h-5 w-5" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 mb-0.5">
-                        <span className="text-sm font-bold text-slate-900 truncate">
-                          {s.vessel?.name || 'Unknown vessel'}
-                        </span>
-                        <span className="text-[9px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded uppercase tracking-wider shrink-0">
-                          Live
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-600 font-medium truncate">
-                        {s.fullName || 'Crew'}
-                        {s.role ? ` · ${s.role}` : ''}
-                      </p>
-                      <p className="text-[11px] text-slate-500 font-mono mt-1 truncate">
-                        {Number(s.location.latitude).toFixed(4)},{' '}
-                        {Number(s.location.longitude).toFixed(4)}
-                      </p>
-                      <p className="text-[10px] text-slate-400 mt-0.5">
-                        Updated {formatRelativeTime(s.location.lastUpdated)}
-                      </p>
-                    </div>
-                    <MapPin className="h-4 w-4 text-slate-400 group-hover:text-emerald-500 shrink-0 mt-1 transition-colors" />
-                  </button>
-                ))}
+                        <td className="vessel-live-locations-vessel">
+                          <span className="inline-flex items-center gap-1.5 min-w-0">
+                            {row.isSelf ? (
+                              <MapPin className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                            ) : (
+                              <Ship className="h-3.5 w-3.5 shrink-0 text-[var(--depth)]" />
+                            )}
+                            <span className="truncate">{row.vesselName}</span>
+                          </span>
+                        </td>
+                        <td className="vessel-live-locations-user">
+                          <span className="block truncate">{row.crewName}</span>
+                          {row.role ? (
+                            <span className="block truncate text-[10px] text-slate-400">{row.role}</span>
+                          ) : null}
+                        </td>
+                        <td className="vessel-live-locations-coords font-mono">
+                          {Number(row.latitude).toFixed(4)}, {Number(row.longitude).toFixed(4)}
+                        </td>
+                        <td className={`vessel-live-locations-place ${!row.place ? 'is-locating' : ''}`}>
+                          {row.place || (row.isSelf && resolvingPlace ? 'Locating…' : 'Locating…')}
+                        </td>
+                        <td className="hidden sm:table-cell">
+                          {row.accuracy != null ? `~${Math.round(row.accuracy)}m` : '—'}
+                        </td>
+                        <td className="hidden lg:table-cell">
+                          {row.isSelf ? 'Now' : formatRelativeTime(row.lastUpdated)}
+                        </td>
+                        <td>
+                          <span className={`vessel-live-locations-badge ${row.isSelf ? 'is-you' : 'is-live'}`}>
+                            {row.isSelf ? 'You' : 'Live'}
+                          </span>
+                        </td>
+                        <td>
+                          <button
+                            type="button"
+                            className="vessel-live-locations-map-btn"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setMapTarget(row.mapTarget);
+                            }}
+                          >
+                            View
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </div>
           )}
@@ -1284,20 +1418,142 @@ const DailyCrewList = () => {
       )}
 
 
-      {/* Live Location Map Modal (works for self + any other active vessel) */}
-      {mapTarget && user && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-[100] p-4">
-          <div className="bg-white rounded-[2rem] shadow-2xl max-w-3xl w-full max-h-[85vh] overflow-hidden border border-white/20 flex flex-col animate-in fade-in zoom-in duration-300">
-            <div className="flex items-center justify-between p-6 border-b border-slate-100 bg-slate-50/50">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="p-2.5 bg-emerald-600 rounded-2xl shadow-lg shadow-emerald-600/20 shrink-0">
-                  <MapPin className="h-5 w-5 text-white" />
+      {/* Set timezone modal */}
+      {showTimezoneModal && (
+        <div
+          className="vessel-portal-modal-overlay"
+          onClick={() => setShowTimezoneModal(false)}
+        >
+          <div
+            className="vessel-portal-modal vessel-portal-modal--sm"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="vessel-timezone-modal-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="vessel-portal-modal-header">
+              <div className="vessel-portal-modal-head-main">
+                <div className="vessel-portal-modal-icon">
+                  <Clock className="h-4 w-4" />
                 </div>
                 <div className="min-w-0">
-                  <h2 className="text-xl font-black text-slate-900 truncate">
+                  <h2 id="vessel-timezone-modal-title" className="vessel-portal-modal-title">
+                    Set Timezone
+                  </h2>
+                  <p className="vessel-portal-modal-sub">
+                    Enter a country or port name to display vessel time for that location.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowTimezoneModal(false)}
+                className="vessel-portal-modal-close"
+                aria-label="Close"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="vessel-portal-modal-body">
+              <div className="vessel-portal-modal-field-head">
+                <label className="vessel-portal-modal-label" htmlFor="vessel-timezone-input">
+                  Country or port
+                </label>
+                <button
+                  type="button"
+                  className="vessel-portal-modal-detect-btn"
+                  onClick={handleAutoDetectTimezone}
+                  disabled={timezoneDetecting}
+                >
+                  <LocateFixed className="h-3.5 w-3.5" />
+                  {timezoneDetecting ? 'Detecting…' : 'Auto Detect'}
+                </button>
+              </div>
+              <input
+                id="vessel-timezone-input"
+                type="text"
+                value={timezoneInput}
+                onChange={(e) => setTimezoneInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && timezoneInput.trim()) {
+                    setManualTimezone(timezoneInput.trim());
+                    setShowTimezoneModal(false);
+                  }
+                }}
+                className="vessel-portal-modal-input"
+                placeholder="e.g. Dubai, Singapore, India"
+                autoFocus
+              />
+              {timezoneInput.trim() ? (
+                <p className="vessel-portal-modal-preview">
+                  Preview: {getTimezoneAbbr(timezoneInput.trim())} — {timezoneInput.trim()}
+                </p>
+              ) : (
+                <p className="vessel-portal-modal-hint">
+                  Use Auto Detect for your current city, or enter manually. Examples: Dubai, Mumbai, Singapore
+                </p>
+              )}
+            </div>
+            <div className="vessel-portal-modal-actions">
+              {manualTimezone && (
+                <button
+                  type="button"
+                  className="vessel-portal-modal-btn vessel-portal-modal-btn--ghost"
+                  onClick={() => {
+                    setManualTimezone(null);
+                    setTimezoneInput('');
+                    setShowTimezoneModal(false);
+                  }}
+                >
+                  Use local time
+                </button>
+              )}
+              <button
+                type="button"
+                className="vessel-portal-modal-btn vessel-portal-modal-btn--secondary"
+                onClick={() => setShowTimezoneModal(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="vessel-portal-modal-btn vessel-portal-modal-btn--primary"
+                disabled={!timezoneInput.trim()}
+                onClick={() => {
+                  setManualTimezone(timezoneInput.trim());
+                  setShowTimezoneModal(false);
+                }}
+              >
+                Apply
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Live Location Map Modal (works for self + any other active vessel) */}
+      {mapTarget && user && (
+        <div
+          className="vessel-portal-modal-overlay"
+          onClick={() => setMapTarget(null)}
+        >
+          <div
+            className="vessel-portal-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="vessel-map-modal-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="vessel-portal-modal-header">
+              <div className="vessel-portal-modal-head-main">
+                <div className="vessel-portal-modal-icon">
+                  <MapPin className="h-4 w-4" />
+                </div>
+                <div className="min-w-0">
+                  <h2 id="vessel-map-modal-title" className="vessel-portal-modal-title">
                     {mapTarget.label || 'Live Vessel Location'}
                   </h2>
-                  <p className="text-xs text-slate-500 font-medium truncate">
+                  <p className="vessel-portal-modal-sub">
                     {mapTarget.subLabel ? `${mapTarget.subLabel} · ` : ''}
                     {mapTarget.place ||
                       `${Number(mapTarget.latitude).toFixed(5)}, ${Number(mapTarget.longitude).toFixed(5)}`}
@@ -1306,13 +1562,15 @@ const DailyCrewList = () => {
                 </div>
               </div>
               <button
+                type="button"
                 onClick={() => setMapTarget(null)}
-                className="p-2.5 bg-white border border-slate-200 text-slate-400 hover:text-rose-600 hover:border-rose-100 hover:bg-rose-50 rounded-xl transition-all shadow-sm shrink-0"
+                className="vessel-portal-modal-close"
+                aria-label="Close map"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="relative flex-1 min-h-[420px] bg-slate-100 overflow-hidden">
+            <div className="vessel-portal-modal-body vessel-portal-modal-body--map">
               {(() => {
                 const lat = Number(mapTarget.latitude);
                 const lng = Number(mapTarget.longitude);
@@ -1322,26 +1580,20 @@ const DailyCrewList = () => {
                 return (
                   <iframe
                     title="Vessel Location Map"
-                    className="w-full h-full min-h-[420px] border-0 block"
+                    className="vessel-portal-modal-iframe"
                     src={src}
                   />
                 );
               })()}
-              {/* Cover OpenStreetMap's built-in attribution / "Report a problem"
-                  footer bar so the map looks clean inside our premium modal. */}
-              <div
-                className="pointer-events-none absolute left-0 right-0 bottom-0 bg-slate-100"
-                style={{ height: '22px' }}
-                aria-hidden="true"
-              />
+              <div className="vessel-portal-modal-attribution-cover" aria-hidden="true" />
             </div>
-            <div className="p-4 border-t border-slate-100 bg-slate-50/50 flex justify-between items-center text-xs text-slate-500">
-              <span className="font-medium">Map updates as the vessel moves.</span>
+            <div className="vessel-portal-modal-footer">
+              <span>Map updates as the vessel moves.</span>
               <a
                 href={`https://www.openstreetmap.org/?mlat=${mapTarget.latitude}&mlon=${mapTarget.longitude}#map=14/${mapTarget.latitude}/${mapTarget.longitude}`}
                 target="_blank"
                 rel="noreferrer"
-                className="text-sky-600 hover:text-sky-700 font-bold"
+                className="vessel-portal-modal-link"
               >
                 Open in OpenStreetMap →
               </a>
@@ -1516,7 +1768,7 @@ const DailyCrewList = () => {
       {showLoginDropdown && createPortal(
         <div
           ref={loginPanelRef}
-          className="login-dropdown-panel"
+          className="dexcentral-root login-dropdown-panel vessel-portal-themed"
           style={{
             top: `${loginPanelPos.top}px`,
             right: `${loginPanelPos.right}px`

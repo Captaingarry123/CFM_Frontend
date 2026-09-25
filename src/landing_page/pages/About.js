@@ -1,25 +1,13 @@
 import { Link } from 'react-router-dom'
+import LandingNav from '../LandingNav'
 import '../landing.css'
-
-const LOGO = '/logo_dex.png?v=3'
 
 export default function About() {
   return (
     <div className="dexcentral-root">
-      <nav id="nav">
-        <Link to="/" className="logo">
-          <img src={LOGO} alt="DexCentral" className="logo-img" />
-        </Link>
-        <ul className="nav-links">
-          <li><Link to="/">Home</Link></li>
-          <li><Link to="/#contact">Contact</Link></li>
-        </ul>
-        <div className="nav-actions">
-          <Link to="/#contact" className="nav-cta">Request Demo</Link>
-        </div>
-      </nav>
+      <LandingNav />
 
-      <section className="section" style={{ paddingTop: '7rem' }}>
+      <section className="section landing-subpage">
         <div className="site-container">
           <div className="eyebrow">About DexCentral</div>
           <h1 className="display" style={{ marginBottom: '1.25rem' }}>

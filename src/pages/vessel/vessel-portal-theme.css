@@ -1,0 +1,750 @@
+@import '../../landing_page/dexcentral-theme.css';
+
+/* Vessel portal — portfolio / landing light theme (scoped) */
+
+.dexcentral-root.vessel-portal-root {
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.dexcentral-root.vessel-portal-root .vessel-topbar {
+  background: rgba(248, 250, 249, 0.94) !important;
+  color: var(--ink) !important;
+  border-bottom: 1px solid var(--line) !important;
+  box-shadow: none !important;
+  padding-block: 10px;
+  padding-inline: var(--page-x);
+  backdrop-filter: blur(8px);
+}
+
+.dexcentral-root.vessel-portal-root .vessel-topbar-logo {
+  height: 40px;
+  width: 40px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.dexcentral-root.vessel-portal-root .vessel-topbar-eyebrow {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.dexcentral-root.vessel-portal-root .vessel-topbar-online {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--depth);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
+.dexcentral-root.vessel-portal-root .vessel-topbar-vessel-name {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 1rem;
+  letter-spacing: 0.005em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.dexcentral-root.vessel-portal-root .vessel-topbar-profile {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  padding: 4px 12px 4px 4px;
+}
+
+.dexcentral-root.vessel-portal-root .vessel-topbar-profile:hover {
+  border-color: var(--depth);
+  background: var(--bg);
+}
+
+.dexcentral-root.vessel-portal-root .vessel-topbar-profile-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.dexcentral-root.vessel-portal-root .vessel-topbar-profile-role {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.dexcentral-root.vessel-portal-root .vessel-topbar-avatar {
+  background: var(--depth) !important;
+}
+
+.dexcentral-root.vessel-portal-root .vessel-topbar-logout {
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--red-text);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 14px;
+}
+
+.dexcentral-root.vessel-portal-root .vessel-topbar-logout:hover {
+  border-color: var(--red-text);
+  background: rgba(185, 28, 28, 0.06);
+}
+
+.dexcentral-root.vessel-portal-root .vessel-content-scale {
+  font-size: 87.5%;
+  scrollbar-color: var(--depth) var(--surface-2);
+}
+
+.dexcentral-root.vessel-portal-root .vessel-content-scale::-webkit-scrollbar-track {
+  background: var(--surface-2);
+}
+
+.dexcentral-root.vessel-portal-root .vessel-content-scale::-webkit-scrollbar-thumb {
+  background: var(--line);
+}
+
+/* Page shell */
+.dexcentral-root.vessel-portal-root .daily-crew-list-container {
+  background: var(--bg) !important;
+  padding: clamp(24px, 3vw, 40px) var(--page-x) clamp(32px, 4vw, 56px) !important;
+  min-height: auto !important;
+}
+
+.dexcentral-root.vessel-portal-root .daily-crew-list-container > .max-w-\[1600px\] {
+  max-width: var(--site-max);
+}
+
+/* Hero / page header card */
+.dexcentral-root.vessel-portal-root .premium-vessel-header {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 1.15rem 1.35rem;
+  margin-bottom: 2.75rem;
+  color: var(--ink);
+  box-shadow: 0 12px 28px rgba(15, 42, 61, 0.06);
+}
+
+.dexcentral-root.vessel-portal-root .premium-vessel-header::after {
+  display: none;
+}
+
+.dexcentral-root.vessel-portal-root .header-title-section h1,
+.dexcentral-root.vessel-portal-root .premium-vessel-header h1 {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 1.35rem;
+  letter-spacing: 0.005em;
+  text-transform: uppercase;
+  color: var(--ink) !important;
+}
+
+.dexcentral-root.vessel-portal-root .premium-vessel-header .text-white {
+  color: var(--ink) !important;
+}
+
+.dexcentral-root.vessel-portal-root .premium-vessel-header .text-slate-400 {
+  color: var(--muted) !important;
+}
+
+.dexcentral-root.vessel-portal-root .premium-vessel-header .text-sky-400 {
+  color: var(--depth) !important;
+}
+
+.dexcentral-root.vessel-portal-root .header-title-section > div > .p-2\.5 {
+  padding: 0.45rem;
+  background: var(--bg) !important;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  backdrop-filter: none;
+}
+
+.dexcentral-root.vessel-portal-root .header-title-section p {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.dexcentral-root.vessel-portal-root .header-meta-section {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.65rem 0.9rem;
+  backdrop-filter: none;
+}
+
+.dexcentral-root.vessel-portal-root .header-meta-section .h-8.w-px {
+  background: var(--line) !important;
+}
+
+.dexcentral-root.vessel-portal-root .header-meta-section button[class*='bg-sky'] {
+  background: var(--surface) !important;
+  border: 1px solid var(--line) !important;
+  color: var(--depth) !important;
+  border-radius: 8px !important;
+  padding: 6px 12px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+}
+
+.dexcentral-root.vessel-portal-root .header-meta-section button[class*='bg-sky']:hover {
+  border-color: var(--depth) !important;
+  background: var(--surface-2) !important;
+}
+
+.dexcentral-root.vessel-portal-root .header-meta-section input[type='date'] {
+  color: var(--ink) !important;
+  font-size: 13px;
+}
+
+/* Login trigger — match login-portal submit */
+.dexcentral-root.vessel-portal-root .login-trigger-btn {
+  background: var(--ink);
+  color: var(--bg);
+  border: 1px solid var(--ink);
+  border-radius: 8px;
+  box-shadow: none;
+  padding: 8px 14px;
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.dexcentral-root.vessel-portal-root .login-trigger-btn:hover {
+  background: var(--depth);
+  border-color: var(--depth);
+  transform: none;
+  box-shadow: none;
+}
+
+.dexcentral-root.vessel-portal-root .login-trigger-btn:active {
+  transform: none;
+}
+
+/* Login dropdown (portal renders on document.body — use vessel-portal-themed class) */
+.login-dropdown-panel.vessel-portal-themed {
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  box-shadow: 0 16px 36px rgba(15, 42, 61, 0.12);
+}
+
+.login-dropdown-panel.vessel-portal-themed .login-dropdown-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  padding: 12px 16px;
+}
+
+.login-dropdown-panel.vessel-portal-themed .login-dropdown-header .text-white {
+  color: var(--ink) !important;
+}
+
+.login-dropdown-panel.vessel-portal-themed .login-dropdown-header .text-slate-400 {
+  color: var(--muted) !important;
+}
+
+.login-dropdown-panel.vessel-portal-themed .login-dropdown-header .text-sky-400 {
+  color: var(--depth) !important;
+}
+
+.login-dropdown-panel.vessel-portal-themed .login-dropdown-header .bg-sky-500\/15 {
+  background: var(--bg) !important;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+/* Live locations */
+.dexcentral-root.vessel-portal-root .vessel-live-locations {
+  margin-bottom: 2.75rem;
+  padding-top: 0.25rem;
+}
+
+.dexcentral-root.vessel-portal-root .vessel-live-locations h3 {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink) !important;
+}
+
+.dexcentral-root.vessel-portal-root .vessel-live-locations .text-slate-400 {
+  color: var(--muted) !important;
+}
+
+.dexcentral-root.vessel-portal-root .vessel-live-locations .text-emerald-400 {
+  color: #2d6a4f !important;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+
+.dexcentral-root.vessel-portal-root .vessel-live-locations-table-wrap {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: auto;
+  max-height: min(360px, 45vh);
+}
+
+.dexcentral-root.vessel-portal-root .vessel-live-locations-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.dexcentral-root.vessel-portal-root .vessel-live-locations-table thead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface-2);
+}
+
+.dexcentral-root.vessel-portal-root .vessel-live-locations-table th {
+  padding: 10px 12px;
+  text-align: left;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.dexcentral-root.vessel-portal-root .vessel-live-locations-table td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  vertical-align: middle;
+}
+
+.dexcentral-root.vessel-portal-root .vessel-live-locations-table tbody tr {
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.dexcentral-root.vessel-portal-root .vessel-live-locations-table tbody tr:hover {
+  background: var(--bg);
+}
+
+.dexcentral-root.vessel-portal-root .vessel-live-locations-table tbody tr.is-self {
+  background: rgba(45, 106, 79, 0.06);
+}
+
+.dexcentral-root.vessel-portal-root .vessel-live-locations-table tbody tr.is-self:hover {
+  background: rgba(45, 106, 79, 0.1);
+}
+
+.dexcentral-root.vessel-portal-root .vessel-live-locations-coords {
+  font-family: var(--mono);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.dexcentral-root.vessel-portal-root .vessel-live-locations-place {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.dexcentral-root.vessel-portal-root .vessel-live-locations-place.is-locating {
+  color: var(--muted);
+  font-style: italic;
+  font-weight: 400;
+}
+
+.dexcentral-root.vessel-portal-root .vessel-live-locations-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.dexcentral-root.vessel-portal-root .vessel-live-locations-badge.is-you {
+  background: rgba(45, 106, 79, 0.12);
+  color: #2d6a4f;
+  border: 1px solid rgba(45, 106, 79, 0.25);
+}
+
+.dexcentral-root.vessel-portal-root .vessel-live-locations-badge.is-live {
+  background: var(--surface-2);
+  color: var(--depth);
+  border: 1px solid var(--line);
+}
+
+.dexcentral-root.vessel-portal-root .vessel-live-locations-map-btn {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--depth);
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.dexcentral-root.vessel-portal-root .vessel-live-locations-map-btn:hover {
+  border-color: var(--depth);
+  background: var(--surface);
+}
+
+/* Loading state on dark bg fix */
+.dexcentral-root.vessel-portal-root .daily-crew-list-container .text-slate-300 {
+  color: var(--muted) !important;
+}
+
+.dexcentral-root.vessel-portal-root .vessel-set-tz-btn {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--depth);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.dexcentral-root.vessel-portal-root .vessel-set-tz-btn:hover {
+  color: var(--ink);
+}
+
+/* Shared vessel portal modals — portfolio / login-portal style */
+.dexcentral-root.vessel-portal-root .vessel-portal-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--page-x);
+  background: rgba(237, 241, 239, 0.82);
+  backdrop-filter: blur(4px);
+}
+
+.dexcentral-root.vessel-portal-root .vessel-portal-modal {
+  width: min(100%, 720px);
+  max-height: min(85vh, 720px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 16px 36px rgba(15, 42, 61, 0.12);
+  animation: vesselPortalModalIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dexcentral-root.vessel-portal-root .vessel-portal-modal--sm {
+  width: min(100%, 480px);
+  max-height: none;
+}
+
+@keyframes vesselPortalModalIn {
+  from {
+    opacity: 0;
+    transform: scale(0.98) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.dexcentral-root.vessel-portal-root .vessel-portal-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.dexcentral-root.vessel-portal-root .vessel-portal-modal-head-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.dexcentral-root.vessel-portal-root .vessel-portal-modal-icon {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--depth);
+}
+
+.dexcentral-root.vessel-portal-root .vessel-portal-modal-title {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 1.1rem;
+  line-height: 1.1;
+  letter-spacing: 0.005em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.dexcentral-root.vessel-portal-root .vessel-portal-modal-sub {
+  margin-top: 4px;
+  font-family: var(--sans);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.dexcentral-root.vessel-portal-root .vessel-portal-modal-close {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--muted);
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+
+.dexcentral-root.vessel-portal-root .vessel-portal-modal-close:hover {
+  border-color: var(--red-text);
+  color: var(--red-text);
+  background: rgba(185, 28, 28, 0.06);
+}
+
+.dexcentral-root.vessel-portal-root .vessel-portal-modal-body {
+  padding: 18px;
+  background: var(--surface);
+}
+
+.dexcentral-root.vessel-portal-root .vessel-portal-modal-body--map {
+  position: relative;
+  padding: 0;
+  flex: 1;
+  min-height: 360px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.dexcentral-root.vessel-portal-root .vessel-portal-modal-field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.dexcentral-root.vessel-portal-root .vessel-portal-modal-label {
+  display: block;
+  margin-bottom: 0;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.dexcentral-root.vessel-portal-root .vessel-portal-modal-detect-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--depth);
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+
+.dexcentral-root.vessel-portal-root .vessel-portal-modal-detect-btn:hover:not(:disabled) {
+  border-color: var(--depth);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.dexcentral-root.vessel-portal-root .vessel-portal-modal-detect-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.dexcentral-root.vessel-portal-root .vessel-portal-modal-input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.dexcentral-root.vessel-portal-root .vessel-portal-modal-input:focus {
+  border-color: var(--depth);
+  box-shadow: 0 0 0 3px rgba(46, 111, 142, 0.12);
+}
+
+.dexcentral-root.vessel-portal-root .vessel-portal-modal-hint {
+  margin-top: 8px;
+  font-family: var(--sans);
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.dexcentral-root.vessel-portal-root .vessel-portal-modal-preview {
+  margin-top: 8px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--depth);
+  line-height: 1.45;
+}
+
+.dexcentral-root.vessel-portal-root .vessel-portal-modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 14px 18px;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.dexcentral-root.vessel-portal-root .vessel-portal-modal-btn {
+  min-height: 40px;
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.dexcentral-root.vessel-portal-root .vessel-portal-modal-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.dexcentral-root.vessel-portal-root .vessel-portal-modal-btn--primary {
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.dexcentral-root.vessel-portal-root .vessel-portal-modal-btn--primary:hover:not(:disabled) {
+  background: var(--depth);
+  border-color: var(--depth);
+}
+
+.dexcentral-root.vessel-portal-root .vessel-portal-modal-btn--secondary {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.dexcentral-root.vessel-portal-root .vessel-portal-modal-btn--secondary:hover {
+  border-color: var(--depth);
+  color: var(--depth);
+}
+
+.dexcentral-root.vessel-portal-root .vessel-portal-modal-btn--ghost {
+  margin-right: auto;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+}
+
+.dexcentral-root.vessel-portal-root .vessel-portal-modal-btn--ghost:hover {
+  color: var(--ink);
+}
+
+.dexcentral-root.vessel-portal-root .vessel-portal-modal-iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 360px;
+  border: 0;
+}
+
+.dexcentral-root.vessel-portal-root .vessel-portal-modal-attribution-cover {
+  pointer-events: none;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 22px;
+  background: var(--surface-2);
+}
+
+.dexcentral-root.vessel-portal-root .vessel-portal-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+  font-family: var(--sans);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.dexcentral-root.vessel-portal-root .vessel-portal-modal-link {
+  font-weight: 600;
+  color: var(--depth);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.dexcentral-root.vessel-portal-root .vessel-portal-modal-link:hover {
+  color: var(--ink);
+}

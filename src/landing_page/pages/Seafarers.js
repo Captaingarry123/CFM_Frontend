@@ -1,7 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom'
+import LandingNav from '../LandingNav'
 import '../landing.css'
-
-const LOGO = '/logo_dex.png?v=3'
 
 /** Seafarer entry — opens the manning-pool form on the home page (kept off buyer primary nav). */
 export default function Seafarers() {
@@ -13,22 +12,9 @@ export default function Seafarers() {
 
   return (
     <div className="dexcentral-root">
-      <nav id="nav">
-        <Link to="/" className="logo">
-          <img src={LOGO} alt="DexCentral" className="logo-img" />
-        </Link>
-        <ul className="nav-links">
-          <li><Link to="/">Home</Link></li>
-          <li><Link to="/privacy">Privacy Policy</Link></li>
-        </ul>
-        <div className="nav-actions">
-          <button type="button" className="nav-cta" onClick={openForm}>
-            Open Application
-          </button>
-        </div>
-      </nav>
+      <LandingNav />
 
-      <section className="section" style={{ paddingTop: '7rem', minHeight: '70vh' }}>
+      <section className="section landing-subpage" style={{ minHeight: '70vh' }}>
         <div className="site-container">
           <div className="eyebrow">For Seafarers</div>
           <h1 className="display" style={{ marginBottom: '1rem' }}>

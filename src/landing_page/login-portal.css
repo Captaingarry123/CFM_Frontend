@@ -1,0 +1,435 @@
+.dexcentral-root.login-portal-page {
+  min-height: 100vh;
+  color-scheme: light;
+  background-color: var(--bg);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.dexcentral-root.login-portal-page::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: rgba(237, 241, 239, 0.82);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.dexcentral-root.login-portal-page .login-portal-shell {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 96px var(--page-x) 48px;
+}
+
+.dexcentral-root.login-portal-page .login-portal-inner {
+  width: min(100%, 720px);
+  margin-inline: auto;
+}
+
+.dexcentral-root.login-portal-page .login-portal-head {
+  text-align: center;
+  margin-bottom: 28px;
+}
+
+.dexcentral-root.login-portal-page .login-portal-eyebrow {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+.dexcentral-root.login-portal-page .login-portal-title {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: clamp(1.75rem, 4vw, 2.25rem);
+  line-height: 1;
+  letter-spacing: 0.005em;
+  text-transform: uppercase;
+  color: var(--ink);
+  margin-bottom: 10px;
+}
+
+.dexcentral-root.login-portal-page .login-portal-sub {
+  font-family: var(--sans);
+  font-size: 15px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.dexcentral-root.login-portal-page .login-portal-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 16px 36px rgba(15, 42, 61, 0.08);
+}
+
+.dexcentral-root.login-portal-page .login-portal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.dexcentral-root.login-portal-page .login-portal-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.dexcentral-root.login-portal-page .login-portal-item:hover {
+  border-color: var(--depth);
+  background: var(--surface);
+}
+
+.dexcentral-root.login-portal-page .login-portal-item-icon {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--depth);
+}
+
+.dexcentral-root.login-portal-page .login-portal-item-label {
+  display: block;
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+
+.dexcentral-root.login-portal-page .login-portal-item-desc {
+  display: block;
+  font-family: var(--sans);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.dexcentral-root.login-portal-page .login-portal-back {
+  display: block;
+  margin-top: 28px;
+  text-align: center;
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--depth);
+  text-decoration: none;
+}
+
+.dexcentral-root.login-portal-page .login-portal-back:hover {
+  color: var(--ink);
+}
+
+.dexcentral-root.login-portal-page .login-portal-inner--md {
+  width: min(100%, 480px);
+}
+
+.dexcentral-root.login-portal-page .login-portal-inner--lg {
+  width: min(100%, 720px);
+}
+
+.dexcentral-root.login-portal-page .login-portal-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 20px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.dexcentral-root.login-portal-page .login-portal-back-link:hover {
+  color: var(--ink);
+}
+
+.dexcentral-root.login-portal-page .login-portal-head--card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.dexcentral-root.login-portal-page button.login-portal-item {
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+}
+
+.dexcentral-root.login-portal-page .login-portal-logo {
+  height: 48px;
+  width: auto;
+  object-fit: contain;
+  display: block;
+  margin: 0 auto 16px;
+}
+
+.dexcentral-root.login-portal-page .login-portal-portal-title {
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--depth);
+  margin-bottom: 6px;
+}
+
+.dexcentral-root.login-portal-page .login-portal-feature-btn {
+  width: 100%;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--ink);
+  border-radius: 8px;
+  background: var(--bg);
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+
+.dexcentral-root.login-portal-page .login-portal-feature-btn:hover {
+  border-color: var(--depth);
+  color: var(--depth);
+  background: var(--surface);
+}
+
+.dexcentral-root.login-portal-page .login-portal-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--depth);
+}
+
+.dexcentral-root.login-portal-page .login-portal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.dexcentral-root.login-portal-page .login-portal-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dexcentral-root.login-portal-page .login-portal-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.dexcentral-root.login-portal-page .login-portal-input-wrap {
+  position: relative;
+}
+
+.dexcentral-root.login-portal-page .login-portal-input-icon {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.dexcentral-root.login-portal-page .login-portal-input,
+.dexcentral-root.login-portal-page .login-portal-select {
+  width: 100%;
+  padding: 11px 12px 11px 40px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  font-family: var(--sans);
+  font-size: 14px;
+  color: var(--ink);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.dexcentral-root.login-portal-page .login-portal-select {
+  padding-left: 12px;
+}
+
+.dexcentral-root.login-portal-page .login-portal-input:focus,
+.dexcentral-root.login-portal-page .login-portal-select:focus {
+  outline: none;
+  border-color: var(--depth);
+  box-shadow: 0 0 0 3px rgba(46, 111, 142, 0.12);
+}
+
+.dexcentral-root.login-portal-page .login-portal-input--plain {
+  padding-left: 12px;
+}
+
+.dexcentral-root.login-portal-page .login-portal-input-toggle {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  transform: translateY(-50%);
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 4px;
+}
+
+.dexcentral-root.login-portal-page .login-portal-input-toggle:hover {
+  color: var(--ink);
+}
+
+.dexcentral-root.login-portal-page .login-portal-error {
+  font-family: var(--sans);
+  font-size: 12px;
+  color: var(--red-text);
+}
+
+.dexcentral-root.login-portal-page .login-portal-link {
+  font-family: var(--sans);
+  font-size: 12px;
+  color: var(--depth);
+  text-decoration: none;
+}
+
+.dexcentral-root.login-portal-page .login-portal-link:hover {
+  color: var(--ink);
+}
+
+.dexcentral-root.login-portal-page .login-portal-submit {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 16px;
+  border: 1px solid var(--ink);
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--bg);
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.dexcentral-root.login-portal-page .login-portal-submit:hover:not(:disabled) {
+  background: var(--depth);
+  border-color: var(--depth);
+}
+
+.dexcentral-root.login-portal-page .login-portal-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.dexcentral-root.login-portal-page .login-portal-spinner {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-right: 8px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: login-portal-spin 0.8s linear infinite;
+  vertical-align: -3px;
+}
+
+@keyframes login-portal-spin {
+  to { transform: rotate(360deg); }
+}
+
+.dexcentral-root.login-portal-page .login-portal-notice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--depth);
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.dexcentral-root.login-portal-page .login-portal-notice-icon {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--depth);
+}
+
+.dexcentral-root.login-portal-page .login-portal-notice-kicker {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.dexcentral-root.login-portal-page .login-portal-notice-title {
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.dexcentral-root.login-portal-page .login-portal-notice-meta {
+  font-family: var(--sans);
+  font-size: 12px;
+  color: var(--depth);
+  margin-top: 2px;
+}
+
+@media (max-width: 640px) {
+  .dexcentral-root.login-portal-page .login-portal-shell {
+    padding-top: 88px;
+  }
+
+  .dexcentral-root.login-portal-page .login-portal-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dexcentral-root.login-portal-page .login-portal-card {
+    padding: 18px;
+  }
+}

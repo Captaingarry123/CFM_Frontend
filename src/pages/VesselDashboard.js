@@ -3,7 +3,9 @@ import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-
 import { useAuth } from '../contexts/AuthContext';
 import { api } from '../utils/api';
 import { watchDevicePosition } from '../utils/devicePosition';
+import { resolveCityName } from '../utils/reverseGeocode';
 import { LogOut, User, Anchor } from 'lucide-react';
+import './vessel/vessel-portal-theme.css';
 
 // Import all vessel pages
 import DailyCrewList from './vessel/DailyCrewList';
@@ -81,9 +83,11 @@ const VesselDashboard = () => {
         longitude: fix.longitude
       };
       try {
+        const place = await resolveCityName(fix.latitude, fix.longitude);
         await api.post('/vessel/location', {
           latitude: fix.latitude,
-          longitude: fix.longitude
+          longitude: fix.longitude,
+          ...(place ? { place } : {})
         });
       } catch (error) {
         // Next GPS tick retries. No fallback coordinates are sent.
@@ -113,7 +117,7 @@ const VesselDashboard = () => {
   }
 
   return (
-    <div className="flex h-screen bg-gray-50 overflow-hidden">
+    <div className="dexcentral-root vessel-portal-root flex h-screen overflow-hidden">
       {/* Main Content */}
       <div
         className="flex min-h-0 flex-1 flex-col"
@@ -124,19 +128,11 @@ const VesselDashboard = () => {
           maxWidth: '100%',
           minWidth: 0,
           minHeight: '100vh',
-          backgroundColor: '#f9fafb',
           overflowX: 'hidden'
         }}
       >
         {/* Top Brand Bar (replaces the old left sidebar) */}
-        <header
-          className="vessel-topbar sticky top-0 z-40 flex items-center justify-between gap-4 px-4 sm:px-6 lg:px-8 py-3 border-b border-slate-200/70 backdrop-blur-md"
-          style={{
-            background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #0f1e3c 100%)',
-            color: '#ffffff',
-            boxShadow: '0 6px 20px -10px rgba(15, 23, 42, 0.45)'
-          }}
-        >
+        <header className="vessel-topbar sticky top-0 z-40 flex items-center justify-between gap-4">
           <button
             type="button"
             onClick={() => navigate('/vessel/dashboard/daily-crew-list')}
@@ -144,35 +140,28 @@ const VesselDashboard = () => {
             title="Vessel Portal"
           >
             <div className="relative">
-              <div
-                className="h-11 w-11 rounded-2xl flex items-center justify-center overflow-hidden"
-                style={{
-                  background: 'linear-gradient(135deg, rgba(56,189,248,0.18), rgba(59,130,246,0.18))',
-                  border: '1px solid rgba(148, 197, 255, 0.25)',
-                  boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.04)'
-                }}
-              >
+              <div className="vessel-topbar-logo flex items-center justify-center overflow-hidden">
                 <img
                   src="/logo_dex.png?v=2"
                   alt="DexCentral"
-                  className="h-8 w-8 object-contain"
+                  className="h-7 w-7 object-contain"
                   onError={(e) => { e.currentTarget.style.display = 'none'; }}
                 />
               </div>
             </div>
             <div className="text-left leading-tight">
               <div className="flex items-center gap-2">
-                <span className="text-[11px] font-bold tracking-[0.2em] uppercase text-sky-300/90">
+                <span className="vessel-topbar-eyebrow">
                   Vessel Portal
                 </span>
-                <span className="hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-wider bg-sky-500/15 text-sky-300 border border-sky-400/20">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                <span className="vessel-topbar-online hidden sm:inline-flex items-center gap-1">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-600 animate-pulse" />
                   Online
                 </span>
               </div>
               <div className="flex items-center gap-1.5 mt-0.5">
-                <Anchor className="h-3.5 w-3.5 text-sky-400" />
-                <span className="text-base sm:text-lg font-black tracking-tight text-white">
+                <Anchor className="h-3.5 w-3.5 text-[var(--depth)]" />
+                <span className="vessel-topbar-vessel-name">
                   {VESSEL_DISPLAY_NAME}
                 </span>
               </div>
@@ -183,10 +172,10 @@ const VesselDashboard = () => {
             <button
               type="button"
               onClick={goToProfile}
-              className="flex items-center gap-2.5 pl-1.5 pr-3 py-1.5 rounded-full transition-all border border-white/10 hover:border-sky-400/40 hover:bg-white/5 focus:outline-none"
+              className="vessel-topbar-profile flex items-center gap-2.5 transition-all focus:outline-none"
               title="View profile"
             >
-              <div className="h-8 w-8 rounded-full flex items-center justify-center bg-gradient-to-br from-sky-500 to-blue-600 overflow-hidden ring-2 ring-white/10">
+              <div className="vessel-topbar-avatar h-8 w-8 rounded-full flex items-center justify-center overflow-hidden">
                 {user?.profileImageUrl ? (
                   <img src={user.profileImageUrl} alt="Profile" className="w-full h-full object-cover" />
                 ) : (
@@ -194,10 +183,10 @@ const VesselDashboard = () => {
                 )}
               </div>
               <div className="hidden sm:block text-left leading-tight">
-                <p className="text-[12px] font-bold text-white truncate max-w-[160px]">
+                <p className="vessel-topbar-profile-name truncate max-w-[160px]">
                   {user?.loginName || user?.fullName || 'Vessel User'}
                 </p>
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 truncate">
+                <p className="vessel-topbar-profile-role truncate">
                   {user?.role || 'Vessel Master'}
                 </p>
               </div>
@@ -206,7 +195,7 @@ const VesselDashboard = () => {
             <button
               type="button"
               onClick={handleLogout}
-              className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl text-[12px] font-bold uppercase tracking-wider text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-400/20 hover:border-rose-400/40 transition-all"
+              className="vessel-topbar-logout flex items-center gap-2 transition-all"
               title="Logout"
             >
               <LogOut className="h-4 w-4" />

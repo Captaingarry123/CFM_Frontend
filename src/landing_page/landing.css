@@ -1,42 +1,12 @@
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+@import './dexcentral-theme.css';
+@import './landing-theme-overrides.css';
 
 *{margin:0;padding:0;box-sizing:border-box}
 
-.dexcentral-root {
-  --bg:#f8fafc;
-  --bg2:#eef2f7;
-  --blue:#0284c7;
-  --cyan:#0891b2;
-  --blue2:#0ea5e9;
-  --blue-text:#0369A1;
-  --green-text:#15803d;
-  --red-text:#b91c1c;
-  --glow:rgba(2,132,199,0.18);
-  --text:#0f172a;
-  --muted:#334155;
-  --white:#ffffff;
-  --border:rgba(15,23,42,0.08);
-  --border2:rgba(2,132,199,0.28);
-  --card:#ffffff;
-  --ink:#0f172a;
-  --surface:#ffffff;
-  --surface-2:#f1f5f9;
-  --page-x:clamp(20px,3vw,48px);
-  --site-max:1440px;
-  --fs-label:12px;
-  --fs-caption:14px;
-  --fs-body:17px;
-  --fs-section:19px;
-  --fs-h4:22px;
-  --fs-h3:28px;
-  --fs-h2:40px;
-  --fs-h1:64px;
-}
-
 .dexcentral-root .site-container {
-  width:min(100%,var(--site-max));
+  width:min(calc(100% - 2 * var(--page-x)), var(--site-max));
   margin-inline:auto;
-  padding-inline:var(--page-x);
+  padding-inline:0;
 }
 
 .dexcentral-root .section {padding-block:64px;padding-inline:0;position:relative;z-index:2}
@@ -58,42 +28,6 @@
 .dexcentral-root .section-head--center .section-sub {margin-inline:auto}
 
 .dexcentral-root .section-sub--inline {margin-bottom:0;max-width:none}
-
-.dexcentral-root {scroll-behavior:smooth;overflow-x:hidden;font-size:var(--fs-body);line-height:1.6}
-
-.dexcentral-root {
-  background:var(--bg);
-  color:var(--text);
-  font-family:'Inter',system-ui,sans-serif;
-  overflow-x:hidden;
-}
-
-.dexcentral-root h1,
-.dexcentral-root h2,
-.dexcentral-root h3,
-.dexcentral-root h4,
-.dexcentral-root .display,
-.dexcentral-root .hero-h1,
-.dexcentral-root .logo-name,
-.dexcentral-root .nav-cta,
-.dexcentral-root .platform-stat-val,
-.dexcentral-root .mod-pill,
-.dexcentral-root .chapter h3,
-.dexcentral-root .int-card h3,
-.dexcentral-root .p-card h3,
-.dexcentral-root .pc-name,
-.dexcentral-root .mx-title,
-.dexcentral-root .cm-title,
-.dexcentral-root .mp-title,
-.dexcentral-root .rc-role {
-  font-family:'Space Grotesk',sans-serif;
-}
-
-.dexcentral-root ::selection {background:rgba(2,132,199,0.18);color:var(--ink)}
-
-.dexcentral-root ::-webkit-scrollbar {width:3px}
-
-.dexcentral-root ::-webkit-scrollbar-thumb {background:linear-gradient(var(--blue),var(--cyan))}
 
 .dexcentral-root #noise {
   position:fixed;inset:0;z-index:9998;
@@ -1274,6 +1208,10 @@
   gap:1.1rem;
 }
 
+.dexcentral-root .rim-carousel-toolbar {
+  display:none;
+}
+
 .dexcentral-root .rim-card {
   background:var(--card);
   border:1px solid var(--border);
@@ -1878,7 +1816,7 @@
   display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;
 }
 
-.dexcentral-root footer {
+.dexcentral-root footer:not(.site-footer) {
   position:relative;z-index:2;
   background:#0f172a;
   color:#cbd5e1;
@@ -1887,15 +1825,17 @@
   padding-inline:0;
 }
 
-.dexcentral-root footer .footer-brand p, .dexcentral-root footer .footer-col ul a, .dexcentral-root footer .footer-bottom {color:#94a3b8}
+.dexcentral-root footer:not(.site-footer) .footer-brand p,
+.dexcentral-root footer:not(.site-footer) .footer-col ul a,
+.dexcentral-root footer:not(.site-footer) .footer-bottom {color:#94a3b8}
 
-.dexcentral-root footer .footer-col ul a:hover {color:var(--cyan)}
+.dexcentral-root footer:not(.site-footer) .footer-col ul a:hover {color:var(--cyan)}
 
-.dexcentral-root footer .footer-col h4 {color:#ffffff}
+.dexcentral-root footer:not(.site-footer) .footer-col h4 {color:#ffffff}
 
-.dexcentral-root footer .logo-name {background:linear-gradient(135deg,#ffffff,var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.dexcentral-root footer:not(.site-footer) .logo-name {background:linear-gradient(135deg,#ffffff,var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
 
-.dexcentral-root footer .footer-bottom {border-top:1px solid rgba(255,255,255,.08)}
+.dexcentral-root footer:not(.site-footer) .footer-bottom {border-top:1px solid rgba(255,255,255,.08)}
 
 .dexcentral-root .footer-grid {
   display:grid;grid-template-columns:2fr 1fr 1fr 1fr;
@@ -1952,10 +1892,10 @@
 }
 
 @media(min-width:1280px) {
-  :root{--site-max:1520px}
-  .chapter-inner{gap:2.5rem}
-  .chapter-inner{grid-template-columns:minmax(0,0.85fr) minmax(0,1.15fr)}
-  .chapter:nth-child(even) .chapter-inner{grid-template-columns:minmax(0,1.15fr) minmax(0,0.85fr)}
+  .dexcentral-root { --site-max: 1280px; }
+  .dexcentral-root .chapter-inner { gap: 2.5rem; }
+  .dexcentral-root .chapter-inner { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); }
+  .dexcentral-root .chapter:nth-child(even) .chapter-inner { grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); }
 }
 
 @media(max-width:1200px) {
@@ -2102,7 +2042,7 @@
 }
 
 @media(max-width:640px) {
-  .dexcentral-root {--page-x:16px}
+  .dexcentral-root {--page-x:18px}
 
   .dexcentral-root .rim-tabs {
     gap:.55rem .65rem;
@@ -2192,7 +2132,101 @@
   .dexcentral-root .steps-grid {grid-template-columns:1fr;gap:1.25rem}
   .dexcentral-root .step-num {width:44px;height:44px;font-size:.78rem}
 
-  .dexcentral-root .rim-cards {grid-template-columns:1fr}
+  .dexcentral-root .rim-cards-carousel .rim-cards {
+    display:flex;
+    overflow-x:auto;
+    scroll-snap-type:x mandatory;
+    scroll-behavior:smooth;
+    gap:12px;
+    padding-bottom:6px;
+    -webkit-overflow-scrolling:touch;
+    scrollbar-width:none;
+    grid-template-columns:none;
+  }
+
+  .dexcentral-root .rim-cards-carousel .rim-cards::-webkit-scrollbar {
+    display:none;
+  }
+
+  .dexcentral-root .rim-cards-carousel .rim-card {
+    flex:0 0 calc(100% - 4px);
+    scroll-snap-align:start;
+    scroll-snap-stop:always;
+    max-height:min(74vh, 720px);
+    overflow-y:auto;
+    overscroll-behavior:contain;
+  }
+
+  .dexcentral-root .rim-carousel-toolbar {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    margin-bottom:12px;
+  }
+
+  .dexcentral-root .rim-carousel-btn {
+    flex-shrink:0;
+    width:40px;
+    height:40px;
+    border:1px solid var(--line);
+    border-radius:8px;
+    background:var(--surface);
+    color:var(--ink);
+    font-size:1.1rem;
+    line-height:1;
+    cursor:pointer;
+    transition:border-color .15s, background .15s, color .15s;
+  }
+
+  .dexcentral-root .rim-carousel-btn:hover:not(:disabled) {
+    border-color:var(--depth);
+    color:var(--depth);
+    background:var(--bg);
+  }
+
+  .dexcentral-root .rim-carousel-btn:disabled {
+    opacity:.4;
+    cursor:not-allowed;
+  }
+
+  .dexcentral-root .rim-carousel-meta {
+    flex:1;
+    min-width:0;
+    text-align:center;
+  }
+
+  .dexcentral-root .rim-carousel-role {
+    display:block;
+    font-family:var(--display);
+    font-weight:800;
+    font-size:.95rem;
+    letter-spacing:.005em;
+    text-transform:uppercase;
+    color:var(--ink);
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+
+  .dexcentral-root .rim-carousel-count {
+    display:block;
+    margin-top:2px;
+    font-family:var(--mono);
+    font-size:10px;
+    font-weight:500;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    color:var(--depth);
+  }
+
+  .dexcentral-root .rim-carousel-hint {
+    display:block;
+    margin-top:4px;
+    font-size:11px;
+    color:var(--muted);
+  }
+
   .dexcentral-root .rim-dept-head {
     flex-direction:column;align-items:flex-start;gap:.75rem;
   }
@@ -2622,4 +2656,212 @@
 .dexcentral-root .sr-b,
 .dexcentral-root .sr-a,
 .dexcentral-root .sr-r { box-shadow: none; }
+
+/* ── Layout polish: wider content, tighter gutters, portfolio-aligned components ── */
+
+.dexcentral-root .hero {
+  padding: 88px 0 48px;
+}
+
+.dexcentral-root .hero-inner {
+  gap: 2.5rem 3rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+}
+
+.dexcentral-root .hero-h1 {
+  font-size: clamp(2.1rem, 4.2vw, 4.25rem);
+  letter-spacing: 0.005em;
+  line-height: 0.92;
+}
+
+.dexcentral-root .hero-p {
+  font-size: clamp(1rem, 1.4vw, 1.15rem);
+  max-width: 38ch;
+}
+
+.dexcentral-root .modules-intro {
+  padding-block: 56px 40px;
+  background: var(--bg);
+  border-color: var(--line);
+}
+
+.dexcentral-root .modules-intro-header {
+  gap: 2rem 3rem;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+}
+
+.dexcentral-root .platform-stats {
+  gap: 0.75rem;
+}
+
+.dexcentral-root .platform-stat {
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--surface);
+  padding: 1.25rem 1rem;
+  box-shadow: none;
+}
+
+.dexcentral-root .platform-stat-val {
+  font-size: clamp(2rem, 3vw, 2.75rem);
+  font-weight: 800;
+  background: none;
+  -webkit-background-clip: unset;
+  -webkit-text-fill-color: var(--ink);
+  color: var(--ink);
+}
+
+.dexcentral-root .platform-stat-lbl {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.dexcentral-root .mod-pill {
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--surface);
+  min-height: 132px;
+  padding: 1rem 0.85rem 1.1rem;
+}
+
+.dexcentral-root .mod-pill:hover {
+  border-color: var(--depth);
+  box-shadow: none;
+  transform: none;
+}
+
+.dexcentral-root .mod-pill-num {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+}
+
+.dexcentral-root .mod-pill-ico {
+  border-radius: 2px;
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--depth);
+}
+
+.dexcentral-root .mod-pill-label {
+  font-family: var(--display);
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.dexcentral-root .chapter {
+  border-color: var(--line);
+  padding-block: 48px;
+}
+
+.dexcentral-root .chapter-inner {
+  gap: 2.5rem 3rem;
+}
+
+.dexcentral-root .dash-frame {
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--surface);
+  box-shadow: none;
+  padding: 1.75rem;
+}
+
+.dexcentral-root .contact-section {
+  background: var(--bg);
+  border-color: var(--line);
+}
+
+.dexcentral-root .contact-form-wrap {
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--surface);
+  box-shadow: none;
+  padding: 2rem;
+}
+
+.dexcentral-root .contact-form-wrap::before {
+  display: none;
+}
+
+.dexcentral-root .cd-icon {
+  border-radius: 2px;
+  background: var(--brass-soft);
+  border-color: var(--line);
+  color: var(--depth);
+}
+
+.dexcentral-root .cd-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+
+.dexcentral-root .form-title {
+  font-family: var(--display);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.005em;
+}
+
+.dexcentral-root .int-card,
+.dexcentral-root .p-card,
+.dexcentral-root .pc-card {
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.dexcentral-root .section {
+  padding-block: 56px;
+}
+
+.dexcentral-root .section-sub {
+  max-width: 52ch;
+}
+
+.dexcentral-root .modules-intro-copy .section-sub,
+.dexcentral-root .contact-lead,
+.dexcentral-root .hero-p {
+  max-width: none;
+}
+
+.dexcentral-root .hero-left .hero-p {
+  max-width: 38ch;
+}
+
+@media (max-width: 1024px) {
+  .dexcentral-root .hero-inner {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+
+  .dexcentral-root .hero-left .hero-p {
+    max-width: none;
+  }
+
+  .dexcentral-root .modules-intro-header {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .dexcentral-root {
+    --page-x: 18px;
+  }
+
+  .dexcentral-root .hero {
+    padding: 80px 0 36px;
+  }
+
+  .dexcentral-root .section {
+    padding-block: 40px;
+  }
+}
 

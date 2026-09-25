@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import LandingFooter from '../LandingFooter'
 import { runDexCentralScripts } from '../scripts'
 import { AppIcon } from '../icons'
 import '../landing.css'
@@ -95,6 +96,7 @@ export default function Home() {
           <li><a href="#modules" onClick={closeMobileNav}>Platform</a></li>
           <li><a href="#portals" onClick={closeMobileNav}>Portals</a></li>
           <li><a href="#showcase" onClick={closeMobileNav}>Role Impact</a></li>
+          <li><Link to="/portfolio" onClick={closeMobileNav}>Portfolio</Link></li>
           <li><a href="#contact" onClick={closeMobileNav}>Contact</a></li>
         </ul>
         <div className="nav-actions">
@@ -515,7 +517,7 @@ export default function Home() {
 
       <ContactSection />
 
-      <FooterSection />
+      <LandingFooter />
     </div>
   )
 }
@@ -778,6 +780,105 @@ function Chapters() {
 }
 
 /* ───────────────────────────── ROLE IMPACT MATRIX ───────────────────────────── */
+function RimCardsCarousel({ deptId, items }) {
+  const trackRef = useRef(null)
+  const [activeIndex, setActiveIndex] = useState(0)
+  const [isMobile, setIsMobile] = useState(false)
+
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 640px)')
+    const sync = () => setIsMobile(media.matches)
+    sync()
+    media.addEventListener('change', sync)
+    return () => media.removeEventListener('change', sync)
+  }, [])
+
+  useEffect(() => {
+    setActiveIndex(0)
+    if (trackRef.current) trackRef.current.scrollLeft = 0
+  }, [deptId])
+
+  useEffect(() => {
+    if (!isMobile || !trackRef.current) return undefined
+    const track = trackRef.current
+    const onScroll = () => {
+      const cards = track.querySelectorAll('.rim-card')
+      if (!cards.length) return
+      const trackLeft = track.scrollLeft
+      let nearest = 0
+      let nearestDist = Infinity
+      cards.forEach((card, i) => {
+        const dist = Math.abs(card.offsetLeft - trackLeft)
+        if (dist < nearestDist) {
+          nearestDist = dist
+          nearest = i
+        }
+      })
+      setActiveIndex(nearest)
+    }
+    track.addEventListener('scroll', onScroll, { passive: true })
+    return () => track.removeEventListener('scroll', onScroll)
+  }, [isMobile, items.length])
+
+  const scrollToIndex = (nextIndex) => {
+    const track = trackRef.current
+    if (!track) return
+    const cards = track.querySelectorAll('.rim-card')
+    const target = cards[nextIndex]
+    if (!target) return
+    target.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' })
+    setActiveIndex(nextIndex)
+  }
+
+  const activeRole = items[activeIndex]?.[1] || ''
+
+  return (
+    <div className="rim-cards-carousel">
+      {isMobile && items.length > 1 && (
+        <div className="rim-carousel-toolbar">
+          <button
+            type="button"
+            className="rim-carousel-btn"
+            onClick={() => scrollToIndex(Math.max(0, activeIndex - 1))}
+            disabled={activeIndex === 0}
+            aria-label="Previous role"
+          >
+            ←
+          </button>
+          <div className="rim-carousel-meta">
+            <span className="rim-carousel-role">{activeRole}</span>
+            <span className="rim-carousel-count">
+              {activeIndex + 1} / {items.length}
+            </span>
+            <span className="rim-carousel-hint">Swipe to read each role</span>
+          </div>
+          <button
+            type="button"
+            className="rim-carousel-btn"
+            onClick={() => scrollToIndex(Math.min(items.length - 1, activeIndex + 1))}
+            disabled={activeIndex >= items.length - 1}
+            aria-label="Next role"
+          >
+            →
+          </button>
+        </div>
+      )}
+      <div className="rim-cards" id={`cards-${deptId}`} ref={trackRef}>
+        {items.map((c, i) => (
+          <RoleCard
+            key={`${deptId}-${c[1]}-${i}`}
+            icon={c[0]}
+            role={c[1]}
+            tag={c[2]}
+            pain={c[3]}
+            gain={c[4]}
+          />
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function RoleCard({ icon, role, tag, pain, gain }) {
   const portal = `${String(role).toUpperCase()} PORTAL — ONE OF 37 PORTALS`
   return (
@@ -1045,18 +1146,7 @@ function RoleImpactMatrix() {
                 </div>
                 <div className="rim-dept-meta">{deptHeads[d.id][2]}</div>
               </div>
-              <div className="rim-cards" id={`cards-${d.id}`}>
-                {cards[d.id].map((c, i) => (
-                  <RoleCard
-                    key={i}
-                    icon={c[0]}
-                    role={c[1]}
-                    tag={c[2]}
-                    pain={c[3]}
-                    gain={c[4]}
-                                      />
-                ))}
-              </div>
+              <RimCardsCarousel deptId={d.id} items={cards[d.id]} />
             </div>
           ))}
         </div>
@@ -1422,69 +1512,3 @@ function ContactSection() {
   )
 }
 
-/* ───────────────────────────── FOOTER ───────────────────────────── */
-function FooterSection() {
-  return (
-    <footer>
-      <div className="site-container">
-        <div className="footer-grid">
-          <div className="footer-brand">
-            <a href="#" className="logo">
-              <img
-                src={LOGO}
-                alt="DexCentral"
-                style={{ height: 48, width: 'auto', objectFit: 'contain', display: 'block', borderRadius: 4 }}
-              />
-            </a>
-            <p>
-              One platform for ship management — connecting crewing, vessels, operations, finance and compliance for the global maritime industry.
-            </p>
-          </div>
-          <div className="footer-col">
-            <h4>Platform</h4>
-            <ul>
-              <li><a href="#ch-hr">HR / Crewing</a></li>
-              <li><a href="#ch-vessel">Vessel Management</a></li>
-              <li><a href="#ch-ops">Operations &amp; Tech</a></li>
-              <li><a href="#ch-finance">Finance</a></li>
-              <li><a href="#ch-qhse">QHSE</a></li>
-              <li><a href="#ch-wh">Warehouse</a></li>
-              <li><a href="#ch-pur">Purchasing</a></li>
-            </ul>
-          </div>
-          <div className="footer-col">
-            <h4>Portals</h4>
-            <ul>
-              <li><a href="#portals">Manning Agent</a></li>
-              <li><a href="#portals">Port Agent</a></li>
-              <li><a href="#portals">Seafarer Self-Service</a></li>
-            </ul>
-          </div>
-          <div className="footer-col">
-            <h4>For Seafarers</h4>
-            <ul>
-              <li><Link to="/seafarers">Apply to Manning Pool</Link></li>
-            </ul>
-          </div>
-          <div className="footer-col">
-            <h4>Company</h4>
-            <ul>
-              <li><Link to="/about">About DexCentral</Link></li>
-              <li><a href="#contact">Request a Demo</a></li>
-              <li><a href="#design-partners">Design Partners</a></li>
-              <li><a href="#showcase">Role Impact</a></li>
-              <li><a href="mailto:hello@dexcentral.net">Email Us</a></li>
-              <li><Link to="/privacy">Privacy Policy</Link></li>
-            </ul>
-          </div>
-        </div>
-        <div className="footer-bottom">
-          <span>© 2026 DexCentral. All rights reserved.</span>
-          <span className="footer-tagline">
-            Built for the global maritime industry <AppIcon name="waves" size={14} />
-          </span>
-        </div>
-      </div>
-    </footer>
-  )
-}
