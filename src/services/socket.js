@@ -482,6 +482,73 @@ export function mergeManningRequirement(list, record) {
   return [record, ...rest];
 }
 
+function sameRank(left, right) {
+  return String(left || '').trim().toLowerCase() === String(right || '').trim().toLowerCase();
+}
+
+function patchScaleRows(scale, rows) {
+  const next = Array.isArray(scale) ? [...scale] : [];
+  rows.forEach((row) => {
+    const rank = row.rank || row.position;
+    const idx = next.findIndex((item) => sameRank(item.position || item.rank, rank));
+    const patched = {
+      ...(idx >= 0 ? next[idx] : {}),
+      ...row,
+      position: row.position || row.rank,
+      rank,
+      current: row.assigned ?? row.current ?? 0,
+      assigned: row.assigned ?? row.current ?? 0,
+    };
+    if (idx >= 0) next[idx] = patched;
+    else next.push(patched);
+  });
+  return next;
+}
+
+/** Patch an open manning screen from a socket payload. No HTTP reload. */
+export function applyManningLiveUpdate(prev, payload) {
+  if (!prev || !payload) return prev;
+  const incoming = (Array.isArray(payload.requirements) && payload.requirements.length)
+    ? payload.requirements
+    : (payload.requirement ? [payload.requirement] : []);
+  if (!incoming.length) return prev;
+
+  let requirements = Array.isArray(prev.requirements) ? prev.requirements : [];
+  incoming.forEach((row) => {
+    requirements = mergeManningRequirement(requirements, row);
+  });
+
+  const vessels = (prev.status?.vessels || []).map((vessel) => {
+    const rows = incoming.filter((row) => String(row.vesselId) === String(vessel.id));
+    if (!rows.length) return vessel;
+    const manningScale = patchScaleRows(vessel.manningScale, rows);
+    const required = manningScale.reduce((sum, row) => sum + (Number(row.required) || 0), 0);
+    const current = manningScale.reduce((sum, row) => sum + (Number(row.assigned ?? row.current) || 0), 0);
+    const gap = manningScale.reduce((sum, row) => sum + (Number(row.gap) || 0), 0);
+    return { ...vessel, manningScale, required, current, gap };
+  });
+
+  let vesselDetail = prev.vesselDetail;
+  const detailId = vesselDetail?.vessel?.id;
+  if (detailId) {
+    const rows = incoming.filter((row) => String(row.vesselId) === String(detailId));
+    if (rows.length) {
+      vesselDetail = {
+        ...vesselDetail,
+        manningScale: patchScaleRows(vesselDetail.manningScale, rows),
+      };
+    }
+  }
+
+  return {
+    ...prev,
+    requirements,
+    status: { ...(prev.status || {}), vessels },
+    vesselDetail,
+    manningScale: vesselDetail?.manningScale || prev.manningScale,
+  };
+}
+
 export function subscribeToAgentUpdates(callback) {
   const s = getAgentsSocket();
   if (!s) return () => {};

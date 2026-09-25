@@ -22,7 +22,7 @@ import {
   gapTone,
   manningFlowLabel,
 } from '../../services/manningWiring';
-import { subscribeToManningUpdates, mergeManningRequirement } from '../../services/socket';
+import { subscribeToManningUpdates, applyManningLiveUpdate } from '../../services/socket';
 import { ALL_CREW_RANKS } from '../../constants/crewRanks';
 
 const SECTIONS = [
@@ -187,7 +187,7 @@ export default function ManningPlanScreen({
   const isScalePreset = preset === 'scale';
   const [section, setSection] = useState(initialSection);
   const [poolTab, setPoolTab] = useState('all');
-  const [detailTab, setDetailTab] = useState('manifest');
+  const [detailTab, setDetailTab] = useState('scale');
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -246,20 +246,10 @@ export default function ManningPlanScreen({
 
   useEffect(() => {
     return subscribeToManningUpdates((payload) => {
-      if (payload?.action === 'reconcile' || !payload?.requirement) {
-        refresh();
-        return;
-      }
-      setData((prev) => {
-        if (!prev) return prev;
-        const requirement = payload.requirement;
-        return {
-          ...prev,
-          requirements: mergeManningRequirement(prev.requirements, requirement),
-        };
-      });
+      if (payload?.action === 'reconcile') return;
+      setData((prev) => applyManningLiveUpdate(prev, payload) || prev);
     });
-  }, [refresh]);
+  }, []);
 
   const summary = data?.status?.summary || {};
   const vessels = data?.status?.vessels || [];
@@ -280,8 +270,9 @@ export default function ManningPlanScreen({
       toast.error('Role not permitted for this action');
       return;
     }
-    if (!registerForm.vesselId || !String(registerForm.rank || '').trim() || registerForm.required === '') {
-      toast.error('Vessel, rank, and required count are required');
+    const requiredCount = Number(registerForm.required);
+    if (!registerForm.vesselId || !String(registerForm.rank || '').trim() || registerForm.required === '' || !Number.isInteger(requiredCount) || requiredCount < 0) {
+      toast.error('Vessel, rank, and a required count of 0 or more are required');
       return;
     }
     setSaving(true);
@@ -289,7 +280,7 @@ export default function ManningPlanScreen({
       const saved = await registerManning({
         vesselId: registerForm.vesselId,
         rank: registerForm.rank.trim(),
-        required: Number(registerForm.required),
+        required: requiredCount,
       });
       setData(saved);
       toast.success(saved?.message || 'Manning requirement saved');
@@ -350,6 +341,32 @@ export default function ManningPlanScreen({
     }
     return (data?.requirements || []).filter((r) => r.vesselId === selectedScaleVessel.id);
   }, [selectedScaleVessel, data]);
+
+  const onboardRanks = useMemo(() => {
+    const id = registerForm.vesselId;
+    if (!id) return new Set();
+    const taken = new Set();
+    (data?.requirements || []).forEach((row) => {
+      if (String(row.vesselId) !== String(id)) return;
+      if (Number(row.assigned ?? row.current) > 0) {
+        taken.add(String(row.rank || row.position || '').trim().toLowerCase());
+      }
+    });
+    (data?.pool?.onboard || []).forEach((crew) => {
+      if (crew.vesselId && String(crew.vesselId) !== String(id)) return;
+      const rank = String(crew.rank || '').trim().toLowerCase();
+      if (rank) taken.add(rank);
+    });
+    return taken;
+  }, [data, registerForm.vesselId]);
+
+  const openRankOptions = useMemo(() => {
+    const extras = (data?.requirements || [])
+      .filter((row) => String(row.vesselId) === String(registerForm.vesselId))
+      .map((row) => String(row.rank || row.position || '').trim())
+      .filter((name) => name && !ALL_CREW_RANKS.some((rank) => rank.toLowerCase() === name.toLowerCase()));
+    return [...ALL_CREW_RANKS, ...extras].filter((rank) => !onboardRanks.has(rank.toLowerCase()));
+  }, [data, registerForm.vesselId, onboardRanks]);
 
   const rankOptions = useMemo(() => {
     const existing = new Set(
@@ -766,12 +783,16 @@ export default function ManningPlanScreen({
                   </label>
                   <label style={{ display: 'grid', gap: 4, fontSize: 12 }}>
                     Rank *
-                    <input
+                    <select
                       value={registerForm.rank}
                       onChange={(e) => setRegisterForm((p) => ({ ...p, rank: e.target.value }))}
-                      placeholder="Chief Officer"
-                      style={{ padding: '6px 8px', borderRadius: 6, border: '1px solid var(--border, #cbd5e1)' }}
-                    />
+                      style={{ padding: '6px 8px', borderRadius: 6 }}
+                    >
+                      <option value="">Select rank not already onboard</option>
+                      {openRankOptions.map((rank) => (
+                        <option key={rank} value={rank}>{rank}</option>
+                      ))}
+                    </select>
                   </label>
                   <label style={{ display: 'grid', gap: 4, fontSize: 12 }}>
                     Required *
@@ -800,8 +821,23 @@ export default function ManningPlanScreen({
                 ) : null}
               </div>
               <Table
+                columns={['Vessel', 'Rank', 'Required', 'Assigned', 'Gap', 'Status']}
+                rows={requirements.map((r) => ({
+                  key: `av-${r.id || r.vesselId}-${r.rank}`,
+                  cells: [
+                    r.vesselName,
+                    r.rank || r.position,
+                    r.required,
+                    r.assigned ?? r.current,
+                    <Badge key="g" tone={gapTone(r.gap)}>{r.gap}</Badge>,
+                    <Badge key="s" tone={statusTone(manningFlowLabel(r))}>{manningFlowLabel(r)}</Badge>,
+                  ],
+                }))}
+                empty="No manning requirements"
+              />
+              <Table
                 columns={['Crew', 'Availability', 'Skills / Position']}
-                rows={(data?.availabilityMatrix || []).map((row) => ({
+                rows={(data?.availabilityMatrix || []).filter((row) => row.kind !== 'requirement').map((row) => ({
                   key: row.crewId,
                   cells: [
                     row.crewName,
@@ -881,18 +917,18 @@ export default function ManningPlanScreen({
               )}
               {detailTab === 'scale' && (
                 <Table
-                  columns={['Rank', 'Required', 'On Board', 'Variance', 'Min Flag Req', 'Status']}
+                  columns={['Rank', 'Required', 'On Board', 'Gap', 'Status']}
                   rows={(detail.manningScale || []).map((r, i) => ({
                     key: `${r.position}-${i}`,
                     cells: [
-                      r.position,
+                      r.position || r.rank,
                       r.required,
-                      r.current,
-                      r.variance,
-                      r.minFlagRequired,
-                      <Badge key="s" tone={statusTone(r.status)}>{statusLabel(r.status)}</Badge>,
+                      r.current ?? r.assigned ?? 0,
+                      <Badge key="g" tone={gapTone(r.gap)}>{r.gap ?? 0}</Badge>,
+                      <Badge key="s" tone={statusTone(manningFlowLabel(r))}>{manningFlowLabel(r)}</Badge>,
                     ],
                   }))}
+                  empty="No manning requirements for this vessel"
                 />
               )}
               {detailTab === 'matrix' && (

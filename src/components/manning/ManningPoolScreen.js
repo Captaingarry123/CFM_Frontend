@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import { fetchAgentsByType } from '../../services/agentsApi';
 import { loadManning, formatDate, manningFlowLabel } from '../../services/manningWiring';
-import { subscribeToManningUpdates } from '../../services/socket';
+import { subscribeToManningUpdates, applyManningLiveUpdate } from '../../services/socket';
 
 const TABS = [
   { id: 'overview', label: 'Pool Overview' },
@@ -95,7 +95,10 @@ export default function ManningPoolScreen() {
     refresh();
   }, [refresh]);
 
-  useEffect(() => subscribeToManningUpdates(() => refresh()), [refresh]);
+  useEffect(() => subscribeToManningUpdates((payload) => {
+    if (payload?.action === 'reconcile') return;
+    setData((prev) => applyManningLiveUpdate(prev, payload) || prev);
+  }), []);
 
   const analytics = data?.analytics || {};
   const availableCount = analytics.available ?? 0;
