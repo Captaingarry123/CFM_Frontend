@@ -50,6 +50,7 @@ const AdminRequests = lazy(() => import('./pages/AdminRequests'));
 const AdminUnlockRequests = lazy(() => import('./pages/AdminUnlockRequests'));
 const RemindersManagement = lazy(() => import('./pages/RemindersManagement'));
 const AdminDocuments = lazy(() => import('./pages/AdminDocuments'));
+const AdminProductPreview = lazy(() => import('./pages/AdminProductPreview'));
 const Reports = lazy(() => import('./pages/Reports'));
 const AdminManagement = lazy(() => import('./pages/AdminManagement'));
 const Settings = lazy(() => import('./pages/Settings'));
@@ -139,6 +140,7 @@ const AdminRoutes = () => {
       <Route path="notifications" element={<AdminNotifications />} />
       <Route path="reminders" element={<RemindersManagement />} />
       <Route path="documents" element={<AdminDocuments />} />
+      <Route path="product-preview" element={<AdminProductPreview />} />
       <Route path="reports" element={<Reports />} />
       <Route path="admin-management" element={<AdminManagement />} />
       <Route path="team-management" element={<AdminTeamManagement />} />

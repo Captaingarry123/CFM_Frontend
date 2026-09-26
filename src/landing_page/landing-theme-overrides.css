@@ -41,6 +41,9 @@
   font-weight: 500;
   box-shadow: none;
   border: 1px solid var(--ink);
+  appearance: none;
+  cursor: pointer;
+  text-decoration: none;
 }
 
 .dexcentral-root .nav-cta:hover {
@@ -308,6 +311,18 @@
   gap: 4px;
 }
 
+.dexcentral-root .site-footer-link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.dexcentral-root .site-footer-link-btn:hover,
 .dexcentral-root .site-footer-col a {
   font-family: var(--sans);
   font-size: 13px;
@@ -316,7 +331,8 @@
   text-decoration: none;
 }
 
-.dexcentral-root .site-footer-col a:hover {
+.dexcentral-root .site-footer-col a:hover,
+.dexcentral-root .site-footer-link-btn:hover {
   color: #7dd3fc;
 }
 

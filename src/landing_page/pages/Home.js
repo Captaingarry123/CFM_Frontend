@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import LandingFooter from '../LandingFooter'
+import ProductPreviewModal from '../ProductPreviewModal'
+import { openProductPreview } from '../productPreviewBus'
 import { runDexCentralScripts } from '../scripts'
 import { AppIcon } from '../icons'
 import '../landing.css'
@@ -100,7 +102,16 @@ export default function Home() {
           <li><a href="#contact" onClick={closeMobileNav}>Contact</a></li>
         </ul>
         <div className="nav-actions">
-          <a href="#contact" className="nav-cta" onClick={closeMobileNav}>Request Demo</a>
+          <button
+            type="button"
+            className="nav-cta"
+            onClick={() => {
+              closeMobileNav()
+              openProductPreview()
+            }}
+          >
+            Product Preview
+          </button>
         </div>
         <button
           type="button"
@@ -517,6 +528,7 @@ export default function Home() {
 
       <ContactSection />
 
+      <ProductPreviewModal />
       <LandingFooter />
     </div>
   )

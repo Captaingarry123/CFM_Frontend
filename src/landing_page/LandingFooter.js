@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { openProductPreview } from './productPreviewBus';
 
 const LOGO = '/logo_dex.png?v=3';
 
@@ -45,7 +46,11 @@ export default function LandingFooter() {
               <ul>
                 <li><Link to="/about">About</Link></li>
                 <li><Link to="/portfolio">Portfolio</Link></li>
-                <li><Link to="/#contact">Request demo</Link></li>
+                <li>
+                  <button type="button" className="site-footer-link-btn" onClick={openProductPreview}>
+                    Product Preview
+                  </button>
+                </li>
                 <li><Link to="/#showcase">Role impact</Link></li>
                 <li><a href="mailto:hello@dexcentral.net">Email</a></li>
               </ul>

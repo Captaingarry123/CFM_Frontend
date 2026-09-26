@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import ProductPreviewModal from './ProductPreviewModal';
+import { openProductPreview } from './productPreviewBus';
 
 const LOGO = '/logo_dex.png?v=3';
 
@@ -46,7 +48,16 @@ export default function LandingNav({ current = '' }) {
           <li><Link to="/#contact" onClick={closeMobileNav}>Contact</Link></li>
         </ul>
         <div className="nav-actions">
-          <Link to="/#contact" className="nav-cta" onClick={closeMobileNav}>Request Demo</Link>
+          <button
+            type="button"
+            className="nav-cta"
+            onClick={() => {
+              closeMobileNav();
+              openProductPreview();
+            }}
+          >
+            Product Preview
+          </button>
         </div>
         <button
           type="button"
@@ -68,6 +79,7 @@ export default function LandingNav({ current = '' }) {
           onClick={closeMobileNav}
         />
       ) : null}
+      <ProductPreviewModal />
     </>
   );
 }

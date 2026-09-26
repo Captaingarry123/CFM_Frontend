@@ -23,7 +23,8 @@ import {
   MapPin,
   Calendar,
   FileText,
-  Users2
+  Users2,
+  Eye
 } from 'lucide-react';
 
 const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout, reminders = [] }) => {
@@ -105,6 +106,7 @@ const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout, reminder
     { id: 'screening', label: 'Screening Analytics', icon: TrendingUp, path: '/admin/dashboard?tab=screening' },
     { id: 'reminders', label: 'Reminders', icon: Bell, path: '/admin/reminders', badge: reminders.filter(r => r.status === 'pending').length },
     { id: 'documents', label: 'Documents', icon: FileText, path: '/admin/documents' },
+    { id: 'product-preview', label: 'Product Preview', icon: Eye, path: '/admin/product-preview' },
     { id: 'reports', label: 'Reports', icon: BarChart3, path: '/admin/reports' },
 
     // MOMS/PMS tabs only for Client & Vessel login; admin manages permissions via Edit Client
