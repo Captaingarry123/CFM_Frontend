@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useSidebar } from '../contexts/SidebarContext';
-import { api } from '../utils/api';
+import { api, getFullApiUrl } from '../utils/api';
 import FixedSidebar from '../components/FixedSidebar';
 import PageLayout from '../components/PageLayout';
 import { PRODUCT_PREVIEW_TIERS } from '../constants/productPreviewRoles';
@@ -465,9 +465,11 @@ const AdminProductPreviewContent = () => {
                             )}
                             <span className="hidden sm:inline">Re-upload</span>
                           </button>
-                          {doc?.fileUrl ? (
+                          {hasDocument ? (
                             <a
-                              href={doc.fileUrl}
+                              href={getFullApiUrl(
+                                `/product-preview/document/${encodeURIComponent(rank)}/file`
+                              )}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="inline-flex items-center gap-1 p-1.5 rounded-lg text-gray-500 hover:bg-blue-50 hover:text-blue-600 transition-colors"

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import axios from 'axios';
-import { API_BASE_URL } from '../utils/api';
+import { API_BASE_URL, getFullApiUrl } from '../utils/api';
 import { PRODUCT_PREVIEW_TIERS } from '../constants/productPreviewRoles';
 import { registerProductPreviewOpener } from './productPreviewBus';
 import './product-preview-modal.css';
@@ -260,14 +260,10 @@ export default function ProductPreviewModal() {
     setError('');
 
     try {
-      const { data } = await publicApi.get(
-        `/product-preview/document/${encodeURIComponent(selectedRank)}`
+      const previewUrl = getFullApiUrl(
+        `/product-preview/document/${encodeURIComponent(selectedRank)}/file`
       );
-      if (!data?.fileUrl) {
-        setError('Preview file is not available right now.');
-        return;
-      }
-      window.open(data.fileUrl, '_blank', 'noopener,noreferrer');
+      window.open(previewUrl, '_blank', 'noopener,noreferrer');
       close();
     } catch (err) {
       const message =
