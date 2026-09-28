@@ -76,6 +76,43 @@ function checklistTemplate(dir) {
   return dir === 'LEAVING' ? LEAVING_CHECKLIST : DEFAULT_CHECKLIST;
 }
 
+const CLOSED_CREW_CHANGE = new Set(['completed', 'cancelled', 'rejected']);
+
+function personKey(value) {
+  return String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+function signerCrewId(signer) {
+  const crew = signer?.crew;
+  if (!crew) return '';
+  if (typeof crew === 'object') return String(crew._id || crew.id || '');
+  return String(crew);
+}
+
+function crewPlainName(crew) {
+  return crew?.fullName || crew?.name || [crew?.firstName, crew?.lastName].filter(Boolean).join(' ') || '';
+}
+
+function changeSigners(change, direction) {
+  const primary = direction === 'LEAVING' ? change?.offSigners : change?.onSigners;
+  const other = direction === 'LEAVING' ? change?.onSigners : change?.offSigners;
+  if (Array.isArray(primary) && primary.length) return primary;
+  return Array.isArray(other) ? other : [];
+}
+
+function crewMatchesSigner(crew, signer) {
+  const id = signerCrewId(signer);
+  if (id && id === crewIdOf(crew)) return true;
+  const signerName = personKey(signer?.name || signer?.crewName);
+  const full = personKey(crewPlainName(crew));
+  if (!signerName || !full || signerName.length < 4 || full.length < 4) return false;
+  return signerName === full || signerName.includes(full) || full.includes(signerName);
+}
+
+function crewOnChange(crew, change, direction) {
+  return changeSigners(change, direction).some((signer) => crewMatchesSigner(crew, signer));
+}
+
 function directionLabel(value) {
   return String(value || 'JOINING').toUpperCase() === 'LEAVING' ? 'Leaving' : 'Joining';
 }
@@ -286,6 +323,21 @@ export default function JoiningFormalitiesScreen({
     if (form.vesselName && !names.includes(form.vesselName)) names.unshift(form.vesselName);
     return names;
   }, [vessels, form.vesselName]);
+
+  const openCrewChanges = useMemo(
+    () => crewChanges.filter((cc) => !CLOSED_CREW_CHANGE.has(String(cc.status || '').toLowerCase())),
+    [crewChanges]
+  );
+
+  const selectedChange = openCrewChanges.find((cc) => String(cc.id || cc._id) === form.crewChangeId);
+  const listedSigners = selectedChange ? changeSigners(selectedChange, activeDirection) : [];
+
+  const visibleCrew = useMemo(() => {
+    if (!selectedChange) return crewOptions;
+    return crewOptions.filter((crew) => crewOnChange(crew, selectedChange, activeDirection));
+  }, [crewOptions, selectedChange, activeDirection]);
+
+  const visibleChanges = openCrewChanges;
 
   const closeModal = () => {
     setModalOpen(false);
@@ -593,20 +645,31 @@ export default function JoiningFormalitiesScreen({
               onChange={(e) => {
                 const id = e.target.value;
                 const crew = crewOptions.find((c) => crewIdOf(c) === id);
+                const stillValid = !form.crewChangeId
+                  || !crew
+                  || openCrewChanges.some((change) => String(change.id || change._id) === form.crewChangeId && crewOnChange(crew, change, activeDirection));
                 patchForm({
                   crewId: id,
+                  crewChangeId: stillValid ? form.crewChangeId : '',
                   vesselName: form.vesselName || crew?.vesselName || crew?.currentVesselName || '',
                 });
               }}
             >
               <option value="">Select crew…</option>
-              {crewOptions.map((c) => (
+              {visibleCrew.map((c) => (
                 <option key={crewIdOf(c)} value={crewIdOf(c)}>{crewOptionLabel(c)}</option>
               ))}
               {modalMode === 'detail' && detail?.crewName && !crewOptions.some((c) => crewIdOf(c) === form.crewId) ? (
                 <option value={form.crewId}>{detail.crewName}{detail.crewRank ? ` — ${detail.crewRank}` : ''}</option>
               ) : null}
             </select>
+            {modalMode === 'create' && selectedChange ? (
+              <p style={{ margin: '6px 0 0', fontSize: 12, color: '#64748b' }}>
+                {listedSigners.length
+                  ? `${leaving ? 'Sign-off' : 'Sign-on'} on this crew change: ${listedSigners.map((s) => s.name || 'Unnamed').join(', ')}. Only that crew can be saved.`
+                  : 'This crew change has no crew listed. Add the crew member on the crew change first.'}
+              </p>
+            ) : null}
           </div>
           <div className="jf-field">
             <label>Crew Change</label>
@@ -615,15 +678,23 @@ export default function JoiningFormalitiesScreen({
               disabled={locked || modalMode === 'detail'}
               onChange={(e) => {
                 const crewChangeId = e.target.value;
-                const change = crewChanges.find((cc) => String(cc.id || cc._id) === crewChangeId);
+                const change = openCrewChanges.find((cc) => String(cc.id || cc._id) === crewChangeId);
+                const matches = change
+                  ? crewOptions.filter((crew) => crewOnChange(crew, change, activeDirection))
+                  : [];
+                const keepCrew = matches.some((crew) => crewIdOf(crew) === form.crewId);
+                const only = matches.length === 1 ? crewIdOf(matches[0]) : '';
                 patchForm({
                   crewChangeId,
+                  crewId: keepCrew ? form.crewId : only,
                   vesselName: vesselLabel(change) || form.vesselName,
+                  port: change?.port || form.port,
+                  joinDate: form.joinDate || toDateInput(change?.targetDate),
                 });
               }}
             >
-              <option value="">Select crew change…</option>
-              {crewChanges.map((cc) => {
+              <option value="">{visibleChanges.length ? 'Select crew change…' : 'No open crew changes'}</option>
+              {visibleChanges.map((cc) => {
                 const id = String(cc.id || cc._id || '');
                 const ship = vesselLabel(cc);
                 return (
