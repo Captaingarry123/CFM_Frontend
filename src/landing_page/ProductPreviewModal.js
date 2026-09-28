@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import axios from 'axios';
-import { API_BASE_URL, getFullApiUrl } from '../utils/api';
+import { API_BASE_URL } from '../utils/api';
+import { openPublicProtectedFile } from '../utils/filePreview';
 import { PRODUCT_PREVIEW_TIERS } from '../constants/productPreviewRoles';
 import { registerProductPreviewOpener } from './productPreviewBus';
+import { subscribeToLiveRefresh, PRODUCT_PREVIEW_REFRESH_EVENTS } from '../services/socket';
 import './product-preview-modal.css';
 
 const publicApi = axios.create({ baseURL: API_BASE_URL, timeout: 30000 });
@@ -236,13 +238,23 @@ export default function ProductPreviewModal() {
     };
 
     loadRanks();
+    const unsubscribe = subscribeToLiveRefresh(PRODUCT_PREVIEW_REFRESH_EVENTS, loadRanks, 800);
 
     return () => {
       cancelled = true;
+      unsubscribe?.();
     };
   }, [open]);
 
   const rankMap = new Map(ranks.map((item) => [item.rank, item]));
+
+  useEffect(() => {
+    if (!selectedRank) return;
+    const info = ranks.find((item) => item.rank === selectedRank);
+    if (info && !info.hasDocument) {
+      setSelectedRank('');
+    }
+  }, [ranks, selectedRank]);
 
   const handleOpenPreview = async () => {
     if (!selectedRank) {
@@ -260,10 +272,13 @@ export default function ProductPreviewModal() {
     setError('');
 
     try {
-      const previewUrl = getFullApiUrl(
-        `/product-preview/document/${encodeURIComponent(selectedRank)}/file`
+      await openPublicProtectedFile(
+        `/product-preview/document/${encodeURIComponent(selectedRank)}/file`,
+        {
+          errorMessage:
+            'Could not open the product preview. Please try another rank or try again later.',
+        }
       );
-      window.open(previewUrl, '_blank', 'noopener,noreferrer');
       close();
     } catch (err) {
       const message =

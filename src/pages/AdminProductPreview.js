@@ -16,7 +16,10 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useSidebar } from '../contexts/SidebarContext';
-import { api, getFullApiUrl } from '../utils/api';
+import { api } from '../utils/api';
+import { openPublicProtectedFile } from '../utils/filePreview';
+import useLiveSocketRefresh from '../hooks/useLiveSocketRefresh';
+import { PRODUCT_PREVIEW_REFRESH_EVENTS } from '../services/socket';
 import FixedSidebar from '../components/FixedSidebar';
 import PageLayout from '../components/PageLayout';
 import { PRODUCT_PREVIEW_TIERS } from '../constants/productPreviewRoles';
@@ -62,6 +65,7 @@ const AdminProductPreviewContent = () => {
   const [loading, setLoading] = useState(true);
   const [uploadingRank, setUploadingRank] = useState('');
   const [deletingRank, setDeletingRank] = useState('');
+  const [openingRank, setOpeningRank] = useState('');
   const [stats, setStats] = useState({
     totalDocuments: 0,
     totalBytes: 0,
@@ -93,6 +97,8 @@ const AdminProductPreviewContent = () => {
   useEffect(() => {
     fetchData();
   }, [fetchData]);
+
+  useLiveSocketRefresh(fetchData, PRODUCT_PREVIEW_REFRESH_EVENTS);
 
   const rankRows = useMemo(() => {
     return PRODUCT_PREVIEW_TIERS.flatMap((tier) =>
@@ -181,13 +187,37 @@ const AdminProductPreviewContent = () => {
     }
   };
 
+  const handleOpenPreview = async (rank) => {
+    try {
+      setOpeningRank(rank);
+      await openPublicProtectedFile(
+        `/product-preview/document/${encodeURIComponent(rank)}/file`,
+        {
+          errorMessage:
+            'Could not open the product preview. Please try again or re-upload the PDF.',
+        }
+      );
+    } catch (error) {
+      toast.error(error.message || 'Could not open the product preview.', { duration: 6000 });
+    } finally {
+      setOpeningRank('');
+    }
+  };
+
   const handleDelete = async (rank) => {
-    if (!window.confirm(`Delete the product preview for ${rank}?`)) return;
+    const confirmed = window.confirm(
+      `Delete the product preview for "${rank}"?\n\nThis removes the PDF from admin, the landing page Product Preview popup, and file storage.`
+    );
+    if (!confirmed) return;
 
     try {
       setDeletingRank(rank);
       const { data } = await api.delete(`/product-preview/admin/${encodeURIComponent(rank)}`);
-      toast.success(data.message || 'Product preview deleted');
+      if (data.storageCleanupFailed) {
+        toast.error(data.message, { duration: 7000 });
+      } else {
+        toast.success(data.message || 'Product preview deleted everywhere');
+      }
       await fetchData();
     } catch (error) {
       console.error('Product preview delete failed:', error);
@@ -360,6 +390,7 @@ const AdminProductPreviewContent = () => {
                 const { rank, tier, doc, hasDocument } = row;
                 const isUploading = uploadingRank === rank;
                 const isDeleting = deletingRank === rank;
+                const isOpening = openingRank === rank;
                 const ext = doc ? fileExtensionLabel(doc.fileName) : 'PDF';
                 const accent = hasDocument ? 'bg-red-500' : 'bg-gray-300';
                 const gradient = hasDocument
@@ -454,7 +485,7 @@ const AdminProductPreviewContent = () => {
                           <button
                             type="button"
                             onClick={() => triggerUpload(rank)}
-                            disabled={isUploading || isDeleting}
+                            disabled={isUploading || isDeleting || isOpening}
                             className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-blue-700 bg-blue-50 border border-blue-100 hover:bg-blue-100 transition-colors disabled:opacity-50"
                             title="Replace this rank's PDF with a new file"
                           >
@@ -465,23 +496,23 @@ const AdminProductPreviewContent = () => {
                             )}
                             <span className="hidden sm:inline">Re-upload</span>
                           </button>
-                          {hasDocument ? (
-                            <a
-                              href={getFullApiUrl(
-                                `/product-preview/document/${encodeURIComponent(rank)}/file`
-                              )}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 p-1.5 rounded-lg text-gray-500 hover:bg-blue-50 hover:text-blue-600 transition-colors"
-                              title="Open PDF in new tab"
-                            >
+                          <button
+                            type="button"
+                            onClick={() => handleOpenPreview(rank)}
+                            disabled={isUploading || isDeleting || isOpening}
+                            className="inline-flex items-center gap-1 p-1.5 rounded-lg text-gray-500 hover:bg-blue-50 hover:text-blue-600 transition-colors disabled:opacity-50"
+                            title="Open PDF in new tab"
+                          >
+                            {isOpening ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
                               <ExternalLink className="h-4 w-4" />
-                            </a>
-                          ) : null}
+                            )}
+                          </button>
                           <button
                             type="button"
                             onClick={() => handleDelete(rank)}
-                            disabled={isUploading || isDeleting}
+                            disabled={isUploading || isDeleting || isOpening}
                             className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-red-700 bg-red-50 border border-red-100 hover:bg-red-100 transition-colors disabled:opacity-50"
                             title="Delete this product preview"
                           >

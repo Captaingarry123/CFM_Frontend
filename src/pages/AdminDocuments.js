@@ -26,6 +26,7 @@ import {
 import { useAuth } from '../contexts/AuthContext';
 import { useSidebar } from '../contexts/SidebarContext';
 import { api } from '../utils/api';
+import { openAuthenticatedProtectedFile } from '../utils/filePreview';
 import FixedSidebar from '../components/FixedSidebar';
 import PageLayout from '../components/PageLayout';
 
@@ -418,10 +419,15 @@ const AdminDocumentsContent = () => {
     }
   };
 
-  const handleDownload = (doc) => {
-    if (!doc?.fileUrl) return;
-    // Open in a new tab so the browser can stream/preview the file from S3.
-    window.open(doc.fileUrl, '_blank', 'noopener,noreferrer');
+  const handleOpenDocument = async (doc) => {
+    if (!doc?._id) return;
+    try {
+      await openAuthenticatedProtectedFile(`/documents/${doc._id}/file`, {
+        errorMessage: 'Could not open this document. Please try again or re-upload it.',
+      });
+    } catch {
+      /* toast shown in helper */
+    }
   };
 
   const openEditModal = (doc) => {
@@ -793,21 +799,12 @@ const AdminDocumentsContent = () => {
                     {/* Actions */}
                     <div className="flex items-center gap-0.5 flex-shrink-0">
                       <button
-                        onClick={() => handleDownload(doc)}
-                        className="p-1.5 rounded-lg text-gray-500 hover:bg-blue-50 hover:text-blue-600 transition-colors"
-                        title="Download"
-                      >
-                        <Download className="h-4 w-4" />
-                      </button>
-                      <a
-                        href={doc.fileUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
+                        onClick={() => handleOpenDocument(doc)}
                         className="p-1.5 rounded-lg text-gray-500 hover:bg-blue-50 hover:text-blue-600 transition-colors"
                         title="Open in new tab"
                       >
                         <ExternalLink className="h-4 w-4" />
-                      </a>
+                      </button>
                       <button
                         onClick={() => openEditModal(doc)}
                         className="p-1.5 rounded-lg text-gray-500 hover:bg-amber-50 hover:text-amber-600 transition-colors"

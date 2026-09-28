@@ -106,6 +106,7 @@ export const LIVE_EVENTS = {
   MESSAGE: 'message:updated',
   ASSIGNMENT: 'assignment:updated',
   NOTIFICATION: 'notification:updated',
+  PRODUCT_PREVIEW: 'product_preview:updated',
 };
 
 export const PORTAL_LIVE_EVENTS = [
@@ -131,6 +132,7 @@ export const CREW_CHANGE_REFRESH_EVENTS = [
   LIVE_EVENTS.APPROVAL,
 ];
 export const EMERGENCY_REFRESH_EVENTS = [LIVE_EVENTS.NOTIFICATION];
+export const PRODUCT_PREVIEW_REFRESH_EVENTS = [LIVE_EVENTS.PRODUCT_PREVIEW];
 
 export const VESSEL_POSITION_EVENT = 'vessel:position:updated';
 
