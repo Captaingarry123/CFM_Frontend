@@ -4,7 +4,7 @@
  * Used by: Crew Manager, Fleet Director, HR Director, DPA,
  * Crew Superintendent, Senior Officer, Coordinator
  *
- * Quick Reports / Dashboard / Monthly Trends / Vessel Performance → GET /api/reports
+ * Quick Reports → GET /api/reports
  * Custom Report Builder → POST /api/reports/generate then poll GET /api/reports/:id
  * Report History → GET /api/reports?includeHistory=true
  */
@@ -101,7 +101,6 @@ function Stat({ name, value, color }) {
 }
 
 const TABS = ['Quick Reports', 'Custom Report Builder', 'Report History'];
-const QUICK_VIEWS = ['Dashboard', 'Monthly Trends', 'Vessel Performance'];
 
 export default function ReportsAnalyticsScreen({
   title = 'Reports & Analytics',
@@ -110,7 +109,6 @@ export default function ReportsAnalyticsScreen({
   initialTab = 0,
 }) {
   const [tab, setTab] = useState(initialTab);
-  const [quickView, setQuickView] = useState(0);
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState(null);
   const [history, setHistory] = useState([]);
@@ -198,8 +196,6 @@ export default function ReportsAnalyticsScreen({
   }, [tab, reloadHistory]);
 
   const kpis = data?.dashboard?.kpis || {};
-  const trends = Array.isArray(data?.monthlyTrends) ? data.monthlyTrends : [];
-  const vessels = Array.isArray(data?.vesselPerformance) ? data.vesselPerformance : [];
   const quickReports = Array.isArray(data?.quickReports) ? data.quickReports : [];
 
   const handleGenerate = async () => {
@@ -290,7 +286,6 @@ export default function ReportsAnalyticsScreen({
                   </tbody>
                 </table>
               </div>
-              <ScreenTabs size="sm" tabs={QUICK_VIEWS} current={quickView} onChange={setQuickView} />
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 16 }}>
                 <Stat name="Crew" value={kpis.totalCrew ?? 0} />
                 <Stat name="Onboard" value={kpis.onboard ?? 0} color="#16a34a" />
@@ -299,86 +294,28 @@ export default function ReportsAnalyticsScreen({
                 {data?.financialVisible ? <Stat name="Crew cost" value={kpis.crewCost ?? 0} /> : null}
               </div>
 
-              {quickView === 0 && (
-                <div style={{ overflowX: 'auto' }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-                    <thead>
-                      <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border, #e2e8f0)' }}>
-                        <th style={{ padding: 8 }}>Quick report</th>
-                        <th style={{ padding: 8 }}>Category</th>
-                        <th style={{ padding: 8 }}>Access</th>
+              <div style={{ overflowX: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+                  <thead>
+                    <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border, #e2e8f0)' }}>
+                      <th style={{ padding: 8 }}>Quick report</th>
+                      <th style={{ padding: 8 }}>Category</th>
+                      <th style={{ padding: 8 }}>Access</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {quickReports.map((r) => (
+                      <tr key={r.key} style={{ borderBottom: '1px solid var(--border, #e2e8f0)' }}>
+                        <td style={{ padding: 8, fontWeight: 600 }}>{r.label}</td>
+                        <td style={{ padding: 8 }}>{r.category}</td>
+                        <td style={{ padding: 8 }}>
+                          <Badge tone={r.restricted ? 'yl' : 'gn'}>{r.restricted ? 'Restricted' : 'Available'}</Badge>
+                        </td>
                       </tr>
-                    </thead>
-                    <tbody>
-                      {quickReports.map((r) => (
-                        <tr key={r.key} style={{ borderBottom: '1px solid var(--border, #e2e8f0)' }}>
-                          <td style={{ padding: 8, fontWeight: 600 }}>{r.label}</td>
-                          <td style={{ padding: 8 }}>{r.category}</td>
-                          <td style={{ padding: 8 }}>
-                            <Badge tone={r.restricted ? 'yl' : 'gn'}>{r.restricted ? 'Restricted' : 'Available'}</Badge>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-
-              {quickView === 1 && (
-                <div style={{ overflowX: 'auto' }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-                    <thead>
-                      <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border, #e2e8f0)' }}>
-                        <th style={{ padding: 8 }}>Month</th>
-                        <th style={{ padding: 8 }}>Crew</th>
-                        <th style={{ padding: 8 }}>Rest hours</th>
-                        {data?.financialVisible ? <th style={{ padding: 8 }}>Cost</th> : null}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {trends.length === 0 ? (
-                        <tr><td colSpan={4} style={{ padding: 16, textAlign: 'center' }}>No monthly trend data yet</td></tr>
-                      ) : trends.map((t) => (
-                        <tr key={t.month} style={{ borderBottom: '1px solid var(--border, #e2e8f0)' }}>
-                          <td style={{ padding: 8 }}>{t.label || t.month}</td>
-                          <td style={{ padding: 8 }}>{t.crew ?? 0}</td>
-                          <td style={{ padding: 8 }}>{t.restHours ?? 0}</td>
-                          {data?.financialVisible ? <td style={{ padding: 8 }}>{t.cost ?? 0}</td> : null}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-
-              {quickView === 2 && (
-                <div style={{ overflowX: 'auto' }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-                    <thead>
-                      <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border, #e2e8f0)' }}>
-                        <th style={{ padding: 8 }}>Vessel</th>
-                        <th style={{ padding: 8 }}>Crew</th>
-                        <th style={{ padding: 8 }}>Rest-hour alerts</th>
-                        <th style={{ padding: 8 }}>Status</th>
-                        {data?.financialVisible ? <th style={{ padding: 8 }}>Cost</th> : null}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {vessels.length === 0 ? (
-                        <tr><td colSpan={5} style={{ padding: 16, textAlign: 'center' }}>No vessel performance rows</td></tr>
-                      ) : vessels.map((v) => (
-                        <tr key={v.vesselId} style={{ borderBottom: '1px solid var(--border, #e2e8f0)' }}>
-                          <td style={{ padding: 8, fontWeight: 600 }}>{v.vesselName}</td>
-                          <td style={{ padding: 8 }}>{v.crewCount ?? 0}</td>
-                          <td style={{ padding: 8 }}>{v.restHourAlerts ?? 0}</td>
-                          <td style={{ padding: 8 }}><Badge tone={statusTone(v.restHourStatus)}>{statusLabel(v.restHourStatus)}</Badge></td>
-                          {data?.financialVisible ? <td style={{ padding: 8 }}>{v.crewCost ?? 0}</td> : null}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </>
           )}
 
