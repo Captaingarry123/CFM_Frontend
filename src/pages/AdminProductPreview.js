@@ -7,6 +7,7 @@ import {
   Filter,
   Folder,
   Loader2,
+  Lock,
   RefreshCw,
   Search,
   Trash2,
@@ -17,12 +18,17 @@ import {
 import { useAuth } from '../contexts/AuthContext';
 import { useSidebar } from '../contexts/SidebarContext';
 import { api } from '../utils/api';
-import { openPublicProtectedFile } from '../utils/filePreview';
+import { openAuthenticatedProtectedFile, openPreviewWindow } from '../utils/filePreview';
 import useLiveSocketRefresh from '../hooks/useLiveSocketRefresh';
-import { PRODUCT_PREVIEW_REFRESH_EVENTS } from '../services/socket';
+import {
+  PRODUCT_PREVIEW_ALL_LIVE_EVENTS,
+  PRODUCT_PREVIEW_LIVE_DEBOUNCE_MS,
+} from '../services/socket';
 import FixedSidebar from '../components/FixedSidebar';
 import PageLayout from '../components/PageLayout';
+import ProductPreviewAccessPanel from '../components/productPreview/ProductPreviewAccessPanel';
 import { PRODUCT_PREVIEW_TIERS } from '../constants/productPreviewRoles';
+import { appConfirm } from '../utils/appDialog';
 
 const formatFileSize = (bytes) => {
   if (!bytes && bytes !== 0) return '—';
@@ -76,21 +82,24 @@ const AdminProductPreviewContent = () => {
   const [ranks, setRanks] = useState([]);
   const [search, setSearch] = useState('');
   const [activeTier, setActiveTier] = useState('All');
+  const [activeTab, setActiveTab] = useState('documents');
 
   const fileInputRef = useRef(null);
   const pendingRankRef = useRef('');
 
-  const fetchData = useCallback(async () => {
+  const fetchData = useCallback(async ({ silent = false } = {}) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const { data } = await api.get('/product-preview/admin');
       setStats(data.stats || {});
       setRanks(Array.isArray(data.ranks) ? data.ranks : []);
     } catch (error) {
       console.error('Failed to load product preview admin data:', error);
-      toast.error(error.response?.data?.message || 'Failed to load product preview data');
+      if (!silent) {
+        toast.error(error.response?.data?.message || 'Failed to load product preview data');
+      }
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
@@ -98,7 +107,12 @@ const AdminProductPreviewContent = () => {
     fetchData();
   }, [fetchData]);
 
-  useLiveSocketRefresh(fetchData, PRODUCT_PREVIEW_REFRESH_EVENTS);
+  const silentRefresh = useCallback(() => fetchData({ silent: true }), [fetchData]);
+  useLiveSocketRefresh(
+    silentRefresh,
+    PRODUCT_PREVIEW_ALL_LIVE_EVENTS,
+    PRODUCT_PREVIEW_LIVE_DEBOUNCE_MS
+  );
 
   const rankRows = useMemo(() => {
     return PRODUCT_PREVIEW_TIERS.flatMap((tier) =>
@@ -188,16 +202,30 @@ const AdminProductPreviewContent = () => {
   };
 
   const handleOpenPreview = async (rank) => {
+    let previewWindow = null;
+    try {
+      previewWindow = openPreviewWindow();
+    } catch (error) {
+      toast.error(error.message || 'Pop-up blocked — allow pop-ups to view the file.', {
+        duration: 6000,
+      });
+      return;
+    }
+
     try {
       setOpeningRank(rank);
-      await openPublicProtectedFile(
+      await openAuthenticatedProtectedFile(
         `/product-preview/document/${encodeURIComponent(rank)}/file`,
         {
           errorMessage:
             'Could not open the product preview. Please try again or re-upload the PDF.',
+          previewWindow,
         }
       );
     } catch (error) {
+      if (previewWindow && !previewWindow.closed) {
+        previewWindow.close();
+      }
       toast.error(error.message || 'Could not open the product preview.', { duration: 6000 });
     } finally {
       setOpeningRank('');
@@ -205,9 +233,12 @@ const AdminProductPreviewContent = () => {
   };
 
   const handleDelete = async (rank) => {
-    const confirmed = window.confirm(
-      `Delete the product preview for "${rank}"?\n\nThis removes the PDF from admin, the landing page Product Preview popup, and file storage.`
-    );
+    const confirmed = await appConfirm({
+      title: 'Delete product preview?',
+      message: `Delete the product preview for "${rank}"?\n\nThis removes the PDF from admin, the landing page Product Preview popup, and file storage.`,
+      confirmLabel: 'Delete',
+      tone: 'danger',
+    });
     if (!confirmed) return;
 
     try {
@@ -252,6 +283,37 @@ const AdminProductPreviewContent = () => {
       }
     >
       <div className="space-y-4">
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-1.5 inline-flex flex-wrap gap-1">
+          <button
+            type="button"
+            onClick={() => setActiveTab('documents')}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+              activeTab === 'documents'
+                ? 'bg-blue-600 text-white shadow-sm'
+                : 'text-gray-600 hover:bg-gray-50'
+            }`}
+          >
+            <FileText className="h-4 w-4" />
+            Documents
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('access')}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+              activeTab === 'access'
+                ? 'bg-indigo-600 text-white shadow-sm'
+                : 'text-gray-600 hover:bg-gray-50'
+            }`}
+          >
+            <Lock className="h-4 w-4" />
+            Access Lock
+          </button>
+        </div>
+
+        {activeTab === 'access' ? (
+          <ProductPreviewAccessPanel mode="admin" />
+        ) : (
+          <>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 flex items-center gap-3">
             <div className="h-10 w-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
@@ -546,6 +608,8 @@ const AdminProductPreviewContent = () => {
               })}
             </ul>
           </div>
+        )}
+          </>
         )}
       </div>
     </PageLayout>

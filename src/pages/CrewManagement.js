@@ -12,6 +12,7 @@ import '../components/PageLayout.css';
 import './CrewManagement.css';
 // Common Components
 import { Loading, Card, Badge, Table, TableHeader, TableFooter, Button, Dropdown, Modal, ViewModal, EditModal, DeleteModal, AddModal, Input } from '../components/common';
+import { appConfirm } from '../utils/appDialog';
 import { 
   Ship, 
   LogOut, 
@@ -384,7 +385,7 @@ const CrewManagementContent = () => {
     try {
       // Validate status is selected
       if (!statusForm.status) {
-        alert('Please select a status');
+        toast('Please select a status');
         return;
       }
 
@@ -605,7 +606,7 @@ const CrewManagementContent = () => {
       const type = file.type || '';
       const isPdf = type.toLowerCase().includes('pdf') || name.toLowerCase().endsWith('.pdf');
       if (!isPdf) {
-        alert('Only PDF files are allowed for CV reupload. Please select a PDF.');
+        toast('Only PDF files are allowed for CV reupload. Please select a PDF.');
         event.target.value = null;
         setCvFile(null);
         return;
@@ -616,7 +617,7 @@ const CrewManagementContent = () => {
 
   const handleCVReupload = async () => {
     if (!cvFile) {
-      alert('Please select a file to upload');
+      toast('Please select a file to upload');
       return;
     }
 
@@ -635,10 +636,10 @@ const CrewManagementContent = () => {
       // Restore sidebar when modal closes
       setSidebarOpen(true);
       fetchCrews(); // Refresh the crew list
-      alert('CV reuploaded successfully');
+      toast('CV reuploaded successfully');
     } catch (error) {
       console.error('Error reuploading CV:', error);
-      alert('Error reuploading CV');
+      toast('Error reuploading CV');
     }
   };
 
@@ -669,7 +670,7 @@ const CrewManagementContent = () => {
 
   const handleAssignToClient = async () => {
     if (!selectedClientId) {
-      alert('Please select a client');
+      toast('Please select a client');
       return;
     }
 
@@ -684,32 +685,32 @@ const CrewManagementContent = () => {
       // Restore sidebar when modal closes
       setSidebarOpen(true);
       fetchCrews(); // Refresh the crew list
-      alert('Crew assigned to client shortlist successfully');
+      toast('Crew assigned to client shortlist successfully');
     } catch (error) {
       console.error('Error assigning crew to client:', error);
-      alert('Error assigning crew to client');
+      toast('Error assigning crew to client');
     }
   };
 
   const handleRemoveFromClient = async (clientId) => {
-    if (!window.confirm('Are you sure you want to remove this crew member from the client shortlist?')) {
+    if (!await appConfirm('Are you sure you want to remove this crew member from the client shortlist?')) {
       return;
     }
 
     try {
       await api.delete(`/admin/crew/${selectedCrew._id}/remove-client/${clientId}`);
       fetchCrews(); // Refresh the crew list
-      alert('Crew removed from client shortlist successfully');
+      toast('Crew removed from client shortlist successfully');
     } catch (error) {
       console.error('Error removing crew from client:', error);
-      alert('Error removing crew from client');
+      toast('Error removing crew from client');
     }
   };
 
   // Bulk operation handlers
   const handleBulkOperation = (operation) => {
     if (selectedCrewIds.length === 0) {
-      alert('Please select crew members first');
+      toast('Please select crew members first');
       return;
     }
     
@@ -737,13 +738,13 @@ const CrewManagementContent = () => {
         ...bulkStatusForm
       });
       
-      alert(`Bulk status update completed: ${response.data.summary.successful} successful, ${response.data.summary.failed} failed`);
+      toast(`Bulk status update completed: ${response.data.summary.successful} successful, ${response.data.summary.failed} failed`);
       setShowBulkStatusModal(false);
       setSelectedCrewIds([]);
       fetchCrews();
     } catch (error) {
       console.error('Bulk status update error:', error);
-      alert('Error updating crew status');
+      toast('Error updating crew status');
     }
   };
 
@@ -754,13 +755,13 @@ const CrewManagementContent = () => {
         tags: bulkTagsForm.tags
       });
       
-      alert(`Bulk tag assignment completed: ${response.data.summary.successful} successful, ${response.data.summary.failed} failed`);
+      toast(`Bulk tag assignment completed: ${response.data.summary.successful} successful, ${response.data.summary.failed} failed`);
       setShowBulkTagsModal(false);
       setSelectedCrewIds([]);
       fetchCrews();
     } catch (error) {
       console.error('Bulk tags update error:', error);
-      alert('Error updating crew tags');
+      toast('Error updating crew tags');
     }
   };
 
@@ -771,13 +772,13 @@ const CrewManagementContent = () => {
         clientId: bulkAssignForm.clientId
       });
       
-      alert(`Bulk assignment completed: ${response.data.summary.successful} successful, ${response.data.summary.failed} failed`);
+      toast(`Bulk assignment completed: ${response.data.summary.successful} successful, ${response.data.summary.failed} failed`);
       setShowBulkAssignModal(false);
       setSelectedCrewIds([]);
       fetchCrews();
     } catch (error) {
       console.error('Bulk assignment error:', error);
-      alert('Error assigning crew to client');
+      toast('Error assigning crew to client');
     }
   };
 
@@ -801,7 +802,7 @@ const CrewManagementContent = () => {
       setSelectedCrewIds([]);
     } catch (error) {
       console.error('Bulk export error:', error);
-      alert('Error exporting crew data');
+      toast('Error exporting crew data');
     }
   };
 

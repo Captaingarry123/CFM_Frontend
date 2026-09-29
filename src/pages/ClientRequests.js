@@ -33,6 +33,7 @@ import { useSidebar } from '../contexts/SidebarContext';
 import { api, getFullApiUrl } from '../utils/api';
 // Common Components
 import { Loading, Card, Badge, Table, TableHeader, TableFooter, Button, Dropdown, Modal, ViewModal, EditModal, DeleteModal, Input } from '../components/common';
+import { appConfirm } from '../utils/appDialog';
 
 const ClientRequestsContent = () => {
     const { user, logout } = useAuth();
@@ -544,7 +545,7 @@ const ClientRequestsContent = () => {
     };
 
     const handleMarkAsRejected = async (requestId) => {
-        if (!window.confirm('Are you sure you want to reject this candidate? This action cannot be undone.')) {
+        if (!await appConfirm('Are you sure you want to reject this candidate? This action cannot be undone.')) {
             return;
         }
         try {
@@ -661,7 +662,7 @@ const ClientRequestsContent = () => {
             fetchRequests();
 
             // Option to navigate to flight request page
-            if (window.confirm('Contract uploaded successfully! Would you like to create a flight request now?')) {
+            if (await appConfirm('Contract uploaded successfully! Would you like to create a flight request now?')) {
                 // Ensure we use crew's fullName, not company name
                 const crewName = selectedRequest.crew?.fullName || selectedRequest.crewName || 'Unknown Crew';
                 console.log('[CONTRACT UPLOAD] Navigating to flight request with crew:', {

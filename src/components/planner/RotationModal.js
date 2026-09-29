@@ -6,6 +6,7 @@ import { api } from '../../utils/api';
 import { X, Save, Trash2, AlertTriangle, UserPlus, FileText, History, Calendar } from 'lucide-react';
 import toast from 'react-hot-toast';
 import AuditTrailModal from './AuditTrailModal';
+import { appConfirm } from '../../utils/appDialog';
 
 const RotationModal = ({
   rotation,
@@ -121,8 +122,8 @@ const RotationModal = ({
     });
   };
 
-  const handleDelete = () => {
-    if (window.confirm('Are you sure you want to delete this rotation?')) {
+  const handleDelete = async () => {
+    if (await appConfirm('Are you sure you want to delete this rotation?')) {
       onDelete(rotation._id);
     }
   };

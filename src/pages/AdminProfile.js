@@ -26,11 +26,13 @@ const formatDate = (d) => {
 };
 
 const AdminProfile = () => {
-  const { user, userType, logout, checkAuthStatus } = useAuth();
+  const { user, userType, logout, setUser } = useAuth();
   const { sidebarOpen, setSidebarOpen } = useSidebar();
   const navigate = useNavigate();
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [bannerUploading, setBannerUploading] = useState(false);
+  const [avatarPreviewUrl, setAvatarPreviewUrl] = useState('');
+  const [bannerPreviewUrl, setBannerPreviewUrl] = useState('');
 
   const validateImageFile = (file) => {
     const allowed = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
@@ -45,21 +47,39 @@ const AdminProfile = () => {
     return true;
   };
 
-  const uploadAsset = async (endpoint, fieldName, file, successMessage, setUploading) => {
+  const uploadAsset = async (endpoint, fieldName, file, successMessage, setUploading, applyResponse) => {
     if (!file || !validateImageFile(file)) return;
+
+    const previewUrl = URL.createObjectURL(file);
+    if (fieldName === 'avatar') {
+      setAvatarPreviewUrl(previewUrl);
+    } else {
+      setBannerPreviewUrl(previewUrl);
+    }
 
     try {
       setUploading(true);
       const formData = new FormData();
       formData.append(fieldName, file);
-      await api.post(endpoint, formData, {
+      const response = await api.post(endpoint, formData, {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
       toast.success(successMessage);
-      await checkAuthStatus();
+
+      if (typeof applyResponse === 'function') {
+        applyResponse(response.data);
+      }
     } catch (err) {
       toast.error(err.response?.data?.message || `Failed to upload ${fieldName}`);
     } finally {
+      if (fieldName === 'avatar') {
+        setAvatarPreviewUrl('');
+      } else {
+        setBannerPreviewUrl('');
+      }
+      if (previewUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(previewUrl);
+      }
       setUploading(false);
     }
   };
@@ -69,6 +89,8 @@ const AdminProfile = () => {
   const roleLabel = formatRole(user?.role);
   const statusActive = user?.isActive !== false;
   const displayName = user?.fullName || user?.username || 'Admin User';
+  const displayAvatarUrl = avatarPreviewUrl || user?.profileImageUrl || '';
+  const displayBannerUrl = bannerPreviewUrl || user?.profileBannerUrl || '';
 
   const stats = useMemo(() => ([
     { value: roleLabel, label: 'Access Role', icon: 'fa-solid fa-user-shield' },
@@ -112,20 +134,47 @@ const AdminProfile = () => {
             displayName={displayName}
             roleLabel={roleLabel}
             statusActive={statusActive}
-            profileImageUrl={user?.profileImageUrl}
-            profileBannerUrl={user?.profileBannerUrl}
+            profileImageUrl={displayAvatarUrl}
+            profileBannerUrl={displayBannerUrl}
             stats={stats}
             infoCards={infoCards}
             avatarUploading={avatarUploading}
             bannerUploading={bannerUploading}
-            onAvatarFileSelect={(file) => uploadAsset('/admin/profile/avatar', 'avatar', file, 'Profile image updated', setAvatarUploading)}
-            onBannerFileSelect={(file) => uploadAsset('/admin/profile/banner', 'banner', file, 'Profile banner updated', setBannerUploading)}
+            onAvatarFileSelect={(file) => uploadAsset(
+              '/admin/profile/avatar',
+              'avatar',
+              file,
+              'Profile image updated',
+              setAvatarUploading,
+              (data) => {
+                setUser((prev) => ({
+                  ...(prev || {}),
+                  profileImageUrl: data?.profileImageUrl || null,
+                }));
+              }
+            )}
+            onBannerFileSelect={(file) => uploadAsset(
+              '/admin/profile/banner',
+              'banner',
+              file,
+              'Profile banner updated',
+              setBannerUploading,
+              (data) => {
+                setUser((prev) => ({
+                  ...(prev || {}),
+                  profileBannerUrl: data?.profileBannerUrl || null,
+                }));
+              }
+            )}
             onPredefinedBannerSelect={async (bannerUrl) => {
               try {
                 setBannerUploading(true);
-                await api.post('/admin/profile/banner-predefined', { bannerUrl });
+                const response = await api.post('/admin/profile/banner-predefined', { bannerUrl });
+                setUser((prev) => ({
+                  ...(prev || {}),
+                  profileBannerUrl: response.data?.profileBannerUrl || bannerUrl,
+                }));
                 toast.success('Profile banner updated');
-                await checkAuthStatus();
               } catch (err) {
                 toast.error(err.response?.data?.message || 'Failed to update banner');
               } finally {

@@ -17,6 +17,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import ScreenTabs from '../shared/ScreenTabs';
+import useLiveSocketRefresh from '../../hooks/useLiveSocketRefresh';
+import { TASK_REFRESH_EVENTS, LIVE_REFRESH_DEBOUNCE_MS } from '../../services/socket';
+import LiveSocketBadge from '../common/LiveSocketBadge';
 import '../shared/sharedPortalForm.css';
 import {
   loadTaskBoard,
@@ -136,6 +139,27 @@ export default function TasksDelegationScreen({
     refresh(tab, page);
   }, [tab, page, refresh]);
 
+  const silentRefresh = useCallback(async () => {
+    if (tab === 'create') return;
+    try {
+      let result;
+      if (tab === 'active') result = await loadActiveTasks({ page, limit: 20 });
+      else if (tab === 'mine') result = await loadAssignedToMe({ page, limit: 20 });
+      else if (tab === 'delegated') result = await loadDelegatedTasks({ page, limit: 20 });
+      else if (tab === 'history') result = await loadCompletedHistory({ page, limit: 20 });
+      else if (tab === 'workload') result = await loadTeamWorkload({ limit: 100 });
+      else result = await loadTaskBoard({ page, limit: 20 });
+
+      setItems(Array.isArray(result.items) ? result.items : []);
+      setWorkload(Array.isArray(result.workload) ? result.workload : []);
+      setPagination(result.pagination || { page, limit: 20, total: 0, pages: 1 });
+    } catch (err) {
+      console.error('[Tasks] silent refresh failed', err);
+    }
+  }, [tab, page]);
+
+  useLiveSocketRefresh(silentRefresh, TASK_REFRESH_EVENTS, LIVE_REFRESH_DEBOUNCE_MS);
+
   const onChangeTab = (next) => {
     setTab(next);
     setPage(1);
@@ -211,9 +235,7 @@ export default function TasksDelegationScreen({
             <div className="sub">{subtitle}</div>
           </div>
           <div className="sh-actions">
-            <button type="button" className="tbtn" onClick={() => refresh(tab, page)} disabled={loading}>
-              <i className="fa-solid fa-rotate" /> Refresh
-            </button>
+            <LiveSocketBadge />
           </div>
         </div>
       )}
@@ -225,9 +247,7 @@ export default function TasksDelegationScreen({
               <p style={{ color: 'var(--text2, #64748b)', fontSize: 13, margin: '4px 0 0', lineHeight: 1.45 }}>{subtitle}</p>
             ) : null}
           </div>
-          <button type="button" className="tbtn" onClick={() => refresh(tab, page)} disabled={loading}>
-            <i className="fa-solid fa-rotate" /> Refresh
-          </button>
+          <LiveSocketBadge compact />
         </div>
       )}
 

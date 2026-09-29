@@ -9,6 +9,7 @@ import PageLayout from '../components/PageLayout';
 import { api } from '../utils/api';
 import toast from 'react-hot-toast';
 import { Dropdown } from '../components/common';
+import { appConfirm } from '../utils/appDialog';
 
 const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'Unknown'];
 
@@ -352,7 +353,7 @@ const ClientCrewProfileList = () => {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Delete this crew profile?')) return;
+    if (!await appConfirm('Delete this crew profile?')) return;
     try {
       await api.delete(`/client/crew/manual/${id}`);
       toast.success('Crew deleted');

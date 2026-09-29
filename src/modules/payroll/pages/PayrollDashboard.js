@@ -58,6 +58,7 @@ import EmployeeProfileForm from '../components/EmployeeProfileForm';
 import { formatCurrency, formatDate, getStatusBadgeVariant, MONTHS } from '../utils/payrollConstants';
 import { BarChart, Bar, LineChart, Line, AreaChart, Area, ComposedChart, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Cell } from 'recharts';
 import toast from 'react-hot-toast';
+import { appConfirm } from '../../../utils/appDialog';
 
 const PayrollDashboard = () => {
   const { user, userType, logout } = useAuth();
@@ -664,7 +665,7 @@ const PayrollDashboard = () => {
   };
 
   const handleApprove = async (id) => {
-    if (!window.confirm('Are you sure you want to approve this payroll run?')) {
+    if (!await appConfirm('Are you sure you want to approve this payroll run?')) {
       return;
     }
     try {
@@ -691,7 +692,7 @@ const PayrollDashboard = () => {
   };
 
   const handleLock = async (id) => {
-    if (!window.confirm('Are you sure you want to lock this payroll run? This action cannot be undone.')) {
+    if (!await appConfirm('Are you sure you want to lock this payroll run? This action cannot be undone.')) {
       return;
     }
     try {
@@ -892,7 +893,7 @@ const PayrollDashboard = () => {
   };
   
   const handleDeleteProfile = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this profile?')) {
+    if (!await appConfirm('Are you sure you want to delete this profile?')) {
       return;
     }
     try {

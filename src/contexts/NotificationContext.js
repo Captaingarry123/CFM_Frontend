@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { api } from '../utils/api';
 import { useAuth } from './AuthContext';
+import { subscribeToNotificationUpdates } from '../services/socket';
 
 const NotificationContext = createContext();
 
@@ -18,7 +19,6 @@ export const NotificationProvider = ({ children }) => {
   const [unreadCount, setUnreadCount] = useState(0);
   const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(false);
-  const [pollingInterval, setPollingInterval] = useState(null);
 
   // Fetch notifications
   const fetchNotifications = useCallback(async (unreadOnly = false) => {
@@ -151,35 +151,15 @@ export const NotificationProvider = ({ children }) => {
     }
   }, []);
 
-  // Start polling for unread count (every 30 seconds)
+  // Live unread count via Socket.io (~600ms debounce on notification namespace)
   useEffect(() => {
-    if (!user || !userType) return;
+    if (!user || !userType) return undefined;
 
-    // Initial fetch
     fetchUnreadCount();
-
-    // Set up polling interval
-    const interval = setInterval(() => {
+    return subscribeToNotificationUpdates(() => {
       fetchUnreadCount();
-    }, 30000); // Poll every 30 seconds
-
-    setPollingInterval(interval);
-
-    return () => {
-      if (interval) {
-        clearInterval(interval);
-      }
-    };
+    });
   }, [user, userType, fetchUnreadCount]);
-
-  // Cleanup on unmount
-  useEffect(() => {
-    return () => {
-      if (pollingInterval) {
-        clearInterval(pollingInterval);
-      }
-    };
-  }, [pollingInterval]);
 
   const value = {
     notifications,

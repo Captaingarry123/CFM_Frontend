@@ -16,6 +16,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import ScreenTabs from '../shared/ScreenTabs';
+import useLiveSocketRefresh from '../../hooks/useLiveSocketRefresh';
+import { TRAVEL_REFRESH_EVENTS, LIVE_REFRESH_DEBOUNCE_MS } from '../../services/socket';
+import LiveSocketBadge from '../common/LiveSocketBadge';
 import {
   loadTravel,
   createTravelRecord,
@@ -345,6 +348,17 @@ export default function TravelLogisticsScreen({
     refresh(section);
   }, [section, refresh]);
 
+  const silentRefresh = useCallback(async () => {
+    try {
+      const payload = await loadTravel(queryForSection(section, approvalTab));
+      setData(payload);
+    } catch (err) {
+      console.error('[Travel] silent refresh failed', err);
+    }
+  }, [section, approvalTab, queryForSection]);
+
+  useLiveSocketRefresh(silentRefresh, TRAVEL_REFRESH_EVENTS, LIVE_REFRESH_DEBOUNCE_MS);
+
   useEffect(() => {
     const next = sections.some((s) => s.id === initialSection)
       ? initialSection
@@ -416,7 +430,7 @@ export default function TravelLogisticsScreen({
         tabs={sections}
         current={section}
         onChange={setSection}
-        actions={<Btn icon="fa-rotate" onClick={() => refresh(section)}>Refresh</Btn>}
+        actions={<LiveSocketBadge compact />}
       />
 
       {loading && !data ? (

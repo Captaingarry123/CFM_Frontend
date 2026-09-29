@@ -7,6 +7,7 @@ import { useSidebar } from '../contexts/SidebarContext';
 import PageLayout from '../components/PageLayout';
 import { Loading, Card, Badge, Table, Dropdown } from '../components/common';
 import './Settings.css';
+import toast from 'react-hot-toast';
 import { 
   Settings as SettingsIcon,
   Users,
@@ -200,7 +201,7 @@ const SettingsContent = () => {
 
   const handleAssignToClient = async () => {
     if (!selectedClientId) {
-      alert('Please select a client');
+      toast('Please select a client');
       return;
     }
 
@@ -211,7 +212,7 @@ const SettingsContent = () => {
       setShowClientAssignmentModal(false);
       setSelectedClientId('');
       fetchCrews();
-      alert('Crew assigned to client shortlist successfully');
+      toast('Crew assigned to client shortlist successfully');
     } catch (error) {
       console.error('Error assigning crew to client:', error);
     }

@@ -19,6 +19,7 @@ import {
     Download
 } from 'lucide-react';
 import { Card, Button, Input, Loading, Modal, Badge, Table } from '../../components/common';
+import { appConfirm } from '../../utils/appDialog';
 
 const EquipmentNode = ({ node, level, onAddChild, onEdit, onDelete, onSelect, selectedId }) => {
     const isSelected = selectedId === node._id;
@@ -258,7 +259,7 @@ const EquipmentTreeContent = ({ vesselIdParam, embedded = false }) => {
     };
 
     const handleDelete = async (node) => {
-        if (window.confirm(`Are you sure you want to delete ${node.name}? This will also delete all sub-equipment.`)) {
+        if (await appConfirm(`Are you sure you want to delete ${node.name}? This will also delete all sub-equipment.`)) {
             try {
                 await api.delete(`/maintenance/equipment/${node._id}`);
                 toast.success('Equipment deleted');

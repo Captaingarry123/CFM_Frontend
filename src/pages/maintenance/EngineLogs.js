@@ -48,6 +48,7 @@ import {
     Area
 } from 'recharts';
 import ViewLogsModal from './ViewLogsModal';
+import { appConfirm } from '../../utils/appDialog';
 
 const LOG_TABS = [
     { id: 'tab1', label: '1 Engine Operations', icon: Gauge },
@@ -988,7 +989,7 @@ const EngineLogs = () => {
     };
 
     const handleDeleteLog = async (logId) => {
-        if (!window.confirm('Delete this log entry? This cannot be undone.')) return;
+        if (!await appConfirm('Delete this log entry? This cannot be undone.')) return;
         try {
             await api.delete(`/maintenance/engine-logs/${logId}`);
             toast.success('Log deleted.');

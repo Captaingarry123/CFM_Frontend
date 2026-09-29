@@ -70,6 +70,7 @@ import {
 import { api } from '../utils/api';
 import { Loading, Table, TableFooter, Button, Dropdown, Badge, Modal, Input, Card } from '../components/common';
 import '../components/PageLayout.css';
+import { appConfirm } from '../utils/appDialog';
 
 const StaffMonitor = () => {
   const { user, logout } = useAuth();
@@ -887,7 +888,7 @@ const StaffMonitor = () => {
 
   // Handle delete view
   const handleDeleteView = async (viewId, viewName) => {
-    if (!window.confirm(`Are you sure you want to delete "${viewName}"?`)) {
+    if (!await appConfirm(`Are you sure you want to delete "${viewName}"?`)) {
       return;
     }
 

@@ -16,6 +16,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import ScreenTabs from '../shared/ScreenTabs';
+import useLiveSocketRefresh from '../../hooks/useLiveSocketRefresh';
+import { BUDGET_REFRESH_EVENTS, LIVE_REFRESH_DEBOUNCE_MS } from '../../services/socket';
+import LiveSocketBadge from '../common/LiveSocketBadge';
 import '../shared/sharedPortalForm.css';
 import {
   loadBudget,
@@ -127,6 +130,23 @@ export default function BudgetCostExpensesScreen({
     refresh(section === 'pending' ? 'pending' : undefined);
   }, [refresh, section]);
 
+  const silentRefresh = useCallback(async () => {
+    try {
+      const params = {};
+      if (section === 'pending') params.status = 'pending';
+      const payload = await loadBudget(params);
+      setData(payload);
+      if (section === 'variance') {
+        const v = await loadBudgetVariance();
+        setVariance(v);
+      }
+    } catch (err) {
+      console.error('[Budget] silent refresh failed', err);
+    }
+  }, [section]);
+
+  useLiveSocketRefresh(silentRefresh, BUDGET_REFRESH_EVENTS, LIVE_REFRESH_DEBOUNCE_MS);
+
   const budget = data?.budget || {};
   const expenses = section === 'pending' ? (data?.pending || data?.expenses || []) : (data?.expenses || []);
   const financialVisible = data?.financialVisible !== false;
@@ -178,7 +198,7 @@ export default function BudgetCostExpensesScreen({
         </div>
       )}
 
-      <ScreenTabs tabs={tabs} current={section} onChange={setSection} />
+      <ScreenTabs tabs={tabs} current={section} onChange={setSection} actions={<LiveSocketBadge compact />} />
 
       {loading && <p style={{ color: 'var(--text2)', fontSize: 13 }}>Loading budget…</p>}
 

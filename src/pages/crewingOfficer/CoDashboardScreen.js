@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import { fetchCrewingKpis } from '../../services/crewingPhase1Api';
+import useLiveSocketRefresh from '../../hooks/useLiveSocketRefresh';
+import { KPI_REFRESH_EVENTS, LIVE_REFRESH_DEBOUNCE_MS } from '../../services/socket';
 
 function toneClass(tone) {
   if (tone === 'rd' || tone === 'danger') return 'danger';
@@ -43,6 +45,18 @@ export default function CoDashboardScreen({ screenRootId = 's-dash', onKpisLoade
   useEffect(() => {
     load();
   }, [load]);
+
+  const silentRefresh = useCallback(async () => {
+    try {
+      const kpis = await fetchCrewingKpis();
+      setData(kpis);
+      if (onKpisLoaded && kpis?.sidebar) onKpisLoaded(kpis.sidebar);
+    } catch (err) {
+      console.error('[CoDashboardScreen] silent refresh failed', err);
+    }
+  }, [onKpisLoaded]);
+
+  useLiveSocketRefresh(silentRefresh, KPI_REFRESH_EVENTS, LIVE_REFRESH_DEBOUNCE_MS);
 
   const overview = data?.overview;
   const vesselManning = overview?.vesselManning ?? [];

@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { Ship, FileText, ClipboardList, Package, Calendar, Download, Eye, Lock, Users, ChevronDown, ChevronUp, Printer, Trash2 } from 'lucide-react';
 import { Card } from '../components/common';
 import ViewModal from '../components/common/ViewModal';
+import { appConfirm } from '../utils/appDialog';
 
 const CLIENT_VESSEL_RANK_ORDER = [
   'Master (Captain)',
@@ -283,7 +284,7 @@ const ClientVesselOutboundData = () => {
 
   const handleDeleteReport = async (item) => {
     const reportTypeLabel = item?.reportType || 'report';
-    if (!window.confirm(`Delete this ${reportTypeLabel}? This action cannot be undone.`)) return;
+    if (!await appConfirm(`Delete this ${reportTypeLabel}? This action cannot be undone.`)) return;
 
     try {
       await api.delete(`/client/vessel-outbound-data/crew-reports/${item._id}`);

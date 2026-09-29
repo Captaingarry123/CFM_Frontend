@@ -9,6 +9,7 @@ import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, 
 // Common Components
 import { Loading, Card, Badge, Table, TableHeader, TableFooter, Button, Dropdown, Modal, ViewModal, EditModal, DeleteModal, Input } from '../components/common';
 import './AdminDashboard.css';
+import { appConfirm } from '../utils/appDialog';
 
 import {
   Users,
@@ -199,7 +200,7 @@ const AdminDashboardContent = () => {
   };
 
   const clearVesselLocationsDashboard = async () => {
-    if (!window.confirm('Are you sure you want to clear all vessel locations? This will delete location data for all vessels.')) return;
+    if (!await appConfirm('Are you sure you want to clear all vessel locations? This will delete location data for all vessels.')) return;
     try {
       setVesselMapLoading(true);
       await api.delete('/admin/vessels/locations');

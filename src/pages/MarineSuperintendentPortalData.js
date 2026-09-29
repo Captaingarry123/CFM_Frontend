@@ -1,3 +1,4 @@
+import toast from 'react-hot-toast';
 /* Auto-generated from MarineSuperintendent_Portal_UI_Reference.html */
 export const MODULES=[
 {section:"Marine Management",id:"ms-portal",name:"Marine Supt Portal",access:"FULL",tabs:["Vessel Overview","Safety Dashboard","Vetting Calendar","Crew Competency"]},
@@ -64,7 +65,7 @@ return `<div class="review-panel"><h3>Marine Superintendent Review — ${o.title
 </select></div>
 <div class="fg"><label>Due Date</label><input type="date" value="2026-08-15"></div></div>
 <div class="fg"><label>Marine Superintendent Remarks</label><textarea rows="3" placeholder="Enter review remarks, instructions, or observations..."></textarea></div>
-<div class="form-actions"><button class="btn-ms" onclick="alert('Review submitted for: ${o.item}')">Submit Review</button><button class="btn-sec">Save Draft</button></div></div>`;
+<div class="form-actions"><button class="btn-ms" onclick="toast('Review submitted for: ${o.item}')">Submit Review</button><button class="btn-sec">Save Draft</button></div></div>`;
 }
 
 export function historyTable(entries){
@@ -79,7 +80,7 @@ if(!form)return false;
 const inputs=form.querySelectorAll('[required]');
 let valid=true;
 inputs.forEach(i=>{if(!i.value.trim()){i.style.borderColor='var(--red)';valid=false;}else{i.style.borderColor='var(--brd)';}});
-if(!valid)alert('Please fill in all required fields.');
+if(!valid)toast('Please fill in all required fields.');
 return valid;
 }
 

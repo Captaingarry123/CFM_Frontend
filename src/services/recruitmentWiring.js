@@ -17,6 +17,7 @@ import {
   listAccepted,
   listPendingScreening,
 } from './recruitmentApi';
+import { appConfirm } from '../utils/appDialog';
 
 export function unwrapRecruitmentPayload(res) {
   return res?.data?.data || res?.data || null;
@@ -679,7 +680,7 @@ export async function rejectWithPrompt(candidateId) {
 }
 
 export async function acceptWithConfirm(candidateId) {
-  if (!window.confirm('Accept candidate? This creates CrewMember (available) and archives the candidate.')) {
+  if (!await appConfirm('Accept candidate? This creates CrewMember (available) and archives the candidate.')) {
     return null;
   }
   try {

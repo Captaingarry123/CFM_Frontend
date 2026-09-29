@@ -425,6 +425,7 @@ export function CmTableWrap({ children, pageSize = CM_TABLE_PAGE_SIZE }) {
   );
 }
 import { CmFleetVesselsDatabaseScreen, CM_TOPBAR_VESSELS } from './CmFleetVesselsDatabaseScreen';
+import { appConfirm } from '../utils/appDialog';
 
 const portalStyles = `
 *{margin:0;padding:0;box-sizing:border-box}
@@ -498,6 +499,7 @@ const portalStyles = `
 .tbtn.blue{background:rgba(26,143,227,.15);border-color:rgba(26,143,227,.4);color:#1a8fe3}
 .tabs{display:flex;gap:2px;background:var(--card2);border-radius:8px;padding:3px;margin-bottom:16px;width:fit-content;flex-wrap:wrap}
 .tb{padding:6px 14px;border-radius:6px;font-size:11.5px;font-weight:600;cursor:pointer;color:var(--text2);border:none;background:transparent}.tb.active{background:var(--brand);color:#fff}
+.tp{display:none}.tp.active{display:block}
 .info-bar{background:rgba(48,63,159,.12);border:1px solid rgba(48,63,159,.3);border-radius:8px;padding:10px 14px;font-size:11px;color:var(--brand-light);display:flex;align-items:center;gap:8px;margin-bottom:14px}
 .fg{margin-bottom:12px}
 .fl{display:block;font-size:11px;font-weight:600;color:var(--text2);margin-bottom:4px;text-transform:uppercase;letter-spacing:.4px}
@@ -990,7 +992,7 @@ const CrewingManagerPortalDashboard = () => {
   }, []);
 
   const handleQuickApproval = useCallback(async (approvalId, action) => {
-    if (action === 'rejected' && !window.confirm('Reject this approval request?')) return;
+    if (action === 'rejected' && !await appConfirm('Reject this approval request?')) return;
     await decideApproval(approvalId, action);
     await refreshApprovals();
   }, [refreshApprovals]);
@@ -1323,11 +1325,12 @@ const CrewingManagerPortalDashboard = () => {
       refreshCrewChangeStats();
       refreshCertificates();
       refreshContracts();
+      refreshKpiData();
     });
     return () => {
       if (typeof unsub === 'function') unsub();
     };
-  }, [refreshApprovals, refreshCrewChanges, refreshCrewChangeStats, refreshCertificates, refreshContracts]);
+  }, [refreshApprovals, refreshCrewChanges, refreshCrewChangeStats, refreshCertificates, refreshContracts, refreshKpiData]);
 
   useEffect(() => {
     if (activeScreen === 's-approvals') refreshApprovals();

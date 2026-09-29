@@ -106,7 +106,16 @@ export const LIVE_EVENTS = {
   MESSAGE: 'message:updated',
   ASSIGNMENT: 'assignment:updated',
   NOTIFICATION: 'notification:updated',
+  CREW: 'crew:updated',
+  TRAVEL: 'travel:updated',
+  TASK: 'task:updated',
+  TRAINING: 'training:updated',
+  RECRUITMENT: 'recruitment:updated',
+  BUDGET: 'budget:updated',
+  PAYROLL: 'payroll:updated',
   PRODUCT_PREVIEW: 'product_preview:updated',
+  PRODUCT_PREVIEW_ACCESS: 'product_preview:access_updated',
+  PRODUCT_PREVIEW_VIEW: 'product_preview:view_updated',
 };
 
 export const PORTAL_LIVE_EVENTS = [
@@ -119,6 +128,13 @@ export const PORTAL_LIVE_EVENTS = [
   LIVE_EVENTS.MESSAGE,
   LIVE_EVENTS.ASSIGNMENT,
   LIVE_EVENTS.NOTIFICATION,
+  LIVE_EVENTS.CREW,
+  LIVE_EVENTS.TRAVEL,
+  LIVE_EVENTS.TASK,
+  LIVE_EVENTS.TRAINING,
+  LIVE_EVENTS.RECRUITMENT,
+  LIVE_EVENTS.BUDGET,
+  LIVE_EVENTS.PAYROLL,
 ];
 
 export const CERTIFICATE_REFRESH_EVENTS = [LIVE_EVENTS.CERTIFICATE, LIVE_EVENTS.APPROVAL];
@@ -132,7 +148,33 @@ export const CREW_CHANGE_REFRESH_EVENTS = [
   LIVE_EVENTS.APPROVAL,
 ];
 export const EMERGENCY_REFRESH_EVENTS = [LIVE_EVENTS.NOTIFICATION];
+export const CREW_REFRESH_EVENTS = [LIVE_EVENTS.CREW, LIVE_EVENTS.ASSIGNMENT, 'crew_change:updated'];
+export const KPI_REFRESH_EVENTS = [...PORTAL_LIVE_EVENTS];
+export const TRAVEL_REFRESH_EVENTS = [LIVE_EVENTS.TRAVEL, LIVE_EVENTS.BUDGET, LIVE_EVENTS.APPROVAL];
+export const TASK_REFRESH_EVENTS = [LIVE_EVENTS.TASK, LIVE_EVENTS.NOTIFICATION];
+export const TRAINING_REFRESH_EVENTS = [LIVE_EVENTS.TRAINING, LIVE_EVENTS.CERTIFICATE];
+export const RECRUITMENT_REFRESH_EVENTS = [LIVE_EVENTS.RECRUITMENT, LIVE_EVENTS.CREW];
+export const BUDGET_REFRESH_EVENTS = [LIVE_EVENTS.BUDGET, LIVE_EVENTS.TRAVEL, LIVE_EVENTS.APPROVAL];
+export const PAYROLL_REFRESH_EVENTS = [LIVE_EVENTS.PAYROLL, LIVE_EVENTS.ASSIGNMENT];
+/** Target ~1s live feel for portal tables and KPI screens (socket-triggered sync). */
+export const LIVE_REFRESH_DEBOUNCE_MS = 500;
 export const PRODUCT_PREVIEW_REFRESH_EVENTS = [LIVE_EVENTS.PRODUCT_PREVIEW];
+export const PRODUCT_PREVIEW_ACCESS_REFRESH_EVENTS = [
+  LIVE_EVENTS.PRODUCT_PREVIEW_ACCESS,
+  LIVE_EVENTS.PRODUCT_PREVIEW_VIEW,
+];
+/** All Product Preview socket events — documents, password lock, live viewers. */
+export const PRODUCT_PREVIEW_ALL_LIVE_EVENTS = [
+  LIVE_EVENTS.PRODUCT_PREVIEW,
+  LIVE_EVENTS.PRODUCT_PREVIEW_ACCESS,
+  LIVE_EVENTS.PRODUCT_PREVIEW_VIEW,
+];
+/** Target ~1s live feel (debounced socket refresh). */
+export const PRODUCT_PREVIEW_LIVE_DEBOUNCE_MS = 500;
+
+export function subscribeToProductPreviewLiveRefresh(refreshFn, debounceMs = PRODUCT_PREVIEW_LIVE_DEBOUNCE_MS) {
+  return subscribeToLiveRefresh(PRODUCT_PREVIEW_ALL_LIVE_EVENTS, refreshFn, debounceMs);
+}
 
 export const VESSEL_POSITION_EVENT = 'vessel:position:updated';
 
@@ -735,7 +777,7 @@ export function subscribeToLiveRefresh(events, refreshFn, debounceMs = 800) {
 }
 
 /** Crew changes + certificates + approvals + audit (all Phase 1 live screens). */
-export function subscribeToPortalLiveRefresh(refreshFn, debounceMs = 600) {
+export function subscribeToPortalLiveRefresh(refreshFn, debounceMs = LIVE_REFRESH_DEBOUNCE_MS) {
   return subscribeToLiveRefresh(PORTAL_LIVE_EVENTS, refreshFn, debounceMs);
 }
 
@@ -806,7 +848,10 @@ export default {
   PORTAL_LIVE_EVENTS,
   subscribeToLiveEvents,
   subscribeToLiveRefresh,
+  subscribeToProductPreviewLiveRefresh,
   subscribeToPortalLiveRefresh,
+  PRODUCT_PREVIEW_ALL_LIVE_EVENTS,
+  PRODUCT_PREVIEW_LIVE_DEBOUNCE_MS,
   getPositionsSocket,
   disconnectPositionsSocket,
   subscribeToVesselPositions,

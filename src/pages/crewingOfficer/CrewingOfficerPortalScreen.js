@@ -88,6 +88,7 @@ import {
 } from '../../services/recruitmentWiring';
 import { moveCandidateStage } from '../../services/recruitmentApi';
 import toast from 'react-hot-toast';
+import { appConfirm } from '../../utils/appDialog';
 
 const TAB_STATE_STORAGE_KEY = 'co-portal-tab-state';
 
@@ -641,7 +642,7 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
         event.stopPropagation();
         const id = deleteBtn.getAttribute('data-soo-delete');
         if (!id) return;
-        if (!window.confirm('Delete this crew change record?')) return;
+        if (!await appConfirm('Delete this crew change record?')) return;
         try {
           deleteBtn.disabled = true;
           await deleteSignOnOffRecord(id);
@@ -963,7 +964,7 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
               paintScreeningCandidateSelect(formPanel, candidates);
               const candSelect = Array.from(formPanel.querySelectorAll('select')).find((el) => {
                 const block = el.closest('.fi, .fg');
-                const label = (block?.querySelector('label, .fl')?.textContent || '').toLowerCase();
+                const label = async (block?.querySelector('label, .fl')?.textContent || '').toLowerCase();
                 return label.includes('candidate');
               });
               if (candSelect && candId) candSelect.value = candId;
@@ -1168,7 +1169,7 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
           || approvalBtn.closest('tr')?.getAttribute('data-approval-id')
           || '';
         if (quickAct === 'approved' || quickAct === 'rejected') {
-          if (quickAct === 'rejected' && !window.confirm('Reject this approval request?')) return;
+          if (quickAct === 'rejected' && !await appConfirm('Reject this approval request?')) return;
           try {
             approvalBtn.disabled = true;
             await decideApproval(approvalId, quickAct);

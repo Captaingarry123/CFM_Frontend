@@ -146,7 +146,10 @@ export const AuthProvider = ({ children }) => {
       
       // Try to get user info
       console.log('[AUTH CONTEXT] Making /auth/me request...');
-      const response = await api.get('/auth/me');
+      const response = await api.get('/auth/me', {
+        params: { _: Date.now() },
+        headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' },
+      });
       console.log('[AUTH CONTEXT] Auth response:', response.data);
       
       if (response.data && response.data.user) {
@@ -182,7 +185,10 @@ export const AuthProvider = ({ children }) => {
             api.defaults.headers.common['Authorization'] = `Bearer ${newToken}`;
             
             // Retry the auth check with new token
-            const retryResponse = await api.get('/auth/me');
+            const retryResponse = await api.get('/auth/me', {
+              params: { _: Date.now() },
+              headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' },
+            });
             if (retryResponse.data && retryResponse.data.user) {
               const userData = applyUser(retryResponse.data.user);
               console.log('Token refresh successful, setting user:', userData);

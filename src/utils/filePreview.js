@@ -13,13 +13,58 @@ async function readBlobErrorMessage(blob) {
   }
 }
 
-async function openBlobInNewTab(blob, contentType) {
+function writePreviewLoadingPage(previewWindow) {
+  if (!previewWindow || previewWindow.closed) return;
+  try {
+    previewWindow.document.open();
+    previewWindow.document.write(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Opening preview…</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; }
+    .wrap { max-width: 420px; margin: 12vh auto; padding: 32px; text-align: center; }
+    h1 { font-size: 1.25rem; margin: 0 0 8px; }
+    p { margin: 0; color: #64748b; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Opening preview…</h1>
+    <p>Please wait while your PDF loads.</p>
+  </div>
+</body>
+</html>`);
+    previewWindow.document.close();
+  } catch {
+    /* ignore if the preview window is not writable yet */
+  }
+}
+
+export function openPreviewWindow() {
+  const popup = window.open('', '_blank');
+  if (!popup) {
+    throw new Error('Pop-up blocked — allow pop-ups to view the file.');
+  }
+  writePreviewLoadingPage(popup);
+  return popup;
+}
+
+async function openBlobInNewTab(blob, contentType, previewWindow = null) {
   const typedBlob =
     blob instanceof Blob && blob.type
       ? blob
       : new Blob([blob], { type: contentType || 'application/octet-stream' });
   const objectUrl = URL.createObjectURL(typedBlob);
-  const popup = window.open(objectUrl, '_blank', 'noopener,noreferrer');
+
+  if (previewWindow && !previewWindow.closed) {
+    previewWindow.location.href = objectUrl;
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 120000);
+    return true;
+  }
+
+  const popup = window.open(objectUrl, '_blank');
   if (!popup) {
     URL.revokeObjectURL(objectUrl);
     throw new Error('Pop-up blocked — allow pop-ups to view the file.');
@@ -33,10 +78,22 @@ async function openBlobInNewTab(blob, contentType) {
  */
 export async function openPublicProtectedFile(
   path,
-  { errorMessage = DEFAULT_ERROR } = {}
+  {
+    errorMessage = DEFAULT_ERROR,
+    accessToken = '',
+    viewerName = '',
+    previewWindow = null,
+  } = {}
 ) {
   const url = getFullApiUrl(path);
-  const response = await fetch(url);
+  const headers = {};
+  if (accessToken) {
+    headers['X-Product-Preview-Token'] = accessToken;
+  }
+  if (viewerName) {
+    headers['X-Preview-Viewer-Name'] = viewerName;
+  }
+  const response = await fetch(url, { headers });
 
   const contentType = response.headers.get('content-type') || '';
   if (!response.ok || contentType.includes('application/json')) {
@@ -47,11 +104,14 @@ export async function openPublicProtectedFile(
     } catch {
       /* ignore */
     }
+    if (response.status === 401) {
+      throw new Error(message || 'Preview password required or expired. Please enter the current password.');
+    }
     throw new Error(message);
   }
 
   const blob = await response.blob();
-  return openBlobInNewTab(blob, contentType);
+  return openBlobInNewTab(blob, contentType, previewWindow);
 }
 
 /**
@@ -59,7 +119,7 @@ export async function openPublicProtectedFile(
  */
 export async function openAuthenticatedProtectedFile(
   path,
-  { errorMessage = DEFAULT_ERROR, silent = false } = {}
+  { errorMessage = DEFAULT_ERROR, silent = false, previewWindow = null } = {}
 ) {
   try {
     const response = await api.get(path, { responseType: 'blob' });
@@ -71,7 +131,7 @@ export async function openAuthenticatedProtectedFile(
       throw new Error(message);
     }
 
-    return await openBlobInNewTab(response.data, contentType);
+    return await openBlobInNewTab(response.data, contentType, previewWindow);
   } catch (error) {
     const apiMessage = error?.response?.data
       ? await readBlobErrorMessage(error.response.data)

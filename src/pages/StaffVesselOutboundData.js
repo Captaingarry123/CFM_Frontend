@@ -7,6 +7,7 @@ import ClientSidebar from '../components/ClientSidebar';
 import PageLayout from '../components/PageLayout';
 import { useSidebar } from '../contexts/SidebarContext';
 import ViewModal from '../components/common/ViewModal';
+import { appConfirm } from '../utils/appDialog';
 
 const CLIENT_VESSEL_RANK_ORDER = [
   'Master (Captain)',
@@ -255,7 +256,7 @@ const StaffVesselOutboundData = () => {
 
   const handleDeleteReport = async (item) => {
     const reportTypeLabel = item?.reportType || 'report';
-    if (!window.confirm(`Delete this ${reportTypeLabel}? This action cannot be undone.`)) return;
+    if (!await appConfirm(`Delete this ${reportTypeLabel}? This action cannot be undone.`)) return;
 
     try {
       await api.delete(`/client/vessel-outbound-data/crew-reports/${item._id}`);

@@ -1,5 +1,6 @@
 import React, { memo, useCallback, useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import ProfileAvatarImage from './common/ProfileAvatarImage';
 import { useUrgentCrew } from '../contexts/UrgentCrewContext';
 import { useNotifications } from '../contexts/NotificationContext';
 import {
@@ -394,7 +395,12 @@ const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout, reminder
             >
               <div className="h-8 w-8 rounded-full flex items-center justify-center bg-blue-600 overflow-hidden">
                 {user?.profileImageUrl ? (
-                  <img src={user.profileImageUrl} alt="Profile" className="w-full h-full object-cover" />
+                  <ProfileAvatarImage
+                    profileImageUrl={user.profileImageUrl}
+                    alt="Profile"
+                    className="w-full h-full object-cover"
+                    fallback={<User className="h-5 w-5 text-white" />}
+                  />
                 ) : (
                   <User className="h-5 w-5 text-white" />
                 )}

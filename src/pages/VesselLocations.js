@@ -8,6 +8,7 @@ import { useSidebar } from '../contexts/SidebarContext';
 import { usePortal } from '../contexts/PortalContext';
 import ClientSidebar from '../components/ClientSidebar';
 import FixedSidebar from '../components/FixedSidebar';
+import { appConfirm } from '../utils/appDialog';
 
 const VesselLocations = () => {
   const { user, userType, logout } = useAuth();
@@ -208,7 +209,7 @@ const VesselLocations = () => {
   };
 
   const clearLocations = async () => {
-    if (!window.confirm('Are you sure you want to clear all vessel locations? This will delete location data for all vessels.')) {
+    if (!await appConfirm('Are you sure you want to clear all vessel locations? This will delete location data for all vessels.')) {
       return;
     }
 

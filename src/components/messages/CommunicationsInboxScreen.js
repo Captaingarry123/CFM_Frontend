@@ -43,6 +43,7 @@ import {
   RECIPIENT_ROLE_OPTIONS,
 } from '../../services/messagesWiring';
 import './CommunicationsInboxScreen.css';
+import { appConfirm } from '../../utils/appDialog';
 
 const PRESET_SECTIONS = {
   coordinator: [
@@ -469,7 +470,7 @@ export default function CommunicationsInboxScreen({
     const id = row?.id || row?._id;
     if (!id) return;
     const subject = row?.subject || 'this message';
-    if (!window.confirm(`Delete "${subject}"? This cannot be undone.`)) return;
+    if (!await appConfirm(`Delete "${subject}"? This cannot be undone.`)) return;
 
     try {
       await removeMessage(id);

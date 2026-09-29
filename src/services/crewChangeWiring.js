@@ -22,6 +22,7 @@ import {
   deleteCrewChange,
 } from './crewChangesApi';
 import { emitCrewChangeDelete, emitSignOnOffChange } from './socket';
+import { appConfirm } from '../utils/appDialog';
 
 const normalizeLabel = (value = '') =>
   String(value || '')
@@ -1334,7 +1335,7 @@ export function wireCrewChangeTableActions(root, callbacks = {}) {
   const { onView, onSooView, onRefresh, onApprovalRefresh } = callbacks;
 
   const handleClick = async (event) => {
-    const within = (el) => el && root.contains(el);
+    const within = async (el) => el && root.contains(el);
 
     const viewBtn = event.target.closest('[data-cc-view]');
     if (within(viewBtn)) {
@@ -1406,7 +1407,7 @@ export function wireCrewChangeTableActions(root, callbacks = {}) {
       event.stopPropagation();
       const id = deleteBtn.getAttribute('data-soo-delete');
       if (!id) return;
-      if (!window.confirm('Delete this crew change record?')) return;
+      if (!await appConfirm('Delete this crew change record?')) return;
       try {
         deleteBtn.disabled = true;
         await deleteSignOnOffRecord(id);
@@ -1430,7 +1431,7 @@ export function wireCrewChangeTableActions(root, callbacks = {}) {
         approvalBtn.getAttribute('data-approval-id') ||
         approvalBtn.closest('tr')?.getAttribute('data-approval-id') ||
         '';
-      if (quickAct === 'rejected' && !window.confirm('Reject this approval request?')) return;
+      if (quickAct === 'rejected' && !await appConfirm('Reject this approval request?')) return;
       try {
         approvalBtn.disabled = true;
         await decideApproval(approvalId, quickAct);

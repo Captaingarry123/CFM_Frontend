@@ -20,6 +20,7 @@ import { UrgentCrewProvider } from './contexts/UrgentCrewContext';
 import { NotificationProvider } from './contexts/NotificationContext';
 import ScrollToTop from './components/common/ScrollToTop';
 import DateInputEnhancer from './components/common/DateInputEnhancer';
+import ConfirmProvider from './components/common/ConfirmProvider';
 import ClientMaintenanceGuard from './components/ClientMaintenanceGuard';
 import { PortalProvider } from './contexts/PortalContext';
 import OperationSidebar from './components/OperationSidebar';
@@ -545,6 +546,7 @@ function App() {
           v7_relativeSplatPath: true
         }}
       >
+        <ConfirmProvider>
         <BackToLastPortalTabGuard />
         <ScrollToTop />
         <DateInputEnhancer />
@@ -768,6 +770,7 @@ function App() {
             </Routes>
           </Suspense>
         </div>
+        </ConfirmProvider>
       </Router>
     </AuthProvider>
   );

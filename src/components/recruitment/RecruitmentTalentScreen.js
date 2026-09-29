@@ -9,6 +9,9 @@
  * Add Candidate → POST /api/recruitment (existing Officer UI write; not invented)
  */
 import React, { useCallback, useEffect, useState } from 'react';
+import useLiveSocketRefresh from '../../hooks/useLiveSocketRefresh';
+import { RECRUITMENT_REFRESH_EVENTS, LIVE_REFRESH_DEBOUNCE_MS } from '../../services/socket';
+import LiveSocketBadge from '../common/LiveSocketBadge';
 import toast from 'react-hot-toast';
 import ScreenTabs from '../shared/ScreenTabs';
 import {
@@ -194,6 +197,22 @@ export default function RecruitmentTalentScreen({
     refresh(section);
   }, [refresh, section]);
 
+  const silentRefresh = useCallback(async () => {
+    try {
+      if (section === 'open') {
+        const open = await loadOpenPositions();
+        setOpenPayload(open);
+      } else {
+        const dash = await loadRecruitmentDashboard();
+        setPayload(dash);
+      }
+    } catch (err) {
+      console.error('[Recruitment] silent refresh failed', err);
+    }
+  }, [section]);
+
+  useLiveSocketRefresh(silentRefresh, RECRUITMENT_REFRESH_EVENTS, LIVE_REFRESH_DEBOUNCE_MS);
+
   const stats = payload?.stats || {};
   const pipeline = payload?.pipeline || payload?.records || [];
   const review = pipeline;
@@ -290,7 +309,7 @@ export default function RecruitmentTalentScreen({
         tabs={sections}
         current={section}
         onChange={setSection}
-        actions={<Btn icon="fa-rotate" onClick={() => refresh(section)}>Refresh</Btn>}
+        actions={<LiveSocketBadge compact />}
       />
 
       {lastSavedId ? (

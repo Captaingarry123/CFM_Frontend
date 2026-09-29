@@ -8,6 +8,7 @@ import PageLayout from '../components/PageLayout';
 import '../components/PageLayout.css';
 import { Loading, Card, Badge, Table, Button, Dropdown, EditModal, Input } from '../components/common';
 import toast from 'react-hot-toast';
+import { appConfirm } from '../utils/appDialog';
 import { 
   Plus, 
   Check, 
@@ -90,7 +91,7 @@ const RemindersManagementContent = () => {
   };
 
   const handleDeleteReminder = async (reminderId) => {
-    if (window.confirm('Are you sure you want to delete this reminder?')) {
+    if (await appConfirm('Are you sure you want to delete this reminder?')) {
       try {
         await api.delete(`/admin/reminders/${reminderId}`);
         toast.success('Reminder deleted successfully');

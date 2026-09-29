@@ -18,6 +18,7 @@ import {
 import { formatCurrency, formatDate } from '../utils/payrollConstants';
 import toast from 'react-hot-toast';
 import EmployeeProfileForm from '../components/EmployeeProfileForm';
+import { appConfirm } from '../../../utils/appDialog';
 
 const EmployeePayrollProfiles = () => {
   const { user, userType, logout } = useAuth();
@@ -96,7 +97,7 @@ const EmployeePayrollProfiles = () => {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this profile?')) {
+    if (!await appConfirm('Are you sure you want to delete this profile?')) {
       return;
     }
 

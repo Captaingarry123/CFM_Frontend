@@ -12,6 +12,9 @@
  * Register Training / Records / Schedule New Training → POST /api/training
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import useLiveSocketRefresh from '../../hooks/useLiveSocketRefresh';
+import { TRAINING_REFRESH_EVENTS, LIVE_REFRESH_DEBOUNCE_MS } from '../../services/socket';
+import LiveSocketBadge from '../common/LiveSocketBadge';
 import toast from 'react-hot-toast';
 import ScreenTabs from '../shared/ScreenTabs';
 import {
@@ -378,6 +381,17 @@ export default function TrainingCompetencyScreen({
     refresh(section);
   }, [section, famTab, refresh]);
 
+  const silentRefresh = useCallback(async () => {
+    try {
+      const payload = await loadTraining(queryForSection(section));
+      setData(payload);
+    } catch (err) {
+      console.error('[Training] silent refresh failed', err);
+    }
+  }, [section, queryForSection]);
+
+  useLiveSocketRefresh(silentRefresh, TRAINING_REFRESH_EVENTS, LIVE_REFRESH_DEBOUNCE_MS);
+
   useEffect(() => {
     if (initialSection) setSection(initialSection);
   }, [initialSection]);
@@ -442,11 +456,11 @@ export default function TrainingCompetencyScreen({
           tabs={sections}
           current={section}
           onChange={setSection}
-          actions={<Btn icon="fa-rotate" onClick={() => refresh(section)}>Refresh</Btn>}
+          actions={<LiveSocketBadge compact />}
         />
       ) : (
         <div className="screen-tabs-row">
-          <Btn icon="fa-rotate" onClick={() => refresh(section)}>Refresh</Btn>
+          <LiveSocketBadge compact />
         </div>
       )}
 

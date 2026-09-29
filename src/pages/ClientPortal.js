@@ -36,6 +36,7 @@ import { api, API_BASE_URL, BACKEND_HOST_URL, getFullApiUrl } from '../utils/api
 import styles from './ClientPortal.module.css';
 // Common Components
 import { Loading, Card, Badge, Table, TableHeader, TableFooter, Button, Dropdown, Modal, Input } from '../components/common';
+import { appConfirm } from '../utils/appDialog';
 
 const VESSEL_TYPES = [
     'Tanker', 'AHTS', 'Yacht', 'Barge', 'Container', 'Bulk Carrier', 'Offshore', 'Other'
@@ -1051,7 +1052,7 @@ const ClientPortal = () => {
     };
 
     const handleMarkRejected = async (requestId) => {
-        if (!window.confirm('Are you sure you want to reject this candidate? This action cannot be undone.')) {
+        if (!await appConfirm('Are you sure you want to reject this candidate? This action cannot be undone.')) {
             return;
         }
         try {

@@ -264,6 +264,27 @@
   background-color: #2563eb;
 }
 
+.modal-button-danger {
+  background-color: #dc2626;
+  color: #fff;
+}
+
+.modal-button-danger:hover {
+  background-color: #b91c1c;
+}
+
+.app-confirm-dialog {
+  max-width: 420px;
+}
+
+.app-confirm-message {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: #374151;
+  white-space: pre-line;
+}
+
 /* Responsive Design */
 @media (max-width: 640px) {
   .app-modal-overlay {

@@ -1,8 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { fetchCrewingKpis } from '../../services/crewingPhase1Api';
+import useLiveSocketRefresh from '../../hooks/useLiveSocketRefresh';
+import { KPI_REFRESH_EVENTS, LIVE_REFRESH_DEBOUNCE_MS } from '../../services/socket';
 import KpiPaginatedTable from './KpiPaginatedTable';
 import { statusBadgeClass } from './kpiUiHelpers';
+import LiveSocketBadge from '../common/LiveSocketBadge';
+import KpiLoadingSkeleton from './KpiLoadingSkeleton';
+import './kpiDashboard.css';
 
 export default function StrategicKpiTable({ rowsKey = 'strategic', title = 'Strategic KPIs', onKpisLoaded }) {
   const [rows, setRows] = useState([]);
@@ -27,8 +32,24 @@ export default function StrategicKpiTable({ rowsKey = 'strategic', title = 'Stra
     load();
   }, [load]);
 
+  const silentRefresh = useCallback(async () => {
+    try {
+      const kpis = await fetchCrewingKpis();
+      setRows(kpis?.[rowsKey] || []);
+      if (onKpisLoaded && kpis?.sidebar) onKpisLoaded(kpis.sidebar);
+    } catch (err) {
+      console.error('[StrategicKpiTable] silent refresh failed', err);
+    }
+  }, [rowsKey, onKpisLoaded]);
+
+  useLiveSocketRefresh(silentRefresh, KPI_REFRESH_EVENTS, LIVE_REFRESH_DEBOUNCE_MS);
+
   if (loading) {
-    return <div className="info-bar">Loading live KPI data…</div>;
+    return (
+      <div className="kpi-dashboard-shell">
+        <KpiLoadingSkeleton variant="table" />
+      </div>
+    );
   }
 
   return (
@@ -36,9 +57,7 @@ export default function StrategicKpiTable({ rowsKey = 'strategic', title = 'Stra
       <div className="ch">
         <h3>{title}</h3>
         <div className="ca">
-          <button type="button" className="tbtn" onClick={load}>
-            <i className="fa-solid fa-arrow-rotate-right" /> Refresh
-          </button>
+          <LiveSocketBadge compact />
         </div>
       </div>
       <div className="tw">

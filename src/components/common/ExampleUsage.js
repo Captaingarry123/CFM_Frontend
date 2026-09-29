@@ -5,6 +5,7 @@
  */
 
 import React, { useState } from 'react';
+import { appConfirm } from '../../utils/appDialog';
 import {
   Dropdown,
   Table,
@@ -87,8 +88,8 @@ const ExampleUsage = () => {
     setIsModalOpen(true);
   };
 
-  const handleDelete = (id) => {
-    if (window.confirm('Are you sure?')) {
+  const handleDelete = async (id) => {
+    if (await appConfirm('Are you sure?')) {
       console.log('Delete:', id);
     }
   };

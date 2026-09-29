@@ -13,6 +13,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import ScreenTabs from '../shared/ScreenTabs';
+import useLiveSocketRefresh from '../../hooks/useLiveSocketRefresh';
+import { PAYROLL_REFRESH_EVENTS, LIVE_REFRESH_DEBOUNCE_MS } from '../../services/socket';
+import LiveSocketBadge from '../common/LiveSocketBadge';
 import {
   loadPayroll,
   createPayrollRecord,
@@ -247,6 +250,17 @@ export default function WagePayrollScreen({
     refresh(section);
   }, [section, refresh]);
 
+  const silentRefresh = useCallback(async () => {
+    try {
+      const payload = await loadPayroll(queryForSection(section));
+      setData(payload);
+    } catch (err) {
+      console.error('[Payroll] silent refresh failed', err);
+    }
+  }, [section, queryForSection]);
+
+  useLiveSocketRefresh(silentRefresh, PAYROLL_REFRESH_EVENTS, LIVE_REFRESH_DEBOUNCE_MS);
+
   useEffect(() => {
     if (initialSection && sections.some((tab) => tab.id === initialSection)) {
       setSection(initialSection);
@@ -319,7 +333,7 @@ export default function WagePayrollScreen({
         </div>
       ) : null}
 
-      <ScreenTabs tabs={sections} current={section} onChange={setSection} />
+      <ScreenTabs tabs={sections} current={section} onChange={setSection} actions={<LiveSocketBadge compact />} />
 
       {loading ? (
         <div className="card" style={{ padding: 18, color: 'var(--text2, #64748b)' }}>Loading payroll…</div>

@@ -275,10 +275,10 @@ export const ReviewPanel = ({ ref_, title, reportedBy, level, canClose = true, e
               </optgroup>
             </select>
             <div className="rv-actions">
-              <button type="button" className="rv-btn rv-save" onClick={() => { alert('Note saved. Action recorded in audit trail.'); setOpen(false); }}>Save Note &amp; Execute Action</button>
-              {canClose && <button type="button" className="rv-btn rv-close" onClick={() => { alert('Item closed with Tech Superintendent note.'); setOpen(false); }}>Close with Note</button>}
-              <button type="button" className="rv-btn rv-esc" onClick={() => { alert(`Escalated to ${escalateTo} with your note.`); setOpen(false); }}>Escalate to {escalateTo}</button>
-              <button type="button" className="rv-btn rv-instruct" onClick={() => { alert('Instructions sent with your note.'); setOpen(false); }}>Send Instructions</button>
+              <button type="button" className="rv-btn rv-save" onClick={() => { toast('Note saved. Action recorded in audit trail.'); setOpen(false); }}>Save Note &amp; Execute Action</button>
+              {canClose && <button type="button" className="rv-btn rv-close" onClick={() => { toast('Item closed with Tech Superintendent note.'); setOpen(false); }}>Close with Note</button>}
+              <button type="button" className="rv-btn rv-esc" onClick={() => { toast(`Escalated to ${escalateTo} with your note.`); setOpen(false); }}>Escalate to {escalateTo}</button>
+              <button type="button" className="rv-btn rv-instruct" onClick={() => { toast('Instructions sent with your note.'); setOpen(false); }}>Send Instructions</button>
               <button type="button" className="rv-btn rv-cancel" onClick={() => setOpen(false)}>Cancel</button>
             </div>
           </div>

@@ -1,17 +1,28 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import KpiPaginatedTable from '../../components/kpi/KpiPaginatedTable';
+import KpiLoadingSkeleton from '../../components/kpi/KpiLoadingSkeleton';
 import { fetchCrewingKpis } from '../../services/crewingPhase1Api';
+import useLiveSocketRefresh from '../../hooks/useLiveSocketRefresh';
+import { KPI_REFRESH_EVENTS, LIVE_REFRESH_DEBOUNCE_MS } from '../../services/socket';
+import LiveSocketBadge from '../../components/common/LiveSocketBadge';
+import '../../components/kpi/kpiDashboard.css';
 
 const TAB_STATE_KEY = 'co-portal-tab-state';
 const SCREEN_ID = 's-kpi';
+
+const TABS = [
+  { id: 'current', label: 'Current KPIs', skeleton: 'stats' },
+  { id: 'trend', label: 'Monthly Trend', skeleton: 'table' },
+  { id: 'targets', label: 'Targets', skeleton: 'table' },
+];
 
 function getStoredTab() {
   try {
     const raw = localStorage.getItem(TAB_STATE_KEY);
     const parsed = raw ? JSON.parse(raw) : {};
     const idx = parsed?.[SCREEN_ID];
-    return typeof idx === 'number' ? Math.min(Math.max(idx, 0), 2) : 0;
+    return typeof idx === 'number' ? Math.min(Math.max(idx, 0), TABS.length - 1) : 0;
   } catch {
     return 0;
   }
@@ -36,7 +47,15 @@ function toneClass(tone) {
 }
 
 function CurrentKpisTab({ current }) {
-  if (!current) return null;
+  if (!current) {
+    return (
+      <div className="kpi-empty-state">
+        <i className="fa-solid fa-chart-simple" aria-hidden />
+        <div>No current KPI metrics yet.</div>
+      </div>
+    );
+  }
+
   const cards = [
     {
       label: 'Crew Changes Completed',
@@ -182,6 +201,38 @@ function TargetsTab({ targets }) {
   );
 }
 
+function KpiTabPanel({ activeTab, loading, data, onRetry }) {
+  const tab = TABS[activeTab];
+
+  if (loading) {
+    return (
+      <div className="kpi-tab-panel" key={`loading-${tab.id}`}>
+        <KpiLoadingSkeleton variant={tab.skeleton} />
+      </div>
+    );
+  }
+
+  if (!data) {
+    return (
+      <div className="kpi-tab-panel kpi-empty-state" key="empty">
+        <i className="fa-solid fa-triangle-exclamation" aria-hidden />
+        <div>Live KPI data unavailable.</div>
+        <button type="button" className="tbtn pri" onClick={onRetry}>
+          Try again
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="kpi-tab-panel" key={tab.id}>
+      {activeTab === 0 && <CurrentKpisTab current={data.current} />}
+      {activeTab === 1 && <TrendTab trend={data.trend} />}
+      {activeTab === 2 && <TargetsTab targets={data.targets} />}
+    </div>
+  );
+}
+
 export default function KpiDashboardScreen({ screenRootId = SCREEN_ID, onKpisLoaded }) {
   const [activeTab, setActiveTab] = useState(getStoredTab);
   const [data, setData] = useState(null);
@@ -206,10 +257,39 @@ export default function KpiDashboardScreen({ screenRootId = SCREEN_ID, onKpisLoa
     load();
   }, [load]);
 
-  const setTab = (index) => {
+  const syncLiveFromSocket = useCallback(async () => {
+    try {
+      const kpis = await fetchCrewingKpis();
+      setData(kpis);
+      setLoading(false);
+      if (onKpisLoaded && kpis?.sidebar) onKpisLoaded(kpis.sidebar);
+    } catch (err) {
+      console.error('[KpiDashboardScreen] live sync failed', err);
+    }
+  }, [onKpisLoaded]);
+
+  useLiveSocketRefresh(syncLiveFromSocket, KPI_REFRESH_EVENTS, LIVE_REFRESH_DEBOUNCE_MS);
+
+  const setTab = useCallback((index) => {
     setActiveTab(index);
     storeTab(index);
-  };
+  }, []);
+
+  const tabButtons = useMemo(
+    () => TABS.map((tab, index) => (
+      <button
+        key={tab.id}
+        type="button"
+        className={`tb${activeTab === index ? ' active' : ''}`}
+        onClick={() => setTab(index)}
+        aria-selected={activeTab === index}
+        role="tab"
+      >
+        {tab.label}
+      </button>
+    )),
+    [activeTab, setTab]
+  );
 
   return (
     <div className="screen active kpi-dashboard-shell" id={screenRootId}>
@@ -219,50 +299,21 @@ export default function KpiDashboardScreen({ screenRootId = SCREEN_ID, onKpisLoa
             <i className="fa-solid fa-chart-line" style={{ color: 'var(--brand)' }} /> KPI Dashboard
           </h3>
           <div className="ca">
-            <button type="button" className="tbtn" onClick={load}>
-              <i className="fa-solid fa-arrow-rotate-right" /> Refresh
-            </button>
+            <LiveSocketBadge compact />
           </div>
         </div>
       </div>
 
-      <div className="tabs">
-        <button type="button" className={`tb${activeTab === 0 ? ' active' : ''}`} onClick={() => setTab(0)}>
-          Current KPIs
-        </button>
-        <button type="button" className={`tb${activeTab === 1 ? ' active' : ''}`} onClick={() => setTab(1)}>
-          Monthly Trend
-        </button>
-        <button type="button" className={`tb${activeTab === 2 ? ' active' : ''}`} onClick={() => setTab(2)}>
-          Targets
-        </button>
+      <div className="tabs" role="tablist" aria-label="KPI dashboard sections">
+        {tabButtons}
       </div>
 
-      <div className={`tp${activeTab === 0 ? ' active' : ''}`}>
-        {loading ? (
-          <div className="info-bar">Loading live KPIs…</div>
-        ) : !data ? (
-          <div className="info-bar">Live KPI data unavailable.</div>
-        ) : (
-          <CurrentKpisTab current={data.current} />
-        )}
-      </div>
-
-      <div className={`tp${activeTab === 1 ? ' active' : ''}`}>
-        {loading ? (
-          <div className="info-bar">Loading monthly trend…</div>
-        ) : (
-          <TrendTab trend={data?.trend} />
-        )}
-      </div>
-
-      <div className={`tp${activeTab === 2 ? ' active' : ''}`}>
-        {loading ? (
-          <div className="info-bar">Loading KPI targets…</div>
-        ) : (
-          <TargetsTab targets={data?.targets} />
-        )}
-      </div>
+      <KpiTabPanel
+        activeTab={activeTab}
+        loading={loading}
+        data={data}
+        onRetry={load}
+      />
     </div>
   );
 }

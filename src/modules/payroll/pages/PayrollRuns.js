@@ -19,6 +19,7 @@ import {
 import { formatCurrency, formatDate, getStatusBadgeVariant } from '../utils/payrollConstants';
 import { MONTHS } from '../utils/payrollConstants';
 import toast from 'react-hot-toast';
+import { appConfirm } from '../../../utils/appDialog';
 
 const PayrollRuns = () => {
   const { user, userType, logout } = useAuth();
@@ -194,7 +195,7 @@ const PayrollRuns = () => {
   };
 
   const handleApprove = async (id) => {
-    if (!window.confirm('Are you sure you want to approve this payroll run?')) {
+    if (!await appConfirm('Are you sure you want to approve this payroll run?')) {
       return;
     }
     try {
@@ -208,7 +209,7 @@ const PayrollRuns = () => {
   };
 
   const handleLock = async (id) => {
-    if (!window.confirm('Are you sure you want to lock this payroll run? This action cannot be undone.')) {
+    if (!await appConfirm('Are you sure you want to lock this payroll run? This action cannot be undone.')) {
       return;
     }
     try {

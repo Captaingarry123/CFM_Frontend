@@ -20,6 +20,7 @@ import './SparePartsPremium.css';
 import { computeAlertStatus as evalPartAlert } from '../../utils/sparePartAlert';
 import { parseSparePartsExcelBuffer } from '../../utils/sparePartsExcelImport';
 import { SFI } from '../../data/vesselPmsEquipmentData';
+import { appConfirm } from '../../utils/appDialog';
 
 /** PMS Spare Parts REST API v1 (DexCentral spec) */
 const SPARE_PARTS_V1 = '/v1/spare-parts';
@@ -645,7 +646,7 @@ const SpareParts = () => {
 
     const handleDelete = async (id) => {
         if (!canCreateOrEditPart) return toast.error('You do not have permission to delete parts');
-        if (!window.confirm('Remove this part from inventory?')) return;
+        if (!await appConfirm('Remove this part from inventory?')) return;
         try {
             await api.delete(`${SPARE_PARTS_V1}/${id}`);
             toast.success('Part removed');
@@ -928,7 +929,7 @@ const SpareParts = () => {
             rows.push({
                 id: `n-${n._id}`,
                 at: ts(n.createdAt || n.updatedAt),
-                label: 'Transmit alert (shore)',
+                label: 'Transmit toast(shore)',
                 detail: n.title || 'Spare parts alert',
                 sub: [n.message, n.metadata?.customNote].filter(Boolean).join(' · ') || '—',
                 tone: 'teal',

@@ -1,8 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { fetchCrewingKpis } from '../../services/crewingPhase1Api';
+import useLiveSocketRefresh from '../../hooks/useLiveSocketRefresh';
+import { KPI_REFRESH_EVENTS, LIVE_REFRESH_DEBOUNCE_MS } from '../../services/socket';
 import KpiPaginatedTable from './KpiPaginatedTable';
 import { statusBadgeClass } from './kpiUiHelpers';
+import LiveSocketBadge from '../common/LiveSocketBadge';
+import KpiLoadingSkeleton from './KpiLoadingSkeleton';
+import './kpiDashboard.css';
 
 const COLORS = ['var(--brand)', '#f59e0b', 'var(--gold)', '#0fc4b5', 'var(--purple)', '#1a8fe3', '#e84545', '#2ecc71'];
 
@@ -29,10 +34,26 @@ export default function WorkforceAnalyticsLive({ onKpisLoaded }) {
     load();
   }, [load]);
 
+  const silentRefresh = useCallback(async () => {
+    try {
+      const kpis = await fetchCrewingKpis();
+      setData(kpis);
+      if (onKpisLoaded && kpis?.sidebar) onKpisLoaded(kpis.sidebar);
+    } catch (err) {
+      console.error('[WorkforceAnalyticsLive] silent refresh failed', err);
+    }
+  }, [onKpisLoaded]);
+
+  useLiveSocketRefresh(silentRefresh, KPI_REFRESH_EVENTS, LIVE_REFRESH_DEBOUNCE_MS);
+
   const wf = data?.workforce;
 
   if (loading) {
-    return <div className="screen active"><div className="info-bar">Loading live workforce analytics…</div></div>;
+    return (
+      <div className="screen active kpi-dashboard-shell">
+        <KpiLoadingSkeleton variant="stats" />
+      </div>
+    );
   }
 
   if (!wf) {
@@ -65,9 +86,7 @@ export default function WorkforceAnalyticsLive({ onKpisLoaded }) {
           <div className="sub">Live workforce analysis from crew database, assignments, and certificates</div>
         </div>
         <div className="sh-actions">
-          <button type="button" className="tbtn" onClick={load}>
-            <i className="fa-solid fa-arrow-rotate-right" /> Refresh
-          </button>
+          <LiveSocketBadge />
         </div>
       </div>
 

@@ -1,4 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
+import { resolveProfileMediaUrl } from '../utils/profileImage';
+import ProfileAvatarImage from './common/ProfileAvatarImage';
 /* UnifiedProfileCard.css loaded once via App.js (fixed order) */
 
 const predefinedBanners = [
@@ -41,6 +43,16 @@ const UnifiedProfileCard = ({
   const avatarInputRef = useRef(null);
   const bannerInputRef = useRef(null);
   const [isBannerPickerOpen, setIsBannerPickerOpen] = useState(false);
+
+  const isBlobAvatar = profileImageUrl?.startsWith('blob:');
+
+  const resolvedProfileBannerUrl = useMemo(() => {
+    if (!profileBannerUrl) return '';
+    if (profileBannerUrl.startsWith('blob:')) {
+      return profileBannerUrl;
+    }
+    return resolveProfileMediaUrl(profileBannerUrl);
+  }, [profileBannerUrl]);
 
   const displayInitials = useMemo(() => {
     const source = String(displayName || 'U').trim();
@@ -97,9 +109,9 @@ const UnifiedProfileCard = ({
 
       <div className="card profile-card">
         <div
-          className={`profile-banner${profileBannerUrl ? ' has-image' : ''}`}
-          style={profileBannerUrl ? {
-            backgroundImage: `url(${profileBannerUrl})`,
+          className={`profile-banner${resolvedProfileBannerUrl ? ' has-image' : ''}`}
+          style={resolvedProfileBannerUrl ? {
+            backgroundImage: `url(${resolvedProfileBannerUrl})`,
             backgroundSize: 'cover',
             backgroundPosition: 'center'
           } : undefined}
@@ -163,8 +175,16 @@ const UnifiedProfileCard = ({
         <div className="profile-hero">
           <div className="profile-avatar-container" onClick={() => avatarInputRef.current?.click()}>
             <div className="profile-avatar-button">
-              {profileImageUrl ? (
-                <img src={profileImageUrl} alt="Profile" className="profile-img-preview" />
+              {isBlobAvatar ? (
+                <img src={profileImageUrl} alt="Profile" className="profile-img-preview" key={profileImageUrl} />
+              ) : profileImageUrl ? (
+                <ProfileAvatarImage
+                  key={profileImageUrl}
+                  profileImageUrl={profileImageUrl}
+                  alt="Profile"
+                  className="profile-img-preview"
+                  fallback={<span className="profile-avatar-fallback">{displayInitials}</span>}
+                />
               ) : (
                 <span className="profile-avatar-fallback">{displayInitials}</span>
               )}

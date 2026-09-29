@@ -1,5 +1,6 @@
 import React from 'react';
 import { validateForm } from './validateForm';
+import toast from 'react-hot-toast';
 
 const VOID_ELEMENTS = new Set([
   'area',
@@ -41,7 +42,7 @@ const parseOnClick = (handlerText) => (event) => {
 
   const alertMatch = handlerText.match(/alert\('((?:\\'|[^'])*)'\)/);
   if (alertMatch) {
-    window.alert(alertMatch[1].replace(/\\'/g, "'"));
+    toast(alertMatch[1].replace(/\\'/g, "'"));
   }
 };
 

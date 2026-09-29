@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Calculator, Menu, User } from 'lucide-react';
 import RoiCalculatorModal from './RoiCalculatorModal';
+import ProfileAvatarImage from './common/ProfileAvatarImage';
 import '../components/PageLayout.css';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -140,7 +141,16 @@ const PageLayout = ({
                       aria-label="My Profile"
                     >
                       {sidebarProps.user.profileImageUrl ? (
-                        <img src={sidebarProps.user.profileImageUrl} alt="Profile" className="w-full h-full object-cover" />
+                        <ProfileAvatarImage
+                          profileImageUrl={sidebarProps.user.profileImageUrl}
+                          alt="Profile"
+                          className="w-full h-full object-cover"
+                          fallback={(
+                            <div className="w-full h-full flex items-center justify-center text-gray-500">
+                              <User className="h-6 w-6" />
+                            </div>
+                          )}
+                        />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center text-gray-500">
                           <User className="h-6 w-6" />

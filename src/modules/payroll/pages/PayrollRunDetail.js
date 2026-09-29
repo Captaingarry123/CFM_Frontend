@@ -33,6 +33,7 @@ import {
 import { formatCurrency, formatDate, getStatusBadgeVariant } from '../utils/payrollConstants';
 import { MONTHS } from '../utils/payrollConstants';
 import toast from 'react-hot-toast';
+import { appConfirm } from '../../../utils/appDialog';
 
 const PayrollRunDetail = () => {
   const { id } = useParams();
@@ -111,7 +112,7 @@ const PayrollRunDetail = () => {
   };
 
   const handleCalculate = async () => {
-    if (!window.confirm('Are you sure you want to calculate payroll for all employees?')) {
+    if (!await appConfirm('Are you sure you want to calculate payroll for all employees?')) {
       return;
     }
     try {
@@ -141,7 +142,7 @@ const PayrollRunDetail = () => {
   };
 
   const handleApprove = async () => {
-    if (!window.confirm('Are you sure you want to approve this payroll run? This will allow payslip generation.')) {
+    if (!await appConfirm('Are you sure you want to approve this payroll run? This will allow payslip generation.')) {
       return;
     }
     try {
@@ -155,7 +156,7 @@ const PayrollRunDetail = () => {
   };
 
   const handleLock = async () => {
-    if (!window.confirm('Are you sure you want to lock this payroll run? This action cannot be undone and will prevent any further edits.')) {
+    if (!await appConfirm('Are you sure you want to lock this payroll run? This action cannot be undone and will prevent any further edits.')) {
       return;
     }
     try {
@@ -169,7 +170,7 @@ const PayrollRunDetail = () => {
   };
 
   const handleGeneratePayslips = async () => {
-    if (!window.confirm('Generate payslips for all employees in this payroll run?')) {
+    if (!await appConfirm('Generate payslips for all employees in this payroll run?')) {
       return;
     }
     try {

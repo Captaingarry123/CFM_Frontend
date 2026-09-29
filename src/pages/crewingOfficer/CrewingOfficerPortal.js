@@ -47,6 +47,7 @@ import { loadClientCrewList } from '../../services/clientCrewWiring';
 import LiveCrewProfileDirectory from '../../components/portal/LiveCrewProfileDirectory';
 import AgentDirectoryScreen from '../../components/agents/AgentDirectoryScreen';
 import EscalationNotificationsScreen, { useNotificationUnread } from '../../components/notifications/EscalationNotificationsScreen';
+import ProductPreviewAccessScreen from './ProductPreviewAccessScreen';
 
 const ACTIVE_SCREEN_STORAGE_KEY = 'co-portal-active-screen';
 const TAB_STATE_STORAGE_KEY = 'co-portal-tab-state';
@@ -77,6 +78,7 @@ const TALENT_SCREEN_ID = 's-talent';
 const PAYROLL_SCREEN_ID = 's-payroll';
 const TASKS_SCREEN_ID = 's-mytasks';
 const COMMS_SCREEN_ID = 's-comms';
+const PRODUCT_PREVIEW_ACCESS_SCREEN_ID = 's-product-preview';
 
 const decodeHtml = (value = '') =>
   String(value)
@@ -947,6 +949,8 @@ const CrewingOfficerPortal = () => {
               initialTab="incoming"
               subtitle="Escalations routed to you."
             />
+          ) : activeScreen === PRODUCT_PREVIEW_ACCESS_SCREEN_ID ? (
+            <ProductPreviewAccessScreen />
           ) : activeScreen === 's-portagents' || activeScreen === 's-manningagents' ? (
             <AgentDirectoryScreen
               title={activeScreen === 's-manningagents' ? 'Manning Agents' : 'Port Agents'}

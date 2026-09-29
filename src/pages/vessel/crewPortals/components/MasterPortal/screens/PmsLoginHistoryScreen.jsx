@@ -8,6 +8,7 @@ import {
   PMS_SESSION_HISTORY_KEY,
 } from '../../../../../../utils/pmsSessionService';
 import '../../PmsLoginHistoryModal.css';
+import { appConfirm } from '../../../../../../utils/appDialog';
 
 const formatDateTime = (value) => {
   if (!value) return null;
@@ -113,7 +114,7 @@ const PmsLoginHistoryScreen = () => {
     const token = row.sessionToken || row.id;
     if (!token) return;
 
-    const confirmed = window.confirm(
+    const confirmed = await appConfirm(
       `Delete PMS login record for ${row.crewMember || 'this crew member'}?`
     );
     if (!confirmed) return;

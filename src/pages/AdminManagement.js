@@ -178,11 +178,11 @@ const AdminManagementContent = () => {
       return;
     }
     if (!newAdmin.password.trim()) {
-      alert('Please enter admin password');
+      toast('Please enter admin password');
       return;
     }
     if (newAdmin.password.length < 6) {
-      alert('Password must be at least 6 characters long');
+      toast('Password must be at least 6 characters long');
       return;
     }
 
@@ -194,24 +194,24 @@ const AdminManagementContent = () => {
       setShowCreateModal(false);
       setNewAdmin({ name: '', email: '', password: '', role: 'admin' });
       fetchAdmins();
-      alert('Admin created successfully');
+      toast('Admin created successfully');
     } catch (error) {
       console.error('Error creating admin:', error);
       
       // Show specific error messages
       if (error.response?.data?.message) {
-        alert(`Error: ${error.response.data.message}`);
+        toast(`Error: ${error.response.data.message}`);
       } else if (error.response?.data?.errors) {
         const errorMessages = error.response.data.errors.map(err => err.msg).join(', ');
-        alert(`Validation Error: ${errorMessages}`);
+        toast(`Validation Error: ${errorMessages}`);
       } else if (error.response?.status === 400) {
-        alert('Bad Request: Please check your input data');
+        toast('Bad Request: Please check your input data');
       } else if (error.response?.status === 409) {
-        alert('Admin already exists with this email');
+        toast('Admin already exists with this email');
       } else if (error.response?.status === 500) {
-        alert('Server Error: Please try again later');
+        toast('Server Error: Please try again later');
       } else {
-        alert(`Error creating admin: ${error.message}`);
+        toast(`Error creating admin: ${error.message}`);
       }
     } finally {
       setIsCreatingAdmin(false);
@@ -224,16 +224,16 @@ const AdminManagementContent = () => {
       setShowEditModal(false);
       setSelectedAdmin(null);
       fetchAdmins();
-      alert('Admin updated successfully');
+      toast('Admin updated successfully');
     } catch (error) {
       console.error('Error updating admin:', error);
-      alert('Error updating admin');
+      toast('Error updating admin');
     }
   };
 
   const handleChangePassword = async () => {
     if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-      alert('Passwords do not match');
+      toast('Passwords do not match');
       return;
     }
 
@@ -244,10 +244,10 @@ const AdminManagementContent = () => {
       setShowPasswordModal(false);
       setPasswordForm({ newPassword: '', confirmPassword: '' });
       setSelectedAdmin(null);
-      alert('Password changed successfully');
+      toast('Password changed successfully');
     } catch (error) {
       console.error('Error changing password:', error);
-      alert('Error changing password');
+      toast('Error changing password');
     }
   };
 

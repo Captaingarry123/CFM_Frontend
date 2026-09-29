@@ -1,10 +1,20 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import axios from 'axios';
 import { API_BASE_URL } from '../utils/api';
-import { openPublicProtectedFile } from '../utils/filePreview';
+import { openPreviewWindow, openPublicProtectedFile } from '../utils/filePreview';
+import {
+  clearPreviewAccessToken,
+  getStoredPreviewAccessToken,
+  trackPreviewSession,
+  verifyPreviewPassword,
+} from '../utils/productPreviewAccess';
 import { PRODUCT_PREVIEW_TIERS } from '../constants/productPreviewRoles';
 import { registerProductPreviewOpener } from './productPreviewBus';
-import { subscribeToLiveRefresh, PRODUCT_PREVIEW_REFRESH_EVENTS } from '../services/socket';
+import {
+  PRODUCT_PREVIEW_ALL_LIVE_EVENTS,
+  PRODUCT_PREVIEW_LIVE_DEBOUNCE_MS,
+  subscribeToLiveRefresh,
+} from '../services/socket';
 import './product-preview-modal.css';
 
 const publicApi = axios.create({ baseURL: API_BASE_URL, timeout: 30000 });
@@ -188,12 +198,16 @@ export default function ProductPreviewModal() {
   const [ranks, setRanks] = useState([]);
   const [error, setError] = useState('');
   const [rankMenuOpen, setRankMenuOpen] = useState(false);
+  const [previewPassword, setPreviewPassword] = useState('');
+  const [viewerName, setViewerName] = useState('');
 
   const close = useCallback(() => {
     setOpen(false);
     setError('');
     setSelectedRank('');
     setRankMenuOpen(false);
+    setPreviewPassword('');
+    setViewerName('');
   }, []);
 
   useEffect(() => registerProductPreviewOpener(() => setOpen(true)), []);
@@ -238,7 +252,11 @@ export default function ProductPreviewModal() {
     };
 
     loadRanks();
-    const unsubscribe = subscribeToLiveRefresh(PRODUCT_PREVIEW_REFRESH_EVENTS, loadRanks, 800);
+    const unsubscribe = subscribeToLiveRefresh(
+      PRODUCT_PREVIEW_ALL_LIVE_EVENTS,
+      loadRanks,
+      PRODUCT_PREVIEW_LIVE_DEBOUNCE_MS
+    );
 
     return () => {
       cancelled = true;
@@ -268,21 +286,61 @@ export default function ProductPreviewModal() {
       return;
     }
 
+    if (!previewPassword.trim()) {
+      setError('Enter the preview access password shared by DexCentral.');
+      return;
+    }
+
+    let previewWindow = null;
+
+    try {
+      previewWindow = openPreviewWindow();
+    } catch (popupError) {
+      setError(popupError.message || 'Pop-up blocked — allow pop-ups to view the file.');
+      return;
+    }
+
     setOpening(true);
     setError('');
 
     try {
+      let accessToken = getStoredPreviewAccessToken();
+      try {
+        const verified = await verifyPreviewPassword(previewPassword.trim());
+        accessToken = verified.accessToken;
+      } catch (verifyError) {
+        clearPreviewAccessToken();
+        throw verifyError;
+      }
+
+      trackPreviewSession({
+        rank: selectedRank,
+        viewerName: viewerName.trim() || 'Guest',
+        accessToken,
+      }).catch(() => null);
+
       await openPublicProtectedFile(
         `/product-preview/document/${encodeURIComponent(selectedRank)}/file`,
         {
           errorMessage:
             'Could not open the product preview. Please try another rank or try again later.',
+          accessToken,
+          viewerName: viewerName.trim() || 'Guest',
+          previewWindow,
         }
       );
       close();
     } catch (err) {
+      if (previewWindow && !previewWindow.closed) {
+        previewWindow.close();
+      }
       const message =
-        err.response?.data?.message || 'Could not open the product preview. Please try again.';
+        err.response?.data?.message ||
+        err.message ||
+        'Could not open the product preview. Please try again.';
+      if (/expired|reset|incorrect|password/i.test(message)) {
+        clearPreviewAccessToken();
+      }
       setError(message);
     } finally {
       setOpening(false);
@@ -299,7 +357,7 @@ export default function ProductPreviewModal() {
           <div>
             <p className="pp-kicker">DexCentral</p>
             <h2 id="pp-title">Product Preview</h2>
-            <p className="pp-sub">Select your rank to open the role-specific preview PDF.</p>
+            <p className="pp-sub">Select your rank and enter the access password to open the role-specific preview PDF.</p>
           </div>
           <button type="button" className="pp-close" aria-label="Close" onClick={close}>
             ×
@@ -322,6 +380,34 @@ export default function ProductPreviewModal() {
             onOpenChange={setRankMenuOpen}
           />
 
+          <label className="pp-label" htmlFor="pp-viewer-name">
+            Your name
+          </label>
+          <input
+            id="pp-viewer-name"
+            type="text"
+            value={viewerName}
+            onChange={(event) => setViewerName(event.target.value)}
+            placeholder="Optional — helps admins see who is previewing"
+            className="pp-input"
+            disabled={opening}
+          />
+
+          <label className="pp-label" htmlFor="pp-access-password">
+            Access password
+          </label>
+          <input
+            id="pp-access-password"
+            type="text"
+            value={previewPassword}
+            onChange={(event) => setPreviewPassword(event.target.value.toUpperCase())}
+            placeholder="Enter the 8-character preview password"
+            className="pp-input pp-input-code"
+            autoComplete="off"
+            disabled={opening}
+          />
+          <p className="pp-hint">Password resets every 24 hours. Ask your DexCentral contact if you do not have it.</p>
+
           {loadingRanks ? <p className="pp-hint">Loading available previews…</p> : null}
           {error ? <p className="pp-error">{error}</p> : null}
         </div>
@@ -334,7 +420,7 @@ export default function ProductPreviewModal() {
             type="button"
             className="pp-btn primary"
             onClick={handleOpenPreview}
-            disabled={!selectedRank || opening || loadingRanks}
+            disabled={!selectedRank || !previewPassword.trim() || opening || loadingRanks}
           >
             {opening ? 'Opening…' : 'Open Preview'}
           </button>

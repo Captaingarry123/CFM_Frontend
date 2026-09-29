@@ -17,6 +17,7 @@ import {
 } from '../services/payrollApi';
 import { formatCurrency } from '../utils/payrollConstants';
 import toast from 'react-hot-toast';
+import { appConfirm } from '../../../utils/appDialog';
 
 const RANK_OPTIONS = [
   'Master',
@@ -145,7 +146,7 @@ const SalaryStructures = () => {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this salary structure?')) {
+    if (!await appConfirm('Are you sure you want to delete this salary structure?')) {
       return;
     }
 

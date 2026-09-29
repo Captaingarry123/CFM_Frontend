@@ -54,6 +54,7 @@ import {
   findApprovalInCollections,
 } from '../../services/approvalWiring';
 import { CmGanttPlannerScreen } from '../CmGanttPlannerScreen';
+import { appConfirm } from '../../utils/appDialog';
 
 const TAB_STATE_STORAGE_KEY = 'supt-portal-tab-state';
 const decodeHtml = (value = '') =>
@@ -901,7 +902,7 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
     const root = panelRef.current;
     if (!root) return undefined;
 
-    const handleClick = (event) => {
+    const handleClick = async (event) => {
       const modalBtn = event.target.closest('[data-open-modal]');
       if (modalBtn && root.contains(modalBtn)) {
         event.preventDefault();
@@ -957,7 +958,7 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
         event.stopPropagation();
         const id = deleteBtn.getAttribute('data-soo-delete');
         if (!id) return;
-        if (!window.confirm('Delete this crew change record?')) return;
+        if (!await appConfirm('Delete this crew change record?')) return;
         (async () => {
           try {
             deleteBtn.disabled = true;
@@ -1022,7 +1023,7 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
               approvalActBtn.getAttribute('data-approval-id') ||
               approvalActBtn.closest('tr')?.getAttribute('data-approval-id') ||
               '';
-            if (quickAct === 'rejected' && !window.confirm('Reject this approval request?')) return;
+            if (quickAct === 'rejected' && !await appConfirm('Reject this approval request?')) return;
             (async () => {
               try {
                 approvalActBtn.disabled = true;

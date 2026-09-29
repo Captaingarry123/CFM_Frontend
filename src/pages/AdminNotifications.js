@@ -10,6 +10,7 @@ import toast from 'react-hot-toast';
 import styles from './AdminNotifications.module.css';
 // Common Components
 import { Loading, Card, Badge, Table, TableHeader, TableFooter, Button, Dropdown, Modal, ViewModal, EditModal, DeleteModal, AddModal, Input } from '../components/common';
+import { appConfirm } from '../utils/appDialog';
 import { 
   Bell, 
   Check, 
@@ -63,14 +64,14 @@ const AdminNotificationsContent = () => {
   };
 
   const handleDelete = async (notificationId) => {
-    if (window.confirm('Are you sure you want to delete this notification?')) {
+    if (await appConfirm('Are you sure you want to delete this notification?')) {
       await deleteNotification(notificationId);
       toast.success('Notification deleted');
     }
   };
 
   const handleDeleteAllRead = async () => {
-    if (window.confirm('Delete all read notifications? This cannot be undone.')) {
+    if (await appConfirm('Delete all read notifications? This cannot be undone.')) {
       try {
         await deleteAllRead();
         toast.success('All read notifications deleted');
@@ -81,7 +82,7 @@ const AdminNotificationsContent = () => {
   };
 
   const handleClearAll = async () => {
-    if (window.confirm('Mark all notifications as read?')) {
+    if (await appConfirm('Mark all notifications as read?')) {
       try {
         await markAllAsRead();
         toast.success('All notifications marked as read');

@@ -18,6 +18,7 @@ import {
   mergeCrewChangeRecord,
   CREW_CHANGE_REFRESH_EVENTS,
 } from '../services/socket';
+import { appConfirm } from '../utils/appDialog';
 
 function crewNameOf(record) {
   return (
@@ -105,7 +106,7 @@ export default function SignOnOffRecordsScreen({
   const handleDelete = async (record) => {
     const id = record?.id || record?._id;
     if (!id) return;
-    if (!window.confirm('Are you sure you want to delete this Sign-On/Off record?')) return;
+    if (!await appConfirm('Are you sure you want to delete this Sign-On/Off record?')) return;
     await deleteSignOnOffRecord(id);
     setRecords((prev) => prev.filter((r) => String(r.id || r._id) !== String(id)));
     toast.success('Record deleted successfully');

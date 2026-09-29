@@ -12,6 +12,7 @@ import toast from 'react-hot-toast';
 import { Loading, Card, Badge, Table, ViewModal, Modal, Input, Dropdown, Button } from '../components/common';
 import { getPayrollCountries, getPayrollProfileByCrew, createPayrollProfile, createClientPayrollProfile } from '../modules/payroll/services/payrollApi';
 import EmployeeProfileForm from '../modules/payroll/components/EmployeeProfileForm';
+import { appConfirm } from '../utils/appDialog';
 
 const normalizeSignOffText = (value) =>
   String(value || '').trim().toLowerCase().replace(/[_-]/g, ' ');
@@ -1701,7 +1702,7 @@ const VesselCrewList = () => {
       // Payroll profiles will be checked automatically in fetchCrewList
 
       // Show option to create flight request
-      if (window.confirm('Would you like to create a flight request for this crew member?')) {
+      if (await appConfirm('Would you like to create a flight request for this crew member?')) {
         handleCreateFlightRequest(savedCrew);
       }
     } catch (error) {
@@ -4157,7 +4158,7 @@ const VesselCrewList = () => {
                                   </button>
                                   <button
                                     onClick={async () => {
-                                      if (window.confirm('Are you sure you want to delete this record?')) {
+                                      if (await appConfirm('Are you sure you want to delete this record?')) {
                                         const updatedRecords = seaServiceRecords.filter((_, i) => i !== index);
                                         setSeaServiceRecords(updatedRecords);
                                         try {

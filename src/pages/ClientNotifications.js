@@ -27,6 +27,7 @@ import {
   Send
 } from 'lucide-react';
 import { api } from '../utils/api';
+import { appConfirm } from '../utils/appDialog';
 
 const ClientNotificationsContent = () => {
   const { user, logout } = useAuth();
@@ -106,14 +107,14 @@ const ClientNotificationsContent = () => {
   };
 
   const handleDelete = async (notificationId) => {
-    if (window.confirm('Are you sure you want to delete this notification?')) {
+    if (await appConfirm('Are you sure you want to delete this notification?')) {
       await deleteNotification(notificationId);
       toast.success('Notification deleted');
     }
   };
 
   const handleDeleteAllRead = async () => {
-    if (window.confirm('Are you sure you want to delete all read notifications?')) {
+    if (await appConfirm('Are you sure you want to delete all read notifications?')) {
       await deleteAllRead();
       toast.success('All read notifications deleted');
     }
@@ -124,7 +125,7 @@ const ClientNotificationsContent = () => {
     e.stopPropagation();
     console.log('[APPROVE] Button clicked for notification:', notificationId);
     
-    if (!window.confirm('Are you sure you want to approve and send this notification to admin?')) {
+    if (!await appConfirm('Are you sure you want to approve and send this notification to admin?')) {
       return;
     }
 

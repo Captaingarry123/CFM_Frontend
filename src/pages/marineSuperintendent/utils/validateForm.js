@@ -1,3 +1,4 @@
+import toast from 'react-hot-toast';
 export function validateForm(formId) {
   const form = document.getElementById(formId);
   if (!form) return false;
@@ -11,6 +12,6 @@ export function validateForm(formId) {
       input.style.borderColor = 'var(--brd)';
     }
   });
-  if (!valid) window.alert('Please fill in all required fields.');
+  if (!valid) toast('Please fill in all required fields.');
   return valid;
 }

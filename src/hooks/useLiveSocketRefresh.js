@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { subscribeToLiveRefresh } from '../services/socket';
 
 /**
- * Live refresh via Socket.io events only (debounced ~800ms). No polling / setInterval.
+ * Socket.io live sync — debounced data reload on domain events (~500ms). No polling, no manual Refresh.
  */
 export default function useLiveSocketRefresh(refreshFn, events, debounceMs = 800) {
   const eventsKey = Array.isArray(events) ? events.join('|') : '';

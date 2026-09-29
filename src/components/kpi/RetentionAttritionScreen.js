@@ -1,8 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { fetchCrewingKpis } from '../../services/crewingPhase1Api';
+import useLiveSocketRefresh from '../../hooks/useLiveSocketRefresh';
+import { KPI_REFRESH_EVENTS, LIVE_REFRESH_DEBOUNCE_MS } from '../../services/socket';
 import KpiPaginatedTable from './KpiPaginatedTable';
 import { statusBadgeClass } from './kpiUiHelpers';
+import LiveSocketBadge from '../common/LiveSocketBadge';
+import KpiLoadingSkeleton from './KpiLoadingSkeleton';
+import './kpiDashboard.css';
 
 const TAB_LABELS = ['Overview', 'Attrition Analysis', 'Retention Programs', 'Exit Interviews'];
 const TAB_STORAGE_KEY = 'supt-portal-tab-state';
@@ -53,6 +58,18 @@ export default function RetentionAttritionScreen({ screenRootId = 's-retention',
     load();
   }, [load]);
 
+  const silentRefresh = useCallback(async () => {
+    try {
+      const kpis = await fetchCrewingKpis();
+      setData(kpis);
+      if (onKpisLoaded && kpis?.sidebar) onKpisLoaded(kpis.sidebar);
+    } catch (err) {
+      console.error('[RetentionAttritionScreen] silent refresh failed', err);
+    }
+  }, [onKpisLoaded]);
+
+  useLiveSocketRefresh(silentRefresh, KPI_REFRESH_EVENTS, LIVE_REFRESH_DEBOUNCE_MS);
+
   const setTab = (index) => {
     setActiveTab(index);
     storeTab(index);
@@ -66,8 +83,9 @@ export default function RetentionAttritionScreen({ screenRootId = 's-retention',
 
   return (
     <div className="screen active kpi-dashboard-shell" id={screenRootId}>
-      <div className="info-bar">  
-        <i className="fa-solid fa-database" /> <strong>Live data</strong> — Retention and attrition metrics from live assignments, contracts, and crew changes
+      <div className="info-bar">
+        <i className="fa-solid fa-database" /> <strong>Live data</strong> — Retention and attrition from assignments, contracts, and crew changes
+        {' '}<LiveSocketBadge compact />
       </div>
 
       <div className="card">
@@ -75,11 +93,6 @@ export default function RetentionAttritionScreen({ screenRootId = 's-retention',
           <h3>
             <i className="fa-solid fa-person-walking-arrow-loop-left" style={{ color: 'var(--brand)' }} /> Retention &amp; Attrition
           </h3>
-          <div className="ca">
-            <button type="button" className="tbtn" onClick={load} disabled={loading}>
-              <i className="fa-solid fa-arrow-rotate-right" /> Refresh
-            </button>
-          </div>
         </div>
       </div>
 
@@ -97,7 +110,7 @@ export default function RetentionAttritionScreen({ screenRootId = 's-retention',
       </div>
 
       {loading ? (
-        <div className="info-bar">Loading live retention &amp; attrition data…</div>
+        <KpiLoadingSkeleton variant={activeTab === 0 ? 'stats' : 'table'} />
       ) : !retention ? (
         <div className="info-bar">
           Retention data unavailable.{' '}

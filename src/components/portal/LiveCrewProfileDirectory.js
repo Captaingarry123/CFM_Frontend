@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import PortalCrewProfileDirectory from './PortalCrewProfileDirectory';
 import { loadCrewDirectoryData } from '../../services/crewDirectoryWiring';
+import useLiveSocketRefresh from '../../hooks/useLiveSocketRefresh';
+import { CREW_REFRESH_EVENTS, LIVE_REFRESH_DEBOUNCE_MS } from '../../services/socket';
 
 /**
  * Crew Profile directory backed by live GET /api/client/crew (CRW-YYYY-NNNN IDs).
@@ -37,6 +39,19 @@ export default function LiveCrewProfileDirectory(props) {
   useEffect(() => {
     refresh();
   }, [refresh]);
+
+  const silentRefresh = useCallback(async () => {
+    try {
+      const data = await loadCrewDirectoryData();
+      setRows(data.rows);
+      setStats(data.stats);
+      setError('');
+    } catch (err) {
+      console.error('[LiveCrewProfileDirectory] silent refresh failed', err);
+    }
+  }, []);
+
+  useLiveSocketRefresh(silentRefresh, CREW_REFRESH_EVENTS, LIVE_REFRESH_DEBOUNCE_MS);
 
   const handleViewProfile = (crewId, row) => {
     const mongoId = row?.mongoId || crewId;
