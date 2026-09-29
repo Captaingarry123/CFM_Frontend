@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import axios from 'axios';
 import { API_BASE_URL } from '../utils/api';
-import { openPreviewWindow, openPublicProtectedFile } from '../utils/filePreview';
+import { fetchPublicProtectedBlob } from '../utils/filePreview';
+import SecurePdfViewer from '../components/productPreview/SecurePdfViewer';
 import {
   clearPreviewAccessToken,
   getStoredPreviewAccessToken,
@@ -200,6 +201,7 @@ export default function ProductPreviewModal() {
   const [rankMenuOpen, setRankMenuOpen] = useState(false);
   const [previewPassword, setPreviewPassword] = useState('');
   const [viewerName, setViewerName] = useState('');
+  const [secureViewer, setSecureViewer] = useState({ open: false, blob: null, title: '' });
 
   const close = useCallback(() => {
     setOpen(false);
@@ -291,15 +293,6 @@ export default function ProductPreviewModal() {
       return;
     }
 
-    let previewWindow = null;
-
-    try {
-      previewWindow = openPreviewWindow();
-    } catch (popupError) {
-      setError(popupError.message || 'Pop-up blocked — allow pop-ups to view the file.');
-      return;
-    }
-
     setOpening(true);
     setError('');
 
@@ -319,21 +312,18 @@ export default function ProductPreviewModal() {
         accessToken,
       }).catch(() => null);
 
-      await openPublicProtectedFile(
+      const { blob } = await fetchPublicProtectedBlob(
         `/product-preview/document/${encodeURIComponent(selectedRank)}/file`,
         {
           errorMessage:
             'Could not open the product preview. Please try another rank or try again later.',
           accessToken,
           viewerName: viewerName.trim() || 'Guest',
-          previewWindow,
         }
       );
       close();
+      setSecureViewer({ open: true, blob, title: selectedRank });
     } catch (err) {
-      if (previewWindow && !previewWindow.closed) {
-        previewWindow.close();
-      }
       const message =
         err.response?.data?.message ||
         err.message ||
@@ -347,9 +337,17 @@ export default function ProductPreviewModal() {
     }
   };
 
-  if (!open) return null;
+  if (!open && !secureViewer.open) return null;
 
   return (
+    <>
+    <SecurePdfViewer
+      open={secureViewer.open}
+      blob={secureViewer.blob}
+      title={secureViewer.title}
+      onClose={() => setSecureViewer({ open: false, blob: null, title: '' })}
+    />
+    {!open ? null : (
     <div className={`product-preview-modal${open ? ' open' : ''}`} role="dialog" aria-modal="true" aria-labelledby="pp-title">
       <button type="button" className="pp-backdrop" aria-label="Close product preview" onClick={close} />
       <div className="pp-panel">
@@ -427,5 +425,7 @@ export default function ProductPreviewModal() {
         </div>
       </div>
     </div>
+    )}
+    </>
   );
 }

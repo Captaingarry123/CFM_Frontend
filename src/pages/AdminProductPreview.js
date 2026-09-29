@@ -18,7 +18,8 @@ import {
 import { useAuth } from '../contexts/AuthContext';
 import { useSidebar } from '../contexts/SidebarContext';
 import { api } from '../utils/api';
-import { openAuthenticatedProtectedFile, openPreviewWindow } from '../utils/filePreview';
+import { fetchAuthenticatedProtectedBlob } from '../utils/filePreview';
+import SecurePdfViewer from '../components/productPreview/SecurePdfViewer';
 import useLiveSocketRefresh from '../hooks/useLiveSocketRefresh';
 import {
   PRODUCT_PREVIEW_ALL_LIVE_EVENTS,
@@ -83,6 +84,7 @@ const AdminProductPreviewContent = () => {
   const [search, setSearch] = useState('');
   const [activeTier, setActiveTier] = useState('All');
   const [activeTab, setActiveTab] = useState('documents');
+  const [secureViewer, setSecureViewer] = useState({ open: false, blob: null, title: '' });
 
   const fileInputRef = useRef(null);
   const pendingRankRef = useRef('');
@@ -202,30 +204,17 @@ const AdminProductPreviewContent = () => {
   };
 
   const handleOpenPreview = async (rank) => {
-    let previewWindow = null;
-    try {
-      previewWindow = openPreviewWindow();
-    } catch (error) {
-      toast.error(error.message || 'Pop-up blocked — allow pop-ups to view the file.', {
-        duration: 6000,
-      });
-      return;
-    }
-
     try {
       setOpeningRank(rank);
-      await openAuthenticatedProtectedFile(
+      const { blob } = await fetchAuthenticatedProtectedBlob(
         `/product-preview/document/${encodeURIComponent(rank)}/file`,
         {
           errorMessage:
             'Could not open the product preview. Please try again or re-upload the PDF.',
-          previewWindow,
         }
       );
+      setSecureViewer({ open: true, blob, title: rank });
     } catch (error) {
-      if (previewWindow && !previewWindow.closed) {
-        previewWindow.close();
-      }
       toast.error(error.message || 'Could not open the product preview.', { duration: 6000 });
     } finally {
       setOpeningRank('');
@@ -612,6 +601,13 @@ const AdminProductPreviewContent = () => {
           </>
         )}
       </div>
+
+      <SecurePdfViewer
+        open={secureViewer.open}
+        blob={secureViewer.blob}
+        title={secureViewer.title}
+        onClose={() => setSecureViewer({ open: false, blob: null, title: '' })}
+      />
     </PageLayout>
   );
 };

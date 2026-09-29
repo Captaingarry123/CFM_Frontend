@@ -74,6 +74,67 @@ async function openBlobInNewTab(blob, contentType, previewWindow = null) {
 }
 
 /**
+ * Fetch a protected file as Blob (no browser PDF toolbar / download UI).
+ */
+export async function fetchPublicProtectedBlob(
+  path,
+  {
+    errorMessage = DEFAULT_ERROR,
+    accessToken = '',
+    viewerName = '',
+  } = {}
+) {
+  const url = getFullApiUrl(path);
+  const headers = {};
+  if (accessToken) headers['X-Product-Preview-Token'] = accessToken;
+  if (viewerName) headers['X-Preview-Viewer-Name'] = viewerName;
+
+  const response = await fetch(url, { headers });
+  const contentType = response.headers.get('content-type') || '';
+
+  if (!response.ok || contentType.includes('application/json')) {
+    let message = errorMessage;
+    try {
+      const json = await response.json();
+      message = json.message || json.error || message;
+    } catch {
+      /* ignore */
+    }
+    if (response.status === 401) {
+      throw new Error(message || 'Preview password required or expired. Please enter the current password.');
+    }
+    throw new Error(message);
+  }
+
+  const blob = await response.blob();
+  return { blob, contentType };
+}
+
+export async function fetchAuthenticatedProtectedBlob(
+  path,
+  { errorMessage = DEFAULT_ERROR, silent = false } = {}
+) {
+  try {
+    const response = await api.get(path, { responseType: 'blob' });
+    const contentType = response.headers['content-type'] || 'application/octet-stream';
+
+    if (contentType.includes('application/json')) {
+      const message = (await readBlobErrorMessage(response.data)) || errorMessage;
+      throw new Error(message);
+    }
+
+    return { blob: response.data, contentType };
+  } catch (error) {
+    const apiMessage = error?.response?.data
+      ? await readBlobErrorMessage(error.response.data)
+      : null;
+    const message = apiMessage || error?.message || errorMessage;
+    if (!silent) toast.error(message, { duration: 6000 });
+    throw new Error(message);
+  }
+}
+
+/**
  * Open a file served by the backend (private S3 proxy). Never uses raw S3 URLs.
  */
 export async function openPublicProtectedFile(
@@ -93,24 +154,11 @@ export async function openPublicProtectedFile(
   if (viewerName) {
     headers['X-Preview-Viewer-Name'] = viewerName;
   }
-  const response = await fetch(url, { headers });
-
-  const contentType = response.headers.get('content-type') || '';
-  if (!response.ok || contentType.includes('application/json')) {
-    let message = errorMessage;
-    try {
-      const json = await response.json();
-      message = json.message || json.error || message;
-    } catch {
-      /* ignore */
-    }
-    if (response.status === 401) {
-      throw new Error(message || 'Preview password required or expired. Please enter the current password.');
-    }
-    throw new Error(message);
-  }
-
-  const blob = await response.blob();
+  const { blob, contentType } = await fetchPublicProtectedBlob(path, {
+    errorMessage,
+    accessToken,
+    viewerName,
+  });
   return openBlobInNewTab(blob, contentType, previewWindow);
 }
 
@@ -122,28 +170,14 @@ export async function openAuthenticatedProtectedFile(
   { errorMessage = DEFAULT_ERROR, silent = false, previewWindow = null } = {}
 ) {
   try {
-    const response = await api.get(path, { responseType: 'blob' });
-    const contentType = response.headers['content-type'] || 'application/octet-stream';
-
-    if (contentType.includes('application/json')) {
-      const message =
-        (await readBlobErrorMessage(response.data)) || errorMessage;
-      throw new Error(message);
-    }
-
-    return await openBlobInNewTab(response.data, contentType, previewWindow);
+    const { blob, contentType } = await fetchAuthenticatedProtectedBlob(path, {
+      errorMessage,
+      silent: true,
+    });
+    return await openBlobInNewTab(blob, contentType, previewWindow);
   } catch (error) {
-    const apiMessage = error?.response?.data
-      ? await readBlobErrorMessage(error.response.data)
-      : null;
-    const message =
-      apiMessage ||
-      error?.message ||
-      errorMessage;
-
-    if (!silent) {
-      toast.error(message, { duration: 6000 });
-    }
+    const message = error?.message || errorMessage;
+    if (!silent) toast.error(message, { duration: 6000 });
     throw new Error(message);
   }
 }
