@@ -3,6 +3,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, getFullApiUrl } from '../utils/api';
+import { getAuthToken } from '../utils/authStorage';
 import ClientSidebar from '../components/ClientSidebar';
 import FixedSidebar from '../components/FixedSidebar';
 import { useSidebar } from '../contexts/SidebarContext';
@@ -358,7 +359,7 @@ const FlightRequestsList = () => {
 
   const handleViewTicket = async (requestId) => {
     try {
-      const token = localStorage.getItem('token');
+      const token = getAuthToken();
       if (!token) {
         toast.error('Authentication required. Please login again.');
         return;
@@ -374,7 +375,7 @@ const FlightRequestsList = () => {
 
   const handleDownloadTicket = async (requestId, ticketName) => {
     try {
-      const token = localStorage.getItem('token');
+      const token = getAuthToken();
       if (!token) {
         toast.error('Authentication required. Please login again.');
         return;

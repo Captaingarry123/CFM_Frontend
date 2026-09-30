@@ -4,6 +4,7 @@ import { Lock, Eye, EyeOff } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../contexts/AuthContext';
 import { api } from '../utils/api';
+import { setAuthToken, writeAuthSession } from '../utils/authStorage';
 import { isPasswordCompliant, PASSWORD_POLICY_DESCRIPTION } from '../utils/passwordPolicy';
 
 /**
@@ -42,7 +43,8 @@ export default function StaffChangePassword() {
         newPassword,
       });
       const { token, user: userData, userType: ut } = data;
-      localStorage.setItem('token', token);
+      setAuthToken(token);
+      writeAuthSession(userData, ut || userType);
       api.defaults.headers.common.Authorization = `Bearer ${token}`;
       setUser(userData);
       if (ut) setUserType(ut);

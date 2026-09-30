@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { getStaffValue } from '../../utils/authStorage';
 import toast from 'react-hot-toast';
 import {
   ArrowLeft,
@@ -799,7 +800,7 @@ export default function VesselEquipmentPMS() {
   const navigate = useNavigate();
   const isStaffPortal = Boolean(user?.isStaff);
   const assignedVessels = Array.isArray(user?.assignedVessels) ? user.assignedVessels : [];
-  const activeStaffVesselId = typeof window !== 'undefined' ? (localStorage.getItem('staffActiveVesselId') || '') : '';
+  const activeStaffVesselId = typeof window !== 'undefined' ? getStaffValue('staffActiveVesselId') : '';
   const activeAssignedVessel = assignedVessels.find((v) => String(v?._id || v?.id || '') === String(activeStaffVesselId));
   const fallbackAssignedVessel = assignedVessels[0] || null;
   const staffSelectedVessel = activeAssignedVessel || fallbackAssignedVessel;

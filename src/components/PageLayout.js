@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { getStaffValue, setStaffValue } from '../utils/authStorage';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Calculator, Menu, User } from 'lucide-react';
 import RoiCalculatorModal from './RoiCalculatorModal';
@@ -74,13 +75,12 @@ const PageLayout = ({
 
   useEffect(() => {
     if (!shouldShowStaffVesselPicker) return;
-    const storageKey = 'staffActiveVesselId';
-    const savedId = localStorage.getItem(storageKey) || '';
+    const savedId = getStaffValue('staffActiveVesselId');
     const hasSaved = assignedVessels.some((v) => String(v?._id) === savedId);
     const defaultId = hasSaved ? savedId : String(assignedVessels[0]?._id || '');
     setSelectedStaffVesselId(defaultId);
     if (defaultId) {
-      localStorage.setItem(storageKey, defaultId);
+      setStaffValue('staffActiveVesselId', defaultId);
     }
   }, [shouldShowStaffVesselPicker, assignedVessels]);
 
@@ -210,7 +210,7 @@ const PageLayout = ({
                     onChange={(e) => {
                       const nextId = e.target.value;
                       setSelectedStaffVesselId(nextId);
-                      localStorage.setItem('staffActiveVesselId', nextId);
+                      setStaffValue('staffActiveVesselId', nextId);
                     }}
                     className="min-w-[240px] rounded-lg border border-blue-300 bg-white px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   >

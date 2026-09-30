@@ -60,24 +60,32 @@ export const ranksMatch = (a, b) => normalizeCrewRank(a) === normalizeCrewRank(b
 export const vesselsMatch = (a, b) => {
   const left = norm(a).replace(/\s+/g, ' ');
   const right = norm(b).replace(/\s+/g, ' ');
-  if (!left || !right) return true;
+  if (!left || !right) return false;
   return left === right;
 };
 
-const validateContractAccess = (contract, { selectedRank, vesselName }) => {
-  if (selectedRank && contract.rank && !ranksMatch(contract.rank, selectedRank)) {
+const validateContractAccess = (contract, { selectedRank, vesselName, vesselId }) => {
+  if (!selectedRank || !contract.rank || !ranksMatch(contract.rank, selectedRank)) {
     return {
       ok: false,
       code: 'rank-mismatch',
-      reason: `This Contract ID is assigned to "${contract.rank}" on ${contract.vessel || 'this vessel'}. You selected "${selectedRank}". Please choose the correct rank and try again.`,
+      reason: contract.rank
+        ? `This Contract ID is assigned to "${contract.rank}" on ${contract.vessel || 'the selected vessel'}. You selected "${selectedRank || 'no rank'}". Please choose the correct rank and try again.`
+        : 'This contract has no rank. Choose the rank on the contract before signing in.',
     };
   }
 
-  if (vesselName && contract.vessel && !vesselsMatch(contract.vessel, vesselName)) {
+  const sameVessel = (
+    (vesselId && contract.vesselId && String(vesselId) === String(contract.vesselId))
+    || vesselsMatch(contract.vessel, vesselName)
+  );
+  if (!sameVessel) {
     return {
       ok: false,
       code: 'vessel-mismatch',
-      reason: `This Contract ID belongs to vessel "${contract.vessel}", not "${vesselName}". Please sign in from the correct vessel portal.`,
+      reason: contract.vessel
+        ? `This Contract ID belongs to vessel "${contract.vessel}", not "${vesselName || 'this vessel'}". Sign in from that vessel.`
+        : 'This contract is not linked to a vessel. Choose the vessel on the contract before signing in.',
     };
   }
 
@@ -91,9 +99,10 @@ const validateContractAccess = (contract, { selectedRank, vesselName }) => {
  * @param {string} args.userId  Value typed in the "Contract ID" field.
  * @param {string} [args.selectedRank] Rank chosen in the "Login as Crew" dropdown.
  * @param {string} [args.vesselName] Current vessel portal name.
+ * @param {string} [args.vesselId] Current vessel portal id.
  * @returns {Promise<{ ok: true, contract: Object } | { ok: false, reason: string, code?: string }>}
  */
-export const validateContractLogin = async ({ userId, selectedRank, vesselName }) => {
+export const validateContractLogin = async ({ userId, selectedRank, vesselName, vesselId }) => {
   const contractId = String(userId || '').trim();
   if (!contractId) {
     return { ok: false, code: 'empty', reason: 'Please enter your Contract ID.' };
@@ -103,12 +112,13 @@ export const validateContractLogin = async ({ userId, selectedRank, vesselName }
     const params = new URLSearchParams();
     if (selectedRank) params.set('rank', selectedRank);
     if (vesselName) params.set('vessel', vesselName);
+    if (vesselId) params.set('vesselId', vesselId);
     const query = params.toString();
     const res = await api.get(
       `/vessel/crew-contracts/lookup/${encodeURIComponent(contractId.toUpperCase())}${query ? `?${query}` : ''}`
     );
     if (res.data?.ok && res.data.contract) {
-      const accessError = validateContractAccess(res.data.contract, { selectedRank, vesselName });
+      const accessError = validateContractAccess(res.data.contract, { selectedRank, vesselName, vesselId });
       if (accessError) return accessError;
       return { ok: true, contract: res.data.contract };
     }

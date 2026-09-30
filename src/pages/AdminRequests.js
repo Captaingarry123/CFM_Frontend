@@ -1,3 +1,4 @@
+import { getAuthToken } from '../utils/authStorage';
 import {
     AlertCircle,
     ArrowUp,
@@ -632,7 +633,7 @@ const AdminRequests = () => {
                 return;
             }
 
-            const token = localStorage.getItem('token');
+            const token = getAuthToken();
             const endpointPath = useRequestSpecific && requestId
                 ? `/admin/requests/${requestId}/contract`
                 : `/admin/crew/${crewId}/contract`;

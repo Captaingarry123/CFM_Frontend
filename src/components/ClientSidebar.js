@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import './Sidebar.css';
 import { useNotifications } from '../contexts/NotificationContext';
 import { getPortalLabel } from '../constants/clientLoginPortals';
+import { getStaffValue } from '../utils/authStorage';
 import toast from 'react-hot-toast';
 import {
   Home,
@@ -77,13 +78,13 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
   const hasAssignmentView = user?.permissions?.assignmentView !== undefined ? user.permissions.assignmentView : true;
   const hasMaintenanceDashboardView = user?.permissions?.maintenanceDashboardView !== undefined ? user.permissions.maintenanceDashboardView : true;
   const hasDownloadReports = user?.permissions?.downloadReports !== undefined ? user.permissions.downloadReports : true;
-  const persistedStaffMode = typeof window !== 'undefined' && localStorage.getItem('staffPortalMode') === '1';
+  const persistedStaffMode = typeof window !== 'undefined' && getStaffValue('staffPortalMode') === '1';
   const isStaffPortal = Boolean(user?.isStaff) || persistedStaffMode;
   const assignedVessels = Array.isArray(user?.assignedVessels) ? user.assignedVessels : [];
-  const activeStaffVesselId = typeof window !== 'undefined' ? (localStorage.getItem('staffActiveVesselId') || '') : '';
+  const activeStaffVesselId = typeof window !== 'undefined' ? getStaffValue('staffActiveVesselId') : '';
   const activeStaffVessel = assignedVessels.find((v) => String(v?._id || '') === String(activeStaffVesselId || ''));
   const primaryAssignedVessel = activeStaffVessel || assignedVessels[0] || null;
-  const persistedStaffVesselName = typeof window !== 'undefined' ? (localStorage.getItem('staffPrimaryVesselName') || '') : '';
+  const persistedStaffVesselName = typeof window !== 'undefined' ? getStaffValue('staffPrimaryVesselName') : '';
   const effectiveAssignedVesselName = primaryAssignedVessel?.name || persistedStaffVesselName || '';
   const sidebarTitle = isStaffPortal
     ? (effectiveAssignedVesselName || 'Assigned Vessel')
@@ -970,7 +971,12 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
               </div>
             )}
             <button
-              onClick={logout}
+              type="button"
+              onClick={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                logout();
+              }}
               className="ml-2 p-1 rounded-lg transition-colors"
               style={{ color: '#94b4d4' }}
               onMouseEnter={e => {

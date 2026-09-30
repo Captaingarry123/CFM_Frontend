@@ -1,9 +1,39 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { api } from '../utils/api';
+import { api, setAuthBootstrap } from '../utils/api';
+import {
+  clearTabSession,
+  getAuthToken,
+  getStaffValue,
+  readAuthSession,
+  setAuthToken,
+  setStaffValue,
+  writeAuthSession,
+} from '../utils/authStorage';
 import { withSanitizedProfileImage } from '../utils/profileImage';
 import { getSocket } from '../services/socket';
 
 const AuthContext = createContext();
+
+function mergePortalIdentity(userData) {
+  const cached = readAuthSession()?.user;
+  if (!cached || !userData) return userData;
+  const keep = [
+    'loginRole',
+    'loginPortal',
+    'staffDesignation',
+    'designation',
+    'staffName',
+    'staffId',
+    'isStaff',
+    'departmentCategory',
+  ];
+  keep.forEach((key) => {
+    if ((userData[key] == null || userData[key] === '') && cached[key] != null && cached[key] !== '') {
+      userData[key] = cached[key];
+    }
+  });
+  return userData;
+}
 
 const applyUser = (userData) => withSanitizedProfileImage(userData);
 
@@ -16,23 +46,24 @@ export const useAuth = () => {
 };
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
-  const [userType, setUserType] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const cachedSession = readAuthSession();
+  const [user, setUser] = useState(() => (cachedSession?.user ? applyUser(cachedSession.user) : null));
+  const [userType, setUserType] = useState(() => cachedSession?.userType || null);
+  const [loading, setLoading] = useState(() => !cachedSession?.user);
 
   const syncStaffActiveVessel = (userData) => {
     if (!userData?.isStaff) {
-      localStorage.removeItem('staffActiveVesselId');
+      setStaffValue('staffActiveVesselId', '');
       return;
     }
 
     const assignedVessels = Array.isArray(userData?.assignedVessels) ? userData.assignedVessels : [];
     if (!assignedVessels.length) {
-      localStorage.removeItem('staffActiveVesselId');
+      setStaffValue('staffActiveVesselId', '');
       return;
     }
 
-    const existingActiveId = localStorage.getItem('staffActiveVesselId') || '';
+    const existingActiveId = getStaffValue('staffActiveVesselId');
     const hasExistingAssigned = assignedVessels.some(
       (v) => String(v?._id || v?.id || '') === String(existingActiveId)
     );
@@ -40,39 +71,30 @@ export const AuthProvider = ({ children }) => {
     const nextActiveId = hasExistingAssigned ? existingActiveId : fallbackAssignedId;
 
     if (nextActiveId) {
-      localStorage.setItem('staffActiveVesselId', nextActiveId);
+      setStaffValue('staffActiveVesselId', nextActiveId);
     }
   };
 
   const persistStaffPortalState = (userData) => {
     const isStaff = Boolean(userData?.isStaff);
     if (isStaff) {
-      localStorage.setItem('staffPortalMode', '1');
+      setStaffValue('staffPortalMode', '1');
       const fallbackVesselName = Array.isArray(userData?.assignedVessels) && userData.assignedVessels[0]?.name
         ? String(userData.assignedVessels[0].name)
         : '';
       if (fallbackVesselName) {
-        localStorage.setItem('staffPrimaryVesselName', fallbackVesselName);
+        setStaffValue('staffPrimaryVesselName', fallbackVesselName);
       }
       syncStaffActiveVessel(userData);
     } else {
-      localStorage.removeItem('staffPortalMode');
-      localStorage.removeItem('staffPrimaryVesselName');
-      localStorage.removeItem('staffActiveVesselId');
+      setStaffValue('staffPortalMode', '');
+      setStaffValue('staffPrimaryVesselName', '');
+      setStaffValue('staffActiveVesselId', '');
     }
   };
 
   useEffect(() => {
     checkAuthStatus();
-    
-    // Listen for logout events from API interceptor
-    const handleLogout = (event) => {
-      console.log('Received logout event:', event.detail);
-      setUser(null);
-      setUserType(null);
-    };
-    
-    window.addEventListener('auth:logout', handleLogout);
     
     // Keep alive mechanism - enabled for both development and production
     const keepAliveInterval = setInterval(async () => {
@@ -81,9 +103,6 @@ export const AuthProvider = ({ children }) => {
           await api.get('/auth/keep-alive');
         } catch (error) {
           console.error('Keep alive ping failed:', error);
-          if (error.response?.status === 401) {
-            logout();
-          }
         }
       }
     }, 30 * 60 * 1000); // Every 30 minutes
@@ -94,14 +113,11 @@ export const AuthProvider = ({ children }) => {
         try {
           const response = await api.post('/auth/refresh');
           const { token } = response.data;
-          localStorage.setItem('token', token);
+          setAuthToken(token);
           api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
           console.log('Token refreshed successfully');
         } catch (error) {
           console.error('Token refresh failed:', error);
-          if (error.response?.status === 401) {
-            logout();
-          }
         }
       }
     }, 20 * 60 * 60 * 1000); // Every 20 hours (before 24h expiration)
@@ -112,7 +128,7 @@ export const AuthProvider = ({ children }) => {
         try {
           const response = await api.post('/auth/refresh');
           const { token } = response.data;
-          localStorage.setItem('token', token);
+          setAuthToken(token);
           api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
           console.log('Frequent token refresh completed');
         } catch (error) {
@@ -123,7 +139,6 @@ export const AuthProvider = ({ children }) => {
     }, 2 * 60 * 60 * 1000); // Every 2 hours
     
     return () => {
-      window.removeEventListener('auth:logout', handleLogout);
       if (keepAliveInterval) clearInterval(keepAliveInterval);
       if (tokenRefreshInterval) clearInterval(tokenRefreshInterval);
       if (frequentRefreshInterval) clearInterval(frequentRefreshInterval);
@@ -131,8 +146,9 @@ export const AuthProvider = ({ children }) => {
   }, []); // Remove user dependency to prevent infinite loop
 
   const checkAuthStatus = async () => {
+    setAuthBootstrap(true);
     try {
-      const token = localStorage.getItem('token');
+      const token = getAuthToken();
       console.log('Checking auth status, token exists:', !!token);
       
       if (!token) {
@@ -153,35 +169,34 @@ export const AuthProvider = ({ children }) => {
       console.log('[AUTH CONTEXT] Auth response:', response.data);
       
       if (response.data && response.data.user) {
-        const userData = applyUser(response.data.user);
+        const userData = applyUser(mergePortalIdentity(response.data.user));
         console.log('[AUTH CONTEXT] Setting user:', userData);
         console.log('[AUTH CONTEXT] Setting userType:', response.data.userType);
         console.log('[AUTH CONTEXT] User vessel:', userData.vessel);
         setUser(userData);
         setUserType(response.data.userType);
+        writeAuthSession(userData, response.data.userType);
         persistStaffPortalState(userData);
       } else {
         throw new Error('Invalid response format');
       }
     } catch (error) {
       console.error('Auth check failed:', error.response?.data?.message || error.message);
-      
-      const authErrorMessages = [
-        'Token has expired',
-        'Invalid token', 
-        'Token is not valid',
-        'No token, authorization denied'
-      ];
-      
-      // Try to refresh token if it's expired
+      const saved = readAuthSession();
+      if (saved?.user) {
+        setUser(applyUser(mergePortalIdentity(saved.user)));
+        if (saved.userType) setUserType(saved.userType);
+      }
+
+      // Try to refresh token if it's expired. A failed check must not sign the user out.
       if (error.response?.status === 401) {
-        const token = localStorage.getItem('token');
+        const token = getAuthToken();
         if (token) {
           try {
             console.log('Attempting token refresh...');
             const refreshResponse = await api.post('/auth/refresh');
             const { token: newToken } = refreshResponse.data;
-            localStorage.setItem('token', newToken);
+            setAuthToken(newToken);
             api.defaults.headers.common['Authorization'] = `Bearer ${newToken}`;
             
             // Retry the auth check with new token
@@ -190,31 +205,27 @@ export const AuthProvider = ({ children }) => {
               headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' },
             });
             if (retryResponse.data && retryResponse.data.user) {
-              const userData = applyUser(retryResponse.data.user);
+              const userData = applyUser(mergePortalIdentity(retryResponse.data.user));
               console.log('Token refresh successful, setting user:', userData);
               setUser(userData);
               setUserType(retryResponse.data.userType);
+              writeAuthSession(userData, retryResponse.data.userType);
               persistStaffPortalState(userData);
               setLoading(false);
               return;
             }
           } catch (refreshError) {
             console.error('Token refresh failed:', refreshError);
+            setLoading(false);
+            return;
           }
-        }
-        
-        // Only clear token if refresh also failed
-        if (authErrorMessages.includes(error.response?.data?.message)) {
-          localStorage.removeItem('token');
-          delete api.defaults.headers.common['Authorization'];
-          setUser(null);
-          setUserType(null);
         }
       } else {
         // For network errors, keep the token and try again later
         console.log('Network error, keeping token for retry');
       }
     } finally {
+      setAuthBootstrap(false);
       setLoading(false);
     }
   };
@@ -233,11 +244,12 @@ export const AuthProvider = ({ children }) => {
       const { token, user: rawUser } = response.data;
       const userData = applyUser(rawUser);
       
-      localStorage.setItem('token', token);
+      setAuthToken(token);
       api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
       
       setUser(userData);
       setUserType(type);
+      writeAuthSession(userData, type);
       persistStaffPortalState(userData);
       
       return { success: true };
@@ -256,31 +268,28 @@ export const AuthProvider = ({ children }) => {
       const { token, user: rawUser, userType: type } = response.data;
       const userData = applyUser(rawUser);
       
-      localStorage.setItem('token', token);
+      setAuthToken(token);
       api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
       
       setUser(userData);
       setUserType(type);
+      writeAuthSession(userData, type);
       persistStaffPortalState(userData);
       
       return { success: true };
     } catch (error) {
       console.error('Token refresh failed:', error.response?.data?.message || error.message);
-      logout();
       return { success: false };
     }
   };
 
   const logout = () => {
     const shouldEndVesselSession = userType === 'vessel' || Boolean(user?.vessel);
-    if (shouldEndVesselSession && localStorage.getItem('token')) {
+    if (shouldEndVesselSession && getAuthToken()) {
       api.post('/vessel/logout').catch(() => {});
     }
 
-    localStorage.removeItem('token');
-    localStorage.removeItem('staffActiveVesselId');
-    localStorage.removeItem('staffPortalMode');
-    localStorage.removeItem('staffPrimaryVesselName');
+    clearTabSession();
     delete api.defaults.headers.common['Authorization'];
     setUser(null);
     setUserType(null);

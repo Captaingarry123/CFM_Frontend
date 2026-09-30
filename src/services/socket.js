@@ -1,4 +1,5 @@
 import { io } from 'socket.io-client';
+import { getAuthToken } from '../utils/authStorage';
 
 let socket = null;
 
@@ -192,7 +193,7 @@ let agentsToken = '';
 
 export function getAgentsSocket() {
   if (typeof window === 'undefined') return null;
-  const token = localStorage.getItem('token') || '';
+  const token = getAuthToken();
   if (!token) return null;
   if (agentsSocket && agentsToken === token) return agentsSocket;
   if (agentsSocket) {
@@ -226,7 +227,7 @@ let manningToken = '';
 
 export function getManningSocket() {
   if (typeof window === 'undefined') return null;
-  const token = localStorage.getItem('token') || '';
+  const token = getAuthToken();
   if (!token) return null;
   if (manningSocket && manningToken === token) return manningSocket;
   if (manningSocket) {
@@ -260,7 +261,7 @@ let notificationToken = '';
 
 export function getNotificationSocket() {
   if (typeof window === 'undefined') return null;
-  const token = localStorage.getItem('token') || '';
+  const token = getAuthToken();
   if (!token) return null;
   if (notificationSocket && notificationToken === token) return notificationSocket;
   if (notificationSocket) {
@@ -297,7 +298,7 @@ let onboardingToken = '';
 
 export function getOnboardingSocket() {
   if (typeof window === 'undefined') return null;
-  const token = localStorage.getItem('token') || '';
+  const token = getAuthToken();
   if (!token) return null;
   if (onboardingSocket && onboardingToken === token) return onboardingSocket;
   if (onboardingSocket) {
@@ -331,7 +332,7 @@ let reportsToken = '';
 
 export function getReportsSocket() {
   if (typeof window === 'undefined') return null;
-  const token = localStorage.getItem('token') || '';
+  const token = getAuthToken();
   if (!token) return null;
   if (reportsSocket && reportsToken === token) return reportsSocket;
   if (reportsSocket) {
@@ -364,7 +365,7 @@ let complianceToken = '';
 
 export function getComplianceSocket() {
   if (typeof window === 'undefined') return null;
-  const token = localStorage.getItem('token') || '';
+  const token = getAuthToken();
   if (!token) return null;
   if (complianceSocket && complianceToken === token) return complianceSocket;
   if (complianceSocket) {
@@ -632,7 +633,7 @@ let positionsToken = '';
 
 export function getPositionsSocket() {
   if (typeof window === 'undefined') return null;
-  const token = localStorage.getItem('token') || '';
+  const token = getAuthToken();
   if (!token) return null;
   if (positionsSocket && positionsToken === token) return positionsSocket;
   if (positionsSocket) {

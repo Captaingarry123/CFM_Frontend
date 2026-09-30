@@ -132,7 +132,8 @@ const DailyCrewList = () => {
       const result = await validateContractLogin({
         userId,
         selectedRank: crewLoginContext?.rank,
-        vesselName: user?.vessel?.name || vesselInfo.name || ''
+        vesselName: user?.vessel?.name || vesselInfo.name || '',
+        vesselId: user?.vessel?._id || user?.vessel?.id || ''
       });
 
       if (!result.ok) {

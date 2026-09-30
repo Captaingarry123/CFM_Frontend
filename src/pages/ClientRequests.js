@@ -1,3 +1,4 @@
+import { getAuthToken } from '../utils/authStorage';
 import {
     AlertCircle,
     ArrowUp,
@@ -1022,7 +1023,7 @@ const ClientRequestsContent = () => {
                                                             // Use the same download logic from the existing code
                                                             const forceDownload = async (url, filename) => {
                                                                 try {
-                                                                    const token = localStorage.getItem('token');
+                                                                    const token = getAuthToken();
                                                                     const response = await fetch(url, {
                                                                         method: 'GET',
                                                                         headers: { 'Authorization': `Bearer ${token}` }
@@ -1045,7 +1046,7 @@ const ClientRequestsContent = () => {
                                                             };
                                                             
                                                             if (flightRequest && flightRequest._id) {
-                                                                const token = localStorage.getItem('token');
+                                                                const token = getAuthToken();
                                                                 const ticketUrl = `${getFullApiUrl(`/flight-requests/${flightRequest._id}/ticket`)}?token=${token}&download=true`;
                                                                 await forceDownload(ticketUrl, flightRequest.ticket?.name || 'flight-ticket.pdf');
                                                                 return;
@@ -1460,7 +1461,7 @@ const ClientRequestsContent = () => {
                                                     const crewIdStr = crewId?.toString();
                                                     const forceDownload = async (url, filename) => {
                                                         try {
-                                                            const token = localStorage.getItem('token');
+                                                            const token = getAuthToken();
                                                             const response = await fetch(url, {
                                                                 method: 'GET',
                                                                 headers: { 'Authorization': `Bearer ${token}` }
@@ -1482,7 +1483,7 @@ const ClientRequestsContent = () => {
                                                         }
                                                     };
                                                     if (flightRequest && flightRequest._id) {
-                                                        const token = localStorage.getItem('token');
+                                                        const token = getAuthToken();
                                                         const ticketUrl = `${getFullApiUrl(`/flight-requests/${flightRequest._id}/ticket`)}?token=${token}&download=true`;
                                                         await forceDownload(ticketUrl, flightRequest.ticket?.name || 'flight-ticket.pdf');
                                                         return;
@@ -2217,7 +2218,7 @@ const ClientRequestsContent = () => {
                                                         
                                                         if (isWordDoc) {
                                                             // For Word documents, use Microsoft Office Online Viewer for viewing
-                                                            const token = localStorage.getItem('token');
+                                                            const token = getAuthToken();
                                                             const endpoint = documentType === 'cv'
                                                                 ? `/client/crew/${currentCrewId}/cv`
                                                                 : `/client/crew/${currentCrewId}/certificate/${documentType}`;

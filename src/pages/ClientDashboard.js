@@ -30,6 +30,7 @@ const ClientDashboard = () => {
     return <Navigate to="/technical/hub" replace />;
   }
 
+  const loginRole = String(user?.loginRole || '').toLowerCase();
   const currentRole = normalizeRoleText(user?.staffDesignation || user?.designation);
   const isOpsManagerRole =
     user?.loginRole === 'ops-manager' || currentRole.includes('ops manager');
@@ -52,25 +53,28 @@ const ClientDashboard = () => {
     user?.loginRole === 'dexcentral-rbac' || currentRole.includes('dexcentral rbac');
   const isMdOrDirectorRole =
     !isTechDirectorRole &&
-    (currentRole === 'md' ||
+    (loginRole === 'md-director' ||
+      currentRole === 'md' ||
       currentRole.includes('managing director') ||
       (currentRole.includes('director') && !currentRole.includes('fleet') && !currentRole.includes('hr')) ||
       currentRole === 'ceo');
-  const isFleetDirectorRole = currentRole === 'fleet director' || currentRole.includes('fleet director');
-  const isHrDirectorRole = currentRole === 'hr director' || currentRole.includes('hr director');
-  const isDpaRole = currentRole === 'dpa' || currentRole.includes('designated person ashore');
+  const isFleetDirectorRole = loginRole === 'fleet-director' || currentRole === 'fleet director' || currentRole.includes('fleet director');
+  const isHrDirectorRole = loginRole === 'hr-director' || currentRole === 'hr director' || currentRole.includes('hr director');
+  const isDpaRole = loginRole === 'dpa' || currentRole === 'dpa' || currentRole.includes('designated person ashore');
   const isCrewingManagerRole =
-    user?.loginRole === 'crewing-manager' ||
+    loginRole === 'crewing-manager' ||
     currentRole === 'crewing manager' ||
     currentRole.includes('crewing manager') ||
     currentRole.includes('crew manager');
   const isCrewSuperintendentRole =
     !isTechSuperintendentRole &&
     !isMarineSuperintendentRole &&
-    (currentRole === 'crew superintendent' ||
+    (loginRole === 'crew-supt' ||
+      currentRole === 'crew superintendent' ||
       currentRole.includes('crew superintendent') ||
       currentRole.includes('crew supt'));
   const isCrewingOfficerRole =
+    loginRole === 'crewing-officer' ||
     currentRole === 'crewing officer' ||
     currentRole.includes('crewing officer') ||
     currentRole.includes('crew officer') ||
@@ -78,6 +82,7 @@ const ClientDashboard = () => {
     currentRole.includes('senior crewing');
   const currentName = normalizeRoleText(user?.staffName || user?.fullName || '');
   const isCrewingAssistantRole =
+    loginRole === 'crewing-asst' ||
     currentRole === 'crewing assistant' ||
     currentRole === 'crewing asst' ||
     currentRole.includes('crewing assistant') ||

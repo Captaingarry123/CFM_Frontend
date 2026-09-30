@@ -1,4 +1,5 @@
 import { API_BASE_URL } from './api';
+import { getAuthToken } from './authStorage';
 
 /**
  * Brand / legacy Crewdex logos must never appear as a user profile photo.
@@ -47,7 +48,7 @@ function appendAuthToMediaUrl(baseUrl, { token, cacheBust } = {}) {
       typeof window !== 'undefined' ? window.location.origin : 'http://localhost'
     );
 
-    const authToken = token ?? (typeof localStorage !== 'undefined' ? localStorage.getItem('token') : '');
+    const authToken = token ?? getAuthToken();
     if (authToken) {
       parsed.searchParams.set('token', authToken);
     }

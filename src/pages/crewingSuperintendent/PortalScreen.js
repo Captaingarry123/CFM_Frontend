@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { bindCustomSelectMenuScroll } from '../../utils/customSelectMenuScroll';
 import { createPortal } from 'react-dom';
 import { populateRankSelects } from '../../constants/crewRanks';
@@ -32,7 +32,7 @@ import coPortalModals from '../crewingOfficer/portalModals.json';
 import HandoverNotesModal from '../../components/HandoverNotesModal';
 import CrewChangeCalendarDayModal from '../../components/CrewChangeCalendarDayModal';
 import SignOnOffViewModal from '../../components/SignOnOffViewModal';
-import { subscribeToPortalLiveRefresh } from '../../services/socket';
+import { LIVE_EVENTS, subscribeToLiveEvents, subscribeToPortalLiveRefresh } from '../../services/socket';
 import {
   loadActiveAssignments,
   loadExpiringAssignments,
@@ -438,6 +438,7 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
   const [selectedApprovalId, setSelectedApprovalId] = useState('');
   const [selectedApprovalLabel, setSelectedApprovalLabel] = useState('');
   const approvalItemsRef = useRef([]);
+  const [approvalRows, setApprovalRows] = useState(null);
   const [detailCcId, setDetailCcId] = useState('');
   const [ccRefreshTick, setCcRefreshTick] = useState(0);
   const [approvalFormHtml, setApprovalFormHtml] = useState('');
@@ -517,10 +518,51 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
     const unsub = subscribeToPortalLiveRefresh(() => {
       setCcRefreshTick((t) => t + 1);
     });
+    const unsubApproval = subscribeToLiveEvents([LIVE_EVENTS.APPROVAL], (payload) => {
+      const approval = payload?.approval;
+      if (!approval) return;
+      const id = String(approval.id || approval._id || '');
+      if (!id) return;
+      setApprovalRows((current) => {
+        const base = Array.isArray(current) ? current : [];
+        const rest = base.filter((row) => String(row.id || row._id || '') !== id);
+        const pending = String(approval.status || '').toLowerCase() === 'pending';
+        const next = pending ? [approval, ...rest] : rest;
+        approvalItemsRef.current = next;
+        return next;
+      });
+    });
     return () => {
       if (typeof unsub === 'function') unsub();
+      if (typeof unsubApproval === 'function') unsubApproval();
     };
   }, []);
+
+  useLayoutEffect(() => {
+    if (screenId !== 's-approvals' || activeTabIndex === 5) return;
+    if (!Array.isArray(approvalRows)) return;
+    const root = panelRef.current;
+    if (!root) return;
+    const panel = root.querySelector('.tp.active') || root;
+    const typeByTab = {
+      0: null,
+      1: 'crew_change',
+      2: 'budget',
+      3: 'contract',
+      4: 'other',
+    };
+    const wanted = typeByTab[activeTabIndex];
+    const rows = wanted
+      ? approvalRows.filter((item) => String(item.type || '').toLowerCase() === wanted)
+      : approvalRows;
+    const heading = panel.querySelector('h3')?.textContent || '';
+    paintApprovalTable(panel, rows, {
+      actorRoleKey: 'crewing_superintendent',
+      contractColumns: activeTabIndex === 3 || /contract approvals/i.test(heading),
+    });
+    enhanceTables(panel, { force: true });
+    if (activeTabIndex === 0) updateApprovalHeaderBadge(panel, rows.length);
+  }, [screenId, activeTabIndex, approvalRows, structure, 4]);
 
   useEffect(() => {
     setActiveTabIndex(getStoredTabIndex(screenId, structure?.defaultTabIndex ?? 0));
@@ -703,7 +745,8 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
     const panel = () => root.querySelector('.tp.active') || root;
 
     const load = async () => {
-      if (!(screenId === 's-rotation' && activeTabIndex !== 0)) {
+      const keepVisibleRows = screenId === 's-approvals' && approvalItemsRef.current.length > 0;
+      if (!(screenId === 's-rotation' && activeTabIndex !== 0) && !keepVisibleRows) {
         paintLoadingTable(panel(), 'Loading live data…');
       }
       try {
@@ -712,26 +755,13 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
             const items = await fetchApprovalHistory();
             if (cancelled) return;
             paintApprovalTable(panel(), items, { readOnly: true });
+            enhanceTables(panel(), { force: true });
           } else {
             const inbox = await fetchApprovalInbox();
             if (cancelled) return;
-            const typeByTab = {
-              0: null,
-              1: 'crew_change',
-              2: 'budget',
-              3: 'contract',
-              4: 'other',
-            };
-            const filtered = typeByTab[activeTabIndex]
-              ? inbox.filter((item) => String(item.type || '').toLowerCase() === typeByTab[activeTabIndex])
-              : inbox;
-            paintApprovalTable(panel(), filtered, { actorRoleKey: 'crewing_superintendent' });
-            approvalItemsRef.current = filtered;
-            if (activeTabIndex === 0) {
-              updateApprovalHeaderBadge(panel(), filtered.length);
-            }
+            approvalItemsRef.current = inbox;
+            setApprovalRows(inbox);
           }
-          enhanceTables(panel(), { force: true });
           return;
         }
 
@@ -807,7 +837,7 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
       cancelled = true;
       window.cancelAnimationFrame(frame);
     };
-  }, [screenId, activeTabIndex, structure, approvalFormOpen, crewChangeFormOpen, ccRefreshTick]);
+  }, [screenId, activeTabIndex, structure, approvalFormOpen, crewChangeFormOpen, ccRefreshTick, 4]);
 
   useEffect(() => {
     const body = modalBodyRef.current;
@@ -1029,9 +1059,8 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
                 approvalActBtn.disabled = true;
                 await decideApproval(approvalId, quickAct);
                 const items = await fetchApprovalInbox();
-                const panel = root.querySelector('.tp.active') || root;
-                paintApprovalTable(panel, items, { actorRoleKey: 'crewing_superintendent' });
-                enhanceTables(panel, { force: true });
+                approvalItemsRef.current = items;
+                setApprovalRows(items);
               } catch (err) {
                 toast.error(err?.response?.data?.message || 'Approval action failed');
               } finally {

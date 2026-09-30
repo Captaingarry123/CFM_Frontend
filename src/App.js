@@ -15,6 +15,7 @@ import './pages/crewingOfficer/CrewingOfficerPortal.css';
 import './pages/crewingOfficer/CrewingOfficerPortal.light.css';
 import './pages/PortEngineerPortal.css';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { getAuthToken, readAuthSession } from './utils/authStorage';
 import { SidebarProvider } from './contexts/SidebarContext';
 import { UrgentCrewProvider } from './contexts/UrgentCrewContext';
 import { NotificationProvider } from './contexts/NotificationContext';
@@ -416,6 +417,16 @@ const ProtectedRoute = ({ children, userType }) => {
   }
 
   if (!user) {
+    if (getAuthToken() || readAuthSession()?.user) {
+      return (
+        <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto"></div>
+            <p className="mt-4 text-gray-600">Restoring session...</p>
+          </div>
+        </div>
+      );
+    }
     if (userType === 'client') return <Navigate to="/client/login" />;
     if (userType === 'vessel') return <Navigate to="/vessel/login" />;
     if (userType === 'operation') return <Navigate to="/operation/login" />;

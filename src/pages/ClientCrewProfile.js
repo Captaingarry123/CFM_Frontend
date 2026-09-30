@@ -6,6 +6,7 @@ import { usePortal } from '../contexts/PortalContext';
 import ClientSidebar from '../components/ClientSidebar';
 import PageLayout from '../components/PageLayout';
 import { api, getFullApiUrl } from '../utils/api';
+import { getAuthToken } from '../utils/authStorage';
 import toast from 'react-hot-toast';
 import {
   AlertTriangle,
@@ -1299,7 +1300,7 @@ const ClientCrewProfile = () => {
       window.open(trimmed, '_blank', 'noopener,noreferrer');
       return;
     }
-    const token = localStorage.getItem('token');
+    const token = getAuthToken();
     const apiUrl = getFullApiUrl(trimmed);
     const fullUrl = token
       ? `${apiUrl}${apiUrl.includes('?') ? '&' : '?'}token=${encodeURIComponent(token)}`

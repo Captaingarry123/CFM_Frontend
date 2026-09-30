@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { api } from '../utils/api';
+import { setAuthToken, writeAuthSession } from '../utils/authStorage';
 import toast from 'react-hot-toast';
 import { Eye, EyeOff, Lock, Ship, UserCheck } from 'lucide-react';
 import { readDevicePosition } from '../utils/devicePosition';
@@ -56,7 +57,8 @@ const VesselLogin = () => {
       });
 
       const { token, user: userData } = response.data;
-      localStorage.setItem('token', token);
+      setAuthToken(token);
+      writeAuthSession(userData, 'vessel');
       api.defaults.headers.common.Authorization = `Bearer ${token}`;
       setUser(userData);
       setUserType('vessel');

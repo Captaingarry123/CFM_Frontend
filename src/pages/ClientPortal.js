@@ -1,3 +1,4 @@
+import { getAuthToken } from '../utils/authStorage';
 import {
     AlertCircle,
     Anchor,
@@ -788,7 +789,7 @@ const ClientPortal = () => {
             console.log('Fetching crew details for:', crewId);
             console.log('API base URL:', API_BASE_URL);
             console.log('Full URL:', getFullApiUrl(`/client/crew/${crewId}`));
-            console.log('Token present:', !!localStorage.getItem('token'));
+            console.log('Token present:', !!getAuthToken());
 
             // Show modal immediately with loader
             setSelectedCrew(null);
@@ -3103,7 +3104,7 @@ const ClientPortal = () => {
 
                                                     if (isWordDoc) {
                                                         // For Word documents, try multiple viewing methods
-                                                        const token = localStorage.getItem('token');
+                                                        const token = getAuthToken();
                                                         const endpoint = documentType === 'cv'
                                                             ? `/client/crew/${currentCrewId}/cv`
                                                             : `/client/crew/${currentCrewId}/certificate/${documentType}`;

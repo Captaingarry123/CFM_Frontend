@@ -39,7 +39,7 @@ import {
   updateApprovalHeaderBadge,
 } from '../../services/approvalWiring';
 import { getApproval } from '../../services/crewChangesApi';
-import { subscribeToPortalLiveRefresh } from '../../services/socket';
+import { LIVE_EVENTS, subscribeToLiveEvents, subscribeToPortalLiveRefresh } from '../../services/socket';
 import {
   loadActiveAssignments,
   loadExpiringAssignments,
@@ -177,8 +177,12 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
     const unsub = subscribeToPortalLiveRefresh(() => {
       setRefreshTick((t) => t + 1);
     });
+    const unsubApproval = subscribeToLiveEvents([LIVE_EVENTS.APPROVAL], () => {
+      setRefreshTick((t) => t + 1);
+    });
     return () => {
       if (typeof unsub === 'function') unsub();
+      if (typeof unsubApproval === 'function') unsubApproval();
     };
   }, []);
 

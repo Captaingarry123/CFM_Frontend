@@ -25,7 +25,7 @@ import {
 } from '../../services/assignmentsWiring';
 import { ALL_CREW_RANKS } from '../../constants/crewRanks';
 import { loadCrewOptions, crewOptionLabel, crewIdOf } from '../../services/onboardingWiring';
-import { loadLiveVesselOptions, subscribeClientVessels } from '../../constants/clientFleet';
+import { getClientVessels, loadLiveVesselOptions, subscribeClientVessels } from '../../constants/clientFleet';
 import { vesselSelectLabel } from '../../utils/entityReferenceIds';
 import usePortalModalTheme from '../../hooks/usePortalModalTheme';
 import { enhanceCoModalSelects, resetCoCustomSelectEnhancement } from '../../pages/crewingOfficer/coModalSelects';
@@ -170,8 +170,11 @@ export default function AssignmentsContractsScreen({
   const [search, setSearch] = useState('');
   const [composeOpen, setComposeOpen] = useState(false);
   const [crewOptions, setCrewOptions] = useState([]);
-  const [vesselOptions, setVesselOptions] = useState([]);
-  const [optionsLoading, setOptionsLoading] = useState(false);
+  const [vesselOptions, setVesselOptions] = useState(() => (
+    getClientVessels().map((v) => ({ _id: v.id, id: v.id, name: v.name }))
+  ));
+  const [crewLoading, setCrewLoading] = useState(false);
+  const [vesselsLoading, setVesselsLoading] = useState(() => getClientVessels().length === 0);
   const modalBodyRef = useRef(null);
   const { portalHost, themeClass: modalThemeClass } = usePortalModalTheme(composeOpen);
 
@@ -251,26 +254,25 @@ export default function AssignmentsContractsScreen({
   }, [defaultSection, tabSections]);
 
   useEffect(() => {
-    if (!composeOpen) return undefined;
     let cancelled = false;
-    setOptionsLoading(true);
-
     const applyVessels = (vessels) => {
       if (cancelled) return;
-      setVesselOptions(Array.isArray(vessels) ? vessels : []);
+      const list = Array.isArray(vessels) ? vessels : [];
+      if (list.length) setVesselOptions(list);
+      setVesselsLoading(false);
     };
 
-    Promise.all([loadCrewOptions(), loadLiveVesselOptions()])
-      .then(([crews, vessels]) => {
-        if (cancelled) return;
-        setCrewOptions(Array.isArray(crews) ? crews : []);
-        applyVessels(vessels);
-      })
+    if (getClientVessels().length) {
+      applyVessels(getClientVessels().map((v) => ({ _id: v.id, id: v.id, name: v.name })));
+    }
+
+    loadLiveVesselOptions({ force: true })
+      .then(applyVessels)
       .catch(() => {
-        if (!cancelled) toast.error('Could not load crew or vessel list');
-      })
-      .finally(() => {
-        if (!cancelled) setOptionsLoading(false);
+        if (!cancelled) {
+          setVesselsLoading(false);
+          toast.error('Could not load vessel list');
+        }
       });
 
     const unsub = subscribeClientVessels((cached) => {
@@ -283,10 +285,29 @@ export default function AssignmentsContractsScreen({
       cancelled = true;
       unsub();
     };
-  }, [composeOpen]);
+  }, []);
 
   useEffect(() => {
-    if (!composeOpen || optionsLoading) return undefined;
+    if (!composeOpen || crewOptions.length) return undefined;
+    let cancelled = false;
+    setCrewLoading(true);
+    loadCrewOptions()
+      .then((crews) => {
+        if (!cancelled) setCrewOptions(Array.isArray(crews) ? crews : []);
+      })
+      .catch(() => {
+        if (!cancelled) toast.error('Could not load crew list');
+      })
+      .finally(() => {
+        if (!cancelled) setCrewLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [composeOpen, crewOptions.length]);
+
+  useEffect(() => {
+    if (!composeOpen || vesselsLoading) return undefined;
     const panel = modalBodyRef.current;
     if (!panel) return undefined;
 
@@ -303,7 +324,8 @@ export default function AssignmentsContractsScreen({
     };
   }, [
     composeOpen,
-    optionsLoading,
+    vesselsLoading,
+    crewLoading,
     crewOptions.length,
     vesselOptions.length,
     form.crewMemberId,
@@ -452,10 +474,10 @@ export default function AssignmentsContractsScreen({
             className="fi"
             value={form.crewMemberId}
             onChange={(e) => handleCrewChange(e.target.value)}
-            disabled={optionsLoading || saving}
+            disabled={crewLoading || saving}
           >
-            <option value="">Select crew member</option>
-            {crewOptions.length === 0 && !optionsLoading ? (
+            <option value="">{crewLoading ? 'Loading crew…' : 'Select crew member'}</option>
+            {crewOptions.length === 0 && !crewLoading ? (
               <option value="" disabled>No live crew found</option>
             ) : (
               crewOptions.map((crew) => {
@@ -472,9 +494,9 @@ export default function AssignmentsContractsScreen({
             className="fi"
             value={form.vesselId}
             onChange={(e) => handleVesselChange(e.target.value)}
-            disabled={optionsLoading || saving}
+            disabled={vesselsLoading || saving}
           >
-            <option value="">Select vessel</option>
+            <option value="">{vesselsLoading ? 'Loading vessels…' : 'Select vessel'}</option>
             {vesselOptions.map((vessel) => {
               const id = String(vessel._id || vessel.id || vessel.name || '');
               return (
@@ -581,9 +603,9 @@ export default function AssignmentsContractsScreen({
             </button>
           </div>
           <div className="co-modal-body" ref={modalBodyRef}>
-            {optionsLoading ? (
+            {vesselsLoading && vesselOptions.length === 0 ? (
               <div style={{ padding: '12px 0', color: 'var(--text2)', fontSize: 13 }}>
-                <i className="fa-solid fa-spinner fa-spin" /> Loading crew and vessels…
+                <i className="fa-solid fa-spinner fa-spin" /> Loading vessels…
               </div>
             ) : null}
             {renderComposeForm()}
@@ -596,7 +618,7 @@ export default function AssignmentsContractsScreen({
               type="button"
               className="tbtn pri tbtn-primary"
               onClick={handleSave}
-              disabled={saving || !canWrite || optionsLoading}
+              disabled={saving || !canWrite || vesselsLoading || crewLoading}
             >
               <i className={`fa-solid ${saving ? 'fa-spinner fa-spin' : 'fa-floppy-disk'}`} />
               {saving ? 'Saving…' : 'Save Contract'}

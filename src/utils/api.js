@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { getAuthToken, getStaffValue, setAuthToken } from './authStorage';
 
 const trimTrailingSlash = (value = '') => value.replace(/\/+$/, '');
 const stripApiSuffix = (value = '') => value.replace(/\/api\/?$/, '');
@@ -34,6 +35,36 @@ console.log('API Configuration:', {
     API_BASE_URL
 });
 
+let refreshPromise = null;
+let authBootstrapDepth = 0;
+
+export function setAuthBootstrap(active) {
+    authBootstrapDepth += active ? 1 : -1;
+    if (authBootstrapDepth < 0) authBootstrapDepth = 0;
+}
+
+function isAuthBootstrap() {
+    return authBootstrapDepth > 0;
+}
+
+async function refreshAccessToken() {
+    if (!refreshPromise) {
+        refreshPromise = api.post('/auth/refresh')
+            .then((response) => {
+                const token = response?.data?.token;
+                if (token) {
+                    setAuthToken(token);
+                    api.defaults.headers.common.Authorization = `Bearer ${token}`;
+                }
+                return token || null;
+            })
+            .finally(() => {
+                refreshPromise = null;
+            });
+    }
+    return refreshPromise;
+}
+
 export const api = axios.create({
     baseURL: API_BASE_URL,
     timeout: 120000, // 2 minutes timeout for file uploads
@@ -55,11 +86,11 @@ export const getFullApiUrl = (path = '') => {
 // Request interceptor to add auth token
 api.interceptors.request.use(
     (config) => {
-        const token = localStorage.getItem('token');
+        const token = getAuthToken();
         if (token) {
             config.headers.Authorization = `Bearer ${token}`;
         }
-        const staffActiveVesselId = localStorage.getItem('staffActiveVesselId');
+        const staffActiveVesselId = getStaffValue('staffActiveVesselId');
         const reqUrl = String(config.url || '');
         const isAuthRequest = reqUrl.includes('/auth/');
         if (!isAuthRequest && staffActiveVesselId) {
@@ -95,75 +126,35 @@ api.interceptors.response.use(
             // Mark this request as retried to prevent infinite loops
             originalRequest._retry = true;
 
-            // Only try to refresh token for non-auth endpoints and if we have a token
-            const isAuthEndpoint = originalRequest.url.includes('/auth/refresh') ||
-                originalRequest.url.includes('/auth/me') ||
-                originalRequest.url.includes('/auth/keep-alive');
+            // /auth/me and keep-alive are handled by AuthContext so a refresh
+            // does not clear the portal session before the token can be renewed.
+            const requestUrl = String(originalRequest.url || '');
+            const isSessionProbe = requestUrl.includes('/auth/refresh')
+                || requestUrl.includes('/auth/me')
+                || requestUrl.includes('/auth/keep-alive');
 
-            const hasToken = localStorage.getItem('token');
+            const hasToken = getAuthToken();
 
-            if (!isAuthEndpoint && hasToken) {
+            // Page refresh restores the HR portal from the saved session.
+            // Do not clear that session while /auth/me is still checking it.
+            if (isSessionProbe || isAuthBootstrap()) {
+                return Promise.reject(error);
+            }
+
+            if (hasToken) {
                 try {
-                    const refreshResponse = await api.post('/auth/refresh');
-                    const { token } = refreshResponse.data;
-
-                    // Update token in localStorage and headers
-                    localStorage.setItem('token', token);
-                    api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-                    originalRequest.headers['Authorization'] = `Bearer ${token}`;
-
-                    // Retry the original request
-                    return api(originalRequest);
+                    const token = await refreshAccessToken();
+                    if (token) {
+                        originalRequest.headers.Authorization = `Bearer ${token}`;
+                        return api(originalRequest);
+                    }
                 } catch (refreshError) {
                     console.error('Token refresh failed:', refreshError);
-                    // If refresh fails, proceed with logout
                 }
             }
 
-            // Only logout for specific auth failures, not network errors
-            const authErrorMessages = [
-                'Token has expired',
-                'Invalid token',
-                'Token is not valid',
-                'No token, authorization denied'
-            ];
-
-            if (authErrorMessages.includes(error.response?.data?.message)) {
-                const currentPath = window.location.pathname;
-                const isTechnicalHubRoute = currentPath.startsWith('/technical/');
-
-                // Clear token and auth headers
-                localStorage.removeItem('token');
-                delete api.defaults.headers.common['Authorization'];
-
-                // Dispatch a custom event to notify AuthContext
-                window.dispatchEvent(new CustomEvent('auth:logout', {
-                    detail: { reason: 'token_expired' }
-                }));
-
-                // Technical hub can run on a local session without JWT — never hard-redirect away.
-                if (isTechnicalHubRoute) {
-                    return Promise.reject(error);
-                }
-
-                // Only redirect if not already on login page
-                if (!currentPath.includes('/login') && !currentPath.includes('/register')) {
-                    // Determine correct login page based on current route
-                    const isClientRoute = currentPath.startsWith('/client/');
-                    const isVesselRoute = currentPath.startsWith('/vessel/');
-                    const isOperationRoute = currentPath.startsWith('/operation/');
-                    const isTechnicalRoute = currentPath.startsWith('/technical/');
-                    let loginPath = '/admin/login';
-                    if (isClientRoute || isTechnicalRoute) loginPath = '/client/login';
-                    else if (isVesselRoute) loginPath = '/vessel/login';
-                    else if (isOperationRoute) loginPath = '/client/login';
-
-                    // Small delay to allow AuthContext to handle the logout
-                    setTimeout(() => {
-                        window.location.href = loginPath;
-                    }, 100);
-                }
-            }
+            // A failed request must not sign the portal out.
+            // The session stays until the user clicks Logout.
         }
 
         // For network errors, don't logout - just reject the promise
@@ -172,3 +163,6 @@ api.interceptors.response.use(
 );
 
 export default api;
+
+
+

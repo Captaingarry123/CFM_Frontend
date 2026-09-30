@@ -93,6 +93,23 @@ export function formatStatusLabel(status) {
   return map[status] || status || '—';
 }
 
+export function durationFromSignOnOff(startValue, endValue) {
+  if (!startValue || !endValue) return '';
+  const start = new Date(startValue);
+  const end = new Date(endValue);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end < start) return '';
+  let months = (end.getUTCFullYear() - start.getUTCFullYear()) * 12 + (end.getUTCMonth() - start.getUTCMonth());
+  let days = end.getUTCDate() - start.getUTCDate();
+  if (days < 0) {
+    months -= 1;
+    days += new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), 0)).getUTCDate();
+  }
+  const parts = [];
+  if (months > 0) parts.push(months === 1 ? '1 month' : `${months} months`);
+  if (days > 0) parts.push(days === 1 ? '1 day' : `${days} days`);
+  return parts.join(' ') || '0 days';
+}
+
 export function formatDateShort(value) {
   if (!value) return '—';
   const d = new Date(value);
@@ -1218,13 +1235,26 @@ export function paintApprovalTable(root, items, options = {}) {
     table.appendChild(tbody);
   }
 
+  const heading = String(root.querySelector('h3')?.textContent || '');
+  const contractColumns = options.contractColumns || /contract approvals/i.test(heading);
+  if (contractColumns) {
+    let thead = table.querySelector('thead');
+    if (!thead) {
+      thead = document.createElement('thead');
+      table.insertBefore(thead, tbody);
+    }
+    thead.innerHTML = '<tr><th>Crew</th><th>Rank</th><th>Vessel</th><th>Duration</th><th>Actions</th></tr>';
+    delete table.dataset.coTableEnhanced;
+  }
+
   tbody.innerHTML = '';
 
   const headers = Array.from(table.querySelectorAll('thead th')).map((th) =>
     String(th.textContent || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, ' ')
       .replace(/\s+/g, ' ')
       .trim()
-      .toLowerCase()
   );
   const colCount = headers.length || 10;
 
@@ -1236,11 +1266,104 @@ export function paintApprovalTable(root, items, options = {}) {
   const buildActionCell = options.buildActionCell
     || ((item) => buildApprovalActionCell(item, options));
 
+  const relatedContract = (item) => {
+    const related = item?.relatedId;
+    if (!related || typeof related !== 'object') return {};
+    return related;
+  };
+
+  const contractLabel = (item) => {
+    const related = relatedContract(item);
+    if (related.contractReference) return related.contractReference;
+    const title = String(item.title || '');
+    const prefixed = title.replace(/^contract approval:\s*/i, '').trim();
+    return prefixed || item.referenceCode || '—';
+  };
+
+  const partyLabel = (item) => {
+    const related = relatedContract(item);
+    const name = related.crewMember || related.fullName || '';
+    const rank = related.rank || '';
+    const vessel = related.vesselName || item.vessel?.name || '';
+    const bits = [name, rank, vessel].filter(Boolean);
+    if (bits.length) return bits.join(' · ');
+    const description = String(item.description || '');
+    const first = description.split('—')[0].trim();
+    return first || '—';
+  };
+
+  const valueLabel = (item) => {
+    const wage = relatedContract(item).wageUSD;
+    if (wage == null || wage === '') return '—';
+    const amount = Number(wage);
+    if (Number.isNaN(amount)) return String(wage);
+    return `$${amount.toLocaleString('en-US')}`;
+  };
+
+  const durationLabel = (item) => {
+    const related = relatedContract(item);
+    const counted = durationFromSignOnOff(
+      related.joiningDate || related.startDate,
+      related.expectedSignOffDate || related.signOffDate || related.endDate
+    );
+    if (counted) return counted;
+    if (related.contractMonths) return `${related.contractMonths} months`;
+    return '—';
+  };
+
+  const reviewLabel = (item) => {
+    const status = String(item.status || '').toLowerCase();
+    if (status === 'pending' && item.currentApproverLabel) {
+      return `<span class="b b-gold">Awaiting ${item.currentApproverLabel}</span>`;
+    }
+    if (status) return `<span class="${statusBadgeClass(item.status)}">${formatStatusLabel(item.status)}</span>`;
+    return '—';
+  };
+
   const cellFor = (header, item) => {
     const h = header;
     const id = item._id;
     const ref = item.referenceCode || id;
-    if (h.includes('id') || h.includes('request') || h.includes('req') || h === '#') return ref;
+    const related = relatedContract(item);
+    const view = item.contractView || {};
+    const descriptionParts = String(item.description || '')
+      .split(/\s*[—–-]\s*/)
+      .map((part) => part.trim())
+      .filter(Boolean);
+    if (h === 'ref id' || h === 'ref' || h.startsWith('ref ')) {
+      return view.ref || view.contract || contractLabel(item);
+    }
+    if (h === 'crew' || h.includes('seafarer')) {
+      return view.crew || related.crewMember || related.fullName || descriptionParts[0] || '—';
+    }
+    if (h === 'rank' || h.startsWith('rank')) {
+      return view.rank || related.rank || descriptionParts[1] || '—';
+    }
+    if (h.includes('sign off') || h.includes('signoff')) {
+      return view.signOff || formatDateShort(related.expectedSignOffDate || related.signOffDate || related.endDate);
+    }
+    if (h.includes('sign on') || h.includes('signon')) {
+      return view.signOn || formatDateShort(related.joiningDate || related.startDate);
+    }
+    if (h.includes('requested')) {
+      return view.requestedBy || item.requestedByName || related.createdByName || '—';
+    }
+    if (h === 'contract' || h.startsWith('contract')) return view.contract || contractLabel(item);
+    if (h.includes('party')) return view.party || partyLabel(item);
+    if (h === 'value' || h.includes('wage')) return view.value || valueLabel(item);
+    if (h.includes('duration')) {
+      const counted = durationFromSignOnOff(
+        related.joiningDate || related.startDate,
+        related.expectedSignOffDate || related.signOffDate || related.endDate
+      );
+      return counted || view.duration || durationLabel(item);
+    }
+    if (h === 'review' || h.startsWith('review')) {
+      if (view.review) return `<span class="b b-gold">${view.review}</span>`;
+      return reviewLabel(item);
+    }
+    const isIdColumn = h === '#' || h === 'id' || h === 'req id' || h === 'request id' || h.endsWith(' id');
+    if (isIdColumn) return ref;
     if (h.includes('type')) {
       const label = item.typeLabel || item.type || 'Other';
       const cls =
@@ -1256,7 +1379,9 @@ export function paintApprovalTable(root, items, options = {}) {
     }
     if (h.includes('approver')) return item.currentApproverLabel || '—';
     if (h.includes('from') || h.includes('submitted')) return item.requestedByName || '—';
-    if (h.includes('vessel')) return item.vessel?.name || '—';
+    if (h.includes('vessel')) {
+      return view.vessel || related.vesselName || item.vessel?.name || descriptionParts[2] || '—';
+    }
     if (h.includes('amount') || h.includes('cost')) return '—';
     if (h.includes('priority') || h.includes('sla')) {
       const p = String(item.priority || 'normal').toLowerCase();

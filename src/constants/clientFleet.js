@@ -93,8 +93,8 @@ const mapVesselForForm = (raw) => {
 };
 
 /** Live fleet list for React modal selects — cache, phase-1 API, then fleet stats. */
-export async function loadLiveVesselOptions() {
-  if (clientVessels.length > 0) {
+export async function loadLiveVesselOptions({ force = false } = {}) {
+  if (!force && clientVessels.length > 0) {
     return clientVessels.map((v) => mapVesselForForm({ _id: v.id, id: v.id, name: v.name })).filter(Boolean);
   }
 

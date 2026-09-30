@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../../utils/api';
+import { getAuthToken } from '../../utils/authStorage';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSidebar } from '../../contexts/SidebarContext';
 import MaintenanceLayout from '../../components/maintenance/MaintenanceLayout';
@@ -63,7 +64,7 @@ const ComplianceScoreDetail = () => {
     const handleExportFullHistory = async () => {
         try {
             setExporting(true);
-            const token = localStorage.getItem('token');
+            const token = getAuthToken();
             const baseURL = api.defaults.baseURL || '';
             const url = `${baseURL}/maintenance/fleet-reports/download?reportType=Compliance&format=excel`;
             const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });

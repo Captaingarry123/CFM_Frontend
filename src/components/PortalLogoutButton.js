@@ -6,7 +6,11 @@ const PortalLogoutButton = ({ onClick, className = '', ...rest }) => (
   <button
     type="button"
     className={['portal-logout-btn', className].filter(Boolean).join(' ')}
-    onClick={onClick}
+    onClick={(event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (onClick) onClick(event);
+    }}
     title="Logout"
     aria-label="Logout"
     {...rest}
