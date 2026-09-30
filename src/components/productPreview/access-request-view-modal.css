@@ -1,0 +1,220 @@
+.pp-access-view-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.pp-access-view-modal__backdrop {
+  position: absolute;
+  inset: 0;
+  border: none;
+  background: rgba(15, 23, 42, 0.45);
+  cursor: pointer;
+}
+
+.pp-access-view-modal__panel {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 560px;
+  max-height: min(90vh, 720px);
+  overflow: auto;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18);
+}
+
+.pp-access-view-modal__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem 1rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.pp-access-view-modal__kicker {
+  margin: 0 0 0.25rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.pp-access-view-modal__header h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.pp-access-view-modal__sub {
+  margin: 0.35rem 0 0;
+  font-size: 0.875rem;
+  color: #64748b;
+}
+
+.pp-access-view-modal__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.pp-access-view-modal__body {
+  padding: 1.25rem 1.5rem;
+}
+
+.pp-access-view-modal__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem 1.25rem;
+}
+
+.pp-access-view-modal__full {
+  grid-column: 1 / -1;
+}
+
+.pp-access-view-modal__label {
+  margin: 0 0 0.25rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.pp-access-view-modal__value {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #0f172a;
+  line-height: 1.45;
+}
+
+.pp-access-view-modal__value-strong {
+  font-weight: 700;
+}
+
+.pp-access-view-modal__value a {
+  color: #4f46e5;
+  text-decoration: none;
+}
+
+.pp-access-view-modal__value a:hover {
+  text-decoration: underline;
+}
+
+.pp-access-view-modal__note {
+  white-space: pre-wrap;
+  padding: 0.65rem 0.75rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.pp-access-view-modal__status {
+  display: inline-flex;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.pp-access-view-modal__status--pending {
+  color: #9a3412;
+  background: rgba(234, 88, 12, 0.1);
+}
+
+.pp-access-view-modal__status--contacted {
+  color: #1d4ed8;
+  background: rgba(59, 130, 246, 0.1);
+}
+
+.pp-access-view-modal__status--granted {
+  color: #166534;
+  background: rgba(22, 101, 52, 0.1);
+}
+
+.pp-access-view-modal__status--declined {
+  color: #991b1b;
+  background: rgba(239, 68, 68, 0.1);
+}
+
+.pp-access-view-modal__footer {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1rem 1.5rem 1.25rem;
+  border-top: 1px solid #e2e8f0;
+  background: #f8fafc;
+}
+
+.pp-access-view-modal__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.55rem 0.85rem;
+  border-radius: 8px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pp-access-view-modal__btn svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.pp-access-view-modal__btn.ghost {
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: #334155;
+}
+
+.pp-access-view-modal__btn.secondary {
+  border: 1px solid #c7d2fe;
+  background: #eef2ff;
+  color: #4338ca;
+}
+
+.pp-access-view-modal__btn.primary {
+  border: 1px solid #4f46e5;
+  background: #4f46e5;
+  color: #fff;
+}
+
+.pp-access-view-modal__btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.pp-access-view-modal__spin {
+  animation: pp-access-view-spin 0.8s linear infinite;
+}
+
+@keyframes pp-access-view-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 640px) {
+  .pp-access-view-modal__grid {
+    grid-template-columns: 1fr;
+  }
+}

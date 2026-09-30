@@ -299,9 +299,11 @@ const AdminProductPreviewContent = () => {
           </button>
         </div>
 
-        {activeTab === 'access' ? (
+        <div className={activeTab === 'access' ? '' : 'hidden'} aria-hidden={activeTab !== 'access'}>
           <ProductPreviewAccessPanel mode="admin" />
-        ) : (
+        </div>
+
+        {activeTab === 'documents' ? (
           <>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 flex items-center gap-3">
@@ -599,7 +601,7 @@ const AdminProductPreviewContent = () => {
           </div>
         )}
           </>
-        )}
+        ) : null}
       </div>
 
       <SecurePdfViewer

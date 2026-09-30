@@ -5,12 +5,20 @@ import { fetchPublicProtectedBlob } from '../utils/filePreview';
 import SecurePdfViewer from '../components/productPreview/SecurePdfViewer';
 import {
   clearPreviewAccessToken,
+  endPreviewSession,
+  getOrCreatePreviewSessionId,
   getStoredPreviewAccessToken,
+  getStoredPreviewAllowedRank,
   trackPreviewSession,
   verifyPreviewPassword,
 } from '../utils/productPreviewAccess';
-import { PRODUCT_PREVIEW_TIERS } from '../constants/productPreviewRoles';
+import {
+  isPublicPreviewRank,
+  PRODUCT_PREVIEW_INTRO,
+  PRODUCT_PREVIEW_TIERS,
+} from '../constants/productPreviewRoles';
 import { registerProductPreviewOpener } from './productPreviewBus';
+import RequestAccessModal from './RequestAccessModal';
 import {
   PRODUCT_PREVIEW_ALL_LIVE_EVENTS,
   PRODUCT_PREVIEW_LIVE_DEBOUNCE_MS,
@@ -23,6 +31,7 @@ const publicApi = axios.create({ baseURL: API_BASE_URL, timeout: 30000 });
 function RankPicker({
   selectedRank,
   onSelect,
+  onRestrictedSelect,
   rankMap,
   loadingRanks,
   disabled,
@@ -56,6 +65,9 @@ function RankPicker({
   const handleSelect = (rank, hasDocument) => {
     if (!hasDocument || loadingRanks || disabled) return;
     onSelect(rank);
+    if (!isPublicPreviewRank(rank)) {
+      onRestrictedSelect?.(rank);
+    }
     setPickerOpen(false);
   };
 
@@ -137,6 +149,7 @@ function RankPicker({
                         const hasDocument = Boolean(info?.hasDocument);
                         const isSelected = selectedRank === rank;
                         const showSoon = !loadingRanks && !hasDocument;
+                        const isPublic = isPublicPreviewRank(rank);
 
                         return (
                           <li key={rank}>
@@ -148,6 +161,8 @@ function RankPicker({
                                 'pp-rank-option',
                                 isSelected ? 'is-selected' : '',
                                 hasDocument ? 'is-ready' : '',
+                                hasDocument && isPublic ? 'is-public' : '',
+                                hasDocument && !isPublic ? 'is-restricted' : '',
                                 !hasDocument && !loadingRanks ? 'is-unavailable' : '',
                               ]
                                 .filter(Boolean)
@@ -155,12 +170,21 @@ function RankPicker({
                               disabled={!hasDocument || loadingRanks || disabled}
                               onClick={() => handleSelect(rank, hasDocument)}
                             >
-                              <span className="pp-rank-option-name">{rank}</span>
+                              <span className="pp-rank-option-main">
+                                <span className="pp-rank-option-name">{rank}</span>
+                                {info?.description ? (
+                                  <span className="pp-rank-option-desc">{info.description}</span>
+                                ) : null}
+                              </span>
                               <span className="pp-rank-option-status">
                                 {showSoon ? (
                                   <span className="pp-rank-soon">Coming soon</span>
                                 ) : hasDocument ? (
-                                  <span className="pp-rank-ready">Preview ready</span>
+                                  isPublic ? (
+                                    <span className="pp-rank-public">Public</span>
+                                  ) : (
+                                    <span className="pp-rank-restricted">Restricted</span>
+                                  )
                                 ) : null}
                                 {hasDocument && isSelected ? (
                                   <svg className="pp-rank-check" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
@@ -201,7 +225,18 @@ export default function ProductPreviewModal() {
   const [rankMenuOpen, setRankMenuOpen] = useState(false);
   const [previewPassword, setPreviewPassword] = useState('');
   const [viewerName, setViewerName] = useState('');
+  const [showPasswordFields, setShowPasswordFields] = useState(false);
+  const [requestAccessOpen, setRequestAccessOpen] = useState(false);
+  const [requestAccessRank, setRequestAccessRank] = useState('');
   const [secureViewer, setSecureViewer] = useState({ open: false, blob: null, title: '' });
+  const [activePreview, setActivePreview] = useState({
+    rank: '',
+    isPublic: false,
+    viewerName: 'Guest',
+  });
+
+  const selectedIsPublic = selectedRank ? isPublicPreviewRank(selectedRank) : false;
+  const selectedIsRestricted = selectedRank ? !isPublicPreviewRank(selectedRank) : false;
 
   const close = useCallback(() => {
     setOpen(false);
@@ -210,6 +245,7 @@ export default function ProductPreviewModal() {
     setRankMenuOpen(false);
     setPreviewPassword('');
     setViewerName('');
+    setShowPasswordFields(false);
   }, []);
 
   useEffect(() => registerProductPreviewOpener(() => setOpen(true)), []);
@@ -276,7 +312,41 @@ export default function ProductPreviewModal() {
     }
   }, [ranks, selectedRank]);
 
-  const handleOpenPreview = async () => {
+  useEffect(() => {
+    setShowPasswordFields(false);
+    setPreviewPassword('');
+    setError('');
+  }, [selectedRank]);
+
+  useEffect(() => {
+    if (!secureViewer.open || !activePreview.rank) return undefined;
+
+    getOrCreatePreviewSessionId();
+
+    const ping = () => {
+      trackPreviewSession({
+        rank: activePreview.rank,
+        viewerName: activePreview.viewerName,
+        isPublic: activePreview.isPublic,
+        accessToken: activePreview.isPublic ? '' : getStoredPreviewAccessToken(),
+      }).catch(() => null);
+    };
+
+    ping();
+    const timer = setInterval(ping, 30000);
+
+    return () => {
+      clearInterval(timer);
+      endPreviewSession().catch(() => null);
+    };
+  }, [secureViewer.open, activePreview.rank, activePreview.isPublic, activePreview.viewerName]);
+
+  const handleCloseViewer = () => {
+    setSecureViewer({ open: false, blob: null, title: '' });
+    setActivePreview({ rank: '', isPublic: false, viewerName: 'Guest' });
+  };
+
+  const openPublicPreview = async () => {
     if (!selectedRank) {
       setError('Please select your rank.');
       return;
@@ -285,6 +355,48 @@ export default function ProductPreviewModal() {
     const rankInfo = rankMap.get(selectedRank);
     if (!rankInfo?.hasDocument) {
       setError('No product preview is available for this rank yet.');
+      return;
+    }
+
+    setOpening(true);
+    setError('');
+
+    try {
+      const { blob } = await fetchPublicProtectedBlob(
+        `/product-preview/document/${encodeURIComponent(selectedRank)}/file`,
+        {
+          errorMessage:
+            'Could not open the product preview. Please try another rank or try again later.',
+          viewerName: viewerName.trim() || 'Public visitor',
+        }
+      );
+      close();
+      setActivePreview({
+        rank: selectedRank,
+        isPublic: true,
+        viewerName: viewerName.trim() || 'Public visitor',
+      });
+      setSecureViewer({ open: true, blob, title: selectedRank });
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          err.message ||
+          'Could not open the product preview. Please try again.'
+      );
+    } finally {
+      setOpening(false);
+    }
+  };
+
+  const openRestrictedPreview = async () => {
+    if (!selectedRank) {
+      setError('Please select your rank.');
+      return;
+    }
+
+    const scopedRank = getStoredPreviewAllowedRank();
+    if (scopedRank && scopedRank !== selectedRank) {
+      setError(`Your access code is only valid for the ${scopedRank} preview. Please select that rank.`);
       return;
     }
 
@@ -299,8 +411,15 @@ export default function ProductPreviewModal() {
     try {
       let accessToken = getStoredPreviewAccessToken();
       try {
-        const verified = await verifyPreviewPassword(previewPassword.trim());
+        const verified = await verifyPreviewPassword(previewPassword.trim(), {
+          rank: selectedRank,
+        });
         accessToken = verified.accessToken;
+        if (verified?.scoped && verified?.allowedRank && verified.allowedRank !== selectedRank) {
+          throw new Error(
+            `This access code is only valid for the ${verified.allowedRank} product preview.`
+          );
+        }
       } catch (verifyError) {
         clearPreviewAccessToken();
         throw verifyError;
@@ -322,6 +441,11 @@ export default function ProductPreviewModal() {
         }
       );
       close();
+      setActivePreview({
+        rank: selectedRank,
+        isPublic: false,
+        viewerName: viewerName.trim() || 'Guest',
+      });
       setSecureViewer({ open: true, blob, title: selectedRank });
     } catch (err) {
       const message =
@@ -337,7 +461,38 @@ export default function ProductPreviewModal() {
     }
   };
 
-  if (!open && !secureViewer.open) return null;
+  const handlePrimaryAction = () => {
+    if (selectedIsPublic) {
+      openPublicPreview();
+      return;
+    }
+    if (selectedIsRestricted && showPasswordFields) {
+      openRestrictedPreview();
+      return;
+    }
+    if (selectedIsRestricted) {
+      setRequestAccessRank(selectedRank);
+      setRequestAccessOpen(true);
+    }
+  };
+
+  const primaryLabel = selectedIsPublic
+    ? opening
+      ? 'Opening…'
+      : 'Open Preview'
+    : showPasswordFields
+      ? opening
+        ? 'Opening…'
+        : 'Open with Password'
+      : 'Request Product Access';
+
+  const primaryDisabled =
+    !selectedRank ||
+    opening ||
+    loadingRanks ||
+    (selectedIsRestricted && showPasswordFields && !previewPassword.trim());
+
+  if (!open && !secureViewer.open && !requestAccessOpen) return null;
 
   return (
     <>
@@ -345,87 +500,150 @@ export default function ProductPreviewModal() {
       open={secureViewer.open}
       blob={secureViewer.blob}
       title={secureViewer.title}
-      onClose={() => setSecureViewer({ open: false, blob: null, title: '' })}
+      onClose={handleCloseViewer}
     />
-    {!open ? null : (
-    <div className={`product-preview-modal${open ? ' open' : ''}`} role="dialog" aria-modal="true" aria-labelledby="pp-title">
-      <button type="button" className="pp-backdrop" aria-label="Close product preview" onClick={close} />
-      <div className="pp-panel">
-        <div className="pp-header">
-          <div>
-            <p className="pp-kicker">DexCentral</p>
-            <h2 id="pp-title">Product Preview</h2>
-            <p className="pp-sub">Select your rank and enter the access password to open the role-specific preview PDF.</p>
+      <RequestAccessModal
+        open={requestAccessOpen}
+        requestedRank={requestAccessRank}
+        onClose={() => {
+          setRequestAccessOpen(false);
+          setRequestAccessRank('');
+        }}
+      />
+      {!open ? null : (
+        <div className={`product-preview-modal${open ? ' open' : ''}`} role="dialog" aria-modal="true" aria-labelledby="pp-title">
+          <button type="button" className="pp-backdrop" aria-label="Close product preview" onClick={close} />
+          <div className="pp-panel">
+            <div className="pp-header">
+              <div>
+                <p className="pp-kicker">DexCentral</p>
+                <h2 id="pp-title">Product Preview</h2>
+                <p className="pp-sub">{PRODUCT_PREVIEW_INTRO}</p>
+              </div>
+              <button type="button" className="pp-close" aria-label="Close" onClick={close}>
+                ×
+              </button>
+            </div>
+
+            <div className={`pp-body${rankMenuOpen ? ' is-expanded' : ''}`}>
+              <div className="pp-access-legend">
+                <span className="pp-legend-item pp-legend-public">Public — no password</span>
+                <span className="pp-legend-item pp-legend-restricted">Restricted — on request</span>
+              </div>
+
+              <label className="pp-label" id="pp-rank-label">
+                Your rank
+              </label>
+              <RankPicker
+                selectedRank={selectedRank}
+                onSelect={(rank) => {
+                  setSelectedRank(rank);
+                  setError('');
+                }}
+                onRestrictedSelect={(rank) => {
+                  setRequestAccessRank(rank);
+                  setRequestAccessOpen(true);
+                }}
+                rankMap={rankMap}
+                loadingRanks={loadingRanks}
+                disabled={opening}
+                onOpenChange={setRankMenuOpen}
+              />
+
+              {selectedRank && rankMap.get(selectedRank)?.description ? (
+                <p className="pp-rank-selected-desc">{rankMap.get(selectedRank).description}</p>
+              ) : null}
+
+              {selectedIsPublic ? (
+                <>
+                  <label className="pp-label" htmlFor="pp-viewer-name">
+                    Your name
+                  </label>
+                  <input
+                    id="pp-viewer-name"
+                    type="text"
+                    value={viewerName}
+                    onChange={(event) => setViewerName(event.target.value)}
+                    placeholder="Optional — helps us understand who is exploring DexCentral"
+                    className="pp-input"
+                    disabled={opening}
+                  />
+                  <p className="pp-hint pp-hint-public">
+                    This preview is publicly available — open it directly without a password.
+                  </p>
+                </>
+              ) : null}
+
+              {selectedIsRestricted ? (
+                <>
+                  <p className="pp-restricted-note">
+                    Additional previews are available on request. If DexCentral emailed you an access
+                    code, use it on the same preview role you requested.
+                  </p>
+                  {showPasswordFields ? (
+                    <>
+                      <label className="pp-label" htmlFor="pp-viewer-name-restricted">
+                        Your name
+                      </label>
+                      <input
+                        id="pp-viewer-name-restricted"
+                        type="text"
+                        value={viewerName}
+                        onChange={(event) => setViewerName(event.target.value)}
+                        placeholder="Optional"
+                        className="pp-input"
+                        disabled={opening}
+                      />
+                      <label className="pp-label" htmlFor="pp-access-password">
+                        Access password
+                      </label>
+                      <input
+                        id="pp-access-password"
+                        type="text"
+                        value={previewPassword}
+                        onChange={(event) => setPreviewPassword(event.target.value.toUpperCase())}
+                        placeholder="Enter the 8-character preview password"
+                        className="pp-input pp-input-code"
+                        autoComplete="off"
+                        disabled={opening}
+                      />
+                      <p className="pp-hint">
+                        Password resets every 24 hours. Ask your DexCentral contact if you do not have it.
+                      </p>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      className="pp-password-toggle"
+                      onClick={() => setShowPasswordFields(true)}
+                      disabled={opening}
+                    >
+                      Already have an access password?
+                    </button>
+                  )}
+                </>
+              ) : null}
+
+              {loadingRanks ? <p className="pp-hint">Loading available previews…</p> : null}
+              {error ? <p className="pp-error">{error}</p> : null}
+            </div>
+
+            <div className="pp-footer">
+              <button type="button" className="pp-btn ghost" onClick={close} disabled={opening}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="pp-btn primary"
+                onClick={handlePrimaryAction}
+                disabled={primaryDisabled}
+              >
+                {primaryLabel}
+              </button>
+            </div>
           </div>
-          <button type="button" className="pp-close" aria-label="Close" onClick={close}>
-            ×
-          </button>
         </div>
-
-        <div className={`pp-body${rankMenuOpen ? ' is-expanded' : ''}`}>
-          <label className="pp-label" id="pp-rank-label">
-            Your rank
-          </label>
-          <RankPicker
-            selectedRank={selectedRank}
-            onSelect={(rank) => {
-              setSelectedRank(rank);
-              setError('');
-            }}
-            rankMap={rankMap}
-            loadingRanks={loadingRanks}
-            disabled={opening}
-            onOpenChange={setRankMenuOpen}
-          />
-
-          <label className="pp-label" htmlFor="pp-viewer-name">
-            Your name
-          </label>
-          <input
-            id="pp-viewer-name"
-            type="text"
-            value={viewerName}
-            onChange={(event) => setViewerName(event.target.value)}
-            placeholder="Optional — helps admins see who is previewing"
-            className="pp-input"
-            disabled={opening}
-          />
-
-          <label className="pp-label" htmlFor="pp-access-password">
-            Access password
-          </label>
-          <input
-            id="pp-access-password"
-            type="text"
-            value={previewPassword}
-            onChange={(event) => setPreviewPassword(event.target.value.toUpperCase())}
-            placeholder="Enter the 8-character preview password"
-            className="pp-input pp-input-code"
-            autoComplete="off"
-            disabled={opening}
-          />
-          <p className="pp-hint">Password resets every 24 hours. Ask your DexCentral contact if you do not have it.</p>
-
-          {loadingRanks ? <p className="pp-hint">Loading available previews…</p> : null}
-          {error ? <p className="pp-error">{error}</p> : null}
-        </div>
-
-        <div className="pp-footer">
-          <button type="button" className="pp-btn ghost" onClick={close} disabled={opening}>
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="pp-btn primary"
-            onClick={handleOpenPreview}
-            disabled={!selectedRank || !previewPassword.trim() || opening || loadingRanks}
-          >
-            {opening ? 'Opening…' : 'Open Preview'}
-          </button>
-        </div>
-      </div>
-    </div>
-    )}
+      )}
     </>
   );
 }

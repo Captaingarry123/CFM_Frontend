@@ -56,14 +56,18 @@
 
 .pp-access-panel--embedded.pp-access-panel--officer .pp-access-panel__password-card,
 .pp-access-panel--embedded.pp-access-panel--officer .pp-access-panel__history-card,
-.pp-access-panel--embedded.pp-access-panel--officer .pp-access-panel__live-card {
+.pp-access-panel--embedded.pp-access-panel--officer .pp-access-panel__live-card,
+.pp-access-panel--embedded.pp-access-panel--officer .pp-access-panel__requests-card,
+.pp-access-panel--embedded.pp-access-panel--officer .pp-access-panel__tabs-card {
   background: var(--card, #fff);
   border-color: var(--border, #243049);
 }
 
 .crewing-co-portal.co-theme-light .pp-access-panel--embedded.pp-access-panel--officer .pp-access-panel__password-card,
 .crewing-co-portal.co-theme-light .pp-access-panel--embedded.pp-access-panel--officer .pp-access-panel__history-card,
-.crewing-co-portal.co-theme-light .pp-access-panel--embedded.pp-access-panel--officer .pp-access-panel__live-card {
+.crewing-co-portal.co-theme-light .pp-access-panel--embedded.pp-access-panel--officer .pp-access-panel__live-card,
+.crewing-co-portal.co-theme-light .pp-access-panel--embedded.pp-access-panel--officer .pp-access-panel__requests-card,
+.crewing-co-portal.co-theme-light .pp-access-panel--embedded.pp-access-panel--officer .pp-access-panel__tabs-card {
   background: #fff;
   border-color: #e2e8f0;
 }
@@ -468,12 +472,141 @@
   cursor: not-allowed;
 }
 
-.pp-access-panel__live-card {
+.pp-access-panel__live-card,
+.pp-access-panel__requests-card,
+.pp-access-panel__tabs-card {
   border: 1px solid var(--pp-border);
   border-radius: var(--pp-radius);
   overflow: hidden;
   background: var(--pp-surface);
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+}
+
+.pp-access-panel__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  border-bottom: 1px solid var(--pp-border);
+  background: var(--pp-surface-muted);
+}
+
+.pp-access-panel__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.875rem 1rem;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: transparent;
+  color: var(--pp-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.pp-access-panel__tab:hover {
+  color: var(--pp-text);
+  background: rgba(255, 255, 255, 0.65);
+}
+
+.pp-access-panel__tab.is-active {
+  color: var(--pp-accent-text);
+  border-bottom-color: var(--pp-accent);
+  background: var(--pp-surface);
+}
+
+.pp-access-panel__tab-icon {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+}
+
+.pp-access-panel__tab-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem 0.5rem;
+  border-radius: 9999px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: #9a3412;
+  background: rgba(234, 88, 12, 0.1);
+}
+
+.pp-access-panel__tab-badge--live {
+  color: var(--pp-live);
+  background: var(--pp-live-soft);
+}
+
+.pp-access-panel__tab-panel {
+  padding: 0;
+}
+
+.pp-access-panel__tab-hint {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--pp-text-muted);
+  background: var(--pp-surface-muted);
+  border-bottom: 1px solid var(--pp-border);
+}
+
+.pp-access-panel__action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid var(--pp-accent-border);
+  border-radius: 0.5rem;
+  background: var(--pp-accent-soft);
+  color: var(--pp-accent-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.pp-access-panel__action-btn svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.pp-access-panel__action-btn:hover:not(:disabled) {
+  background: var(--pp-accent);
+  border-color: var(--pp-accent);
+  color: #fff;
+}
+
+.pp-access-panel__action-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.pp-access-panel__action-cell {
+  white-space: nowrap;
+  width: 1%;
+}
+
+.pp-access-panel__action-group {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.pp-access-panel__action-btn--view {
+  background: #fff;
+  border-color: var(--pp-border);
+  color: var(--pp-text);
+}
+
+.pp-access-panel__action-btn--view:hover:not(:disabled) {
+  background: var(--pp-surface-muted);
+  border-color: var(--pp-text-muted);
+  color: var(--pp-text);
 }
 
 .pp-access-panel__live-head {
@@ -585,6 +718,53 @@
 
 .pp-access-panel__cell-muted {
   color: var(--pp-text-muted);
+}
+
+.pp-access-panel__cell-sub {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.75rem;
+  color: var(--pp-text-muted);
+}
+
+.pp-access-panel__status-select {
+  min-width: 7.5rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--pp-border);
+  border-radius: 0.5rem;
+  font-size: 0.75rem;
+  background: #fff;
+  color: var(--pp-text);
+}
+
+.pp-access-panel__status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem 0.5rem;
+  border-radius: 9999px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.pp-access-panel__status-pill--pending {
+  color: #9a3412;
+  background: rgba(234, 88, 12, 0.1);
+}
+
+.pp-access-panel__status-pill--contacted {
+  color: #1d4ed8;
+  background: rgba(59, 130, 246, 0.1);
+}
+
+.pp-access-panel__status-pill--granted {
+  color: #166534;
+  background: rgba(22, 101, 52, 0.1);
+}
+
+.pp-access-panel__status-pill--declined {
+  color: #991b1b;
+  background: rgba(239, 68, 68, 0.1);
 }
 
 .pp-access-panel__live-pill {

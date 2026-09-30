@@ -132,3 +132,17 @@ export const PRODUCT_PREVIEW_TIERS = [
 ];
 
 export const ALL_PRODUCT_PREVIEW_RANKS = PRODUCT_PREVIEW_TIERS.flatMap((tier) => tier.ranks);
+
+/** Always open to the public — no preview password required. */
+export const PUBLIC_PRODUCT_PREVIEW_RANKS = [
+  'Crewing Officer',
+  'DPA',
+  'Ops Manager',
+  'Chief Engineer',
+];
+
+export const isPublicPreviewRank = (rank) =>
+  PUBLIC_PRODUCT_PREVIEW_RANKS.includes(String(rank || '').trim());
+
+export const PRODUCT_PREVIEW_INTRO =
+  'Explore role-specific DexCentral previews tailored to your position. Four previews are open to everyone; additional roles are available on request or with an access code from our team.';

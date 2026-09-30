@@ -116,6 +116,7 @@ export const LIVE_EVENTS = {
   PRODUCT_PREVIEW: 'product_preview:updated',
   PRODUCT_PREVIEW_ACCESS: 'product_preview:access_updated',
   PRODUCT_PREVIEW_VIEW: 'product_preview:view_updated',
+  PRODUCT_PREVIEW_ACCESS_REQUEST: 'product_preview:access_request',
 };
 
 export const PORTAL_LIVE_EVENTS = [
@@ -162,12 +163,14 @@ export const PRODUCT_PREVIEW_REFRESH_EVENTS = [LIVE_EVENTS.PRODUCT_PREVIEW];
 export const PRODUCT_PREVIEW_ACCESS_REFRESH_EVENTS = [
   LIVE_EVENTS.PRODUCT_PREVIEW_ACCESS,
   LIVE_EVENTS.PRODUCT_PREVIEW_VIEW,
+  LIVE_EVENTS.PRODUCT_PREVIEW_ACCESS_REQUEST,
 ];
 /** All Product Preview socket events — documents, password lock, live viewers. */
 export const PRODUCT_PREVIEW_ALL_LIVE_EVENTS = [
   LIVE_EVENTS.PRODUCT_PREVIEW,
   LIVE_EVENTS.PRODUCT_PREVIEW_ACCESS,
   LIVE_EVENTS.PRODUCT_PREVIEW_VIEW,
+  LIVE_EVENTS.PRODUCT_PREVIEW_ACCESS_REQUEST,
 ];
 /** Target ~1s live feel (debounced socket refresh). */
 export const PRODUCT_PREVIEW_LIVE_DEBOUNCE_MS = 500;
