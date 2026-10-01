@@ -911,6 +911,7 @@ const CrewingOfficerPortal = () => {
               title={isSeniorOfficer ? 'Tasks & Delegation' : 'My Tasks'}
               subtitle="Create, assign, and track tasks across your team."
               defaultTab={isSeniorOfficer ? 'board' : 'mine'}
+              hiddenTabs={isSeniorOfficer ? [] : ['delegated', 'active', 'workload']}
             />
           ) : activeScreen === COMMS_SCREEN_ID ? (
             <CommunicationsInboxScreen

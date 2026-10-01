@@ -386,6 +386,61 @@ export function getComplianceSocket() {
   return complianceSocket;
 }
 
+export const TASK_LIVE_EVENTS = [
+  'task:created',
+  'task:updated',
+  'task:assigned',
+  'task:progress:updated',
+  'task:completed',
+  'task:overdue',
+  'task:escalated',
+];
+
+let tasksSocket = null;
+let tasksToken = '';
+
+export function getTasksSocket() {
+  if (typeof window === 'undefined') return null;
+  const token = getAuthToken();
+  if (!token) return null;
+  if (tasksSocket && tasksToken === token) return tasksSocket;
+  if (tasksSocket) {
+    tasksSocket.removeAllListeners();
+    tasksSocket.disconnect();
+    tasksSocket = null;
+  }
+  tasksToken = token;
+  tasksSocket = io(`${getSocketUrl()}/tasks`, {
+    auth: { token },
+    transports: ['websocket', 'polling'],
+    reconnection: true,
+    reconnectionAttempts: Infinity,
+    reconnectionDelay: 1000,
+    withCredentials: true,
+    autoConnect: true,
+  });
+  return tasksSocket;
+}
+
+export function subscribeToTaskUpdates(callback) {
+  const s = getTasksSocket();
+  if (!s) return () => {};
+  const handler = (payload) => {
+    try {
+      callback(payload);
+    } catch (e) {
+      console.error('[Socket.IO] Task callback error:', e);
+    }
+  };
+  TASK_LIVE_EVENTS.forEach((event) => s.on(event, handler));
+  const onConnect = () => handler({ action: 'reconcile' });
+  s.on('connect', onConnect);
+  return () => {
+    TASK_LIVE_EVENTS.forEach((event) => s.off(event, handler));
+    s.off('connect', onConnect);
+  };
+}
+
 export function subscribeToComplianceUpdates(callback) {
   const s = getComplianceSocket();
   if (!s) return () => {};

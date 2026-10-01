@@ -17,6 +17,9 @@ export const getTask = (id) =>
 export const createTask = (payload = {}) =>
   api.post('/tasks', payload);
 
+export const listAssignees = () =>
+  api.get('/tasks/assignees');
+
 export const updateTask = (payload = {}) => {
   const id = payload.id || payload.taskId || payload._id;
   if (id) return api.put(`/tasks/${id}`, payload);
@@ -25,6 +28,7 @@ export const updateTask = (payload = {}) => {
 
 export default {
   listTasks,
+  listAssignees,
   getTask,
   createTask,
   updateTask,

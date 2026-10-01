@@ -2,7 +2,7 @@
  * STEP 33 — Tasks & Delegation wiring helpers
  * Shared GET/POST/PUT /api/tasks payload for every connected portal.
  */
-import { listTasks, createTask, updateTask } from './tasksApi';
+import { listTasks, listAssignees, createTask, updateTask } from './tasksApi';
 
 export async function loadTaskBoard(params = {}) {
   const res = await listTasks(params);
@@ -33,6 +33,11 @@ export async function loadTeamWorkload(params = {}) {
   return loadTaskBoard({ view: 'workload', ...params });
 }
 
+export async function loadAssignable() {
+  const response = await listAssignees();
+  return response.data?.data || { people: [], roles: [] };
+}
+
 export async function submitCreateTask(payload) {
   const res = await createTask(payload);
   return res.data?.data || null;
@@ -47,7 +52,8 @@ export function statusTone(status) {
   const s = String(status || '').toLowerCase();
   if (s === 'completed' || s === 'complete' || s === 'done') return 'gn';
   if (s === 'overdue' || s === 'blocked') return 'rd';
-  if (s === 'active' || s === 'in_progress') return 'bl';
+  if (s === 'in_progress' || s === 'active') return 'bl';
+  if (s === 'open' || s === 'pending') return 'yl';
   return 'yl';
 }
 

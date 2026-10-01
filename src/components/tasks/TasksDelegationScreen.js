@@ -17,9 +17,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import ScreenTabs from '../shared/ScreenTabs';
-import useLiveSocketRefresh from '../../hooks/useLiveSocketRefresh';
-import { TASK_REFRESH_EVENTS, LIVE_REFRESH_DEBOUNCE_MS } from '../../services/socket';
-import LiveSocketBadge from '../common/LiveSocketBadge';
+import { subscribeToTaskUpdates, LIVE_REFRESH_DEBOUNCE_MS } from '../../services/socket';
 import '../shared/sharedPortalForm.css';
 import {
   loadTaskBoard,
@@ -28,6 +26,7 @@ import {
   loadDelegatedTasks,
   loadAssignedToMe,
   loadTeamWorkload,
+  loadAssignable,
   submitCreateTask,
   submitUpdateProgress,
   statusTone,
@@ -79,9 +78,12 @@ function emptyCreate() {
   return {
     title: '',
     description: '',
-    assignTo: 'crewing_officer',
+    assignTo: '',
+    assignedToUserId: '',
     priority: 'normal',
     dueDate: '',
+    entityType: '',
+    entityId: '',
   };
 }
 
@@ -91,10 +93,14 @@ export default function TasksDelegationScreen({
   title = 'Tasks & Delegation',
   subtitle = 'Create, assign, and track tasks across your team.',
   defaultTab = 'board',
+  hiddenTabs = [],
 }) {
   const tabs = useMemo(
-    () => (canCreate ? TABS : TABS.filter((tab) => tab.id !== 'create')),
-    [canCreate]
+    () => TABS.filter((tab) => {
+      if (!canCreate && tab.id === 'create') return false;
+      return !hiddenTabs.includes(tab.id);
+    }),
+    [canCreate, hiddenTabs]
   );
   const [tab, setTab] = useState(defaultTab);
   const [items, setItems] = useState([]);
@@ -108,17 +114,22 @@ export default function TasksDelegationScreen({
   const [progressValue, setProgressValue] = useState(0);
   const [progressNotes, setProgressNotes] = useState('');
   const [savingProgress, setSavingProgress] = useState(false);
+  const [search, setSearch] = useState('');
+  const [appliedSearch, setAppliedSearch] = useState('');
+  const [assignees, setAssignees] = useState({ people: [], roles: [] });
+  const idempotencyKey = React.useRef('');
 
   const refresh = useCallback(async (nextTab = tab, nextPage = page) => {
     setLoading(true);
     try {
+      const params = { page: nextPage, limit: nextTab === 'workload' ? 100 : 20, q: appliedSearch || undefined };
       let result;
-      if (nextTab === 'active') result = await loadActiveTasks({ page: nextPage, limit: 20 });
-      else if (nextTab === 'mine') result = await loadAssignedToMe({ page: nextPage, limit: 20 });
-      else if (nextTab === 'delegated') result = await loadDelegatedTasks({ page: nextPage, limit: 20 });
-      else if (nextTab === 'history') result = await loadCompletedHistory({ page: nextPage, limit: 20 });
-      else if (nextTab === 'workload') result = await loadTeamWorkload({ limit: 100 });
-      else result = await loadTaskBoard({ page: nextPage, limit: 20 });
+      if (nextTab === 'active') result = await loadActiveTasks(params);
+      else if (nextTab === 'mine') result = await loadAssignedToMe(params);
+      else if (nextTab === 'delegated') result = await loadDelegatedTasks(params);
+      else if (nextTab === 'history') result = await loadCompletedHistory(params);
+      else if (nextTab === 'workload') result = await loadTeamWorkload(params);
+      else result = await loadTaskBoard(params);
 
       setItems(Array.isArray(result.items) ? result.items : []);
       setWorkload(Array.isArray(result.workload) ? result.workload : []);
@@ -132,7 +143,7 @@ export default function TasksDelegationScreen({
     } finally {
       setLoading(false);
     }
-  }, [tab, page]);
+  }, [tab, page, appliedSearch]);
 
   useEffect(() => {
     if (tab === 'create') return;
@@ -142,13 +153,14 @@ export default function TasksDelegationScreen({
   const silentRefresh = useCallback(async () => {
     if (tab === 'create') return;
     try {
+      const params = { page, limit: tab === 'workload' ? 100 : 20, q: appliedSearch || undefined };
       let result;
-      if (tab === 'active') result = await loadActiveTasks({ page, limit: 20 });
-      else if (tab === 'mine') result = await loadAssignedToMe({ page, limit: 20 });
-      else if (tab === 'delegated') result = await loadDelegatedTasks({ page, limit: 20 });
-      else if (tab === 'history') result = await loadCompletedHistory({ page, limit: 20 });
-      else if (tab === 'workload') result = await loadTeamWorkload({ limit: 100 });
-      else result = await loadTaskBoard({ page, limit: 20 });
+      if (tab === 'active') result = await loadActiveTasks(params);
+      else if (tab === 'mine') result = await loadAssignedToMe(params);
+      else if (tab === 'delegated') result = await loadDelegatedTasks(params);
+      else if (tab === 'history') result = await loadCompletedHistory(params);
+      else if (tab === 'workload') result = await loadTeamWorkload(params);
+      else result = await loadTaskBoard(params);
 
       setItems(Array.isArray(result.items) ? result.items : []);
       setWorkload(Array.isArray(result.workload) ? result.workload : []);
@@ -156,9 +168,37 @@ export default function TasksDelegationScreen({
     } catch (err) {
       console.error('[Tasks] silent refresh failed', err);
     }
-  }, [tab, page]);
+  }, [tab, page, appliedSearch]);
 
-  useLiveSocketRefresh(silentRefresh, TASK_REFRESH_EVENTS, LIVE_REFRESH_DEBOUNCE_MS);
+  useEffect(() => {
+    let timer = null;
+    const unsub = subscribeToTaskUpdates(() => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        timer = null;
+        silentRefresh();
+      }, LIVE_REFRESH_DEBOUNCE_MS);
+    });
+    return () => {
+      if (timer) clearTimeout(timer);
+      unsub();
+    };
+  }, [silentRefresh]);
+
+  useEffect(() => {
+    if (!canCreate) return undefined;
+    let cancelled = false;
+    loadAssignable()
+      .then((data) => {
+        if (!cancelled) setAssignees(data);
+      })
+      .catch(() => {
+        if (!cancelled) setAssignees({ people: [], roles: [] });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [canCreate]);
 
   const onChangeTab = (next) => {
     setTab(next);
@@ -173,16 +213,29 @@ export default function TasksDelegationScreen({
       toast.error('Task title is required');
       return;
     }
+    if (!form.assignedToUserId && !form.assignTo) {
+      toast.error('Assign To is required');
+      return;
+    }
     setSubmitting(true);
     try {
+      if (!idempotencyKey.current) {
+        idempotencyKey.current = `task-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      }
+      const selectedPerson = assignees.people.find((person) => person.id === form.assignedToUserId);
       await submitCreateTask({
         title: form.title.trim(),
         description: form.description.trim(),
-        assignTo: form.assignTo,
+        assignTo: selectedPerson ? selectedPerson.role : form.assignTo,
+        assignedToUserId: form.assignedToUserId || undefined,
         priority: form.priority,
         dueDate: form.dueDate || undefined,
+        entityType: form.entityType.trim() || undefined,
+        entityId: form.entityId.trim() || undefined,
+        idempotencyKey: idempotencyKey.current,
       });
       toast.success('Task created');
+      idempotencyKey.current = '';
       setForm(emptyCreate());
       setTab('board');
       setPage(1);
@@ -234,20 +287,14 @@ export default function TasksDelegationScreen({
             <h2>{title}</h2>
             <div className="sub">{subtitle}</div>
           </div>
-          <div className="sh-actions">
-            <LiveSocketBadge />
-          </div>
         </div>
       )}
       {embedded && (
-        <div style={{ marginBottom: 10, display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'flex-start' }}>
-          <div>
-            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>{title}</h2>
-            {subtitle ? (
-              <p style={{ color: 'var(--text2, #64748b)', fontSize: 13, margin: '4px 0 0', lineHeight: 1.45 }}>{subtitle}</p>
-            ) : null}
-          </div>
-          <LiveSocketBadge compact />
+        <div style={{ marginBottom: 10 }}>
+          <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>{title}</h2>
+          {subtitle ? (
+            <p style={{ color: 'var(--text2, #64748b)', fontSize: 13, margin: '4px 0 0', lineHeight: 1.45 }}>{subtitle}</p>
+          ) : null}
         </div>
       )}
 
@@ -284,10 +331,27 @@ export default function TasksDelegationScreen({
                 <select
                   id="task-create-assign"
                   className="spf-select"
-                  value={form.assignTo}
-                  onChange={(e) => setForm((p) => ({ ...p, assignTo: e.target.value }))}
+                  value={form.assignedToUserId || form.assignTo}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    const person = assignees.people.find((row) => row.id === value);
+                    setForm((p) => ({
+                      ...p,
+                      assignedToUserId: person ? person.id : '',
+                      assignTo: person ? person.role : value,
+                    }));
+                  }}
                 >
-                  {ASSIGN_ROLE_OPTIONS.map((opt) => (
+                  <option value="">Select assignee</option>
+                  {assignees.people.map((person) => (
+                    <option key={person.id} value={person.id}>
+                      {person.name} ({person.label || person.role})
+                    </option>
+                  ))}
+                  {assignees.roles.map((opt) => (
+                    <option key={opt.role} value={opt.role}>{opt.label}</option>
+                  ))}
+                  {assignees.people.length === 0 && assignees.roles.length === 0 && ASSIGN_ROLE_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>{opt.label}</option>
                   ))}
                 </select>
@@ -313,6 +377,28 @@ export default function TasksDelegationScreen({
                   type="date"
                   value={form.dueDate}
                   onChange={(e) => setForm((p) => ({ ...p, dueDate: e.target.value }))}
+                />
+              </div>
+            </div>
+            <div className="spf-grid spf-grid--2">
+              <div className="spf-field">
+                <label className="spf-label" htmlFor="task-create-entity-type">Entity type</label>
+                <input
+                  id="task-create-entity-type"
+                  className="spf-input"
+                  value={form.entityType}
+                  onChange={(e) => setForm((p) => ({ ...p, entityType: e.target.value }))}
+                  placeholder="crew, vessel, document"
+                />
+              </div>
+              <div className="spf-field">
+                <label className="spf-label" htmlFor="task-create-entity-id">Entity reference</label>
+                <input
+                  id="task-create-entity-id"
+                  className="spf-input"
+                  value={form.entityId}
+                  onChange={(e) => setForm((p) => ({ ...p, entityId: e.target.value }))}
+                  placeholder="Entity id"
                 />
               </div>
             </div>
@@ -377,8 +463,28 @@ export default function TasksDelegationScreen({
               {tab === 'mine' && 'Assigned to Me'}
               {tab === 'history' && 'Completed History'}
             </h3>
-            <div className="ca" style={{ fontSize: 12, opacity: 0.7 }}>
-              {loading ? 'Loading…' : `${rows.length} of ${pagination.total || rows.length}`}
+            <div className="ca" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <input
+                className="spf-input"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search task id, title, assignee"
+                aria-label="Search tasks"
+                style={{ minWidth: 220 }}
+              />
+              <button
+                type="button"
+                className="tbtn"
+                onClick={() => {
+                  setAppliedSearch(search.trim());
+                  setPage(1);
+                }}
+              >
+                Search
+              </button>
+              <span style={{ fontSize: 12, opacity: 0.7 }}>
+                {loading ? 'Loading…' : `${rows.length} of ${pagination.total || rows.length}`}
+              </span>
             </div>
           </div>
           <div className="tw">
@@ -420,7 +526,25 @@ export default function TasksDelegationScreen({
                         <button type="button" className="tbtn" onClick={() => openProgress(row)}>
                           Update Progress
                         </button>
-                      ) : null}
+                      ) : !row.verified ? (
+                        <button
+                          type="button"
+                          className="tbtn"
+                          onClick={async () => {
+                            try {
+                              await submitUpdateProgress({ id: row.id || row._id, verify: true });
+                              toast.success('Task verified');
+                              await refresh(tab, page);
+                            } catch (err) {
+                              toast.error(err.response?.data?.error || err.message || 'Not authorized to verify this task');
+                            }
+                          }}
+                        >
+                          Verify
+                        </button>
+                      ) : (
+                        <span style={{ fontSize: 11 }}>Verified</span>
+                      )}
                     </td>
                   </tr>
                 ))}

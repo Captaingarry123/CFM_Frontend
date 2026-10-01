@@ -1063,6 +1063,7 @@ const CrewingAssistantPortal = () => {
             title="My Tasks"
             subtitle="Active tasks assigned to you — updated in real time across all portals."
             defaultTab="mine"
+            hiddenTabs={['delegated', 'active', 'workload']}
           />
         );
       case 's-auditlog':
