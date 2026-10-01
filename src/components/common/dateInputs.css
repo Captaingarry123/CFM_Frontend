@@ -89,6 +89,10 @@
 .crewing-co-portal.co-theme-light .date-input-wrap input[type='date'],
 .crewing-co-portal.co-theme-light .date-input-wrap input[type='time'],
 .crewing-co-portal.co-theme-light .date-input-wrap input[type='datetime-local'],
+.crewing-supt-portal.supt-theme-light .date-input-wrap input[type='date'],
+.crewing-supt-portal.supt-theme-light .date-input-wrap input[type='time'],
+.crewing-supt-portal.supt-theme-light .date-input-wrap input[type='datetime-local'],
+.crewing-supt-portal.supt-theme-light .date-input-wrap input[type='month'],
 .ca-portal.ca-theme-light .date-input-wrap input[type='date'],
 .ca-portal.ca-theme-light .date-input-wrap input[type='time'],
 .ca-portal.ca-theme-light .date-input-wrap input[type='datetime-local'],
@@ -101,6 +105,28 @@
 .td-portal-wrapper .date-input-wrap input[type='date'],
 .ts-portal-wrapper .date-input-wrap input[type='date'] {
   color-scheme: light;
+}
+
+.crewing-supt-portal.supt-theme-light .date-input-wrap input[type='date'],
+.crewing-supt-portal.supt-theme-light .date-input-wrap input[type='time'],
+.crewing-supt-portal.supt-theme-light .date-input-wrap input[type='datetime-local'],
+.crewing-supt-portal.supt-theme-light .date-input-wrap input[type='month'] {
+  background-color: #ffffff;
+  color: #0d1b2a;
+}
+
+.crewing-supt-portal.supt-theme-light .date-input-icon,
+.crewing-co-portal.co-theme-light .date-input-icon,
+.ca-portal.ca-theme-light .date-input-icon,
+.cm-portal-dom-root.cm-theme-light .date-input-icon {
+  color: #64748b;
+}
+
+.crewing-supt-portal.supt-theme-light .date-input-wrap:focus-within .date-input-icon,
+.crewing-co-portal.co-theme-light .date-input-wrap:focus-within .date-input-icon,
+.ca-portal.ca-theme-light .date-input-wrap:focus-within .date-input-icon,
+.cm-portal-dom-root.cm-theme-light .date-input-wrap:focus-within .date-input-icon {
+  color: #00695c;
 }
 
 /* Fallback for inputs not yet wrapped by JS */

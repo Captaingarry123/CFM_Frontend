@@ -25,6 +25,13 @@ import {
   defaultPeriod,
 } from '../../services/reportsWiring';
 import { mergeReportRecord, subscribeToReportUpdates } from '../../services/socket';
+import './ReportsAnalyticsScreen.css';
+
+function prettyLabel(value) {
+  return String(value || '')
+    .replace(/[_-]+/g, ' ')
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+}
 
 function Badge({ tone = 'gy', children }) {
   const colors = {
@@ -238,7 +245,7 @@ export default function ReportsAnalyticsScreen({
   };
 
   const inner = (
-    <>
+    <div className="ra-screen">
       <ScreenTabs tabs={TABS} current={tab} onChange={setTab} />
 
       {loading ? (
@@ -247,17 +254,9 @@ export default function ReportsAnalyticsScreen({
         <>
           {tab === 0 && (
             <>
-              <div
-                style={{
-                  marginBottom: 14,
-                  padding: '10px 12px',
-                  borderRadius: 8,
-                  border: '1px solid var(--border, #e2e8f0)',
-                  fontSize: 13,
-                }}
-              >
-                <i className="fa-solid fa-chart-pie" style={{ marginRight: 8 }} />
-                Reports are shared across management portals. Vessel users see data for their assigned vessel only.
+              <div className="ra-note">
+                <i className="fa-solid fa-chart-pie" />
+                <span>Reports are shared across management portals. Vessel users see data for their assigned vessel only.</span>
               </div>
               <div style={{ overflowX: 'auto', marginBottom: 16 }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
@@ -321,70 +320,65 @@ export default function ReportsAnalyticsScreen({
 
           {tab === 1 && (
             <>
-              <div
-                style={{
-                  marginBottom: 14,
-                  padding: '10px 12px',
-                  borderRadius: 8,
-                  border: '1px solid var(--border, #e2e8f0)',
-                  fontSize: 13,
-                }}
-              >
-                <i className="fa-solid fa-wand-magic-sparkles" style={{ marginRight: 8 }} />
-                Build a custom report, wait while it generates, then download as PDF, XLSX, or CSV.
+              <div className="ra-note">
+                <i className="fa-solid fa-wand-magic-sparkles" />
+                <span>Build a custom report, wait while it generates, then download as PDF, XLSX, or CSV.</span>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, marginBottom: 14 }}>
-                <label style={{ fontSize: 12 }}>
-                  Category
-                  <select
-                    value={form.category}
-                    onChange={(e) => setForm((p) => ({ ...p, category: e.target.value }))}
-                    style={{ display: 'block', width: '100%', marginTop: 4, padding: 8 }}
-                  >
-                    {(data?.builder?.categories || ['crew', 'compliance', 'financial', 'welfare', 'board', 'rest_hours']).map((c) => (
-                      <option key={c} value={c}>{c}</option>
-                    ))}
-                  </select>
-                </label>
-                <label style={{ fontSize: 12 }}>
-                  From
-                  <input
-                    type="date"
-                    value={form.periodFrom}
-                    onChange={(e) => setForm((p) => ({ ...p, periodFrom: e.target.value }))}
-                    style={{ display: 'block', width: '100%', marginTop: 4, padding: 8 }}
-                  />
-                </label>
-                <label style={{ fontSize: 12 }}>
-                  To
-                  <input
-                    type="date"
-                    value={form.periodTo}
-                    onChange={(e) => setForm((p) => ({ ...p, periodTo: e.target.value }))}
-                    style={{ display: 'block', width: '100%', marginTop: 4, padding: 8 }}
-                  />
-                </label>
-                <label style={{ fontSize: 12 }}>
-                  Format
-                  <select
-                    value={form.format}
-                    onChange={(e) => setForm((p) => ({ ...p, format: e.target.value }))}
-                    style={{ display: 'block', width: '100%', marginTop: 4, padding: 8 }}
-                  >
-                    {(data?.builder?.formats || ['pdf', 'xlsx', 'csv']).map((f) => (
-                      <option key={f} value={f}>{f.toUpperCase()}</option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-              {lastStatus ? (
-                <div style={{ marginBottom: 12, fontSize: 13 }}>
-                  Status: <Badge tone={statusTone(lastStatus)}>{statusLabel(lastStatus)}</Badge>
+              <div className="ra-builder">
+                <div className="ra-fields">
+                  <label className="ra-field">
+                    <span>Category</span>
+                    <select
+                      className="ra-input"
+                      value={form.category}
+                      onChange={(e) => setForm((p) => ({ ...p, category: e.target.value }))}
+                    >
+                      {(data?.builder?.categories || ['crew', 'compliance', 'financial', 'welfare', 'board', 'rest_hours']).map((c) => (
+                        <option key={c} value={c}>{prettyLabel(c)}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="ra-field">
+                    <span>From</span>
+                    <input
+                      className="ra-input"
+                      type="date"
+                      value={form.periodFrom}
+                      onChange={(e) => setForm((p) => ({ ...p, periodFrom: e.target.value }))}
+                    />
+                  </label>
+                  <label className="ra-field">
+                    <span>To</span>
+                    <input
+                      className="ra-input"
+                      type="date"
+                      value={form.periodTo}
+                      onChange={(e) => setForm((p) => ({ ...p, periodTo: e.target.value }))}
+                    />
+                  </label>
+                  <label className="ra-field">
+                    <span>Format</span>
+                    <select
+                      className="ra-input"
+                      value={form.format}
+                      onChange={(e) => setForm((p) => ({ ...p, format: e.target.value }))}
+                    >
+                      {(data?.builder?.formats || ['pdf', 'xlsx', 'csv']).map((f) => (
+                        <option key={f} value={f}>{f.toUpperCase()}</option>
+                      ))}
+                    </select>
+                  </label>
                 </div>
-              ) : null}
-              <Btn tone="p" icon="fa-file-arrow-down" disabled={generating} onClick={handleGenerate}>
-                {generating ? 'Generating…' : 'Generate Report'}
-              </Btn>
+                {lastStatus ? (
+                  <div className="ra-status">
+                    Status: <Badge tone={statusTone(lastStatus)}>{statusLabel(lastStatus)}</Badge>
+                  </div>
+                ) : null}
+                <button type="button" className="ra-submit" disabled={generating} onClick={handleGenerate}>
+                  <i className="fa-solid fa-file-arrow-down" />
+                  {generating ? 'Generating…' : 'Generate Report'}
+                </button>
+              </div>
             </>
           )}
 
@@ -424,16 +418,16 @@ export default function ReportsAnalyticsScreen({
           )}
         </>
       )}
-    </>
+    </div>
   );
 
   if (embedded) return inner;
 
   return (
-    <div>
-      <div style={{ marginBottom: 14 }}>
-        <h2 style={{ margin: 0, fontSize: 20 }}>{title}</h2>
-        <div style={{ fontSize: 13, opacity: 0.7, marginTop: 4 }}>{subtitle}</div>
+    <div className="ra-screen">
+      <div className="ra-head">
+        <h2>{title}</h2>
+        <p>{subtitle}</p>
       </div>
       {inner}
     </div>
