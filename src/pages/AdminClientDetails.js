@@ -42,6 +42,7 @@ const HR_CREWING_LOGIN_CARDS = [
   'Fleet Director Login',
   'HR Director Login',
   'DPA Login',
+  'Crewing Manager Login',
   'Crew Supt. Login',
   'Crewing Officer Login',
   'Crewing Asst Login'
