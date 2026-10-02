@@ -15,7 +15,15 @@ export const listTravel = (params = {}) =>
 export const saveTravel = (payload = {}) =>
   api.post('/travel', payload);
 
+export const submitTravel = (travelId) =>
+  api.post(`/travel/${travelId}/submit`, {});
+
+export const bookTravel = (travelId) =>
+  api.post(`/travel/${travelId}/book`, {});
+
 export default {
   listTravel,
   saveTravel,
+  submitTravel,
+  bookTravel,
 };

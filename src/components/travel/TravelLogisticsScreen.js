@@ -22,6 +22,8 @@ import LiveSocketBadge from '../common/LiveSocketBadge';
 import {
   loadTravel,
   createTravelRecord,
+  submitTravelBooking,
+  bookTravelFlight,
   formatDate,
   statusTone,
   statusLabel,
@@ -51,15 +53,16 @@ const ASSISTANT_SECTIONS = [
   { id: 'history', label: 'History' },
 ];
 
-const emptyBooking = {
-  crewMember: '',
-  travelDate: '',
-  from: '',
-  to: '',
-  bookingDetails: '',
-  travelType: 'Joining — Home to Port',
-  class: 'Economy',
-  airline: '',
+const emptyLogistics = {
+  crewChangeId: '',
+  crewMemberId: '',
+  direction: 'joining',
+  departure: '',
+  arrival: '',
+  bookingRef: '',
+  carrier: '',
+  costUSD: '',
+  visaStatus: '',
 };
 
 const emptyVisa = {
@@ -314,21 +317,28 @@ export default function TravelLogisticsScreen({
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [bookingForm, setBookingForm] = useState(emptyBooking);
+  const [bookingForm, setBookingForm] = useState(emptyLogistics);
   const [visaForm, setVisaForm] = useState(emptyVisa);
-  const [skyForm, setSkyForm] = useState(emptyBooking);
+  const [search, setSearch] = useState('');
   const [itinForm, setItinForm] = useState(emptyItinerary);
 
-  const queryForSection = useCallback((id, approval = approvalTab) => {
-    if (id === 'active') return { status: 'active' };
-    if (id === 'history') return { includeHistory: true };
-    if (id === 'approvals' || id === 'approvals-budget') {
-      if (approval === 'pending') return { status: 'pending' };
-      if (approval === 'budget') return { page: 1, limit: 20 };
-      return {};
+  const queryForSection = useCallback((id, approval = approvalTab, term = search) => {
+    const params = {};
+    if (id === 'active') params.status = 'active';
+    if (id === 'history') {
+      params.status = 'completed';
+      params.includeHistory = true;
     }
-    return {};
-  }, [approvalTab]);
+    if (id === 'approvals' || id === 'approvals-budget') {
+      if (approval === 'pending') params.status = 'pending';
+      if (approval === 'budget') {
+        params.page = 1;
+        params.limit = 20;
+      }
+    }
+    if (term) params.q = term;
+    return params;
+  }, [approvalTab, search]);
 
   const refresh = useCallback(async (id = section, approval = approvalTab) => {
     setLoading(true);
@@ -408,6 +418,34 @@ export default function TravelLogisticsScreen({
     }
   };
 
+  const handleSubmitApproval = async (travelId) => {
+    if (!canWrite || !travelId) return;
+    setSaving(true);
+    try {
+      await submitTravelBooking(travelId);
+      toast.success('Submitted for approval');
+      await refresh(section);
+    } catch (err) {
+      toast.error(err.response?.data?.error || err.message || 'Submit failed');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleBookFlight = async (travelId) => {
+    if (!canWrite || !travelId) return;
+    setSaving(true);
+    try {
+      const saved = await bookTravelFlight(travelId);
+      toast.success(saved?.travel?.bookingRef ? `Booked ${saved.travel.bookingRef}` : 'Flight booked');
+      await refresh(section);
+    } catch (err) {
+      toast.error(err.response?.data?.error || err.message || 'Booking failed');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const visaSlice = useMemo(() => {
     if (immTab === 'otb') return otb;
     if (immTab === 'transit') return transit;
@@ -432,6 +470,14 @@ export default function TravelLogisticsScreen({
         onChange={setSection}
         actions={<LiveSocketBadge compact />}
       />
+      <div style={{ margin: '8px 0 12px' }}>
+        <input
+          style={inputStyle()}
+          value={search}
+          placeholder="Search travel id, crew change, crew, or booking reference"
+          onChange={(e) => setSearch(e.target.value)}
+        />
+      </div>
 
       {loading && !data ? (
         <div className="card" style={{ padding: 20 }}>Loading travel records…</div>
@@ -451,6 +497,20 @@ export default function TravelLogisticsScreen({
                 rows={travelRows(bookings)}
                 empty="No travel records yet"
               />
+              {canWrite && bookings.filter((row) => row.status === 'pending' || row.status === 'rejected').map((row) => (
+                <div key={row.id} style={{ marginTop: 8 }}>
+                  <Btn tone="p" icon="fa-paper-plane" disabled={saving} onClick={() => handleSubmitApproval(row.id)}>
+                    Submit for Approval · {row.travelCode || row.id}
+                  </Btn>
+                </div>
+              ))}
+              {canWrite && bookings.filter((row) => row.status === 'approved').map((row) => (
+                <div key={`book-${row.id}`} style={{ marginTop: 8 }}>
+                  <Btn tone="p" icon="fa-plane" disabled={saving} onClick={() => handleBookFlight(row.id)}>
+                    Book Flight via SkyNav · {row.travelCode || row.id}
+                  </Btn>
+                </div>
+              ))}
             </div>
           )}
 
@@ -458,56 +518,75 @@ export default function TravelLogisticsScreen({
             <div className="card">
               <h3>{preset === 'assistant' ? 'Book Travel' : 'New Booking'}</h3>
               <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>
-                {preset === 'assistant'
-                  ? 'Book joining / leaving travel. Record appears immediately in Active Bookings.'
-                  : 'Create a travel booking. It appears immediately in Active Travel across connected portals.'}
+                Save a booking against a crew change. Status stays pending until the server applies the approval rule.
               </p>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, margin: '12px 0' }}>
-                <Field label="Crew Member">
-                  <input style={inputStyle()} value={bookingForm.crewMember} onChange={(e) => setBookingForm((p) => ({ ...p, crewMember: e.target.value }))} placeholder="Crew name" />
+                <Field label="Crew change *">
+                  <input style={inputStyle()} value={bookingForm.crewChangeId} onChange={(e) => setBookingForm((p) => ({ ...p, crewChangeId: e.target.value }))} placeholder="Crew change id" />
                 </Field>
-                <Field label="Travel Type">
-                  <select style={inputStyle()} value={bookingForm.travelType} onChange={(e) => setBookingForm((p) => ({ ...p, travelType: e.target.value }))}>
-                    <option>Joining — Home to Port</option>
-                    <option>Leaving — Port to Home</option>
-                    <option>Emergency Repatriation</option>
-                    <option>Medical Travel</option>
+                <Field label="Crew member *">
+                  <input style={inputStyle()} value={bookingForm.crewMemberId} onChange={(e) => setBookingForm((p) => ({ ...p, crewMemberId: e.target.value }))} placeholder="Crew member id" />
+                </Field>
+                <Field label="Direction *">
+                  <select style={inputStyle()} value={bookingForm.direction} onChange={(e) => setBookingForm((p) => ({ ...p, direction: e.target.value }))}>
+                    <option value="joining">Joining</option>
+                    <option value="repatriation">Repatriation</option>
+                    <option value="transfer">Transfer</option>
+                    <option value="shore">Shore</option>
                   </select>
                 </Field>
-                <Field label="Travel date">
-                  <input type="date" style={inputStyle()} value={bookingForm.travelDate} onChange={(e) => setBookingForm((p) => ({ ...p, travelDate: e.target.value }))} />
+                <Field label="Departure *">
+                  <input style={inputStyle()} value={bookingForm.departure} onChange={(e) => setBookingForm((p) => ({ ...p, departure: e.target.value }))} placeholder="Origin city / airport" />
                 </Field>
-                <Field label="From">
-                  <input style={inputStyle()} value={bookingForm.from} onChange={(e) => setBookingForm((p) => ({ ...p, from: e.target.value }))} placeholder="Origin city / airport" />
+                <Field label="Arrival *">
+                  <input style={inputStyle()} value={bookingForm.arrival} onChange={(e) => setBookingForm((p) => ({ ...p, arrival: e.target.value }))} placeholder="Destination city / airport" />
                 </Field>
-                <Field label="To">
-                  <input style={inputStyle()} value={bookingForm.to} onChange={(e) => setBookingForm((p) => ({ ...p, to: e.target.value }))} placeholder="Destination city / port" />
+                <Field label="Booking reference">
+                  <input style={inputStyle()} value={bookingForm.bookingRef} onChange={(e) => setBookingForm((p) => ({ ...p, bookingRef: e.target.value }))} placeholder="Optional" />
                 </Field>
-                <Field label="Class">
-                  <select style={inputStyle()} value={bookingForm.class} onChange={(e) => setBookingForm((p) => ({ ...p, class: e.target.value }))}>
-                    <option>Economy</option>
-                    <option>Premium Economy</option>
-                    <option>Business</option>
+                <Field label="Carrier">
+                  <input style={inputStyle()} value={bookingForm.carrier} onChange={(e) => setBookingForm((p) => ({ ...p, carrier: e.target.value }))} placeholder="Airline" />
+                </Field>
+                <Field label="Cost USD">
+                  <input style={inputStyle()} value={bookingForm.costUSD} onChange={(e) => setBookingForm((p) => ({ ...p, costUSD: e.target.value }))} placeholder="Amount" />
+                </Field>
+                <Field label="Visa status">
+                  <select style={inputStyle()} value={bookingForm.visaStatus} onChange={(e) => setBookingForm((p) => ({ ...p, visaStatus: e.target.value }))}>
+                    <option value="">—</option>
+                    <option value="not_required">Not required</option>
+                    <option value="pending">Pending</option>
+                    <option value="submitted">Submitted</option>
+                    <option value="approved">Approved</option>
+                    <option value="issued">Issued</option>
+                    <option value="rejected">Rejected</option>
                   </select>
-                </Field>
-                <Field label="Airline">
-                  <input style={inputStyle()} value={bookingForm.airline} onChange={(e) => setBookingForm((p) => ({ ...p, airline: e.target.value }))} placeholder="e.g. Air India / Emirates" />
-                </Field>
-                <Field label="Booking details">
-                  <input style={inputStyle()} value={bookingForm.bookingDetails} onChange={(e) => setBookingForm((p) => ({ ...p, bookingDetails: e.target.value }))} placeholder="Flight no, PNR, hotel..." />
                 </Field>
               </div>
               {canWrite ? (
                 <Btn
                   tone="p"
-                  icon="fa-paper-plane"
+                  icon="fa-save"
                   disabled={saving}
-                  onClick={() => handleSave({ kind: 'booking', ...bookingForm }, 'Travel record created')}
+                  onClick={async () => {
+                    const saved = await handleSave({
+                      kind: 'booking',
+                      crewChangeId: bookingForm.crewChangeId,
+                      crewMemberId: bookingForm.crewMemberId,
+                      direction: bookingForm.direction,
+                      departure: bookingForm.departure,
+                      arrival: bookingForm.arrival,
+                      ...(bookingForm.bookingRef ? { bookingRef: bookingForm.bookingRef } : {}),
+                      ...(bookingForm.carrier ? { carrier: bookingForm.carrier } : {}),
+                      ...(bookingForm.costUSD !== '' ? { costUSD: Number(bookingForm.costUSD) } : {}),
+                      ...(bookingForm.visaStatus ? { visaStatus: bookingForm.visaStatus } : {}),
+                    }, 'Travel record created');
+                    if (saved?.travelId || saved?.travel?.id) setBookingForm(emptyLogistics);
+                  }}
                 >
-                  {preset === 'assistant' ? 'Submit Booking' : 'Save Booking'}
+                  Save
                 </Btn>
               ) : (
-                <p style={{ fontSize: 13, color: 'var(--text2, #64748b)' }}>Read-only. Officer / Coordinator create bookings.</p>
+                <p style={{ fontSize: 13, color: 'var(--text2, #64748b)' }}>Read-only. Crewing Officer creates bookings.</p>
               )}
             </div>
           )}
@@ -678,37 +757,17 @@ export default function TravelLogisticsScreen({
           {section === 'skynav' && (
             <div className="card">
               <h3>SkyNav Book Flight</h3>
-              <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>Saved bookings appear in Active Travel across connected portals.</p>
+              <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>
+                Booking reference, carrier, and cost are saved by the server after SkyNav confirms the booking.
+              </p>
               <Table columns={['Ref', 'Crew Member', 'Route', 'Travel date', 'Details', 'Cost', 'Status']} rows={travelRows(skynav)} empty="No SkyNav bookings" />
-              {canWrite && (
-                <div style={{ marginTop: 16 }}>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, margin: '12px 0' }}>
-                    <Field label="Crew Member">
-                      <input style={inputStyle()} value={skyForm.crewMember} onChange={(e) => setSkyForm((p) => ({ ...p, crewMember: e.target.value }))} />
-                    </Field>
-                    <Field label="Travel date">
-                      <input type="date" style={inputStyle()} value={skyForm.travelDate} onChange={(e) => setSkyForm((p) => ({ ...p, travelDate: e.target.value }))} />
-                    </Field>
-                    <Field label="From">
-                      <input style={inputStyle()} value={skyForm.from} onChange={(e) => setSkyForm((p) => ({ ...p, from: e.target.value }))} />
-                    </Field>
-                    <Field label="To">
-                      <input style={inputStyle()} value={skyForm.to} onChange={(e) => setSkyForm((p) => ({ ...p, to: e.target.value }))} />
-                    </Field>
-                    <Field label="Booking details">
-                      <input style={inputStyle()} value={skyForm.bookingDetails} onChange={(e) => setSkyForm((p) => ({ ...p, bookingDetails: e.target.value }))} placeholder="Flight / PNR" />
-                    </Field>
-                  </div>
-                  <Btn
-                    tone="p"
-                    icon="fa-plane-departure"
-                    disabled={saving}
-                    onClick={() => handleSave({ kind: 'skynav', sourceChannel: 'skynav', ...skyForm }, 'Travel record created')}
-                  >
-                    Book via SkyNav
+              {canWrite && bookings.filter((row) => row.status === 'approved' && !row.externalRef).map((row) => (
+                <div key={row.id} style={{ marginTop: 8 }}>
+                  <Btn tone="p" icon="fa-plane-departure" disabled={saving} onClick={() => handleBookFlight(row.id)}>
+                    Book Flight via SkyNav · {row.crewMember || row.travelCode}
                   </Btn>
                 </div>
-              )}
+              ))}
             </div>
           )}
 
