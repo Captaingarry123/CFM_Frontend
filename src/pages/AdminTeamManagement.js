@@ -472,7 +472,7 @@ const AdminTeamManagement = () => {
         </div>
 
         <p className="text-xs text-gray-400 mt-6">
-          Data source: Team Portal records. Use the Team Portal at <span className="font-semibold">/team</span> to log daily attendance & overtime — entries here update automatically.
+          Data source: team attendance records synced from the backend.
         </p>
       </div>
     </PageLayout>

@@ -1,7 +1,7 @@
 /** Operational / Technical hub entry credentials */
 export const TECHNICAL_HUB_CREDENTIALS = {
   email: 'operation@gmail.com',
-  password: 'Kartik@24',
+  password: 'DexCentral@2026',
 };
 
 export const TECHNICAL_HUB_AUTH_KEY = 'DexCentral:technicalHubAuth';
