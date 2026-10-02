@@ -2,7 +2,7 @@
  * STEP 20 — Travel, Visa & Logistics wiring helpers
  * Shared GET/POST /api/travel payload for every permitted portal.
  */
-import { listTravel, saveTravel } from './travelApi';
+import { listTravel, saveTravel, submitTravel, bookTravel } from './travelApi';
 
 export async function loadTravel(params = {}) {
   const res = await listTravel(params);
@@ -11,6 +11,16 @@ export async function loadTravel(params = {}) {
 
 export async function createTravelRecord(payload) {
   const res = await saveTravel(payload);
+  return res.data?.data || null;
+}
+
+export async function submitTravelBooking(travelId) {
+  const res = await submitTravel(travelId);
+  return res.data?.data || null;
+}
+
+export async function bookTravelFlight(travelId) {
+  const res = await bookTravel(travelId);
   return res.data?.data || null;
 }
 
@@ -23,8 +33,8 @@ export function formatDate(value) {
 
 export function statusTone(status) {
   const s = String(status || '').toLowerCase();
-  if (s === 'active' || s === 'completed' || s === 'approved' || s === 'confirmed') return 'gn';
-  if (s === 'pending' || s === 'draft' || s === 'processing') return 'yl';
+  if (s === 'active' || s === 'completed' || s === 'approved' || s === 'confirmed' || s === 'booked') return 'gn';
+  if (s === 'pending' || s === 'draft' || s === 'processing' || s === 'pending_approval') return 'yl';
   if (s === 'cancelled' || s === 'canceled' || s === 'rejected') return 'rd';
   return 'bl';
 }
@@ -41,7 +51,7 @@ export function routeOf(row) {
 }
 
 export function costOf(row) {
-  const n = Number(row?.estimatedCost || row?.ticketCost || 0);
+  const n = Number(row?.costUSD ?? row?.estimatedCost ?? row?.ticketCost ?? 0);
   if (!n) return '—';
   return `$${n.toLocaleString()}`;
 }
