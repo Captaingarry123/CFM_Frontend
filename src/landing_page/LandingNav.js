@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ProductPreviewModal from './ProductPreviewModal';
-import { openProductPreview } from './productPreviewBus';
 
 const LOGO = '/logo_dex.png?v=3';
 
@@ -33,32 +32,11 @@ export default function LandingNav({ current = '' }) {
           />
         </Link>
         <ul className="nav-links">
-          <li><Link to="/#modules" onClick={closeMobileNav}>Platform</Link></li>
-          <li><Link to="/#portals" onClick={closeMobileNav}>Portals</Link></li>
-          <li><Link to="/#showcase" onClick={closeMobileNav}>Role Impact</Link></li>
-          <li>
-            <Link
-              to="/portfolio"
-              onClick={closeMobileNav}
-              aria-current={current === 'portfolio' ? 'page' : undefined}
-            >
-              Portfolio
-            </Link>
-          </li>
+          <li><Link to="/#why" onClick={closeMobileNav}>Why one record</Link></li>
+          <li><Link to="/#crew" onClick={closeMobileNav}>Who uses it</Link></li>
+          <li><Link to="/#preview" onClick={closeMobileNav}>Product</Link></li>
           <li><Link to="/#contact" onClick={closeMobileNav}>Contact</Link></li>
         </ul>
-        <div className="nav-actions">
-          <button
-            type="button"
-            className="nav-cta"
-            onClick={() => {
-              closeMobileNav();
-              openProductPreview();
-            }}
-          >
-            Product Preview
-          </button>
-        </div>
         <button
           type="button"
           className="nav-mobile-toggle"

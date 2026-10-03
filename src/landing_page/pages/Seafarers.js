@@ -1,5 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom'
 import LandingNav from '../LandingNav'
+import LandingFooter from '../LandingFooter'
 import '../landing.css'
 
 /** Seafarer entry — opens the manning-pool form on the home page (kept off buyer primary nav). */
@@ -32,6 +33,8 @@ export default function Seafarers() {
           </div>
         </div>
       </section>
+
+      <LandingFooter />
     </div>
   )
 }

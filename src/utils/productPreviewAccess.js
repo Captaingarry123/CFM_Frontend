@@ -168,6 +168,39 @@ export async function reEmailPreviewAccessRequest(id) {
   return data;
 }
 
+export async function submitPreviewDemoRequest(payload) {
+  const { data } = await publicApi.post('/product-preview/demo-requests', payload);
+  return data;
+}
+
+export async function fetchPreviewDemoRequests() {
+  const { data } = await api.get('/product-preview/access/manage/demo-requests');
+  return data;
+}
+
+export async function updatePreviewDemoRequest(id, payload) {
+  const { data } = await api.patch(`/product-preview/access/manage/demo-requests/${id}`, payload);
+  return data;
+}
+
+export async function reEmailPreviewDemoRequest(id) {
+  const { data } = await api.post(`/product-preview/access/manage/demo-requests/${id}/re-email`);
+  return data;
+}
+
+export async function sendPreviewDemoEmail(id, formData) {
+  const { data } = await api.post(
+    `/product-preview/access/manage/demo-requests/${id}/send-email`,
+    formData
+  );
+  return data;
+}
+
+export async function deletePreviewDemoRequest(id) {
+  const { data } = await api.delete(`/product-preview/access/manage/demo-requests/${id}`);
+  return data;
+}
+
 export async function updatePreviewDescription(rank, description) {
   const { data } = await api.patch(
     `/product-preview/admin/${encodeURIComponent(rank)}/description`,

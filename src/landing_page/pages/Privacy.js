@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import LandingNav from '../LandingNav'
+import LandingFooter from '../LandingFooter'
 import '../landing.css'
 
 export default function Privacy() {
@@ -51,6 +52,8 @@ export default function Privacy() {
           </p>
         </div>
       </section>
+
+      <LandingFooter />
     </div>
   )
 }

@@ -143,7 +143,8 @@
   background: rgba(59, 130, 246, 0.1);
 }
 
-.pp-access-view-modal__status--granted {
+.pp-access-view-modal__status--granted,
+.pp-access-view-modal__status--scheduled {
   color: #166534;
   background: rgba(22, 101, 52, 0.1);
 }

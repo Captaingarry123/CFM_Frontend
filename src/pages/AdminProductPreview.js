@@ -7,6 +7,7 @@ import {
   Filter,
   Folder,
   Loader2,
+  Calendar,
   Lock,
   RefreshCw,
   Search,
@@ -28,6 +29,7 @@ import {
 import FixedSidebar from '../components/FixedSidebar';
 import PageLayout from '../components/PageLayout';
 import ProductPreviewAccessPanel from '../components/productPreview/ProductPreviewAccessPanel';
+import ProductPreviewDemoRequestsPanel from '../components/productPreview/ProductPreviewDemoRequestsPanel';
 import { PRODUCT_PREVIEW_TIERS } from '../constants/productPreviewRoles';
 import { appConfirm } from '../utils/appDialog';
 
@@ -297,10 +299,26 @@ const AdminProductPreviewContent = () => {
             <Lock className="h-4 w-4" />
             Access Lock
           </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('demos')}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+              activeTab === 'demos'
+                ? 'bg-indigo-600 text-white shadow-sm'
+                : 'text-gray-600 hover:bg-gray-50'
+            }`}
+          >
+            <Calendar className="h-4 w-4" />
+            Book Demo
+          </button>
         </div>
 
         <div className={activeTab === 'access' ? '' : 'hidden'} aria-hidden={activeTab !== 'access'}>
           <ProductPreviewAccessPanel mode="admin" />
+        </div>
+
+        <div className={activeTab === 'demos' ? '' : 'hidden'} aria-hidden={activeTab !== 'demos'}>
+          <ProductPreviewDemoRequestsPanel embedded />
         </div>
 
         {activeTab === 'documents' ? (

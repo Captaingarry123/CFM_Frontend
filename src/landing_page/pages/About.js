@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import LandingNav from '../LandingNav'
+import LandingFooter from '../LandingFooter'
 import '../landing.css'
 
 export default function About() {
@@ -30,6 +31,8 @@ export default function About() {
           </p>
         </div>
       </section>
+
+      <LandingFooter />
     </div>
   )
 }
