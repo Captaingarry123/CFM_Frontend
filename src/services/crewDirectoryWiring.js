@@ -110,9 +110,27 @@ export function computeDirectoryStatsFromCrews(crews = []) {
   };
 }
 
+let directoryCache = null;
+
+export function invalidateCrewDirectoryCache() {
+  directoryCache = null;
+}
+
+export function peekCrewDirectoryCache() {
+  return directoryCache;
+}
+
 export async function loadCrewDirectoryData(options = {}) {
-  const { crews } = await loadClientCrewList({ limit: 500 });
-  const rows = crews.map((crew) => mapListCrewToDirectoryRow(crew, options)).filter(Boolean);
+  const { force = false, ...mapOptions } = options;
+  if (force) {
+    directoryCache = null;
+  } else if (directoryCache) {
+    return directoryCache;
+  }
+  const { crews } = await loadClientCrewList({ limit: 500, force });
+  const rows = crews.map((crew) => mapListCrewToDirectoryRow(crew, mapOptions)).filter(Boolean);
   const stats = computeDirectoryStatsFromCrews(crews);
-  return { rows, stats, crews };
+  const payload = { rows, stats, crews };
+  directoryCache = payload;
+  return payload;
 }

@@ -318,7 +318,6 @@ export default function AssignmentsContractsScreen({
   }, []);
 
   useEffect(() => {
-    if (!composeOpen || crewOptions.length) return undefined;
     let cancelled = false;
     setCrewLoading(true);
     loadClientCrewList()
@@ -337,7 +336,7 @@ export default function AssignmentsContractsScreen({
     return () => {
       cancelled = true;
     };
-  }, [composeOpen, crewOptions.length]);
+  }, []);
 
   useEffect(() => {
     if (!composeOpen || vesselsLoading || crewLoading) return undefined;

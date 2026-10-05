@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import PortalCrewProfileDirectory from './PortalCrewProfileDirectory';
-import { loadCrewDirectoryData } from '../../services/crewDirectoryWiring';
+import { loadCrewDirectoryData, peekCrewDirectoryCache } from '../../services/crewDirectoryWiring';
 import { isCrewVesselUnassigned } from '../../utils/vesselAssignmentDisplay';
 import useLiveSocketRefresh from '../../hooks/useLiveSocketRefresh';
 import { CREW_REFRESH_EVENTS, LIVE_REFRESH_DEBOUNCE_MS } from '../../services/socket';
@@ -43,17 +43,28 @@ export default function LiveCrewProfileDirectory(props) {
   }, [user?.assignedVessels]);
 
   const refresh = useCallback(async () => {
-    setLoading(true);
-    setError('');
+    const cached = peekCrewDirectoryCache();
+    if (cached?.rows?.length) {
+      setRows(cached.rows);
+      setStats(cached.stats);
+      setLoading(false);
+      setError('');
+    } else {
+      setLoading(true);
+      setError('');
+    }
     try {
-      const data = await loadCrewDirectoryData({ clientLabel });
+      const data = await loadCrewDirectoryData({ clientLabel, force: Boolean(cached?.rows?.length) });
       setRows(data.rows);
       setStats(data.stats);
+      setError(data.rows.length ? '' : 'No crew records found');
     } catch (err) {
       console.error('[LiveCrewProfileDirectory]', err);
-      setError('Could not load crew directory');
-      setRows([]);
-      setStats({ total: 0, onBoard: 0, onLeave: 0, inPool: 0 });
+      if (!cached?.rows?.length) {
+        setError('Could not load crew directory');
+        setRows([]);
+        setStats({ total: 0, onBoard: 0, onLeave: 0, inPool: 0 });
+      }
     } finally {
       setLoading(false);
     }
@@ -71,7 +82,7 @@ export default function LiveCrewProfileDirectory(props) {
 
   const silentRefresh = useCallback(async () => {
     try {
-      const data = await loadCrewDirectoryData({ clientLabel });
+      const data = await loadCrewDirectoryData({ clientLabel, force: true });
       setRows(data.rows);
       setStats(data.stats);
       setError('');

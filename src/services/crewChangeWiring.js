@@ -1183,9 +1183,15 @@ export function resolveActorRoleKey(user = {}) {
   return raw.replace(/[\s-]+/g, '_') || '';
 }
 
+const CONTRACT_APPROVER_ROLE_KEYS = ['crewing_manager', 'crewing_superintendent'];
+
 export function canActorActOnApproval(item, actorRoleKey) {
   if (!item || !actorRoleKey) return false;
   if (String(item.status || '').toLowerCase() !== 'pending') return false;
+  const type = String(item.type || '').toLowerCase();
+  if (type === 'contract') {
+    return CONTRACT_APPROVER_ROLE_KEYS.includes(String(actorRoleKey));
+  }
   return String(item.currentApprover || '') === String(actorRoleKey);
 }
 
@@ -1196,8 +1202,9 @@ export function buildApprovalActionCell(item, options = {}) {
     (typeof item.relatedId === 'string' ? item.relatedId : '') ||
     '';
   const readOnly = options.readOnly === true;
+  const submitterView = options.submitterView === true;
   const actorRoleKey = options.actorRoleKey || '';
-  const canAct = !readOnly && canActorActOnApproval(item, actorRoleKey);
+  const canAct = !readOnly && !submitterView && canActorActOnApproval(item, actorRoleKey);
 
   const viewBtn = relatedId
     ? `<button type="button" class="apr-btn apr-btn-view" data-cc-view="${relatedId}" title="View details"><i class="fa-solid fa-eye"></i><span>View</span></button>`
@@ -1213,6 +1220,10 @@ export function buildApprovalActionCell(item, options = {}) {
         <i class="fa-solid fa-xmark"></i><span>Reject</span>
       </button>
     </div>`;
+  }
+
+  if (submitterView) {
+    return `<div class="approval-actions cc-actions-cell">${viewBtn}</div>`;
   }
 
   const awaiting = item.currentApproverLabel

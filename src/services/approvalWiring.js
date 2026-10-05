@@ -152,7 +152,7 @@ export function paintMyApprovalsTable(root, items = [], options = {}) {
       : '';
     const actionsHtml = status === 'draft'
       ? submitBtn
-      : buildApprovalActionCell(item, { actorRoleKey });
+      : buildApprovalActionCell(item, { readOnly: true, submitterView: true });
     return `<tr data-approval-id="${id}">
       <td style="font-weight:600">${ref}</td>
       <td>${typeBadge(item.type, item.typeLabel)}</td>

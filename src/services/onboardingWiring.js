@@ -80,8 +80,8 @@ export async function verifyOnboardingRecord(id) {
   return res.data;
 }
 
-const CREW_PAGE_SIZE = 500;
-const CREW_MAX_PAGES = 20;
+let crewOptionsCache = null;
+let crewOptionsPromise = null;
 
 function sortCrewOptions(crews = []) {
   return [...crews].sort((a, b) =>
@@ -89,39 +89,44 @@ function sortCrewOptions(crews = []) {
   );
 }
 
-/** Every crew row the Crew Database uses (GET /api/crew), not a short first page. */
-export async function loadCrewOptions() {
-  try {
-    const rows = [];
-    let page = 1;
-    let total = Infinity;
+export function invalidateCrewOptionsCache() {
+  crewOptionsCache = null;
+  crewOptionsPromise = null;
+}
 
-    while (rows.length < total && page <= CREW_MAX_PAGES) {
-      const res = await listSharedCrew({ limit: CREW_PAGE_SIZE, page });
-      const batch = unwrapCrewList(res);
-      const reported = Number(res?.data?.total);
-      if (Number.isFinite(reported) && reported >= 0) total = reported;
-      if (!batch.length) break;
-      rows.push(...batch);
-      if (batch.length < CREW_PAGE_SIZE) break;
-      page += 1;
-    }
+export async function loadCrewOptions(options = {}) {
+  const { force = false } = options;
+  if (!force && crewOptionsCache) return crewOptionsCache;
+  if (!force && crewOptionsPromise) return crewOptionsPromise;
 
-    const unique = sortCrewOptions(dedupeCrewList(rows));
-    if (unique.length) return unique;
-
-    const fallback = await loadClientCrewList({ limit: CREW_PAGE_SIZE });
-    return sortCrewOptions(Array.isArray(fallback?.crews) ? fallback.crews : []);
-  } catch (err) {
-    console.error('[onboarding] load crew options failed', err);
+  crewOptionsPromise = (async () => {
     try {
-      const fallback = await loadClientCrewList({ limit: CREW_PAGE_SIZE });
-      return sortCrewOptions(Array.isArray(fallback?.crews) ? fallback.crews : []);
-    } catch (fallbackErr) {
-      console.error('[onboarding] crew database fallback failed', fallbackErr);
-      return [];
+      const res = await listSharedCrew({ limit: 500, lite: true });
+      let rows = unwrapCrewList(res);
+      if (!rows.length) {
+        const fallback = await loadClientCrewList({ limit: 500, force });
+        rows = Array.isArray(fallback?.crews) ? fallback.crews : [];
+      }
+      const list = sortCrewOptions(dedupeCrewList(rows));
+      crewOptionsCache = list;
+      return list;
+    } catch (err) {
+      console.error('[onboarding] load crew options failed', err);
+      try {
+        const fallback = await loadClientCrewList({ limit: 500, force: true });
+        const list = sortCrewOptions(dedupeCrewList(fallback?.crews || []));
+        crewOptionsCache = list;
+        return list;
+      } catch (fallbackErr) {
+        console.error('[onboarding] crew database fallback failed', fallbackErr);
+        return [];
+      }
+    } finally {
+      crewOptionsPromise = null;
     }
-  }
+  })();
+
+  return crewOptionsPromise;
 }
 
 export function crewOptionLabel(c) {

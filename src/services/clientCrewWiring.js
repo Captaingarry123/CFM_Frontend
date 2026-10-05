@@ -54,17 +54,32 @@ function isFullCrewListRequest(params = {}) {
   return !params.search && (!page || page <= 1) && (!limit || limit >= 500);
 }
 
+function buildFastCrewListParams(params = {}) {
+  const { force, full, ...rest } = params;
+  if (full === true) {
+    return { limit: 500, ...rest };
+  }
+  return { limit: 500, lite: true, directory: true, ...rest };
+}
+
 async function fetchClientCrewList(params = {}) {
+  const requestParams = buildFastCrewListParams(params);
   let crews = [];
   try {
-    const shared = await listSharedCrew({ limit: 500, ...params });
+    const shared = await listSharedCrew(requestParams);
     crews = unwrapCrewList(shared);
-  } catch {
+  } catch (err) {
+    console.warn('[clientCrew] shared list failed', err?.message || err);
     crews = [];
   }
   if (!crews.length) {
-    const res = await listClientCrew({ limit: 500, ...params });
-    crews = res?.data?.data || res?.data?.crews || [];
+    try {
+      const res = await listClientCrew(requestParams);
+      crews = res?.data?.data || res?.data?.crews || [];
+    } catch (err) {
+      console.warn('[clientCrew] client list failed', err?.message || err);
+      crews = [];
+    }
   }
   crews = dedupeCrewList(crews);
   return {
@@ -73,8 +88,13 @@ async function fetchClientCrewList(params = {}) {
   };
 }
 
+export function invalidateClientCrewListCache() {
+  crewListCache = null;
+}
+
 export async function loadClientCrewList(params = {}) {
   if (!isFullCrewListRequest(params)) return fetchClientCrewList(params);
+  if (params.force !== true && crewListCache) return crewListCache;
   if (crewListInflight) return crewListInflight;
   crewListInflight = fetchClientCrewList(params)
     .then((result) => {
