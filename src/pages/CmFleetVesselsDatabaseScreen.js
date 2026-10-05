@@ -1,4 +1,9 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo } from 'react';
+import { useAuth } from '../contexts/AuthContext';
+import {
+  filterFleetVesselsForUser,
+  isStaffAwaitingVesselAssignment,
+} from '../utils/staffVesselAccess';
 /* CSS loaded once via App.js (fixed order) to avoid mini-css-extract conflicts */
 
 export const CM_TOPBAR_VESSELS = [
@@ -21,40 +26,19 @@ export function CmFleetVesselsDatabaseScreen({
   wrapClassName = '',
   extraTabs = [],
 }) {
+  const { user, loading: authLoading } = useAuth();
+
   const vesselTab = activeTabs.fleetVessels || 'All Fleet';
   const activeExtraTab = Array.isArray(extraTabs)
     ? extraTabs.find((tab) => tab && tab.label === vesselTab)
     : null;
 
-  const fallbackVessels = CM_TOPBAR_VESSELS.map((v, idx) => {
-    const onBoardCount = v.isLive ? 20 + (idx % 5) : 0;
-    const onLeaveCount = v.isLive ? idx % 3 : 0;
-    return {
-      _id: v.id,
-      name: v.name,
-      imo: `IMO-93${(1200 + idx).toString()}`,
-      mmsi: `563${(800000 + idx).toString()}`,
-      vesselType: ['Bulk Carrier', 'Tanker', 'Container', 'Gas Carrier'][idx % 4],
-      flagState: ['Panama', 'Liberia', 'Marshall Is.', 'Singapore'][idx % 4],
-      yearBuilt: 2010 + (idx % 11),
-      callSign: `V7${String.fromCharCode(65 + idx)}${String.fromCharCode(75 + idx)}`,
-      crewingManager: ['Sarah Lee', 'Anna Kim', 'Mark Chen'][idx % 3],
-      registeredOwner: 'Charter Fleet Marine',
-      stats: { onBoardCount, onLeaveCount },
-      status: v.isLive ? 'Active' : 'Vacation',
-      crewOnBoard: v.isLive
-        ? [
-            { _id: `${v.id}-c1`, rank: 'Master', name: 'Capt. Santos' },
-            { _id: `${v.id}-c2`, rank: 'C/E', name: 'A. Petrov' },
-          ]
-        : [],
-      crewOnLeave: onLeaveCount ? [{ _id: `${v.id}-l1`, rank: 'AB', name: 'J. Reyes' }] : [],
-    };
-  });
+  const effectiveVesselStats = useMemo(
+    () => filterFleetVesselsForUser(user, vesselStats),
+    [user, vesselStats]
+  );
 
-  const effectiveVesselStats = Array.isArray(vesselStats) && vesselStats.length > 0 ? vesselStats : fallbackVessels;
-
-  const manningPct = (v) => Math.min(100, Math.round((v.stats.onBoardCount / 24) * 100));
+  const manningPct = (v) => Math.min(100, Math.round(((v.stats?.onBoardCount ?? v.crewOnBoard?.length ?? 0) / 24) * 100));
 
   useEffect(() => {
     if (!expandedVesselId) return;
@@ -62,9 +46,30 @@ export function CmFleetVesselsDatabaseScreen({
     if (content) content.scrollTop = 0;
   }, [expandedVesselId]);
 
-  const renderCrewChip = (c) => (
+  const staffAwaitingVessels = Boolean(user?.isStaff)
+    && !authLoading
+    && !vesselStatsLoading
+    && isStaffAwaitingVesselAssignment(user, effectiveVesselStats.length);
+
+  const renderAwaitingVesselAssignment = () => (
+    <div className="cm-fleet-awaiting-vessels">
+      <div className="cm-fleet-awaiting-vessels-icon" aria-hidden="true">
+        <i className="fa-solid fa-ship" />
+      </div>
+      <h3>Awaiting vessel assignment</h3>
+      <p>
+        No vessels are linked to your account yet.
+        {' '}
+        Ask your administrator to assign vessels under
+        {' '}
+        <strong>Edit Staff Member → Assigned Vessels</strong>.
+      </p>
+    </div>
+  );
+
+  const renderCrewChip = (c, idx) => (
     <div
-      key={c._id}
+      key={c._id || c.id || idx}
       className="b"
       style={{
         background: 'var(--navy)',
@@ -244,7 +249,7 @@ export function CmFleetVesselsDatabaseScreen({
               onClick={() => setExpandedVesselId(v._id)}
               title="View crew on board and on leave"
             >
-              <i className="fa-solid fa-eye" aria-hidden />
+              <i className="fa-solid fa-users-viewfinder" aria-hidden />
               View Crew
             </button>
           </div>
@@ -379,6 +384,8 @@ export function CmFleetVesselsDatabaseScreen({
           <i className="fa-solid fa-spinner fa-spin" style={{ fontSize: '32px', color: 'var(--brand-light)' }} />
           <h3 style={{ marginTop: '16px' }}>Loading fleet data...</h3>
         </div>
+      ) : staffAwaitingVessels ? (
+        renderAwaitingVesselAssignment()
       ) : (
         <div className="vessel-list-container">
           {vesselTab === 'All Fleet' && renderVesselTable(effectiveVesselStats)}

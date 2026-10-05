@@ -124,6 +124,9 @@ export const LIVE_EVENTS = {
   PRODUCT_PREVIEW_VIEW: 'product_preview:view_updated',
   PRODUCT_PREVIEW_ACCESS_REQUEST: 'product_preview:access_request',
   PRODUCT_PREVIEW_DEMO_REQUEST: 'product_preview:demo_request',
+  STAFF_UPDATED: 'staff:updated',
+  STAFF_VESSELS_UPDATED: 'staff:assigned_vessels_updated',
+  FLEET_VESSELS_UPDATED: 'fleet:vessels_updated',
 };
 
 export const PORTAL_LIVE_EVENTS = [
@@ -157,6 +160,11 @@ export const CREW_CHANGE_REFRESH_EVENTS = [
 ];
 export const EMERGENCY_REFRESH_EVENTS = [LIVE_EVENTS.NOTIFICATION];
 export const CREW_REFRESH_EVENTS = [LIVE_EVENTS.CREW, LIVE_EVENTS.ASSIGNMENT, 'crew_change:updated'];
+export const STAFF_VESSEL_REFRESH_EVENTS = [
+  LIVE_EVENTS.STAFF_UPDATED,
+  LIVE_EVENTS.STAFF_VESSELS_UPDATED,
+  LIVE_EVENTS.FLEET_VESSELS_UPDATED,
+];
 export const KPI_REFRESH_EVENTS = [...PORTAL_LIVE_EVENTS];
 export const TRAVEL_REFRESH_EVENTS = [
   LIVE_EVENTS.TRAVEL,
@@ -855,6 +863,11 @@ export function subscribeToLiveRefresh(events, refreshFn, debounceMs = 800) {
 /** Crew changes + certificates + approvals + audit (all Phase 1 live screens). */
 export function subscribeToPortalLiveRefresh(refreshFn, debounceMs = LIVE_REFRESH_DEBOUNCE_MS) {
   return subscribeToLiveRefresh(PORTAL_LIVE_EVENTS, refreshFn, debounceMs);
+}
+
+/** Staff assigned vessels — admin Edit Staff → live portal refresh (~1s). */
+export function subscribeToStaffVesselLiveRefresh(refreshFn, debounceMs = LIVE_REFRESH_DEBOUNCE_MS) {
+  return subscribeToLiveRefresh(STAFF_VESSEL_REFRESH_EVENTS, refreshFn, debounceMs);
 }
 
 /** Merge one crew-change record into a list (instant socket patch). */

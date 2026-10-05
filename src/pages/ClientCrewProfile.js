@@ -186,19 +186,6 @@ const CERT_TYPE_OPTIONS = [
   { key: 'h2s', label: 'H2S' }
 ];
 
-const CERTIFICATE_MODAL_TYPES = [
-  { key: 'coc', label: 'Certificate of Competency (CoC)' },
-  { key: 'stcwTraining', label: 'STCW Training Certificate' },
-  { key: 'flagStateEndorsement', label: 'Flag State Endorsement' },
-  { key: 'medicalFitness', label: 'Medical Fitness Certificate' },
-  { key: 'gmdss', label: 'GMDSS Certificate' },
-  { key: 'tankerEndorsement', label: 'Tanker Endorsement' },
-  { key: 'vesselClass', label: 'Vessel Class Certificate' },
-  { key: 'safetyEquipment', label: 'Safety Equipment Certificate' },
-  { key: 'iopp', label: 'IOPP Certificate' },
-  { key: 'smc', label: 'SMC Certificate' }
-];
-
 const STCW_REGULATION_OPTIONS = [
   'N/A',
   'STCW II/1',
@@ -617,7 +604,7 @@ const ClientCrewProfile = () => {
     certificateFor: 'Vessel',
     crewMemberOrVessel: '',
     issuingAuthority: '',
-    certificateType: 'coc',
+    certificateType: '',
     certificateNumber: '',
     countryOfIssue: 'India',
     issueDate: '',
@@ -2129,16 +2116,15 @@ const ClientCrewProfile = () => {
       setCertificateModalError('Crew users can only view certificates.');
       return;
     }
-    const typeKey = String(certificateForm.certificateType || '').trim();
+    const typeLabel = String(certificateForm.certificateType || '').trim();
     const issueDate = certificateForm.issueDate;
     const expiryDate = certificateForm.expiryDate;
     const certificateNumber = String(certificateForm.certificateNumber || '').trim();
     const issuingAuthority = String(certificateForm.issuingAuthority || '').trim();
     const targetName = String(certificateForm.crewMemberOrVessel || '').trim();
 
-    const allowed = new Set(CERTIFICATE_MODAL_TYPES.map((o) => o.key));
-    if (!allowed.has(typeKey)) {
-      setCertificateModalError('Please select a valid certificate type.');
+    if (!typeLabel) {
+      setCertificateModalError('Certificate type is required.');
       return;
     }
     if (!targetName || !certificateNumber || !issuingAuthority || !issueDate || !expiryDate) {
@@ -2176,7 +2162,9 @@ const ClientCrewProfile = () => {
       const fd = new FormData();
       fd.append('certificateFor', certificateForm.certificateFor || 'Crew Member');
       fd.append('crewMemberOrVessel', targetName || currentCertificateCrewName || '');
-      fd.append('certificateType', typeKey);
+      fd.append('certificateType', typeLabel);
+      fd.append('certificateTypeLabel', typeLabel);
+      fd.append('certificateName', typeLabel);
       fd.append('certificateNumber', certificateNumber);
       fd.append('issuingAuthority', issuingAuthority);
       fd.append('countryOfIssue', certificateForm.countryOfIssue || '');
@@ -4139,17 +4127,13 @@ const ClientCrewProfile = () => {
 
               <label className="text-[11px] font-semibold text-slate-700">
                 CERTIFICATE TYPE *
-                <select
+                <input
+                  type="text"
                   value={certificateForm.certificateType}
                   onChange={(e) => handleCertificateFormChange('certificateType', e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-slate-900 outline-none focus:border-sky-500"
-                >
-                  {CERTIFICATE_MODAL_TYPES.map((opt) => (
-                    <option key={opt.key} value={opt.key}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
+                  placeholder="e.g. STCW Training Certificate, CoC, GMDSS"
+                  className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-slate-900 outline-none placeholder:text-slate-500 focus:border-sky-500"
+                />
               </label>
               <label className="text-[11px] font-semibold text-slate-700">
                 CERTIFICATE NUMBER *

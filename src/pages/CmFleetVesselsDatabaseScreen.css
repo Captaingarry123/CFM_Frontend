@@ -9,6 +9,45 @@
   gap: 8px;
 }
 
+.cm-fleet-awaiting-vessels {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-height: 280px;
+  padding: 48px 24px;
+  margin-top: 14px;
+}
+
+.cm-fleet-awaiting-vessels-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(46, 125, 50, 0.1);
+  color: var(--brand, #2e7d32);
+  font-size: 22px;
+  margin-bottom: 16px;
+}
+
+.cm-fleet-awaiting-vessels h3 {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text, #0f2540);
+}
+
+.cm-fleet-awaiting-vessels p {
+  margin: 0;
+  max-width: 420px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text2, #64748b);
+}
+
 .cm-fleet-vessel-back-btn {
   display: inline-flex;
   align-items: center;
@@ -50,14 +89,7 @@
   margin-bottom: 12px;
 }
 
-.cm-fleet-vessel-crew-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  min-height: 48px;
-}
-
-@media (max-width: 900px) {
+@media (max-width: 768px) {
   .cm-fleet-vessel-crew-grid {
     grid-template-columns: 1fr;
   }

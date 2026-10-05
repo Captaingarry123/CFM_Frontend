@@ -5,7 +5,9 @@ import { api } from '../../utils/api';
 import SCREEN_REGISTRY from './screenRegistry';
 import PortalLogoutButton from '../../components/PortalLogoutButton';
 import CrewingAssistantProfileView from './CrewingAssistantProfileView';
-import { CmFleetVesselsDatabaseScreen, CM_TOPBAR_VESSELS } from '../CmFleetVesselsDatabaseScreen';
+import { CmFleetVesselsDatabaseScreen } from '../CmFleetVesselsDatabaseScreen';
+import { filterFleetVesselsForUser, resolvePortalVesselCount } from '../../utils/staffVesselAccess';
+import { useStaffVesselLiveSync } from '../../hooks/useStaffVesselLiveSync';
 import { getPortalCrewProfile } from '../../components/portal/portalCrewProfiles';
 import LiveCrewProfileDirectory from '../../components/portal/LiveCrewProfileDirectory';
 import CrewingOfficerPortalScreen from '../crewingOfficer/CrewingOfficerPortalScreen';
@@ -729,20 +731,22 @@ const CrewingAssistantPortal = () => {
     if (sidebar) setKpiSidebarBadges(sidebar);
   }, []);
 
-  const fetchVesselStats = useCallback(async () => {
+  const fetchVesselStats = useCallback(async (options = {}) => {
+    const silent = Boolean(options?.silent);
     try {
-      setVesselStatsLoading(true);
+      if (!silent) setVesselStatsLoading(true);
       const res = await api.get('/client/crewing/fleet-vessels-stats');
-      setVesselStats(res.data?.vessels || []);
+      setVesselStats(filterFleetVesselsForUser(user, res.data?.vessels || []));
     } catch {
-      setVesselStats([]);
+      if (!silent) setVesselStats([]);
     } finally {
-      setVesselStatsLoading(false);
+      if (!silent) setVesselStatsLoading(false);
     }
-  }, []);
+  }, [user]);
 
-  const topbarVesselsCount =
-    vesselStats.length || CM_TOPBAR_VESSELS.filter((v) => v.isLive).length;
+  useStaffVesselLiveSync(fetchVesselStats);
+
+  const topbarVesselsCount = resolvePortalVesselCount(user, vesselStats.length);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {

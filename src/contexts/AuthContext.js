@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { api, setAuthBootstrap } from '../utils/api';
 import {
   clearTabSession,
@@ -50,6 +50,11 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(() => (cachedSession?.user ? applyUser(cachedSession.user) : null));
   const [userType, setUserType] = useState(() => cachedSession?.userType || null);
   const [loading, setLoading] = useState(() => !cachedSession?.user);
+  const userRef = useRef(user);
+
+  useEffect(() => {
+    userRef.current = user;
+  }, [user]);
 
   const syncStaffActiveVessel = (userData) => {
     if (!userData?.isStaff) {
@@ -145,8 +150,54 @@ export const AuthProvider = ({ children }) => {
     };
   }, []); // Remove user dependency to prevent infinite loop
 
+  // Real-time socket updates for staff assigned vessels
+  useEffect(() => {
+    let s;
+    try {
+      s = getSocket();
+    } catch {
+      // ignore
+    }
+    if (!s) return undefined;
+
+    const handleStaffUpdate = (payload) => {
+      const current = userRef.current;
+      if (!current) return;
+
+      const staffId = String(payload?.staffId || '');
+      const clientId = String(payload?.clientId || '');
+      const currentStaffId = String(current.staffId || current._id || current.id || '');
+      const currentClientId = String(current._id || current.id || '');
+
+      const affectsStaffSession = current.isStaff && staffId && staffId === currentStaffId;
+      const affectsClientOwner = !current.isStaff && clientId && clientId === currentClientId;
+
+      if (!affectsStaffSession && !affectsClientOwner) return;
+
+      void (async () => {
+        const updatedUser = await checkAuthStatus();
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('staff_assigned_vessels_changed', {
+            detail: { ...payload, user: updatedUser },
+          }));
+        }
+      })();
+    };
+
+    s.on('staff:updated', handleStaffUpdate);
+    s.on('staff:assigned_vessels_updated', handleStaffUpdate);
+    s.on('fleet:vessels_updated', handleStaffUpdate);
+
+    return () => {
+      s.off('staff:updated', handleStaffUpdate);
+      s.off('staff:assigned_vessels_updated', handleStaffUpdate);
+      s.off('fleet:vessels_updated', handleStaffUpdate);
+    };
+  }, []);
+
   const checkAuthStatus = async () => {
     setAuthBootstrap(true);
+    let nextUser = null;
     try {
       const token = getAuthToken();
       console.log('Checking auth status, token exists:', !!token);
@@ -154,7 +205,7 @@ export const AuthProvider = ({ children }) => {
       if (!token) {
         console.log('No token found, setting loading to false');
         setLoading(false);
-        return;
+        return null;
       }
 
       // Set token in headers before making request
@@ -169,14 +220,14 @@ export const AuthProvider = ({ children }) => {
       console.log('[AUTH CONTEXT] Auth response:', response.data);
       
       if (response.data && response.data.user) {
-        const userData = applyUser(mergePortalIdentity(response.data.user));
-        console.log('[AUTH CONTEXT] Setting user:', userData);
+        nextUser = applyUser(mergePortalIdentity(response.data.user));
+        console.log('[AUTH CONTEXT] Setting user:', nextUser);
         console.log('[AUTH CONTEXT] Setting userType:', response.data.userType);
-        console.log('[AUTH CONTEXT] User vessel:', userData.vessel);
-        setUser(userData);
+        console.log('[AUTH CONTEXT] User vessel:', nextUser.vessel);
+        setUser(nextUser);
         setUserType(response.data.userType);
-        writeAuthSession(userData, response.data.userType);
-        persistStaffPortalState(userData);
+        writeAuthSession(nextUser, response.data.userType);
+        persistStaffPortalState(nextUser);
       } else {
         throw new Error('Invalid response format');
       }
@@ -205,19 +256,19 @@ export const AuthProvider = ({ children }) => {
               headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' },
             });
             if (retryResponse.data && retryResponse.data.user) {
-              const userData = applyUser(mergePortalIdentity(retryResponse.data.user));
-              console.log('Token refresh successful, setting user:', userData);
-              setUser(userData);
+              nextUser = applyUser(mergePortalIdentity(retryResponse.data.user));
+              console.log('Token refresh successful, setting user:', nextUser);
+              setUser(nextUser);
               setUserType(retryResponse.data.userType);
-              writeAuthSession(userData, retryResponse.data.userType);
-              persistStaffPortalState(userData);
+              writeAuthSession(nextUser, retryResponse.data.userType);
+              persistStaffPortalState(nextUser);
               setLoading(false);
-              return;
+              return nextUser;
             }
           } catch (refreshError) {
             console.error('Token refresh failed:', refreshError);
             setLoading(false);
-            return;
+            return null;
           }
         }
       } else {
@@ -228,6 +279,7 @@ export const AuthProvider = ({ children }) => {
       setAuthBootstrap(false);
       setLoading(false);
     }
+    return nextUser;
   };
 
   const login = async (email, password, type, extras = {}) => {

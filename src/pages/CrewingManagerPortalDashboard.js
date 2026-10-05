@@ -424,7 +424,9 @@ export function CmTableWrap({ children, pageSize = CM_TABLE_PAGE_SIZE }) {
     </div>
   );
 }
-import { CmFleetVesselsDatabaseScreen, CM_TOPBAR_VESSELS } from './CmFleetVesselsDatabaseScreen';
+import { CmFleetVesselsDatabaseScreen } from './CmFleetVesselsDatabaseScreen';
+import { filterFleetVesselsForUser, resolvePortalVesselCount } from '../utils/staffVesselAccess';
+import { useStaffVesselLiveSync } from '../hooks/useStaffVesselLiveSync';
 import { appConfirm } from '../utils/appDialog';
 
 const portalStyles = `
@@ -959,20 +961,25 @@ const CrewingManagerPortalDashboard = () => {
     [activeScreen, openModal, activeTabs]
   );
 
-  const fetchVesselStats = useCallback(async () => {
+  const fetchVesselStats = useCallback(async (options = {}) => {
+    const silent = Boolean(options?.silent);
     try {
-      setVesselStatsLoading(true);
+      if (!silent) setVesselStatsLoading(true);
       const res = await api.get('/client/crewing/fleet-vessels-stats');
-      const list = res.data?.vessels || [];
+      const list = filterFleetVesselsForUser(user, res.data?.vessels || []);
       setVesselStats(list);
       setClientVessels(list);
     } catch {
-      toast.error('Failed to load fleet vessels stats.');
-      setClientVessels([]);
+      if (!silent) {
+        toast.error('Failed to load fleet vessels stats.');
+        setClientVessels([]);
+      }
     } finally {
-      setVesselStatsLoading(false);
+      if (!silent) setVesselStatsLoading(false);
     }
-  }, []);
+  }, [user]);
+
+  useStaffVesselLiveSync(fetchVesselStats);
 
   const refreshApprovals = useCallback(async () => {
     try {
@@ -1716,7 +1723,7 @@ const CrewingManagerPortalDashboard = () => {
                   <i className="fa-solid fa-ship" />
                   Vessels
                   <span className="fleet-vessels-count">
-                    {vesselStats.length || CM_TOPBAR_VESSELS.filter((v) => v.isLive).length}
+                    {resolvePortalVesselCount(user, vesselStats.length)}
                   </span>
                 </button>
                 <button type="button" className="tbtn" onClick={() => setOpenModal('notifications')} title="Notifications" aria-label="Notifications">
