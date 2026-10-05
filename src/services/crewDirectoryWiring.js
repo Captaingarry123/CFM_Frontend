@@ -21,6 +21,12 @@ const RANK_INIT_BG = {
 };
 
 const DEFAULT_INIT_BG = 'linear-gradient(135deg,#00695C,#004D40)';
+export const VESSEL_UNASSIGNED_LABEL = 'Not assigned';
+
+export function isVesselUnassigned(vessel) {
+  const value = String(vessel || '').trim();
+  return !value || value === '—' || value === VESSEL_UNASSIGNED_LABEL;
+}
 
 function getInitials(name = '') {
   const parts = String(name).trim().split(/\s+/).filter(Boolean);
@@ -55,16 +61,24 @@ function mapOperationalStatus(crew) {
   return { status: 'Available', statusClass: 'blue' };
 }
 
-function vesselLabel(crew) {
-  if (crew?.vessel) return crew.vessel;
+function resolveAssignedVessel(crew) {
+  const direct = String(crew?.vessel || crew?.vesselName || '').trim();
+  if (direct && direct !== '—' && direct !== VESSEL_UNASSIGNED_LABEL) return direct;
   const v = crew?.currentVessel;
-  if (!v) return '—';
-  if (typeof v === 'object') return v.name || '—';
-  return '—';
+  if (!v) return '';
+  if (typeof v === 'object') {
+    return String(v.name || v.vesselName || '').trim();
+  }
+  return '';
 }
 
-export function mapListCrewToDirectoryRow(crew) {
+export function mapListCrewToDirectoryRow(crew, options = {}) {
   if (!crew) return null;
+  const clientLabel = String(
+    options.clientLabel || crew?.clientName || crew?.clientCompanyName || ''
+  ).trim();
+  const assignedVessel = resolveAssignedVessel(crew);
+  const hasVesselAssignment = !isVesselUnassigned(assignedVessel);
   const mongoId = String(crew._id || crew.id || '');
   const liveId = crewReferenceId(crew) || '—';
   const name = crew.fullName || crew.name || '—';
@@ -77,11 +91,17 @@ export function mapListCrewToDirectoryRow(crew) {
     name,
     rank: crew.rank || '—',
     nationality: crew.nationality || '—',
-    vessel: vesselLabel(crew),
+    vessel: hasVesselAssignment ? assignedVessel : '',
+    vesselDisplay: hasVesselAssignment
+      ? assignedVessel
+      : (clientLabel || VESSEL_UNASSIGNED_LABEL),
+    hasVesselAssignment,
+    clientLabel,
+    vesselClient: crew.vesselClient || '',
     age: crew.age || calcAge(crew.dateOfBirth),
     status,
     statusClass,
-    contractEnd: '—',
+    contractEnd: crew.contractEnd || '—',
     initials: getInitials(name),
     initBg: RANK_INIT_BG[crew.rank] || DEFAULT_INIT_BG,
     certStatus: 'Valid',
@@ -105,9 +125,9 @@ export function computeDirectoryStatsFromCrews(crews = []) {
   };
 }
 
-export async function loadCrewDirectoryData() {
+export async function loadCrewDirectoryData(options = {}) {
   const { crews } = await loadClientCrewList({ limit: 500 });
-  const rows = crews.map(mapListCrewToDirectoryRow).filter(Boolean);
+  const rows = crews.map((crew) => mapListCrewToDirectoryRow(crew, options)).filter(Boolean);
   const stats = computeDirectoryStatsFromCrews(crews);
   return { rows, stats, crews };
 }
