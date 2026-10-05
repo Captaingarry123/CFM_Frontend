@@ -5,9 +5,7 @@ import { api } from '../../utils/api';
 import SCREEN_REGISTRY from './screenRegistry';
 import PortalLogoutButton from '../../components/PortalLogoutButton';
 import CrewingAssistantProfileView from './CrewingAssistantProfileView';
-import { CmFleetVesselsDatabaseScreen } from '../CmFleetVesselsDatabaseScreen';
-import { filterFleetVesselsForUser, resolvePortalVesselCount } from '../../utils/staffVesselAccess';
-import { useStaffVesselLiveSync } from '../../hooks/useStaffVesselLiveSync';
+import { CmFleetVesselsDatabaseScreen, CM_TOPBAR_VESSELS } from '../CmFleetVesselsDatabaseScreen';
 import { getPortalCrewProfile } from '../../components/portal/portalCrewProfiles';
 import LiveCrewProfileDirectory from '../../components/portal/LiveCrewProfileDirectory';
 import CrewingOfficerPortalScreen from '../crewingOfficer/CrewingOfficerPortalScreen';
@@ -731,20 +729,20 @@ const CrewingAssistantPortal = () => {
     if (sidebar) setKpiSidebarBadges(sidebar);
   }, []);
 
-  const fetchVesselStats = useCallback(async (options = {}) => {
-    const silent = Boolean(options?.silent);
+  const fetchVesselStats = useCallback(async () => {
     try {
-      if (!silent) setVesselStatsLoading(true);
+      setVesselStatsLoading(true);
       const res = await api.get('/client/crewing/fleet-vessels-stats');
-      setVesselStats(filterFleetVesselsForUser(user, res.data?.vessels || []));
+      setVesselStats(res.data?.vessels || []);
     } catch {
-      if (!silent) setVesselStats([]);
+      setVesselStats([]);
     } finally {
-      if (!silent) setVesselStatsLoading(false);
+      setVesselStatsLoading(false);
     }
-  }, [user]);
+  }, []);
 
-  const topbarVesselsCount = resolvePortalVesselCount(user, vesselStats.length);
+  const topbarVesselsCount =
+    vesselStats.length || CM_TOPBAR_VESSELS.filter((v) => v.isLive).length;
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -792,8 +790,6 @@ const CrewingAssistantPortal = () => {
       setExpandedVesselId(null);
     }
   }, [active, showProfile, fetchVesselStats]);
-
-  useStaffVesselLiveSync(fetchVesselStats);
 
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;

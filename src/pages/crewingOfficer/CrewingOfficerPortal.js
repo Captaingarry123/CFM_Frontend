@@ -9,9 +9,7 @@ import CrewingOfficerPortalScreen from './CrewingOfficerPortalScreen';
 import CrewingOfficerProfileDetail from './CrewingOfficerProfileDetail';
 import CrewingOfficerProfileView from './CrewingOfficerProfileView';
 import { getCoCrewProfile } from './coCrewProfiles';
-import { CmFleetVesselsDatabaseScreen } from '../CmFleetVesselsDatabaseScreen';
-import { filterFleetVesselsForUser, resolvePortalVesselCount } from '../../utils/staffVesselAccess';
-import { useStaffVesselLiveSync } from '../../hooks/useStaffVesselLiveSync';
+import { CmFleetVesselsDatabaseScreen, CM_TOPBAR_VESSELS } from '../CmFleetVesselsDatabaseScreen';
 import { CmGanttPlannerScreen } from '../CmGanttPlannerScreen';
 import SignOnOffPortalScreen from './SignOnOffPortalScreen';
 import CoDashboardScreen from './CoDashboardScreen';
@@ -99,7 +97,7 @@ const isSidebarScreenActive = (navId, activeScreen) =>
   (navId === 's-crewprofile' && activeScreen === 's-crewprofile-detail');
 
 const CrewingOfficerPortal = () => {
-  const { user, logout, loading: authLoading } = useAuth();
+  const { user, logout } = useAuth();
   const notificationUnread = useNotificationUnread();
   const isSeniorOfficer = /senior\s*crewing|sr\.?\s*crewing|senior\s*officer/i.test(
     String(user?.staffDesignation || user?.designation || user?.role || '')
@@ -155,23 +153,20 @@ const CrewingOfficerPortal = () => {
   const [liveCrewCount, setLiveCrewCount] = useState(0);
   const [kpiSidebarBadges, setKpiSidebarBadges] = useState({});
 
-  const fetchVesselStats = useCallback(async (options = {}) => {
-    const silent = Boolean(options?.silent);
+  const fetchVesselStats = useCallback(async () => {
     try {
-      if (!silent) setVesselStatsLoading(true);
+      setVesselStatsLoading(true);
       const res = await api.get('/client/crewing/fleet-vessels-stats');
-      const list = filterFleetVesselsForUser(user, res.data?.vessels || []);
+      const list = res.data?.vessels || [];
       setVesselStats(list);
       setClientVessels(list);
     } catch {
-      if (!silent) {
-        setVesselStats([]);
-        setClientVessels([]);
-      }
+      setVesselStats([]);
+      setClientVessels([]);
     } finally {
-      if (!silent) setVesselStatsLoading(false);
+      setVesselStatsLoading(false);
     }
-  }, [user]);
+  }, []);
 
   const refreshLiveCrewCount = useCallback(async () => {
     try {
@@ -196,13 +191,10 @@ const CrewingOfficerPortal = () => {
   }, []);
 
   useEffect(() => {
-    if (authLoading) return;
     fetchVesselStats();
     refreshLiveCrewCount();
     refreshKpiSidebar();
-  }, [authLoading, fetchVesselStats, refreshLiveCrewCount, refreshKpiSidebar]);
-
-  useStaffVesselLiveSync(fetchVesselStats, { enabled: !authLoading });
+  }, [fetchVesselStats, refreshLiveCrewCount, refreshKpiSidebar]);
 
   useEffect(() => {
     if (crewRefreshKey > 0) refreshKpiSidebar();
@@ -214,7 +206,8 @@ const CrewingOfficerPortal = () => {
     }
   }, [activeScreen, crewRefreshKey, refreshLiveCrewCount]);
 
-  const topbarVesselsCount = resolvePortalVesselCount(user, vesselStats.length);
+  const topbarVesselsCount =
+    vesselStats.length || CM_TOPBAR_VESSELS.filter((v) => v.isLive).length;
 
   const displayName = user?.staffName || user?.fullName || user?.contactPerson || 'Crewing Officer';
   const userInitials = getUserInitials(displayName);
@@ -270,9 +263,7 @@ const CrewingOfficerPortal = () => {
     () => ({
       ...kpiSidebarBadges,
       's-crewdb': kpiSidebarBadges['s-crewdb'] ?? liveCrewCount,
-      [FLEET_VESSELS_SCREEN_ID]: user?.isStaff
-        ? topbarVesselsCount
-        : (kpiSidebarBadges['s-fleet-vessels'] ?? topbarVesselsCount),
+      [FLEET_VESSELS_SCREEN_ID]: kpiSidebarBadges['s-fleet-vessels'] ?? topbarVesselsCount,
     }),
     [kpiSidebarBadges, topbarVesselsCount, liveCrewCount]
   );

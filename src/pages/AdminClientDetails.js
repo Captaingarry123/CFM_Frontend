@@ -1,9 +1,8 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Building2, Users, Ship, Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { api } from '../utils/api';
-import { subscribeToStaffVesselLiveRefresh } from '../services/socket';
 import { AddModal, EditModal, ViewModal, DeleteModal } from '../components/common';
 import StaffOnboardingFields from '../components/StaffOnboardingFields';
 import { isPasswordCompliant, PASSWORD_POLICY_DESCRIPTION } from '../utils/passwordPolicy';
@@ -217,16 +216,6 @@ export default function AdminClientDetails() {
     };
   }, [clientId]);
 
-  const reloadStaffList = useCallback(async () => {
-    if (!clientId) return;
-    try {
-      const staffRes = await api.get(`/admin/clients/${clientId}/staff`);
-      setStaff(staffRes.data?.staff || []);
-    } catch (e) {
-      console.error('[AdminClientDetails] live staff reload failed', e);
-    }
-  }, [clientId]);
-
   const grouped = useMemo(() => {
     const g = {
       HR_Crewing: [],
@@ -274,7 +263,7 @@ export default function AdminClientDetails() {
     return Array.from(byId.values());
   };
 
-  const refreshClientVessels = useCallback(async () => {
+  const refreshClientVessels = async () => {
     if (!clientId) return;
     const [vesselsRes, fleetRes] = await Promise.all([
       api.get(`/admin/vessels?clientId=${clientId}`),
@@ -293,15 +282,7 @@ export default function AdminClientDetails() {
       })
     );
     setFleets(fleetsWithVessels);
-  }, [clientId]);
-
-  useEffect(() => {
-    const unsub = subscribeToStaffVesselLiveRefresh(() => {
-      void reloadStaffList();
-      void refreshClientVessels();
-    });
-    return unsub;
-  }, [reloadStaffList, refreshClientVessels]);
+  };
 
   const handleOpenViewVessel = (vessel) => {
     setSelectedVessel(vessel);

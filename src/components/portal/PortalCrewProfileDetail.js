@@ -12,13 +12,19 @@ import { isLiveReferenceId } from '../../utils/entityReferenceIds';
 import { uploadCertificate, updateCertificate } from '../../services/certificatesApi';
 /* CSS loaded once via App.js (fixed order) to avoid mini-css-extract conflicts */
 
+const CERT_TYPE_OPTIONS = [
+  { key: 'coc', label: 'Certificate of Competency (CoC)' },
+  { key: 'stcwTraining', label: 'STCW Training Certificate' },
+  { key: 'flagStateEndorsement', label: 'Flag State Endorsement' },
+  { key: 'medicalFitness', label: 'Medical Fitness Certificate' },
+  { key: 'gmdss', label: 'GMDSS Certificate' },
+  { key: 'tankerEndorsement', label: 'Tanker Endorsement' },
+];
+
 import { findPortalHost, isLightPortal } from '../../utils/portalTheme';
 
-const resolveCertTypeForForm = (cert = {}) =>
-  String(cert.certificateTypeLabel || cert.certificateName || cert.certificateType || '').trim();
-
 const emptyCertForm = () => ({
-  certificateType: '',
+  certificateType: 'stcwTraining',
   certificateNumber: '',
   issuingAuthority: '',
   countryOfIssue: '',
@@ -413,7 +419,7 @@ const PortalCrewProfileDetail = ({
     setCertModalMode('edit');
     setCertEditKey(cert._id ? String(cert._id) : String(index));
     setCertForm({
-      certificateType: resolveCertTypeForForm(cert),
+      certificateType: cert.certificateType || 'stcwTraining',
       certificateNumber: cert.certificateNumber || '',
       issuingAuthority: cert.issuingAuthority || '',
       countryOfIssue: cert.countryOfIssue || '',
@@ -431,11 +437,6 @@ const PortalCrewProfileDetail = ({
       toast.error('Crew id missing');
       return;
     }
-    const typeLabel = certForm.certificateType.trim();
-    if (!typeLabel) {
-      toast.error('Certificate type is required');
-      return;
-    }
     if (!certForm.certificateNumber.trim()) {
       toast.error('Certificate number is required');
       return;
@@ -451,9 +452,7 @@ const PortalCrewProfileDetail = ({
 
     const fd = new FormData();
     fd.append('crewId', id);
-    fd.append('certificateType', typeLabel);
-    fd.append('certificateTypeLabel', typeLabel);
-    fd.append('certificateName', typeLabel);
+    fd.append('certificateType', certForm.certificateType);
     fd.append('certificateNumber', certForm.certificateNumber.trim());
     fd.append('issuingAuthority', certForm.issuingAuthority.trim());
     fd.append('countryOfIssue', certForm.countryOfIssue.trim());
@@ -1069,12 +1068,14 @@ const PortalCrewProfileDetail = ({
           <div className="co-modal-body">
             <div className="form-row">
               <Field label="Certificate Type">
-                <input
-                  type="text"
+                <select
                   value={certForm.certificateType}
-                  placeholder="e.g. STCW Training Certificate, CoC, GMDSS"
                   onChange={(e) => setCertForm((p) => ({ ...p, certificateType: e.target.value }))}
-                />
+                >
+                  {CERT_TYPE_OPTIONS.map((o) => (
+                    <option key={o.key} value={o.key}>{o.label}</option>
+                  ))}
+                </select>
               </Field>
               <Field label="Certificate Number">
                 <input

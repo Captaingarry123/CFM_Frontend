@@ -422,15 +422,10 @@
 }
 
 .portal-crew-profile-directory .tw {
-  overflow-x: hidden;
+  overflow-x: auto;
   border-radius: 12px;
   border: 1px solid var(--border);
   background: var(--card2);
-}
-
-.portal-crew-profile-directory .tw.pcd-table-wrap {
-  width: 100%;
-  max-width: 100%;
 }
 
 .portal-crew-profile-directory .info-bar {
@@ -591,152 +586,32 @@
   color: #fff;
 }
 
-/* Directory table — fixed layout, no horizontal scroll, actions on one line */
-.portal-crew-profile-directory .pcd-directory-table {
+/* Directory table */
+.portal-crew-profile-directory .tw table {
   width: 100%;
-  table-layout: fixed;
   border-collapse: collapse;
-  font-size: 11px;
+  font-size: 11.5px;
 }
 
-.portal-crew-profile-directory .pcd-directory-table col.pcd-col-photo { width: 44px; }
-.portal-crew-profile-directory .pcd-directory-table col.pcd-col-id { width: 7.5%; }
-.portal-crew-profile-directory .pcd-directory-table col.pcd-col-name { width: 18%; }
-.portal-crew-profile-directory .pcd-directory-table col.pcd-col-rank { width: 11%; }
-.portal-crew-profile-directory .pcd-directory-table col.pcd-col-vessel { width: 10%; }
-.portal-crew-profile-directory .pcd-directory-table col.pcd-col-nat { width: 7.5%; }
-.portal-crew-profile-directory .pcd-directory-table col.pcd-col-age { width: 4%; }
-.portal-crew-profile-directory .pcd-directory-table col.pcd-col-contract { width: 8%; }
-.portal-crew-profile-directory .pcd-directory-table col.pcd-col-cert { width: 7%; }
-.portal-crew-profile-directory .pcd-directory-table col.pcd-col-perf { width: 0; }
-.portal-crew-profile-directory .pcd-directory-table col.pcd-col-status { width: 8%; }
-.portal-crew-profile-directory .pcd-directory-table col.pcd-col-actions { width: 128px; }
-
-/* Performance rarely populated — hide to keep table within viewport */
-.portal-crew-profile-directory .pcd-directory-table .pcd-col-perf {
-  display: none;
-}
-
-.portal-crew-profile-directory .pcd-directory-table th,
-.portal-crew-profile-directory .pcd-directory-table td {
-  padding: 8px 6px;
+.portal-crew-profile-directory .tw th,
+.portal-crew-profile-directory .tw td {
+  padding: 10px 12px;
   text-align: left;
   border-bottom: 1px solid var(--border);
-  vertical-align: middle;
+  white-space: nowrap;
 }
 
-.portal-crew-profile-directory .pcd-directory-table th {
-  font-size: 9.5px;
+.portal-crew-profile-directory .tw th {
+  font-size: 10px;
   font-weight: 700;
   color: var(--text2);
   text-transform: uppercase;
-  letter-spacing: 0.35px;
+  letter-spacing: 0.4px;
   background: var(--navy2);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
-.portal-crew-profile-directory .pcd-directory-table .pcd-cell-clip {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 0;
-}
-
-.portal-crew-profile-directory .pcd-directory-table .pcd-col-photo {
-  width: 44px;
-  padding-left: 8px;
-  padding-right: 4px;
-  overflow: visible;
-  white-space: nowrap;
-}
-
-.portal-crew-profile-directory .pcd-directory-table .pcd-avatar {
-  width: 28px;
-  height: 28px;
-  font-size: 10px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  flex-shrink: 0;
-}
-
-.portal-crew-profile-directory .pcd-directory-table .pcd-col-age,
-.portal-crew-profile-directory .pcd-directory-table .pcd-col-cert,
-.portal-crew-profile-directory .pcd-directory-table .pcd-col-status {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.portal-crew-profile-directory .pcd-directory-table .pcd-col-cert .b,
-.portal-crew-profile-directory .pcd-directory-table .pcd-col-status .b {
-  display: inline-block;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  vertical-align: middle;
-  font-size: 9.5px;
-  padding: 2px 6px;
-}
-
-.portal-crew-profile-directory .pcd-directory-table .pcd-col-actions {
-  width: 128px;
-  min-width: 128px;
-  max-width: 128px;
-  padding-right: 8px;
-  overflow: visible;
-  white-space: nowrap;
-}
-
-.portal-crew-profile-directory .pcd-row-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  flex-wrap: nowrap;
-  white-space: nowrap;
-}
-
-.portal-crew-profile-directory .pcd-row-actions .pcd-act-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 7px;
-  font-size: 10px;
-  line-height: 1.2;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.portal-crew-profile-directory .pcd-row-actions .pcd-act-btn i {
-  font-size: 10px;
-}
-
-.portal-crew-profile-directory .card {
-  overflow: hidden;
-  max-width: 100%;
-}
-
-.portal-crew-profile-directory .pcd-directory-table tbody tr:hover {
+.portal-crew-profile-directory .tw tbody tr:hover {
   background: rgba(255, 255, 255, 0.02);
-}
-
-/* Portal wrappers often set .tw { overflow-x: auto } — disable for crew directory */
-.hr-portal-wrapper .portal-crew-profile-directory .tw,
-.crewing-co-portal .portal-crew-profile-directory .tw,
-.cm-portal-dom-root .portal-crew-profile-directory .tw,
-.ca-portal .portal-crew-profile-directory .tw {
-  overflow-x: hidden;
-}
-
-.hr-portal-wrapper .portal-crew-profile-directory .pcd-directory-table th,
-.hr-portal-wrapper .portal-crew-profile-directory .pcd-directory-table td {
-  border-left: none !important;
-  border-right: none !important;
-  border-top: none !important;
 }
 
 @media (max-width: 1100px) {
