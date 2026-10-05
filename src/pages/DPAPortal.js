@@ -31,6 +31,7 @@ import AuditActivityHistoryScreen from '../components/audit/AuditActivityHistory
 import SafetyKpiAnalyticsLive from '../components/kpi/SafetyKpiAnalyticsLive';
 import { subscribeToPortalLiveRefresh } from '../services/socket';
 import { setClientVessels, loadLiveVesselOptions } from '../constants/clientFleet';
+import { fetchFleetVesselsStats } from '../services/fleetVesselsApi';
 import EmergencyResponseScreen from '../components/emergency/EmergencyResponseScreen';
 
 const DPA_PREDEFINED_BANNERS = [
@@ -625,8 +626,7 @@ const DPAPortal = () => {
   const fetchVesselStats = useCallback(async () => {
     try {
       setVesselStatsLoading(true);
-      const res = await api.get('/client/crewing/fleet-vessels-stats');
-      const list = res.data?.vessels || [];
+      const list = await fetchFleetVesselsStats(user);
       setVesselStats(list);
       setClientVessels(list);
       return list;
@@ -637,7 +637,7 @@ const DPAPortal = () => {
     } finally {
       setVesselStatsLoading(false);
     }
-  }, []);
+  }, [user]);
 
   useEffect(() => {
     loadLiveVesselOptions().catch(() => {});

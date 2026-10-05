@@ -3,6 +3,7 @@ import { bindCustomSelectMenuScroll } from '../utils/customSelectMenuScroll';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { api, getFullApiUrl } from '../utils/api';
+import { fetchFleetVesselsStats } from '../services/fleetVesselsApi';
 import './FleetDirectorPortal.css';
 import { CollapsibleNotice } from './DPAPortalModals';
 import ComplianceReadinessScreen from '../components/compliance/ComplianceReadinessScreen';
@@ -543,14 +544,14 @@ const FleetDirectorPortal = () => {
   const fetchVesselStats = useCallback(async () => {
     try {
       setVesselStatsLoading(true);
-      const res = await api.get('/client/crewing/fleet-vessels-stats');
-      setVesselStats(res.data?.vessels || []);
+      const list = await fetchFleetVesselsStats(user);
+      setVesselStats(list);
     } catch {
       showToast('Failed to load fleet vessels stats', 'error');
     } finally {
       setVesselStatsLoading(false);
     }
-  }, []);
+  }, [user]);
 
   useEffect(() => {
     if (activeScreen === 'dashboard' || activeScreen === 'fleet-vessels') {

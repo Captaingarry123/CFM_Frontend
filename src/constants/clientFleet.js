@@ -8,6 +8,7 @@
  */
 
 import { api } from '../utils/api';
+import { fetchFleetVesselsStats } from '../services/fleetVesselsApi';
 
 let clientVessels = [];
 const subscribers = new Set();
@@ -110,8 +111,7 @@ export async function loadLiveVesselOptions({ force = false } = {}) {
   }
 
   try {
-    const res = await api.get('/client/crewing/fleet-vessels-stats');
-    const list = Array.isArray(res.data?.vessels) ? res.data.vessels : [];
+    const list = await fetchFleetVesselsStats(null);
     if (list.length) {
       setClientVessels(list);
       return list.map(mapVesselForForm).filter(Boolean);

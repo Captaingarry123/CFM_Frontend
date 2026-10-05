@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { bindCustomSelectMenuScroll } from '../utils/customSelectMenuScroll';
 import { useAuth } from '../contexts/AuthContext';
 import { api } from '../utils/api';
+import { fetchFleetVesselsStats } from '../services/fleetVesselsApi';
 import {
   Bell,
   X,
@@ -463,8 +464,8 @@ const HRDirectorPortal = () => {
   const fetchVesselStats = async () => {
     try {
       setVesselStatsLoading(true);
-      const res = await api.get('/client/crewing/fleet-vessels-stats');
-      setVesselStats(res.data.vessels || []);
+      const list = await fetchFleetVesselsStats(user);
+      setVesselStats(list);
     } catch (err) {
       console.error('Fetch vessel stats error:', err);
       showToast('Failed to load fleet vessels stats.', 'error');

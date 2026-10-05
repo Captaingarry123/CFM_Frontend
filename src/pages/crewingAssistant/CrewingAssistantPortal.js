@@ -6,7 +6,9 @@ import SCREEN_REGISTRY from './screenRegistry';
 import PortalLogoutButton from '../../components/PortalLogoutButton';
 import CrewingAssistantProfileView from './CrewingAssistantProfileView';
 import { CmFleetVesselsDatabaseScreen } from '../CmFleetVesselsDatabaseScreen';
-import { filterFleetVesselsForUser, resolvePortalVesselCount } from '../../utils/staffVesselAccess';
+import { resolvePortalVesselCount } from '../../utils/staffVesselAccess';
+import { fetchFleetVesselsStats } from '../../services/fleetVesselsApi';
+import { setClientVessels } from '../../constants/clientFleet';
 import { useStaffVesselLiveSync } from '../../hooks/useStaffVesselLiveSync';
 import { getPortalCrewProfile } from '../../components/portal/portalCrewProfiles';
 import LiveCrewProfileDirectory from '../../components/portal/LiveCrewProfileDirectory';
@@ -735,8 +737,9 @@ const CrewingAssistantPortal = () => {
     const silent = Boolean(options?.silent);
     try {
       if (!silent) setVesselStatsLoading(true);
-      const res = await api.get('/client/crewing/fleet-vessels-stats');
-      setVesselStats(filterFleetVesselsForUser(user, res.data?.vessels || []));
+      const list = await fetchFleetVesselsStats(user);
+      setVesselStats(list);
+      setClientVessels(list);
     } catch {
       if (!silent) setVesselStats([]);
     } finally {

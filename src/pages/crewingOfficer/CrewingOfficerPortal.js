@@ -10,7 +10,8 @@ import CrewingOfficerProfileDetail from './CrewingOfficerProfileDetail';
 import CrewingOfficerProfileView from './CrewingOfficerProfileView';
 import { getCoCrewProfile } from './coCrewProfiles';
 import { CmFleetVesselsDatabaseScreen } from '../CmFleetVesselsDatabaseScreen';
-import { filterFleetVesselsForUser, resolvePortalVesselCount } from '../../utils/staffVesselAccess';
+import { resolvePortalVesselCount } from '../../utils/staffVesselAccess';
+import { fetchFleetVesselsStats } from '../../services/fleetVesselsApi';
 import { useStaffVesselLiveSync } from '../../hooks/useStaffVesselLiveSync';
 import { CmGanttPlannerScreen } from '../CmGanttPlannerScreen';
 import SignOnOffPortalScreen from './SignOnOffPortalScreen';
@@ -159,8 +160,7 @@ const CrewingOfficerPortal = () => {
     const silent = Boolean(options?.silent);
     try {
       if (!silent) setVesselStatsLoading(true);
-      const res = await api.get('/client/crewing/fleet-vessels-stats');
-      const list = filterFleetVesselsForUser(user, res.data?.vessels || []);
+      const list = await fetchFleetVesselsStats(user);
       setVesselStats(list);
       setClientVessels(list);
     } catch {
