@@ -4,6 +4,7 @@ import {
   filterFleetVesselsForUser,
   isStaffAwaitingVesselAssignment,
 } from '../utils/staffVesselAccess';
+import { formatFleetManagerLabel } from '../utils/vesselAssignmentDisplay';
 /* CSS loaded once via App.js (fixed order) to avoid mini-css-extract conflicts */
 
 export const CM_TOPBAR_VESSELS = [
@@ -129,7 +130,7 @@ export function CmFleetVesselsDatabaseScreen({
         <div className="kpi">
           <div className="kl">Manager</div>
           <div className="kv" style={{ fontSize: '16px' }}>
-            {v.crewingManager || 'Unassigned'}
+            {formatFleetManagerLabel(v)}
           </div>
           <div className="kd">{v.registeredOwner}</div>
         </div>
@@ -199,7 +200,7 @@ export function CmFleetVesselsDatabaseScreen({
         <td>
           <div style={{ fontSize: '11px' }}>
             <div style={{ color: 'var(--text)' }}>
-              <i className="fa-solid fa-user-tie" style={{ width: '16px', color: 'var(--brand-light)' }} /> {v.crewingManager}
+              <i className="fa-solid fa-user-tie" style={{ width: '16px', color: 'var(--brand-light)' }} /> {formatFleetManagerLabel(v)}
             </div>
             <div style={{ color: 'var(--text2)', marginTop: '2px' }}>
               <i className="fa-solid fa-building" style={{ width: '16px' }} /> {v.registeredOwner}
@@ -290,7 +291,7 @@ export function CmFleetVesselsDatabaseScreen({
   const activeVessels = effectiveVesselStats.filter((v) => v.status === 'Active');
   const maintenanceVessels = effectiveVesselStats.filter((v) => v.status !== 'Active');
   const groupedByManager = effectiveVesselStats.reduce((acc, v) => {
-    const manager = v.crewingManager || 'Unassigned';
+    const manager = formatFleetManagerLabel(v);
     if (!acc[manager]) acc[manager] = [];
     acc[manager].push(v);
     return acc;

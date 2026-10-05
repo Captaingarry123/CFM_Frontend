@@ -2,26 +2,23 @@ import { useEffect, useMemo } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 
 /**
- * Silent live sync for staff vessel access — waits for AuthContext session refresh,
- * then refetches fleet vessels without loading spinners.
+ * Live sync when admin updates staff vessel assignments (socket → AuthContext refresh → refetch).
  */
 export function useStaffVesselLiveSync(fetchVesselStats, { enabled = true } = {}) {
   const { user, loading: authLoading } = useAuth();
 
-  const assignedVesselKey = useMemo(
+  const assignedKey = useMemo(
     () => (user?.assignedVessels || [])
       .map((v) => String(v?._id || v?.id || ''))
       .filter(Boolean)
       .join(','),
-    [user?.assignedVessels]
+    [user?.assignedVessels],
   );
 
   useEffect(() => {
     if (!enabled || authLoading || typeof fetchVesselStats !== 'function') return undefined;
 
-    const onLiveUpdate = () => {
-      fetchVesselStats({ silent: true });
-    };
+    const onLiveUpdate = () => fetchVesselStats({ silent: true });
 
     window.addEventListener('staff_assigned_vessels_changed', onLiveUpdate);
     return () => window.removeEventListener('staff_assigned_vessels_changed', onLiveUpdate);
@@ -32,5 +29,5 @@ export function useStaffVesselLiveSync(fetchVesselStats, { enabled = true } = {}
       return undefined;
     }
     fetchVesselStats({ silent: true });
-  }, [assignedVesselKey, enabled, authLoading, user?.isStaff, fetchVesselStats]);
+  }, [assignedKey, enabled, authLoading, user?.isStaff, fetchVesselStats]);
 }

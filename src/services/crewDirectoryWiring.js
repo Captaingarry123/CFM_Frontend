@@ -3,6 +3,14 @@
  */
 import { loadClientCrewList, computeCrewDbStats } from './clientCrewWiring';
 import { crewReferenceId } from '../utils/entityReferenceIds';
+import {
+  VESSEL_NOT_ASSIGNED_LABEL,
+  buildCrewDirectoryVesselFields,
+  isCrewVesselUnassigned,
+} from '../utils/vesselAssignmentDisplay';
+
+export const VESSEL_UNASSIGNED_LABEL = VESSEL_NOT_ASSIGNED_LABEL;
+export const isVesselUnassigned = isCrewVesselUnassigned;
 
 const RANK_INIT_BG = {
   Master: 'linear-gradient(135deg,#f4b942,#e65100)',
@@ -21,12 +29,6 @@ const RANK_INIT_BG = {
 };
 
 const DEFAULT_INIT_BG = 'linear-gradient(135deg,#00695C,#004D40)';
-export const VESSEL_UNASSIGNED_LABEL = 'Not assigned';
-
-export function isVesselUnassigned(vessel) {
-  const value = String(vessel || '').trim();
-  return !value || value === '—' || value === VESSEL_UNASSIGNED_LABEL;
-}
 
 function getInitials(name = '') {
   const parts = String(name).trim().split(/\s+/).filter(Boolean);
@@ -61,24 +63,12 @@ function mapOperationalStatus(crew) {
   return { status: 'Available', statusClass: 'blue' };
 }
 
-function resolveAssignedVessel(crew) {
-  const direct = String(crew?.vessel || crew?.vesselName || '').trim();
-  if (direct && direct !== '—' && direct !== VESSEL_UNASSIGNED_LABEL) return direct;
-  const v = crew?.currentVessel;
-  if (!v) return '';
-  if (typeof v === 'object') {
-    return String(v.name || v.vesselName || '').trim();
-  }
-  return '';
-}
-
 export function mapListCrewToDirectoryRow(crew, options = {}) {
   if (!crew) return null;
   const clientLabel = String(
     options.clientLabel || crew?.clientName || crew?.clientCompanyName || ''
   ).trim();
-  const assignedVessel = resolveAssignedVessel(crew);
-  const hasVesselAssignment = !isVesselUnassigned(assignedVessel);
+  const vesselFields = buildCrewDirectoryVesselFields(crew, clientLabel);
   const mongoId = String(crew._id || crew.id || '');
   const liveId = crewReferenceId(crew) || '—';
   const name = crew.fullName || crew.name || '—';
@@ -91,12 +81,7 @@ export function mapListCrewToDirectoryRow(crew, options = {}) {
     name,
     rank: crew.rank || '—',
     nationality: crew.nationality || '—',
-    vessel: hasVesselAssignment ? assignedVessel : '',
-    vesselDisplay: hasVesselAssignment
-      ? assignedVessel
-      : (clientLabel || VESSEL_UNASSIGNED_LABEL),
-    hasVesselAssignment,
-    clientLabel,
+    ...vesselFields,
     vesselClient: crew.vesselClient || '',
     age: crew.age || calcAge(crew.dateOfBirth),
     status,

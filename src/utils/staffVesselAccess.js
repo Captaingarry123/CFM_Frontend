@@ -1,4 +1,7 @@
-/** Staff portal: only vessels assigned in Admin → Edit Staff → Assigned Vessels. */
+/**
+ * Staff portal vessel access — Admin → Edit Staff → Assigned Vessels (responsibilityVessel).
+ * Server filters fleet list for staff; client owners see full fleet.
+ */
 
 export function getStaffAssignedVesselIds(user) {
   if (!user?.isStaff) return null;
@@ -6,34 +9,25 @@ export function getStaffAssignedVesselIds(user) {
     .map((v) => String(v?._id || v?.id || v || ''))
     .filter(Boolean);
   if (fromVessels.length) return fromVessels;
-  const fromIds = (Array.isArray(user?.assignedVesselIds) ? user.assignedVesselIds : [])
+  return (Array.isArray(user?.assignedVesselIds) ? user.assignedVesselIds : [])
     .map((id) => String(id || ''))
     .filter(Boolean);
-  return fromIds;
 }
 
 export function isStaffAwaitingVesselAssignment(user, loadedVesselCount = null) {
   if (!user?.isStaff) return false;
-  if (typeof loadedVesselCount === 'number') {
-    return loadedVesselCount === 0;
-  }
+  if (typeof loadedVesselCount === 'number') return loadedVesselCount === 0;
   const ids = getStaffAssignedVesselIds(user);
-  return !ids || ids.length === 0;
+  return !ids?.length;
 }
 
-/**
- * Client owner → all API vessels.
- * Staff → trust server-filtered list (auth middleware loads fresh assignments from DB).
- */
+/** Client owner → all vessels; staff → API already scoped to assigned vessels. */
 export function filterFleetVesselsForUser(user, vessels = []) {
-  const list = Array.isArray(vessels) ? vessels : [];
-  if (!user?.isStaff) return list;
-  return list;
+  return Array.isArray(vessels) ? vessels : [];
 }
 
 export function resolvePortalVesselCount(user, vesselStatsLength = 0) {
   if (!user?.isStaff) return vesselStatsLength || 0;
-  if (typeof vesselStatsLength === 'number' && vesselStatsLength > 0) return vesselStatsLength;
-  const ids = getStaffAssignedVesselIds(user);
-  return ids?.length || 0;
+  if (vesselStatsLength > 0) return vesselStatsLength;
+  return getStaffAssignedVesselIds(user)?.length || 0;
 }

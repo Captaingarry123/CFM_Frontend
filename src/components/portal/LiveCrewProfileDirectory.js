@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import PortalCrewProfileDirectory from './PortalCrewProfileDirectory';
-import { isVesselUnassigned, loadCrewDirectoryData } from '../../services/crewDirectoryWiring';
+import { loadCrewDirectoryData } from '../../services/crewDirectoryWiring';
+import { isCrewVesselUnassigned } from '../../utils/vesselAssignmentDisplay';
 import useLiveSocketRefresh from '../../hooks/useLiveSocketRefresh';
 import { CREW_REFRESH_EVENTS, LIVE_REFRESH_DEBOUNCE_MS } from '../../services/socket';
 import {
@@ -94,7 +95,7 @@ export default function LiveCrewProfileDirectory(props) {
   const mergedVesselOptions = useMemo(() => {
     const fromRows = rows
       .map((row) => String(row?.vessel || '').trim())
-      .filter((name) => !isVesselUnassigned(name));
+      .filter((name) => !isCrewVesselUnassigned(name));
     const fromFleet = vesselOptions.filter((name) => name && name !== 'All Vessels');
     const names = [...new Set([...fromFleet, ...fromRows])].sort((a, b) => a.localeCompare(b));
     return ['All Vessels', ...names];
