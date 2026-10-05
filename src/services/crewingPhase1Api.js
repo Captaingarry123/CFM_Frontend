@@ -54,6 +54,8 @@ export async function createQuickAddCrewFromForm(root) {
     manningAgent,
     manningAgentId: manningAgentId || manningAgent || undefined,
     availabilityDate: availableFrom || undefined,
+    operationalStatus: 'available',
+    assignmentStatus: 'Unassigned',
   };
 
   if (!firstName) {

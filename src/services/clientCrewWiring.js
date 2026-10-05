@@ -94,13 +94,19 @@ function vesselLabel(crew) {
   return '—';
 }
 
-function statusLabel(crew) {
+export function statusLabel(crew) {
+  const op = String(crew?.operationalStatus || '').trim().toLowerCase();
+  if (op === 'available') return 'Available';
+  if (op === 'onboard') return 'Onboard';
+  if (op === 'on_leave') return 'On Leave';
+
   const raw = String(crew?.assignmentStatus || crew?.status || '').trim();
   const s = raw.toLowerCase();
-  if (!raw || s === 'approved' || s === 'pending') return 'Standby';
-  if (/on\s*board|onboard|assigned|active/.test(s)) return 'Onboard';
+  if (!raw || s === 'approved' || s === 'pending' || s === 'active') return 'Available';
+  // Check unassigned before assigned — "unassigned" contains "assigned".
+  if (/unassigned|standby|available|in\s*pool|^pool$/.test(s)) return 'Available';
+  if (s === 'assigned' || /on\s*board|onboard/.test(s)) return 'Onboard';
   if (/leave|vacation/.test(s)) return 'On Leave';
-  if (/standby|unassigned|available|pool/.test(s)) return 'Standby';
   if (/train/.test(s)) return 'Training';
   if (/black/.test(s)) return 'Blacklisted';
   return raw;
@@ -110,7 +116,7 @@ function statusBadgeClass(label) {
   const s = String(label || '').toLowerCase();
   if (s.includes('onboard') || s.includes('on board')) return 'b green';
   if (s.includes('leave')) return 'b gold';
-  if (s.includes('standby') || s.includes('pool')) return 'b blue';
+  if (s.includes('available') || s.includes('standby') || s.includes('pool')) return 'b blue';
   if (s.includes('train')) return 'b gold';
   if (s.includes('black')) return 'b danger';
   return 'b gray';
@@ -238,7 +244,14 @@ export function filterClientCrew(crews = [], { search = '', vessel = '', status 
       if (!vesselLabel(c).toLowerCase().includes(vesselQ)) return false;
     }
     if (statusQ && statusQ !== 'all') {
-      if (!statusLabel(c).toLowerCase().includes(statusQ.replace(/on board/, 'onboard'))) return false;
+      const label = statusLabel(c).toLowerCase();
+      const want = statusQ.replace(/on board/, 'onboard');
+      const poolAlias = want === 'standby' || want === 'available' || want === 'pool';
+      if (poolAlias) {
+        if (!/available|standby|pool/.test(label)) return false;
+      } else if (!label.includes(want)) {
+        return false;
+      }
     }
     if (rankQ && !/^all/.test(rankQ)) {
       if (String(c.rank || '').toLowerCase() !== rankQ) return false;

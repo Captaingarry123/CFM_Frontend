@@ -43,14 +43,11 @@ function calcAge(dob) {
 function mapOperationalStatus(crew) {
   const op = String(crew?.operationalStatus || '').toLowerCase();
   const as = String(crew?.assignmentStatus || crew?.status || '').toLowerCase();
-  if (op === 'onboard' || /assigned|on board|onboard/.test(as)) {
+  if (op === 'onboard' || as === 'assigned' || /^(on\s*board|onboard)$/.test(as)) {
     return { status: 'On Board', statusClass: 'green' };
   }
   if (op === 'on_leave' || /leave/.test(as)) {
     return { status: 'On Leave', statusClass: 'gold' };
-  }
-  if (op === 'available' || /pool|standby|unassigned|available/.test(as)) {
-    return { status: 'In Pool', statusClass: 'purple' };
   }
   return { status: 'Available', statusClass: 'blue' };
 }
