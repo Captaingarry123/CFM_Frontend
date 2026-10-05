@@ -17,7 +17,9 @@ import ReportsAnalyticsScreen from '../../components/reports/ReportsAnalyticsScr
 import TravelLogisticsScreen from '../../components/travel/TravelLogisticsScreen';
 import TrainingCompetencyScreen from '../../components/training/TrainingCompetencyScreen';
 import WagePayrollScreen from '../../components/payroll/WagePayrollScreen';
-import { CmFleetVesselsDatabaseScreen, CM_TOPBAR_VESSELS } from '../CmFleetVesselsDatabaseScreen';
+import { CmFleetVesselsDatabaseScreen } from '../CmFleetVesselsDatabaseScreen';
+import { filterFleetVesselsForUser, resolvePortalVesselCount } from '../../utils/staffVesselAccess';
+import { useStaffVesselLiveSync } from '../../hooks/useStaffVesselLiveSync';
 import { CmGanttPlannerScreen } from '../CmGanttPlannerScreen';
 import CoDashboardScreen from '../crewingOfficer/CoDashboardScreen';
 import KpiDashboardScreen from '../crewingOfficer/KpiDashboardScreen';
@@ -196,20 +198,23 @@ const CrewSuperintendentPortal = () => {
     refreshKpiSidebar();
   }, [refreshKpiSidebar]);
 
-  const fetchVesselStats = useCallback(async () => {
+  const fetchVesselStats = useCallback(async (options = {}) => {
+    const silent = Boolean(options?.silent);
     try {
-      setVesselStatsLoading(true);
+      if (!silent) setVesselStatsLoading(true);
       const res = await api.get('/client/crewing/fleet-vessels-stats');
-      const list = res.data?.vessels || [];
+      const list = filterFleetVesselsForUser(user, res.data?.vessels || []);
       setVesselStats(list);
       setClientVessels(list);
     } catch {
-      setVesselStats([]);
-      setClientVessels([]);
+      if (!silent) {
+        setVesselStats([]);
+        setClientVessels([]);
+      }
     } finally {
-      setVesselStatsLoading(false);
+      if (!silent) setVesselStatsLoading(false);
     }
-  }, []);
+  }, [user]);
 
   useEffect(() => {
     fetchVesselStats();
@@ -221,11 +226,13 @@ const CrewSuperintendentPortal = () => {
     }
   }, [activeScreen, fetchVesselStats]);
 
+  useStaffVesselLiveSync(fetchVesselStats);
+
   useEffect(() => {
     if (activeScreen !== FLEET_VESSELS_SCREEN_ID) setExpandedVesselId(null);
   }, [activeScreen]);
 
-  const topbarVesselsCount = vesselStats.length || CM_TOPBAR_VESSELS.filter((v) => v.isLive).length;
+  const topbarVesselsCount = resolvePortalVesselCount(user, vesselStats.length);
 
   const scrollContentTop = () => {
     if (contentRef.current) contentRef.current.scrollTop = 0;

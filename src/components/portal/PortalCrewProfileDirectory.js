@@ -149,70 +149,83 @@ const PortalCrewProfileDirectory = ({
           </div>
         </div>
 
-        <div className="tw">
-          <table>
+        <div className="tw pcd-table-wrap">
+          <table className="pcd-directory-table">
+            <colgroup>
+              <col className="pcd-col-photo" />
+              <col className="pcd-col-id" />
+              <col className="pcd-col-name" />
+              <col className="pcd-col-rank" />
+              <col className="pcd-col-vessel" />
+              <col className="pcd-col-nat" />
+              <col className="pcd-col-age" />
+              <col className="pcd-col-contract" />
+              <col className="pcd-col-cert" />
+              <col className="pcd-col-perf" />
+              <col className="pcd-col-status" />
+              <col className="pcd-col-actions" />
+            </colgroup>
             <thead>
               <tr>
-                <th>Photo</th>
-                <th>ID</th>
-                <th>Name</th>
-                <th>Rank</th>
-                <th>Vessel</th>
-                <th>Nationality</th>
-                <th>Age</th>
-                <th>Contract End</th>
-                <th>Cert Status</th>
-                <th>Performance</th>
-                <th>Status</th>
-                <th>Actions</th>
+                <th className="pcd-col-photo">Photo</th>
+                <th className="pcd-col-id">ID</th>
+                <th className="pcd-col-name">Name</th>
+                <th className="pcd-col-rank">Rank</th>
+                <th className="pcd-col-vessel">Vessel</th>
+                <th className="pcd-col-nat">Nationality</th>
+                <th className="pcd-col-age">Age</th>
+                <th className="pcd-col-contract">Contract End</th>
+                <th className="pcd-col-cert">Cert Status</th>
+                <th className="pcd-col-perf">Performance</th>
+                <th className="pcd-col-status">Status</th>
+                <th className="pcd-col-actions">Actions</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((row) => (
                 <tr key={row.id}>
-                  <td>
+                  <td className="pcd-col-photo">
                     <div
-                      className="staff-ava"
+                      className="staff-ava pcd-avatar"
                       style={{
                         background: row.initBg || 'linear-gradient(135deg,#00695C,#004D40)',
-                        width: 32,
-                        height: 32,
-                        fontSize: 11,
                       }}
                     >
                       {row.initials}
                     </div>
                   </td>
-                  <td>{row.id}</td>
-                  <td>{row.name}</td>
-                  <td>{row.rank}</td>
-                  <td>{row.vessel || '—'}</td>
-                  <td>{row.nationality}</td>
-                  <td>{row.age || '—'}</td>
-                  <td>{row.contractEnd || '—'}</td>
-                  <td>
+                  <td className="pcd-col-id pcd-cell-clip" title={row.id}>{row.id}</td>
+                  <td className="pcd-col-name pcd-cell-clip" title={row.name}>{row.name}</td>
+                  <td className="pcd-col-rank pcd-cell-clip" title={row.rank}>{row.rank}</td>
+                  <td className="pcd-col-vessel pcd-cell-clip" title={row.vessel || '—'}>{row.vessel || '—'}</td>
+                  <td className="pcd-col-nat pcd-cell-clip" title={row.nationality}>{row.nationality}</td>
+                  <td className="pcd-col-age">{row.age || '—'}</td>
+                  <td className="pcd-col-contract pcd-cell-clip" title={row.contractEnd || '—'}>{row.contractEnd || '—'}</td>
+                  <td className="pcd-col-cert">
                     <span className={`b b-${row.certStatusClass || 'green'}`}>
                       {row.certStatus || 'Valid'}
                     </span>
                   </td>
-                  <td>{row.performance || '—'}</td>
-                  <td>
+                  <td className="pcd-col-perf pcd-cell-clip" title={row.performance || '—'}>{row.performance || '—'}</td>
+                  <td className="pcd-col-status">
                     <span className={`b b-${row.statusClass || 'gray'}`}>{row.status}</span>
                   </td>
-                  <td>
-                    <div style={{ display: 'inline-flex', gap: 6, flexWrap: 'wrap' }}>
+                  <td className="pcd-col-actions">
+                    <div className="pcd-row-actions">
                       <button
                         type="button"
-                        className="tbtn pri"
+                        className="tbtn pri pcd-act-btn"
+                        title="View Profile"
                         data-nav-screen={detailScreenId}
                         data-crew-id={row.mongoId || row.id}
                         onClick={() => onViewProfile?.(row.mongoId || row.id, row)}
                       >
-                        <i className="fa-solid fa-user" aria-hidden="true" /> View Profile
+                        <i className="fa-solid fa-user" aria-hidden="true" /> View
                       </button>
                       <button
                         type="button"
-                        className="tbtn blue"
+                        className="tbtn blue pcd-act-btn"
+                        title="View History"
                         onClick={() => onViewHistory?.(row.mongoId || row.id, row)}
                       >
                         <i className="fa-solid fa-clock-rotate-left" aria-hidden="true" /> History

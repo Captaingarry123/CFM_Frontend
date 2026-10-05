@@ -1,7 +1,7 @@
 /**
  * Live crew directory rows — CRW-YYYY-NNNN in ID column, Mongo _id for navigation.
  */
-import { loadClientCrewList, computeCrewDbStats } from './clientCrewWiring';
+import { loadClientCrewList, computeCrewDbStats, getCrewVesselLabel } from './clientCrewWiring';
 import { crewReferenceId } from '../utils/entityReferenceIds';
 
 const RANK_INIT_BG = {
@@ -55,20 +55,13 @@ function mapOperationalStatus(crew) {
   return { status: 'Available', statusClass: 'blue' };
 }
 
-function vesselLabel(crew) {
-  if (crew?.vessel) return crew.vessel;
-  const v = crew?.currentVessel;
-  if (!v) return '—';
-  if (typeof v === 'object') return v.name || '—';
-  return '—';
-}
-
 export function mapListCrewToDirectoryRow(crew) {
   if (!crew) return null;
   const mongoId = String(crew._id || crew.id || '');
   const liveId = crewReferenceId(crew) || '—';
   const name = crew.fullName || crew.name || '—';
   const { status, statusClass } = mapOperationalStatus(crew);
+  const vessel = getCrewVesselLabel(crew) || '—';
 
   return {
     id: liveId,
@@ -77,7 +70,7 @@ export function mapListCrewToDirectoryRow(crew) {
     name,
     rank: crew.rank || '—',
     nationality: crew.nationality || '—',
-    vessel: vesselLabel(crew),
+    vessel,
     age: crew.age || calcAge(crew.dateOfBirth),
     status,
     statusClass,

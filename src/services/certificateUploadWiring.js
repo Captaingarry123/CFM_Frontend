@@ -74,10 +74,17 @@ function visibleSelectText(select) {
   return String(label?.textContent || '').trim();
 }
 
-function findTypeSelect(root) {
+function findTypeField(root) {
   if (!root) return null;
+  const byInput = root.querySelector('input[data-cert-type-input]');
+  if (byInput) return byInput;
   const byAttr = root.querySelector('select[data-cert-type-select]');
   if (byAttr) return byAttr;
+  const byInputLabel = Array.from(root.querySelectorAll('input[type="text"], input:not([type])')).find((el) => {
+    const label = fieldLabel(el);
+    return /certificate type/i.test(label);
+  });
+  if (byInputLabel) return byInputLabel;
   return (
     Array.from(root.querySelectorAll('select')).find((el) => {
       const label = fieldLabel(el);
@@ -252,17 +259,20 @@ export async function uploadCertificateFromForm(root) {
 
   const formRoot = root.querySelector?.('.tp.active') || root;
   const crewSelect = findCrewSelect(formRoot) || findCrewSelect(root);
-  const typeSelect = findTypeSelect(formRoot) || findTypeSelect(root);
+  const typeField = findTypeField(formRoot) || findTypeField(root);
   const vesselSelect = findVesselSelect(formRoot) || findVesselSelect(root);
 
   const crewId = String(crewSelect?.value || '').trim();
-  const shownType = visibleSelectText(typeSelect);
-  const typeValue = String(typeSelect?.value || '').trim();
+  const isTypeInput = typeField?.tagName === 'INPUT';
+  const shownType = isTypeInput ? '' : visibleSelectText(typeField);
+  const typeValue = String(typeField?.value || '').trim();
   const typeLabel = String(
-    (typeValue && typeSelect?.selectedOptions?.[0]?.text)
-    || (shownType && !/^select$/i.test(shownType) ? shownType : '')
-    || typeValue
-    || ''
+    isTypeInput
+      ? typeValue
+      : (typeValue && typeField?.selectedOptions?.[0]?.text)
+        || (shownType && !/^select$/i.test(shownType) ? shownType : '')
+        || typeValue
+        || ''
   ).trim();
   const vesselLabel = String(
     vesselSelect?.selectedOptions?.[0]?.text || vesselSelect?.value || ''
@@ -296,7 +306,7 @@ export async function uploadCertificateFromForm(root) {
     throw new Error('crew required');
   }
   if (!typeLabel || /^select$/i.test(typeLabel)) {
-    toast.error('Select certificate type');
+    toast.error('Enter certificate type');
     throw new Error('type required');
   }
   if (vesselSelect && (!vesselLabel || /^select/i.test(vesselLabel))) {

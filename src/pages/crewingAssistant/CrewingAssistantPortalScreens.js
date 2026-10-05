@@ -1151,16 +1151,11 @@ SCREEN_REGISTRY['s-upload'] = function UploadScreen({ getTab, setTab }) {
               <select data-cert-crew-select="1"><option value="">Select crew…</option></select>
             </Field>
             <Field label="Certificate Type *">
-              <select data-cert-type-select="1">
-                <option value="">Select</option>
-                <option>Certificate of Competency (CoC)</option>
-                <option>STCW Training Certificate</option>
-                <option>Medical Fitness Certificate</option>
-                <option>GMDSS Certificate</option>
-                <option>Flag State Endorsement</option>
-                <option>Basic Safety Training (BST)</option>
-                <option>Advanced Fire Fighting (AFF)</option>
-              </select>
+              <input
+                type="text"
+                data-cert-type-input="1"
+                placeholder="e.g. STCW Training Certificate, CoC, GMDSS"
+              />
             </Field>
           </FormRow>
           <FormRow>

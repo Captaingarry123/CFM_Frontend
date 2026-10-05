@@ -86,12 +86,17 @@ function resetTableEnhance(table) {
   }
 }
 
-function vesselLabel(crew) {
-  if (crew?.vessel) return crew.vessel;
+export function getCrewVesselLabel(crew) {
+  if (crew?.vessel) return String(crew.vessel).trim();
   const v = crew?.currentVessel;
-  if (!v) return '—';
-  if (typeof v === 'object') return v.name || v.vesselName || '—';
-  return '—';
+  if (!v) return '';
+  if (typeof v === 'object') return String(v.name || v.vesselName || '').trim();
+  return String(v).trim();
+}
+
+function vesselLabel(crew) {
+  const label = getCrewVesselLabel(crew);
+  return label || '—';
 }
 
 function statusLabel(crew) {
