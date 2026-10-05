@@ -94,19 +94,24 @@ function vesselLabel(crew) {
   return '—';
 }
 
-export function statusLabel(crew) {
-  const op = String(crew?.operationalStatus || '').trim().toLowerCase();
+function statusLabel(crew) {
+  const op = String(crew?.operationalStatus || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, '_');
+  // Newly added crew is operationally available until a vessel assignment exists.
+  if (op === 'onboard' || op === 'on_board') return 'Onboard';
+  if (op === 'on_leave' || op === 'onleave') return 'On Leave';
   if (op === 'available') return 'Available';
-  if (op === 'onboard') return 'Onboard';
-  if (op === 'on_leave') return 'On Leave';
 
   const raw = String(crew?.assignmentStatus || crew?.status || '').trim();
   const s = raw.toLowerCase();
   if (!raw || s === 'approved' || s === 'pending' || s === 'active') return 'Available';
-  // Check unassigned before assigned — "unassigned" contains "assigned".
-  if (/unassigned|standby|available|in\s*pool|^pool$/.test(s)) return 'Available';
-  if (s === 'assigned' || /on\s*board|onboard/.test(s)) return 'Onboard';
+  // "unassigned" contains "assigned" — match the whole word first.
+  if (/\bunassigned\b|\bavailable\b/.test(s)) return 'Available';
+  if (/\bon\s*board\b|\bonboard\b|\bassigned\b/.test(s)) return 'Onboard';
   if (/leave|vacation/.test(s)) return 'On Leave';
+  if (/standby|pool/.test(s)) return 'Standby';
   if (/train/.test(s)) return 'Training';
   if (/black/.test(s)) return 'Blacklisted';
   return raw;
@@ -244,14 +249,7 @@ export function filterClientCrew(crews = [], { search = '', vessel = '', status 
       if (!vesselLabel(c).toLowerCase().includes(vesselQ)) return false;
     }
     if (statusQ && statusQ !== 'all') {
-      const label = statusLabel(c).toLowerCase();
-      const want = statusQ.replace(/on board/, 'onboard');
-      const poolAlias = want === 'standby' || want === 'available' || want === 'pool';
-      if (poolAlias) {
-        if (!/available|standby|pool/.test(label)) return false;
-      } else if (!label.includes(want)) {
-        return false;
-      }
+      if (!statusLabel(c).toLowerCase().includes(statusQ.replace(/on board/, 'onboard'))) return false;
     }
     if (rankQ && !/^all/.test(rankQ)) {
       if (String(c.rank || '').toLowerCase() !== rankQ) return false;
