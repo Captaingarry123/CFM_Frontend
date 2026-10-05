@@ -8,7 +8,8 @@ import {
   updateOnboarding,
   verifyOnboarding,
 } from './onboardingApi';
-import { listSharedCrew } from './sharedCrewApi';
+import { listSharedCrew, unwrapCrewList } from './sharedCrewApi';
+import { dedupeCrewList, loadClientCrewList } from './clientCrewWiring';
 import { crewSelectLabel as formatCrewSelectLabel } from '../utils/entityReferenceIds';
 
 export function formatJoinDate(value) {
@@ -79,19 +80,47 @@ export async function verifyOnboardingRecord(id) {
   return res.data;
 }
 
+const CREW_PAGE_SIZE = 500;
+const CREW_MAX_PAGES = 20;
+
+function sortCrewOptions(crews = []) {
+  return [...crews].sort((a, b) =>
+    formatCrewSelectLabel(a).localeCompare(formatCrewSelectLabel(b), undefined, { sensitivity: 'base' })
+  );
+}
+
+/** Every crew row the Crew Database uses (GET /api/crew), not a short first page. */
 export async function loadCrewOptions() {
   try {
-    const res = await listSharedCrew({ limit: 200 });
-    const rows =
-      res.data?.crews
-      || res.data?.data
-      || res.data?.crew
-      || res.data
-      || [];
-    return Array.isArray(rows) ? rows : [];
+    const rows = [];
+    let page = 1;
+    let total = Infinity;
+
+    while (rows.length < total && page <= CREW_MAX_PAGES) {
+      const res = await listSharedCrew({ limit: CREW_PAGE_SIZE, page });
+      const batch = unwrapCrewList(res);
+      const reported = Number(res?.data?.total);
+      if (Number.isFinite(reported) && reported >= 0) total = reported;
+      if (!batch.length) break;
+      rows.push(...batch);
+      if (batch.length < CREW_PAGE_SIZE) break;
+      page += 1;
+    }
+
+    const unique = sortCrewOptions(dedupeCrewList(rows));
+    if (unique.length) return unique;
+
+    const fallback = await loadClientCrewList({ limit: CREW_PAGE_SIZE });
+    return sortCrewOptions(Array.isArray(fallback?.crews) ? fallback.crews : []);
   } catch (err) {
     console.error('[onboarding] load crew options failed', err);
-    return [];
+    try {
+      const fallback = await loadClientCrewList({ limit: CREW_PAGE_SIZE });
+      return sortCrewOptions(Array.isArray(fallback?.crews) ? fallback.crews : []);
+    } catch (fallbackErr) {
+      console.error('[onboarding] crew database fallback failed', fallbackErr);
+      return [];
+    }
   }
 }
 

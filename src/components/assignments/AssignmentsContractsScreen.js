@@ -24,7 +24,8 @@ import {
   userFacingAssignmentError,
 } from '../../services/assignmentsWiring';
 import { ALL_CREW_RANKS } from '../../constants/crewRanks';
-import { loadCrewOptions, crewOptionLabel, crewIdOf } from '../../services/onboardingWiring';
+import { crewIdOf } from '../../services/onboardingWiring';
+import { loadClientCrewList } from '../../services/clientCrewWiring';
 import { getClientVessels, loadLiveVesselOptions, subscribeClientVessels } from '../../constants/clientFleet';
 import { vesselSelectLabel } from '../../utils/entityReferenceIds';
 import usePortalModalTheme from '../../hooks/usePortalModalTheme';
@@ -32,6 +33,11 @@ import { enhanceCoModalSelects, resetCoCustomSelectEnhancement } from '../../pag
 import { enhanceDateInputs } from '../../utils/enhanceDateInputs';
 import './AssignmentsContractsScreen.css';
 import '../shared/portalModalLight.css';
+
+/** Same text as the Crew Database Name column. */
+function crewDatabaseName(crew) {
+  return String(crew?.fullName || '').trim();
+}
 
 /** Shared across every portal — same tabs, labels, and live data. */
 export const ROTATION_PLANNING_TITLE = 'Crew Rotation Planning';
@@ -291,9 +297,12 @@ export default function AssignmentsContractsScreen({
     if (!composeOpen || crewOptions.length) return undefined;
     let cancelled = false;
     setCrewLoading(true);
-    loadCrewOptions()
-      .then((crews) => {
-        if (!cancelled) setCrewOptions(Array.isArray(crews) ? crews : []);
+    loadClientCrewList()
+      .then(({ crews }) => {
+        const list = (Array.isArray(crews) ? crews : [])
+          .filter((crew) => crewDatabaseName(crew))
+          .sort((a, b) => crewDatabaseName(a).localeCompare(crewDatabaseName(b), undefined, { sensitivity: 'base' }));
+        if (!cancelled) setCrewOptions(list);
       })
       .catch(() => {
         if (!cancelled) toast.error('Could not load crew list');
@@ -307,7 +316,7 @@ export default function AssignmentsContractsScreen({
   }, [composeOpen, crewOptions.length]);
 
   useEffect(() => {
-    if (!composeOpen || vesselsLoading) return undefined;
+    if (!composeOpen || vesselsLoading || crewLoading) return undefined;
     const panel = modalBodyRef.current;
     if (!panel) return undefined;
 
@@ -321,6 +330,7 @@ export default function AssignmentsContractsScreen({
     return () => {
       window.cancelAnimationFrame(frame);
       cleanup();
+      resetCoCustomSelectEnhancement(panel);
     };
   }, [
     composeOpen,
@@ -478,12 +488,13 @@ export default function AssignmentsContractsScreen({
           >
             <option value="">{crewLoading ? 'Loading crew…' : 'Select crew member'}</option>
             {crewOptions.length === 0 && !crewLoading ? (
-              <option value="" disabled>No live crew found</option>
+              <option value="" disabled>No crew in Crew Database</option>
             ) : (
               crewOptions.map((crew) => {
                 const id = crewIdOf(crew);
+                if (!id) return null;
                 return (
-                  <option key={id} value={id}>{crewOptionLabel(crew)}</option>
+                  <option key={id} value={id}>{crewDatabaseName(crew)}</option>
                 );
               })
             )}
