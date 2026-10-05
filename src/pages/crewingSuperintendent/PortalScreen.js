@@ -745,10 +745,6 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
     const panel = () => root.querySelector('.tp.active') || root;
 
     const load = async () => {
-      const keepVisibleRows = screenId === 's-approvals' && approvalItemsRef.current.length > 0;
-      if (!(screenId === 's-rotation' && activeTabIndex !== 0) && !keepVisibleRows) {
-        paintLoadingTable(panel(), 'Loading live data…');
-      }
       try {
         if (screenId === 's-approvals') {
           if (activeTabIndex === 5) {

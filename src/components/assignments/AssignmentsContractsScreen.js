@@ -25,7 +25,7 @@ import {
 } from '../../services/assignmentsWiring';
 import { ALL_CREW_RANKS } from '../../constants/crewRanks';
 import { crewIdOf } from '../../services/onboardingWiring';
-import { loadClientCrewList } from '../../services/clientCrewWiring';
+import { crewCdcNo, loadClientCrewList } from '../../services/clientCrewWiring';
 import { getClientVessels, loadLiveVesselOptions, subscribeClientVessels } from '../../constants/clientFleet';
 import { vesselSelectLabel } from '../../utils/entityReferenceIds';
 import usePortalModalTheme from '../../hooks/usePortalModalTheme';
@@ -37,6 +37,30 @@ import '../shared/portalModalLight.css';
 /** Same text as the Crew Database Name column. */
 function crewDatabaseName(crew) {
   return String(crew?.fullName || '').trim();
+}
+
+/** Crew Database CDC No. plus name, so the contract picker matches that column. */
+function crewMemberOptionLabel(crew) {
+  const name = crewDatabaseName(crew);
+  const cdc = String(crewCdcNo(crew) || '').trim();
+  if (!cdc || cdc === '—') return name;
+  return `${cdc} — ${name}`;
+}
+
+function compareCdcSequence(a, b) {
+  const cdcA = String(crewCdcNo(a) || '').trim();
+  const cdcB = String(crewCdcNo(b) || '').trim();
+  const missingA = !cdcA || cdcA === '—';
+  const missingB = !cdcB || cdcB === '—';
+  if (missingA || missingB) {
+    if (missingA && missingB) {
+      return crewDatabaseName(a).localeCompare(crewDatabaseName(b), undefined, { sensitivity: 'base' });
+    }
+    return missingA ? 1 : -1;
+  }
+  const byCdc = cdcA.localeCompare(cdcB, undefined, { numeric: true, sensitivity: 'base' });
+  if (byCdc !== 0) return byCdc;
+  return crewDatabaseName(a).localeCompare(crewDatabaseName(b), undefined, { sensitivity: 'base' });
 }
 
 /** Shared across every portal — same tabs, labels, and live data. */
@@ -301,7 +325,7 @@ export default function AssignmentsContractsScreen({
       .then(({ crews }) => {
         const list = (Array.isArray(crews) ? crews : [])
           .filter((crew) => crewDatabaseName(crew))
-          .sort((a, b) => crewDatabaseName(a).localeCompare(crewDatabaseName(b), undefined, { sensitivity: 'base' }));
+          .sort(compareCdcSequence);
         if (!cancelled) setCrewOptions(list);
       })
       .catch(() => {
@@ -494,7 +518,7 @@ export default function AssignmentsContractsScreen({
                 const id = crewIdOf(crew);
                 if (!id) return null;
                 return (
-                  <option key={id} value={id}>{crewDatabaseName(crew)}</option>
+                  <option key={id} value={id}>{crewMemberOptionLabel(crew)}</option>
                 );
               })
             )}

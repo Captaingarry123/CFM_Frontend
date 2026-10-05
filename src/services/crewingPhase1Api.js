@@ -3,7 +3,7 @@
  */
 import { api } from '../utils/api';
 import { createSharedCrew } from './sharedCrewApi';
-import { readFieldByLabel } from './crewChangeWiring';
+import { readFieldByLabel, resolveVesselId } from './crewChangeWiring';
 import toast from 'react-hot-toast';
 
 export async function fetchCrewingDashboard() {
@@ -39,6 +39,13 @@ export async function createQuickAddCrewFromForm(root) {
   const manningAgent = readFieldByLabel(root, ['manning']);
   const manningAgentId = readFieldByLabel(root, ['manning agent id', 'agent id']);
   const availableFrom = readFieldByLabel(root, ['available from', 'availability']);
+  const vesselSelect = Array.from(root.querySelectorAll('.fi, .fg')).find((block) => {
+    const label = String(block.querySelector('label, .fl')?.textContent || '').trim().toLowerCase();
+    return label === 'vessel';
+  })?.querySelector('select');
+  const vesselOptionText = String(vesselSelect?.options?.[vesselSelect.selectedIndex]?.text || '').trim();
+  const vesselId = resolveVesselId(vesselSelect?.value || vesselOptionText);
+  const vesselName = !vesselOptionText || /^select/i.test(vesselOptionText) ? '' : vesselOptionText;
 
   const payload = {
     firstName,
@@ -54,6 +61,8 @@ export async function createQuickAddCrewFromForm(root) {
     manningAgent,
     manningAgentId: manningAgentId || manningAgent || undefined,
     availabilityDate: availableFrom || undefined,
+    vesselId: vesselId || undefined,
+    vesselName: vesselName || undefined,
   };
 
   if (!firstName) {

@@ -54,6 +54,7 @@ import {
 } from '../../services/assignmentsWiring';
 import {
   loadClientCrewList,
+  peekClientCrewList,
   paintCrewDatabaseTable,
   updateCrewDbStatCards,
   filterClientCrew,
@@ -249,15 +250,20 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
     let cancelled = false;
     const panel = () => root.querySelector('.tp.active') || root;
 
+    if (screenId === 's-crewdb' && activeTabIndex === 0) {
+      const cached = peekClientCrewList();
+      if (cached?.length) {
+        crewCacheRef.current = cached;
+        updateCrewDbStatCards(root, cached);
+        paintCrewDatabaseTable(panel(), cached);
+        enhanceTables(panel(), { force: true });
+      }
+    }
+
     const load = async () => {
         if (screenId === 's-crewdb' && activeTabIndex !== 0) return;
       const loadKey = `${screenId}:${activeTabIndex}`;
       const silentLiveReload = liveLoadKeyRef.current === loadKey;
-      if (screenId === 's-screening') {
-        // Don't wipe Screening form with loading table
-      } else if (!silentLiveReload) {
-        paintLoadingTable(panel(), 'Loading live data…');
-      }
       try {
         if (screenId === 's-screening') {
           const candidates = await loadScreeningCandidates();
@@ -475,7 +481,6 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
       try {
         if (screenId === 's-rotation') {
           if (activeTabIndex === 1) return;
-          if (activeTabIndex === 0 && !silentLiveReload) paintLoadingTable(panel(), 'Loading live data…');
           const items = await loadRotationAssignments();
           if (cancelled) return;
           if (activeTabIndex === 2) {
@@ -500,7 +505,6 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
             }
             return;
           }
-          if (!silentLiveReload) paintLoadingTable(panel(), 'Loading live data…');
           // Tab 0 Overview = all certs; Tab 2 Renewal Tracker = expiring/critical (renew via Upload)
           const items =
             activeTabIndex === 2
@@ -514,7 +518,6 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
         }
 
         if (screenId === 's-expiry') {
-          if (!silentLiveReload) paintLoadingTable(panel(), 'Loading live data…');
           // Color-coded expiry via shared API filters
           const [all, critical, expiring90] = await Promise.all([
             loadCertificates(),

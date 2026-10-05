@@ -175,7 +175,7 @@ const CrewingOfficerPortal = () => {
 
   const refreshLiveCrewCount = useCallback(async () => {
     try {
-      const { total } = await loadClientCrewList({ limit: 1 });
+      const { total } = await loadClientCrewList();
       setLiveCrewCount(total || 0);
     } catch {
       setLiveCrewCount(0);

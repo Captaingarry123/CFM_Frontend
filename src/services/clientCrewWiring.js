@@ -41,7 +41,20 @@ export function dedupeCrewList(crews = []) {
   return out;
 }
 
-export async function loadClientCrewList(params = {}) {
+let crewListCache = null;
+let crewListInflight = null;
+
+export function peekClientCrewList() {
+  return Array.isArray(crewListCache?.crews) ? crewListCache.crews : null;
+}
+
+function isFullCrewListRequest(params = {}) {
+  const limit = Number(params.limit);
+  const page = Number(params.page);
+  return !params.search && (!page || page <= 1) && (!limit || limit >= 500);
+}
+
+async function fetchClientCrewList(params = {}) {
   let crews = [];
   try {
     const shared = await listSharedCrew({ limit: 500, ...params });
@@ -58,6 +71,20 @@ export async function loadClientCrewList(params = {}) {
     crews,
     total: crews.length,
   };
+}
+
+export async function loadClientCrewList(params = {}) {
+  if (!isFullCrewListRequest(params)) return fetchClientCrewList(params);
+  if (crewListInflight) return crewListInflight;
+  crewListInflight = fetchClientCrewList(params)
+    .then((result) => {
+      crewListCache = result;
+      return result;
+    })
+    .finally(() => {
+      crewListInflight = null;
+    });
+  return crewListInflight;
 }
 
 /** Clear coTableEnhance state so old static rows are never re-appended after live paint. */
@@ -127,13 +154,19 @@ function statusBadgeClass(label) {
   return 'b gray';
 }
 
-function cdcOf(crew) {
+/** Same value as the Crew Database "CDC No." column. */
+export function crewCdcNo(crew) {
   return (
     crew?.seamanBookNo
     || crew?.cdc
+    || crew?.cdcNo
     || crew?.passportNo
-    || (crew?.id ? `CDC-${String(crew.id).slice(-4).toUpperCase()}` : '—')
+    || (crew?.id || crew?._id ? `CDC-${String(crew.id || crew._id).slice(-4).toUpperCase()}` : '—')
   );
+}
+
+function cdcOf(crew) {
+  return crewCdcNo(crew);
 }
 
 export function computeCrewDbStats(crews = []) {

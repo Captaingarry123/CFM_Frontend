@@ -112,7 +112,7 @@ const CrewChangeScreen = ({ portalHandlers }) => {
         <div className={`tp${tab === 0 ? ' active' : ''}`} id="cx-0">
           <h4 style={{ marginBottom: '10px' }}>Upcoming Crew Changes — Deck Department</h4>
           <div className="info-bar" style={{ marginBottom: 10 }}>
-            <i className="fa-solid fa-bolt" /> {loading ? 'Loading live data…' : `${rows.length} live crew change(s)`}
+            <i className="fa-solid fa-bolt" /> {loading ? `${rows.length} crew change(s)` : `${rows.length} live crew change(s)`}
           </div>
           <table className="tbl">
             <thead>
