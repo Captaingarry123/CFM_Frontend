@@ -83,12 +83,15 @@ export async function verifyOnboardingRecord(id) {
 let crewOptionsCache = null;
 let crewOptionsPromise = null;
 
+<<<<<<< Updated upstream
 function sortCrewOptions(crews = []) {
   return [...crews].sort((a, b) =>
     formatCrewSelectLabel(a).localeCompare(formatCrewSelectLabel(b), undefined, { sensitivity: 'base' })
   );
 }
 
+=======
+>>>>>>> Stashed changes
 export function invalidateCrewOptionsCache() {
   crewOptionsCache = null;
   crewOptionsPromise = null;
@@ -101,6 +104,7 @@ export async function loadCrewOptions(options = {}) {
 
   crewOptionsPromise = (async () => {
     try {
+<<<<<<< Updated upstream
       const res = await listSharedCrew({ limit: 500, lite: true });
       let rows = unwrapCrewList(res);
       if (!rows.length) {
@@ -108,10 +112,21 @@ export async function loadCrewOptions(options = {}) {
         rows = Array.isArray(fallback?.crews) ? fallback.crews : [];
       }
       const list = sortCrewOptions(dedupeCrewList(rows));
+=======
+      const res = await listSharedCrew({ limit: 200, lite: true });
+      const rows =
+        res.data?.crews
+        || res.data?.data
+        || res.data?.crew
+        || res.data
+        || [];
+      const list = Array.isArray(rows) ? rows : [];
+>>>>>>> Stashed changes
       crewOptionsCache = list;
       return list;
     } catch (err) {
       console.error('[onboarding] load crew options failed', err);
+<<<<<<< Updated upstream
       try {
         const fallback = await loadClientCrewList({ limit: 500, force: true });
         const list = sortCrewOptions(dedupeCrewList(fallback?.crews || []));
@@ -121,6 +136,9 @@ export async function loadCrewOptions(options = {}) {
         console.error('[onboarding] crew database fallback failed', fallbackErr);
         return [];
       }
+=======
+      return [];
+>>>>>>> Stashed changes
     } finally {
       crewOptionsPromise = null;
     }
