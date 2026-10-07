@@ -428,15 +428,20 @@
 }
 
 .crewing-supt-portal.supt-theme-light .ni-icon {
-  background: #ffffff;
-  border-color: var(--border);
-  color: var(--text2);
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: inherit;
+  opacity: 0.9;
 }
 
 .crewing-supt-portal.supt-theme-light .ni:hover .ni-icon,
 .crewing-supt-portal.supt-theme-light .ni.active .ni-icon {
-  background: rgba(0, 105, 92, 0.12);
-  color: var(--brand);
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: inherit;
+  opacity: 1;
 }
 
 .crewing-supt-portal.supt-theme-light .topbar-search {
@@ -520,16 +525,18 @@
 }
 
 .crewing-supt-portal.supt-theme-light .ni-icon {
-  background: #ffffff;
-  border: 1px solid #cedbea;
-  color: #537190;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: inherit;
 }
 
 .crewing-supt-portal.supt-theme-light .ni:hover .ni-icon,
 .crewing-supt-portal.supt-theme-light .ni.active .ni-icon {
-  background: #e6f7f5;
-  border-color: #8ed1c9;
-  color: #00695c;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: inherit;
 }
 
 .crewing-supt-portal.supt-theme-light .ni .nb.bl,
@@ -641,4 +648,146 @@
 
 .crewing-supt-portal.supt-theme-light #s-rotation .b2b-person.reliever {
   border-color: rgba(21, 101, 192, 0.28);
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-matrix-wrap {
+  background: #fff;
+  border-color: #c5d4e3;
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-table-search .fi,
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-table-filters select.fi {
+  background: #fff;
+  border-color: #c5d4e3;
+  color: #1d466a;
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-table-search .fi:focus,
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-table-filters select.fi:focus {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px rgba(0, 105, 92, 0.12);
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-matrix-table tbody tr:nth-child(even) td {
+  background: #f8fbfe;
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-matrix-table tbody tr:hover td {
+  background: #e8f2fb;
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-matrix-table thead th {
+  background: #eef4fa;
+  color: #537190;
+  border-bottom-color: #c5d4e3;
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-matrix-table tbody td {
+  border-bottom-color: #e3ebf3;
+  color: #1d466a;
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-matrix-table tbody tr:hover td {
+  background: #e8f2fb;
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-matrix-table .hierarchy-col-name strong {
+  color: #0f2940;
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-view-btn {
+  background: #e8f2fb;
+  border-color: #9ec5ea;
+  color: #1565c0;
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-view-btn:hover {
+  background: #d6e8fa;
+  border-color: #7eb0e4;
+  color: #0d47a1;
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-pager {
+  background: #f8fbfe;
+  border-color: #c5d4e3;
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-pager-btn {
+  background: #fff;
+  border-color: #c5d4e3;
+  color: #537190;
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-pager-btn:hover:not(:disabled) {
+  background: #e8f2fb;
+  border-color: #9ec5ea;
+  color: #1565c0;
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-modal-overlay {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.34), rgba(15, 23, 42, 0.48));
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-modal {
+  background: #fff;
+  border-color: #c5d4e3;
+  box-shadow: 0 20px 60px rgba(15, 23, 42, 0.14);
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-modal-header {
+  border-bottom-color: #e2e8f0;
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-modal-header h3 {
+  color: #0f2940;
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-modal-close {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-modal-close:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-modal-body .fi,
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-modal-body .fc {
+  background: #fff;
+  border-color: rgba(148, 163, 184, 0.34);
+  color: var(--text);
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-modal-body .fi:focus,
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-modal-body .fc:focus {
+  box-shadow: 0 0 0 3px rgba(0, 105, 92, 0.14);
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-detail-item {
+  background: #f8fbfe;
+  border-color: #d8e4ef;
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-detail-item strong {
+  color: #0f2940;
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-upload-zone {
+  background: #f8fbfe;
+  border-color: #9ec5ea;
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-comm-hint {
+  background: rgba(0, 105, 92, 0.08);
+  border-color: rgba(0, 105, 92, 0.2);
+  color: #355675;
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-comm-hint i {
+  color: var(--brand);
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-form-actions {
+  border-top-color: #e2e8f0;
 }

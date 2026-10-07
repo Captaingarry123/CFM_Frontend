@@ -28,6 +28,7 @@ import AuditActivityHistoryScreen from '../../components/audit/AuditActivityHist
 import { fetchCrewingKpis } from '../../services/crewingPhase1Api';
 import { resolveKpiSidebarBadge } from '../../components/kpi/kpiPortalHelpers';
 import CrewChangePlanningScreen from '../../components/crewchanges/CrewChangePlanningScreen';
+import LiveVesselsRegisterSync from '../../components/vessels/LiveVesselsRegisterSync';
 
 const CREW_PROFILE_DETAIL_SCREEN_ID = 's-crewprofile-detail';
 // Screens that should reuse the Crewing Officer portal's exact React component
@@ -143,6 +144,7 @@ const NAV_SECTIONS = [
       { id: 's-uplinks', icon: 'fa-arrow-up', label: 'Upward Links' },
       { id: 's-downlinks', icon: 'fa-arrow-down', label: 'Downward Links' },
       { id: 's-vessellinks', icon: 'fa-ship', label: 'Vessel & Dept Links' },
+      { id: 's-hierarchy', icon: 'fa-sitemap', label: 'RBAC Hierarchy' },
     ],
   },
   {
@@ -1165,6 +1167,13 @@ const CrewingAssistantPortal = () => {
       </main>
 
       <Modals modal={modal} closeModal={closeModal} />
+
+      <LiveVesselsRegisterSync
+        active={!showProfile && active === 's-vessellinks'}
+        screenRootId="s-vessellinks"
+        preset="vessel-comms"
+        canWrite={false}
+      />
     </div>
   );
 };

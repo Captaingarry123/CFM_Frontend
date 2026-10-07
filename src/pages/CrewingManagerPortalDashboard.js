@@ -71,6 +71,7 @@ import {
   formatApprovalItemReference,
   findApprovalInCollections,
 } from '../services/approvalWiring';
+import LiveUsersHierarchySync from '../components/users/LiveUsersHierarchySync';
 
 function cmApprovalTypeBadge(item) {
   const type = item?.type || 'other';
@@ -1976,7 +1977,7 @@ const CrewingManagerPortalDashboard = () => {
                     </div>
 
                     <div className="row"><div className="col">
-                      <div className="card"><div className="ch"><h3>Hierarchy & Portal Connections</h3><div className="ca" /></div>
+                      <div className="card" id="cm-dash-hierarchy"><div className="ch"><h3>Hierarchy & Portal Connections</h3><div className="ca" /></div>
                         <div className="conn-grid">
                           <div className="conn-card" style={{ borderColor: 'rgba(244,185,66,.3)' }}><i className="fa-solid fa-crown" style={{ color: '#f4b942' }} /><div className="cc-name">MD Director</div><div className="cc-role">Budget Approvals · Strategy</div></div>
                           <div className="conn-card" style={{ borderColor: 'rgba(26,143,227,.3)' }}><i className="fa-solid fa-ship" style={{ color: '#1a8fe3' }} /><div className="cc-name">Fleet Director</div><div className="cc-role">Fleet Manning · Vessel Ops</div></div>
@@ -2095,7 +2096,7 @@ const CrewingManagerPortalDashboard = () => {
                 )}
 
                 {activeScreen === 's-staff' && (
-                  <>
+                  <div id="sc-staff">
                     <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Monitor all junior staff activities in real-time. View what Crewing Superintendents, Officers, Coordinators, and Document Controllers are doing. Intervene or reassign as needed.</CollapsibleNotice>
                     <div className="row">
                       <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,var(--brand),var(--brand-dark))', color: '#fff' }}><i className="fa-solid fa-users-gear" /></div><div className="sl">Staff Online</div><div className="sv">8/12</div><div className="ss">Active now</div></div></div>
@@ -2131,103 +2132,8 @@ const CrewingManagerPortalDashboard = () => {
                                 <th>Actions</th>
                               </tr>
                             </thead>
-                            <tbody>
-                              <tr>
-                                <td>
-                                  <div className="cm-staff-cell">
-                                    <div className="staff-ava cm-staff-ava" style={{ background: 'linear-gradient(135deg,#1a8fe3,#1565c0)', color: '#fff' }}>SL</div>
-                                    <strong>Sarah Lee</strong>
-                                  </div>
-                                </td>
-                                <td>Crewing Superintendent</td>
-                                <td><span className="b b-green">Online</span></td>
-                                <td>8</td>
-                                <td>3</td>
-                                <td><span style={{ color: 'var(--text2)', fontSize: 12 }}>Active — deck fleet</span></td>
-                                <td>
-                                  <button type="button" className="tbtn" onClick={() => setOpenModal('m-staffdetail')}><i className="fa-solid fa-eye" /> View Activity</button>
-                                </td>
-                              </tr>
-                              <tr>
-                                <td>
-                                  <div className="cm-staff-cell">
-                                    <div className="staff-ava cm-staff-ava" style={{ background: 'linear-gradient(135deg,#0fc4b5,#00897b)', color: '#fff' }}>AK</div>
-                                    <strong>Anna Kim</strong>
-                                  </div>
-                                </td>
-                                <td>Crewing Officer</td>
-                                <td><span className="b b-green">Online</span></td>
-                                <td>12</td>
-                                <td>2</td>
-                                <td><span style={{ color: 'var(--text2)', fontSize: 12 }}>CC queue clearing</span></td>
-                                <td>
-                                  <button type="button" className="tbtn" onClick={() => setOpenModal('m-staffdetail')}><i className="fa-solid fa-eye" /> View Activity</button>
-                                </td>
-                              </tr>
-                              <tr>
-                                <td>
-                                  <div className="cm-staff-cell">
-                                    <div className="staff-ava cm-staff-ava" style={{ background: 'linear-gradient(135deg,#f39c12,#e67e22)', color: '#fff' }}>MC</div>
-                                    <strong>Mark Chen</strong>
-                                  </div>
-                                </td>
-                                <td>Crewing Coordinator</td>
-                                <td><span className="b b-green">Online</span></td>
-                                <td>6</td>
-                                <td>4</td>
-                                <td><span style={{ color: 'var(--text2)', fontSize: 12 }}>Travel &amp; joinings</span></td>
-                                <td>
-                                  <button type="button" className="tbtn" onClick={() => setOpenModal('m-staffdetail')}><i className="fa-solid fa-eye" /> View Activity</button>
-                                </td>
-                              </tr>
-                              <tr>
-                                <td>
-                                  <div className="cm-staff-cell">
-                                    <div className="staff-ava cm-staff-ava" style={{ background: 'linear-gradient(135deg,#8e44ad,#6c3483)', color: '#fff' }}>JP</div>
-                                    <strong>James Park</strong>
-                                  </div>
-                                </td>
-                                <td>Sr Crewing Officer</td>
-                                <td><span className="b b-gold">Away</span></td>
-                                <td>5</td>
-                                <td>1</td>
-                                <td><span style={{ color: 'var(--text2)', fontSize: 12 }}>OOO — returns Mon</span></td>
-                                <td>
-                                  <button type="button" className="tbtn" onClick={() => setOpenModal('m-staffdetail')}><i className="fa-solid fa-eye" /> View Activity</button>
-                                </td>
-                              </tr>
-                              <tr>
-                                <td>
-                                  <div className="cm-staff-cell">
-                                    <div className="staff-ava cm-staff-ava" style={{ background: 'linear-gradient(135deg,#e84545,#c0392b)', color: '#fff' }}>RL</div>
-                                    <strong>Rita Lopez</strong>
-                                  </div>
-                                </td>
-                                <td>Document Controller</td>
-                                <td><span className="b b-green">Online</span></td>
-                                <td>14</td>
-                                <td>6</td>
-                                <td><span style={{ color: 'var(--text2)', fontSize: 12 }}>Cert uploads peak</span></td>
-                                <td>
-                                  <button type="button" className="tbtn" onClick={() => setOpenModal('m-staffdetail')}><i className="fa-solid fa-eye" /> View Activity</button>
-                                </td>
-                              </tr>
-                              <tr>
-                                <td>
-                                  <div className="cm-staff-cell">
-                                    <div className="staff-ava cm-staff-ava" style={{ background: 'rgba(152,175,199,.25)', color: 'var(--text2)' }}>TW</div>
-                                    <strong>Tom Wilson</strong>
-                                  </div>
-                                </td>
-                                <td>Crewing Officer</td>
-                                <td><span className="b b-gray">Offline</span></td>
-                                <td>—</td>
-                                <td>—</td>
-                                <td><span style={{ color: 'var(--text2)', fontSize: 12 }}>Last seen: Yesterday 17:30</span></td>
-                                <td>
-                                  <button type="button" className="tbtn" onClick={() => setOpenModal('m-staffdetail')}><i className="fa-solid fa-eye" /> View Activity</button>
-                                </td>
-                              </tr>
+                            <tbody id="cm-staff-all-tbody" data-users-staff-tbody>
+                              <tr><td colSpan={7} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>Loading live staff directory…</td></tr>
                             </tbody>
                           </table></CmTableWrap>
                         </div>
@@ -2258,7 +2164,7 @@ const CrewingManagerPortalDashboard = () => {
                     {activeTabs.staff === 'performance' && (
                       <div className="card"><h3>Staff Performance</h3><p style={{ color: 'var(--text2)', fontSize: 12, marginTop: 8 }}>Staff KPIs — tasks completed, response times, escalation rates</p></div>
                     )}
-                  </>
+                  </div>
                 )}
 
                 {activeScreen === 's-gantt' && (
@@ -3744,6 +3650,20 @@ const CrewingManagerPortalDashboard = () => {
               <div className="fg"><label className="fl">Notify</label><select className="fi"><option value="">- Select -</option><option>CM only</option><option>CM + submitting officer</option><option>CM + HR</option></select></div>
             </div><div className="mf"><button type="button" className="tbtn" onClick={() => setOpenModal('')}>Cancel</button><button type="button" className="tbtn pri"><i className="fa-solid fa-save" /> Submit</button></div></div></div>
           )}
+          <LiveUsersHierarchySync
+            active={activeScreen === 's-dash'}
+            screenRootId="cm-dash-hierarchy"
+            preset="hierarchy"
+            actorRoleKey="crewing_manager"
+            canWrite={false}
+          />
+          <LiveUsersHierarchySync
+            active={activeScreen === 's-staff'}
+            screenRootId="sc-staff"
+            preset="staff"
+            actorRoleKey="crewing_manager"
+            canWrite={false}
+          />
         </CmPagerContext.Provider>
       </div>
     </div>

@@ -1471,7 +1471,7 @@ export function wireCrewChangeTableActions(root, callbacks = {}) {
   const { onView, onSooView, onRefresh, onApprovalRefresh } = callbacks;
 
   const handleClick = async (event) => {
-    const within = async (el) => el && root.contains(el);
+    const within = (el) => el && root.contains(el);
 
     const viewBtn = event.target.closest('[data-cc-view]');
     if (within(viewBtn)) {

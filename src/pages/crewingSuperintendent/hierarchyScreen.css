@@ -1,0 +1,456 @@
+/* Shared Hierarchy & Connections screen styles */
+
+.conn-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.conn-card{background:var(--card2);border:1px solid var(--border);border-radius:9px;padding:12px;text-align:center;cursor:pointer;transition:all .12s}
+.conn-card:hover{border-color:var(--brand);transform:translateY(-2px)}
+.conn-card i{font-size:20px;margin-bottom:6px;display:block}
+.conn-card .cc-name{font-size:11px;font-weight:600;color:#fff}
+.conn-card .cc-role{font-size:9px;color:var(--text2);margin-top:2px}
+
+/* Hierarchy & Connections */
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-matrix-card .ch {
+  align-items: center;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-comm-btn {
+  white-space: nowrap;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-table-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: nowrap;
+  margin: 0 0 14px;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-table-search {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 200px;
+  max-width: none;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-table-filters {
+  display: contents;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-table-filters select.fi {
+  width: 170px;
+  min-width: 150px;
+  max-width: 180px;
+  flex-shrink: 0;
+  min-height: 40px;
+  padding-top: 9px;
+  padding-bottom: 9px;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-filter-clear {
+  flex-shrink: 0;
+  min-height: 40px;
+  white-space: nowrap;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-table-search i {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text2);
+  font-size: 13px;
+  pointer-events: none;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-table-search .fi {
+  padding-left: 36px;
+  min-height: 40px;
+  border-radius: 10px;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-matrix-wrap {
+  overflow: visible;
+  min-height: 0;
+  max-height: none;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-matrix-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+  font-size: 12.5px;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-matrix-table thead th {
+  padding: 11px 14px;
+  text-align: left;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.55px;
+  text-transform: uppercase;
+  color: var(--text2);
+  background: rgba(255, 255, 255, 0.04);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-matrix-table tbody td {
+  padding: 12px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  vertical-align: middle;
+  line-height: 1.45;
+  font-size: 12.5px;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-matrix-table tbody tr:nth-child(even) td {
+  background: rgba(130, 176, 227, 0.04);
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-matrix-table tbody tr:hover td {
+  background: rgba(130, 176, 227, 0.1);
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-matrix-table .hierarchy-col-name strong {
+  color: #fff;
+  font-weight: 600;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-matrix-table .hierarchy-col-interactions {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text2);
+  font-size: 11px;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-matrix-table .hierarchy-actions-col {
+  width: 96px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-view-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(125, 177, 233, 0.35);
+  background: rgba(125, 177, 233, 0.12);
+  color: #c3defa;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-view-btn:hover {
+  background: rgba(125, 177, 233, 0.22);
+  border-color: rgba(125, 177, 233, 0.55);
+  color: #fff;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-empty {
+  text-align: center;
+  padding: 28px 16px !important;
+  color: var(--text2);
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+  padding: 12px 14px;
+  min-height: 50px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.1);
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-pager-info {
+  font-size: 12px;
+  color: var(--text2);
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-pager-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-pager-status {
+  min-width: 88px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text2);
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-pager-btn {
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text2);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-pager-btn:hover:not(:disabled) {
+  background: rgba(130, 176, 227, 0.14);
+  border-color: rgba(125, 177, 233, 0.35);
+  color: #fff;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-pager-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 20000;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.76);
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-modal-overlay.open {
+  display: flex;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-modal {
+  width: min(560px, 100%);
+  max-height: min(88vh, calc(100dvh - 36px));
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--navy2);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.38);
+  margin: 0 auto;
+  flex-shrink: 0;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-modal-wide {
+  width: min(720px, 100%);
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-modal-header h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-modal-close {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text2);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-modal-close:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-modal-body {
+  padding: 16px;
+  overflow: auto;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-modal-body .fi,
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-modal-body .fc {
+  width: 100%;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-modal-body .portal-select-shell.field {
+  width: 100%;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-comm-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-comm-hint {
+  margin: 0 0 18px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(125, 177, 233, 0.28);
+  background: rgba(125, 177, 233, 0.1);
+  color: var(--text2);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-comm-hint i {
+  color: var(--brand-light);
+  margin-right: 6px;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-comm-form .form-row {
+  gap: 14px 16px;
+  margin-bottom: 18px;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-comm-form .form-row .fg {
+  flex: 1 1 0;
+  min-width: 0;
+  margin-bottom: 0;
+  gap: 7px;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-comm-form > .fg {
+  margin-bottom: 18px;
+  gap: 7px;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-comm-form .fl {
+  font-size: 10px;
+  letter-spacing: 0.45px;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-comm-form .fi,
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-comm-form .portal-select-trigger {
+  min-height: 42px;
+  border-radius: 10px;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-comm-form textarea.fi {
+  min-height: 112px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-upload-zone {
+  margin-top: 2px;
+  margin-bottom: 18px;
+  padding: 20px 16px;
+  border: 1px dashed rgba(125, 177, 233, 0.35);
+  border-radius: 10px;
+  text-align: center;
+  color: var(--text2);
+  background: rgba(0, 0, 0, 0.12);
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-upload-zone i {
+  display: block;
+  font-size: 22px;
+  color: var(--brand-light);
+  margin-bottom: 6px;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 2px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-form-actions .tbtn {
+  min-height: 38px;
+  padding: 8px 14px;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-form-actions .tbtn.is-loading {
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+@media (max-width: 720px) {
+  :is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-comm-form .form-row.hierarchy-comm-row-3 {
+    flex-direction: column;
+  }
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-detail-item {
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: rgba(0, 0, 0, 0.14);
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-detail-item span {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text2);
+  margin-bottom: 4px;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-detail-item strong {
+  font-size: 13px;
+  color: #fff;
+  font-weight: 600;
+  word-break: break-word;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-detail-wide {
+  grid-column: 1 / -1;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-detail-empty {
+  margin: 0;
+  color: var(--text2);
+  text-align: center;
+  padding: 24px 12px;
+}
+
+@media (max-width: 720px) {
+  :is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-detail-grid {
+    grid-template-columns: 1fr;
+  }
+  :is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-pager {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

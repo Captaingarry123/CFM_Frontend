@@ -32,6 +32,7 @@ import SafetyKpiAnalyticsLive from '../components/kpi/SafetyKpiAnalyticsLive';
 import { subscribeToPortalLiveRefresh } from '../services/socket';
 import { setClientVessels, loadLiveVesselOptions } from '../constants/clientFleet';
 import { fetchFleetVesselsStats } from '../services/fleetVesselsApi';
+import LiveVesselsRegisterSync from '../components/vessels/LiveVesselsRegisterSync';
 import EmergencyResponseScreen from '../components/emergency/EmergencyResponseScreen';
 
 const DPA_PREDEFINED_BANNERS = [
@@ -2242,58 +2243,12 @@ const DPAPortal = () => {
 
           {/* ==================== SCREEN 18: VESSEL STATUS BOARD ==================== */}
           {activeScreen === 'vessel-board' && (
-            <div className="screen active">
+            <div className="screen active" id="sc-dpa-vessel-board">
               <div className="sh"><div><h2>Vessel Status Board</h2><div className="sub">Real-time safety status overview for all managed vessels</div></div></div>
-              <div className="row" style={{ flexWrap: 'wrap', gap: '14px' }}>
-                <div className="c2 vessel-card" style={{ borderLeft: '3px solid var(--gold)' }}>
-                  <div className="vc-name"><i className="fa-solid fa-ship" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> MV Oceanic Pride</div>
-                  <div className="vc-type">General Cargo | Panama | DNV GL</div>
-                  <div className="vc-status" style={{ marginTop: '10px' }}>
-                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                      <span className="b b-gold">Safety: 82%</span><span className="b b-gold">NCRs: 3</span><span className="b b-green">Drills: OK</span><span className="b b-green">Certs: Valid</span>
-                    </div>
-                    <div style={{ marginTop: '8px', fontSize: '10px', color: 'var(--text2)' }}>Position: South China Sea | ETA Shanghai: May 02</div>
-                  </div>
-                </div>
-                <div className="c2 vessel-card" style={{ borderLeft: '3px solid var(--success)' }}>
-                  <div className="vc-name"><i className="fa-solid fa-ship" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> MT Pacific Star</div>
-                  <div className="vc-type">Oil Tanker | Panama | Lloyd&apos;s Register</div>
-                  <div className="vc-status" style={{ marginTop: '10px' }}>
-                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                      <span className="b b-green">Safety: 94%</span><span className="b b-green">NCRs: 0</span><span className="b b-green">Drills: OK</span><span className="b b-green">Certs: Valid</span>
-                    </div>
-                    <div style={{ marginTop: '8px', fontSize: '10px', color: 'var(--text2)' }}>Position: Strait of Malacca | ETA Singapore: Apr 30</div>
-                  </div>
-                </div>
-                <div className="c2 vessel-card" style={{ borderLeft: '3px solid var(--danger)' }}>
-                  <div className="vc-name"><i className="fa-solid fa-ship" style={{ color: 'var(--danger)', marginRight: '6px' }}></i> MV Crystal Bay</div>
-                  <div className="vc-type">General Cargo | Liberia | Bureau Veritas</div>
-                  <div className="vc-status" style={{ marginTop: '10px' }}>
-                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                      <span className="b b-red">Safety: 78%</span><span className="b b-red">NCRs: 4</span><span className="b b-gold">Drills: Overdue</span><span className="b b-gold">Certs: 1 Expiring</span>
-                    </div>
-                    <div style={{ marginTop: '8px', fontSize: '10px', color: 'var(--text2)' }}>Position: Singapore Anchorage | Awaiting berth</div>
-                  </div>
-                </div>
-                <div className="c2 vessel-card" style={{ borderLeft: '3px solid var(--success)' }}>
-                  <div className="vc-name"><i className="fa-solid fa-ship" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> MT Global Horizon</div>
-                  <div className="vc-type">Chemical Tanker | Marshall Islands | DNV GL</div>
-                  <div className="vc-status" style={{ marginTop: '10px' }}>
-                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                      <span className="b b-green">Safety: 91%</span><span className="b b-green">NCRs: 1</span><span className="b b-green">Drills: OK</span><span className="b b-green">Certs: Valid</span>
-                    </div>
-                    <div style={{ marginTop: '8px', fontSize: '10px', color: 'var(--text2)' }}>Position: Persian Gulf | Loading at Jebel Ali</div>
-                  </div>
-                </div>
-                <div className="c2 vessel-card" style={{ borderLeft: '3px solid var(--success)' }}>
-                  <div className="vc-name"><i className="fa-solid fa-ship" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> MV Sea Venture</div>
-                  <div className="vc-type">General Cargo | Panama | ClassNK</div>
-                  <div className="vc-status" style={{ marginTop: '10px' }}>
-                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                      <span className="b b-green">Safety: 88%</span><span className="b b-green">NCRs: 0</span><span className="b b-green">Drills: OK</span><span className="b b-green">Certs: Valid</span>
-                    </div>
-                    <div style={{ marginTop: '8px', fontSize: '10px', color: 'var(--text2)' }}>Position: Indian Ocean | ETA Mumbai: May 05</div>
-                  </div>
+              <div className="row" id="dpa-vessel-board-row" style={{ flexWrap: 'wrap', gap: '14px' }}>
+                <div className="c2 vessel-card" style={{ borderLeft: '3px solid var(--text2)' }}>
+                  <div className="vc-name">Loading live vessel register…</div>
+                  <div className="vc-type">GET /api/vessels</div>
                 </div>
               </div>
             </div>
@@ -3018,6 +2973,13 @@ const DPAPortal = () => {
       </div>
 
       <DPAPortalModalChrome activeModal={activeModal} closeModal={closeModal} openModal={openModal} />
+
+      <LiveVesselsRegisterSync
+        active={activeScreen === 'vessel-board'}
+        screenRootId="sc-dpa-vessel-board"
+        preset="vessel-board"
+        canWrite={false}
+      />
 
       {activeScreen === 'dash' && !escBannerVisible && (
         <button

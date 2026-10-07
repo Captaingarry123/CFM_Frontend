@@ -30,6 +30,7 @@ import {
 } from '../../services/crewChangeWiring';
 import coPortalModals from '../crewingOfficer/portalModals.json';
 import HandoverNotesModal from '../../components/HandoverNotesModal';
+import { fetchFilteredDrills, paintDrillScheduleTable, addLiveScheduledDrill, getLiveDrillRecords } from '../../services/drillScheduleWiring';
 import CrewChangeCalendarDayModal from '../../components/CrewChangeCalendarDayModal';
 import SignOnOffViewModal from '../../components/SignOnOffViewModal';
 import { LIVE_EVENTS, subscribeToLiveEvents, subscribeToPortalLiveRefresh } from '../../services/socket';
@@ -513,6 +514,12 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
   const [newCircularFormHtml, setNewCircularFormHtml] = useState('');
   const [newAnnouncementOpen, setNewAnnouncementOpen] = useState(false);
   const [newAnnouncementFormHtml, setNewAnnouncementFormHtml] = useState('');
+  const [scheduleDrillOpen, setScheduleDrillOpen] = useState(false);
+  const [drillReportModalOpen, setDrillReportModalOpen] = useState(false);
+  const [selectedDrillReport, setSelectedDrillReport] = useState(null);
+  const [complianceReportModalOpen, setComplianceReportModalOpen] = useState(false);
+  const [notifyMastersModalOpen, setNotifyMastersModalOpen] = useState(false);
+  const [fleetOrderModalOpen, setFleetOrderModalOpen] = useState(false);
 
   useEffect(() => {
     const unsub = subscribeToPortalLiveRefresh(() => {
@@ -676,6 +683,13 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
       setSubmitExpenseClaimOpen(false);
       setSubmitExpenseClaimFormHtml('');
     }
+    if (screenId !== 's-vessel-ops') {
+      setScheduleDrillOpen(false);
+      setDrillReportModalOpen(false);
+      setComplianceReportModalOpen(false);
+      setNotifyMastersModalOpen(false);
+      setFleetOrderModalOpen(false);
+    }
     if (screenId !== 's-comms') {
       setNewCircularOpen(false);
       setNewCircularFormHtml('');
@@ -739,7 +753,7 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
   useEffect(() => {
     const root = panelRef.current;
     if (!root) return undefined;
-    if (!['s-approvals', 's-crewchange', 's-contracts', 's-rotation', 's-stcw', 's-expiry'].includes(screenId)) return undefined;
+    if (!['s-approvals', 's-crewchange', 's-contracts', 's-rotation', 's-stcw', 's-expiry', 's-vessel-ops'].includes(screenId)) return undefined;
 
     let cancelled = false;
     const panel = () => root.querySelector('.tp.active') || root;
@@ -803,7 +817,17 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
 
         if (screenId === 's-stcw' || screenId === 's-expiry') {
           let filtered;
-          if (screenId === 's-expiry') {
+          if (screenId === 's-vessel-ops') {
+          if (activeTabIndex === 0) {
+            const drills = await fetchFilteredDrills();
+            if (cancelled) return;
+            paintDrillScheduleTable(panel(), drills);
+            enhanceTables(panel(), { force: true });
+          }
+          return;
+        }
+
+        if (screenId === 's-expiry') {
             if (activeTabIndex === 1) {
               filtered = await loadCriticalCertificates();
             } else if (activeTabIndex === 2) {
@@ -834,6 +858,101 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
       window.cancelAnimationFrame(frame);
     };
   }, [screenId, activeTabIndex, structure, approvalFormOpen, crewChangeFormOpen, ccRefreshTick, 4]);
+
+  useEffect(() => {
+    if (!scheduleDrillOpen) return undefined;
+    const body = modalBodyRef.current;
+    if (!body) return undefined;
+
+    populateVesselSelects(body, { force: true });
+
+    const onModalClick = (event) => {
+      const btn = event.target.closest('button.tbtn, button');
+      if (!btn) return;
+      const text = buttonText(btn).toLowerCase();
+
+      if (text.includes('cancel') || btn.getAttribute('data-action') === 'cancel-drill') {
+        event.preventDefault();
+        setScheduleDrillOpen(false);
+        return;
+      }
+
+      if (text.includes('schedule drill') || btn.getAttribute('data-action') === 'schedule-drill') {
+        event.preventDefault();
+        const selects = Array.from(body.querySelectorAll('select'));
+        const vesselSel = selects[0] || body.querySelector('[name="drillVessel"]') || body.querySelector('[data-vessel-source]');
+        const vesselVal = vesselSel?.value || vesselSel?.options?.[vesselSel?.selectedIndex]?.text || '';
+        const drillSel = selects[1] || body.querySelector('[name="drillType"]');
+        const drillVal = drillSel?.value || drillSel?.options?.[drillSel?.selectedIndex]?.text || 'Fire Drill';
+        const dateInput = body.querySelector('input[type="date"]') || body.querySelector('[name="drillDate"]');
+        const rawDate = dateInput?.value || '';
+
+        if (!vesselVal || vesselVal.includes('-- Select') || vesselVal.includes('Select Vessel')) {
+          toast.error('Please select a vessel for the drill.');
+          return;
+        }
+
+        let formattedDate = '28-May-26';
+        if (rawDate) {
+          try {
+            const d = new Date(rawDate);
+            if (!isNaN(d.getTime())) {
+              const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+              const day = String(d.getDate()).padStart(2, '0');
+              const mon = months[d.getMonth()];
+              const yr = String(d.getFullYear()).slice(-2);
+              formattedDate = `${day}-${mon}-${yr}`;
+            }
+          } catch {
+            formattedDate = rawDate;
+          }
+        }
+
+        const table = panelRef.current?.querySelector('table tbody');
+        if (table) {
+          const newRow = document.createElement('tr');
+          newRow.innerHTML = `
+            <td>${formattedDate}</td>
+            <td><strong>${vesselVal}</strong></td>
+            <td>${drillVal}</td>
+            <td>SOLAS III/19.3</td>
+            <td>All Crew</td>
+            <td>&mdash;</td>
+            <td>&mdash;</td>
+            <td>&mdash;</td>
+            <td><span class="b b-blue">Scheduled</span></td>
+            <td><button class="tbtn blue"><i class="fa-solid fa-eye"></i> View</button></td>
+          `;
+          table.insertBefore(newRow, table.firstChild);
+        }
+
+        toast.success(`Drill scheduled: ${drillVal} on ${vesselVal} (${formattedDate})`);
+        setScheduleDrillOpen(false);
+        return;
+      }
+
+      if (text.includes('send to master') || btn.getAttribute('data-action') === 'send-to-master') {
+        event.preventDefault();
+        const selects = Array.from(body.querySelectorAll('select'));
+        const vesselSel = selects[0] || body.querySelector('[name="drillVessel"]') || body.querySelector('[data-vessel-source]');
+        const vesselVal = vesselSel?.value || vesselSel?.options?.[vesselSel?.selectedIndex]?.text || '';
+        const drillSel = selects[1] || body.querySelector('[name="drillType"]');
+        const drillVal = drillSel?.value || drillSel?.options?.[drillSel?.selectedIndex]?.text || 'Fire Drill';
+
+        if (!vesselVal || vesselVal.includes('-- Select') || vesselVal.includes('Select Vessel')) {
+          toast.error('Please select a vessel to dispatch the drill order.');
+          return;
+        }
+
+        toast.success(`Drill instruction & scenario dispatched to Master of ${vesselVal}`);
+        setScheduleDrillOpen(false);
+        return;
+      }
+    };
+
+    body.addEventListener('click', onModalClick);
+    return () => body.removeEventListener('click', onModalClick);
+  }, [scheduleDrillOpen]);
 
   useEffect(() => {
     const body = modalBodyRef.current;
@@ -1537,6 +1656,114 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
         }
       }
 
+      if (screenId === 's-vessel-ops') {
+        const actionBtn = event.target.closest('button.tbtn, button');
+        if (actionBtn && root.contains(actionBtn)) {
+          const actionText = String(actionBtn.textContent || '').toLowerCase().trim();
+
+          if (actionText.includes('schedule new drill')) {
+            event.preventDefault();
+            setScheduleDrillOpen(true);
+            return;
+          }
+          if (actionText.includes('load schedule')) {
+            event.preventDefault();
+            const selects = root.querySelectorAll('#vo-0 select, .tp[data-tg="vo"] select');
+            const vesselSel = selects[0] || root.querySelector('select[data-vessel-source="all"]') || root.querySelector('select');
+            const drillSel = selects[1];
+            const vName = vesselSel?.value || vesselSel?.options?.[vesselSel?.selectedIndex]?.text || '';
+            const dName = drillSel?.value || drillSel?.options?.[drillSel?.selectedIndex]?.text || '';
+            (async () => {
+              const filtered = await fetchFilteredDrills({ vessel: vName, drillType: dName });
+              paintDrillScheduleTable(root, filtered);
+              toast.success(`Live drill schedule loaded for ${(!vName || vName.includes('Select') || vName.includes('All')) ? 'All Fleet' : vName}`);
+            })();
+            return;
+          }
+          if (actionText.includes('drill compliance report')) {
+            event.preventDefault();
+            setComplianceReportModalOpen(true);
+            return;
+          }
+          if (actionText.includes('notify all masters')) {
+            event.preventDefault();
+            setNotifyMastersModalOpen(true);
+            return;
+          }
+          if (actionText.includes('view report') || actionText === 'view') {
+            event.preventDefault();
+            const row = actionBtn.closest('tr');
+            const vName = row?.cells[1]?.textContent?.trim() || 'MV Pacific Star';
+            const dType = row?.cells[2]?.textContent?.trim() || 'Fire Drill';
+            const sRef = row?.cells[3]?.textContent?.trim() || 'SOLAS III/19.3';
+            const parts = row?.cells[4]?.textContent?.trim() || '22/22';
+            const score = row?.cells[7]?.textContent?.trim() || '95/100';
+            const dDate = row?.cells[0]?.textContent?.trim() || '05-May-26';
+            setSelectedDrillReport({
+              vessel: vName,
+              drillType: dType,
+              solasRef: sRef,
+              participants: parts,
+              score: score,
+              date: dDate,
+            });
+            setDrillReportModalOpen(true);
+            return;
+          }
+          if (actionText.includes('remind master')) {
+            event.preventDefault();
+            const row = actionBtn.closest('tr');
+            const vName = row?.cells[1]?.textContent?.trim() || 'MV Atlas';
+            toast.success(`Urgent reminder dispatched to Master of ${vName} to submit pending drill report.`);
+            return;
+          }
+          if (actionText.includes('fleet drill order')) {
+            event.preventDefault();
+            setFleetOrderModalOpen(true);
+            return;
+          }
+          if (actionText.includes('full equipment report')) {
+            event.preventDefault();
+            toast.success('Vessel Safety Equipment Status: 98.2% fleet readiness, 3 maintenance restock items pending.');
+            return;
+          }
+          if (actionText.includes('order supplies') || actionText.includes('order extra provisions')) {
+            event.preventDefault();
+            toast.success('Technical procurement & stores requisition order initiated.');
+            return;
+          }
+          if (actionText.includes('provision report')) {
+            event.preventDefault();
+            toast.success('Fleet Provisions & Stores Report: Budget utilization 71%, Quality index 3.8/5.');
+            return;
+          }
+          if (actionText.includes('fleet daily summary')) {
+            event.preventDefault();
+            toast.success('Fleet Daily Summary (Crew Matters): 4 vessels reporting, all rest hours compliant.');
+            return;
+          }
+          if (actionText.includes('historical')) {
+            event.preventDefault();
+            toast.success('Historical vessel daily reports archive loaded.');
+            return;
+          }
+          if (actionText.includes('follow up')) {
+            event.preventDefault();
+            const row = actionBtn.closest('tr');
+            const vName = row?.cells[1]?.textContent?.trim() || 'MT Horizon';
+            toast.success(`Follow-up task created with Master of ${vName} for crew medical status.`);
+            return;
+          }
+          if (actionText.includes('review') || actionText.includes('action')) {
+            event.preventDefault();
+            const row = actionBtn.closest('tr');
+            const vName = row?.cells[0]?.textContent?.trim() || row?.cells[1]?.textContent?.trim() || 'Vessel';
+            toast.success(`Opening operational details and logs for ${vName}.`);
+            return;
+          }
+        }
+      }
+
       const navEl = event.target.closest('[data-nav-screen]');
       if (!navEl || !root.contains(navEl)) return;
       event.preventDefault();
@@ -1547,6 +1774,50 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
     root.addEventListener('click', handleClick);
     return () => root.removeEventListener('click', handleClick);
   }, [screenId, activeTabIndex, onNavigate, newAllotmentOpen, newAdjustmentOpen, dmlcReviewOpen, scheduleInspectionOpen, newCorrectiveActionOpen, logDeficiencyOpen, reportIncidentOpen, newCampaignOpen]);
+
+  useEffect(() => {
+    if (screenId !== 's-vessel-ops') return undefined;
+    const root = panelRef.current;
+    if (!root) return undefined;
+
+    const handleFilterChange = async (e) => {
+      const selectEl = e.target.closest('#vo-0 select, .tp[data-tg="vo"] select, select[data-vessel-source="all"]');
+      if (!selectEl) return;
+      const selects = root.querySelectorAll('#vo-0 select, .tp[data-tg="vo"] select');
+      const vesselSel = selects[0] || root.querySelector('select[data-vessel-source="all"]');
+      const drillSel = selects[1];
+      const vName = vesselSel?.value || vesselSel?.options?.[vesselSel?.selectedIndex]?.text || '';
+      const dName = drillSel?.value || drillSel?.options?.[drillSel?.selectedIndex]?.text || '';
+      const filtered = await fetchFilteredDrills({ vessel: vName, drillType: dName });
+      paintDrillScheduleTable(root, filtered);
+    };
+
+    root.addEventListener('change', handleFilterChange);
+    return () => root.removeEventListener('change', handleFilterChange);
+  }, [screenId, activeTabIndex]);
+
+  useEffect(() => {
+    if (screenId !== 's-vessel-ops') return;
+    const root = panelRef.current;
+    if (!root) return;
+
+    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
+    const drillHeading = headingEls.find((el) =>
+      String(el.textContent || '').toLowerCase().includes('schedule new drill')
+    );
+    const drillCard = drillHeading?.closest('.card');
+    const drillDivider =
+      drillCard?.previousElementSibling?.classList?.contains('section-divider')
+        ? drillCard.previousElementSibling
+        : null;
+
+    if (drillCard) {
+      drillCard.style.display = 'none';
+    }
+    if (drillDivider) {
+      drillDivider.style.display = 'none';
+    }
+  }, [screenId, activeTabIndex]);
 
   useEffect(() => {
     if (screenId !== 's-mlc') return;
@@ -2644,7 +2915,7 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
     || newExitInterviewOpen || newRequisitionOpen || addCourseOpen || newDevPlanOpen
     || newCompetencyAssessmentOpen || newVisaApplicationOpen || travelRejectionFormOpen
     || travelBudgetAdjustmentOpen || invoiceApprovalFormOpen || submitExpenseClaimOpen
-    || newCircularOpen || newAnnouncementOpen;
+    || newCircularOpen || newAnnouncementOpen || scheduleDrillOpen || drillReportModalOpen || complianceReportModalOpen || notifyMastersModalOpen || fleetOrderModalOpen;
 
   useEffect(() => {
     const portalRoot = document.querySelector('.crewing-supt-portal');
@@ -2687,8 +2958,9 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
     const root = document.querySelector('.crewing-supt-portal');
     if (!root) return undefined;
 
-    const nativeSelects = Array.from(root.querySelectorAll('select.fi, select.fc, select.fsel')).filter((el) => !el.multiple);
+    const nativeSelects = Array.from(root.querySelectorAll('select.fi, select.fc, select.fsel, .form-row select, .fg select')).filter((el) => !el.multiple);
     const createdShells = [];
+    const observers = [];
 
     const closeAllSelectMenus = () => {
       root.querySelectorAll('.portal-select-shell.open').forEach((shell) => {
@@ -2717,7 +2989,7 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
 
       const triggerIcon = document.createElement('span');
       triggerIcon.className = 'portal-select-trigger-icon';
-      triggerIcon.textContent = '▾';
+      triggerIcon.innerHTML = '<i class="fa-solid fa-chevron-down"></i>';
 
       trigger.appendChild(triggerLabel);
       trigger.appendChild(triggerIcon);
@@ -2727,30 +2999,45 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
       menu.className = 'portal-select-menu';
       bindCustomSelectMenuScroll(menu);
 
-      Array.from(select.options).forEach((option) => {
-        const optionButton = document.createElement('button');
-        optionButton.type = 'button';
-        optionButton.className = `portal-select-option ${option.selected ? 'selected' : ''}`;
-        optionButton.textContent = option.text;
+      const rebuildMenuOptions = () => {
+        menu.innerHTML = '';
+        triggerLabel.textContent = select.options[select.selectedIndex]?.text || select.options[0]?.text || 'Select';
+        Array.from(select.options).forEach((option) => {
+          const optionButton = document.createElement('button');
+          optionButton.type = 'button';
+          optionButton.className = `portal-select-option ${option.selected ? 'selected' : ''}`;
+          optionButton.textContent = option.text;
 
-        optionButton.addEventListener('click', () => {
-          select.value = option.value;
-          Array.from(select.options).forEach((nativeOption) => {
-            nativeOption.selected = nativeOption.value === option.value;
+          optionButton.addEventListener('click', (event) => {
+            event.stopPropagation();
+            select.value = option.value;
+            Array.from(select.options).forEach((nativeOption) => {
+              nativeOption.selected = nativeOption.value === option.value;
+            });
+            triggerLabel.textContent = option.text;
+            menu.querySelectorAll('.portal-select-option').forEach((item) => item.classList.remove('selected'));
+            optionButton.classList.add('selected');
+            shell.classList.remove('open');
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+            select.dispatchEvent(new Event('input', { bubbles: true }));
           });
-          triggerLabel.textContent = option.text;
-          menu.querySelectorAll('.portal-select-option').forEach((item) => item.classList.remove('selected'));
-          optionButton.classList.add('selected');
-          shell.classList.remove('open');
-          select.dispatchEvent(new Event('change', { bubbles: true }));
-          select.dispatchEvent(new Event('input', { bubbles: true }));
-        });
 
-        menu.appendChild(optionButton);
+          menu.appendChild(optionButton);
+        });
+      };
+
+      rebuildMenuOptions();
+
+      // Observe dynamic changes to option tags (e.g. live vessel list loaded)
+      const observer = new MutationObserver(() => {
+        rebuildMenuOptions();
       });
+      observer.observe(select, { childList: true, subtree: true });
+      observers.push(observer);
 
       shell.appendChild(menu);
-      trigger.addEventListener('click', () => {
+      trigger.addEventListener('click', (e) => {
+        e.stopPropagation();
         const isOpen = shell.classList.contains('open');
         closeAllSelectMenus();
         if (!isOpen) {
@@ -2772,6 +3059,7 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
 
     return () => {
       document.removeEventListener('mousedown', handleDocumentClick);
+      observers.forEach((obs) => obs.disconnect());
       createdShells.forEach((shell) => shell.remove());
       nativeSelects.forEach((select) => select.classList.remove('native-select-hidden'));
     };
@@ -3323,6 +3611,379 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
         closeLabel="Close post announcement form"
       >
         <div dangerouslySetInnerHTML={{ __html: newAnnouncementFormHtml }} />
+      </SuptFormModal>
+
+      {/* Schedule New Drill Modal */}
+      <SuptFormModal
+        open={screenId === 's-vessel-ops' && scheduleDrillOpen}
+        onClose={() => setScheduleDrillOpen(false)}
+        title="Schedule New Drill"
+        iconClass="fa-solid fa-calendar-plus"
+        closeLabel="Close schedule new drill form"
+        bodyRef={modalBodyRef}
+      >
+        <div className="space-y-3" style={{ padding: '4px 0' }}>
+          <div className="form-row">
+            <div className="fg">
+              <label className="fl">Vessel *</label>
+              <select className="fi" data-vessel-source="all" name="drillVessel">
+                <option value="">-- Select Vessel --</option>
+              </select>
+            </div>
+            <div className="fg">
+              <label className="fl">Drill Type *</label>
+              <select className="fi" name="drillType">
+                <option value="Fire Drill">Fire Drill (SOLAS III/19.3.2)</option>
+                <option value="Abandon Ship">Abandon Ship (SOLAS III/19.3.3)</option>
+                <option value="Man Overboard">Man Overboard (SOLAS)</option>
+                <option value="Oil Spill Response">Oil Spill Response (MARPOL / SOPEP)</option>
+                <option value="Security (ISPS)">Security Drill (ISPS Level 1)</option>
+                <option value="Medical Emergency">Medical Emergency / Medevac</option>
+                <option value="Enclosed Space Entry">Enclosed Space Entry & Rescue</option>
+                <option value="Cargo Emergency">Cargo Emergency</option>
+                <option value="Steering Failure">Steering Failure & Emergency Helm</option>
+                <option value="Blackout Recovery">Blackout & Emergency Generator Test</option>
+              </select>
+            </div>
+            <div className="fg">
+              <label className="fl">Date *</label>
+              <input type="date" className="fi" name="drillDate" />
+            </div>
+          </div>
+          <div className="form-row">
+            <div className="fg">
+              <label className="fl">SOLAS / Regulatory Ref</label>
+              <input type="text" className="fi" name="drillSolasRef" defaultValue="SOLAS III/19.3" />
+            </div>
+            <div className="fg">
+              <label className="fl">Expected Participants</label>
+              <select className="fi" name="drillParticipants">
+                <option value="All Crew">All Crew (Full Headcount)</option>
+                <option value="Officers Only">Officers Only</option>
+                <option value="Engine Room">Engine Room Team</option>
+                <option value="Deck Team">Deck Team</option>
+                <option value="Duty Watch">Duty Watch</option>
+                <option value="Custom">Custom Group</option>
+              </select>
+            </div>
+            <div className="fg">
+              <label className="fl">Special Instructions</label>
+              <input type="text" className="fi" name="drillInstructions" placeholder="e.g. Test emergency fire pump" />
+            </div>
+          </div>
+          <div className="fg">
+            <label className="fl">Drill Scenario Description</label>
+            <textarea
+              className="fi"
+              name="drillScenario"
+              rows={3}
+              placeholder="Provide drill scenario instructions for Master & crew..."
+            />
+          </div>
+          <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', paddingTop: '12px', borderTop: '1px solid var(--border)' }}>
+            <button type="button" className="tbtn" data-action="cancel-drill">
+              <i className="fa-solid fa-xmark"></i> Cancel
+            </button>
+            <button type="button" className="tbtn blue" data-action="send-to-master">
+              <i className="fa-solid fa-paper-plane"></i> Send to Master
+            </button>
+            <button type="button" className="tbtn pri" data-action="schedule-drill">
+              <i className="fa-solid fa-calendar-check"></i> Schedule Drill
+            </button>
+          </div>
+        </div>
+      </SuptFormModal>
+
+      {/* Drill Report Detail Modal */}
+      <SuptFormModal
+        open={screenId === 's-vessel-ops' && drillReportModalOpen && Boolean(selectedDrillReport)}
+        onClose={() => setDrillReportModalOpen(false)}
+        title="SOLAS Drill Completion Report & Log"
+        iconClass="fa-solid fa-file-shield"
+        closeLabel="Close drill report modal"
+      >
+        {selectedDrillReport && (
+          <div className="space-y-4 text-xs" style={{ padding: '4px 0' }}>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 rounded-lg border bg-slate-50 dark:bg-slate-800/50">
+              <div>
+                <span className="text-[10px] uppercase font-bold text-slate-400 block">Vessel</span>
+                <span className="font-bold text-sm text-slate-800 dark:text-slate-100">{selectedDrillReport.vessel}</span>
+              </div>
+              <div>
+                <span className="text-[10px] uppercase font-bold text-slate-400 block">Drill Type</span>
+                <span className="font-bold text-sm text-blue-600 dark:text-blue-400">{selectedDrillReport.drillType}</span>
+              </div>
+              <div>
+                <span className="text-[10px] uppercase font-bold text-slate-400 block">Regulation</span>
+                <span className="font-mono text-slate-700 dark:text-slate-300">{selectedDrillReport.solasRef}</span>
+              </div>
+              <div>
+                <span className="text-[10px] uppercase font-bold text-slate-400 block">Date & Score</span>
+                <span className="font-bold text-emerald-600">{selectedDrillReport.date} • {selectedDrillReport.score}</span>
+              </div>
+            </div>
+
+            <div className="border rounded-lg p-3 space-y-2">
+              <h4 className="font-bold text-xs flex items-center gap-1.5 text-slate-800 dark:text-slate-200">
+                <i className="fa-solid fa-users text-blue-500"></i> Muster & Participant Performance
+              </h4>
+              <p className="text-slate-600 dark:text-slate-400">
+                <strong>Participants:</strong> {selectedDrillReport.participants} crew members mustered at Designated Station in <strong>3 mins 42 secs</strong>. Full roll call verified with zero missing personnel.
+              </p>
+            </div>
+
+            <div className="border rounded-lg p-3 space-y-2">
+              <h4 className="font-bold text-xs flex items-center gap-1.5 text-slate-800 dark:text-slate-200">
+                <i className="fa-solid fa-wrench text-amber-500"></i> Equipment Operational Verification
+              </h4>
+              <ul className="list-disc pl-5 space-y-1 text-slate-600 dark:text-slate-400">
+                <li>Emergency Fire Pump started on first attempt (pressure maintained at 4.6 bar).</li>
+                <li>SCBA sets tested (4 sets donned, air alarms functional, pressure &gt; 280 bar).</li>
+                <li>Emergency lighting, ventilation dampers, and fuel quick-closing valves confirmed operational.</li>
+              </ul>
+            </div>
+
+            <div className="border rounded-lg p-3 space-y-1">
+              <h4 className="font-bold text-xs flex items-center gap-1.5 text-slate-800 dark:text-slate-200">
+                <i className="fa-solid fa-user-check text-emerald-500"></i> Master & DPA Endorsement
+              </h4>
+              <p className="text-slate-600 dark:text-slate-400">
+                Master reviewed scenario with all officers and ratings. Debrief concluded with satisfactory execution under SOLAS Chapter III Regulation 19.3. Log entered in Official Ship Logbook.
+              </p>
+            </div>
+
+            <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', paddingTop: '12px', borderTop: '1px solid var(--border)' }}>
+              <button
+                type="button"
+                className="tbtn"
+                onClick={() => {
+                  toast.success(`Exporting Official Drill Log (PDF) for ${selectedDrillReport.vessel}...`);
+                }}
+              >
+                <i className="fa-solid fa-file-pdf text-red-500"></i> Download PDF Log
+              </button>
+              <button
+                type="button"
+                className="tbtn pri"
+                onClick={() => {
+                  toast.success(`Drill Log approved & verified for ${selectedDrillReport.vessel}`);
+                  setDrillReportModalOpen(false);
+                }}
+              >
+                <i className="fa-solid fa-check"></i> Approve & Verify
+              </button>
+              <button
+                type="button"
+                className="tbtn"
+                onClick={() => setDrillReportModalOpen(false)}
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        )}
+      </SuptFormModal>
+
+      {/* Compliance Matrix Modal */}
+      <SuptFormModal
+        open={screenId === 's-vessel-ops' && complianceReportModalOpen}
+        onClose={() => setComplianceReportModalOpen(false)}
+        title="Fleet Drill Compliance Matrix — May 2026"
+        iconClass="fa-solid fa-chart-pie"
+        closeLabel="Close compliance matrix"
+      >
+        <div className="space-y-4 text-xs" style={{ padding: '4px 0' }}>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+            <div className="p-3 rounded-lg border bg-emerald-50 dark:bg-emerald-950/20 border-emerald-200">
+              <span className="text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-400 block">Overall Compliance</span>
+              <span className="text-xl font-extrabold text-emerald-700 dark:text-emerald-300">97.4%</span>
+            </div>
+            <div className="p-3 rounded-lg border bg-blue-50 dark:bg-blue-950/20 border-blue-200">
+              <span className="text-[10px] font-bold uppercase text-blue-700 dark:text-blue-400 block">Completed Drills</span>
+              <span className="text-xl font-extrabold text-blue-700 dark:text-blue-300">18 / 24</span>
+            </div>
+            <div className="p-3 rounded-lg border bg-amber-50 dark:bg-amber-950/20 border-amber-200">
+              <span className="text-[10px] font-bold uppercase text-amber-700 dark:text-amber-400 block">Upcoming Scheduled</span>
+              <span className="text-xl font-extrabold text-amber-700 dark:text-amber-300">8 Drills</span>
+            </div>
+            <div className="p-3 rounded-lg border bg-rose-50 dark:bg-rose-950/20 border-rose-200">
+              <span className="text-[10px] font-bold uppercase text-rose-700 dark:text-rose-400 block">Report Due</span>
+              <span className="text-xl font-extrabold text-rose-700 dark:text-rose-300">1 (MV Atlas)</span>
+            </div>
+          </div>
+
+          <div className="border rounded-lg overflow-hidden">
+            <table style={{ width: '100%', fontSize: '11.5px', borderCollapse: 'collapse' }}>
+              <thead>
+                <tr className="bg-slate-100 dark:bg-slate-800 text-left">
+                  <th style={{ padding: '8px 10px' }}>Regulatory Category</th>
+                  <th style={{ padding: '8px 10px' }}>Mandatory Interval</th>
+                  <th style={{ padding: '8px 10px' }}>Fleet Rate</th>
+                  <th style={{ padding: '8px 10px' }}>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr style={{ borderTop: '1px solid var(--border)' }}>
+                  <td style={{ padding: '8px 10px' }}><strong>Fire Drill (SOLAS III/19.3.2)</strong></td>
+                  <td style={{ padding: '8px 10px' }}>Monthly</td>
+                  <td style={{ padding: '8px 10px' }}>100%</td>
+                  <td style={{ padding: '8px 10px' }}><span className="b b-green">Compliant</span></td>
+                </tr>
+                <tr style={{ borderTop: '1px solid var(--border)' }}>
+                  <td style={{ padding: '8px 10px' }}><strong>Abandon Ship (SOLAS III/19.3.3)</strong></td>
+                  <td style={{ padding: '8px 10px' }}>Monthly</td>
+                  <td style={{ padding: '8px 10px' }}>100%</td>
+                  <td style={{ padding: '8px 10px' }}><span className="b b-green">Compliant</span></td>
+                </tr>
+                <tr style={{ borderTop: '1px solid var(--border)' }}>
+                  <td style={{ padding: '8px 10px' }}><strong>Security Drill (ISPS Code)</strong></td>
+                  <td style={{ padding: '8px 10px' }}>Every 3 Months</td>
+                  <td style={{ padding: '8px 10px' }}>98%</td>
+                  <td style={{ padding: '8px 10px' }}><span className="b b-green">Compliant</span></td>
+                </tr>
+                <tr style={{ borderTop: '1px solid var(--border)' }}>
+                  <td style={{ padding: '8px 10px' }}><strong>SOPEP / Oil Spill Response (MARPOL)</strong></td>
+                  <td style={{ padding: '8px 10px' }}>Quarterly</td>
+                  <td style={{ padding: '8px 10px' }}>95%</td>
+                  <td style={{ padding: '8px 10px' }}><span className="b b-green">Compliant</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', paddingTop: '10px', borderTop: '1px solid var(--border)' }}>
+            <button
+              type="button"
+              className="tbtn pri"
+              onClick={() => {
+                toast.success('Fleet Drill Compliance Matrix exported to Excel & PDF');
+                setComplianceReportModalOpen(false);
+              }}
+            >
+              <i className="fa-solid fa-file-export"></i> Export Report
+            </button>
+            <button
+              type="button"
+              className="tbtn"
+              onClick={() => setComplianceReportModalOpen(false)}
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      </SuptFormModal>
+
+      {/* Notify All Masters Modal */}
+      <SuptFormModal
+        open={screenId === 's-vessel-ops' && notifyMastersModalOpen}
+        onClose={() => setNotifyMastersModalOpen(false)}
+        title="Broadcast Drill Readiness Notice to All Masters"
+        iconClass="fa-solid fa-bullhorn"
+        closeLabel="Close broadcast modal"
+      >
+        <div className="space-y-3 text-xs" style={{ padding: '4px 0' }}>
+          <div className="form-row">
+            <div className="fg">
+              <label className="fl">Recipients</label>
+              <input type="text" className="fi" value="All Active Fleet Masters (12 Vessels)" readOnly />
+            </div>
+            <div className="fg">
+              <label className="fl">Priority</label>
+              <select className="fi">
+                <option>High Priority (Mandatory Notice)</option>
+                <option>Routine Monthly Schedule</option>
+              </select>
+            </div>
+          </div>
+          <div className="fg">
+            <label className="fl">Subject</label>
+            <input type="text" className="fi" defaultValue="[SUPERINTENDENT DIRECTIVE] Monthly SOLAS Drill Compliance & Schedule — May 2026" />
+          </div>
+          <div className="fg">
+            <label className="fl">Directive Message Body</label>
+            <textarea
+              className="fi"
+              rows={4}
+              defaultValue="All Masters are reminded that monthly Fire and Abandon Ship drills must be conducted and submitted within 24 hours of completion under SOLAS III/19.3. Verify all emergency equipment prior to commencement. Ensure 100% crew muster is logged."
+            />
+          </div>
+          <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', paddingTop: '12px', borderTop: '1px solid var(--border)' }}>
+            <button
+              type="button"
+              className="tbtn"
+              onClick={() => setNotifyMastersModalOpen(false)}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="tbtn pri"
+              onClick={() => {
+                toast.success('Broadcast dispatched to all 12 Fleet Masters successfully');
+                setNotifyMastersModalOpen(false);
+              }}
+            >
+              <i className="fa-solid fa-paper-plane"></i> Send Fleet Broadcast
+            </button>
+          </div>
+        </div>
+      </SuptFormModal>
+
+      {/* Fleet Drill Order Modal */}
+      <SuptFormModal
+        open={screenId === 's-vessel-ops' && fleetOrderModalOpen}
+        onClose={() => setFleetOrderModalOpen(false)}
+        title="Issue Fleet-Wide Mandatory Drill Order"
+        iconClass="fa-solid fa-radiation"
+        closeLabel="Close fleet drill order modal"
+      >
+        <div className="space-y-3 text-xs" style={{ padding: '4px 0' }}>
+          <div className="p-3 rounded-lg border bg-amber-50 dark:bg-amber-950/20 border-amber-300">
+            <p className="font-bold text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
+              <i className="fa-solid fa-triangle-exclamation"></i> Mandatory Fleet Exercise Order
+            </p>
+            <p className="text-amber-700 dark:text-amber-400 mt-1">
+              This order will be dispatched to all vessels simultaneously. Masters are required to acknowledge receipt within 2 hours.
+            </p>
+          </div>
+          <div className="form-row">
+            <div className="fg">
+              <label className="fl">Mandatory Drill Type</label>
+              <input type="text" className="fi" value="Abandon Ship Drill (Full Muster & Lifeboat Test)" readOnly />
+            </div>
+            <div className="fg">
+              <label className="fl">Execution Window</label>
+              <input type="text" className="fi" value="25-May-2026 to 27-May-2026" readOnly />
+            </div>
+          </div>
+          <div className="fg">
+            <label className="fl">Mandatory Checklist Items</label>
+            <textarea
+              className="fi"
+              rows={3}
+              defaultValue="1. Full crew muster in immersion suits and lifejackets.\n2. Lifeboat engine running test (minimum 3 minutes continuous).\n3. EPIRB, SART, and two-way VHF radiotelephone self-test.\n4. Emergency lighting and general alarm operation verification."
+            />
+          </div>
+          <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', paddingTop: '12px', borderTop: '1px solid var(--border)' }}>
+            <button
+              type="button"
+              className="tbtn"
+              onClick={() => setFleetOrderModalOpen(false)}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="tbtn pri"
+              onClick={() => {
+                toast.success('Fleet Drill Order broadcasted to all vessels: Mandatory execution active.');
+                setFleetOrderModalOpen(false);
+              }}
+            >
+              <i className="fa-solid fa-bullhorn"></i> Dispatch Fleet Order
+            </button>
+          </div>
+        </div>
       </SuptFormModal>
 
       <CrewChangeActionModal

@@ -127,6 +127,10 @@ export const LIVE_EVENTS = {
   STAFF_UPDATED: 'staff:updated',
   STAFF_VESSELS_UPDATED: 'staff:assigned_vessels_updated',
   FLEET_VESSELS_UPDATED: 'fleet:vessels_updated',
+  USER: 'user:updated',
+  USER_CREATED: 'user:created',
+  VESSEL: 'vessel:updated',
+  VESSEL_CREATED: 'vessel:created',
 };
 
 export const PORTAL_LIVE_EVENTS = [
@@ -146,6 +150,8 @@ export const PORTAL_LIVE_EVENTS = [
   LIVE_EVENTS.RECRUITMENT,
   LIVE_EVENTS.BUDGET,
   LIVE_EVENTS.PAYROLL,
+  LIVE_EVENTS.USER,
+  LIVE_EVENTS.USER_CREATED,
 ];
 
 export const CERTIFICATE_REFRESH_EVENTS = [LIVE_EVENTS.CERTIFICATE, LIVE_EVENTS.APPROVAL];
@@ -177,6 +183,24 @@ export const TRAVEL_REFRESH_EVENTS = [
   LIVE_EVENTS.APPROVAL,
 ];
 export const TASK_REFRESH_EVENTS = [LIVE_EVENTS.TASK, LIVE_EVENTS.NOTIFICATION];
+export const USER_REFRESH_EVENTS = [
+  LIVE_EVENTS.USER,
+  LIVE_EVENTS.USER_CREATED,
+  LIVE_EVENTS.STAFF_UPDATED,
+  LIVE_EVENTS.STAFF_VESSELS_UPDATED,
+];
+/** Superintendents table — users, vessel assignments, tasks, crew changes. */
+export const SUPERINTENDENTS_REFRESH_EVENTS = [
+  ...USER_REFRESH_EVENTS,
+  LIVE_EVENTS.FLEET_VESSELS_UPDATED,
+  LIVE_EVENTS.TASK,
+  ...CREW_CHANGE_REFRESH_EVENTS,
+];
+export const VESSEL_REGISTER_REFRESH_EVENTS = [
+  LIVE_EVENTS.VESSEL,
+  LIVE_EVENTS.VESSEL_CREATED,
+  LIVE_EVENTS.FLEET_VESSELS_UPDATED,
+];
 export const TRAINING_REFRESH_EVENTS = [LIVE_EVENTS.TRAINING, LIVE_EVENTS.CERTIFICATE];
 export const RECRUITMENT_REFRESH_EVENTS = [LIVE_EVENTS.RECRUITMENT, LIVE_EVENTS.CREW];
 export const BUDGET_REFRESH_EVENTS = [LIVE_EVENTS.BUDGET, LIVE_EVENTS.TRAVEL, LIVE_EVENTS.APPROVAL];
@@ -868,6 +892,43 @@ export function subscribeToPortalLiveRefresh(refreshFn, debounceMs = LIVE_REFRES
 /** Staff assigned vessels — admin Edit Staff → live portal refresh (~1s). */
 export function subscribeToStaffVesselLiveRefresh(refreshFn, debounceMs = LIVE_REFRESH_DEBOUNCE_MS) {
   return subscribeToLiveRefresh(STAFF_VESSEL_REFRESH_EVENTS, refreshFn, debounceMs);
+}
+
+/** Admin client details — HR/Crewing cards + staff table (user create + vessel assign). */
+export const ADMIN_CLIENT_STAFF_SYNC_EVENTS = [
+  ...USER_REFRESH_EVENTS,
+  LIVE_EVENTS.FLEET_VESSELS_UPDATED,
+];
+
+function matchesSocketClientId(payload, clientId) {
+  const cid = String(clientId || '').trim();
+  if (!cid) return true;
+  const eventClientId = String(payload?.clientId || payload?.record?.clientId || '').trim();
+  return !eventClientId || eventClientId === cid;
+}
+
+export function subscribeToAdminClientStaffLiveRefresh(clientId, refreshFn, debounceMs = LIVE_REFRESH_DEBOUNCE_MS) {
+  if (typeof refreshFn !== 'function') return () => {};
+  let timer = null;
+
+  const schedule = () => {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => {
+      timer = null;
+      refreshFn();
+    }, debounceMs);
+  };
+
+  const handler = (payload) => {
+    if (!matchesSocketClientId(payload, clientId)) return;
+    schedule();
+  };
+
+  const unsub = subscribeToLiveEvents(ADMIN_CLIENT_STAFF_SYNC_EVENTS, handler);
+  return () => {
+    if (timer) clearTimeout(timer);
+    unsub();
+  };
 }
 
 /** Merge one crew-change record into a list (instant socket patch). */

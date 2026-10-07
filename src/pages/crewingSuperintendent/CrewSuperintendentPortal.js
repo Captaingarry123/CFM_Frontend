@@ -28,6 +28,7 @@ import TasksDelegationScreen from '../../components/tasks/TasksDelegationScreen'
 import { fetchCrewingKpis } from '../../services/crewingPhase1Api';
 import { resolveKpiSidebarBadge } from '../../components/kpi/kpiPortalHelpers';
 import RetentionAttritionScreen from '../../components/kpi/RetentionAttritionScreen';
+import RbacHierarchyScreen from '../../components/hierarchy/RbacHierarchyScreen';
 import CommunicationsInboxScreen from '../../components/messages/CommunicationsInboxScreen';
 import AssignmentsContractsScreen from '../../components/assignments/AssignmentsContractsScreen';
 import CrewChangePlanningScreen from '../../components/crewchanges/CrewChangePlanningScreen';
@@ -36,6 +37,7 @@ import './CrewSuperintendentPortal.css';
 import './CrewSuperintendentPortal.light.css';
 import PortalLogoutButton from '../../components/PortalLogoutButton';
 import { setClientVessels } from '../../constants/clientFleet';
+import LiveVesselsRegisterSync from '../../components/vessels/LiveVesselsRegisterSync';
 
 const THEME_STORAGE_KEY = 'supt-portal-theme';
 const ACTIVE_SCREEN_STORAGE_KEY = 'supt-portal-active-screen';
@@ -183,7 +185,8 @@ const CrewSuperintendentPortal = () => {
     activeScreen === KPI_SCREEN_ID ||
     activeScreen === RETENTION_SCREEN_ID ||
     activeScreen === FLEET_VESSELS_SCREEN_ID ||
-    activeScreen === 's-gantt'
+    activeScreen === 's-gantt' ||
+    activeScreen === 's-hierarchy'
       ? null
       : portalScreensStructured[activeScreen] || portalScreensStructured['s-dash'];
 
@@ -577,6 +580,11 @@ const CrewSuperintendentPortal = () => {
                 defaultSection="contracts"
                 screenRootId="s-contracts"
               />
+            ) : activeScreen === 's-hierarchy' ? (
+              <RbacHierarchyScreen
+                actorRoleKey="crewing_superintendent"
+                showTitle={false}
+              />
             ) : (
               <PortalScreen
                 screenId={activeScreen}
@@ -587,6 +595,13 @@ const CrewSuperintendentPortal = () => {
           </div>
         </div>
       </main>
+      <LiveVesselsRegisterSync
+        active={activeScreen === 's-onboard'}
+        screenRootId="s-onboard"
+        preset="fleet-overview"
+        canWrite
+      />
+
     </div>
   );
 };

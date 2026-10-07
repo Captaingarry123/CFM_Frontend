@@ -23,7 +23,13 @@ import {
   paintApprovalTable,
   wireCrewChangeTableActions,
 } from '../services/crewChangeWiring';
-import { subscribeToPortalLiveRefresh } from '../services/socket';
+import {
+  subscribeToPortalLiveRefresh,
+  subscribeToLiveRefresh,
+  SUPERINTENDENTS_REFRESH_EVENTS,
+  LIVE_REFRESH_DEBOUNCE_MS,
+} from '../services/socket';
+import { useStaffVesselLiveSync } from '../hooks/useStaffVesselLiveSync';
 import { connectionLabel, useLiveVesselPositions } from '../hooks/useLiveVesselPositions';
 import CrewChangeActionModal from '../components/CrewChangeActionModal';
 import {
@@ -38,11 +44,70 @@ import StrategicKpiTable from '../components/kpi/StrategicKpiTable';
 import AssignmentsContractsScreen from '../components/assignments/AssignmentsContractsScreen';
 import CrewChangePlanningScreen from '../components/crewchanges/CrewChangePlanningScreen';
 import { listSharedCrew, unwrapCrewList } from '../services/sharedCrewApi';
+import LiveUsersHierarchySync from '../components/users/LiveUsersHierarchySync';
+import LiveVesselsRegisterSync from '../components/vessels/LiveVesselsRegisterSync';
+import SuperintendentsScreen from '../components/users/SuperintendentsScreen';
+
+const FD_SCREEN_STORAGE_KEY = 'fleet_director_active_screen';
+
+const FD_PORTAL_SCREENS = new Set([
+  'dashboard',
+  'fleet-vessels',
+  'vessel-overview',
+  'vessel-drilldown',
+  'crew-changes',
+  'approvals',
+  'direct-reports',
+  'masters',
+  'superintendents',
+  'manning',
+  'rotation',
+  'dry-dock',
+  'worldmap',
+  'fleet-cost',
+  'kpi',
+  'cii',
+  'psc',
+  'safety',
+  'certificates',
+  'tasks-delegation',
+  'reports',
+  'audit-log',
+  'settings',
+  'profile',
+]);
+
+function readStoredFleetScreen() {
+  if (typeof window === 'undefined') return 'dashboard';
+  const fromHash = window.location.hash.replace(/^#/, '').trim();
+  if (fromHash && FD_PORTAL_SCREENS.has(fromHash)) return fromHash;
+  try {
+    const saved = sessionStorage.getItem(FD_SCREEN_STORAGE_KEY);
+    if (saved && FD_PORTAL_SCREENS.has(saved)) return saved;
+  } catch {
+    /* ignore storage errors */
+  }
+  return 'dashboard';
+}
+
+function persistFleetScreen(screenId) {
+  if (typeof window === 'undefined' || !FD_PORTAL_SCREENS.has(screenId)) return;
+  try {
+    sessionStorage.setItem(FD_SCREEN_STORAGE_KEY, screenId);
+  } catch {
+    /* ignore storage errors */
+  }
+  const url = new URL(window.location.href);
+  if (url.hash.replace(/^#/, '') !== screenId) {
+    url.hash = screenId;
+    window.history.replaceState(null, '', url.toString());
+  }
+}
 
 const FleetDirectorPortal = () => {
   const { user, logout, setUser } = useAuth();
   const navigate = useNavigate();
-  const [activeScreen, setActiveScreen] = useState('dashboard');
+  const [activeScreen, setActiveScreen] = useState(() => readStoredFleetScreen());
   const [activeTabs, setActiveTabs] = useState({
     'vo-tabs': 0,
     'vd-tabs': 0,
@@ -465,9 +530,15 @@ const FleetDirectorPortal = () => {
   };
 
   const nav = (screenId) => {
+    if (!FD_PORTAL_SCREENS.has(screenId)) return;
     setActiveScreen(screenId);
+    persistFleetScreen(screenId);
     window.scrollTo(0, 0);
   };
+
+  useEffect(() => {
+    persistFleetScreen(activeScreen);
+  }, [activeScreen]);
 
   const resolveDisplayName = (u) => {
     const raw = u?.staffName ?? u?.fullName ?? u?.username ?? u?.email ?? '';
@@ -541,23 +612,39 @@ const FleetDirectorPortal = () => {
       name: vessel?.vesselName || vessel?.name || `Vessel #${index + 1}`
     }));
   }, [user?.assignedVessels, processedFleetMapData]);
-  const fetchVesselStats = useCallback(async () => {
+  const fetchVesselStats = useCallback(async ({ silent = false } = {}) => {
     try {
-      setVesselStatsLoading(true);
+      if (!silent) setVesselStatsLoading(true);
       const list = await fetchFleetVesselsStats(user);
       setVesselStats(list);
     } catch {
-      showToast('Failed to load fleet vessels stats', 'error');
+      if (!silent) showToast('Failed to load fleet vessels stats', 'error');
     } finally {
-      setVesselStatsLoading(false);
+      if (!silent) setVesselStatsLoading(false);
     }
   }, [user]);
 
+  useStaffVesselLiveSync(fetchVesselStats);
+
   useEffect(() => {
-    if (activeScreen === 'dashboard' || activeScreen === 'fleet-vessels') {
-      fetchVesselStats();
+    if (activeScreen === 'dashboard' || activeScreen === 'fleet-vessels' || activeScreen === 'superintendents') {
+      fetchVesselStats({ silent: activeScreen === 'superintendents' });
     }
   }, [activeScreen, fetchVesselStats]);
+
+  useEffect(() => {
+    const unsub = subscribeToLiveRefresh(
+      SUPERINTENDENTS_REFRESH_EVENTS,
+      () => {
+        fetchVesselStats({ silent: true });
+        superintendentsRef.current?.refresh?.();
+      },
+      LIVE_REFRESH_DEBOUNCE_MS,
+    );
+    return () => {
+      if (typeof unsub === 'function') unsub();
+    };
+  }, [fetchVesselStats]);
 
   useEffect(() => {
     if (activeScreen !== 'masters') return undefined;
@@ -723,8 +810,10 @@ const FleetDirectorPortal = () => {
     }));
   };
 
+  const superintendentsRef = useRef(null);
   const openModal = (modalId) => setActiveModal(modalId);
   const closeModal = () => setActiveModal(null);
+
   const focusOnVessel = (vessel) => {
     if (!worldMapRef.current) return;
 
@@ -887,6 +976,7 @@ const FleetDirectorPortal = () => {
 
   return (
     <div className={`fd-portal-wrapper portal-shell ${isLightMode ? 'light-mode' : ''}`}>
+      <div id="fd-portal-modal-root" aria-hidden="true" />
       {/* ═══════ SIDEBAR — Fleet Director View ═══════ */}
       <nav id="sb" className={sidebarCollapsed ? 'collapsed' : ''}>
         <button
@@ -1241,16 +1331,10 @@ const FleetDirectorPortal = () => {
                   <select className="fsel" defaultValue="Manning"><option>Manning</option><option>Below 95%</option><option>95-98%</option><option>Above 98%</option></select>
                 </div>
                 <div className="card"><div className="tw"><table><thead><tr><th>Vessel</th><th>Type</th><th>Flag</th><th>Status</th><th>Position</th><th>POB</th><th>Manning</th><th>CII</th><th>Cost/Day</th><th>Master</th><th>Superintendent</th><th>Next Crew Change</th><th>Issues</th><th>Actions</th></tr></thead>
-                  <tbody>
-                    <tr><td><strong>MV Ocean Voyager</strong></td><td>Bulk</td><td>Bahamas</td><td><span className="b b-green">At Sea</span></td><td>N. Atlantic</td><td>22/23</td><td>96%</td><td><span className="b b-green">A</span></td><td>$8,270</td><td>Capt. O. Sokolov</td><td>N. Horvat</td><td>28 Apr</td><td><span className="b b-gold">1 vacancy</span></td><td><button className="tbtn" onClick={() => nav('vessel-drilldown')}>View</button></td></tr>
-                    <tr><td><strong>MV Sea Guardian</strong></td><td>Container</td><td>Marshall Is.</td><td><span className="b b-green">At Sea</span></td><td>S. China Sea</td><td>24/24</td><td>100%</td><td><span className="b b-green">A</span></td><td>$8,830</td><td>Capt. E. Ramos</td><td>S. Jenkins</td><td>15 May</td><td>—</td><td><button className="tbtn" onClick={() => nav('vessel-drilldown')}>View</button></td></tr>
-                    <tr><td><strong>MT Crimson Tide</strong></td><td>Tanker</td><td>Panama</td><td><span className="b b-blue">Anchorage</span></td><td>Rotterdam</td><td>25/27</td><td style={{ color: 'var(--danger)' }}>93%</td><td><span className="b b-gold">C</span></td><td>$10,400</td><td>Capt. M. Rossi</td><td>H. Nakamura</td><td><span style={{ color: 'var(--danger)' }}>OVERDUE</span></td><td><span className="b b-red">2 vacancies · 3 NCRs</span></td><td><button className="tbtn danger" onClick={() => openModal('approve-transfer')}>Urgent</button></td></tr>
-                    <tr><td><strong>MV Polar Explorer</strong></td><td>Reefer</td><td>Bahamas</td><td><span className="b b-green">At Sea</span></td><td>Indian Ocean</td><td>20/20</td><td>100%</td><td><span className="b b-green">B</span></td><td>$7,200</td><td>Capt. L. Nielsen</td><td>N. Horvat</td><td>10 May</td><td>—</td><td><button className="tbtn" onClick={() => nav('vessel-drilldown')}>View</button></td></tr>
-                    <tr><td><strong>MT Azure Gas</strong></td><td>Gas</td><td>Marshall Is.</td><td><span className="b b-green">At Sea</span></td><td>Pacific</td><td>30/30</td><td>100%</td><td><span className="b b-green">A</span></td><td>$11,500</td><td>Capt. J. Lee</td><td>H. Nakamura</td><td>22 May</td><td>—</td><td><button className="tbtn" onClick={() => nav('vessel-drilldown')}>View</button></td></tr>
-                    <tr><td><strong>MT Desert Falcon</strong></td><td>Tanker</td><td>Panama</td><td><span className="b b-green">At Sea</span></td><td>Arabian Gulf</td><td>27/27</td><td>100%</td><td><span className="b b-gold">C</span></td><td>$9,930</td><td>Capt. K. Ali</td><td>H. Nakamura</td><td>05 May</td><td><span className="b b-gold">CII trending down</span></td><td><button className="tbtn" onClick={() => nav('vessel-drilldown')}>View</button></td></tr>
-                    <tr><td><strong>MV Equinox</strong></td><td>Bulk</td><td>Liberia</td><td><span className="b b-gold">Dry Dock</span></td><td>Shanghai</td><td>5/22</td><td>23%</td><td><span className="b b-gray">N/A</span></td><td>$2,100</td><td>Capt. F. Silva</td><td>N. Horvat</td><td>—</td><td><span className="b b-blue">Dry dock — 17 crew redeployed</span></td><td><button className="tbtn" onClick={() => nav('dry-dock')}>DD Plan</button></td></tr>
+                  <tbody id="fd-vessel-overview-tbody">
+                    <tr><td colSpan={14} style={{ textAlign: 'center', padding: '16px', color: 'var(--text2)' }}>Loading live vessel register…</td></tr>
                   </tbody></table></div>
-                  <div style={{ textAlign: 'center', padding: '8px', color: 'var(--text2)', fontSize: '11px' }}>Showing 7 of 47 vessels · <a href="#" style={{ color: 'var(--brand)' }} onClick={(e) => e.preventDefault()}>Load All →</a></div>
+                  <div style={{ textAlign: 'center', padding: '8px', color: 'var(--text2)', fontSize: '11px' }}>Live data from GET /api/vessels</div>
                 </div>
               </div>
               <div className={`tp ${activeTabs['vo-tabs'] === 1 ? 'active' : ''}`}>
@@ -1593,20 +1677,11 @@ const FleetDirectorPortal = () => {
 
           {/* SCREEN 8: SUPERINTENDENTS */}
           <div className={`screen ${activeScreen === 'superintendents' ? 'active' : ''}`} id="sc-superintendents">
-            <div className="sh"><div><h2>Superintendents</h2><div className="sub">Vessel group oversight — performance, workload, and vessel assignments</div></div>
-              <div className="sh-actions"><button className="tbtn blue" onClick={() => openModal('assign-vessel')}><i className="fa-solid fa-plus"></i> Reassign Vessel</button></div>
-            </div>
-            <div className="card">
-              <div className="tw"><table><thead><tr><th>Name</th><th>Segment</th><th>Vessels Assigned</th><th>Total Crew</th><th>Avg Manning</th><th>Open NCRs</th><th>PSC Deficiencies</th><th>Overdue Changes</th><th>Workload Score</th><th>KPI</th><th>Actions</th></tr></thead>
-                <tbody>
-                  <tr><td><strong>Nikola Horvat</strong></td><td>Bulk Carriers</td><td>18</td><td>396</td><td>97%</td><td>1</td><td>2</td><td>3</td><td><span className="b b-gold">High</span></td><td><span className="b b-green">91</span></td><td><button className="tbtn">Details</button> <button className="tbtn blue" onClick={() => openModal('assign-vessel')}>Vessels</button></td></tr>
-                  <tr><td><strong>Hiroshi Nakamura</strong></td><td>Tanker & Gas</td><td>19</td><td>520</td><td>96%</td><td>4</td><td>5</td><td>3</td><td><span className="b b-red">Overloaded</span></td><td><span className="b b-gold">78</span></td><td><button className="tbtn">Details</button> <button className="tbtn blue" onClick={() => openModal('assign-vessel')}>Vessels</button></td></tr>
-                  <tr><td><strong>Sarah Jenkins</strong></td><td>Container</td><td>10</td><td>240</td><td>98%</td><td>0</td><td>1</td><td>1</td><td><span className="b b-green">Normal</span></td><td><span className="b b-green">95</span></td><td><button className="tbtn">Details</button> <button className="tbtn blue" onClick={() => openModal('assign-vessel')}>Vessels</button></td></tr>
-                </tbody></table></div>
-            </div>
-            <div className="ai-panel" style={{ marginTop: '14px' }}><div className="ai-label"><i className="fa-solid fa-robot"></i> AI WORKLOAD ANALYSIS</div>
-              <p><strong>H. Nakamura is overloaded</strong> — 19 vessels (Tanker + Gas) with 4 open NCRs and 5 PSC deficiencies. AI recommends reassigning 3-4 Gas Carriers to a new Superintendent or splitting Tanker/Gas into separate groups. This would reduce his workload by 21% and improve response time for the high-value Gas Carrier segment.</p>
-            </div>
+            <SuperintendentsScreen
+              ref={superintendentsRef}
+              active={activeScreen === 'superintendents'}
+              user={user}
+            />
           </div>
 
           {/* SCREEN 9: MANNING STATUS */}
@@ -2041,6 +2116,19 @@ const FleetDirectorPortal = () => {
             </div>
           </div>
 
+          <LiveUsersHierarchySync
+            active={activeScreen === 'direct-reports'}
+            screenRootId="sc-direct-reports"
+            preset="hierarchy"
+            actorRoleKey="fleet_director"
+            canWrite
+          />
+          <LiveVesselsRegisterSync
+            active={activeScreen === 'vessel-overview'}
+            screenRootId="sc-vessel-overview"
+            preset="vessel-overview"
+            canWrite
+          />
         </div>{/* end content */}
       </div>{/* end main */}
 
@@ -2218,27 +2306,6 @@ const FleetDirectorPortal = () => {
               <div className="mfoot">
                 <button className="tbtn" onClick={closeModal}><i className="fa-solid fa-save"></i> Save Draft</button>
                 <button className="tbtn pri" onClick={closeModal}><i className="fa-solid fa-check"></i> Submit Evaluation</button>
-              </div>
-            </div>
-          )}
-
-          {/* Vessel Assignment Modal */}
-          {activeModal === 'assign-vessel' && (
-            <div id="modal-assign-vessel" className="modal show">
-              <div className="mhdr"><h3><i className="fa-solid fa-sitemap" style={{ color: 'var(--accent2)' }}></i> Reassign Vessel to Superintendent</h3><button className="tbtn" onClick={closeModal}><i className="fa-solid fa-times"></i></button></div>
-              <div className="mbody">
-                <div className="fg">
-                  <div className="fgroup"><label>Vessel</label><select className="fc"><option>Select vessel...</option><option>MT Azure Gas — Gas</option><option>MT Noble Gas — Gas</option><option>MT Arctic Pioneer — Gas</option></select></div>
-                  <div className="fgroup"><label>Current Superintendent</label><input className="fc" value="Hiroshi Nakamura" readOnly /></div>
-                  <div className="fgroup"><label>Reassign To</label><select className="fc"><option>Select new superintendent...</option><option>Nikola Horvat</option><option>Sarah Jenkins</option><option>New Hire (TBD)</option></select></div>
-                  <div className="fgroup"><label>Effective Date</label><input className="fc" type="date" defaultValue="2026-05-01" /></div>
-                  <div className="fgroup"><label>Reason</label><select className="fc" defaultValue="Workload rebalancing"><option>Workload rebalancing</option><option>Specialization change</option><option>Performance issue</option><option>Superintendent request</option></select></div>
-                  <div className="fgroup" style={{ gridColumn: '1/-1' }}><label>Notes</label><textarea className="fc" rows="2" placeholder="Reason for reassignment..."></textarea></div>
-                </div>
-              </div>
-              <div className="mfoot">
-                <button className="tbtn" onClick={closeModal}>Cancel</button>
-                <button className="tbtn success" onClick={closeModal}><i className="fa-solid fa-check"></i> Reassign</button>
               </div>
             </div>
           )}

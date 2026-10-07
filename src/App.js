@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useNavig
 import { Toaster } from 'react-hot-toast';
 /* Fixed order avoids mini-css-extract-plugin "Conflicting order" warnings in production build */
 import './components/common/clientTableTheme.css';
+import './components/hierarchy/portalHierarchyTheme.css';
 import './components/common/dateInputs.css';
 import './components/common/Modal.css';
 import './components/RoiCalculatorModal.css';

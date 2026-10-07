@@ -1342,20 +1342,148 @@
 .ca-screen.active { display: block; }
 
 /* HIERARCHY */
-.ca-hierarchy-map {
+.ca-hierarchy-snake {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 20px 12px 8px;
+  overflow-x: auto;
+}
+.ca-hierarchy-snake-band {
+  display: flex;
+  flex-direction: column;
+  width: fit-content;
+  max-width: 100%;
+}
+.ca-hierarchy-snake-band:not(.is-rtl) {
+  align-self: flex-start;
+}
+.ca-hierarchy-snake-band.is-rtl {
+  align-self: flex-end;
+}
+.ca-hierarchy-snake-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+  gap: 0;
+}
+.ca-hierarchy-snake-row.is-rtl {
+  justify-content: flex-end;
+}
+.ca-hierarchy-conn-h {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--ca-brand);
+  opacity: 0.85;
+  flex-shrink: 0;
+  padding: 0 4px;
+}
+.ca-hierarchy-conn-h-line {
+  width: 28px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.35;
+}
+.ca-hierarchy-conn-h.is-left {
+  flex-direction: row-reverse;
+}
+.ca-hierarchy-snake-drop {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 16px;
+  gap: 2px;
+  color: var(--ca-brand);
+  opacity: 0.85;
+  height: 34px;
+  margin: 2px 0 6px;
+}
+.ca-hierarchy-snake-band:not(.is-rtl) .ca-hierarchy-snake-drop {
+  align-self: flex-end;
+  margin-right: 88px;
+}
+.ca-hierarchy-snake-band.is-rtl .ca-hierarchy-snake-drop {
+  align-self: flex-start;
+  margin-left: 88px;
+}
+.ca-hierarchy-snake-drop-line {
+  width: 2px;
+  height: 14px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.35;
 }
 .ca-hierarchy-card {
   background: var(--ca-card);
-  border: 2px solid var(--ca-border);
-  border-radius: 10px;
-  padding: 12px 24px;
+  border: 1px solid var(--ca-border);
+  border-radius: 14px;
+  padding: 16px 20px 14px;
   text-align: center;
-  min-width: 200px;
+  width: 200px;
+  min-width: 180px;
+  max-width: 220px;
+  flex-shrink: 0;
+  box-shadow: 0 2px 10px rgba(8, 47, 73, 0.06);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+.ca-hierarchy-card:hover {
+  border-color: rgba(33, 163, 102, 0.35);
+  box-shadow: 0 6px 18px rgba(8, 47, 73, 0.1);
+  transform: translateY(-1px);
+}
+.ca-hierarchy-card.is-you {
+  border: 2px solid var(--ca-brand);
+  background: linear-gradient(180deg, rgba(33, 163, 102, 0.12) 0%, var(--ca-card) 100%);
+  box-shadow: 0 8px 24px rgba(33, 163, 102, 0.16);
+}
+.ca-hierarchy-card.is-you .ca-hc-rank {
+  color: var(--ca-brand-dark);
+}
+.ca-hierarchy-card.is-you .ca-hc-name {
+  color: var(--ca-brand-dark);
+}
+.ca-hierarchy-card-icon {
+  width: 46px;
+  height: 46px;
+  margin: 0 auto 10px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+}
+@media (max-width: 900px) {
+  .ca-hierarchy-card {
+    width: 170px;
+    min-width: 160px;
+  }
+  .ca-hierarchy-conn-h-line {
+    width: 18px;
+  }
+  .ca-hierarchy-snake-band:not(.is-rtl) .ca-hierarchy-snake-drop {
+    margin-right: 72px;
+  }
+  .ca-hierarchy-snake-band.is-rtl .ca-hierarchy-snake-drop {
+    margin-left: 72px;
+  }
+}
+.ca-hierarchy-portal-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.ca-hierarchy-portal-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  flex-shrink: 0;
 }
 .ca-hc-rank {
   font-size: 10px;
@@ -1364,7 +1492,7 @@
   color: var(--ca-text2);
   letter-spacing: 0.5px;
 }
-.ca-hc-name { font-size: 14px; font-weight: 700; margin: 4px 0 2px; }
+.ca-hc-name { font-size: 14px; font-weight: 700; margin: 4px 0 2px; color: var(--ca-text); }
 .ca-hc-person { font-size: 12px; color: var(--ca-text2); }
 
 /* PROGRESS */

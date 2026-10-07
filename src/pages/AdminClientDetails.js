@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Building2, Users, Ship, Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { api } from '../utils/api';
-import { subscribeToStaffVesselLiveRefresh } from '../services/socket';
+import { subscribeToAdminClientStaffLiveRefresh } from '../services/socket';
 import { AddModal, EditModal, ViewModal, DeleteModal } from '../components/common';
 import StaffOnboardingFields from '../components/StaffOnboardingFields';
 import { isPasswordCompliant, PASSWORD_POLICY_DESCRIPTION } from '../utils/passwordPolicy';
@@ -296,12 +296,12 @@ export default function AdminClientDetails() {
   }, [clientId]);
 
   useEffect(() => {
-    const unsub = subscribeToStaffVesselLiveRefresh(() => {
+    const unsub = subscribeToAdminClientStaffLiveRefresh(clientId, () => {
       void reloadStaffList();
       void refreshClientVessels();
     });
     return unsub;
-  }, [reloadStaffList, refreshClientVessels]);
+  }, [clientId, reloadStaffList, refreshClientVessels]);
 
   const handleOpenViewVessel = (vessel) => {
     setSelectedVessel(vessel);

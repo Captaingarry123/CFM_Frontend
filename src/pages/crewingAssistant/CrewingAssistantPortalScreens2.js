@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import useVesselsLiveSync from '../../hooks/useVesselsLiveSync';
+import RbacHierarchyScreen from '../../components/hierarchy/RbacHierarchyScreen';
 import SCREEN_REGISTRY from './screenRegistry';
 import TrainingCompetencyScreen from '../../components/training/TrainingCompetencyScreen';
 import CertificatesExpiryScreen from '../../components/certificates/CertificatesExpiryScreen';
@@ -1194,20 +1196,46 @@ SCREEN_REGISTRY['s-downlinks'] = function DownlinksScreen({ getTab, setTab }) {
 /* ----------- Vessel & Department Links ----------- */
 SCREEN_REGISTRY['s-vessellinks'] = function VesselLinksScreen({ getTab, setTab }) {
   const t = getTab('vsl');
+  const [vesselRows, setVesselRows] = useState([]);
+
+  const reloadVessels = useCallback(() => {
+    import('../../services/vesselsWiring').then(({ loadVesselsList, invalidateVesselsCache }) => {
+      invalidateVesselsCache();
+      loadVesselsList({ force: true })
+        .then(({ vessels }) => setVesselRows(vessels))
+        .catch(() => setVesselRows([]));
+    });
+  }, []);
+
+  useEffect(() => {
+    reloadVessels();
+  }, [reloadVessels]);
+
+  useVesselsLiveSync(reloadVessels, true);
+
+  const commRows = vesselRows.length
+    ? vesselRows
+    : [{ name: 'Loading live vessels…', imo: '—', vesselId: 'loading' }];
+
   return (
-    <Card>
+    <Card id="ca-vessellinks-root">
       <CardHeader title="Vessel & Department Links" icon="fa-ship" iconColor="var(--ca-bl)" />
       <Tabs tabs={['Vessel Communications', 'Send Message', 'Department Links']} current={t} onChange={(i) => setTab('vsl', i)} />
       <TabPanel active={t === 0}>
         <h4>Communications with Vessels</h4>
         <Table>
-          <tbody>
+          <tbody id="ca-vessel-comms-tbody">
             <tr><th>Vessel</th><th>Master</th><th>Last Communication</th><th>Pending Requests</th><th>Doc Status</th><th>Action</th></tr>
-            <tr><td>MV Horizon</td><td>Capt. Mehta</td><td>May 28 — Bosun medical renewal</td><td>2</td><td><Badge tone="yl">97%</Badge></td><td><Btn tone="s" sm>Message</Btn></td></tr>
-            <tr><td>MV Neptune</td><td>Capt. Singh</td><td>May 27 — Cabin docs for 2/E</td><td>1</td><td><Badge tone="yl">92%</Badge></td><td><Btn tone="s" sm>Message</Btn></td></tr>
-            <tr><td>MV Oceanic Star</td><td>Capt. Iyer</td><td>May 25 — Routine</td><td>0</td><td><Badge tone="yl">89%</Badge></td><td><Btn tone="s" sm>Message</Btn></td></tr>
-            <tr><td>MV Pacific Voyager</td><td>Capt. Rao</td><td>May 25 — AB replacement</td><td>1</td><td><Badge tone="gn">96%</Badge></td><td><Btn tone="s" sm>Message</Btn></td></tr>
-            <tr><td>MV Atlantic Pride</td><td>Capt. Thomas</td><td>May 24 — STCW certs sent</td><td>0</td><td><Badge tone="gn">98%</Badge></td><td><Btn tone="s" sm>Message</Btn></td></tr>
+            {commRows.map((v) => (
+              <tr key={v.vesselId || v.id || v.imo}>
+                <td>{v.name || '—'}</td>
+                <td>—</td>
+                <td>Live register · IMO {v.imo || '—'}</td>
+                <td>—</td>
+                <td><Badge tone={v.active ? 'gn' : 'yl'}>{v.active ? 'Active' : 'Pending'}</Badge></td>
+                <td><Btn tone="s" sm>Message</Btn></td>
+              </tr>
+            ))}
           </tbody>
         </Table>
       </TabPanel>
@@ -1248,54 +1276,16 @@ SCREEN_REGISTRY['s-vessellinks'] = function VesselLinksScreen({ getTab, setTab }
 
 /* ----------- RBAC Hierarchy ----------- */
 SCREEN_REGISTRY['s-hierarchy'] = function HierarchyScreen({ getTab, setTab }) {
-  const t = getTab('hrc');
-  const levels = [
-    { rank: 'Level 1', name: 'Managing Director', person: 'Mr. Anand (MD)' },
-    { rank: 'Level 2', name: 'Fleet Director', person: 'Capt. Reddy' },
-    { rank: 'Level 3', name: 'HR Director', person: 'Mrs. Kaur' },
-    { rank: 'Level 4', name: 'DPA', person: 'Capt. Krishnan' },
-    { rank: 'Level 5', name: 'Crewing Manager', person: 'Mr. Saxena' },
-    { rank: 'Level 6', name: 'Superintendent', person: 'Capt. Nair' },
-    { rank: 'Level 7', name: 'Crewing Officer', person: 'Priya Sharma' },
-  ];
   return (
     <Card>
       <CardHeader title="RBAC Hierarchy" icon="fa-sitemap" iconColor="var(--ca-brand)" />
-      <Tabs tabs={['Hierarchy Map', 'Connected Portals']} current={t} onChange={(i) => setTab('hrc', i)} />
-      <TabPanel active={t === 0}>
-        <div className="ca-hierarchy-map">
-          {levels.map((lv) => (
-            <React.Fragment key={lv.rank}>
-              <div className="ca-hierarchy-card">
-                <div className="ca-hc-rank">{lv.rank}</div>
-                <div className="ca-hc-name">{lv.name}</div>
-                <div className="ca-hc-person">{lv.person}</div>
-              </div>
-              <div style={{ fontSize: 20, color: 'var(--ca-brand)' }}>│</div>
-            </React.Fragment>
-          ))}
-          <div className="ca-hierarchy-card" style={{ border: '3px solid var(--ca-brand)', background: 'var(--ca-brand-light)', color: '#fff' }}>
-            <div className="ca-hc-rank">★ Level 9 — YOU</div>
-            <div className="ca-hc-name">Crewing Coordinator &amp; Doc Controller</div>
-            <div className="ca-hc-person">Rajesh Kumar</div>
-          </div>
-        </div>
-      </TabPanel>
-      <TabPanel active={t === 1}>
-        <h4>Connected Portals</h4>
-        <InfoBar icon="fa-sitemap">Your position in the DexCentral RBAC hierarchy. You receive tasks from CO (L7) and Superintendent (L6) and coordinate with vessels and external parties.</InfoBar>
-        <Table>
-          <tbody>
-            <tr><th>Portal</th><th>Level</th><th>Person</th><th>Relationship</th></tr>
-            <tr><td>Crewing Officer Portal</td><td>L7</td><td>Priya Sharma</td><td>Direct Supervisor — assigns tasks, reviews work</td></tr>
-            <tr><td>Superintendent Portal</td><td>L6</td><td>Capt. Nair</td><td>Senior Supervisor — audit tasks, compliance directives</td></tr>
-            <tr><td>Crewing Manager Portal</td><td>L5</td><td>Mr. Saxena</td><td>Management — policy, strategic direction</td></tr>
-            <tr><td>DPA Portal</td><td>L4</td><td>Capt. Krishnan</td><td>Audit authority — ISM compliance</td></tr>
-            <tr><td>Manning Agent Portal</td><td>External</td><td>SeaLink Crew</td><td>Candidate documents, sourcing</td></tr>
-            <tr><td>Port Agent Portal</td><td>External</td><td>Various</td><td>Visa, port clearance, logistics</td></tr>
-          </tbody>
-        </Table>
-      </TabPanel>
+      <RbacHierarchyScreen
+        actorRoleKey="crewing_coordinator"
+        showTitle={false}
+        getTab={getTab}
+        setTab={setTab}
+        infoText="Your position in the DexCentral RBAC hierarchy. You receive tasks from CO (L7) and Superintendent (L6) and coordinate with vessels and external parties."
+      />
     </Card>
   );
 };

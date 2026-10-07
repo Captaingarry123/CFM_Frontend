@@ -1,0 +1,906 @@
+/* Fleet Director — Superintendents table (compact, thin scroll, pagination) */
+.fd-superintendents-card {
+  padding: 0;
+  overflow: hidden;
+}
+
+.fd-superintendents-card .fd-supt-table-wrap {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(100, 116, 139, 0.35) transparent;
+}
+
+.fd-superintendents-card .fd-supt-table-wrap::-webkit-scrollbar {
+  height: 5px;
+}
+
+.fd-superintendents-card .fd-supt-table-wrap::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.35);
+  border-radius: 999px;
+}
+
+.fd-superintendents-card .fd-supt-table-wrap::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.fd-supt-table {
+  width: 100%;
+  min-width: 960px;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.fd-supt-table th,
+.fd-supt-table td {
+  padding: 10px 10px;
+  vertical-align: middle;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fd-supt-table th {
+  white-space: nowrap;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.35px;
+}
+
+.fd-supt-table td {
+  font-size: 12.5px;
+}
+
+.fd-supt-table .fd-supt-col-name {
+  width: 14%;
+  min-width: 120px;
+}
+
+.fd-supt-table .fd-supt-col-segment {
+  width: 10%;
+}
+
+.fd-supt-table .fd-supt-col-num {
+  width: 7%;
+  text-align: center;
+}
+
+.fd-supt-table .fd-supt-col-workload,
+.fd-supt-table .fd-supt-col-kpi {
+  width: 9%;
+  text-align: center;
+}
+
+.fd-supt-table .fd-supt-col-actions {
+  width: 14%;
+  min-width: 148px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.fd-supt-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
+.fd-supt-actions .tbtn {
+  padding: 5px 10px;
+  font-size: 11px;
+}
+
+.fd-supt-num {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.fd-supt-manning-low {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.fd-supt-manning-ok {
+  color: var(--success);
+  font-weight: 600;
+}
+
+.fd-supt-loading {
+  text-align: center;
+  padding: 28px 16px;
+  color: var(--text2);
+  font-size: 13px;
+}
+
+.fd-supt-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+  background: var(--card2);
+  font-size: 11.5px;
+  color: var(--text2);
+}
+
+.fd-supt-pager strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.fd-supt-pager-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fd-supt-pager-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 11px;
+}
+
+.fd-supt-pager-btn:hover:not(:disabled) {
+  border-color: rgba(26, 143, 227, 0.4);
+  background: rgba(26, 143, 227, 0.12);
+  color: var(--brand);
+}
+
+.fd-supt-pager-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.fd-portal-wrapper.light-mode .fd-supt-pager {
+  background: #f8fafc;
+  border-top-color: #e2e8f0;
+}
+
+.fd-portal-wrapper.light-mode .fd-supt-pager-btn {
+  background: #fff;
+  border-color: #e2e8f0;
+}
+
+/* ── Portal host (outside .screen — viewport-fixed overlays) ── */
+#fd-portal-modal-root {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  pointer-events: none;
+}
+
+#fd-portal-modal-root > * {
+  pointer-events: auto;
+}
+
+/* ── Modal overlay & shell ── */
+.fd-portal-wrapper .modal-overlay.fd-supt-modal-overlay,
+#fd-portal-modal-root .modal-overlay.fd-supt-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(20px, env(safe-area-inset-top, 0px)) 20px max(20px, env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: rgba(15, 23, 42, 0.52);
+}
+
+.fd-portal-wrapper .modal.show.fd-supt-dialog,
+.fd-portal-wrapper .modal.show.fd-supt-form-modal,
+#fd-portal-modal-root .modal.show.fd-supt-dialog,
+#fd-portal-modal-root .modal.show.fd-supt-form-modal {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  align-self: center;
+  margin: auto;
+  height: auto;
+  max-height: min(calc(100vh - 40px), 680px);
+  overflow: hidden;
+  width: min(92vw, 540px);
+  border-radius: 16px;
+  box-shadow:
+    0 28px 70px rgba(15, 23, 42, 0.28),
+    0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+.fd-portal-wrapper .modal.show.fd-supt-dialog--wide {
+  width: min(92vw, 620px);
+}
+
+.fd-portal-wrapper .modal.fd-supt-dialog .fd-supt-mhdr,
+.fd-portal-wrapper .modal.fd-supt-form-modal .fd-supt-mhdr {
+  padding: 18px 22px;
+  background: linear-gradient(180deg, rgba(26, 143, 227, 0.07) 0%, transparent 100%);
+}
+
+.fd-portal-wrapper .modal.fd-supt-dialog .fd-supt-mhdr h3,
+.fd-portal-wrapper .modal.fd-supt-form-modal .fd-supt-mhdr h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.fd-supt-mhdr-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: rgba(26, 143, 227, 0.14);
+  color: var(--brand);
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.fd-supt-mhdr-icon--teal {
+  background: rgba(15, 196, 181, 0.14);
+  color: var(--accent2);
+}
+
+.fd-supt-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text2);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.12s;
+}
+
+.fd-supt-icon-btn:hover:not(:disabled) {
+  background: rgba(232, 69, 69, 0.1);
+  border-color: rgba(232, 69, 69, 0.35);
+  color: var(--danger);
+}
+
+.fd-supt-icon-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.fd-portal-wrapper .mbody.fd-supt-modal-body,
+#fd-portal-modal-root .mbody.fd-supt-modal-body {
+  padding: 20px 22px;
+}
+
+/* ── Modal footer buttons ── */
+.fd-supt-mfoot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 16px 22px !important;
+  background: var(--card2);
+}
+
+.fd-supt-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 9px 18px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, transform 0.1s;
+}
+
+.fd-supt-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.fd-supt-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.fd-supt-btn-sm {
+  min-height: 34px;
+  padding: 7px 14px;
+  font-size: 12px;
+}
+
+.fd-supt-btn-ghost {
+  background: rgba(255, 255, 255, 0.03);
+  border-color: var(--border);
+  color: var(--text2);
+}
+
+.fd-supt-btn-ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(148, 163, 184, 0.45);
+  color: var(--text);
+}
+
+.fd-supt-btn-primary {
+  background: linear-gradient(180deg, #2196f3 0%, var(--brand) 55%, #1578c2 100%);
+  border-color: #1578c2;
+  color: #fff;
+  box-shadow: 0 2px 10px rgba(26, 143, 227, 0.38);
+}
+
+.fd-supt-btn-primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, #42a5f5 0%, #1a9af0 55%, #1578c2 100%);
+  box-shadow: 0 4px 16px rgba(26, 143, 227, 0.45);
+}
+
+.fd-supt-btn-outline-sm {
+  min-height: 34px;
+  padding: 7px 13px;
+  font-size: 11.5px;
+  background: rgba(26, 143, 227, 0.1);
+  border-color: rgba(26, 143, 227, 0.38);
+  color: var(--brand);
+  box-shadow: 0 1px 4px rgba(26, 143, 227, 0.12);
+}
+
+.fd-supt-btn-outline-sm:hover:not(:disabled) {
+  background: rgba(26, 143, 227, 0.18);
+  border-color: rgba(26, 143, 227, 0.55);
+  box-shadow: 0 2px 8px rgba(26, 143, 227, 0.2);
+}
+
+/* ── Details modal grid ── */
+.fd-supt-detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.fd-supt-detail-cell {
+  padding: 13px 14px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.02);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.fd-supt-detail-cell:hover {
+  border-color: rgba(26, 143, 227, 0.22);
+  box-shadow: 0 2px 8px rgba(26, 143, 227, 0.06);
+}
+
+.fd-supt-detail-cell label {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--text2);
+  margin-bottom: 6px;
+}
+
+.fd-supt-detail-value {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--heading);
+  line-height: 1.35;
+}
+
+.fd-supt-detail-email {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--brand);
+  word-break: break-all;
+}
+
+.fd-supt-detail-num {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.fd-supt-detail-warn {
+  color: var(--danger);
+}
+
+.fd-supt-detail-cell--metric {
+  text-align: left;
+}
+
+.fd-supt-detail-grid .fd-supt-detail-full {
+  grid-column: 1 / -1;
+}
+
+.fd-supt-detail-vessels {
+  background: rgba(26, 143, 227, 0.04);
+  border-color: rgba(26, 143, 227, 0.18);
+}
+
+.fd-supt-detail-vessel-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.fd-supt-vessel-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(26, 143, 227, 0.12);
+  border: 1px solid rgba(26, 143, 227, 0.28);
+  color: var(--brand);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.fd-supt-detail-empty {
+  font-size: 13px;
+  color: var(--text2);
+  font-style: italic;
+}
+
+/* ── Vessels list modal ── */
+.fd-supt-vessel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 360px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(100, 116, 139, 0.35) transparent;
+}
+
+.fd-supt-vessel-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.02);
+  font-size: 12.5px;
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.12s;
+}
+
+.fd-supt-vessel-item:hover {
+  border-color: rgba(26, 143, 227, 0.32);
+  box-shadow: 0 4px 14px rgba(26, 143, 227, 0.1);
+}
+
+.fd-supt-vessel-item-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.fd-supt-vessel-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, rgba(26, 143, 227, 0.16), rgba(15, 196, 181, 0.12));
+  color: var(--brand);
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.fd-supt-vessel-item strong {
+  display: block;
+  color: var(--heading);
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+
+.fd-supt-vessel-meta {
+  font-size: 11.5px;
+  color: var(--text2);
+  line-height: 1.4;
+}
+
+.fd-supt-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 36px 20px;
+  text-align: center;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.fd-supt-empty-state > i {
+  font-size: 28px;
+  color: var(--text2);
+  opacity: 0.5;
+}
+
+.fd-supt-empty-state p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--text2);
+  max-width: 280px;
+  line-height: 1.5;
+}
+
+/* Reassign form inside modal */
+.fd-supt-reassign-grid {
+  gap: 16px;
+}
+
+.fd-supt-reassign-grid .fgroup label {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.35px;
+  color: var(--text2);
+}
+
+.fd-supt-readonly-field {
+  background: rgba(148, 163, 184, 0.08);
+  color: var(--text2);
+  cursor: default;
+}
+
+.fd-supt-readonly-detected {
+  background: rgba(26, 143, 227, 0.08);
+  border-color: rgba(26, 143, 227, 0.28);
+  color: var(--heading);
+  font-weight: 600;
+}
+
+.fd-portal-wrapper.light-mode .fd-supt-readonly-field {
+  background: #f8fafc;
+  color: #64748b;
+}
+
+.fd-portal-wrapper.light-mode .fd-supt-readonly-detected {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #0f172a;
+}
+
+/* Superintendent modals — scroll only in body */
+
+.fd-portal-wrapper .modal.fd-supt-form-modal .mbody,
+.fd-portal-wrapper .modal.fd-supt-dialog .mbody,
+#fd-portal-modal-root .modal.fd-supt-form-modal .mbody,
+#fd-portal-modal-root .modal.fd-supt-dialog .mbody {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(100, 116, 139, 0.35) transparent;
+}
+
+.fd-portal-wrapper .modal.fd-supt-form-modal .mbody::-webkit-scrollbar,
+.fd-portal-wrapper .modal.fd-supt-dialog .mbody::-webkit-scrollbar {
+  width: 5px;
+}
+
+.fd-portal-wrapper .modal.fd-supt-form-modal .mbody::-webkit-scrollbar-thumb,
+.fd-portal-wrapper .modal.fd-supt-dialog .mbody::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.35);
+  border-radius: 999px;
+}
+
+.fd-portal-wrapper .modal.fd-supt-form-modal .mhdr,
+.fd-portal-wrapper .modal.fd-supt-form-modal .mfoot,
+.fd-portal-wrapper .modal.fd-supt-dialog .mhdr,
+.fd-portal-wrapper .modal.fd-supt-dialog .mfoot {
+  flex-shrink: 0;
+}
+
+/* Add Superintendent form */
+.fd-portal-wrapper .mbody.fd-supt-form-body,
+#fd-portal-modal-root .mbody.fd-supt-form-body {
+  padding: 18px 22px;
+}
+
+.fd-supt-form-intro {
+  margin: 0 0 18px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(26, 143, 227, 0.22);
+  background: rgba(26, 143, 227, 0.08);
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text2);
+}
+
+.fd-supt-form-intro strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.fd-supt-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 16px;
+}
+
+.fd-supt-form-grid .fgroup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fd-supt-form-grid .fgroup label {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.35px;
+  color: var(--text2);
+}
+
+.fd-supt-form-full {
+  grid-column: 1 / -1;
+}
+
+.fd-supt-form-hint {
+  margin: 6px 0 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--text2);
+}
+
+.fd-supt-role-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(26, 143, 227, 0.28);
+  background: rgba(26, 143, 227, 0.1);
+  color: var(--brand);
+  font-size: 13px;
+  font-weight: 600;
+  width: fit-content;
+}
+
+@media (max-width: 560px) {
+  .fd-supt-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .fd-supt-form-full {
+    grid-column: auto;
+  }
+}
+
+/* Light mode — modal + form fields */
+.fd-portal-wrapper.light-mode .modal-overlay.fd-supt-modal-overlay,
+.fd-portal-wrapper.light-mode #fd-portal-modal-root .modal-overlay.fd-supt-modal-overlay {
+  background: rgba(15, 23, 42, 0.38);
+}
+
+.fd-portal-wrapper.light-mode .modal.fd-supt-dialog,
+.fd-portal-wrapper.light-mode .modal.fd-supt-form-modal {
+  background: #ffffff;
+  border-color: #e2e8f0;
+  box-shadow: 0 28px 70px rgba(15, 23, 42, 0.16);
+}
+
+.fd-portal-wrapper.light-mode .modal.fd-supt-dialog .fd-supt-mhdr,
+.fd-portal-wrapper.light-mode .modal.fd-supt-form-modal .fd-supt-mhdr {
+  background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+  border-bottom-color: #e2e8f0;
+}
+
+.fd-portal-wrapper.light-mode .modal.fd-supt-dialog .mfoot,
+.fd-portal-wrapper.light-mode .modal.fd-supt-form-modal .mfoot {
+  border-color: #e2e8f0;
+}
+
+.fd-portal-wrapper.light-mode .modal.fd-supt-dialog .fd-supt-mhdr h3,
+.fd-portal-wrapper.light-mode .modal.fd-supt-form-modal .fd-supt-mhdr h3 {
+  color: #0f172a;
+}
+
+.fd-portal-wrapper.light-mode .fd-supt-mfoot {
+  background: #f8fafc;
+}
+
+.fd-portal-wrapper.light-mode .fd-supt-icon-btn {
+  background: #fff;
+  border-color: #e2e8f0;
+  color: #64748b;
+}
+
+.fd-portal-wrapper.light-mode .fd-supt-icon-btn:hover:not(:disabled) {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #dc2626;
+}
+
+.fd-portal-wrapper.light-mode .fd-supt-btn-ghost {
+  background: #fff;
+  border-color: #cbd5e1;
+  color: #475569;
+}
+
+.fd-portal-wrapper.light-mode .fd-supt-btn-ghost:hover:not(:disabled) {
+  background: #f8fafc;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
+.fd-portal-wrapper.light-mode .fd-supt-detail-cell {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+.fd-portal-wrapper.light-mode .fd-supt-detail-cell:hover {
+  border-color: #bfdbfe;
+  box-shadow: 0 2px 8px rgba(26, 143, 227, 0.08);
+}
+
+.fd-portal-wrapper.light-mode .fd-supt-detail-value {
+  color: #0f172a;
+}
+
+.fd-portal-wrapper.light-mode .fd-supt-detail-vessels {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+}
+
+.fd-portal-wrapper.light-mode .fd-supt-vessel-tag {
+  background: #dbeafe;
+  border-color: #93c5fd;
+  color: #0369a1;
+}
+
+.fd-portal-wrapper.light-mode .fd-supt-vessel-item {
+  background: #fff;
+  border-color: #e2e8f0;
+}
+
+.fd-portal-wrapper.light-mode .fd-supt-vessel-item:hover {
+  border-color: #93c5fd;
+  box-shadow: 0 4px 14px rgba(26, 143, 227, 0.12);
+}
+
+.fd-portal-wrapper.light-mode .fd-supt-vessel-item strong {
+  color: #0f172a;
+}
+
+.fd-portal-wrapper.light-mode .fd-supt-empty-state {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+.fd-portal-wrapper.light-mode .fd-supt-form-intro {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #475569;
+}
+
+.fd-portal-wrapper.light-mode .fd-supt-form-intro strong {
+  color: #0f172a;
+}
+
+.fd-portal-wrapper.light-mode .fd-supt-form-grid .fgroup label {
+  color: #64748b;
+}
+
+.fd-portal-wrapper.light-mode .fd-supt-form-grid .fc {
+  background: #ffffff;
+  border-color: #e2e8f0;
+  color: #0f172a;
+}
+
+.fd-portal-wrapper.light-mode .fd-supt-form-grid .fc:focus {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 2px rgba(26, 143, 227, 0.15);
+}
+
+.fd-portal-wrapper.light-mode .fd-supt-form-grid select.fc option {
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.fd-portal-wrapper.light-mode .fd-supt-role-pill {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #0369a1;
+}
+
+/* Superintendent modals — match FD portal custom select dropdowns */
+#fd-portal-modal-root .portal-select-shell.field {
+  width: 100%;
+}
+
+#fd-portal-modal-root .portal-select-shell.open .portal-select-menu {
+  z-index: 10060;
+}
+
+#fd-portal-modal-root .portal-select-menu {
+  min-width: unset !important;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  box-shadow:
+    0 10px 24px rgba(15, 23, 42, 0.12),
+    0 4px 8px rgba(15, 23, 42, 0.06);
+}
+
+#fd-portal-modal-root .portal-select-option {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+
+.fd-portal-wrapper.light-mode #fd-portal-modal-root .portal-select-option:hover {
+  background: #f1f5f9;
+  color: var(--brand);
+}
+
+.fd-portal-wrapper.light-mode #fd-portal-modal-root .portal-select-option.selected {
+  background: rgba(26, 143, 227, 0.1);
+  color: var(--brand);
+}
+
+/* Form fields inside superintendent modals — same as FD portal .fc */
+#fd-portal-modal-root .fd-supt-form-grid .fc,
+#fd-portal-modal-root .fd-supt-reassign-grid .fc {
+  background: var(--navy2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  outline: none;
+  width: 100%;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+#fd-portal-modal-root select.fc {
+  appearance: none;
+}
+
+.fd-portal-wrapper.light-mode #fd-portal-modal-root .fd-supt-form-grid .fc,
+.fd-portal-wrapper.light-mode #fd-portal-modal-root .fd-supt-reassign-grid .fc {
+  background: #ffffff;
+  border-color: #e2e8f0;
+  color: #0f172a;
+}
+
+.fd-portal-wrapper.light-mode #fd-portal-modal-root .fd-supt-form-grid .fc:focus,
+.fd-portal-wrapper.light-mode #fd-portal-modal-root .fd-supt-reassign-grid .fc:focus {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 2px rgba(26, 143, 227, 0.15);
+}

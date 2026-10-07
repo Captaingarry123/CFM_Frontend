@@ -50,6 +50,8 @@ import { loadClientCrewList } from '../../services/clientCrewWiring';
 import LiveCrewProfileDirectory from '../../components/portal/LiveCrewProfileDirectory';
 import AgentDirectoryScreen from '../../components/agents/AgentDirectoryScreen';
 import EscalationNotificationsScreen, { useNotificationUnread } from '../../components/notifications/EscalationNotificationsScreen';
+import RbacHierarchyScreen from '../../components/hierarchy/RbacHierarchyScreen';
+import LiveVesselsRegisterSync from '../../components/vessels/LiveVesselsRegisterSync';
 const ACTIVE_SCREEN_STORAGE_KEY = 'co-portal-active-screen';
 const TAB_STATE_STORAGE_KEY = 'co-portal-tab-state';
 const SELECTED_CREW_STORAGE_KEY = 'co-portal-selected-crew';
@@ -942,6 +944,11 @@ const CrewingOfficerPortal = () => {
               direction="outgoing"
               subtitle="Escalations you raise follow the server escalation path."
             />
+          ) : activeScreen === 's-hierarchy' ? (
+            <RbacHierarchyScreen
+              actorRoleKey={isSeniorOfficer ? 'senior_crewing_officer' : 'crewing_officer'}
+              showTitle={false}
+            />
           ) : activeScreen === 's-uplinks' ? (
             <EscalationNotificationsScreen
               title="Upward Links"
@@ -1005,6 +1012,19 @@ const CrewingOfficerPortal = () => {
         open={handoverModalOpen}
         onClose={() => setHandoverModalOpen(false)}
         onSaved={() => setCrewRefreshKey((n) => n + 1)}
+      />
+
+      <LiveVesselsRegisterSync
+        active={activeScreen === 's-vessellist'}
+        screenRootId="s-vessellist"
+        preset="vessel-list"
+        canWrite={false}
+      />
+      <LiveVesselsRegisterSync
+        active={activeScreen === 's-vessellinks'}
+        screenRootId="s-vessellinks"
+        preset="vessel-comms"
+        canWrite={false}
       />
     </div>
   );
