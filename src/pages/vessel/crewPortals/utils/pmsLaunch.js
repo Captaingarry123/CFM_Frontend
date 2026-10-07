@@ -1,26 +1,12 @@
-import { createPmsAuthHandoff } from '../../../../utils/authStorage';
-
 /** Set to `true` when TechDex PMS launch should be available from crew portals. */
 export const PMS_LAUNCH_ENABLED = true;
 
 /** TechDex PMS React workspace opened after crew re-verifies Contract ID. */
 export const PMS_LAUNCH_PATH = '/vessel/techdex-pms';
 
-export function openPmsApplication(portalSession) {
-  if (portalSession) {
-    try {
-      const serialized = JSON.stringify(portalSession);
-      sessionStorage.setItem('crewPortalSession', serialized);
-      localStorage.setItem('crewPortalSession', serialized);
-    } catch {
-      /* ignore quota errors */
-    }
-  }
-
-  const nonce = createPmsAuthHandoff(portalSession);
-  const url = new URL(PMS_LAUNCH_PATH, window.location.origin);
-  if (nonce) url.searchParams.set('pmsHandoff', nonce);
-  window.open(url.toString(), '_blank', 'noopener,noreferrer');
+export function openPmsApplication() {
+  const url = `${window.location.origin}${PMS_LAUNCH_PATH}`;
+  window.open(url, '_blank', 'noopener,noreferrer');
 }
 
 const norm = (value) => String(value || '').trim().toLowerCase();
