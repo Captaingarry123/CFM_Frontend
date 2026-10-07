@@ -52,31 +52,43 @@ export function usePmsLaunch(session) {
       return;
     }
 
-    if (session?.id && !contractIdsMatch(userId, session.id)) {
-      toast.error('Contract ID does not match your signed-in session');
+    const ownsThisPortal = Boolean(session?.id) && contractIdsMatch(userId, session.id);
+    if (session?.id && !ownsThisPortal) {
+      toast.error('Use the Contract ID for this portal. Another crew member cannot sign in here.');
       return;
     }
 
     try {
       setSubmitting(true);
+
+      let contract = {};
       const result = await validateContractLogin({
         userId,
         selectedRank: session?.rank,
         vesselName: session?.vessel
       });
 
-      if (!result.ok) {
+      if (result.ok) {
+        contract = result.contract || {};
+      } else if (!ownsThisPortal) {
         toast.error(result.reason || 'Invalid credentials');
         return;
       }
 
-      const contract = result.contract || {};
-      const pmsSession = await createPmsSession({
-        contractId: userId,
+      const portalSession = {
+        ...session,
+        id: contract.id || contract.contractId || session?.id || userId,
         crewMember: contract.crewMember || session?.crewMember || '',
-        crewMemberFull: contract.crewMemberFull || contract.crewMember || session?.fullName || '',
         rank: contract.rank || session?.rank || '',
         vessel: contract.vessel || session?.vessel || '',
+      };
+
+      const pmsSession = await createPmsSession({
+        contractId: userId,
+        crewMember: portalSession.crewMember,
+        crewMemberFull: contract.crewMemberFull || contract.crewMember || session?.fullName || portalSession.crewMember,
+        rank: portalSession.rank,
+        vessel: portalSession.vessel,
       });
 
       if (pmsSession?.sessionToken) {
@@ -84,14 +96,18 @@ export function usePmsLaunch(session) {
           sessionToken: pmsSession.sessionToken,
           loginAt: pmsSession.loginAt,
           status: 'online',
+          contractId: String(userId).trim().toUpperCase(),
+          crewMember: portalSession.crewMember,
+          rank: portalSession.rank,
+          vessel: portalSession.vessel,
         });
         notifyPmsSessionUpdated();
       }
 
       setOpen(false);
       setLoginId('');
-      openPmsApplication();
-      toast.success('Opening TechDex PMS…');
+      openPmsApplication(portalSession);
+      toast.success(`Opening TechDex PMS as ${portalSession.rank || 'crew'}…`);
     } catch (err) {
       toast.error(err?.message || 'Unable to launch PMS');
     } finally {
