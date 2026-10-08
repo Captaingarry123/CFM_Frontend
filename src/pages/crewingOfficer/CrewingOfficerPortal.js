@@ -230,7 +230,8 @@ const CrewingOfficerPortal = () => {
     }
     if (activeScreen === 's-crewprofile-detail' && selectedCrewId) {
       const crew = getCoCrewProfile(selectedCrewId, selectedCrewRow);
-      return `Crew Profile — ${crew.displayName}`;
+      const name = String(crew.displayName || crew.fullName || selectedCrewRow?.fullName || selectedCrewRow?.name || '').trim();
+      return name ? `Crew Profile — ${name}` : 'Crew Profile';
     }
     if (activeScreen === FLEET_VESSELS_SCREEN_ID) return 'Fleet Vessels Database';
     if (portalNav.titles?.[activeScreen]) {

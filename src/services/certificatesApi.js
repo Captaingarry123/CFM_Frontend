@@ -51,6 +51,9 @@ export const updateCertificate = (crewId, certKey, formData) =>
     headers: { 'Content-Type': 'multipart/form-data' },
   });
 
+export const deleteCertificate = (crewId, certKey) =>
+  api.delete(`/certificates/${encodeURIComponent(crewId)}/${encodeURIComponent(certKey)}`);
+
 /** JSON create from Crew Profile / Renewal Progress */
 export const createCertificateJson = (payload) =>
   api.post('/certificates', payload);
@@ -89,6 +92,7 @@ const certificatesApi = {
   saveCertificate,
   uploadCertificate,
   updateCertificate,
+  deleteCertificate,
   createCertificateJson,
   submitCertificate,
   openCertificateScan,

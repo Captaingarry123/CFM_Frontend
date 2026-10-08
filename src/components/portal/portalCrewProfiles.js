@@ -399,8 +399,8 @@ export const getPortalCrewProfile = (crewId, rowOverride) => {
     return {
       id: String(crewId),
       initials: '…',
-      displayName: 'Loading…',
-      fullName: 'Loading…',
+      displayName: '',
+      fullName: '',
       rank: '—',
       cdc: '—',
       nationality: '—',

@@ -9,13 +9,42 @@ import {
 } from './portalCrewProfiles';
 import { getSharedCrewProfile, updateSharedCrewProfile } from '../../services/sharedCrewApi';
 import { isLiveReferenceId } from '../../utils/entityReferenceIds';
-import { uploadCertificate, updateCertificate } from '../../services/certificatesApi';
+import { api } from '../../utils/api';
+import {
+  isDirectS3Url,
+  openAuthenticatedProtectedFile,
+  openPreviewWindow,
+} from '../../utils/filePreview';
+import {
+  listCertificates,
+  openCertificateScan,
+  uploadCertificate,
+  updateCertificate,
+} from '../../services/certificatesApi';
+import {
+  crewDocumentFileLabel,
+  crewDocumentHasFile,
+  crewDocumentTypeLabel,
+  CrewProfileEditIconButton,
+  CrewProfilePdfIconButton,
+  CrewProfileViewIconButton,
+} from './crewProfileDocumentUi';
 /* CSS loaded once via App.js (fixed order) to avoid mini-css-extract conflicts */
 
 import { findPortalHost, isLightPortal } from '../../utils/portalTheme';
 
 const resolveCertTypeForForm = (cert = {}) =>
   String(cert.certificateTypeLabel || cert.certificateName || cert.certificateType || '').trim();
+
+const resolveCertificateEditKey = (cert = {}, index = 0) => {
+  const originalNumber = String(cert.certificateNumber || '').trim();
+  const recordId = cert._id ? String(cert._id) : String(index);
+  const collectionId = [cert.certificateId, cert.certificate_id]
+    .map((v) => String(v || '').trim())
+    .find((v) => /^[a-f\d]{24}$/i.test(v));
+  const key = collectionId || recordId;
+  return { key, originalNumber, collectionId: collectionId || '', recordId };
+};
 
 const emptyCertForm = () => ({
   certificateType: '',
@@ -161,10 +190,14 @@ const PortalCrewProfileDetail = ({
   const [editSection, setEditSection] = useState('general');
   const [saving, setSaving] = useState(false);
   const [certModalOpen, setCertModalOpen] = useState(false);
-  const [certModalMode, setCertModalMode] = useState('add'); // add | edit
+  const [certModalMode, setCertModalMode] = useState('add'); // add | edit | view
+  const [certViewScanName, setCertViewScanName] = useState('');
   const [certEditKey, setCertEditKey] = useState(null);
+  const [certEditMeta, setCertEditMeta] = useState(null);
   const [certForm, setCertForm] = useState(() => emptyCertForm());
   const [certSaving, setCertSaving] = useState(false);
+  const [docUploadingKey, setDocUploadingKey] = useState('');
+  const docUploadInputRefs = useRef({});
   const [portalHost, setPortalHost] = useState(null);
 
   useEffect(() => {
@@ -236,9 +269,23 @@ const PortalCrewProfileDetail = ({
 
   const crew = useMemo(() => {
     if (liveProfile) return liveProfile;
+    if (apiCrew) {
+      const mapped = mapApiCrewToPortalProfile(apiCrew);
+      if (mapped) {
+        return { ...mapped, id: String(crewId || mapped.id || mapped.mongoId || '') };
+      }
+    }
     if (profileRow) return getPortalCrewProfile(crewId, profileRow);
     return getPortalCrewProfile(crewId, null);
-  }, [liveProfile, crewId, profileRow]);
+  }, [liveProfile, apiCrew, crewId, profileRow]);
+
+  const crewProfileTitleName = useMemo(() => {
+    const raw = String(crew?.displayName || crew?.fullName || '').trim();
+    if (raw && raw !== 'Loading…') return raw;
+    const fromApi = apiCrew?.profile?.generalInfo?.fullName || apiCrew?.fullName;
+    const fromRow = profileRow?.fullName || profileRow?.name;
+    return String(fromApi || fromRow || '').trim();
+  }, [apiCrew, crew?.displayName, crew?.fullName, profileRow]);
 
   const sections = useMemo(() => {
     const p = apiCrew?.profile || {};
@@ -354,8 +401,11 @@ const PortalCrewProfileDetail = ({
     }
   };
 
+  const maxTabIndex = 5;
+
   useEffect(() => {
-    setActiveTabIndex(getStoredTabIndex(tabStorageKey, screenId, structure?.defaultTabIndex ?? 0));
+    const stored = getStoredTabIndex(tabStorageKey, screenId, structure?.defaultTabIndex ?? 0);
+    setActiveTabIndex(stored > maxTabIndex ? 0 : stored);
   }, [crewId, screenId, structure?.defaultTabIndex, tabStorageKey]);
 
   useEffect(() => {
@@ -395,6 +445,166 @@ const PortalCrewProfileDetail = ({
     applyLoadedCrew(data, id);
   }, [applyLoadedCrew, crewId]);
 
+  const certificateHasDocument = (cert = {}) =>
+    Boolean(cert.scan?.url || cert.scanUrl || cert.scan?.fileName || cert.scan?.s3Key);
+
+  const handleViewCertificate = useCallback(async (cert, rowIndex) => {
+    const crewIdStr = String(crewId || liveProfile?.id || apiCrew?._id || '').trim();
+    let previewWindow = null;
+    try {
+      previewWindow = openPreviewWindow();
+    } catch {
+      previewWindow = null;
+    }
+
+    const tryOpenCollectionScan = async (certificateId) => {
+      await openCertificateScan(certificateId);
+    };
+
+    const openCrewRecordScan = async (recordKey) => {
+      if (!crewIdStr || recordKey == null || recordKey === '') return false;
+      await openAuthenticatedProtectedFile(
+        `/crew/${crewIdStr}/certificate-record/${encodeURIComponent(String(recordKey))}/scan`,
+        {
+          errorMessage: 'Could not open certificate PDF',
+          silent: true,
+          previewWindow,
+        }
+      );
+      return true;
+    };
+
+    const recordId = cert._id || cert.id;
+    const recordIdStr = String(recordId || '');
+    if (recordId) {
+      try {
+        if (await openCrewRecordScan(recordId)) return;
+      } catch {
+        // try other strategies
+      }
+    }
+
+    if (Number.isInteger(rowIndex)) {
+      try {
+        if (await openCrewRecordScan(rowIndex)) return;
+      } catch {
+        // try other strategies
+      }
+    }
+
+    const collectionIds = [cert.certificateId, cert.certificate_id]
+      .filter(Boolean)
+      .map(String)
+      .filter((id) => /^[a-f\d]{24}$/i.test(id))
+      .filter((id) => !recordIdStr || id !== recordIdStr);
+
+    for (const id of collectionIds) {
+      try {
+        await tryOpenCollectionScan(id);
+        return;
+      } catch {
+        // not a valid collection id with scan
+      }
+    }
+
+    try {
+      if (crewIdStr) {
+        const res = await listCertificates({ crewMemberId: crewIdStr, limit: 500 });
+        const rows = res.data?.data || res.data?.certificates || res.data || [];
+        const list = Array.isArray(rows) ? rows : [];
+        const num = String(cert.certificateNumber || '').trim();
+        const type = resolveCertTypeForForm(cert).toLowerCase();
+        const match = list.find((row) => {
+          const rowNum = String(row.certificateNumber || '').trim();
+          const rowType = String(
+            row.certificateTypeLabel || row.certificateName || row.certificateType || ''
+          ).trim().toLowerCase();
+          if (num && rowNum && num === rowNum) return true;
+          return type && rowType && type === rowType;
+        });
+        const matchId = match?._id || match?.id;
+        if (matchId && String(matchId) !== String(recordId || '')) {
+          try {
+            await tryOpenCollectionScan(String(matchId));
+            return;
+          } catch {
+            // fall through
+          }
+        }
+      }
+    } catch (err) {
+      console.warn('[PortalCrewProfileDetail] certificate lookup failed', err);
+    }
+
+    const directUrl = cert.scan?.url || cert.scanUrl;
+    if (directUrl && !isDirectS3Url(directUrl)) {
+      window.open(directUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
+
+    toast.error('No document uploaded for this certificate');
+  }, [apiCrew?._id, crewId, liveProfile?.id]);
+
+  const handleViewCrewDocument = useCallback(async (docKey, meta = {}) => {
+    const crewMongoId = String(crewId || liveProfile?.id || apiCrew?._id || '').trim();
+    const url = String(meta?.url || meta?.fileUrl || '').trim();
+
+    if (crewMongoId && docKey && crewDocumentHasFile(meta)) {
+      try {
+        await openAuthenticatedProtectedFile(`/crew/${crewMongoId}/document/${encodeURIComponent(docKey)}`, {
+          errorMessage: 'Could not open this document',
+        });
+        return;
+      } catch (err) {
+        if (url && !isDirectS3Url(url)) {
+          window.open(url, '_blank', 'noopener,noreferrer');
+          return;
+        }
+        toast.error(err?.message || 'Could not open this document');
+        return;
+      }
+    }
+
+    if (url && /^https?:\/\//i.test(url) && !isDirectS3Url(url)) {
+      window.open(url, '_blank', 'noopener,noreferrer');
+      return;
+    }
+
+    toast.error('No file uploaded yet — use Upload to add a PDF');
+  }, [apiCrew?._id, crewId, liveProfile?.id]);
+
+  const handleUploadCrewDocument = useCallback(async (docKey, file) => {
+    if (viewOnly) return;
+    const id = String(crewId || liveProfile?.id || apiCrew?._id || '').trim();
+    if (!id || PORTAL_CREW_PROFILES[id]) {
+      toast.error('Demo profile cannot upload documents');
+      return;
+    }
+    if (!file) return;
+
+    const allowed = /\.(pdf|jpe?g|png)$/i.test(file.name || '')
+      || /^(application\/pdf|image\/(jpeg|png))$/i.test(file.type || '');
+    if (!allowed) {
+      toast.error('Only PDF, JPG, or PNG files are allowed');
+      return;
+    }
+
+    setDocUploadingKey(docKey);
+    try {
+      const fd = new FormData();
+      fd.append(docKey, file);
+      await api.put(`/crew/${id}`, fd, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      toast.success(`${crewDocumentTypeLabel(docKey)} uploaded`);
+      await reloadCrewProfile();
+    } catch (err) {
+      toast.error(err?.response?.data?.message || err?.message || 'Upload failed');
+    } finally {
+      setDocUploadingKey('');
+    }
+  }, [apiCrew?._id, crewId, liveProfile?.id, reloadCrewProfile, viewOnly]);
+
   const openCertModalAdd = useCallback(() => {
     if (viewOnly) return;
     const id = String(crewId || '').trim();
@@ -404,26 +614,43 @@ const PortalCrewProfileDetail = ({
     }
     setCertModalMode('add');
     setCertEditKey(null);
+    setCertEditMeta(null);
+    setCertViewScanName('');
     setCertForm(emptyCertForm());
     setCertModalOpen(true);
   }, [crewId, viewOnly]);
 
+  const certFormFromRecord = useCallback((cert = {}) => ({
+    certificateType: resolveCertTypeForForm(cert),
+    certificateNumber: cert.certificateNumber || '',
+    issuingAuthority: cert.issuingAuthority || '',
+    countryOfIssue: cert.countryOfIssue || '',
+    issueDate: toInputDate(cert.issueDate),
+    expiryDate: toInputDate(cert.expiryDate),
+    stcwRegulation: cert.stcwRegulation || 'N/A',
+    scanFile: null,
+  }), []);
+
+  const openCertModalView = useCallback((cert) => {
+    setCertModalMode('view');
+    setCertEditKey(null);
+    setCertEditMeta(null);
+    setCertForm(certFormFromRecord(cert));
+    const scanName = String(cert.scan?.fileName || cert.scan?.name || '').trim();
+    setCertViewScanName(scanName);
+    setCertModalOpen(true);
+  }, [certFormFromRecord]);
+
   const openCertModalEdit = useCallback((cert, index) => {
     if (viewOnly) return;
+    const meta = resolveCertificateEditKey(cert, index);
     setCertModalMode('edit');
-    setCertEditKey(cert._id ? String(cert._id) : String(index));
-    setCertForm({
-      certificateType: resolveCertTypeForForm(cert),
-      certificateNumber: cert.certificateNumber || '',
-      issuingAuthority: cert.issuingAuthority || '',
-      countryOfIssue: cert.countryOfIssue || '',
-      issueDate: toInputDate(cert.issueDate),
-      expiryDate: toInputDate(cert.expiryDate),
-      stcwRegulation: cert.stcwRegulation || 'N/A',
-      scanFile: null,
-    });
+    setCertEditKey(meta.key);
+    setCertEditMeta(meta);
+    setCertForm(certFormFromRecord(cert));
+    setCertViewScanName('');
     setCertModalOpen(true);
-  }, [viewOnly]);
+  }, [certFormFromRecord, viewOnly]);
 
   const handleSaveCertificate = async () => {
     const id = String(crewId || liveProfile?.id || '').trim();
@@ -462,6 +689,12 @@ const PortalCrewProfileDetail = ({
     fd.append('stcwRegulation', certForm.stcwRegulation.trim() || 'N/A');
     fd.append('crewMemberOrVessel', liveProfile?.fullName || crew.fullName || '');
     if (certForm.scanFile) fd.append('scan', certForm.scanFile);
+    if (certModalMode === 'edit' && certEditMeta?.originalNumber) {
+      fd.append('originalCertificateNumber', certEditMeta.originalNumber);
+    }
+    if (certModalMode === 'edit' && certEditMeta?.collectionId) {
+      fd.append('certificateId', certEditMeta.collectionId);
+    }
 
     setCertSaving(true);
     try {
@@ -480,6 +713,8 @@ const PortalCrewProfileDetail = ({
       setCertSaving(false);
     }
   };
+
+  const certModalReadOnly = certModalMode === 'view';
 
   const vesselDisplay = crew.vessel === '—' ? '—' : crew.vessel;
   const roleLine = crew.vessel === '—' ? crew.rank : `${crew.rank} — ${crew.vessel}`;
@@ -750,7 +985,7 @@ const PortalCrewProfileDetail = ({
         )}
       </div>
       {hasCerts ? (
-        <table>
+        <table className="co-profile-docs-table">
           <thead>
             <tr>
               <th>Certificate</th>
@@ -776,18 +1011,23 @@ const PortalCrewProfileDetail = ({
                   <td>{formatDate(c.expiryDate)}</td>
                   <td><span className={`b ${st.className}`}>{st.label}</span></td>
                   <td>
-                    {!viewOnly ? (
-                      <button
-                        type="button"
-                        className="tbtn"
-                        onClick={() => openCertModalEdit(c, idx)}
-                      >
-                        <i className="fa-solid fa-pen-to-square" aria-hidden="true" style={{ marginRight: 4 }} />
-                        Edit
-                      </button>
-                    ) : (
-                      '—'
-                    )}
+                    <div className="co-doc-actions co-cert-row-actions">
+                      {!viewOnly ? (
+                        <CrewProfileEditIconButton
+                          onClick={() => openCertModalEdit(c, idx)}
+                          title="Edit certificate"
+                        />
+                      ) : null}
+                      <CrewProfileViewIconButton
+                        onClick={() => openCertModalView(c)}
+                        title="View certificate details"
+                      />
+                      <CrewProfilePdfIconButton
+                        onClick={() => handleViewCertificate(c, idx)}
+                        disabled={!certificateHasDocument(c)}
+                        title={certificateHasDocument(c) ? 'View PDF' : 'No PDF uploaded'}
+                      />
+                    </div>
                   </td>
                 </tr>
               );
@@ -865,113 +1105,85 @@ const PortalCrewProfileDetail = ({
   );
 
   const docs = sections.documents || {};
-  const docEntries = Object.entries(docs).filter(([, meta]) => meta && (meta.name || meta.fileName || meta.url) && !/pending/i.test(meta.name || meta.fileName || ''));
-  const hasDocs = docEntries.length > 0;
+  const documentRows = Object.entries(docs).map(([key, meta]) => ({
+    key,
+    label: crewDocumentTypeLabel(key),
+    meta: meta || {},
+  }));
+  const hasDocs = documentRows.length > 0;
   const documentsPanel = (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: 10 }}>
         <h4 style={{ margin: 0 }}>Document Files</h4>
-        {sectionActionBtn(hasDocs, {
-          addLabel: 'Add Document',
-          editLabel: 'Edit Documents',
-          onAdd: () => toast('Upload documents from crew registration / client profile'),
-          onEdit: () => toast('Manage documents from crew registration / client profile'),
-        })}
       </div>
       {hasDocs ? (
-        <table>
+        <table className="co-profile-docs-table">
           <thead>
             <tr>
               <th>Type</th>
               <th>File</th>
               <th>Status</th>
               <th>Uploaded</th>
-              <th>Link</th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody>
-            {docEntries.map(([type, meta]) => (
-              <tr key={type}>
-                <td style={{ fontWeight: 600, textTransform: 'capitalize' }}>{type}</td>
-                <td>{dash(meta.fileName || meta.name)}</td>
-                <td><span className="b gray">{dash(meta.status)}</span></td>
-                <td>{formatDate(meta.uploadedAt)}</td>
-                <td>
-                  {meta.url ? (
-                    <a href={meta.url} target="_blank" rel="noreferrer" className="tbtn">
-                      Open
-                    </a>
-                  ) : (
-                    '—'
-                  )}
-                </td>
-              </tr>
-            ))}
+            {documentRows.map(({ key, label, meta }) => {
+              const hasFile = crewDocumentHasFile(meta);
+              const uploading = docUploadingKey === key;
+              return (
+                <tr key={key}>
+                  <td style={{ fontWeight: 600 }}>{label}</td>
+                  <td>{crewDocumentFileLabel(meta)}</td>
+                  <td>
+                    <span className={`b ${hasFile && meta.status !== 'pending' ? 'green' : 'gray'}`}>
+                      {dash(meta.status || (hasFile ? 'available' : 'pending'))}
+                    </span>
+                  </td>
+                  <td>{formatDate(meta.uploadedAt)}</td>
+                  <td>
+                    <div className="co-doc-actions">
+                      {!viewOnly ? (
+                        <>
+                          <input
+                            type="file"
+                            accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                            style={{ display: 'none' }}
+                            ref={(el) => {
+                              docUploadInputRefs.current[key] = el;
+                            }}
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (file) void handleUploadCrewDocument(key, file);
+                              e.target.value = '';
+                            }}
+                          />
+                          <button
+                            type="button"
+                            className="tbtn co-doc-upload-btn"
+                            disabled={uploading}
+                            onClick={() => docUploadInputRefs.current[key]?.click()}
+                          >
+                            <i className="fa-solid fa-upload" aria-hidden="true" />
+                            {uploading ? 'Uploading…' : 'Upload'}
+                          </button>
+                        </>
+                      ) : null}
+                      <CrewProfilePdfIconButton
+                        onClick={() => handleViewCrewDocument(key, meta)}
+                        disabled={!hasFile}
+                        title={hasFile ? 'View PDF' : 'Upload a file first'}
+                      />
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       ) : (
         <div className="card" style={{ padding: 20, textAlign: 'center' }}>
-          <p style={{ color: 'var(--text2)', margin: '0 0 14px' }}>No document files yet.</p>
-          {sectionActionBtn(false, {
-            addLabel: 'Add Document',
-            editLabel: 'Edit Documents',
-            onAdd: () => toast('Upload documents from crew registration / client profile'),
-            onEdit: () => toast('Manage documents from crew registration / client profile'),
-          })}
-        </div>
-      )}
-    </div>
-  );
-
-  const history = Array.isArray(sections.serviceHistory) ? sections.serviceHistory : [];
-  const hasHistory = history.length > 0;
-  const employmentPanel = (
-    <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: 10 }}>
-        <h4 style={{ margin: 0 }}>Employment / Service History</h4>
-        {sectionActionBtn(hasHistory, {
-          addLabel: 'Add Service History',
-          editLabel: 'Edit Service History',
-          onAdd: () => toast('Add service history from crew registration / client profile editor for now'),
-          onEdit: () => toast('Edit service history from crew registration / client profile editor for now'),
-        })}
-      </div>
-      {hasHistory ? (
-        <table>
-          <thead>
-            <tr>
-              <th>Vessel</th>
-              <th>Rank</th>
-              <th>Flag</th>
-              <th>Company</th>
-              <th>From</th>
-              <th>To</th>
-              <th>Days</th>
-            </tr>
-          </thead>
-          <tbody>
-            {history.map((s, idx) => (
-              <tr key={`svc-${idx}`}>
-                <td style={{ fontWeight: 600 }}>{dash(s.vesselName)}</td>
-                <td>{dash(s.rank)}</td>
-                <td>{dash(s.flag)}</td>
-                <td>{dash(s.company)}</td>
-                <td>{formatDate(s.fromDate)}</td>
-                <td>{formatDate(s.toDate)}</td>
-                <td>{dash(s.totalDays)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      ) : (
-        <div className="card" style={{ padding: 20, textAlign: 'center' }}>
-          <p style={{ color: 'var(--text2)', margin: '0 0 14px' }}>No service history yet.</p>
-          {sectionActionBtn(false, {
-            addLabel: 'Add Service History',
-            editLabel: 'Edit Service History',
-            onAdd: () => toast('Add service history from crew registration / client profile editor for now'),
-            onEdit: () => toast('Edit service history from crew registration / client profile editor for now'),
-          })}
+          <p style={{ color: 'var(--text2)', margin: '0 0 14px' }}>No document slots on this crew profile yet.</p>
         </div>
       )}
     </div>
@@ -984,10 +1196,11 @@ const PortalCrewProfileDetail = ({
     3: certificatesPanel,
     4: travelPanel,
     5: documentsPanel,
-    6: employmentPanel,
   };
 
-  const tabs = structure?.tabs || [];
+  const tabs = (structure?.tabs || []).filter(
+    (tab) => !/employment|service history/i.test(String(tab.label || ''))
+  );
 
   const headerAction = (() => {
     if (viewOnly) return null;
@@ -1018,20 +1231,7 @@ const PortalCrewProfileDetail = ({
       });
     }
     if (activeTabIndex === 5) {
-      return sectionActionBtn(hasDocs, {
-        addLabel: 'Add Document',
-        editLabel: 'Edit Documents',
-        onAdd: () => toast('Upload documents from crew registration / client profile'),
-        onEdit: () => toast('Manage documents from crew registration / client profile'),
-      });
-    }
-    if (activeTabIndex === 6) {
-      return sectionActionBtn(hasHistory, {
-        addLabel: 'Add Service History',
-        editLabel: 'Edit Service History',
-        onAdd: () => toast('Add service history from crew registration / client profile editor for now'),
-        onEdit: () => toast('Edit service history from crew registration / client profile editor for now'),
-      });
+      return null;
     }
     return sectionActionBtn(true, {
       addLabel: 'Add Details',
@@ -1053,8 +1253,23 @@ const PortalCrewProfileDetail = ({
         <div className="co-modal-content">
           <div className="co-modal-header">
             <h3>
-              <i className={`fa-solid ${certModalMode === 'edit' ? 'fa-pen-to-square' : 'fa-plus'}`} aria-hidden="true" />
-              {certModalMode === 'edit' ? 'Edit Certificate' : 'Add Certificate'} — {crew.displayName}
+              <i
+                className={`fa-solid ${
+                  certModalMode === 'view'
+                    ? 'fa-eye'
+                    : certModalMode === 'edit'
+                      ? 'fa-pen-to-square'
+                      : 'fa-plus'
+                }`}
+                aria-hidden="true"
+              />
+              {certModalMode === 'view'
+                ? 'View Certificate'
+                : certModalMode === 'edit'
+                  ? 'Edit Certificate'
+                  : 'Add Certificate'}
+              {' — '}
+              {crewProfileTitleName || crew.displayName}
             </h3>
             <button
               type="button"
@@ -1066,19 +1281,21 @@ const PortalCrewProfileDetail = ({
               <i className="fa-solid fa-xmark" />
             </button>
           </div>
-          <div className="co-modal-body">
+          <div className="co-modal-body co-profile-form">
             <div className="form-row">
               <Field label="Certificate Type">
                 <input
                   type="text"
                   value={certForm.certificateType}
                   placeholder="e.g. STCW Training Certificate, CoC, GMDSS"
+                  readOnly={certModalReadOnly}
                   onChange={(e) => setCertForm((p) => ({ ...p, certificateType: e.target.value }))}
                 />
               </Field>
               <Field label="Certificate Number">
                 <input
                   value={certForm.certificateNumber}
+                  readOnly={certModalReadOnly}
                   onChange={(e) => setCertForm((p) => ({ ...p, certificateNumber: e.target.value }))}
                 />
               </Field>
@@ -1087,12 +1304,14 @@ const PortalCrewProfileDetail = ({
               <Field label="Issued By">
                 <input
                   value={certForm.issuingAuthority}
+                  readOnly={certModalReadOnly}
                   onChange={(e) => setCertForm((p) => ({ ...p, issuingAuthority: e.target.value }))}
                 />
               </Field>
               <Field label="Country of Issue">
                 <input
                   value={certForm.countryOfIssue}
+                  readOnly={certModalReadOnly}
                   onChange={(e) => setCertForm((p) => ({ ...p, countryOfIssue: e.target.value }))}
                 />
               </Field>
@@ -1102,6 +1321,7 @@ const PortalCrewProfileDetail = ({
                 <input
                   type="date"
                   value={certForm.issueDate}
+                  readOnly={certModalReadOnly}
                   onChange={(e) => setCertForm((p) => ({ ...p, issueDate: e.target.value }))}
                 />
               </Field>
@@ -1109,6 +1329,7 @@ const PortalCrewProfileDetail = ({
                 <input
                   type="date"
                   value={certForm.expiryDate}
+                  readOnly={certModalReadOnly}
                   onChange={(e) => setCertForm((p) => ({ ...p, expiryDate: e.target.value }))}
                 />
               </Field>
@@ -1117,25 +1338,40 @@ const PortalCrewProfileDetail = ({
               <Field label="STCW Regulation">
                 <input
                   value={certForm.stcwRegulation}
+                  readOnly={certModalReadOnly}
                   onChange={(e) => setCertForm((p) => ({ ...p, stcwRegulation: e.target.value }))}
                 />
               </Field>
-              <Field label={certModalMode === 'edit' ? 'Replace Scan (optional)' : 'Scan / File (optional)'}>
-                <input
-                  type="file"
-                  accept=".pdf,.jpg,.jpeg,.png"
-                  onChange={(e) => setCertForm((p) => ({ ...p, scanFile: e.target.files?.[0] || null }))}
-                />
-              </Field>
+              {certModalReadOnly ? (
+                <Field label="Uploaded Scan">
+                  <input type="text" value={certViewScanName || '—'} readOnly />
+                </Field>
+              ) : (
+                <Field label={certModalMode === 'edit' ? 'Replace Scan (optional)' : 'Scan / File (optional)'}>
+                  <input
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png"
+                    onChange={(e) => setCertForm((p) => ({ ...p, scanFile: e.target.files?.[0] || null }))}
+                  />
+                </Field>
+              )}
             </div>
           </div>
           <div className="co-modal-footer">
-            <button type="button" className="tbtn" disabled={certSaving} onClick={() => setCertModalOpen(false)}>
-              Cancel
-            </button>
-            <button type="button" className="tbtn tbtn-primary" disabled={certSaving} onClick={handleSaveCertificate}>
-              {certSaving ? 'Saving…' : (certModalMode === 'edit' ? 'Save Changes' : 'Add Certificate')}
-            </button>
+            {certModalReadOnly ? (
+              <button type="button" className="tbtn tbtn-primary" onClick={() => setCertModalOpen(false)}>
+                Close
+              </button>
+            ) : (
+              <>
+                <button type="button" className="tbtn" disabled={certSaving} onClick={() => setCertModalOpen(false)}>
+                  Cancel
+                </button>
+                <button type="button" className="tbtn tbtn-primary" disabled={certSaving} onClick={handleSaveCertificate}>
+                  {certSaving ? 'Saving…' : (certModalMode === 'edit' ? 'Save Changes' : 'Add Certificate')}
+                </button>
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -1319,7 +1555,7 @@ const PortalCrewProfileDetail = ({
               </button>
               <h2>
                 <i className="fa-solid fa-user" style={{ color: 'var(--brand)' }} aria-hidden="true" />
-                Crew Profile — {loading && !profileRow ? 'Loading…' : crew.displayName}
+                Crew Profile{crewProfileTitleName ? ` — ${crewProfileTitleName}` : ''}
               </h2>
             </div>
             {!viewOnly && (

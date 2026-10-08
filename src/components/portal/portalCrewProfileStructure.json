@@ -37,12 +37,6 @@
       "index": 5,
       "label": "Documents",
       "active": false
-    },
-    {
-      "group": "cpf",
-      "index": 6,
-      "label": "Employment History",
-      "active": false
     }
   ],
   "panels": [
@@ -86,13 +80,6 @@
       "id": "cpf-5",
       "index": 5,
       "html": "<table><thead><tr><th>Document</th><th>File</th><th>Uploaded</th><th>Uploaded By</th><th>Actions</th></tr></thead><tbody>\n<tr><td>Passport Scan</td><td>passport_jsmith.pdf</td><td>14-Feb-2026</td><td>CO P. Sharma</td><td><button class=\"tbtn\">View</button> <button class=\"tbtn\">Download</button></td></tr>\n<tr><td>CoC Certificate</td><td>coc_master_jsmith.pdf</td><td>14-Feb-2026</td><td>CO P. Sharma</td><td><button class=\"tbtn\">View</button> <button class=\"tbtn\">Download</button></td></tr>\n<tr><td>Medical Certificate</td><td>medical_jsmith.pdf</td><td>10-Oct-2025</td><td>Doc Controller</td><td><button class=\"tbtn\">View</button> <button class=\"tbtn\">Download</button></td></tr>\n<tr><td>SEA Contract</td><td>contract_jsmith_2026.pdf</td><td>14-Feb-2026</td><td>CO P. Sharma</td><td><button class=\"tbtn\">View</button> <button class=\"tbtn\">Download</button></td></tr>\n<tr><td>Photo (Passport Size)</td><td>photo_jsmith.jpg</td><td>14-Feb-2026</td><td>CO P. Sharma</td><td><button class=\"tbtn\">View</button> <button class=\"tbtn\">Download</button></td></tr>\n</tbody></table>\n<div style=\"margin-top:14px\"><button class=\"tbtn pri\">Upload Document</button> <button class=\"tbtn blue\">Download All</button></div>",
-      "active": false
-    },
-    {
-      "group": "cpf",
-      "id": "cpf-6",
-      "index": 6,
-      "html": "<table><thead><tr><th>Vessel</th><th>Rank</th><th>Company</th><th>Sign On</th><th>Sign Off</th><th>Duration</th><th>Appraisal</th><th>Discharge Book</th></tr></thead><tbody>\n<tr><td style=\"font-weight:600;color:var(--text)\">MV Nordic Spirit</td><td>Master</td><td>DexCentral Maritime</td><td>15-Feb-2026</td><td style=\"color:var(--brand-light)\">Current</td><td>3m 10d</td><td>-</td><td><button class=\"tbtn\">View</button></td></tr>\n<tr><td>MV Nordic Spirit</td><td>Master</td><td>DexCentral Maritime</td><td>12-Feb-2025</td><td>12-Aug-2025</td><td>6 months</td><td><span class=\"b green\">4.8/5</span></td><td><button class=\"tbtn\">View</button></td></tr>\n<tr><td>MV Pacific Star</td><td>Master</td><td>Pacific Shipping</td><td>01-Jan-2024</td><td>01-Jul-2024</td><td>6 months</td><td><span class=\"b green\">4.5/5</span></td><td><button class=\"tbtn\">View</button></td></tr>\n<tr><td>MV Ocean Wave</td><td>C/O</td><td>Ocean Maritime</td><td>15-Mar-2023</td><td>15-Sep-2023</td><td>6 months</td><td><span class=\"b green\">4.6/5</span></td><td><button class=\"tbtn\">View</button></td></tr>\n</tbody></table>\n</div>\n</div>",
       "active": false
     }
   ],

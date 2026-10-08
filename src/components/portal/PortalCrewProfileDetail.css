@@ -1,3 +1,162 @@
+.portal-crew-profile-detail .co-doc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.portal-crew-profile-detail .co-cert-row-actions {
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+
+.portal-crew-profile-detail .co-profile-view-btn,
+.portal-crew-profile-detail .co-profile-edit-btn,
+.portal-crew-profile-detail .co-doc-upload-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 8px;
+  border: 1px solid var(--border, rgba(15, 23, 42, 0.12));
+  background: var(--card2, #f8fafc);
+  color: var(--text, #0f172a);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.portal-crew-profile-detail .co-profile-view-btn i,
+.portal-crew-profile-detail .co-profile-edit-btn i {
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+.portal-crew-profile-detail .co-profile-view-btn:hover:not(:disabled),
+.portal-crew-profile-detail .co-profile-edit-btn:hover:not(:disabled),
+.portal-crew-profile-detail .co-doc-upload-btn:hover:not(:disabled) {
+  border-color: var(--brand, #00695c);
+  background: rgba(0, 105, 92, 0.06);
+}
+
+.portal-crew-profile-detail .co-profile-view-btn:disabled,
+.portal-crew-profile-detail .co-doc-upload-btn:disabled,
+.portal-crew-profile-detail .co-profile-icon-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.portal-crew-profile-detail .co-profile-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  margin: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+  line-height: 1;
+  vertical-align: middle;
+  font-size: 16px;
+}
+
+.portal-crew-profile-detail .co-profile-icon-btn--edit {
+  color: #00695c;
+}
+
+.portal-crew-profile-detail .co-profile-icon-btn--edit:hover:not(:disabled) {
+  background: rgba(0, 105, 92, 0.1);
+}
+
+.portal-crew-profile-detail .co-profile-icon-btn--view {
+  color: #1a8fe3;
+}
+
+.portal-crew-profile-detail .co-profile-icon-btn--view:hover:not(:disabled) {
+  background: rgba(26, 143, 227, 0.1);
+}
+
+.portal-crew-profile-detail .co-profile-icon-btn--pdf {
+  line-height: 0;
+}
+
+.portal-crew-profile-detail .co-profile-icon-btn--pdf:hover:not(:disabled) {
+  background: rgba(220, 38, 38, 0.08);
+}
+
+.portal-crew-profile-detail .co-profile-icon-btn--pdf:active:not(:disabled) {
+  background: rgba(220, 38, 38, 0.14);
+}
+
+.portal-crew-profile-detail .co-profile-icon-btn--delete {
+  color: #b91c1c;
+}
+
+.portal-crew-profile-detail .co-profile-icon-btn--delete:hover:not(:disabled) {
+  background: rgba(185, 28, 28, 0.1);
+}
+
+.portal-crew-profile-detail .co-doc-upload-btn {
+  border-color: rgba(26, 143, 227, 0.35);
+  color: var(--brand, #00695c);
+}
+
+.portal-crew-profile-detail table thead th {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text2, #64748b);
+}
+
+.portal-crew-profile-detail .co-profile-form input[readonly] {
+  background: var(--card2, #f1f5f9);
+  color: var(--text, #0f172a);
+  cursor: default;
+}
+
+.portal-crew-profile-detail .co-profile-form .form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 14px;
+  margin-bottom: 12px;
+}
+
+.portal-crew-profile-detail .co-profile-form input[type='text'],
+.portal-crew-profile-detail .co-profile-form input[type='date'],
+.portal-crew-profile-detail .co-profile-form input[type='file'] {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 11px;
+  font-size: 13px;
+  border-radius: 8px;
+  border: 1px solid var(--border, rgba(15, 23, 42, 0.14));
+  background: var(--card2, #f8fafc);
+  color: var(--text, #0f172a);
+  box-sizing: border-box;
+}
+
+.portal-crew-profile-detail .co-profile-form input:focus {
+  outline: none;
+  border-color: var(--brand, #00695c);
+  box-shadow: 0 0 0 2px rgba(0, 105, 92, 0.15);
+}
+
+.portal-crew-profile-detail .co-modal-footer .tbtn,
+.portal-crew-profile-detail .co-modal-footer .tbtn-primary {
+  min-height: 36px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
 .portal-crew-profile-detail .co-screen-card,
 .portal-crew-profile-directory .co-screen-card {
   padding: 24px 28px;
