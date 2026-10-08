@@ -839,7 +839,7 @@ const DPAPortal = () => {
         <div className="sb-content">
           <div className="sbl">Core</div>
           <div className={`ni ${activeScreen === 'dash' ? 'active' : ''}`} onClick={() => nav('dash')}><i className="fa-solid fa-chart-line"></i> Dashboard</div>
-          <div className={`ni ${activeScreen === 'ism' ? 'active' : ''}`} onClick={() => nav('ism')}><i className="fa-solid fa-certificate"></i> ISM Compliance <span className="nb bl">3</span></div>
+          <div className={`ni ${activeScreen === 'ism' ? 'active' : ''}`} onClick={() => nav('ism')}><i className="fa-solid fa-certificate"></i> ISM Compliance</div>
           <div className={`ni ${activeScreen === 'sms' ? 'active' : ''}`} onClick={() => nav('sms')}><i className="fa-solid fa-book-open"></i> SMS Management</div>
           <div
             className={`ni ${activeScreen === 'doc-control' ? 'active' : ''}`}
@@ -859,7 +859,7 @@ const DPAPortal = () => {
             role="button"
             tabIndex={0}
           >
-            <i className="fa-solid fa-triangle-exclamation"></i> Incidents <span className="nb">5</span>
+            <i className="fa-solid fa-triangle-exclamation"></i> Incidents
           </div>
           <div
             className={`ni ${activeScreen === 'near-miss' ? 'active' : ''}`}
@@ -915,7 +915,7 @@ const DPAPortal = () => {
             role="button"
             tabIndex={0}
           >
-            <i className="fa-solid fa-circle-exclamation"></i> NCR Register <span className="nb w">8</span>
+            <i className="fa-solid fa-circle-exclamation"></i> NCR Register
           </div>
           <div
             className={`ni ${activeScreen === 'int-audit' ? 'active' : ''}`}
@@ -1090,10 +1090,10 @@ const DPAPortal = () => {
           role="button"
           tabIndex={0}
         >
-          <i className="fa-solid fa-stamp"></i> Approvals <span className="nb g">7</span>
+          <i className="fa-solid fa-stamp"></i> Approvals
         </div>
         <button type="button" className={`ni ni-nav ${activeScreen === 'escalation' ? 'active' : ''}`} onClick={() => nav('escalation')} title="Escalation Hub">
-          <i className="fa-solid fa-arrow-up-right-from-square"></i> Escalation Hub <span className="nb w">3</span>
+          <i className="fa-solid fa-arrow-up-right-from-square"></i> Escalation Hub
         </button>
         <div
           className={`ni ${activeScreen === 'audit-log' ? 'active' : ''}`}

@@ -1005,7 +1005,6 @@ const FleetDirectorPortal = () => {
           <div className={`ni ${activeScreen === 'vessel-overview' ? 'active' : ''}`} onClick={() => nav('vessel-overview')} title="Vessel Overview">
             <i className="fa-solid fa-ship"></i>
             <span className="ni-text">Vessel Overview</span>
-            <span className="nb bl">47</span>
           </div>
           <div className={`ni ${activeScreen === 'vessel-drilldown' ? 'active' : ''}`} onClick={() => nav('vessel-drilldown')} title="Vessel Drill-Down">
             <i className="fa-solid fa-magnifying-glass-chart"></i>
@@ -1014,12 +1013,10 @@ const FleetDirectorPortal = () => {
           <div className={`ni ${activeScreen === 'crew-changes' ? 'active' : ''}`} onClick={() => nav('crew-changes')} title="Crew Changes">
             <i className="fa-solid fa-people-arrows"></i>
             <span className="ni-text">Crew Changes</span>
-            <span className="nb">8</span>
           </div>
           <div className={`ni ${activeScreen === 'approvals' ? 'active' : ''}`} onClick={() => nav('approvals')} title="Approvals">
             <i className="fa-solid fa-stamp"></i>
             <span className="ni-text">Approvals</span>
-            <span className="nb">7</span>
           </div>
 
           {!sidebarCollapsed && <div className="sbl">My Team</div>}
@@ -1040,7 +1037,6 @@ const FleetDirectorPortal = () => {
           <div className={`ni ${activeScreen === 'manning' ? 'active' : ''}`} onClick={() => nav('manning')} title="Manning Status">
             <i className="fa-solid fa-users"></i>
             <span className="ni-text">Manning Status</span>
-            <span className="nb t">96.4%</span>
           </div>
           <div className={`ni ${activeScreen === 'rotation' ? 'active' : ''}`} onClick={() => nav('rotation')} title="Crew Rotation Planning">
             <i className="fa-solid fa-rotate"></i>
@@ -1049,7 +1045,6 @@ const FleetDirectorPortal = () => {
           <div className={`ni ${activeScreen === 'dry-dock' ? 'active' : ''}`} onClick={() => nav('dry-dock')} title="Dry Dock Schedule">
             <i className="fa-solid fa-wrench"></i>
             <span className="ni-text">Dry Dock Schedule</span>
-            <span className="nb g">4</span>
           </div>
           <div className={`ni ${activeScreen === 'worldmap' ? 'active' : ''}`} onClick={() => nav('worldmap')} title="Fleet Map">
             <i className="fa-solid fa-earth-americas"></i>
@@ -1082,7 +1077,6 @@ const FleetDirectorPortal = () => {
           <div className={`ni ${activeScreen === 'certificates' ? 'active' : ''}`} onClick={() => nav('certificates')} title="Certificates">
             <i className="fa-solid fa-certificate"></i>
             <span className="ni-text">Certificates</span>
-            <span className="nb">37</span>
           </div>
 
           {!sidebarCollapsed && <div className="sbl">Admin</div>}

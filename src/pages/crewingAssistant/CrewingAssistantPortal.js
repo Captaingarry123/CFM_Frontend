@@ -26,7 +26,6 @@ import EscalationNotificationsScreen from '../../components/notifications/Escala
 import TasksDelegationScreen from '../../components/tasks/TasksDelegationScreen';
 import AuditActivityHistoryScreen from '../../components/audit/AuditActivityHistoryScreen';
 import { fetchCrewingKpis } from '../../services/crewingPhase1Api';
-import { resolveKpiSidebarBadge } from '../../components/kpi/kpiPortalHelpers';
 import CrewChangePlanningScreen from '../../components/crewchanges/CrewChangePlanningScreen';
 import LiveVesselsRegisterSync from '../../components/vessels/LiveVesselsRegisterSync';
 
@@ -283,17 +282,7 @@ const UploadZone = ({ multiple = false, accept = '.pdf,.jpg,.png,.tiff', title =
 
 /* --------------------------- Sidebar --------------------------- */
 
-function resolveAssistantNavBadge(itemId, liveBadges = {}, staticBadge) {
-  const live = resolveKpiSidebarBadge(itemId, liveBadges, null);
-  if (live != null) {
-    const n = Number(live);
-    const tone = Number.isFinite(n) ? (n >= 20 ? 'r' : n >= 5 ? 'yl' : 'bl') : staticBadge?.tone || 'bl';
-    return { text: live, tone };
-  }
-  return staticBadge || null;
-}
-
-const Sidebar = ({ active, onSelect, user, onLogout, collapsed, onToggle, onOpenProfile, profileActive, liveBadges = {} }) => {
+const Sidebar = ({ active, onSelect, user, onLogout, collapsed, onToggle, onOpenProfile, profileActive }) => {
   const displayName = user?.staffName || user?.fullName || 'Rajesh Kumar';
   const initials = useMemo(() => {
     const parts = String(displayName).trim().split(/\s+/).filter(Boolean);
@@ -350,12 +339,6 @@ const Sidebar = ({ active, onSelect, user, onLogout, collapsed, onToggle, onOpen
                 >
                   <i className={`fa-solid ${item.icon}`}></i>
                   <span>{item.label}</span>
-                  {(() => {
-                    const badge = resolveAssistantNavBadge(item.id, liveBadges, item.badge);
-                    return badge ? (
-                      <span className={`ca-nb ${badge.tone}`}>{badge.text}</span>
-                    ) : null;
-                  })()}
                 </button>
               );
             })}
@@ -806,7 +789,12 @@ const CrewingAssistantPortal = () => {
     if (!root) return undefined;
 
     const nativeSelects = Array.from(root.querySelectorAll('select')).filter(
-      (select) => !select.multiple && !select.closest('.ca-co-embedded-host'),
+      (select) =>
+        !select.multiple &&
+        !select.closest('.ca-co-embedded-host') &&
+        !select.closest('.f25-screen') &&
+        !select.closest('.f25-modal-backdrop') &&
+        select.dataset.coSkip !== 'true',
     );
     const createdShells = [];
 
@@ -970,15 +958,6 @@ const CrewingAssistantPortal = () => {
     setActive('s-crewprofile');
     if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
-
-  const liveBadges = useMemo(
-    () => ({
-      ...kpiSidebarBadges,
-      's-dashboard': kpiSidebarBadges['s-dashboard'] ?? kpiSidebarBadges['s-mytasks'],
-      's-certificates': kpiSidebarBadges['s-expiry'],
-    }),
-    [kpiSidebarBadges]
-  );
 
   const screenProps = {
     goto,
@@ -1150,7 +1129,6 @@ const CrewingAssistantPortal = () => {
         onToggle={toggleSidebar}
         onOpenProfile={openProfile}
         profileActive={showProfile}
-        liveBadges={liveBadges}
       />
       <main className="ca-main">
         <TopBar

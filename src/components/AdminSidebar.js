@@ -176,11 +176,6 @@ const AdminSidebar = ({ sidebarOpen, setSidebarOpen, user, logout, reminders = [
               {sidebarOpen && (
                 <>
                   <span className={`ml-3 font-medium ${isActive(item.path) ? 'text-white' : 'text-gray-600'}`}>{item.label}</span>
-                  {item.badge !== undefined && item.badge !== null && item.badge > 0 && (
-                    <span className="ml-auto bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
-                      {item.badge}
-                    </span>
-                  )}
                 </>
               )}
             </button>

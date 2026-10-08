@@ -31,6 +31,7 @@ const SCREEN_TITLES = {
   's-musterlist': 'Muster List',
   's-cabins': 'Cabin Assignment',
   's-crewchange': 'Crew Change Planning',
+  's-shoreaccommodation': 'Shore Accommodation',
   's-familiarization': 'Familiarization',
   's-appraisal': 'Crew Appraisal',
   's-emergency': 'Emergency Plan',
@@ -125,6 +126,12 @@ const SIDEBAR_SECTIONS = [
         "id": "s-crewchange",
         "icon": "fa-solid fa-people-arrows",
         "label": "Crew Change Planning",
+        "itemClass": "ni"
+      },
+      {
+        "id": "s-shoreaccommodation",
+        "icon": "fa-solid fa-building",
+        "label": "Shore Accommodation",
         "itemClass": "ni"
       },
       {

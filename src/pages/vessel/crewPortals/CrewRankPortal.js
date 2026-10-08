@@ -319,7 +319,6 @@ const CrewRankPortal = () => {
             >
               <Icon name={item.icon} className="crp-nav-icon" />
               <span className="crp-nav-label">{item.label}</span>
-              {item.badge && <span className="crp-nav-badge">{item.badge}</span>}
             </button>
           ))}
         </nav>

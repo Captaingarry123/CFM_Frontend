@@ -114,6 +114,11 @@ export const LIVE_EVENTS = {
   TRAVEL_APPROVAL: 'travel:approval:updated',
   TRAVEL_BOOKING: 'travel:booking:updated',
   TRAVEL_VISA: 'travel:visa:updated',
+  ACCOMMODATION: 'accommodation:updated',
+  ACCOMMODATION_CREATED: 'accommodation:created',
+  ACCOMMODATION_STATUS: 'accommodation:status:updated',
+  ACCOMMODATION_REVIEWED: 'accommodation:reviewed',
+  ACCOMMODATION_VERIFIED: 'accommodation:verified',
   TASK: 'task:updated',
   TRAINING: 'training:updated',
   RECRUITMENT: 'recruitment:updated',
@@ -145,6 +150,7 @@ export const PORTAL_LIVE_EVENTS = [
   LIVE_EVENTS.NOTIFICATION,
   LIVE_EVENTS.CREW,
   LIVE_EVENTS.TRAVEL,
+  LIVE_EVENTS.ACCOMMODATION,
   LIVE_EVENTS.TASK,
   LIVE_EVENTS.TRAINING,
   LIVE_EVENTS.RECRUITMENT,
@@ -181,6 +187,13 @@ export const TRAVEL_REFRESH_EVENTS = [
   LIVE_EVENTS.TRAVEL_VISA,
   LIVE_EVENTS.BUDGET,
   LIVE_EVENTS.APPROVAL,
+];
+export const ACCOMMODATION_REFRESH_EVENTS = [
+  LIVE_EVENTS.ACCOMMODATION,
+  LIVE_EVENTS.ACCOMMODATION_CREATED,
+  LIVE_EVENTS.ACCOMMODATION_STATUS,
+  LIVE_EVENTS.ACCOMMODATION_REVIEWED,
+  LIVE_EVENTS.ACCOMMODATION_VERIFIED,
 ];
 export const TASK_REFRESH_EVENTS = [LIVE_EVENTS.TASK, LIVE_EVENTS.NOTIFICATION];
 export const USER_REFRESH_EVENTS = [
@@ -329,6 +342,82 @@ export function getNotificationSocket() {
     autoConnect: true,
   });
   return notificationSocket;
+}
+
+let accommodationSocket = null;
+let accommodationToken = '';
+
+/** F25 — live refresh on /accommodations namespace (matches backend emitAccommodationEvent). */
+export function getAccommodationSocket() {
+  if (typeof window === 'undefined') return null;
+  const token = getAuthToken();
+  if (!token) return null;
+  if (accommodationSocket && accommodationToken === token) return accommodationSocket;
+  if (accommodationSocket) {
+    accommodationSocket.removeAllListeners();
+    accommodationSocket.disconnect();
+    accommodationSocket = null;
+  }
+  accommodationToken = token;
+  accommodationSocket = io(`${getSocketUrl()}/accommodations`, {
+    auth: { token },
+    transports: ['websocket', 'polling'],
+    reconnection: true,
+    reconnectionAttempts: Infinity,
+    reconnectionDelay: 1000,
+    withCredentials: true,
+    autoConnect: true,
+  });
+  return accommodationSocket;
+}
+
+/**
+ * F25 live sync — instant row patch (onPayload) + debounced list reload.
+ * Listens on /accommodations namespace and default socket (backend emits both).
+ */
+export function subscribeToAccommodationLiveRefresh(
+  refreshFn,
+  debounceMs = LIVE_REFRESH_DEBOUNCE_MS,
+  onPayload,
+) {
+  if (typeof refreshFn !== 'function') return () => {};
+
+  const bind = (socketGetter) => {
+    let timer = null;
+    const scheduleRefresh = () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        timer = null;
+        refreshFn();
+      }, debounceMs);
+    };
+    const handler = (payload) => {
+      if (typeof onPayload === 'function') {
+        try {
+          onPayload(payload);
+        } catch (e) {
+          console.error('[Socket.IO] Accommodation patch error:', e);
+        }
+      }
+      scheduleRefresh();
+    };
+    const unsub = subscribeToLiveEvents(ACCOMMODATION_REFRESH_EVENTS, handler, socketGetter);
+    const s = typeof socketGetter === 'function' ? socketGetter() : null;
+    const onConnect = () => scheduleRefresh();
+    if (s) s.on('connect', onConnect);
+    return () => {
+      if (timer) clearTimeout(timer);
+      unsub();
+      if (s) s.off('connect', onConnect);
+    };
+  };
+
+  const stopNs = bind(getAccommodationSocket);
+  const stopMain = bind(getSocket);
+  return () => {
+    stopNs();
+    stopMain();
+  };
 }
 
 export const ONBOARDING_EVENTS = {
@@ -844,8 +933,8 @@ export function subscribeToAssignmentUpdates(callback) {
   });
 }
 
-export function subscribeToLiveEvents(events, callback) {
-  const s = getSocket();
+export function subscribeToLiveEvents(events, callback, socketGetter = getSocket) {
+  const s = typeof socketGetter === 'function' ? socketGetter() : getSocket();
   if (!s || !Array.isArray(events) || !events.length) return () => {};
 
   const handler = (payload) => {
@@ -865,7 +954,7 @@ export function subscribeToLiveEvents(events, callback) {
 /**
  * Debounced live refresh for portal tables — Socket.io events only, no polling.
  */
-export function subscribeToLiveRefresh(events, refreshFn, debounceMs = 800) {
+export function subscribeToLiveRefresh(events, refreshFn, debounceMs = 800, socketGetter = getSocket) {
   if (typeof refreshFn !== 'function') return () => {};
   let timer = null;
 
@@ -877,10 +966,15 @@ export function subscribeToLiveRefresh(events, refreshFn, debounceMs = 800) {
     }, debounceMs);
   };
 
-  const unsub = subscribeToLiveEvents(events, debounced);
+  const unsub = subscribeToLiveEvents(events, debounced, socketGetter);
+  const s = typeof socketGetter === 'function' ? socketGetter() : getSocket();
+  const onConnect = () => debounced();
+  if (s) s.on('connect', onConnect);
+
   return () => {
     if (timer) clearTimeout(timer);
     unsub();
+    if (s) s.off('connect', onConnect);
   };
 }
 

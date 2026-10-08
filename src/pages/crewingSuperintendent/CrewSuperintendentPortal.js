@@ -15,6 +15,7 @@ import ComplianceReadinessScreen from '../../components/compliance/ComplianceRea
 import ManningPlanScreen, { POOL_SECTIONS } from '../../components/manning/ManningPlanScreen';
 import ReportsAnalyticsScreen from '../../components/reports/ReportsAnalyticsScreen';
 import TravelLogisticsScreen from '../../components/travel/TravelLogisticsScreen';
+import ShoreAccommodationScreen from '../../components/accommodation/ShoreAccommodationScreen';
 import TrainingCompetencyScreen from '../../components/training/TrainingCompetencyScreen';
 import WagePayrollScreen from '../../components/payroll/WagePayrollScreen';
 import { CmFleetVesselsDatabaseScreen } from '../CmFleetVesselsDatabaseScreen';
@@ -26,7 +27,6 @@ import CoDashboardScreen from '../crewingOfficer/CoDashboardScreen';
 import KpiDashboardScreen from '../crewingOfficer/KpiDashboardScreen';
 import TasksDelegationScreen from '../../components/tasks/TasksDelegationScreen';
 import { fetchCrewingKpis } from '../../services/crewingPhase1Api';
-import { resolveKpiSidebarBadge } from '../../components/kpi/kpiPortalHelpers';
 import RetentionAttritionScreen from '../../components/kpi/RetentionAttritionScreen';
 import RbacHierarchyScreen from '../../components/hierarchy/RbacHierarchyScreen';
 import CommunicationsInboxScreen from '../../components/messages/CommunicationsInboxScreen';
@@ -96,6 +96,7 @@ const SCREEN_ICONS = {
   's-training': 'fa-solid fa-graduation-cap',
   's-competency': 'fa-solid fa-puzzle-piece',
   's-travel': 'fa-solid fa-plane',
+  's-accommodation': 'fa-solid fa-building',
   's-travel-approvals': 'fa-solid fa-plane-circle-check',
   's-skynav': 'fa-solid fa-plane-departure',
   's-expenses': 'fa-solid fa-receipt',
@@ -186,7 +187,8 @@ const CrewSuperintendentPortal = () => {
     activeScreen === RETENTION_SCREEN_ID ||
     activeScreen === FLEET_VESSELS_SCREEN_ID ||
     activeScreen === 's-gantt' ||
-    activeScreen === 's-hierarchy'
+    activeScreen === 's-hierarchy' ||
+    activeScreen === 's-accommodation'
       ? null
       : portalScreensStructured[activeScreen] || portalScreensStructured['s-dash'];
 
@@ -338,12 +340,6 @@ const CrewSuperintendentPortal = () => {
                   <i className={item.icon} />
                 </span>
                 <span className="ni-label">{getNavLabel(item)}</span>
-                {(() => {
-                  const liveBadge = resolveKpiSidebarBadge(item.id, kpiSidebarBadges, item.badge);
-                  return liveBadge ? (
-                    <span className={`nb ${item.badgeClass || ''}`.trim()}>{liveBadge}</span>
-                  ) : null;
-                })()}
               </button>
             );
             })}
@@ -495,6 +491,8 @@ const CrewSuperintendentPortal = () => {
                 title="Wages & Payroll"
                 subtitle="View payroll records and wage overview (read-only)."
               />
+            ) : activeScreen === 's-accommodation' ? (
+              <ShoreAccommodationScreen title="Shore Accommodation" />
             ) : activeScreen === 's-travel' || activeScreen === 's-travel-approvals' || activeScreen === 's-skynav' ? (
               <TravelLogisticsScreen
                 canWrite={false}

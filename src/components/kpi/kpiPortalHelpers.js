@@ -7,9 +7,6 @@ export function formatKpiBadge(value) {
   return value;
 }
 
-export function resolveKpiSidebarBadge(itemId, liveBadges = {}, staticBadge) {
-  if (Object.prototype.hasOwnProperty.call(liveBadges, itemId)) {
-    return formatKpiBadge(liveBadges[itemId]);
-  }
-  return staticBadge;
+export function resolveKpiSidebarBadge() {
+  return null;
 }

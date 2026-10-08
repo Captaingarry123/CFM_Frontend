@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { findPortalHost, isLightPortal } from '../utils/portalTheme';
+import { findPortalHost, f25ModalThemeClass, isLightPortal } from '../utils/portalTheme';
 
 /**
  * Portal host + light/dark class for modals portaled outside React trees.
@@ -39,6 +39,7 @@ export default function usePortalModalTheme(active = true) {
       portalHost,
       isLight,
       themeClass: isLight ? ' co-theme-light' : '',
+      f25ThemeClass: f25ModalThemeClass(portalHost),
     };
   }, [active, tick]);
 }

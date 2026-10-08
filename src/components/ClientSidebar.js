@@ -866,11 +866,6 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
                     {sidebarOpen && (
                       <>
                         <span className="ml-3 font-medium flex-1 text-left" style={{ color: 'inherit' }}>{item.label}</span>
-                        {item.badge !== undefined && item.badge !== null && item.badge > 0 && (
-                          <span className="ml-auto bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center mr-2">
-                            {item.badge}
-                          </span>
-                        )}
                         {hasSubmenu && (
                           <ChevronDown
                             className={`h-4 w-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`}

@@ -115,3 +115,8 @@ export function isDarkPortal(host) {
 export function coModalThemeClass(host) {
   return isLightPortal(host) ? ' co-theme-light' : '';
 }
+
+/** Leading-space class for F25 accommodation modals portaled to `document.body`. */
+export function f25ModalThemeClass(host) {
+  return isLightPortal(host) ? ' f25-theme-light' : ' f25-theme-dark';
+}

@@ -13,6 +13,14 @@ async function readBlobErrorMessage(blob) {
   }
 }
 
+function escapeHtml(value = '') {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
 function writePreviewLoadingPage(previewWindow) {
   if (!previewWindow || previewWindow.closed) return;
   try {
@@ -42,34 +50,119 @@ function writePreviewLoadingPage(previewWindow) {
   }
 }
 
-export function openPreviewWindow() {
-  const popup = window.open('', '_blank');
-  if (!popup) {
-    throw new Error('Pop-up blocked — allow pop-ups to view the file.');
+function writePreviewErrorPage(previewWindow, message) {
+  if (!previewWindow || previewWindow.closed) return;
+  try {
+    previewWindow.document.open();
+    previewWindow.document.write(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Preview failed</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #fff; color: #0f172a; margin: 0; }
+    .wrap { max-width: 480px; margin: 12vh auto; padding: 32px; text-align: center; }
+    h1 { font-size: 1.15rem; margin: 0 0 8px; color: #b91c1c; }
+    p { margin: 0; color: #64748b; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Could not open file</h1>
+    <p>${escapeHtml(message || DEFAULT_ERROR)}</p>
+  </div>
+</body>
+</html>`);
+    previewWindow.document.close();
+  } catch {
+    // ignore
   }
-  writePreviewLoadingPage(popup);
-  return popup;
+}
+
+function renderBlobInPreviewWindow(previewWindow, objectUrl, contentType) {
+  if (!previewWindow || previewWindow.closed) return false;
+  const type = escapeHtml(contentType || 'application/pdf');
+  const src = escapeHtml(objectUrl);
+  try {
+    previewWindow.document.open();
+    previewWindow.document.write(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Document preview</title>
+  <style>
+    html, body { margin: 0; width: 100%; height: 100%; background: #525659; }
+    embed, iframe, object { display: block; width: 100%; height: 100%; border: 0; }
+  </style>
+</head>
+<body>
+  <embed src="${src}" type="${type}" />
+</body>
+</html>`);
+    previewWindow.document.close();
+    return true;
+  } catch {
+    try {
+      previewWindow.location.href = objectUrl;
+      return true;
+    } catch {
+      return false;
+    }
+  }
+}
+
+/** Open blank tab immediately on user click (must NOT use noopener — we need to write the PDF into it). */
+export function openPreviewWindow() {
+  try {
+    const popup = window.open('about:blank', '_blank');
+    if (popup) {
+      writePreviewLoadingPage(popup);
+      return popup;
+    }
+  } catch {
+    // fall through
+  }
+  return null;
+}
+
+function openBlobViaAnchor(objectUrl, target = '_blank') {
+  const anchor = document.createElement('a');
+  anchor.href = objectUrl;
+  anchor.target = target;
+  anchor.rel = 'noopener noreferrer';
+  anchor.style.display = 'none';
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
 }
 
 async function openBlobInNewTab(blob, contentType, previewWindow = null) {
+  const mime = contentType || blob?.type || 'application/pdf';
   const typedBlob =
     blob instanceof Blob && blob.type
       ? blob
-      : new Blob([blob], { type: contentType || 'application/octet-stream' });
+      : new Blob([blob], { type: mime });
   const objectUrl = URL.createObjectURL(typedBlob);
 
   if (previewWindow && !previewWindow.closed) {
-    previewWindow.location.href = objectUrl;
-    setTimeout(() => URL.revokeObjectURL(objectUrl), 120000);
-    return true;
+    if (renderBlobInPreviewWindow(previewWindow, objectUrl, mime)) {
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 300000);
+      return true;
+    }
   }
 
-  const popup = window.open(objectUrl, '_blank');
-  if (!popup) {
-    URL.revokeObjectURL(objectUrl);
-    throw new Error('Pop-up blocked — allow pop-ups to view the file.');
+  try {
+    const popup = window.open(objectUrl, '_blank');
+    if (popup) {
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 300000);
+      return true;
+    }
+  } catch {
+    // fall through
   }
-  setTimeout(() => URL.revokeObjectURL(objectUrl), 120000);
+
+  openBlobViaAnchor(objectUrl, '_blank');
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 300000);
   return true;
 }
 
@@ -146,14 +239,6 @@ export async function openPublicProtectedFile(
     previewWindow = null,
   } = {}
 ) {
-  const url = getFullApiUrl(path);
-  const headers = {};
-  if (accessToken) {
-    headers['X-Product-Preview-Token'] = accessToken;
-  }
-  if (viewerName) {
-    headers['X-Preview-Viewer-Name'] = viewerName;
-  }
   const { blob, contentType } = await fetchPublicProtectedBlob(path, {
     errorMessage,
     accessToken,
@@ -167,8 +252,13 @@ export async function openPublicProtectedFile(
  */
 export async function openAuthenticatedProtectedFile(
   path,
-  { errorMessage = DEFAULT_ERROR, silent = false, previewWindow = null } = {}
+  {
+    errorMessage = DEFAULT_ERROR,
+    silent = false,
+    previewWindow: previewWindowInput = null,
+  } = {}
 ) {
+  const previewWindow = previewWindowInput || openPreviewWindow();
   try {
     const { blob, contentType } = await fetchAuthenticatedProtectedBlob(path, {
       errorMessage,
@@ -177,7 +267,10 @@ export async function openAuthenticatedProtectedFile(
     return await openBlobInNewTab(blob, contentType, previewWindow);
   } catch (error) {
     const message = error?.message || errorMessage;
-    if (!silent) toast.error(message, { duration: 6000 });
+    if (previewWindow && !previewWindow.closed) {
+      writePreviewErrorPage(previewWindow, message);
+    }
+    if (!silent) toast.error(message, { duration: 5000 });
     throw new Error(message);
   }
 }

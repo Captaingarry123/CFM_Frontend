@@ -36,10 +36,15 @@ export function crewDocumentFileLabel(meta = {}) {
 }
 
 export function crewDocumentHasFile(meta = {}) {
-  if (meta.url || meta.fileUrl) return true;
-  const name = String(meta.fileName || meta.name || '').trim();
-  if (name.length > 2 && !/^pending$/i.test(name)) return true;
+  if (meta.url || meta.fileUrl || meta.s3Key) return true;
   if (Number(meta.fileSize || meta.size) > 0) return true;
+  const status = String(meta.status || '').trim().toLowerCase();
+  if (status === 'available') return true;
+  if (status === 'pending') return false;
+  const name = String(meta.fileName || meta.name || '').trim();
+  if (name.length > 2 && !/^pending$/i.test(name) && /\.(pdf|jpe?g|png)$/i.test(name)) {
+    return true;
+  }
   return false;
 }
 

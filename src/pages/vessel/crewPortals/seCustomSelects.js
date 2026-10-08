@@ -215,6 +215,7 @@ const createCustomSelectEnhancer = (prefix) => {
 
     root.querySelectorAll(selector).forEach((select) => {
       if (select.dataset[dataSkip] === 'true' || select.multiple) return;
+      if (select.closest('.f25-screen')) return;
       select.dataset[dataEnhanced] = 'true';
       select.classList.add(cls('native'));
       select.tabIndex = -1;

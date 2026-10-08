@@ -346,6 +346,7 @@ export const enhanceCoModalSelects = (root, options = {}) => {
   const selector = options.selector || 'select:not([data-co-enhanced])';
   root.querySelectorAll(selector).forEach((select) => {
     if (select.dataset.coSkip === 'true') return;
+    if (select.closest('.f25-screen')) return;
     select.dataset.coEnhanced = 'true';
     select.classList.add('co-custom-select-native');
     select.tabIndex = -1;

@@ -1,5 +1,5 @@
 export const DATE_INPUT_SELECTOR =
-  'input[type="date"]:not([data-date-enhanced]), input[type="time"]:not([data-date-enhanced]), input[type="datetime-local"]:not([data-date-enhanced]), input[type="month"]:not([data-date-enhanced])';
+  'input[type="date"]:not([data-date-enhanced]):not([data-no-date-enhance]), input[type="time"]:not([data-date-enhanced]):not([data-no-date-enhance]), input[type="datetime-local"]:not([data-date-enhanced]):not([data-no-date-enhance]), input[type="month"]:not([data-date-enhanced]):not([data-no-date-enhance])';
 
 const getIconClass = (type) => {
   if (type === 'time') return 'fa-regular fa-clock';
@@ -28,6 +28,7 @@ export const enhanceDateInputs = (root, options = {}) => {
 
   root.querySelectorAll(selector).forEach((input) => {
     if (input.dataset.dateEnhanced === 'true') return;
+    if (input.closest('.f25-screen')) return;
     input.dataset.dateEnhanced = 'true';
     input.classList.add('date-input-enhanced');
     count += 1;

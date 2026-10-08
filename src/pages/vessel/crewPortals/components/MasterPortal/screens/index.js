@@ -5,6 +5,7 @@ export { default as WatchScheduleScreen } from './WatchScheduleScreen';
 export { default as MusterListScreen } from './MusterListScreen';
 export { default as CabinsScreen } from './CabinsScreen';
 export { default as CrewChangeScreen } from './CrewChangeScreen';
+export { default as MasterShoreAccommodationScreen } from './MasterShoreAccommodationScreen';
 export { default as FamiliarizationScreen } from './FamiliarizationScreen';
 export { default as AppraisalScreen } from './AppraisalScreen';
 export { default as EmergencyScreen } from './EmergencyScreen';

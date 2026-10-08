@@ -1148,15 +1148,15 @@ const MDDirectorPortal = () => {
         <div className="sb-content">
         {!sidebarCollapsed && <div className="sbl">My Portal</div>}
         <div {...getSidebarItemProps('dashboard')} title="Executive Dashboard"><Gauge size={15} strokeWidth={2.2} /><span className="ni-label">Executive Dashboard</span></div>
-        <div {...getSidebarItemProps('financials')} title="Financial Overview"><PieChart size={15} strokeWidth={2.2} /><span className="ni-label">Financial Overview</span>{!sidebarCollapsed && <span className="nb g">{sidebarFinancialValue}</span>}</div>
-        <div {...getSidebarItemProps('approvals')} title="Approvals Center"><ClipboardCheck size={15} strokeWidth={2.2} /><span className="ni-label">Approvals Center</span>{!sidebarCollapsed && <span className="nb">{pendingApprovals.length}</span>}</div>
+        <div {...getSidebarItemProps('financials')} title="Financial Overview"><PieChart size={15} strokeWidth={2.2} /><span className="ni-label">Financial Overview</span></div>
+        <div {...getSidebarItemProps('approvals')} title="Approvals Center"><ClipboardCheck size={15} strokeWidth={2.2} /><span className="ni-label">Approvals Center</span></div>
         <div {...getSidebarItemProps('direct-reports')} title="Direct Reports"><Network size={15} strokeWidth={2.2} /><span className="ni-label">Direct Reports</span></div>
         <div {...getSidebarItemProps('board-reports')} title="Board Reports"><FileText size={15} strokeWidth={2.2} /><span className="ni-label">Board Reports</span></div>
 
         {!sidebarCollapsed && <div className="sbl">Fleet Oversight</div>}
         <div {...getSidebarItemProps('fleet-overview')} title="Fleet Performance"><Ship size={15} strokeWidth={2.2} /><span className="ni-label">Fleet Performance</span></div>
         <div {...getSidebarItemProps('crew-overview')} title="Crew Summary"><Users size={15} strokeWidth={2.2} /><span className="ni-label">Crew Summary</span></div>
-        <div {...getSidebarItemProps('worldmap')} title="World Map"><Globe size={15} strokeWidth={2.2} /><span className="ni-label">World Map</span>{!sidebarCollapsed && <span className="nb b">{sidebarFleetCount}</span>}</div>
+        <div {...getSidebarItemProps('worldmap')} title="World Map"><Globe size={15} strokeWidth={2.2} /><span className="ni-label">World Map</span></div>
 
         {!sidebarCollapsed && <div className="sbl">Risk & Compliance</div>}
         <div {...getSidebarItemProps('compliance')} title="Compliance Status"><ShieldCheck size={15} strokeWidth={2.2} /><span className="ni-label">Compliance Status</span></div>
@@ -1165,7 +1165,7 @@ const MDDirectorPortal = () => {
 
         {!sidebarCollapsed && <div className="sbl">Strategic</div>}
         <div {...getSidebarItemProps('kpi-targets')} title="KPI & Targets"><Target size={15} strokeWidth={2.2} /><span className="ni-label">KPI & Targets</span></div>
-        <div {...getSidebarItemProps('ai-insights')} title="AI Insights"><Bot size={15} strokeWidth={2.2} /><span className="ni-label">AI Insights</span>{!sidebarCollapsed && <span className="nb g">AI</span>}</div>
+        <div {...getSidebarItemProps('ai-insights')} title="AI Insights"><Bot size={15} strokeWidth={2.2} /><span className="ni-label">AI Insights</span></div>
         <div {...getSidebarItemProps('strategy')} title="Strategic Planning"><Briefcase size={15} strokeWidth={2.2} /><span className="ni-label">Strategic Planning</span></div>
 
         {!sidebarCollapsed && <div className="sbl">Admin</div>}

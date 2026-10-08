@@ -477,7 +477,7 @@ export default function AssignmentsContractsScreen({
         toast.success('This contract is already in the approval queue.');
       } else {
         toast.success(
-          'Submitted for approval — Step 1: Crewing Officer, then Crew Superintendent will approve in Approval Queue.'
+          'Submitted for approval — Crewing Superintendent or Crewing Manager can approve from Approval Queue (both notified).'
         );
       }
     } catch (err) {

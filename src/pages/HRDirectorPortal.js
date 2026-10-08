@@ -3445,27 +3445,27 @@ const HRDirectorPortal = () => {
 
         <div className="sb-content">
           <div className="sbl">Overview</div>
-          <div className={`ni ${activeScreen === 'dashboard' ? 'active' : ''}`} onClick={() => nav('dashboard')}><i className="fa-solid fa-gauge-high"></i> <span>Dashboard</span> <span className="nb bl">Live</span></div>
-          <div className={`ni ${activeScreen === 'crew-db' || activeScreen === 'crew-profile-detail' ? 'active' : ''}`} onClick={() => nav('crew-db')}><i className="fa-solid fa-users"></i> <span>Crew Database</span> <span className="nb bl">{fmtHr(HR_METRICS.activeCrew)}</span></div>
+          <div className={`ni ${activeScreen === 'dashboard' ? 'active' : ''}`} onClick={() => nav('dashboard')}><i className="fa-solid fa-gauge-high"></i> <span>Dashboard</span></div>
+          <div className={`ni ${activeScreen === 'crew-db' || activeScreen === 'crew-profile-detail' ? 'active' : ''}`} onClick={() => nav('crew-db')}><i className="fa-solid fa-users"></i> <span>Crew Database</span></div>
 
           <div className="sbl">Talent Acquisition</div>
-          <div className={`ni ${activeScreen === 'recruitment' ? 'active' : ''}`} onClick={() => nav('recruitment')}><i className="fa-solid fa-user-plus"></i> <span>Recruitment & Talent</span> <span className="nb">{HR_METRICS.openRequisitions}</span></div>
-          <div className={`ni ${activeScreen === 'onboarding' ? 'active' : ''}`} onClick={() => nav('onboarding')}><i className="fa-solid fa-clipboard-check"></i> <span>Onboarding</span> <span className="nb g">{HR_METRICS.onboardingInProgress}</span></div>
+          <div className={`ni ${activeScreen === 'recruitment' ? 'active' : ''}`} onClick={() => nav('recruitment')}><i className="fa-solid fa-user-plus"></i> <span>Recruitment & Talent</span></div>
+          <div className={`ni ${activeScreen === 'onboarding' ? 'active' : ''}`} onClick={() => nav('onboarding')}><i className="fa-solid fa-clipboard-check"></i> <span>Onboarding</span></div>
 
           <div className="sbl">Workforce Management</div>
-          <div className={`ni ${activeScreen === 'contracts' ? 'active' : ''}`} onClick={() => nav('contracts')}><i className="fa-solid fa-file-signature"></i> <span>Contracts</span> <span className="nb w">{HR_METRICS.contractsAttention}</span></div>
+          <div className={`ni ${activeScreen === 'contracts' ? 'active' : ''}`} onClick={() => nav('contracts')}><i className="fa-solid fa-file-signature"></i> <span>Contracts</span></div>
           <div className={`ni ${activeScreen === 'payroll' ? 'active' : ''}`} onClick={() => nav('payroll')}><i className="fa-solid fa-money-check-dollar"></i> <span>Payroll & Benefits</span></div>
           <div className={`ni ${activeScreen === 'crew-planning' ? 'active' : ''}`} onClick={() => nav('crew-planning')}><i className="fa-solid fa-calendar-days"></i> <span>Crew Planning</span></div>
-          <div className={`ni ${activeScreen === 'leave' ? 'active' : ''}`} onClick={() => nav('leave')}><i className="fa-solid fa-plane-departure"></i> <span>Leave Management</span> <span className="nb">{HR_METRICS.leavePendingRequests}</span></div>
+          <div className={`ni ${activeScreen === 'leave' ? 'active' : ''}`} onClick={() => nav('leave')}><i className="fa-solid fa-plane-departure"></i> <span>Leave Management</span></div>
 
           <div className="sbl">Development & Compliance</div>
-          <div className={`ni ${activeScreen === 'training' ? 'active' : ''}`} onClick={() => nav('training')}><i className="fa-solid fa-graduation-cap"></i> <span>Training & Certs</span> <span className="nb">{HR_METRICS.trainingCertActions}</span></div>
+          <div className={`ni ${activeScreen === 'training' ? 'active' : ''}`} onClick={() => nav('training')}><i className="fa-solid fa-graduation-cap"></i> <span>Training & Certs</span></div>
           <div className={`ni ${activeScreen === 'certificates' ? 'active' : ''}`} onClick={() => nav('certificates')}><i className="fa-solid fa-certificate"></i> <span>Certificates</span></div>
           <div className={`ni ${activeScreen === 'performance' ? 'active' : ''}`} onClick={() => nav('performance')}><i className="fa-solid fa-chart-line"></i> <span>Performance</span></div>
-          <div className={`ni ${activeScreen === 'compliance' ? 'active' : ''}`} onClick={() => nav('compliance')}><i className="fa-solid fa-shield-halved"></i> <span>Compliance & Audit</span> <span className="nb">{HR_METRICS.complianceOpenFindings}</span></div>
+          <div className={`ni ${activeScreen === 'compliance' ? 'active' : ''}`} onClick={() => nav('compliance')}><i className="fa-solid fa-shield-halved"></i> <span>Compliance & Audit</span></div>
 
           <div className="sbl">Employee Relations</div>
-          <div className={`ni ${activeScreen === 'grievances' ? 'active' : ''}`} onClick={() => nav('grievances')}><i className="fa-solid fa-gavel"></i> <span>Grievances</span> <span className="nb">{HR_METRICS.grievancesOpen}</span></div>
+          <div className={`ni ${activeScreen === 'grievances' ? 'active' : ''}`} onClick={() => nav('grievances')}><i className="fa-solid fa-gavel"></i> <span>Grievances</span></div>
           <div className={`ni ${activeScreen === 'medical' ? 'active' : ''}`} onClick={() => nav('medical')}><i className="fa-solid fa-heart-pulse"></i> <span>Medical & Welfare</span></div>
 
           <div className="sbl">Analytics & Reports</div>
@@ -3475,7 +3475,7 @@ const HRDirectorPortal = () => {
           <div className={`ni ${activeScreen === 'audit-log' ? 'active' : ''}`} onClick={() => nav('audit-log')}><i className="fa-solid fa-clock-rotate-left"></i> <span>Audit Log</span></div>
 
           <div className="sbl">Administration</div>
-          <div className={`ni ${activeScreen === 'approvals' ? 'active' : ''}`} onClick={() => nav('approvals')}><i className="fa-solid fa-stamp"></i> <span>Approvals Center</span> {pendingApprovals.length > 0 ? <span className="nb">{pendingApprovals.length}</span> : null}</div>
+          <div className={`ni ${activeScreen === 'approvals' ? 'active' : ''}`} onClick={() => nav('approvals')}><i className="fa-solid fa-stamp"></i> <span>Approvals Center</span></div>
           <div className={`ni ${activeScreen === 'escalation' ? 'active' : ''}`} onClick={() => nav('escalation')}><i className="fa-solid fa-arrow-up-right-from-square"></i> <span>Escalation Hub</span></div>
           <div className={`ni ${activeScreen === 'documents' ? 'active' : ''}`} onClick={() => nav('documents')}><i className="fa-solid fa-folder-open"></i> <span>Documents</span></div>
           <div className={`ni ${activeScreen === 'settings' ? 'active' : ''}`} onClick={() => nav('settings')}><i className="fa-solid fa-gear"></i> <span>Settings</span></div>

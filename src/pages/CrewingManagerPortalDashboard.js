@@ -47,7 +47,6 @@ import { CmGanttPlannerScreen } from './CmGanttPlannerScreen';
 import SignOnOffRecordsScreen from '../components/SignOnOffRecordsScreen';
 import KpiDashboardScreen from './crewingOfficer/KpiDashboardScreen';
 import { fetchCrewingKpis } from '../services/crewingPhase1Api';
-import { resolveKpiSidebarBadge } from '../components/kpi/kpiPortalHelpers';
 import {
   loadExpiringAssignments,
   loadRotationAssignments,
@@ -72,6 +71,7 @@ import {
   findApprovalInCollections,
 } from '../services/approvalWiring';
 import LiveUsersHierarchySync from '../components/users/LiveUsersHierarchySync';
+import ShoreAccommodationScreen from '../components/accommodation/ShoreAccommodationScreen';
 
 function cmApprovalTypeBadge(item) {
   const type = item?.type || 'other';
@@ -1666,12 +1666,6 @@ const CrewingManagerPortalDashboard = () => {
                     >
                       <i className={`fa-solid fa-${item.icon}`} />
                       <span className="ni-text">{item.text}</span>
-                      {(() => {
-                        const liveBadge = resolveKpiSidebarBadge(item.id, kpiSidebarBadges, item.badge);
-                        return liveBadge ? (
-                          <span className={`nb ${item.badgeClass || ''}`}>{liveBadge}</span>
-                        ) : null;
-                      })()}
                     </div>
                   ))}
                 </div>
@@ -2151,7 +2145,7 @@ const CrewingManagerPortalDashboard = () => {
                         embedded
                         showTabs={false}
                         title="Staff Activity Monitor"
-                        subtitle="Live activity updates via Socket.io across portals."
+                        subtitle="Activity updates sync automatically across portals."
                         tableTitle="Activity Log"
                       />
                     )}
@@ -2923,11 +2917,9 @@ const CrewingManagerPortalDashboard = () => {
                       </div>
                     )}
                     {activeTabs.provisions === 'accommodation' && (
-                      <div className="card"><h3>Accommodation</h3><div className="tw cm-table-dense" style={{ marginTop: 10 }}><CmTableWrap><table><thead><tr><th>Port</th><th>Hotel</th><th>Crew</th><th>Check-In</th><th>Check-Out</th><th>Nights</th><th>Room Type</th><th>Cost/Night</th><th>Total</th><th>Status</th></tr></thead><tbody>
-                        <tr><td>Singapore</td><td>Marina Bay Inn</td><td>John Smith + 3</td><td>10-May-26</td><td>12-May-26</td><td>2</td><td>Twin</td><td>$120</td><td>$480</td><td><span className="b b-green">Booked</span></td></tr>
-                        <tr><td>Rotterdam</td><td>Port Hotel</td><td>Li Wei + 1</td><td>15-May-26</td><td>16-May-26</td><td>1</td><td>Single</td><td>$110</td><td>$220</td><td><span className="b b-gold">Pending</span></td></tr>
-                        <tr><td>Mumbai</td><td>Harbour View</td><td>Carlos Rivera</td><td>01-Jun-26</td><td>03-Jun-26</td><td>2</td><td>Single</td><td>$65</td><td>$130</td><td><span className="b b-blue">Requested</span></td></tr>
-                      </tbody></table></CmTableWrap></div></div>
+                      <div className="card" style={{ padding: 16 }}>
+                        <ShoreAccommodationScreen title="Shore Accommodation (Fleet)" />
+                      </div>
                     )}
                     {activeTabs.provisions === 'delays' && (
                       <div className="card"><h3>Delays &amp; Escalations</h3><div className="tw cm-table-dense" style={{ marginTop: 10 }}><CmTableWrap><table><thead><tr><th>Vessel</th><th>Item</th><th>Required By</th><th>Supplier</th><th>Days Overdue</th><th>Impact</th><th>Escalated To</th><th>Action</th><th>Status</th></tr></thead><tbody>

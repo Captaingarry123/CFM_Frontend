@@ -282,11 +282,6 @@ const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout }) => {
                           {isExpanded ? '▼' : '▶'}
                         </span>
                       )}
-                      {item.badge && item.badge > 0 && (
-                        <span className="ml-auto bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
-                          {item.badge}
-                        </span>
-                      )}
                     </>
                   )}
                 </button>

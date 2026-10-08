@@ -26,6 +26,7 @@ import {
 } from '../../services/crewChangeWiring';
 import { subscribeToPortalLiveRefresh } from '../../services/socket';
 import ComplianceReadinessScreen from '../../components/compliance/ComplianceReadinessScreen';
+import ShoreAccommodationScreen from '../../components/accommodation/ShoreAccommodationScreen';
 import {
   computeCertificateStats,
   daysUntil,
@@ -298,136 +299,12 @@ SCREEN_REGISTRY['s-leaving'] = function LeavingScreen() {
   );
 };
 
-/* ----------- Shore Accommodation ----------- */
-SCREEN_REGISTRY['s-accommodation'] = function AccommodationScreen({ openModal, getTab, setTab }) {
-  const t = getTab('acm');
+/* ----------- Shore Accommodation (F25 — live API) ----------- */
+SCREEN_REGISTRY['s-accommodation'] = function AccommodationScreen() {
   return (
-    <Card>
-      <CardHeader
-        title="Shore Accommodation & Transit Management"
-        icon="fa-building"
-        iconColor="var(--ca-yl)"
-        actions={
-          t === 1
-            ? (
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <Btn tone="p" sm icon="fa-right-to-bracket" onClick={() => openModal('fullcheckin')}>Check-In</Btn>
-                <Btn tone="s" sm icon="fa-right-from-bracket" onClick={() => openModal('fullcheckout')}>Check-Out</Btn>
-              </div>
-            )
-            : t === 2
-              ? <Btn tone="p" sm icon="fa-plus" onClick={() => openModal('newapplication')}>Submit New Application</Btn>
-              : t === 3
-                ? <Btn tone="p" sm icon="fa-plus" onClick={() => openModal('newtransit')}>New Transit Movement</Btn>
-                : null
-        }
-      />
-      <Tabs
-        tabs={['Current Occupants', 'Check-In / Check-Out', 'Offshore ID & Port Clearance', 'Transit Log', 'Accommodation History']}
-        current={t}
-        onChange={(i) => setTab('acm', i)}
-      />
-      <TabPanel active={t === 0}>
-        <InfoBar icon="fa-building">Shore accommodation occupancy tracker. Company-provided accommodation for crew awaiting offshore ID cards, port clearances, helicopter flights, or vessel berthing. Track arrivals (including late night/midnight), meals, and departures.</InfoBar>
-        <div className="ca-sg">
-          <Stat name="Currently In-House" value="8" color="var(--ca-bl)" />
-          <Stat name="Awaiting Offshore ID" value="3" color="var(--ca-yl)" />
-          <Stat name="Awaiting Port Clearance" value="2" color="var(--ca-yl)" />
-          <Stat name="Ready for Deployment" value="3" color="var(--ca-gn)" />
-          <Stat name="Returning from Sea" value="2" color="var(--ca-bl)" />
-          <Stat name="Total Bed Capacity" value="20" color="var(--ca-text2)" />
-        </div>
-        <Table>
-          <tbody>
-            <tr><th>Crew</th><th>Rank</th><th>Vessel / Platform</th><th>Arrival</th><th>Arrived From</th><th>Room</th><th>Waiting For</th><th>Est. Departure</th><th>Days In</th><th>Status</th><th>Action</th></tr>
-            <tr><td>2/E Ramesh K.</td><td>2nd Engineer</td><td>MV Neptune</td><td>May 27, 22:30</td><td>Mumbai (AI-456)</td><td>Room 3</td><td><Badge tone="yl">Port Clearance</Badge></td><td>May 30</td><td>1</td><td><Badge tone="yl">Waiting</Badge></td><td><Btn tone="s" sm onClick={() => openModal('quickoccupant')}>Update</Btn></td></tr>
-            <tr><td>AB D. Nair</td><td>AB</td><td>MV Horizon</td><td>May 28, 01:15</td><td>Kochi (6E-789)</td><td>Room 5</td><td><Badge tone="yl">Offshore ID Card</Badge></td><td>Jun 02</td><td>0</td><td><Badge tone="yl">Waiting</Badge></td><td><Btn tone="s" sm onClick={() => openModal('quickoccupant')}>Update</Btn></td></tr>
-            <tr><td>Fitter S. Rao</td><td>Fitter</td><td>MV Oceanic Star</td><td>May 26, 14:00</td><td>Vizag (Train)</td><td>Room 7</td><td><Badge tone="rd">Offshore ID (Delayed)</Badge></td><td>Jun 05</td><td>2</td><td><Badge tone="rd">Delayed</Badge></td><td><Btn tone="s" sm onClick={() => openModal('quickoccupant')}>Update</Btn></td></tr>
-            <tr><td>3/E P. Joshi</td><td>3rd Engineer</td><td>Platform Alpha</td><td>May 27, 09:00</td><td>Delhi (AI-123)</td><td>Room 2</td><td><Badge tone="yl">ADNOC Badge</Badge></td><td>May 30</td><td>1</td><td><Badge tone="yl">Waiting</Badge></td><td><Btn tone="s" sm onClick={() => openModal('quickoccupant')}>Update</Btn></td></tr>
-            <tr><td>C/O V. Menon</td><td>Chief Officer</td><td>Platform Alpha</td><td>May 27, 09:00</td><td>Mumbai (EK-501)</td><td>Room 1</td><td><Badge tone="gn">Badge Ready — Heli tomorrow</Badge></td><td>May 29</td><td>1</td><td><Badge tone="gn">Ready</Badge></td><td><Btn tone="s" sm onClick={() => openModal('quickoccupant')}>Update</Btn></td></tr>
-            <tr><td>OS M. Khan</td><td>OS</td><td>MV Neptune</td><td>May 28, 00:45</td><td>Kolkata (6E-234)</td><td>Room 8</td><td><Badge tone="yl">Port Clearance</Badge></td><td>May 30</td><td>0</td><td><Badge tone="yl">Waiting</Badge></td><td><Btn tone="s" sm onClick={() => openModal('quickoccupant')}>Update</Btn></td></tr>
-            <tr style={{ background: 'var(--ca-bl-bg)' }}><td>3/O K. Iyer</td><td>3rd Officer</td><td>MV Pacific Voyager</td><td>May 29, 06:00</td><td>Sign-off from vessel</td><td>Room 4</td><td><Badge tone="bl">Return flight booking</Badge></td><td>May 29 (PM)</td><td>0</td><td><Badge tone="bl">Returning</Badge></td><td><Btn tone="s" sm onClick={() => openModal('quickoccupant')}>Update</Btn></td></tr>
-            <tr style={{ background: 'var(--ca-bl-bg)' }}><td>Cook R. D&apos;Souza</td><td>Cook</td><td>MV Neptune</td><td>May 30 (Expected)</td><td>Sign-off from vessel</td><td>Room 6</td><td><Badge tone="bl">Return flight booking</Badge></td><td>May 30 (PM)</td><td>—</td><td><Badge tone="bl">Expected</Badge></td><td><Btn tone="s" sm>Pre-assign</Btn></td></tr>
-          </tbody>
-        </Table>
-      </TabPanel>
-      <TabPanel active={t === 1}>
-        <InfoBar tone="yl" icon="fa-clock">Crew may arrive at any hour — record exact arrival time including late night / midnight arrivals. Use the <strong>Check-In</strong> or <strong>Check-Out</strong> button at the top right to open the form. Required for accommodation billing, meal planning, and safety headcount.</InfoBar>
-        <h4 style={{ marginTop: 16 }}>Recent Check-Ins / Check-Outs</h4>
-        <Table>
-          <tbody>
-            <tr><th>Crew</th><th>Rank</th><th>Type</th><th>Date / Time</th><th>From / To</th><th>Room</th><th>Status</th></tr>
-            <tr><td>AB D. Nair</td><td>AB</td><td><Badge tone="gn">Check-In</Badge></td><td>May 28, 01:15</td><td>Kochi Airport → Room 5</td><td>Room 5</td><td><Badge tone="gn">Completed</Badge></td></tr>
-            <tr><td>OS M. Khan</td><td>OS</td><td><Badge tone="gn">Check-In</Badge></td><td>May 28, 00:45</td><td>Kolkata Airport → Room 8</td><td>Room 8</td><td><Badge tone="gn">Completed</Badge></td></tr>
-            <tr><td>2/E Ramesh K.</td><td>2nd Engineer</td><td><Badge tone="gn">Check-In</Badge></td><td>May 27, 22:30</td><td>Mumbai Airport → Room 3</td><td>Room 3</td><td><Badge tone="gn">Completed</Badge></td></tr>
-            <tr><td>C/O V. Menon</td><td>Chief Officer</td><td><Badge tone="bl">Check-Out</Badge></td><td>May 29, 07:00</td><td>Room 1 → Heliport (Platform Alpha)</td><td>Room 1</td><td><Badge tone="yl">Scheduled</Badge></td></tr>
-            <tr><td>3/O K. Iyer</td><td>3rd Officer</td><td><Badge tone="bl">Check-Out</Badge></td><td>May 29, 14:00</td><td>Room 4 → Dubai Airport (AI-789)</td><td>Room 4</td><td><Badge tone="gy">Planned</Badge></td></tr>
-          </tbody>
-        </Table>
-      </TabPanel>
-      <TabPanel active={t === 2}>
-        <InfoBar tone="yl" icon="fa-id-card">Offshore ID cards (ADNOC badge, Aramco badge, Shell badge) and port clearances can take 1–5 working days. Crew must wait in shore accommodation during this processing time. Track all applications here.</InfoBar>
-        <div className="ca-sg">
-          <Stat name="ADNOC Badge Pending" value="2" color="var(--ca-yl)" />
-          <Stat name="Aramco Badge Pending" value="0" color="var(--ca-text2)" />
-          <Stat name="Port Clearance Pending" value="2" color="var(--ca-yl)" />
-          <Stat name="Avg Processing Time" value="2.3 days" color="var(--ca-bl)" />
-        </div>
-        <Table>
-          <tbody>
-            <tr><th>Crew</th><th>Type</th><th>Client / Authority</th><th>Applied</th><th>Docs Submitted</th><th>Expected</th><th>Reference</th><th>Days Waiting</th><th>Status</th><th>Action</th></tr>
-            <tr><td>AB D. Nair</td><td>Offshore ID</td><td>ADNOC</td><td>May 28</td><td><Badge tone="gn">Complete</Badge></td><td>Jun 01</td><td>ADNOC-2026-4521</td><td>0</td><td><Badge tone="yl">Processing</Badge></td><td><Btn tone="s" sm>Follow Up</Btn></td></tr>
-            <tr><td>3/E P. Joshi</td><td>Offshore ID</td><td>ADNOC</td><td>May 27</td><td><Badge tone="gn">Complete</Badge></td><td>May 30</td><td>ADNOC-2026-4520</td><td>1</td><td><Badge tone="yl">Processing</Badge></td><td><Btn tone="s" sm>Follow Up</Btn></td></tr>
-            <tr><td>Fitter S. Rao</td><td>Offshore ID</td><td>ADNOC</td><td>May 26</td><td><Badge tone="yl">Medical pending</Badge></td><td>Jun 03</td><td>ADNOC-2026-4519</td><td>2</td><td><Badge tone="rd">Delayed</Badge></td><td><Btn tone="d" sm>Escalate</Btn></td></tr>
-            <tr><td>2/E Ramesh K.</td><td>Port Clearance</td><td>Singapore MPA</td><td>May 27</td><td><Badge tone="gn">Complete</Badge></td><td>May 29</td><td>SG-PC-2026-789</td><td>1</td><td><Badge tone="yl">Processing</Badge></td><td><Btn tone="s" sm>Check</Btn></td></tr>
-            <tr><td>OS M. Khan</td><td>Port Clearance</td><td>Singapore MPA</td><td>May 28</td><td><Badge tone="gn">Complete</Badge></td><td>May 30</td><td>SG-PC-2026-790</td><td>0</td><td><Badge tone="bl">Submitted</Badge></td><td><Btn tone="s" sm>Check</Btn></td></tr>
-            <tr><td>C/O V. Menon</td><td>Offshore ID</td><td>ADNOC</td><td>May 25</td><td><Badge tone="gn">Complete</Badge></td><td>May 28</td><td>ADNOC-2026-4518</td><td>3</td><td><Badge tone="gn">Badge Collected</Badge></td><td><Btn tone="s" sm>View</Btn></td></tr>
-          </tbody>
-        </Table>
-      </TabPanel>
-      <TabPanel active={t === 3}>
-        <InfoBar icon="fa-route">Track all crew movements: Airport → Accommodation → Port/Heliport (joining) and Vessel → Accommodation → Airport (leaving). Essential for safety headcount, transport coordination, and billing.</InfoBar>
-        <Table>
-          <tbody>
-            <tr><th>Date/Time</th><th>Crew</th><th>Movement</th><th>From</th><th>To</th><th>Transport</th><th>Driver / Vehicle</th><th>Status</th></tr>
-            <tr><td>May 28, 01:15</td><td>AB D. Nair</td><td><Badge tone="gn">Arrival</Badge></td><td>Kochi Airport (6E-789)</td><td>Shore House — Room 5</td><td>Company Vehicle</td><td>Driver: Salim, Vehicle: DXB-4521</td><td><Badge tone="gn">Completed</Badge></td></tr>
-            <tr><td>May 28, 00:45</td><td>OS M. Khan</td><td><Badge tone="gn">Arrival</Badge></td><td>Kolkata (6E-234) via Dubai</td><td>Shore House — Room 8</td><td>Company Vehicle</td><td>Driver: Salim, Vehicle: DXB-4521</td><td><Badge tone="gn">Completed</Badge></td></tr>
-            <tr><td>May 29, 07:00</td><td>C/O V. Menon</td><td><Badge tone="bl">Departure</Badge></td><td>Shore House — Room 1</td><td>Heliport — Platform Alpha</td><td>Company Vehicle</td><td>Scheduled</td><td><Badge tone="yl">Scheduled</Badge></td></tr>
-            <tr><td>May 29, 06:00</td><td>3/O K. Iyer</td><td><Badge tone="pp">Return from Sea</Badge></td><td>MV Pacific Voyager (Jebel Ali)</td><td>Shore House — Room 4</td><td>Agent Vehicle</td><td>Port Agent: Al Fattan</td><td><Badge tone="yl">Expected</Badge></td></tr>
-            <tr><td>May 29, 14:00</td><td>3/O K. Iyer</td><td><Badge tone="bl">Departure</Badge></td><td>Shore House — Room 4</td><td>Dubai Airport (AI-789 to Chennai)</td><td>Company Vehicle</td><td>TBD</td><td><Badge tone="gy">Planned</Badge></td></tr>
-          </tbody>
-        </Table>
-      </TabPanel>
-      <TabPanel active={t === 4}>
-        <FormRow>
-          <Field label="Search Crew"><input type="text" placeholder="Crew name..." /></Field>
-          <Field label="Period"><select><option>This Month</option><option>Last Month</option><option>Last 3 Months</option><option>This Year</option><option>Custom</option></select></Field>
-          <Field label="Accommodation"><select><option>All</option><option>Shore House — Fujairah</option><option>Shore House — Mumbai</option><option>Shore House — Abu Dhabi</option><option>Hotel Transit</option></select></Field>
-        </FormRow>
-        <Table>
-          <tbody>
-            <tr><th>Crew</th><th>Rank</th><th>Accommodation</th><th>Check-In</th><th>Check-Out</th><th>Days</th><th>Reason</th><th>Waiting For</th><th>Cost</th></tr>
-            <tr><td>C/O V. Menon</td><td>Chief Officer</td><td>Shore House Fujairah</td><td>May 27, 09:00</td><td>May 29, 07:00</td><td>2</td><td>Joining — Platform Alpha</td><td>ADNOC Badge</td><td>$120</td></tr>
-            <tr><td>OS T. Mathew</td><td>OS</td><td>Shore House Fujairah</td><td>May 13, 23:45</td><td>May 15, 08:00</td><td>2</td><td>Joining — MV Horizon</td><td>Port Clearance</td><td>$120</td></tr>
-            <tr><td>Oiler P. Reddy</td><td>Oiler</td><td>Shore House Mumbai</td><td>May 16, 14:00</td><td>May 18, 06:00</td><td>2</td><td>Joining — MV Atlantic Pride</td><td>Vessel berthing</td><td>$80</td></tr>
-            <tr><td>AB S. George</td><td>AB</td><td>Shore House Fujairah</td><td>May 14, 02:30</td><td>May 15, 16:00</td><td>1</td><td>Joining — MV Horizon</td><td>Port Clearance</td><td>$60</td></tr>
-            <tr><td>2/E P. Saxena</td><td>2nd Engineer</td><td>Shore House Fujairah</td><td>May 15, 07:00</td><td>May 15, 22:00</td><td>1</td><td>Leaving — Return home</td><td>Return flight</td><td>$60</td></tr>
-          </tbody>
-        </Table>
-        <h4 style={{ marginTop: 16 }}>Accommodation Cost Summary</h4>
-        <div className="ca-sg">
-          <Stat name="This Month Total" value="$1,840" color="var(--ca-bl)" />
-          <Stat name="Total Nights" value="28" color="var(--ca-bl)" />
-          <Stat name="Avg Stay (days)" value="1.8" color="var(--ca-gn)" />
-          <Stat name="Longest Wait" value="5 days" color="var(--ca-rd)" />
-        </div>
-        <div style={{ marginTop: 10 }}>
-          <Btn tone="p" icon="fa-file-pdf">Generate Accommodation Report</Btn>{' '}
-          <Btn tone="s" icon="fa-file-excel">Export to Excel</Btn>{' '}
-          <Btn tone="w" icon="fa-arrow-up">Send to CO</Btn>
-        </div>
-      </TabPanel>
-    </Card>
+    <div className="ca-card" style={{ padding: 16 }}>
+      <ShoreAccommodationScreen title="Shore Accommodation" />
+    </div>
   );
 };
 

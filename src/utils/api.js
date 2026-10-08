@@ -93,7 +93,8 @@ api.interceptors.request.use(
         const staffActiveVesselId = getStaffValue('staffActiveVesselId');
         const reqUrl = String(config.url || '');
         const isAuthRequest = reqUrl.includes('/auth/');
-        if (!isAuthRequest && staffActiveVesselId) {
+        const isAccommodationsApi = reqUrl.includes('/accommodations');
+        if (!isAuthRequest && staffActiveVesselId && !isAccommodationsApi) {
             config.headers['x-staff-vessel-id'] = staffActiveVesselId;
         } else if (config.headers['x-staff-vessel-id']) {
             delete config.headers['x-staff-vessel-id'];

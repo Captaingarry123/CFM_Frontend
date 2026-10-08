@@ -448,17 +448,12 @@ const PortalCrewProfileDetail = ({
   const certificateHasDocument = (cert = {}) =>
     Boolean(cert.scan?.url || cert.scanUrl || cert.scan?.fileName || cert.scan?.s3Key);
 
-  const handleViewCertificate = useCallback(async (cert, rowIndex) => {
-    const crewIdStr = String(crewId || liveProfile?.id || apiCrew?._id || '').trim();
-    let previewWindow = null;
-    try {
-      previewWindow = openPreviewWindow();
-    } catch {
-      previewWindow = null;
-    }
+  const handleViewCertificate = useCallback(async (cert, rowIndex, previewWindowInput = null) => {
+    const crewIdStr = String(apiCrew?._id || liveProfile?.mongoId || crewId || liveProfile?.id || '').trim();
+    const previewWindow = previewWindowInput || openPreviewWindow();
 
     const tryOpenCollectionScan = async (certificateId) => {
-      await openCertificateScan(certificateId);
+      await openCertificateScan(certificateId, previewWindow);
     };
 
     const openCrewRecordScan = async (recordKey) => {
@@ -545,14 +540,17 @@ const PortalCrewProfileDetail = ({
     toast.error('No document uploaded for this certificate');
   }, [apiCrew?._id, crewId, liveProfile?.id]);
 
-  const handleViewCrewDocument = useCallback(async (docKey, meta = {}) => {
-    const crewMongoId = String(crewId || liveProfile?.id || apiCrew?._id || '').trim();
+  const handleViewCrewDocument = useCallback(async (docKey, meta = {}, previewWindow = null) => {
+    const crewMongoId = String(apiCrew?._id || liveProfile?.mongoId || crewId || liveProfile?.id || '').trim();
     const url = String(meta?.url || meta?.fileUrl || '').trim();
+    const win = previewWindow || openPreviewWindow();
 
     if (crewMongoId && docKey && crewDocumentHasFile(meta)) {
       try {
         await openAuthenticatedProtectedFile(`/crew/${crewMongoId}/document/${encodeURIComponent(docKey)}`, {
           errorMessage: 'Could not open this document',
+          previewWindow: win,
+          silent: true,
         });
         return;
       } catch (err) {
@@ -1023,7 +1021,10 @@ const PortalCrewProfileDetail = ({
                         title="View certificate details"
                       />
                       <CrewProfilePdfIconButton
-                        onClick={() => handleViewCertificate(c, idx)}
+                        onClick={() => {
+                          const previewWindow = openPreviewWindow();
+                          void handleViewCertificate(c, idx, previewWindow);
+                        }}
                         disabled={!certificateHasDocument(c)}
                         title={certificateHasDocument(c) ? 'View PDF' : 'No PDF uploaded'}
                       />
@@ -1170,7 +1171,10 @@ const PortalCrewProfileDetail = ({
                         </>
                       ) : null}
                       <CrewProfilePdfIconButton
-                        onClick={() => handleViewCrewDocument(key, meta)}
+                        onClick={() => {
+                          const previewWindow = openPreviewWindow();
+                          void handleViewCrewDocument(key, meta, previewWindow);
+                        }}
                         disabled={!hasFile}
                         title={hasFile ? 'View PDF' : 'Upload a file first'}
                       />

@@ -28,6 +28,7 @@ import ManningPlanScreen, { MANNING_SCALE_SECTIONS } from '../../components/mann
 import ManningPoolScreen from '../../components/manning/ManningPoolScreen';
 import ReportsAnalyticsScreen from '../../components/reports/ReportsAnalyticsScreen';
 import TravelLogisticsScreen from '../../components/travel/TravelLogisticsScreen';
+import ShoreAccommodationScreen from '../../components/accommodation/ShoreAccommodationScreen';
 import { SkyNavScreen, VisaImmigrationScreen, HotelTransferScreen } from '../../components/travel/OfficerTravelOpsScreens';
 import TrainingCompetencyScreen from '../../components/training/TrainingCompetencyScreen';
 import CertificatesExpiryScreen from '../../components/certificates/CertificatesExpiryScreen';
@@ -49,7 +50,10 @@ import { createQuickAddCrewFromForm } from '../../services/crewingPhase1Api';
 import { loadClientCrewList } from '../../services/clientCrewWiring';
 import LiveCrewProfileDirectory from '../../components/portal/LiveCrewProfileDirectory';
 import AgentDirectoryScreen from '../../components/agents/AgentDirectoryScreen';
+import toast from 'react-hot-toast';
 import EscalationNotificationsScreen, { useNotificationUnread } from '../../components/notifications/EscalationNotificationsScreen';
+import NotificationQuickPanel from '../../components/notifications/NotificationQuickPanel';
+import { subscribeToNotificationUpdates } from '../../services/socket';
 import RbacHierarchyScreen from '../../components/hierarchy/RbacHierarchyScreen';
 import LiveVesselsRegisterSync from '../../components/vessels/LiveVesselsRegisterSync';
 const ACTIVE_SCREEN_STORAGE_KEY = 'co-portal-active-screen';
@@ -74,6 +78,7 @@ const TRAVEL_SCREEN_ID = 's-travel';
 const SKYNAV_SCREEN_ID = 's-skynav';
 const IMMIGRATION_SCREEN_ID = 's-immigration';
 const LOGISTICS_SCREEN_ID = 's-logistics';
+const ACCOMMODATION_SCREEN_ID = 's-accommodation';
 const TRAINING_SCREEN_ID = 's-training';
 const EVALUATION_SCREEN_ID = 's-evaluation';
 const CERTIFICATES_SCREEN_ID = 's-expiry';
@@ -108,6 +113,8 @@ const CrewingOfficerPortal = () => {
     String(user?.staffDesignation || user?.designation || user?.role || '')
   );
   const contentRef = useRef(null);
+  const notificationBellRef = useRef(null);
+  const [notificationPanelOpen, setNotificationPanelOpen] = useState(false);
   const [activeScreen, setActiveScreen] = useState(() => {
     try {
       const savedScreen = localStorage.getItem(ACTIVE_SCREEN_STORAGE_KEY);
@@ -124,6 +131,12 @@ const CrewingOfficerPortal = () => {
       }
       if (savedScreen === 's-product-preview') {
         return 's-dash';
+      }
+      if (savedScreen === 's-vessellist') {
+        return FLEET_VESSELS_SCREEN_ID;
+      }
+      if (savedScreen === 's-notifications') {
+        return DASH_SCREEN_ID;
       }
       return savedScreen || 's-dash';
     } catch {
@@ -258,7 +271,8 @@ const CrewingOfficerPortal = () => {
     activeScreen === CONTRACTS_SCREEN_ID ||
     activeScreen === JOINING_SCREEN_ID ||
     activeScreen === MANNING_SCREEN_ID ||
-    activeScreen === MANNING_POOL_SCREEN_ID
+    activeScreen === MANNING_POOL_SCREEN_ID ||
+    activeScreen === ACCOMMODATION_SCREEN_ID
       ? null
       : portalScreensStructured[activeScreen] || portalScreensStructured['s-dash'];
 
@@ -267,26 +281,6 @@ const CrewingOfficerPortal = () => {
     activeScreen === CONTRACTS_SCREEN_ID ||
     activeScreen === JOINING_SCREEN_ID ||
     Boolean(screenStructure?.header);
-
-  const liveBadges = useMemo(
-    () => ({
-      ...kpiSidebarBadges,
-      's-crewdb': kpiSidebarBadges['s-crewdb'] ?? liveCrewCount,
-      [FLEET_VESSELS_SCREEN_ID]: user?.isStaff
-        ? topbarVesselsCount
-        : (kpiSidebarBadges['s-fleet-vessels'] ?? topbarVesselsCount),
-    }),
-    [kpiSidebarBadges, topbarVesselsCount, liveCrewCount, user?.isStaff]
-  );
-
-  const formatBadge = (value) => {
-    if (value == null) return null;
-    if (typeof value === 'number') {
-      if (value <= 0) return null;
-      return value > 99 ? '99+' : String(value);
-    }
-    return value;
-  };
 
   const setScreenTabIndex = (screenId, tabIndex) => {
     try {
@@ -304,7 +298,25 @@ const CrewingOfficerPortal = () => {
       setScreenTabIndex('s-signonoff', 4);
       setActiveScreen('s-signonoff');
     }
+    if (activeScreen === 's-vessellist') {
+      setActiveScreen(FLEET_VESSELS_SCREEN_ID);
+    }
+    if (activeScreen === 's-notifications') {
+      setActiveScreen(DASH_SCREEN_ID);
+    }
   }, [activeScreen]);
+
+  useEffect(() => {
+    return subscribeToNotificationUpdates((payload) => {
+      if (payload?.action === 'reconcile') return;
+      if (payload?.event !== 'notification:created') return;
+      const rec = payload?.record;
+      if (!rec) return;
+      const title = rec.title || 'New update';
+      const detail = rec.body || rec.message;
+      toast(detail ? `${title}\n${detail}` : title, { duration: 5000 });
+    });
+  }, []);
 
   useEffect(() => {
     if (activeScreen === FLEET_VESSELS_SCREEN_ID) {
@@ -636,13 +648,7 @@ const CrewingOfficerPortal = () => {
                 className="sbl"
                 dangerouslySetInnerHTML={{ __html: decodeHtml(section.category) }}
               />
-              {section.items.map((item) => {
-                const liveValue = Object.prototype.hasOwnProperty.call(liveBadges, item.id)
-                  ? liveBadges[item.id]
-                  : undefined;
-                const rawBadge = liveValue !== undefined ? liveValue : item.badge;
-                const badgeText = formatBadge(rawBadge);
-                return (
+              {section.items.map((item) => (
                 <button
                   key={item.id}
                   type="button"
@@ -654,12 +660,8 @@ const CrewingOfficerPortal = () => {
                     <i className={item.icon} />
                   </span>
                   <span className="ni-label">{getNavLabel(item)}</span>
-                  {badgeText ? (
-                    <span className={`nb ${item.badgeClass || ''}`.trim()}>{badgeText}</span>
-                  ) : null}
                 </button>
-              );
-              })}
+              ))}
             </React.Fragment>
           ))}
         </div>
@@ -733,14 +735,21 @@ const CrewingOfficerPortal = () => {
             </button>
           )}
           <button
+            ref={notificationBellRef}
             type="button"
             className="tbtn blue"
-            onClick={() => handleNavigate('s-notifications')}
+            onClick={() => setNotificationPanelOpen((open) => !open)}
             title="Notifications"
+            aria-expanded={notificationPanelOpen}
           >
             <i className="fa-solid fa-bell" aria-hidden="true" />
             <span className="tbtn-label">{notificationUnread ?? '—'}</span>
           </button>
+          <NotificationQuickPanel
+            open={notificationPanelOpen}
+            onClose={() => setNotificationPanelOpen(false)}
+            anchorRef={notificationBellRef}
+          />
           <button
             type="button"
             className="tbtn co-theme-toggle-btn"
@@ -915,6 +924,8 @@ const CrewingOfficerPortal = () => {
             <VisaImmigrationScreen />
           ) : activeScreen === LOGISTICS_SCREEN_ID ? (
             <HotelTransferScreen />
+          ) : activeScreen === ACCOMMODATION_SCREEN_ID ? (
+            <ShoreAccommodationScreen title="Shore Accommodation" />
           ) : activeScreen === REPORTS_SCREEN_ID ? (
             <ReportsAnalyticsScreen title="Reports" subtitle="Quick reports, custom report builder, and download history." />
           ) : activeScreen === TASKS_SCREEN_ID ? (
@@ -931,12 +942,6 @@ const CrewingOfficerPortal = () => {
               canWrite
               title="Communication Hub"
               subtitle="Shared inbox — compose, pending items, and history."
-            />
-          ) : activeScreen === 's-notifications' ? (
-            <EscalationNotificationsScreen
-              title="Notifications"
-              canCreate
-              subtitle="All notifications for your authorized scope."
             />
           ) : activeScreen === 's-escalations' ? (
             <EscalationNotificationsScreen
@@ -1015,12 +1020,6 @@ const CrewingOfficerPortal = () => {
         onSaved={() => setCrewRefreshKey((n) => n + 1)}
       />
 
-      <LiveVesselsRegisterSync
-        active={activeScreen === 's-vessellist'}
-        screenRootId="s-vessellist"
-        preset="vessel-list"
-        canWrite={false}
-      />
       <LiveVesselsRegisterSync
         active={activeScreen === 's-vessellinks'}
         screenRootId="s-vessellinks"

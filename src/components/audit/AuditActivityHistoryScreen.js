@@ -70,7 +70,7 @@ export default function AuditActivityHistoryScreen({
   defaultTab = 'activity',
   queryParams,
   rowFilter = null,
-  emptyMessage = 'No activity yet. New entries will appear here live via Socket.io.',
+  emptyMessage = 'No activity yet. New entries will appear here automatically.',
   tableTitle,
 }) {
   const [tab, setTab] = useState(defaultTab);
@@ -217,7 +217,7 @@ export default function AuditActivityHistoryScreen({
 
       {readOnly && (
         <div className="audit-readonly-notice">
-          <i className="fa-solid fa-bolt" /> Live updates via Socket.io — no polling. Click any row for technical details.
+          Click any row for technical details. New entries appear here automatically.
         </div>
       )}
 
