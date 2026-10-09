@@ -13,6 +13,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import ScreenTabs from '../shared/ScreenTabs';
+import PortalKpiCard, { PortalKpiRow } from '../shared/PortalKpiCard';
 import useLiveSocketRefresh from '../../hooks/useLiveSocketRefresh';
 import { PAYROLL_REFRESH_EVENTS, LIVE_REFRESH_DEBOUNCE_MS } from '../../services/socket';
 import LiveSocketBadge from '../common/LiveSocketBadge';
@@ -131,23 +132,7 @@ function Btn({ tone = 's', icon, disabled, onClick, type = 'button', children })
   );
 }
 
-function Stat({ name, value, color }) {
-  return (
-    <div
-      style={{
-        flex: '1 1 140px',
-        minWidth: 140,
-        padding: '12px 14px',
-        borderRadius: 8,
-        border: '1px solid var(--border, #e2e8f0)',
-        background: 'var(--card, #fff)',
-      }}
-    >
-      <div style={{ fontSize: 11, color: 'var(--text2, #64748b)', fontWeight: 600 }}>{name}</div>
-      <div style={{ fontSize: 22, fontWeight: 700, color: color || 'inherit', marginTop: 4 }}>{value}</div>
-    </div>
-  );
-}
+const Stat = PortalKpiCard;
 
 function Field({ label, children }) {
   return (
@@ -342,7 +327,7 @@ export default function WagePayrollScreen({
           {(section === 'overview' || section === 'wages') && (
             <div className="card">
               <div className="ch"><h3>{activeSection?.label || 'Wage Overview'}</h3></div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
+              <PortalKpiRow columns={4}>
                 <Stat name="Monthly Payroll" value={money(stats.monthlyPayroll)} />
                 <Stat name="Allotments" value={money(stats.allotmentTotal)} />
                 <Stat name="Overtime Cost" value={money(stats.overtimeCost)} />
@@ -351,7 +336,7 @@ export default function WagePayrollScreen({
                   value={`${stats.variancePct || 0}%`}
                   color={Number(stats.variancePct) > 0 ? '#dc2626' : '#16a34a'}
                 />
-              </div>
+              </PortalKpiRow>
               <Table
                 columns={['Code', 'Crew', 'Rank', 'Vessel', 'Basic', 'Net', 'Status']}
                 rows={wageRows(section === 'wages' ? wages : records)}
@@ -574,12 +559,12 @@ export default function WagePayrollScreen({
           {section === 'reports' && (
             <div className="card">
               <div className="ch"><h3>Payroll Reports</h3></div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
+              <PortalKpiRow columns={4}>
                 <Stat name="Monthly Payroll" value={money(reports.monthlyPayroll)} />
                 <Stat name="Overtime" value={money(reports.overtimeCost)} />
                 <Stat name="Allotments" value={money(reports.allotments)} />
                 <Stat name="Variance" value={money(reports.variance)} />
-              </div>
+              </PortalKpiRow>
               <Table
                 columns={['Vessel', 'Crew', 'Net', 'Budget', 'Actual', 'Variance']}
                 rows={(reports.items || []).map((row) => ({

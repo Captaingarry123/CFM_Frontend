@@ -1,16 +1,26 @@
 .f25-screen {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   min-width: 0;
   max-width: 100%;
   overflow: visible;
+  --f25-accent: var(--brand-light, var(--brand, #1e40af));
+  --f25-accent-soft: color-mix(in srgb, var(--f25-accent) 18%, transparent);
 }
 
 .f25-head {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+
+.f25-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text, #0f172a);
 }
 
 .f25-title-row {
@@ -25,15 +35,155 @@
   font-size: 20px;
 }
 
+.f25-screen .screen-tabs-row {
+  margin-top: 12px;
+  margin-bottom: 10px;
+}
+
+.f25-screen--master .screen-tabs-row {
+  margin-top: 4px;
+}
+
+.f25-screen .screen-tabs-row .screen-tabs .tb.active {
+  background: var(--f25-accent);
+}
+
+.f25-screen .screen-tabs-row .screen-tabs .tb:focus-visible {
+  box-shadow: 0 0 0 2px var(--card, #fff), 0 0 0 4px var(--f25-accent);
+}
+
+.f25-screen .screen-tabs-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.f25-new-btn {
+  white-space: nowrap;
+}
+
+.f25-records-panel {
+  background: var(--card, #fff);
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 12px;
+  padding: 16px 18px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+}
+
+.f25-records-panel--transit {
+  border-color: rgba(59, 130, 246, 0.22);
+}
+
+.f25-records-panel--filtered {
+  border-color: rgba(14, 116, 144, 0.35);
+}
+
+.f25-records-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.f25-records-toolbar .tbtn {
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  background: var(--card, #fff);
+  border: 1px solid var(--border, #e2e8f0);
+  color: var(--text2, #64748b);
+  cursor: pointer;
+  transition: border-color 0.12s ease, color 0.12s ease, background 0.12s ease;
+}
+
+.f25-records-toolbar .tbtn:hover {
+  border-color: var(--f25-accent);
+  color: var(--f25-accent);
+  background: #fff;
+}
+
+.f25-screen .f25-filter--date {
+  height: 38px;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 8px;
+  background: var(--card, #fff);
+  color: var(--text, #0f172a);
+  font-family: inherit;
+  font-size: 12px;
+  color-scheme: light;
+}
+
+.f25-records-toolbar .f25-search {
+  flex: 1 1 160px;
+  min-width: 140px;
+  max-width: 280px;
+}
+
+.f25-records-toolbar .shore-acc-select--compact {
+  min-width: 120px;
+  max-width: 160px;
+}
+
+.f25-records-toolbar .shore-acc-select--vessel.shore-acc-select--compact {
+  max-width: 180px;
+}
+
+.f25-records-toolbar .f25-filter--date {
+  min-width: 130px;
+  max-width: 150px;
+}
+
+.f25-records-meta {
+  margin: 0;
+  padding: 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text2, #64748b);
+  white-space: nowrap;
+  flex: 1 1 auto;
+  text-align: right;
+  min-width: 120px;
+}
+
+.f25-clear-filters-btn {
+  flex-shrink: 0;
+}
+
+.f25-screen .shore-acc-select.is-open .shore-acc-select-trigger {
+  border-color: var(--f25-accent);
+  box-shadow: 0 0 0 2px var(--f25-accent-soft);
+}
+
+.f25-screen .shore-acc-select-menu--floating.shore-acc-select-menu--light .shore-acc-select-option.is-selected {
+  background: var(--f25-accent-soft);
+  color: var(--f25-accent);
+}
+
 .f25-flow-hint {
   margin: 0;
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--text2, #64748b);
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: rgba(15, 118, 110, 0.06);
-  border: 1px solid rgba(15, 118, 110, 0.12);
+  font-size: 13px;
+  line-height: 1.5;
+  color: #475569;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid var(--border, #e2e8f0);
+  border-left: 4px solid var(--f25-accent);
+}
+
+.f25-screen--master .f25-title {
+  display: none;
+}
+
+.f25-screen--master .f25-head {
+  margin-bottom: 0;
 }
 
 .f25-filters-card--active {
@@ -124,7 +274,7 @@
 .f25-vessel-pill {
   display: inline-flex;
   align-items: center;
-  height: 36px;
+  height: 38px;
   padding: 0 12px;
   border-radius: 8px;
   border: 1px solid var(--border, #e2e8f0);
@@ -186,8 +336,8 @@
   justify-content: space-between;
   gap: 6px;
   width: 100%;
-  height: 36px;
-  min-height: 36px;
+  height: 38px;
+  min-height: 38px;
   padding: 0 28px 0 10px;
   margin: 0;
   background: #fff;
@@ -362,8 +512,8 @@
 .f25-search {
   flex: 1 1 auto;
   min-width: 0;
-  width: min(220px, 100%);
-  height: 36px;
+  width: min(240px, 100%);
+  height: 38px;
   padding: 0 12px;
   border-radius: 8px;
   border: 1px solid var(--border, #e2e8f0);
@@ -467,10 +617,12 @@
 }
 
 .f25-table-wrap {
-  overflow: hidden;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   border: 1px solid var(--border, #e2e8f0);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--card, #fff);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
 }
 
 .f25-table {
@@ -496,12 +648,26 @@
 }
 
 .f25-table th {
-  font-size: 10px;
+  font-size: 10.5px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--text2, #64748b);
-  background: rgba(0, 0, 0, 0.02);
+  color: #64748b;
+  background: #f5f7fa;
   font-weight: 700;
+  border-bottom: 1px solid var(--border, #e2e8f0);
+}
+
+.f25-empty-row:hover td {
+  background: #fafbfc !important;
+}
+
+.f25-empty-row .f25-empty {
+  padding: 28px 16px !important;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text2, #64748b) !important;
+  background: #fafbfc !important;
 }
 
 .f25-col-id { width: 9%; }
@@ -1168,6 +1334,17 @@
 }
 
 @media (max-width: 900px) {
+  .f25-records-meta {
+    flex: 1 1 100%;
+    text-align: left;
+    order: 20;
+  }
+
+  .f25-clear-filters-btn {
+    width: 100%;
+    justify-content: center;
+  }
+
   .f25-toolbar-actions {
     flex-shrink: 0;
     margin-left: 0;
@@ -1440,6 +1617,7 @@
 }
 
 .cm-portal-dom-root.cm-theme-light .f25-filters-card,
+.cm-portal-dom-root.cm-theme-light .f25-records-panel,
 .cm-portal-dom-root.cm-theme-light .f25-table-wrap {
   background: #fff;
   border-color: #e2e8f0;

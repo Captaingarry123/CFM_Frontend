@@ -13,6 +13,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../contexts/AuthContext';
 import ScreenTabs from '../shared/ScreenTabs';
+import PortalKpiCard, { PortalKpiRow } from '../shared/PortalKpiCard';
 import CertificateActionModal from './CertificateActionModal';
 import CertificateReadOnlyNoticeModal from './CertificateReadOnlyNoticeModal';
 import CertificateUploadModal from './CertificateUploadModal';
@@ -73,14 +74,7 @@ const PRESET_SECTIONS = {
   ],
 };
 
-function Stat({ name, value, color }) {
-  return (
-    <div className="sc" style={{ minWidth: 140, flex: '1 1 140px' }}>
-      <div className="sl">{name}</div>
-      <div className="sv" style={color ? { color } : undefined}>{value}</div>
-    </div>
-  );
-}
+const Stat = PortalKpiCard;
 
 function Badge({ tone, children }) {
   const cls = tone === 'gn' ? 'b b-green' : tone === 'yl' ? 'b b-gold' : tone === 'rd' ? 'b b-red' : 'b b-blue';
@@ -313,12 +307,12 @@ export default function CertificatesExpiryScreen({
         <>
           {section === 'dashboard' && (
             <div className="card">
-              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 16 }}>
+              <PortalKpiRow columns={4}>
                 <Stat name="Total" value={stats.total || 0} color="var(--brand, #2563eb)" />
                 <Stat name="Valid" value={stats.valid || 0} color="#16a34a" />
                 <Stat name="Expiring 90d" value={stats.expiring90 || 0} color="#ca8a04" />
                 <Stat name="Critical" value={stats.critical || 0} color="#dc2626" />
-              </div>
+              </PortalKpiRow>
               <h3>Certificates Dashboard</h3>
               <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>Fleet-wide certificate overview with expiry status and verification state.</p>
               <Table

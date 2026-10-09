@@ -204,6 +204,22 @@ export function filterApprovalsByType(items = [], type) {
   return items.filter((item) => String(item.type || '').toLowerCase() === String(type).toLowerCase());
 }
 
+/** USD label for budget expense approvals (API budgetView or related Expense). */
+export function formatApprovalAmount(item) {
+  if (!item) return '—';
+  if (item.budgetView?.amountLabel) return item.budgetView.amountLabel;
+  const related = item.relatedId && typeof item.relatedId === 'object' ? item.relatedId : null;
+  const raw = item.budgetView?.amountUSD ?? related?.amountUSD ?? item.amountUSD;
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return '—';
+  return `$${n.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+}
+
+export function isBudgetApprovalItem(item) {
+  const type = String(item?.type || '').toLowerCase();
+  return type === 'budget' || item?.relatedType === 'budget_expense';
+}
+
 export function approvalTypeBadge(type = '', label = '') {
   const text = label || type || 'Other';
   const cls =

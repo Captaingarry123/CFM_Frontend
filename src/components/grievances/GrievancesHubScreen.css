@@ -1,0 +1,721 @@
+/* F27 Grievances — shared layout (matches F26 budget filters / panels / tables). */
+
+.grievance-f27-screen {
+  min-width: 0;
+  --grievance-accent: var(--brand-light, var(--brand, #1e40af));
+  --grievance-accent-soft: color-mix(in srgb, var(--grievance-accent) 18%, transparent);
+  --grievance-positive: var(--success, #16a34a);
+  --grievance-negative: var(--danger, #dc2626);
+}
+
+.grievance-f27-head {
+  margin-bottom: 12px;
+}
+
+.grievance-f27-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text, #0f172a);
+}
+
+.grievance-f27-subtitle {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #475569;
+  max-width: 720px;
+}
+
+.grievance-f27-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.grievance-f27-loading {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: var(--text2, #64748b);
+}
+
+.grievance-f27-screen .screen-tabs-row .screen-tabs .tb.active {
+  background: var(--grievance-accent);
+}
+
+.grievance-f27-screen .screen-tabs-row .screen-tabs .tb:focus-visible {
+  box-shadow: 0 0 0 2px var(--card, #fff), 0 0 0 4px var(--grievance-accent);
+}
+
+.grievance-f27-screen .grievance-f27-kpi-grid {
+  margin-bottom: 14px;
+}
+
+/* Semantic left rail (value tone from PortalKpiCard) */
+.grievance-f27-kpi--rail-danger {
+  border-left-color: var(--rd, #e53935) !important;
+}
+
+.grievance-f27-kpi--rail-warn {
+  border-left-color: var(--yl, #ff9800) !important;
+}
+
+.grievance-f27-kpi--rail-brand {
+  border-left-color: var(--brand-light, #1e40af) !important;
+}
+
+.grievance-f27-kpi--rail-success {
+  border-left-color: var(--gn, #4caf50) !important;
+}
+
+.grievance-f27-kpi-grid .portal-kpi-label {
+  min-height: 2.5em;
+  display: flex;
+  align-items: flex-end;
+  line-height: 1.25;
+}
+
+.grievance-f27-screen .screen-tabs-row {
+  margin-top: 16px;
+  margin-bottom: 8px;
+  align-items: center;
+}
+
+.grievance-f27-screen .screen-tabs-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.grievance-f27-new-btn {
+  white-space: nowrap;
+}
+
+.grievance-f27-panel {
+  background: var(--card, #fff);
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 12px;
+  padding: 16px 18px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+  --grievance-panel-gap: 12px;
+}
+
+.grievance-f27-records {
+  margin-top: 2px;
+  --grievance-panel-gap: 12px;
+  --grievance-filter-gap: 8px;
+}
+
+.grievance-f27-panel-title {
+  margin: 0 0 var(--grievance-panel-gap, 12px);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--brand-dark, #0f2c5a);
+  letter-spacing: -0.01em;
+}
+
+.grievance-f27-meta {
+  margin: 0;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text2, #64748b);
+  white-space: nowrap;
+  flex: none;
+  text-align: right;
+}
+
+.grievance-f27-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 12px;
+  margin-top: var(--grievance-panel-gap, 14px);
+}
+
+.grievance-f27-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.grievance-f27-table th,
+.grievance-f27-table td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--border, #e2e8f0);
+  color: var(--text, #0f172a);
+}
+
+.grievance-f27-table th {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+  background: #f5f7fa;
+  border-bottom: 1px solid var(--border, #e2e8f0);
+}
+
+.grievance-f27-table th:last-child,
+.grievance-f27-actions-cell {
+  text-align: center;
+  width: 96px;
+}
+
+.grievance-f27-empty-row td {
+  text-align: center !important;
+  padding: 28px 16px !important;
+  color: var(--text2, #64748b) !important;
+  font-size: 13px;
+  font-weight: 500;
+  background: #fafbfc !important;
+}
+
+.grievance-f27-empty-row:hover td {
+  background: #fafbfc !important;
+}
+
+.grievance-f27-view-btn {
+  min-width: 64px;
+  justify-content: center;
+}
+
+.grievance-f27-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.grievance-f27-table tbody tr:hover td {
+  background: var(--grievance-accent-soft);
+}
+
+.grievance-f27-badge {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.grievance-f27-badge--gn {
+  background: color-mix(in srgb, var(--grievance-positive) 18%, transparent);
+  color: var(--grievance-positive);
+}
+
+.grievance-f27-badge--yl {
+  background: rgba(234, 179, 8, 0.15);
+  color: #ca8a04;
+}
+
+.grievance-f27-badge--rd {
+  background: rgba(220, 38, 38, 0.14);
+  color: #b91c1c;
+}
+
+.grievance-f27-badge--or {
+  background: rgba(234, 88, 12, 0.14);
+  color: #c2410c;
+}
+
+.grievance-f27-badge--bl {
+  background: color-mix(in srgb, var(--grievance-accent) 15%, transparent);
+  color: var(--grievance-accent);
+}
+
+.grievance-f27-badge--gy {
+  background: rgba(100, 116, 139, 0.15);
+  color: #64748b;
+}
+
+.grievance-f27-records-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--grievance-filter-gap, 8px) 14px;
+  margin-bottom: 0;
+}
+
+.grievance-f27-records-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--grievance-filter-gap, 12px);
+  flex: 1 1 520px;
+  min-width: 0;
+}
+
+.grievance-f27-records-toolbar-end {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--grievance-filter-gap, 12px);
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.grievance-f27-screen .pss--filter {
+  min-width: 128px;
+  max-width: 158px;
+}
+
+.grievance-f27-records-toolbar .pss--filter .pss-trigger {
+  min-height: 36px;
+  padding: 7px 28px 7px 11px;
+  text-align: left;
+}
+
+.grievance-f27-records-toolbar .pss--filter .pss-trigger-label {
+  display: block;
+  width: 100%;
+  text-align: left;
+}
+
+.grievance-f27-clear-filters {
+  margin-left: 0;
+  flex-shrink: 0;
+}
+
+.grievance-f27-screen .grievance-f27-records-toolbar .portal-styled-select {
+  flex: 0 1 auto;
+}
+
+.grievance-f27-search {
+  box-sizing: border-box;
+  min-height: 38px;
+  min-width: 180px;
+  flex: 1 1 200px;
+  max-width: 280px;
+  padding: 8px 12px;
+  border: 1px solid var(--border, #cbd5e1);
+  border-radius: 8px;
+  background: var(--card, #fff);
+  color: var(--text, #0f172a);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.35;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.grievance-f27-search::placeholder {
+  color: var(--text2, #94a3b8);
+}
+
+.grievance-f27-search:focus {
+  outline: none;
+  border-color: var(--grievance-accent);
+  box-shadow: 0 0 0 2px var(--grievance-accent-soft);
+}
+
+.grievance-f27-screen .pss-trigger:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--grievance-accent) 40%, var(--border, #cbd5e1));
+}
+
+.grievance-f27-screen .portal-styled-select.is-open .pss-trigger {
+  border-color: var(--grievance-accent);
+  box-shadow: 0 0 0 2px var(--grievance-accent-soft);
+}
+
+.grievance-f27-screen .pss-menu--light .pss-option.is-selected {
+  background: var(--grievance-accent-soft);
+  color: var(--grievance-accent);
+}
+
+.grievance-f27-screen .pss--vessel-filter {
+  min-width: 168px;
+  max-width: 220px;
+}
+
+.grievance-f27-detail-panel {
+  margin-top: 4px;
+}
+
+.grievance-f27-detail-panel h3 {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+}
+
+.grievance-f27-detail-block {
+  margin-top: 16px;
+  border-top: 1px solid var(--border, #e2e8f0);
+  padding-top: 12px;
+}
+
+.grievance-f27-panel.portal-shared-form .spf-field .portal-styled-select.pss--field {
+  width: 100%;
+  min-width: 0;
+}
+
+.grievance-f27-panel.portal-shared-form .spf-grid .spf-field .portal-styled-select {
+  width: 100%;
+}
+
+.grievance-f27-panel.portal-shared-form .spf-input:focus,
+.grievance-f27-panel.portal-shared-form .spf-textarea:focus {
+  border-color: var(--grievance-accent);
+  box-shadow: 0 0 0 2px var(--grievance-accent-soft);
+}
+
+.grievance-f27-panel.grievance-f27-file-panel {
+  margin-top: 10px;
+}
+
+/* File form — same vertical rhythm as Case records panel */
+.grievance-f27-file-panel.portal-shared-form .spf-form {
+  gap: var(--grievance-panel-gap, 12px);
+}
+
+.grievance-f27-file-panel.portal-shared-form .spf-grid {
+  gap: var(--grievance-panel-gap, 12px);
+}
+
+.grievance-f27-file-panel.portal-shared-form .spf-field {
+  gap: 8px;
+}
+
+.grievance-f27-panel.portal-shared-form .spf-field .pss-trigger {
+  min-height: 38px;
+}
+
+.grievance-f27-panel.portal-shared-form .spf-input[type='date'] {
+  min-height: 38px;
+}
+
+.grievance-f27-panel.portal-shared-form .spf-label {
+  color: #475569;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
+.grievance-f27-anon-field {
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: none;
+}
+
+.grievance-f27-anon-field .spf-label--checkbox {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text, #212121);
+}
+
+.grievance-f27-textarea-sm {
+  min-height: 72px;
+}
+
+.grievance-f27-panel.portal-shared-form .spf-actions {
+  margin-top: 0;
+  padding-top: var(--grievance-panel-gap, 12px);
+  border-top: 1px solid var(--border, #e2e8f0);
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.grievance-f27-screen .grievance-f27-records-toolbar .portal-styled-select .pss-trigger,
+.grievance-f27-screen .grievance-f27-records-toolbar .pss--filter .pss-trigger {
+  min-height: 38px;
+}
+
+.grievance-f27-records-toolbar .tbtn.grievance-f27-clear-filters {
+  min-height: 36px;
+  padding: 0 12px;
+}
+
+@media (max-width: 900px) {
+  .grievance-f27-records-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .grievance-f27-records-toolbar-end {
+    margin-left: 0;
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .grievance-f27-meta {
+    text-align: left;
+  }
+
+  .grievance-f27-clear-filters {
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 720px) {
+  .grievance-f27-screen .pss--filter,
+  .grievance-f27-screen .pss--vessel-filter {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+
+  .grievance-f27-search {
+    flex: 1 1 100%;
+  }
+}
+
+/* Case detail modal (portaled to document.body) */
+.grievance-f27-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+.grievance-f27-modal-backdrop--light {
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.grievance-f27-modal {
+  width: min(720px, 100%);
+  max-height: min(90vh, 820px);
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  color: #0f172a;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.2);
+  overflow: hidden;
+}
+
+.grievance-f27-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid #e2e8f0;
+  background: linear-gradient(180deg, #f8fafc 0%, #fff 100%);
+}
+
+.grievance-f27-modal-eyebrow {
+  margin: 0 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.grievance-f27-modal-header h3 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.grievance-f27-modal-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 0;
+}
+
+.grievance-f27-modal-stage {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.grievance-f27-modal-mlc {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  background: rgba(30, 64, 175, 0.12);
+  color: #1e40af;
+}
+
+.grievance-f27-modal-close {
+  flex-shrink: 0;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 8px;
+}
+
+.grievance-f27-modal-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 18px 20px 20px;
+}
+
+.grievance-f27-modal-loading {
+  margin: 0;
+  font-size: 14px;
+  color: #64748b;
+}
+
+.grievance-f27-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px 16px;
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.grievance-f27-detail-grid dt {
+  margin: 0 0 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.grievance-f27-detail-grid dd {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.grievance-f27-detail-desc {
+  margin-bottom: 16px;
+}
+
+.grievance-f27-detail-desc h4 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #334155;
+}
+
+.grievance-f27-detail-desc p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #0f172a;
+  white-space: pre-wrap;
+}
+
+.grievance-f27-modal .grievance-f27-detail-block {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.grievance-f27-modal .grievance-f27-detail-block h4 {
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.grievance-f27-history-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.grievance-f27-history-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-size: 12px;
+}
+
+.grievance-f27-history-action {
+  font-weight: 700;
+  color: #1e40af;
+  text-transform: capitalize;
+}
+
+.grievance-f27-history-who {
+  color: #64748b;
+}
+
+.grievance-f27-history-notes {
+  flex: 1 1 100%;
+  color: #334155;
+}
+
+.grievance-f27-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 20px 16px;
+  border-top: 1px solid #e2e8f0;
+  background: #fff;
+}
+
+.grievance-f27-modal.portal-shared-form .spf-input,
+.grievance-f27-modal.portal-shared-form .spf-textarea,
+.grievance-f27-modal.portal-shared-form .pss-trigger {
+  background: #fff;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+.grievance-f27-modal.portal-shared-form .spf-label {
+  color: #64748b;
+}
+
+.grievance-f27-modal .tbtn.pri {
+  background: var(--brand-light, #1e40af);
+  color: #fff;
+  border-color: var(--brand-light, #1e40af);
+}
+
+.grievance-f27-view-btn {
+  min-width: 64px;
+  justify-content: center;
+}
+
+@media (max-width: 640px) {
+  .grievance-f27-modal {
+    max-height: 92vh;
+    border-radius: 12px 12px 0 0;
+  }
+
+  .grievance-f27-modal-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+}
+
+.grievance-f27-detail-hint,
+.grievance-f27-modal-readonly {
+  margin: 0 0 12px;
+  font-size: 0.875rem;
+  color: #64748b;
+  line-height: 1.45;
+}
+
+.grievance-f27-modal-readonly {
+  padding: 10px 12px;
+  background: #f1f5f9;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+}
+
+.grievance-f27-kpi-scope {
+  margin: -8px 0 16px;
+  font-size: 0.8125rem;
+  color: #64748b;
+}
+
+.grievance-f27-modal--file {
+  max-width: 640px;
+}

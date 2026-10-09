@@ -129,6 +129,11 @@
           "label": "STCW / MLC / Flag / PSC"
         },
         {
+          "id": "s-grievance-esc",
+          "icon": "fa-solid fa-gavel",
+          "label": "Escalated Grievances"
+        },
+        {
           "id": "s-stcw",
           "icon": "fa-solid fa-certificate",
           "label": "STCW &amp; Certification"
@@ -333,6 +338,7 @@
     "s-contracts": "Contracts &amp; Agreements",
     "s-wages": "Wages &amp; Payroll",
     "s-mlc": "STCW / MLC / Flag / PSC Compliance",
+    "s-grievance-esc": "Escalated Grievances &amp; Complaints",
     "s-stcw": "STCW &amp; Certification",
     "s-flagpsc": "Flag State &amp; PSC",
     "s-safety": "Safety &amp; QHSE",

@@ -10,6 +10,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import ScreenTabs from '../shared/ScreenTabs';
+import PortalKpiCard, { PortalKpiRow } from '../shared/PortalKpiCard';
+import '../shared/PortalApprovalActions.css';
 import {
   loadCompliance,
   formatDate,
@@ -19,77 +21,150 @@ import {
   packStatusTone,
 } from '../../services/complianceWiring';
 import { subscribeToComplianceUpdates } from '../../services/socket';
+import './ComplianceReadinessScreen.css';
 
 function Badge({ tone = 'gy', children }) {
-  const colors = {
-    gn: { bg: 'rgba(34,197,94,.15)', color: '#16a34a' },
-    yl: { bg: 'rgba(234,179,8,.15)', color: '#ca8a04' },
-    rd: { bg: 'rgba(239,68,68,.15)', color: '#dc2626' },
-    bl: { bg: 'rgba(59,130,246,.15)', color: '#2563eb' },
-    gy: { bg: 'rgba(148,163,184,.2)', color: '#64748b' },
+  const map = {
+    gn: 'compliance-readiness-badge--gn',
+    yl: 'compliance-readiness-badge--yl',
+    rd: 'compliance-readiness-badge--rd',
+    bl: 'compliance-readiness-badge--bl',
+    gy: 'compliance-readiness-badge--gy',
   };
-  const c = colors[tone] || colors.gy;
   return (
-    <span
-      style={{
-        display: 'inline-block',
-        padding: '2px 8px',
-        borderRadius: 4,
-        fontSize: 11,
-        fontWeight: 600,
-        background: c.bg,
-        color: c.color,
-      }}
-    >
+    <span className={`compliance-readiness-badge ${map[tone] || map.gy}`}>
       {children}
     </span>
   );
 }
 
-function Btn({ tone = 's', icon, disabled, onClick, children }) {
-  const styles = {
-    p: { background: 'var(--brand, #2563eb)', color: '#fff', border: 'none' },
-    s: { background: 'transparent', color: 'inherit', border: '1px solid var(--border, #cbd5e1)' },
-  };
-  const s = styles[tone] || styles.s;
+function Btn({ tone = 's', icon, disabled, onClick, children, className = '' }) {
+  const cls = tone === 'p' ? 'tbtn pri' : tone === 'd' ? 'tbtn danger' : 'tbtn';
   return (
-    <button
-      type="button"
-      disabled={disabled}
-      onClick={onClick}
-      style={{
-        ...s,
-        padding: '8px 14px',
-        borderRadius: 6,
-        fontSize: 13,
-        fontWeight: 600,
-        cursor: disabled ? 'not-allowed' : 'pointer',
-        opacity: disabled ? 0.55 : 1,
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: 6,
-      }}
-    >
-      {icon ? <i className={`fa-solid ${icon}`} /> : null}
+    <button type="button" className={`${cls} ${className}`.trim()} disabled={disabled} onClick={onClick}>
+      {icon ? <i className={`fa-solid ${icon}`} aria-hidden="true" /> : null}
       {children}
     </button>
   );
 }
 
-function Stat({ name, value, color }) {
+function RowActions({ children }) {
   return (
-    <div
-      style={{
-        flex: '1 1 140px',
-        minWidth: 140,
-        padding: '12px 14px',
-        borderRadius: 8,
-        border: '1px solid var(--border, #e2e8f0)',
-        background: 'var(--card, transparent)',
-      }}
-    >
-      <div style={{ fontSize: 11, opacity: 0.7, marginBottom: 4 }}>{name}</div>
-      <div style={{ fontSize: 22, fontWeight: 700, color: color || 'inherit' }}>{value}</div>
+    <div className="compliance-readiness-actions action-stack approval-actions">
+      {children}
+    </div>
+  );
+}
+
+const CREW_NAME_SEP = /\s*(?:—|–|-|\|)\s*/;
+
+function displayCrewName(crew, rank) {
+  if (!crew) return '—';
+  const name = String(crew).trim();
+  const r = String(rank || '').trim();
+  if (!r) return name;
+  const parts = name.split(CREW_NAME_SEP);
+  if (parts.length > 1 && parts.some((p) => p.toLowerCase() === r.toLowerCase())) {
+    return parts.find((p) => p.toLowerCase() !== r.toLowerCase())?.trim() || parts[0];
+  }
+  if (name.toLowerCase().endsWith(r.toLowerCase())) {
+    return name.slice(0, name.length - r.length).replace(/\s*(?:—|–|-|\|)\s*$/, '').trim() || name;
+  }
+  return name;
+}
+
+function ComplianceTable({ columns, rows, empty }) {
+  return (
+    <div className="compliance-readiness-tw">
+      <table>
+        <thead>
+          <tr>
+            {columns.map((col) => (
+              <th key={col.key || col} className={col.className || ''}>
+                {col.label || col}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {!rows.length ? (
+            <tr>
+              <td colSpan={columns.length} className="empty-cell">
+                {empty}
+              </td>
+            </tr>
+          ) : rows.map((row) => (
+            <tr key={row.key}>
+              {row.cells.map((cell, i) => (
+                <td
+                  key={i}
+                  className={[
+                    row.cellClassNames?.[i],
+                    columns[i]?.className,
+                  ].filter(Boolean).join(' ')}
+                >
+                  {cell}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+const Stat = PortalKpiCard;
+
+/** KPI value color from % and API status (not only ready / not_ready). */
+function readinessPercentTone(percent, status) {
+  const p = Number(percent);
+  if (status === 'ready' || (Number.isFinite(p) && p >= 95)) return 'success';
+  if (status === 'not_ready' || (Number.isFinite(p) && p < 70)) return 'danger';
+  return 'warn';
+}
+
+function GapDetailModal({ gap, onClose }) {
+  if (!gap) return null;
+  return (
+    <div className="compliance-readiness-detail-backdrop" role="presentation" onClick={onClose}>
+      <div
+        className="compliance-readiness-detail-modal"
+        role="dialog"
+        aria-labelledby="compliance-gap-title"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h3 id="compliance-gap-title">Readiness gap</h3>
+        <dl>
+          <dt>Crew</dt>
+          <dd>{displayCrewName(gap.crew, gap.rank)}</dd>
+          <dt>Rank</dt>
+          <dd>{gap.rank || '—'}</dd>
+          <dt>Vessel</dt>
+          <dd>{gap.vessel || '—'}</dd>
+          <dt>Issue</dt>
+          <dd>{gap.issue}</dd>
+          <dt>Source</dt>
+          <dd>{statusLabel(gap.source)}</dd>
+          <dt>Required by</dt>
+          <dd>{formatDate(gap.requiredBy) === '—' ? gap.requiredBy : formatDate(gap.requiredBy)}</dd>
+          <dt>Impact</dt>
+          <dd><Badge tone={impactTone(gap.impact)}>{statusLabel(gap.impact)}</Badge></dd>
+        </dl>
+        <div className="compliance-readiness-detail-actions">
+          <Btn onClick={onClose}>Close</Btn>
+          <Btn
+            tone="p"
+            icon="fa-arrow-up-right-from-square"
+            onClick={() => {
+              toast.success(`Open ${statusLabel(gap.source)} workflow from Certificates or Assignments`);
+              onClose();
+            }}
+          >
+            Open source
+          </Btn>
+        </div>
+      </div>
     </div>
   );
 }
@@ -109,6 +184,7 @@ export default function ComplianceReadinessScreen({
   const [tab, setTab] = useState(initialTab);
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState(null);
+  const [gapDetail, setGapDetail] = useState(null);
 
   const reload = useCallback(async () => {
     setLoading(true);
@@ -169,13 +245,40 @@ export default function ComplianceReadinessScreen({
     return flagCertificates;
   }, [flagCertificates, list]);
 
-  const overallColor = useMemo(() => {
-    const s = readiness.status;
-    if (s === 'ready') return '#16a34a';
-    if (s === 'action_needed') return '#ca8a04';
-    if (s === 'not_ready') return '#dc2626';
-    return 'inherit';
-  }, [readiness.status]);
+  const gapTableColumns = [
+    { key: 'crew', label: 'Crew' },
+    { key: 'rank', label: 'Rank' },
+    { key: 'vessel', label: 'Vessel' },
+    { key: 'issue', label: 'Issue' },
+    { key: 'source', label: 'Source' },
+    { key: 'required', label: 'Required by' },
+    { key: 'impact', label: 'Impact' },
+    { key: 'actions', label: 'Actions', className: 'col-actions' },
+  ];
+
+  const gapRows = useMemo(() => gaps.map((g, i) => ({
+    key: `${g.source}-${g.crew}-${i}`,
+    cells: [
+      displayCrewName(g.crew, g.rank),
+      g.rank || '—',
+      g.vessel || '—',
+      <span className="compliance-issue-cell">{g.issue}</span>,
+      <Badge tone="bl">{statusLabel(g.source)}</Badge>,
+      formatDate(g.requiredBy) === '—' ? g.requiredBy : formatDate(g.requiredBy),
+      <Badge tone={impactTone(g.impact)}>{statusLabel(g.impact)}</Badge>,
+      <RowActions key="act">
+        <Btn icon="fa-eye" onClick={() => setGapDetail(g)}>View</Btn>
+        <Btn
+          tone="p"
+          icon="fa-wrench"
+          onClick={() => toast('Track resolution in Certificates, Assignments, or Rest Hours', { icon: '📋' })}
+        >
+          Resolve
+        </Btn>
+      </RowActions>,
+    ],
+    cellClassNames: ['crew-cell', '', '', '', '', '', '', 'col-actions'],
+  })), [gaps]);
 
   const handleShowPack = () => {
     setTab(1);
@@ -183,7 +286,7 @@ export default function ComplianceReadinessScreen({
   };
 
   const inner = (
-    <>
+    <div className="compliance-readiness-screen" id="s-compliance-readiness">
       <ScreenTabs
         tabs={['Readiness Check', 'Generate Document Pack']}
         current={tab}
@@ -191,164 +294,176 @@ export default function ComplianceReadinessScreen({
       />
 
       {loading ? (
-        <div style={{ padding: 16, textAlign: 'center', opacity: 0.7 }}>Loading compliance…</div>
+        <div className="compliance-readiness-loading">Loading compliance…</div>
       ) : (
         <>
           {tab === 0 && (
             <>
-              <div
-                style={{
-                  marginBottom: 14,
-                  padding: '10px 12px',
-                  borderRadius: 8,
-                  border: '1px solid var(--border, #e2e8f0)',
-                  fontSize: 13,
-                }}
-              >
-                <i className="fa-solid fa-shield-halved" style={{ marginRight: 8 }} />
+              <div className="compliance-readiness-notice">
+                <i className="fa-solid fa-shield-halved" aria-hidden="true" />
                 Shared readiness from certificates, assignments, and rest hours. The same result is
                 shown for MD, Fleet Director, HR Director, DPA, Crew Manager, Superintendent,
                 Senior Officer, Officer, and Coordinator.
               </div>
-              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 16 }}>
-                <Stat
-                  name="Overall readiness"
-                  value={`${readiness.overallPercent ?? 0}%`}
-                  color={overallColor}
-                />
-                <Stat
-                  name="STCW"
-                  value={`${frameworks.stcw?.percent ?? 0}%`}
-                  color={frameworks.stcw?.status === 'ready' ? '#16a34a' : '#ca8a04'}
-                />
-                <Stat
-                  name="MLC"
-                  value={`${frameworks.mlc?.percent ?? 0}%`}
-                  color={frameworks.mlc?.status === 'ready' ? '#16a34a' : '#ca8a04'}
-                />
-                <Stat
-                  name="Flag"
-                  value={`${frameworks.flag?.percent ?? 0}%`}
-                  color={frameworks.flag?.status === 'ready' ? '#16a34a' : '#ca8a04'}
-                />
-                <Stat
-                  name="PSC"
-                  value={`${frameworks.psc?.percent ?? 0}%`}
-                  color={frameworks.psc?.status === 'ready' ? '#16a34a' : '#ca8a04'}
-                />
+
+              <div className="compliance-readiness-kpi-block">
+                <PortalKpiRow columns={5} className="compliance-readiness-kpi-row">
+                  <Stat
+                    name="Overall readiness"
+                    value={`${readiness.overallPercent ?? 0}%`}
+                    tone={readinessPercentTone(readiness.overallPercent, readiness.status)}
+                  />
+                  <Stat
+                    name="STCW"
+                    value={`${frameworks.stcw?.percent ?? 0}%`}
+                    tone={readinessPercentTone(frameworks.stcw?.percent, frameworks.stcw?.status)}
+                  />
+                  <Stat
+                    name="MLC"
+                    value={`${frameworks.mlc?.percent ?? 0}%`}
+                    tone={readinessPercentTone(frameworks.mlc?.percent, frameworks.mlc?.status)}
+                  />
+                  <Stat
+                    name="Flag"
+                    value={`${frameworks.flag?.percent ?? 0}%`}
+                    tone={readinessPercentTone(frameworks.flag?.percent, frameworks.flag?.status)}
+                  />
+                  <Stat
+                    name="PSC"
+                    value={`${frameworks.psc?.percent ?? 0}%`}
+                    tone={readinessPercentTone(frameworks.psc?.percent, frameworks.psc?.status)}
+                  />
+                </PortalKpiRow>
+
+                <div className="compliance-readiness-meta">
+                  <span className="compliance-readiness-meta-chip">
+                    Certificates <strong>{certificates.length}</strong>
+                  </span>
+                  <span className="compliance-readiness-meta-chip">
+                    Assignments <strong>{assignments.length}</strong>
+                  </span>
+                  <span className="compliance-readiness-meta-chip">
+                    Rest hours <strong>{restHours.length}</strong>
+                  </span>
+                  <span className="compliance-readiness-meta-chip">
+                    Open gaps <strong>{gaps.length}</strong>
+                  </span>
+                </div>
               </div>
-              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 16, fontSize: 12, opacity: 0.8 }}>
-                <span>Certificates: {certificates.length}</span>
-                <span>Assignments: {assignments.length}</span>
-                <span>Rest hours: {restHours.length}</span>
-                <span>Open gaps: {gaps.length}</span>
-              </div>
-              <h4 style={{ margin: '0 0 8px' }}>Readiness gaps</h4>
-              <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-                  <thead>
-                    <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border, #e2e8f0)' }}>
-                      <th style={{ padding: 8 }}>Crew</th>
-                      <th style={{ padding: 8 }}>Rank</th>
-                      <th style={{ padding: 8 }}>Vessel</th>
-                      <th style={{ padding: 8 }}>Issue</th>
-                      <th style={{ padding: 8 }}>Source</th>
-                      <th style={{ padding: 8 }}>Required by</th>
-                      <th style={{ padding: 8 }}>Impact</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {gaps.length === 0 ? (
-                      <tr>
-                        <td colSpan={7} style={{ padding: 16, textAlign: 'center' }}>
-                          No gaps — fleet is ready on current certificate, assignment, and rest-hour records.
-                        </td>
-                      </tr>
-                    ) : gaps.map((g, i) => (
-                      <tr key={`${g.source}-${g.crew}-${i}`} style={{ borderBottom: '1px solid var(--border, #e2e8f0)' }}>
-                        <td style={{ padding: 8, fontWeight: 600 }}>{g.crew || '—'}</td>
-                        <td style={{ padding: 8 }}>{g.rank || '—'}</td>
-                        <td style={{ padding: 8 }}>{g.vessel || '—'}</td>
-                        <td style={{ padding: 8 }}>{g.issue}</td>
-                        <td style={{ padding: 8 }}><Badge tone="bl">{statusLabel(g.source)}</Badge></td>
-                        <td style={{ padding: 8 }}>{formatDate(g.requiredBy) === '—' ? g.requiredBy : formatDate(g.requiredBy)}</td>
-                        <td style={{ padding: 8 }}><Badge tone={impactTone(g.impact)}>{statusLabel(g.impact)}</Badge></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+
+              <section className="compliance-readiness-panel compliance-readiness-gaps-panel">
+                <div className="compliance-readiness-panel-head">
+                  <div>
+                    <h4>Readiness gaps</h4>
+                    <p className="sub">Critical and high-impact items from certificates, contracts, and rest hours</p>
+                  </div>
+                </div>
+                <div className="compliance-readiness-panel-body">
+                  <ComplianceTable
+                    columns={gapTableColumns}
+                    rows={gapRows}
+                    empty="No gaps — fleet is ready on current certificate, assignment, and rest-hour records."
+                  />
+                </div>
+              </section>
+
               {area === 'flag' && (
                 <>
-                  <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', margin: '16px 0' }}>
-                    <Stat name="Flag endorsements" value={String(flagCertificates.length)} color="#2563eb" />
-                    <Stat
-                      name="Valid"
-                      value={String(flagCertificates.filter((cert) => cert.status === 'Valid').length)}
-                      color="#16a34a"
-                    />
-                    <Stat name="Missing" value={String(missingEndorsements.length)} color="#ca8a04" />
-                    <Stat
-                      name="Expired"
-                      value={String(flagCertificates.filter((cert) => cert.status === 'Expired').length)}
-                      color="#dc2626"
-                    />
+                  <div className="compliance-readiness-flag-kpis">
+                    <PortalKpiRow columns={4}>
+                      <Stat name="Flag endorsements" value={String(flagCertificates.length)} tone="brand" />
+                      <Stat
+                        name="Valid"
+                        value={String(flagCertificates.filter((cert) => cert.status === 'Valid').length)}
+                        tone="success"
+                      />
+                      <Stat name="Missing" value={String(missingEndorsements.length)} tone="warn" />
+                      <Stat
+                        name="Expired"
+                        value={String(flagCertificates.filter((cert) => cert.status === 'Expired').length)}
+                        tone="danger"
+                      />
+                    </PortalKpiRow>
                   </div>
-                  <h4 style={{ margin: '0 0 8px' }}>
-                    {list === 'missing' ? 'Missing flag endorsements' : list === 'open' ? 'Open flag endorsements' : 'Flag endorsements on file'}
-                  </h4>
-                  <div style={{ overflowX: 'auto' }}>
-                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-                      <thead>
-                        <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border, #e2e8f0)' }}>
-                          <th style={{ padding: 8 }}>Crew</th>
-                          <th style={{ padding: 8 }}>Rank</th>
-                          <th style={{ padding: 8 }}>Vessel</th>
-                          <th style={{ padding: 8 }}>Endorsement</th>
-                          <th style={{ padding: 8 }}>Number</th>
-                          <th style={{ padding: 8 }}>Expiry</th>
-                          <th style={{ padding: 8 }}>Status</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {list === 'missing' ? (
-                          missingEndorsements.length === 0 ? (
-                            <tr>
-                              <td colSpan={7} style={{ padding: 16, textAlign: 'center' }}>
-                                No missing flag endorsements in the current crew assignments.
-                              </td>
-                            </tr>
-                          ) : missingEndorsements.map((item, i) => (
-                            <tr key={`${item.crewMemberId || item.crew}-${i}`} style={{ borderBottom: '1px solid var(--border, #e2e8f0)' }}>
-                              <td style={{ padding: 8, fontWeight: 600 }}>{item.crew || '—'}</td>
-                              <td style={{ padding: 8 }}>{item.rank || '—'}</td>
-                              <td style={{ padding: 8 }}>{item.vessel || '—'}</td>
-                              <td style={{ padding: 8 }}>{item.issue}</td>
-                              <td style={{ padding: 8 }}>—</td>
-                              <td style={{ padding: 8 }}>—</td>
-                              <td style={{ padding: 8 }}><Badge tone="rd">Missing</Badge></td>
-                            </tr>
-                          ))
-                        ) : visibleFlagCertificates.length === 0 ? (
-                          <tr>
-                            <td colSpan={7} style={{ padding: 16, textAlign: 'center' }}>
-                              No flag endorsements on the current certificate records.
-                            </td>
-                          </tr>
-                        ) : visibleFlagCertificates.map((cert) => (
-                          <tr key={cert.id || cert._id} style={{ borderBottom: '1px solid var(--border, #e2e8f0)' }}>
-                            <td style={{ padding: 8, fontWeight: 600 }}>{cert.crewMember || '—'}</td>
-                            <td style={{ padding: 8 }}>{cert.rank || '—'}</td>
-                            <td style={{ padding: 8 }}>{cert.vessel || cert.vesselName || '—'}</td>
-                            <td style={{ padding: 8 }}>{cert.certificateTypeLabel || cert.certificateName || '—'}</td>
-                            <td style={{ padding: 8 }}>{cert.certificateNumber || '—'}</td>
-                            <td style={{ padding: 8 }}>{formatDate(cert.expiryDate)}</td>
-                            <td style={{ padding: 8 }}><Badge tone={statusTone(cert.status)}>{statusLabel(cert.status)}</Badge></td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+
+                  <section className="compliance-readiness-panel">
+                    <div className="compliance-readiness-panel-head">
+                      <div>
+                        <h4>
+                          {list === 'missing'
+                            ? 'Missing flag endorsements'
+                            : list === 'open'
+                              ? 'Open flag endorsements'
+                              : 'Flag endorsements on file'}
+                        </h4>
+                        <p className="sub">Endorsement records linked to flag-state compliance</p>
+                      </div>
+                    </div>
+                    <div className="compliance-readiness-panel-body">
+                      <ComplianceTable
+                        columns={[
+                          { key: 'crew', label: 'Crew' },
+                          { key: 'rank', label: 'Rank' },
+                          { key: 'vessel', label: 'Vessel' },
+                          { key: 'end', label: 'Endorsement' },
+                          { key: 'num', label: 'Number' },
+                          { key: 'exp', label: 'Expiry' },
+                          { key: 'st', label: 'Status' },
+                          { key: 'actions', label: 'Actions', className: 'col-actions' },
+                        ]}
+                        rows={
+                          list === 'missing'
+                            ? missingEndorsements.map((item, i) => ({
+                              key: `${item.crewMemberId || item.crew}-${i}`,
+                              cells: [
+                                displayCrewName(item.crew, item.rank),
+                                item.rank || '—',
+                                item.vessel || '—',
+                                item.issue,
+                                '—',
+                                '—',
+                                <Badge tone="rd">Missing</Badge>,
+                                <RowActions key="act">
+                                  <Btn icon="fa-eye" onClick={() => toast(`Missing: ${item.issue}`, { icon: 'ℹ️' })}>
+                                    View
+                                  </Btn>
+                                  <Btn tone="p" icon="fa-file-circle-plus" onClick={() => toast('Upload endorsement from Certificates & Docs')}>
+                                    Upload
+                                  </Btn>
+                                </RowActions>,
+                              ],
+                              cellClassNames: ['crew-cell', '', '', '', '', '', '', 'col-actions'],
+                            }))
+                            : visibleFlagCertificates.map((cert) => ({
+                              key: cert.id || cert._id,
+                              cells: [
+                                displayCrewName(cert.crewMember, cert.rank),
+                                cert.rank || '—',
+                                cert.vessel || cert.vesselName || '—',
+                                cert.certificateTypeLabel || cert.certificateName || '—',
+                                cert.certificateNumber || '—',
+                                formatDate(cert.expiryDate),
+                                <Badge tone={statusTone(cert.status)}>{statusLabel(cert.status)}</Badge>,
+                                <RowActions key="act">
+                                  <Btn icon="fa-eye" onClick={() => toast(`${cert.certificateTypeLabel || cert.certificateName || 'Certificate'} — ${cert.status}`)}>
+                                    View
+                                  </Btn>
+                                  <Btn tone="p" icon="fa-rotate" onClick={() => toast('Start renewal from Certificate Expiry')}>
+                                    Renew
+                                  </Btn>
+                                </RowActions>,
+                              ],
+                              cellClassNames: ['crew-cell', '', '', '', '', '', '', 'col-actions'],
+                            }))
+                        }
+                        empty={
+                          list === 'missing'
+                            ? 'No missing flag endorsements in the current crew assignments.'
+                            : 'No flag endorsements on the current certificate records.'
+                        }
+                      />
+                    </div>
+                  </section>
                 </>
               )}
             </>
@@ -356,59 +471,73 @@ export default function ComplianceReadinessScreen({
 
           {tab === 1 && (
             <>
-              <div
-                style={{
-                  marginBottom: 14,
-                  padding: '10px 12px',
-                  borderRadius: 8,
-                  border: '1px solid var(--border, #e2e8f0)',
-                  fontSize: 13,
-                }}
-              >
-                <i className="fa-solid fa-file-zipper" style={{ marginRight: 8 }} />
+              <div className="compliance-readiness-notice">
+                <i className="fa-solid fa-file-zipper" aria-hidden="true" />
                 Document pack is assembled from current compliance data. No separate
                 generate endpoint is used.
               </div>
-              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 16 }}>
-                <Stat name="Sections ready" value={`${pack.readyCount ?? 0}/${pack.totalSections ?? 0}`} color="#16a34a" />
-                <Stat name="Open gaps" value={String(pack.openGaps ?? gaps.length)} color={pack.openGaps ? '#ca8a04' : '#16a34a'} />
-                <Stat name="Overall" value={<Badge tone={statusTone(readiness.status)}>{statusLabel(readiness.status)}</Badge>} />
-              </div>
-              <h4 style={{ margin: '0 0 8px' }}>{pack.title || 'Document pack'}</h4>
-              <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-                  <thead>
-                    <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border, #e2e8f0)' }}>
-                      <th style={{ padding: 8 }}>Section</th>
-                      <th style={{ padding: 8 }}>Records</th>
-                      <th style={{ padding: 8 }}>Status</th>
-                      <th style={{ padding: 8 }}>Notes</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(pack.sections || []).length === 0 ? (
-                      <tr>
-                        <td colSpan={4} style={{ padding: 16, textAlign: 'center' }}>No pack sections</td>
-                      </tr>
-                    ) : pack.sections.map((s) => (
-                      <tr key={s.key} style={{ borderBottom: '1px solid var(--border, #e2e8f0)' }}>
-                        <td style={{ padding: 8, fontWeight: 600 }}>{s.label}</td>
-                        <td style={{ padding: 8 }}>{s.count ?? 0}</td>
-                        <td style={{ padding: 8 }}><Badge tone={packStatusTone(s.status)}>{statusLabel(s.status)}</Badge></td>
-                        <td style={{ padding: 8 }}>{s.notes}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <div style={{ marginTop: 14 }}>
-                <Btn tone="p" icon="fa-file-zipper" onClick={handleShowPack}>View Document Pack</Btn>
+
+              <PortalKpiRow columns={3}>
+                <Stat name="Sections ready" value={`${pack.readyCount ?? 0}/${pack.totalSections ?? 0}`} tone="success" />
+                <Stat
+                  name="Open gaps"
+                  value={String(pack.openGaps ?? gaps.length)}
+                  tone={(pack.openGaps ?? gaps.length) ? 'warn' : 'success'}
+                />
+                <Stat
+                  name="Overall"
+                  value={statusLabel(readiness.status)}
+                  tone={readinessPercentTone(readiness.overallPercent, readiness.status)}
+                />
+              </PortalKpiRow>
+
+              <section className="compliance-readiness-panel">
+                <div className="compliance-readiness-panel-head">
+                  <div>
+                    <h4>{pack.title || 'Document pack'}</h4>
+                    <p className="sub">Sections included in the export bundle</p>
+                  </div>
+                </div>
+                <div className="compliance-readiness-panel-body">
+                  <ComplianceTable
+                    columns={[
+                      { key: 'sec', label: 'Section' },
+                      { key: 'rec', label: 'Records' },
+                      { key: 'st', label: 'Status' },
+                      { key: 'notes', label: 'Notes' },
+                      { key: 'actions', label: 'Actions', className: 'col-actions' },
+                    ]}
+                    rows={(pack.sections || []).map((s) => ({
+                      key: s.key,
+                      cells: [
+                        s.label,
+                        s.count ?? 0,
+                        <Badge tone={packStatusTone(s.status)}>{statusLabel(s.status)}</Badge>,
+                        s.notes,
+                        <RowActions key="act">
+                          <Btn icon="fa-eye" onClick={() => toast(`${s.label}: ${statusLabel(s.status)}`)}>View</Btn>
+                          <Btn tone="p" icon="fa-download" onClick={() => toast('Pack export uses live compliance snapshot')}>
+                            Export
+                          </Btn>
+                        </RowActions>,
+                      ],
+                      cellClassNames: ['crew-cell', '', '', '', 'col-actions'],
+                    }))}
+                    empty="No pack sections"
+                  />
+                </div>
+              </section>
+
+              <div className="compliance-readiness-footer-actions">
+                <Btn tone="p" icon="fa-file-zipper" onClick={handleShowPack}>View document pack</Btn>
               </div>
             </>
           )}
         </>
       )}
-    </>
+
+      <GapDetailModal gap={gapDetail} onClose={() => setGapDetail(null)} />
+    </div>
   );
 
   if (embedded) return inner;

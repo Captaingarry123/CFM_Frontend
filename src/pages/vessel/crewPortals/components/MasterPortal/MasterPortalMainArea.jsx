@@ -1,9 +1,9 @@
 import React from 'react';
 import PortalRestHoursScreen from '../PortalRestHoursScreen';
+import PortalVesselChip from '../PortalVesselChip';
 import { PortalScreen } from '../shared';
 import MasterPortalModals from './MasterPortalModals';
 import FamiliarizationScreen from '../shared/VesselTrainingScreen';
-import '../PmsLoginHistoryModal.css';
 import {
   DashboardScreen,
   CrewOnBoardScreen,
@@ -127,7 +127,7 @@ const MasterPortalMainArea = ({
             <span className="pms-history-topbar-btn-label">PMS Login History</span>
           </button>
           <div className="tright" id="topbar-user">
-            <span>{sessionInfo.vessel}</span>
+            <PortalVesselChip vessel={sessionInfo.vessel} compact />
             <i className="fa-solid fa-bell" style={{ fontSize: '18px', color: 'var(--text2)', cursor: 'pointer' }} aria-hidden />
             <i className="fa-solid fa-circle-user" style={{ fontSize: '28px', color: 'var(--brand)', cursor: 'pointer' }} aria-hidden />
           </div>

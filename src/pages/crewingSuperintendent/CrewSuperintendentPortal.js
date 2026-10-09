@@ -16,6 +16,8 @@ import ManningPlanScreen, { POOL_SECTIONS } from '../../components/manning/Manni
 import ReportsAnalyticsScreen from '../../components/reports/ReportsAnalyticsScreen';
 import TravelLogisticsScreen from '../../components/travel/TravelLogisticsScreen';
 import ShoreAccommodationScreen from '../../components/accommodation/ShoreAccommodationScreen';
+import BudgetCostExpensesScreen from '../../components/budget/BudgetCostExpensesScreen';
+import GrievancesHubScreen from '../../components/grievances/GrievancesHubScreen';
 import TrainingCompetencyScreen from '../../components/training/TrainingCompetencyScreen';
 import WagePayrollScreen from '../../components/payroll/WagePayrollScreen';
 import { CmFleetVesselsDatabaseScreen } from '../CmFleetVesselsDatabaseScreen';
@@ -188,7 +190,10 @@ const CrewSuperintendentPortal = () => {
     activeScreen === FLEET_VESSELS_SCREEN_ID ||
     activeScreen === 's-gantt' ||
     activeScreen === 's-hierarchy' ||
-    activeScreen === 's-accommodation'
+    activeScreen === 's-accommodation' ||
+    activeScreen === 's-budget' ||
+    activeScreen === 's-expenses' ||
+    activeScreen === 's-grievance-esc'
       ? null
       : portalScreensStructured[activeScreen] || portalScreensStructured['s-dash'];
 
@@ -493,6 +498,27 @@ const CrewSuperintendentPortal = () => {
               />
             ) : activeScreen === 's-accommodation' ? (
               <ShoreAccommodationScreen title="Shore Accommodation" />
+            ) : activeScreen === 's-grievance-esc' ? (
+              <GrievancesHubScreen
+                preset="supt-escalated"
+                title="Escalated Grievances & Complaints"
+                subtitle="Cases escalated to Superintendent — live shared data."
+              />
+            ) : activeScreen === 's-budget' ? (
+              <BudgetCostExpensesScreen
+                embedded
+                canWrite={false}
+                title="Budget & Cost Control"
+                subtitle="Shared live budget data (read-only)."
+              />
+            ) : activeScreen === 's-expenses' ? (
+              <BudgetCostExpensesScreen
+                embedded
+                canWrite={false}
+                initialSection="pending"
+                title="Expense & Invoice Oversight"
+                subtitle="Pending and approved expenses from the shared budget module."
+              />
             ) : activeScreen === 's-travel' || activeScreen === 's-travel-approvals' || activeScreen === 's-skynav' ? (
               <TravelLogisticsScreen
                 canWrite={false}

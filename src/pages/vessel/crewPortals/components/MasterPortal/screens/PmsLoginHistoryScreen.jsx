@@ -7,7 +7,6 @@ import {
   notifyPmsSessionUpdated,
   PMS_SESSION_HISTORY_KEY,
 } from '../../../../../../utils/pmsSessionService';
-import '../../PmsLoginHistoryModal.css';
 import { appConfirm } from '../../../../../../utils/appDialog';
 
 const formatDateTime = (value) => {

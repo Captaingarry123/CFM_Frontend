@@ -1,9 +1,20 @@
 import React from 'react';
 import './screenTabs.css';
 
-export default function ScreenTabs({ tabs = [], current, onChange, actions, size = 'md' }) {
+export default function ScreenTabs({
+  tabs = [],
+  current,
+  onChange,
+  actions,
+  size = 'md',
+  hideSingleTab = true,
+}) {
+  const showTabStrip = !(hideSingleTab && tabs.length <= 1);
+  const singleTab = tabs.length === 1 && tabs[0] && typeof tabs[0] === 'object' ? tabs[0] : null;
+
   return (
     <div className="screen-tabs-row">
+      {showTabStrip ? (
       <div
         className={`screen-tabs${size === 'sm' ? ' screen-tabs--sm' : ''}`}
         role="tablist"
@@ -27,6 +38,11 @@ export default function ScreenTabs({ tabs = [], current, onChange, actions, size
           );
         })}
       </div>
+      ) : singleTab ? (
+        <div className="screen-tabs-single-label" role="presentation">
+          {singleTab.label}
+        </div>
+      ) : null}
       {actions ? <div className="screen-tabs-actions">{actions}</div> : null}
     </div>
   );

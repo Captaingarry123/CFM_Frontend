@@ -1471,15 +1471,15 @@ body.supt-form-modal-open,
 }
 
 .crewing-supt-portal .kpi-row {
-  display: flex;
-  gap: 14px;
-  flex-wrap: wrap;
+  display: grid;
+  gap: 12px;
   margin-bottom: 14px;
 }
 
 .crewing-supt-portal .kpi {
-  flex: 1;
-  min-width: 150px;
+  flex: none;
+  min-width: 0;
+  width: 100%;
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 14px;

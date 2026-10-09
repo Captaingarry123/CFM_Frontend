@@ -25,13 +25,17 @@ import {
   filterAccommodationRows,
   hasActiveAccommodationFilters,
   statusTone,
-  patchAccommodationList,
+  upsertAccommodationInView,
   mergeAccommodationRecord,
   extractAccommodationRecordFromPayload,
   accommodationRecordKey,
 } from '../../services/accommodationsWiring';
 import ShoreAccommodationSelect from './ShoreAccommodationSelect';
 import usePortalModalTheme from '../../hooks/usePortalModalTheme';
+import ScreenTabs from '../shared/ScreenTabs';
+import LiveSocketBadge from '../common/LiveSocketBadge';
+import PortalVesselChip from '../../pages/vessel/crewPortals/components/PortalVesselChip';
+import '../shared/sharedLiveScreens.css';
 import './ShoreAccommodationScreen.css';
 
 function normalizeRoleKey(user) {
@@ -84,7 +88,9 @@ function resolvePortalCapabilities(user) {
     !isOfficer &&
     !isSupt &&
     !isMaster &&
-    (roleKey === 'crewing_manager' || /crewing\s*manager|crew\s*manager/.test(d));
+    (roleKey === 'crewing_manager' ||
+      loginPortal.includes('crewing-manager') ||
+      /crewing\s*manager|crew\s*manager/.test(d));
 
   return {
     canCreate: isCoordinator,
@@ -100,6 +106,7 @@ function resolvePortalCapabilities(user) {
     showPendingStatusFilter: isCoordinator,
     showActiveStatusFilter: isOfficer,
     showVesselFilter: !isMaster,
+    showManagerStatusFilter: isManager,
   };
 }
 
@@ -108,19 +115,19 @@ function workflowHint(caps, tab) {
     return 'Transit Log — completed accommodations (Coordinator lifecycle: Complete moves records here).';
   }
   if (caps.isCoordinator) {
-    return 'Coordinator: New Check-In → Pending → Activate (occupied yes) → Officer Review & Supt Verify on active → Complete → Transit Log.';
+    return 'Coordinator: New Check-In is auto-active (occupied yes) → Officer Review → Supt Verify → Complete → Transit Log. Updates sync live (~1s) across portals.';
   }
   if (caps.isOfficer) {
-    return 'Officer: Pending records are hidden. Review active accommodations only (View → Review).';
+    return 'Officer: New check-ins appear here automatically when saved. Review active records (View → Review); status updates live for Supt, Coordinator, and Manager.';
   }
   if (caps.isSupt) {
-    return 'Superintendent: Verify active accommodations (View → Verify). Create/Activate/Complete are Coordinator-only.';
+    return 'Superintendent: Verify active accommodations (View → Verify). Review/verify status syncs live (~1s) across all HR portals.';
   }
   if (caps.isMaster) {
-    return 'Master: View-only — active and completed records for your vessel (pending is coordinator-only). Use Transit Log for history.';
+    return 'Active and completed records for your vessel (pending is coordinator-only). Use Transit Log for history.';
   }
   if (caps.isManager) {
-    return 'Crewing Manager: Read-only oversight — search and filter fleet accommodation records.';
+    return 'Fleet oversight — filter by vessel; Rev./Ver./Status sync live (~1s) with Officer, Supt, and Coordinator.';
   }
   return 'View accommodation records for your role.';
 }
@@ -129,9 +136,9 @@ function emptyViewMessage(caps, tab, loading, loadError, filtersActive) {
   if (loadError) return loadError;
   if (filtersActive) return 'No records match your filters. Try Clear Filters or broaden your search.';
   if (tab === 'transit') return 'No completed records in Transit Log.';
-  if (caps.isCoordinator) return 'No pending or active records. Use + New Check-In to start.';
+  if (caps.isCoordinator) return 'No active records. Use + New Check-In — saves as Active automatically.';
   if (caps.isOfficer) {
-    return 'No active records yet. On Coordinator portal: Save check-in → Activate (Pending records never appear here until Active).';
+    return 'No active records yet. When Coordinator saves a New Check-In, it appears here within about a second.';
   }
   if (caps.isSupt) return 'No active records to verify.';
   if (caps.isMaster) return 'No accommodation records for your vessel in this view.';
@@ -320,7 +327,7 @@ export default function ShoreAccommodationScreen({ title = 'Shore Accommodation'
       params.includeHistory = 'true';
     } else if (statusFilter) {
       params.status = statusFilter;
-    } else if (tab === 'current' && (caps.isOfficer || caps.isSupt || caps.isMaster)) {
+    } else if (tab === 'current' && (caps.isOfficer || caps.isSupt || caps.isMaster || caps.isManager)) {
       params.status = 'active';
     }
     if (kindFilter) params.kind = kindFilter;
@@ -330,11 +337,11 @@ export default function ShoreAccommodationScreen({ title = 'Shore Accommodation'
     if (dateFrom) params.dateFrom = dateFrom;
     if (dateTo) params.dateTo = dateTo;
     return params;
-  }, [tab, search, kindFilter, vesselFilter, statusFilter, occupiedFilter, dateFrom, dateTo, caps.isOfficer, caps.isSupt, caps.isMaster]);
+  }, [tab, search, kindFilter, vesselFilter, statusFilter, occupiedFilter, dateFrom, dateTo, caps.isOfficer, caps.isSupt, caps.isMaster, caps.isManager]);
 
   const applyAccommodationPatch = useCallback((incoming) => {
     if (!incoming) return;
-    setRows((prev) => patchAccommodationList(prev, incoming));
+    setRows((prev) => upsertAccommodationInView(prev, incoming, filterCriteria, vessels));
     setDetailRow((prev) => {
       if (!prev) return prev;
       const match =
@@ -342,7 +349,7 @@ export default function ShoreAccommodationScreen({ title = 'Shore Accommodation'
         || (incoming.accommodationId && prev.accommodationId === incoming.accommodationId);
       return match ? mergeAccommodationRecord(prev, incoming) : prev;
     });
-  }, []);
+  }, [filterCriteria, vessels]);
 
   const fetchList = useCallback(async () => {
     const seq = ++fetchSeqRef.current;
@@ -631,10 +638,12 @@ export default function ShoreAccommodationScreen({ title = 'Shore Accommodation'
       } else {
         res = await createAccommodation(payload, idempotencyRef.current);
         const accId = createdAccommodationId(res);
+        const rec = res?.data || res;
+        if (rec?.accommodationId || rec?.id || rec?._id) applyAccommodationPatch(rec);
         if (res.duplicate) {
           toast.success(accId ? `Record already saved (${accId})` : 'Record already saved (same check-in)');
         } else {
-          toast.success(accId ? `Saved ${accId}` : 'Accommodation saved');
+          toast.success(accId ? `Active ${accId} — Officer & Supt notified live` : 'Check-in saved as Active');
         }
       }
       closeFormModal();
@@ -654,8 +663,8 @@ export default function ShoreAccommodationScreen({ title = 'Shore Accommodation'
     try {
       const res = await fn();
       toast.success(label);
-      const rec = res?.data;
-      if (rec) applyAccommodationPatch(rec);
+      const rec = res?.data || res;
+      if (rec?.accommodationId || rec?.id || rec?._id) applyAccommodationPatch(rec);
       fetchList();
     } catch (err) {
       toast.error(err?.response?.data?.error || err?.message || 'Action failed');
@@ -723,153 +732,125 @@ export default function ShoreAccommodationScreen({ title = 'Shore Accommodation'
     [detailRow],
   );
 
+  const accommodationTabs = [
+    { id: 'current', label: 'Current Occupants' },
+    { id: 'transit', label: 'Transit Log' },
+  ];
+
   return (
-    <div className="f25-screen" ref={screenRef}>
+    <div className={`f25-screen${caps.isMaster ? ' f25-screen--master' : ''}`} ref={screenRef}>
       <div className="f25-head">
-        <div className="f25-title-row">
-          <h2>{title}</h2>
-        </div>
+        <h2 className="f25-title">{title}</h2>
         <p className="f25-flow-hint">{workflowHint(caps, tab)}</p>
-        <div
-          className={`f25-filters-card${tab === 'transit' ? ' f25-filters-card--transit' : ''}${filtersActive ? ' f25-filters-card--active' : ''}`}
-        >
-          <div className="f25-toolbar">
-            <div className="f25-toolbar-filters">
-            <div className="f25-filter-group f25-filter-group--search">
-              <span className="f25-filter-label">Search</span>
-              <input
-                className="f25-search"
-                type="search"
-                aria-label="Search accommodations"
-                placeholder="ID, vessel, hotel, cabin, occupant…"
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-              />
-            </div>
-            <span className="f25-filter-divider" aria-hidden="true" />
-            <div className="f25-filter-group">
-              <span className="f25-filter-label">Kind</span>
-              <ShoreAccommodationSelect
-                ariaLabel="Filter by kind"
-                value={kindFilter}
-                onChange={setKindFilter}
-                options={kindFilterOptions}
-              />
-            </div>
-            {caps.showVesselFilter && (
-              <div className="f25-filter-group">
-                <span className="f25-filter-label">Vessel</span>
-                <ShoreAccommodationSelect
-                  className="shore-acc-select--vessel"
-                  ariaLabel="Filter by vessel"
-                  value={vesselFilter}
-                  onChange={setVesselFilter}
-                  options={vesselFilterOptions}
-                  disabled={vesselsLoading}
-                />
-              </div>
-            )}
-            {caps.isMaster && vessels[0] && (
-              <div className="f25-filter-group f25-filter-group--readonly">
-                <span className="f25-filter-label">Vessel</span>
-                <span className="f25-vessel-pill">{vessels[0].name || vessels[0].vesselName || 'My vessel'}</span>
-              </div>
-            )}
-            {tab === 'current' && caps.showPendingStatusFilter && (
-              <div className="f25-filter-group">
-                <span className="f25-filter-label">Status</span>
-                <ShoreAccommodationSelect
-                  ariaLabel="Filter by status"
-                  value={statusFilter}
-                  onChange={setStatusFilter}
-                  options={coordinatorStatusOptions}
-                />
-              </div>
-            )}
-            {tab === 'current' && caps.showActiveStatusFilter && (
-              <div className="f25-filter-group">
-                <span className="f25-filter-label">Status</span>
-                <ShoreAccommodationSelect
-                  ariaLabel="Filter by status"
-                  value={statusFilter}
-                  onChange={setStatusFilter}
-                  options={officerStatusOptions}
-                />
-              </div>
-            )}
-            {tab === 'current' && (
-              <div className="f25-filter-group">
-                <span className="f25-filter-label">Occupied</span>
-                <ShoreAccommodationSelect
-                  ariaLabel="Filter by occupied"
-                  value={occupiedFilter}
-                  onChange={setOccupiedFilter}
-                  options={occupiedFilterOptions}
-                />
-              </div>
-            )}
-            <span className="f25-filter-divider" aria-hidden="true" />
-            <div className="f25-filter-group">
-              <span className="f25-filter-label">From</span>
-              <input
-                className="f25-filter f25-filter--date"
-                type="date"
-                data-no-date-enhance="true"
-                aria-label="Created from date"
-                value={dateFrom}
-                onChange={(e) => setDateFrom(e.target.value)}
-              />
-            </div>
-            <div className="f25-filter-group">
-              <span className="f25-filter-label">To</span>
-              <input
-                className="f25-filter f25-filter--date"
-                type="date"
-                data-no-date-enhance="true"
-                aria-label="Created to date"
-                value={dateTo}
-                onChange={(e) => setDateTo(e.target.value)}
-              />
-            </div>
-            <div className="f25-filter-group f25-filter-group--clear">
-              <button type="button" className="f25-action f25-action--toolbar" onClick={clearFilters}>
-                Clear Filters
-              </button>
-            </div>
-            </div>
+      </div>
+
+      <ScreenTabs
+        tabs={accommodationTabs}
+        current={tab}
+        onChange={setTab}
+        actions={(
+          <>
+            <LiveSocketBadge compact />
             {caps.canCreate && tab === 'current' && (
-            <div className="f25-toolbar-actions">
-                <button type="button" className="f25-btn primary" onClick={openCreate}>
-                  + New Check-In
-                </button>
-            </div>
+              <button type="button" className="f25-btn primary f25-new-btn" onClick={openCreate}>
+                + New Check-In
+              </button>
             )}
-          </div>
+          </>
+        )}
+      />
+
+      <div
+        className={`f25-records-panel${tab === 'transit' ? ' f25-records-panel--transit' : ''}${filtersActive ? ' f25-records-panel--filtered' : ''}`}
+      >
+        <div className="f25-records-toolbar">
+          <input
+            className="f25-search"
+            type="search"
+            aria-label="Search accommodations"
+            placeholder="Search ID, vessel, hotel, cabin, occupant…"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+          />
+          <ShoreAccommodationSelect
+            ariaLabel="Filter by kind"
+            value={kindFilter}
+            onChange={setKindFilter}
+            options={kindFilterOptions}
+          />
+          {caps.showVesselFilter && (
+            <ShoreAccommodationSelect
+              className="shore-acc-select--vessel"
+              ariaLabel="Filter by vessel"
+              value={vesselFilter}
+              onChange={setVesselFilter}
+              options={vesselFilterOptions}
+              disabled={vesselsLoading}
+            />
+          )}
+          {caps.isMaster && vessels[0] && (
+            <PortalVesselChip
+              className="f25-vessel-chip"
+              compact
+              vessel={vessels[0].name || vessels[0].vesselName || 'My vessel'}
+              subtitle="Your vessel scope"
+            />
+          )}
+          {tab === 'current' && caps.showPendingStatusFilter && (
+            <ShoreAccommodationSelect
+              ariaLabel="Filter by status"
+              value={statusFilter}
+              onChange={setStatusFilter}
+              options={coordinatorStatusOptions}
+            />
+          )}
+          {tab === 'current' && caps.showActiveStatusFilter && (
+            <ShoreAccommodationSelect
+              ariaLabel="Filter by status"
+              value={statusFilter}
+              onChange={setStatusFilter}
+              options={officerStatusOptions}
+            />
+          )}
+          {tab === 'current' && caps.showManagerStatusFilter && (
+            <ShoreAccommodationSelect
+              ariaLabel="Filter by status"
+              value={statusFilter}
+              onChange={setStatusFilter}
+              options={officerStatusOptions}
+            />
+          )}
+          {tab === 'current' && (
+            <ShoreAccommodationSelect
+              ariaLabel="Filter by occupied"
+              value={occupiedFilter}
+              onChange={setOccupiedFilter}
+              options={occupiedFilterOptions}
+            />
+          )}
+          <input
+            className="f25-filter f25-filter--date"
+            type="date"
+            data-no-date-enhance="true"
+            aria-label="Created from date"
+            value={dateFrom}
+            onChange={(e) => setDateFrom(e.target.value)}
+          />
+          <input
+            className="f25-filter f25-filter--date"
+            type="date"
+            data-no-date-enhance="true"
+            aria-label="Created to date"
+            value={dateTo}
+            onChange={(e) => setDateTo(e.target.value)}
+          />
+          <span className="f25-records-meta" aria-live="polite">
+            {loading ? 'Updating list…' : `${rows.length} record${rows.length === 1 ? '' : 's'} shown${filtersActive ? ' · filters applied' : ''}`}
+          </span>
+          <button type="button" className="tbtn f25-clear-filters-btn" onClick={clearFilters}>
+            Clear filters
+          </button>
         </div>
-      </div>
-
-      {(filtersActive || (!loading && rows.length > 0)) && (
-        <p className="f25-filter-summary" aria-live="polite">
-          {loading ? 'Updating list…' : `Showing ${rows.length} record${rows.length === 1 ? '' : 's'}${filtersActive ? ' (filters applied)' : ''}`}
-        </p>
-      )}
-
-      <div className="f25-tabs">
-        <button
-          type="button"
-          className={`f25-tab${tab === 'current' ? ' active' : ''}`}
-          onClick={() => setTab('current')}
-        >
-          Current Occupants
-        </button>
-        <button
-          type="button"
-          className={`f25-tab${tab === 'transit' ? ' active' : ''}`}
-          onClick={() => setTab('transit')}
-        >
-          Transit Log
-        </button>
-      </div>
 
       <div className="f25-table-wrap">
         <table className="f25-table">
@@ -909,11 +890,11 @@ export default function ShoreAccommodationScreen({ title = 'Shore Accommodation'
           </thead>
           <tbody>
             {loading && rows.length === 0 ? (
-              <tr><td colSpan={14} className="f25-empty">Loading…</td></tr>
+              <tr className="f25-empty-row"><td colSpan={14} className="f25-empty">Loading…</td></tr>
             ) : loadError && rows.length === 0 ? (
-              <tr><td colSpan={14} className="f25-empty">{loadError}</td></tr>
+              <tr className="f25-empty-row"><td colSpan={14} className="f25-empty">{loadError}</td></tr>
             ) : rows.length === 0 ? (
-              <tr><td colSpan={14} className="f25-empty">{emptyViewMessage(caps, tab, loading, loadError, filtersActive)}</td></tr>
+              <tr className="f25-empty-row"><td colSpan={14} className="f25-empty">{emptyViewMessage(caps, tab, loading, loadError, filtersActive)}</td></tr>
             ) : (
               rows.map((row) => {
                 const review = reviewCellDisplay(row);
@@ -957,6 +938,7 @@ export default function ShoreAccommodationScreen({ title = 'Shore Accommodation'
             )}
           </tbody>
         </table>
+      </div>
       </div>
 
       {modalOpen && f25ModalPortal(

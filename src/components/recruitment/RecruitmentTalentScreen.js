@@ -14,6 +14,7 @@ import { RECRUITMENT_REFRESH_EVENTS, LIVE_REFRESH_DEBOUNCE_MS } from '../../serv
 import LiveSocketBadge from '../common/LiveSocketBadge';
 import toast from 'react-hot-toast';
 import ScreenTabs from '../shared/ScreenTabs';
+import PortalKpiCard, { PortalKpiRow } from '../shared/PortalKpiCard';
 import {
   loadRecruitmentDashboard,
   loadOpenPositions,
@@ -70,14 +71,7 @@ const inputStyle = () => ({
   color: 'inherit',
 });
 
-function Stat({ name, value, color }) {
-  return (
-    <div className="sc" style={{ minWidth: 140, flex: '1 1 140px' }}>
-      <div className="sl">{name}</div>
-      <div className="sv" style={color ? { color } : undefined}>{value}</div>
-    </div>
-  );
-}
+const Stat = PortalKpiCard;
 
 function Field({ label, children }) {
   return (
@@ -332,12 +326,12 @@ export default function RecruitmentTalentScreen({
         <>
           {section === 'pipeline' && (
             <div className="card">
-              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 16 }}>
+              <PortalKpiRow columns={4}>
                 <Stat name="Pipeline" value={stats.total || pipeline.length || 0} color="var(--brand, #2563eb)" />
                 <Stat name="Open" value={stats.open || 0} color="#2563eb" />
                 <Stat name="Interviews" value={stats.interviews || 0} color="#ca8a04" />
                 <Stat name="Onboarding" value={stats.onboarding || 0} color="#16a34a" />
-              </div>
+              </PortalKpiRow>
               <h3>Pipeline Overview</h3>
               <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>Candidates shared across connected recruitment portals.</p>
               <Table
@@ -352,7 +346,7 @@ export default function RecruitmentTalentScreen({
             <div className="card">
               <h3>Open Positions</h3>
               <p style={{ color: 'var(--text2, #64748b)', fontSize: 13 }}>Open roles in applied, screening, interview, and offer stages.</p>
-              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 16 }}>
+              <PortalKpiRow columns={Math.min(4, Math.max(openPositions.length, 1))}>
                 {openPositions.length ? openPositions.map((pos) => (
                   <Stat
                     key={pos.position}
@@ -361,7 +355,7 @@ export default function RecruitmentTalentScreen({
                     color="var(--brand, #2563eb)"
                   />
                 )) : <Stat name="Open positions" value={openRecords.length} />}
-              </div>
+              </PortalKpiRow>
               <Table
                 columns={TABLE_COLUMNS}
                 rows={candidateRows(openRecords)}

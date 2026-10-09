@@ -2,7 +2,14 @@
  * STEP 30 — Budget, Cost & Expenses wiring helpers
  * Shared GET/POST /api/budget payload for every permitted portal.
  */
-import { listBudget, getBudgetVariance, createBudgetExpense } from './budgetApi';
+import {
+  listBudget,
+  getBudgetVariance,
+  createBudgetRequest,
+  submitBudgetRequest,
+  createBudgetExpense,
+} from './budgetApi';
+import { listVessels, unwrapVesselsList } from './vesselsApi';
 
 export async function loadBudget(params = {}) {
   const res = await listBudget(params);
@@ -14,11 +21,29 @@ export async function loadBudgetVariance(params = {}) {
   return res.data?.data || null;
 }
 
+export async function saveBudgetDraft(payload, idempotencyKey) {
+  const headers = {};
+  if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey;
+  const res = await createBudgetRequest(payload, headers);
+  return res.data?.data || null;
+}
+
+export async function submitBudgetExpenseForApproval(expenseId) {
+  const res = await submitBudgetRequest(expenseId);
+  return res.data?.data || null;
+}
+
+/** Legacy one-step create (pending + approval immediately). */
 export async function submitBudgetExpense(payload, idempotencyKey) {
   const headers = {};
   if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey;
   const res = await createBudgetExpense(payload, headers);
   return res.data?.data || null;
+}
+
+export async function loadBudgetVessels() {
+  const res = await listVessels();
+  return unwrapVesselsList(res) || [];
 }
 
 export function money(value, currency = 'USD') {
@@ -39,8 +64,9 @@ export function statusTone(status) {
   const s = String(status || '').toLowerCase();
   if (s === 'approved') return 'gn';
   if (s === 'pending') return 'yl';
+  if (s === 'draft') return 'bl';
   if (s === 'rejected' || s === 'cancelled') return 'rd';
-  return 'bl';
+  return 'gy';
 }
 
 export function statusLabel(status) {
@@ -104,4 +130,33 @@ export function formatBudgetPeriod({ periodKind, periodYear, periodMonth, period
   }
   const month = String(periodMonth || '').padStart(2, '0');
   return /^(0[1-9]|1[0-2])$/.test(month) ? `${year}-${month}` : '';
+}
+
+/** Parse API period string (YYYY, YYYY-MM, YYYY-Qn) into form parts. */
+export function parseBudgetPeriod(periodStr) {
+  const raw = String(periodStr || '').trim();
+  if (!raw) return null;
+  if (/^\d{4}$/.test(raw)) {
+    return { periodKind: 'year', periodYear: raw, periodMonth: '01', periodQuarter: 'Q1' };
+  }
+  const quarter = raw.match(/^(\d{4})-(Q[1-4])$/i);
+  if (quarter) {
+    return {
+      periodKind: 'quarter',
+      periodYear: quarter[1],
+      periodQuarter: quarter[2].toUpperCase(),
+      periodMonth: '01',
+    };
+  }
+  const month = raw.match(/^(\d{4})-(0[1-9]|1[0-2])$/);
+  if (month) {
+    const m = month[2];
+    return {
+      periodKind: 'month',
+      periodYear: month[1],
+      periodMonth: m,
+      periodQuarter: `Q${Math.floor((parseInt(m, 10) - 1) / 3) + 1}`,
+    };
+  }
+  return null;
 }

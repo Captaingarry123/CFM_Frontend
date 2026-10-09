@@ -39,11 +39,21 @@ import AssignmentsContractsScreen from '../components/assignments/AssignmentsCon
 import RecruitmentTalentScreen from '../components/recruitment/RecruitmentTalentScreen';
 import WagePayrollScreen from '../components/payroll/WagePayrollScreen';
 import BudgetCostExpensesScreen from '../components/budget/BudgetCostExpensesScreen';
+import GrievancesHubScreen from '../components/grievances/GrievancesHubScreen';
 import ReportsAnalyticsScreen from '../components/reports/ReportsAnalyticsScreen';
 import AuditActivityHistoryScreen from '../components/audit/AuditActivityHistoryScreen';
 import WorkforceAnalyticsLive from '../components/kpi/WorkforceAnalyticsLive';
 import { listApprovals } from '../services/crewChangesApi';
-import { decideApproval } from '../services/crewChangeWiring';
+import {
+  canActorActOnApproval,
+  decideApproval,
+  resolveActorRoleKey,
+} from '../services/crewChangeWiring';
+import {
+  filterApprovalsByType,
+  formatApprovalAmount,
+} from '../services/approvalWiring';
+import PortalLiveApprovalRows from '../components/shared/PortalLiveApprovalRows';
 import { subscribeToPortalLiveRefresh } from '../services/socket';
 /** Demo pending leave queue — pagination on Leave Management screen. */
 const PENDING_LEAVE_REQUESTS_DEMO = [
@@ -391,11 +401,13 @@ const HRDirectorPortal = () => {
   const [pendingApprovals, setPendingApprovals] = useState([]);
   const [approvedApprovals, setApprovedApprovals] = useState([]);
   const [rejectedApprovals, setRejectedApprovals] = useState([]);
+  const [hrApprovalView, setHrApprovalView] = useState(null);
+  const hrActorRoleKey = resolveActorRoleKey(user, user?.type || 'client');
 
   const reloadHrApprovals = useCallback(async () => {
     try {
       const [pendingRes, approvedRes, rejectedRes] = await Promise.all([
-        listApprovals({ status: 'pending', mineOnly: 'false' }).catch(() => null),
+        listApprovals({ status: 'pending', mineOnly: 'true' }).catch(() => null),
         listApprovals({ status: 'approved', mineOnly: 'false' }).catch(() => null),
         listApprovals({ status: 'rejected', mineOnly: 'false' }).catch(() => null),
       ]);
@@ -2728,29 +2740,11 @@ const HRDirectorPortal = () => {
 
   const renderGrievances = () => (
     <div className="screen active">
-      <div className="sh">
-        <div><h2>Grievances & Disciplinary</h2><div className="sub">Crew complaints, disciplinary actions, investigations</div></div>
-        <div className="sh-actions"><button className="tbtn pri" onClick={() => openModal('m-grievance')}><i className="fa-solid fa-plus"></i> File Grievance</button></div>
-      </div>
-      <div className="kpi-row">
-        <div className="kpi"><div className="kl">Open Grievances</div><div className="kv" style={{ color: 'var(--danger)' }}>{HR_METRICS.grievancesOpen}</div></div>
-        <div className="kpi"><div className="kl">Under Investigation</div><div className="kv" style={{ color: 'var(--gold)' }}>2</div></div>
-        <div className="kpi"><div className="kl">Resolved (Q2)</div><div className="kv" style={{ color: 'var(--success)' }}>8</div></div>
-        <div className="kpi"><div className="kl">Avg Resolution</div><div className="kv">14d</div></div>
-      </div>
-      <div className="card">
-        <div className="tw">
-          <table>
-            <thead><tr><th>Case ID</th><th>Filed By</th><th>Category</th><th>Vessel</th><th>Date</th><th>Severity</th><th>Stage</th><th>Status</th><th>Actions</th></tr></thead>
-            <tbody>
-              <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>GRV-2026-028</td><td>Anonymous</td><td><span className="b b-red">Harassment</span></td><td>MT Global Horizon</td><td>Apr 22</td><td><span className="b b-red">High</span></td><td>Investigation</td><td><span className="b b-gold">Open</span></td><td><div className="ca"><button className="tbtn" title="View"><i className="fa-solid fa-eye"></i> View</button></div></td></tr>
-              <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>GRV-2026-027</td><td>Crew Rep</td><td><span className="b b-gold">Conditions</span></td><td>MV Oceanic Pride</td><td>Apr 18</td><td><span className="b b-gold">Medium</span></td><td>Review</td><td><span className="b b-gold">Open</span></td><td><div className="ca"><button className="tbtn" title="View"><i className="fa-solid fa-eye"></i> View</button></div></td></tr>
-              <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>GRV-2026-026</td><td>Igor Volkov</td><td><span className="b b-blue">Wage Dispute</span></td><td>MV Crystal Bay</td><td>Apr 10</td><td><span className="b b-blue">Low</span></td><td>Mediation</td><td><span className="b b-brand">In Progress</span></td><td><div className="ca"><button className="tbtn" title="View"><i className="fa-solid fa-eye"></i> View</button></div></td></tr>
-
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <GrievancesHubScreen
+        preset="hr"
+        title="Grievances & Disciplinary"
+        subtitle="Live shared cases — investigate, assign, resolve and close. MLC cases require DPA verification before close."
+      />
     </div>
   );
 
@@ -2931,7 +2925,7 @@ const HRDirectorPortal = () => {
         embedded
         canWrite
         title="Budget / Cost & Expenses"
-        subtitle="Track budget, expenses, and variance. Only approved expenses count as spent."
+        subtitle="Create and submit requests here. Approval: Crewing Manager → HR Director → MD (if over $10K). Only approved amounts count as spent."
       />
     </div>
   );
@@ -2964,38 +2958,42 @@ const HRDirectorPortal = () => {
     return <span className="b b-blue">Normal</span>;
   };
 
-  const renderHrApprovalActions = (item, canAct = false) => (
-    <div className="ca">
-      {canAct ? (
-        <>
-          <button
-            type="button"
-            className="tbtn success"
-            title="Approve"
-            onClick={async () => {
-              await decideApproval(item._id, 'approved');
-              await reloadHrApprovals();
-            }}
-          >
-            <i className="fa-solid fa-check"></i> Approve
-          </button>
-          <button
-            type="button"
-            className="tbtn danger"
-            title="Reject"
-            onClick={async () => {
-              await decideApproval(item._id, 'rejected');
-              await reloadHrApprovals();
-            }}
-          >
-            <i className="fa-solid fa-xmark"></i>
-          </button>
-        </>
-      ) : (
-        <span className="b b-gray">View only</span>
-      )}
-    </div>
-  );
+  const renderHrApprovalActions = (item) => {
+    const canAct = canActorActOnApproval(item, hrActorRoleKey);
+    return (
+      <div className="approval-actions">
+        <button type="button" className="tbtn" title="View" onClick={() => setHrApprovalView(item)}>
+          <i className="fa-solid fa-eye" aria-hidden="true" /> View
+        </button>
+        {canAct ? (
+          <>
+            <button
+              type="button"
+              className="tbtn success"
+              title="Approve"
+              onClick={async () => {
+                await decideApproval(item._id, 'approved');
+                await reloadHrApprovals();
+              }}
+            >
+              <i className="fa-solid fa-check" aria-hidden="true" /> Approve
+            </button>
+            <button
+              type="button"
+              className="tbtn danger"
+              title="Reject"
+              onClick={async () => {
+                await decideApproval(item._id, 'rejected');
+                await reloadHrApprovals();
+              }}
+            >
+              <i className="fa-solid fa-xmark" aria-hidden="true" /> Reject
+            </button>
+          </>
+        ) : null}
+      </div>
+    );
+  };
 
   const renderApprovals = () => {
     const pendingTabLabel = `Pending (${pendingApprovals.length})`;
@@ -3003,11 +3001,12 @@ const HRDirectorPortal = () => {
       ? pendingTabLabel
       : (activeTabs.app || pendingTabLabel);
     const approvalSub =
-      appTab.startsWith('Pending') ? 'Live pending approvals from shared collection'
-        : appTab === 'Approved' ? 'Approved decisions with approver and timestamp'
-          : appTab === 'Rejected' ? 'Rejected requests with reason and reviewer'
-            : appTab === 'Escalated to MD' ? 'Budget items pending MD step in approval chain'
-              : 'Approval workflow';
+      appTab.startsWith('Pending') ? 'Items awaiting your step in the approval chain'
+        : appTab === 'Budget/Finance' ? 'Budget expense requests — amount and approval step'
+          : appTab === 'Approved' ? 'Approved decisions with approver and timestamp'
+            : appTab === 'Rejected' ? 'Rejected requests with reason and reviewer'
+              : appTab === 'Escalated to MD' ? 'Budget items pending MD step in approval chain'
+                : 'Approval workflow';
 
     const emptyRow = (cols, message) => (
       <tr><td colSpan={cols} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>{message}</td></tr>
@@ -3019,7 +3018,7 @@ const HRDirectorPortal = () => {
           <div><h2>Approvals Center</h2><div className="sub">{approvalSub}</div></div>
         </div>
         <div className="tabs">
-          {[pendingTabLabel, 'Approved', 'Rejected', 'Escalated to MD'].map((tab) => (
+          {[pendingTabLabel, 'Budget/Finance', 'Approved', 'Rejected', 'Escalated to MD'].map((tab) => (
             <button key={tab} type="button" className={`tb ${appTab === tab || (tab.startsWith('Pending') && appTab.startsWith('Pending')) ? 'active' : ''}`} onClick={() => switchTab('app', tab.startsWith('Pending') ? 'Pending' : tab)}>{tab}</button>
           ))}
         </div>
@@ -3027,19 +3026,42 @@ const HRDirectorPortal = () => {
           <div className="tw">
             {(appTab.startsWith('Pending')) && (
               <table>
-                <thead><tr><th>ID</th><th>Type</th><th>Description</th><th>Requester</th><th>Priority</th><th>Time</th><th>Actions</th></tr></thead>
+                <thead><tr><th>ID</th><th>Type</th><th>Description</th><th>Amount</th><th>Requester</th><th>Priority</th><th>Time</th><th>Actions</th></tr></thead>
                 <tbody>
-                  {pendingApprovals.length === 0 ? emptyRow(7, 'No pending approvals.') : pendingApprovals.map((item) => (
+                  {pendingApprovals.length === 0 ? emptyRow(8, 'No pending approvals.') : pendingApprovals.map((item) => (
                     <tr key={item._id}>
                       <td style={{ fontWeight: 600, color: 'var(--brand)' }}>{item.referenceCode || item._id}</td>
                       <td>{hrApprovalTypeBadge(item)}</td>
                       <td>{item.title || item.description || '—'}</td>
+                      <td style={{ fontVariantNumeric: 'tabular-nums' }}>{formatApprovalAmount(item)}</td>
                       <td>{item.requestedByName || '—'}</td>
                       <td>{hrPriorityBadge(item.priority)}</td>
                       <td>{formatDateShort(item.submittedAt || item.createdAt)}</td>
-                      <td>{renderHrApprovalActions(item, item.type === 'budget')}</td>
+                      <td>{renderHrApprovalActions(item)}</td>
                     </tr>
                   ))}
+                </tbody>
+              </table>
+            )}
+            {appTab === 'Budget/Finance' && (
+              <table>
+                <thead><tr><th>#</th><th>Type</th><th>Subject</th><th>Amount</th><th>Submitted By</th><th>Vessel</th><th>Date</th><th>Priority</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody>
+                  <PortalLiveApprovalRows
+                    items={filterApprovalsByType(pendingApprovals, 'budget')}
+                    colSpan={10}
+                    showAmountColumn
+                    canActOnItem={(item) => canActorActOnApproval(item, hrActorRoleKey)}
+                    onView={(item) => setHrApprovalView(item)}
+                    onApprove={async (id) => {
+                      await decideApproval(id, 'approved');
+                      await reloadHrApprovals();
+                    }}
+                    onReject={async (id) => {
+                      await decideApproval(id, 'rejected');
+                      await reloadHrApprovals();
+                    }}
+                  />
                 </tbody>
               </table>
             )}
@@ -3087,18 +3109,24 @@ const HRDirectorPortal = () => {
             )}
             {appTab === 'Escalated to MD' && (
               <table>
-                <thead><tr><th>ID</th><th>Type</th><th>Description</th><th>Requester</th><th>Priority</th><th>Status</th></tr></thead>
+                <thead><tr><th>ID</th><th>Type</th><th>Description</th><th>Amount</th><th>Requester</th><th>Priority</th><th>Status</th><th>Actions</th></tr></thead>
                 <tbody>
                   {pendingApprovals.filter((item) => item.type === 'budget' && item.currentApprover === 'md_director').length === 0
-                    ? emptyRow(6, 'No items currently escalated to MD.')
+                    ? emptyRow(8, 'No items currently escalated to MD.')
                     : pendingApprovals.filter((item) => item.type === 'budget' && item.currentApprover === 'md_director').map((item) => (
                       <tr key={item._id}>
                         <td style={{ fontWeight: 600, color: 'var(--brand)' }}>{item.referenceCode || item._id}</td>
                         <td>{hrApprovalTypeBadge(item)}</td>
                         <td>{item.title || item.description || '—'}</td>
+                        <td style={{ fontVariantNumeric: 'tabular-nums' }}>{formatApprovalAmount(item)}</td>
                         <td>{item.requestedByName || '—'}</td>
                         <td>{hrPriorityBadge(item.priority)}</td>
                         <td><span className="b b-gold">Awaiting MD</span></td>
+                        <td>
+                          <button type="button" className="tbtn" onClick={() => setHrApprovalView(item)}>
+                            <i className="fa-solid fa-eye" aria-hidden="true" /> View
+                          </button>
+                        </td>
                       </tr>
                     ))}
                 </tbody>
@@ -3106,6 +3134,21 @@ const HRDirectorPortal = () => {
             )}
           </div>
         </div>
+        {hrApprovalView && (
+          <div className="card" style={{ marginTop: 12 }}>
+            <div className="ch">
+              <h3>Approval details — {hrApprovalView.referenceCode || hrApprovalView._id}</h3>
+              <button type="button" className="tbtn" onClick={() => setHrApprovalView(null)}>Close</button>
+            </div>
+            <p><strong>Type:</strong> {hrApprovalView.typeLabel || hrApprovalView.type}</p>
+            <p><strong>Amount:</strong> {formatApprovalAmount(hrApprovalView)}</p>
+            <p><strong>Scope:</strong> {hrApprovalView.budgetView?.scope || '—'}</p>
+            <p><strong>Category:</strong> {hrApprovalView.budgetView?.category || '—'}</p>
+            <p><strong>Period:</strong> {hrApprovalView.budgetView?.period || '—'}</p>
+            <p><strong>Description:</strong> {hrApprovalView.budgetView?.description || hrApprovalView.description || '—'}</p>
+            <p><strong>Current step:</strong> {hrApprovalView.currentApproverLabel || hrApprovalView.currentApprover || '—'}</p>
+          </div>
+        )}
       </div>
     );
   };

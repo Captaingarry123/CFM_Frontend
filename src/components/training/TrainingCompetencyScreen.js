@@ -17,6 +17,7 @@ import { TRAINING_REFRESH_EVENTS, LIVE_REFRESH_DEBOUNCE_MS } from '../../service
 import LiveSocketBadge from '../common/LiveSocketBadge';
 import toast from 'react-hot-toast';
 import ScreenTabs from '../shared/ScreenTabs';
+import PortalKpiCard, { PortalKpiRow } from '../shared/PortalKpiCard';
 import {
   loadTraining,
   createTrainingRecord,
@@ -226,24 +227,7 @@ function Btn({ tone = 's', icon, disabled, onClick, children }) {
   );
 }
 
-function Stat({ name, value, color }) {
-  return (
-    <div
-      style={{
-        flex: '1 1 140px',
-        minWidth: 140,
-        padding: '12px 14px',
-        borderRadius: 8,
-        border: '1px solid var(--border, #e2e8f0)',
-        background: 'var(--card2, var(--card, #fff))',
-        color: 'var(--text, inherit)',
-      }}
-    >
-      <div style={{ fontSize: 11, color: 'var(--text2, #94a3b8)', fontWeight: 600 }}>{name}</div>
-      <div style={{ fontSize: 22, fontWeight: 700, color: color || 'var(--text, inherit)', marginTop: 4 }}>{value}</div>
-    </div>
-  );
-}
+const Stat = PortalKpiCard;
 
 function Field({ label, children }) {
   return (
@@ -470,12 +454,12 @@ export default function TrainingCompetencyScreen({
         <>
           {section === 'overview' && (
             <div className="card">
-              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 16 }}>
+              <PortalKpiRow columns={4}>
                 <Stat name="Training Records" value={stats.total || 0} color="var(--brand, #2563eb)" />
                 <Stat name="Pending" value={stats.pending || 0} color="#ca8a04" />
                 <Stat name="Scheduled" value={stats.scheduled || 0} />
                 <Stat name="Completed" value={stats.completed || 0} color="#16a34a" />
-              </div>
+              </PortalKpiRow>
               <h3>Training Overview</h3>
               <Table
                 columns={['ID', 'Crew', 'Rank', 'Course', 'Institute', 'Date', 'Status']}
@@ -682,11 +666,11 @@ export default function TrainingCompetencyScreen({
           {section === 'scheduled' && (
             <div className="card">
               <h3>Scheduled</h3>
-              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 16 }}>
+              <PortalKpiRow columns={3}>
                 <Stat name="Scheduled" value={scheduled.length} color="var(--brand, #2563eb)" />
                 <Stat name="Overdue" value={stats.overdue || 0} color="#dc2626" />
                 <Stat name="Completed" value={stats.completed || 0} color="#16a34a" />
-              </div>
+              </PortalKpiRow>
               <Table
                 columns={['ID', 'Crew', 'Rank', 'Course', 'Provider', 'Date', 'Cost', 'Status']}
                 rows={trainingRows(scheduled, [(row) => costOf(row)])}

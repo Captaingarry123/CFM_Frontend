@@ -123,6 +123,11 @@ export const LIVE_EVENTS = {
   TRAINING: 'training:updated',
   RECRUITMENT: 'recruitment:updated',
   BUDGET: 'budget:updated',
+  GRIEVANCE: 'grievance:updated',
+  GRIEVANCE_CREATED: 'grievance:created',
+  GRIEVANCE_STATUS: 'grievance:status:updated',
+  GRIEVANCE_ESCALATED: 'grievance:escalated',
+  GRIEVANCE_CLOSED: 'grievance:closed',
   PAYROLL: 'payroll:updated',
   PRODUCT_PREVIEW: 'product_preview:updated',
   PRODUCT_PREVIEW_ACCESS: 'product_preview:access_updated',
@@ -155,6 +160,11 @@ export const PORTAL_LIVE_EVENTS = [
   LIVE_EVENTS.TRAINING,
   LIVE_EVENTS.RECRUITMENT,
   LIVE_EVENTS.BUDGET,
+  LIVE_EVENTS.GRIEVANCE,
+  LIVE_EVENTS.GRIEVANCE_CREATED,
+  LIVE_EVENTS.GRIEVANCE_STATUS,
+  LIVE_EVENTS.GRIEVANCE_ESCALATED,
+  LIVE_EVENTS.GRIEVANCE_CLOSED,
   LIVE_EVENTS.PAYROLL,
   LIVE_EVENTS.USER,
   LIVE_EVENTS.USER_CREATED,
@@ -186,6 +196,11 @@ export const TRAVEL_REFRESH_EVENTS = [
   LIVE_EVENTS.TRAVEL_BOOKING,
   LIVE_EVENTS.TRAVEL_VISA,
   LIVE_EVENTS.BUDGET,
+  LIVE_EVENTS.GRIEVANCE,
+  LIVE_EVENTS.GRIEVANCE_CREATED,
+  LIVE_EVENTS.GRIEVANCE_STATUS,
+  LIVE_EVENTS.GRIEVANCE_ESCALATED,
+  LIVE_EVENTS.GRIEVANCE_CLOSED,
   LIVE_EVENTS.APPROVAL,
 ];
 export const ACCOMMODATION_REFRESH_EVENTS = [
@@ -217,6 +232,15 @@ export const VESSEL_REGISTER_REFRESH_EVENTS = [
 export const TRAINING_REFRESH_EVENTS = [LIVE_EVENTS.TRAINING, LIVE_EVENTS.CERTIFICATE];
 export const RECRUITMENT_REFRESH_EVENTS = [LIVE_EVENTS.RECRUITMENT, LIVE_EVENTS.CREW];
 export const BUDGET_REFRESH_EVENTS = [LIVE_EVENTS.BUDGET, LIVE_EVENTS.TRAVEL, LIVE_EVENTS.APPROVAL];
+export const GRIEVANCE_REFRESH_EVENTS = [
+  LIVE_EVENTS.GRIEVANCE,
+  LIVE_EVENTS.GRIEVANCE_CREATED,
+  LIVE_EVENTS.GRIEVANCE_STATUS,
+  LIVE_EVENTS.GRIEVANCE_ESCALATED,
+  LIVE_EVENTS.GRIEVANCE_CLOSED,
+];
+/** F27 — debounced list + modal refresh (~1s) after any grievance socket event. */
+export const GRIEVANCE_LIVE_DEBOUNCE_MS = 1000;
 export const PAYROLL_REFRESH_EVENTS = [LIVE_EVENTS.PAYROLL, LIVE_EVENTS.ASSIGNMENT];
 /** Target ~1s live feel for portal tables and KPI screens (socket-triggered sync). */
 export const LIVE_REFRESH_DEBOUNCE_MS = 500;
@@ -417,6 +441,48 @@ export function subscribeToAccommodationLiveRefresh(
   return () => {
     stopNs();
     stopMain();
+  };
+}
+
+/**
+ * F27 grievances — table/KPI reload + optional detail modal patch on socket events.
+ */
+export function subscribeToGrievanceLiveRefresh(
+  refreshFn,
+  debounceMs = GRIEVANCE_LIVE_DEBOUNCE_MS,
+  onPayload,
+) {
+  if (typeof refreshFn !== 'function') return () => {};
+
+  let timer = null;
+  const scheduleRefresh = () => {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => {
+      timer = null;
+      refreshFn();
+    }, debounceMs);
+  };
+
+  const handler = (payload) => {
+    if (typeof onPayload === 'function') {
+      try {
+        onPayload(payload);
+      } catch (e) {
+        console.error('[Socket.IO] Grievance live patch error:', e);
+      }
+    }
+    scheduleRefresh();
+  };
+
+  const unsub = subscribeToLiveEvents(GRIEVANCE_REFRESH_EVENTS, handler, getSocket);
+  const s = getSocket();
+  const onConnect = () => scheduleRefresh();
+  if (s) s.on('connect', onConnect);
+
+  return () => {
+    if (timer) clearTimeout(timer);
+    unsub();
+    if (s) s.off('connect', onConnect);
   };
 }
 

@@ -1,0 +1,422 @@
+/**
+ * Unified KPI cards — all portals & shared screens.
+ * Left rail + card shell use host --brand / --accent (--portal-kpi-accent).
+ */
+
+.budget-f26-screen {
+  --portal-kpi-accent: var(--budget-accent, var(--brand, var(--accent, #2e7d32)));
+}
+
+/* KPI tiles: white at rest; hover like table row (--card2) */
+:root {
+  --portal-kpi-surface: #ffffff;
+}
+
+/* Portal hosts (shore + vessel shells) */
+.cm-portal-dom-root,
+.crewing-co-portal,
+.crewing-supt-portal,
+.hr-portal-wrapper,
+.md-portal-wrapper,
+.fd-portal-wrapper,
+.dpa-portal-root,
+.pe-portal-wrapper,
+.ca-portal,
+.ca-co-embedded-host,
+.mp-shell,
+.crp-shell,
+.crew-portal,
+[class*='-portal-wrapper'],
+[class*='-portal-root'] {
+  --portal-kpi-accent: var(--brand, var(--accent, #2563eb));
+}
+
+/* Rows — equal-width tiles (full row), like certificate dashboard KPIs */
+.portal-kpi-row,
+.portal-kpi-grid,
+.budget-f26-kpi-grid,
+.grievance-f27-kpi-grid,
+.cm-portal-dom-root .kpi-row,
+.crewing-co-portal .kpi-row,
+.crewing-supt-portal .kpi-row,
+.hr-portal-wrapper .kpi-row,
+.md-portal-wrapper .kpi-row,
+.fd-portal-wrapper .kpi-row,
+.dpa-portal-root .kpi-row,
+.pe-portal-wrapper .kpi-row,
+.mp-shell .kpi-row,
+.crew-portal .kpi-row {
+  display: grid;
+  grid-template-columns: repeat(var(--portal-kpi-cols, 4), minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+  align-items: stretch;
+  width: 100%;
+}
+
+.portal-kpi-grid--2,
+.budget-f26-kpi-grid--2 {
+  --portal-kpi-cols: 2;
+}
+
+.portal-kpi-grid--3,
+.budget-f26-kpi-grid--3 {
+  --portal-kpi-cols: 3;
+}
+
+.portal-kpi-grid--4,
+.budget-f26-kpi-grid--4,
+.grievance-f27-kpi-grid--4 {
+  --portal-kpi-cols: 4;
+}
+
+.portal-kpi-grid--5 {
+  --portal-kpi-cols: 5;
+}
+
+.portal-kpi-grid--6 {
+  --portal-kpi-cols: 6;
+}
+
+.cm-portal-dom-root .kpi-stat-grid,
+.crewing-co-portal .kpi-stat-grid,
+.crewing-supt-portal .kpi-stat-grid,
+.fd-portal-wrapper .kpi-stat-grid,
+.md-portal-wrapper .kpi-stat-grid,
+.hr-portal-wrapper .kpi-stat-grid,
+.dpa-portal-root .kpi-stat-grid {
+  display: grid !important;
+  grid-template-columns: repeat(var(--portal-kpi-cols, 4), minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+  width: 100%;
+}
+
+/* Card shell — fill grid column (not 100% in flex parents — that stacks vertically) */
+.portal-kpi-card,
+.budget-f26-kpi {
+  max-width: none;
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.portal-kpi-row > .portal-kpi-card,
+.portal-kpi-grid > .portal-kpi-card,
+.budget-f26-kpi-grid > .portal-kpi-card,
+.budget-f26-kpi-grid > .budget-f26-kpi,
+.grievance-f27-kpi-grid > .portal-kpi-card,
+.grievance-f27-kpi-grid > .grievance-f27-kpi,
+.cm-portal-dom-root .kpi-row > .kpi,
+.hr-portal-wrapper .kpi-row > .kpi,
+.crewing-co-portal .kpi-row > .kpi,
+.crewing-supt-portal .kpi-row > .kpi,
+.dpa-portal-root .kpi-row > .kpi {
+  width: 100%;
+}
+
+/* width:100% only in grid rows — not on bare .portal-kpi-card (flex parent stacks vertically) */
+.cm-portal-dom-root .kpi,
+.crewing-co-portal .kpi,
+.crewing-supt-portal .kpi,
+.hr-portal-wrapper .kpi,
+.md-portal-wrapper .kpi,
+.fd-portal-wrapper .kpi,
+.dpa-portal-root .kpi,
+.pe-portal-wrapper .kpi,
+.mp-shell .kpi,
+.cm-portal-dom-root .kpi-stat-grid .sc,
+.crewing-co-portal .kpi-stat-grid .sc,
+.crewing-supt-portal .kpi-stat-grid .sc,
+.fd-portal-wrapper .kpi-stat-grid .sc,
+.md-portal-wrapper .kpi-stat-grid .sc,
+.hr-portal-wrapper .kpi-stat-grid .sc,
+.dpa-portal-root .kpi-stat-grid .sc {
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+}
+
+/* Full KPI shell — shared React cards + legacy portal .sc / .kpi tiles */
+.portal-kpi-card,
+.budget-f26-kpi,
+.portal-kpi-row > .portal-kpi-card,
+.portal-kpi-grid > .portal-kpi-card,
+.cm-portal-dom-root .kpi-row > .kpi,
+.hr-portal-wrapper .kpi-row > .kpi,
+.crewing-co-portal .kpi-row > .kpi,
+.crewing-supt-portal .kpi-row > .kpi,
+.dpa-portal-root .kpi-row > .kpi,
+.fd-portal-wrapper .kpi-row > .kpi,
+.md-portal-wrapper .kpi-row > .kpi,
+.cm-portal-dom-root .kpi-stat-grid .sc,
+.crewing-co-portal .kpi-stat-grid .sc,
+.crewing-supt-portal .kpi-stat-grid .sc,
+.fd-portal-wrapper .kpi-stat-grid .sc,
+.md-portal-wrapper .kpi-stat-grid .sc,
+.hr-portal-wrapper .kpi-stat-grid .sc,
+.dpa-portal-root .kpi-stat-grid .sc,
+.cm-portal-dom-root .fg > .sc,
+.crewing-co-portal .fg > .sc,
+.crewing-supt-portal .fg > .sc,
+.fd-portal-wrapper .fg > .sc,
+.md-portal-wrapper .fg > .sc,
+.hr-portal-wrapper .fg > .sc,
+.dpa-portal-root .fg > .sc,
+.cm-portal-dom-root .row > .c4 > .sc,
+.crewing-co-portal .row > .c4 > .sc,
+.crewing-supt-portal .row > .c4 > .sc,
+.fd-portal-wrapper .row > .c4 > .sc,
+.md-portal-wrapper .row > .c4 > .sc,
+.hr-portal-wrapper .row > .c4 > .sc,
+.dpa-portal-root .row > .c4 > .sc,
+.co-crew-profile-stats > .sc,
+.fg.co-crew-profile-stats > .sc,
+#s-manning-plan .portal-kpi-card,
+#s-travel-logistics .portal-kpi-card,
+#s-training-competency .portal-kpi-card,
+#s-certexpiry .portal-kpi-card,
+#s-budget .portal-kpi-card,
+#s-compliance-readiness .portal-kpi-card,
+#s-grievance .portal-kpi-card,
+.mp-shell .grievance-f27-kpi-grid .portal-kpi-card {
+  background: var(--portal-kpi-surface, #ffffff) !important;
+  background-color: var(--portal-kpi-surface, #ffffff) !important;
+  background-image: none !important;
+  border: 1px solid var(--border, #e2e8f0);
+  border-left: 4px solid var(--portal-kpi-accent, var(--brand, var(--accent, #2563eb)));
+  border-radius: 10px;
+  /* !important — portal hosts use `* { padding: 0 }` (CM, HR, MD, FD, …) */
+  padding: 14px 16px !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  min-width: 0;
+  min-height: 72px;
+  position: relative;
+  cursor: default;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* Left rail via ::before — keeps label/value clear of accent (no text on border) */
+.portal-kpi-card::before,
+.budget-f26-kpi::before,
+.portal-kpi-row > .portal-kpi-card::before,
+.budget-f26-kpi-grid > .portal-kpi-card::before,
+.budget-f26-kpi-grid > .budget-f26-kpi::before {
+  content: none !important;
+  display: none !important;
+}
+
+/* KPI: no hover — stay white (portal .sc:hover uses dark --card2 / --navy3) */
+.portal-kpi-card:hover,
+.budget-f26-kpi:hover,
+.cm-portal-dom-root .kpi-stat-grid .sc:hover,
+.crewing-co-portal .kpi-stat-grid .sc:hover,
+.crewing-supt-portal .kpi-stat-grid .sc:hover,
+.fd-portal-wrapper .kpi-stat-grid .sc:hover,
+.md-portal-wrapper .kpi-stat-grid .sc:hover,
+.hr-portal-wrapper .kpi-stat-grid .sc:hover,
+.dpa-portal-root .kpi-stat-grid .sc:hover,
+.cm-portal-dom-root .fg > .sc:hover,
+.crewing-co-portal .fg > .sc:hover,
+.crewing-supt-portal .fg > .sc:hover,
+.fd-portal-wrapper .fg > .sc:hover,
+.md-portal-wrapper .fg > .sc:hover,
+.hr-portal-wrapper .fg > .sc:hover,
+.co-crew-profile-stats > .sc:hover,
+.fg.co-crew-profile-stats > .sc:hover,
+.portal-crew-profile-directory .co-crew-profile-stats .sc:hover,
+.cm-portal-dom-root .kpi-row > .kpi:hover,
+.hr-portal-wrapper .kpi-row > .kpi:hover,
+.crewing-co-portal .kpi-row > .kpi:hover,
+.crewing-supt-portal .kpi-row > .kpi:hover,
+.dpa-portal-root .kpi-row > .kpi:hover,
+.fd-portal-wrapper .kpi-row > .kpi:hover,
+.md-portal-wrapper .kpi-row > .kpi:hover {
+  background: var(--portal-kpi-surface, #ffffff) !important;
+  background-color: var(--portal-kpi-surface, #ffffff) !important;
+  background-image: none !important;
+  transform: none !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06) !important;
+}
+
+.portal-kpi-card,
+.cm-portal-dom-root .kpi-stat-grid .sc,
+.cm-portal-dom-root .fg > .sc,
+.co-crew-profile-stats > .sc,
+.portal-crew-profile-directory .co-crew-profile-stats .sc {
+  cursor: default;
+}
+
+/* Clean KPI — no corner glow decorations */
+.cm-portal-dom-root .kpi::after,
+.crewing-co-portal .kpi::after,
+.hr-portal-wrapper .kpi::after,
+.hr-portal-wrapper .sc::after {
+  display: none !important;
+}
+
+.cm-portal-dom-root .kpi,
+.hr-portal-wrapper .kpi {
+  flex: none;
+  min-width: 0;
+  backdrop-filter: none;
+  overflow: visible;
+}
+
+/* Typography */
+.portal-kpi-label,
+.budget-f26-kpi-label,
+.cm-portal-dom-root .kpi .kl,
+.crewing-co-portal .kpi .kl,
+.hr-portal-wrapper .kpi .kl,
+.md-portal-wrapper .kpi .kl,
+.fd-portal-wrapper .kpi .kl,
+.dpa-portal-root .kpi .kl,
+.mp-shell .kpi .kl,
+.cm-portal-dom-root .kpi-stat-grid .sc .sl,
+.crewing-co-portal .kpi-stat-grid .sc .sl,
+.crewing-supt-portal .kpi-stat-grid .sc .sl,
+.fd-portal-wrapper .kpi-stat-grid .sc .sl,
+.md-portal-wrapper .kpi-stat-grid .sc .sl,
+.hr-portal-wrapper .kpi-stat-grid .sc .sl,
+.cm-portal-dom-root .fg > .sc .sl,
+.hr-portal-wrapper .fg > .sc .sl {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text2, #64748b);
+  margin-bottom: 6px !important;
+  line-height: 1.25;
+}
+
+.portal-kpi-label,
+.portal-kpi-value,
+.portal-kpi-hint {
+  position: relative;
+  z-index: 1;
+  padding-left: 0 !important;
+  margin-left: 0 !important;
+}
+
+.portal-kpi-value,
+.budget-f26-kpi-value,
+.cm-portal-dom-root .kpi .kv,
+.crewing-co-portal .kpi .kv,
+.hr-portal-wrapper .kpi .kv,
+.md-portal-wrapper .kpi .kv,
+.fd-portal-wrapper .kpi .kv,
+.dpa-portal-root .kpi .kv,
+.mp-shell .kpi .kv,
+.cm-portal-dom-root .kpi-stat-grid .sc .sv,
+.crewing-co-portal .kpi-stat-grid .sc .sv,
+.crewing-supt-portal .kpi-stat-grid .sc .sv,
+.fd-portal-wrapper .kpi-stat-grid .sc .sv,
+.md-portal-wrapper .kpi-stat-grid .sc .sv,
+.hr-portal-wrapper .kpi-stat-grid .sc .sv,
+.cm-portal-dom-root .fg > .sc .sv,
+.hr-portal-wrapper .fg > .sc .sv {
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--text, #0f172a);
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+}
+
+.portal-kpi-hint,
+.budget-f26-kpi-hint,
+.cm-portal-dom-root .kpi .kd,
+.crewing-co-portal .kpi .kd,
+.hr-portal-wrapper .kpi .kd,
+.cm-portal-dom-root .kpi-stat-grid .sc .ss,
+.cm-portal-dom-root .kpi-stat-grid .sc small,
+.crewing-co-portal .kpi-stat-grid .sc .ss,
+.crewing-co-portal .kpi-stat-grid .sc small,
+.hr-portal-wrapper .kpi-stat-grid .sc .ss,
+.hr-portal-wrapper .kpi-stat-grid .sc small {
+  margin-top: 6px !important;
+  font-size: 11px;
+  color: var(--text2, #94a3b8);
+  line-height: 1.35;
+}
+
+/* Scoped beat portal `* { padding: 0 }` (specificity 0,1,1) */
+.cm-portal-dom-root .portal-kpi-card,
+.cm-portal-dom-root .budget-f26-kpi,
+.hr-portal-wrapper .portal-kpi-card,
+.hr-portal-wrapper .budget-f26-kpi,
+.md-portal-wrapper .portal-kpi-card,
+.fd-portal-wrapper .portal-kpi-card,
+.dpa-portal-root .portal-kpi-card,
+.crewing-co-portal .portal-kpi-card,
+.crewing-supt-portal .portal-kpi-card,
+.budget-f26-screen .portal-kpi-card,
+.budget-f26-screen .budget-f26-kpi,
+.mp-shell #s-grievance .portal-kpi-card,
+.mp-shell #s-grievance .grievance-f27-kpi {
+  padding: 14px 16px !important;
+}
+
+/* Value tones */
+.portal-kpi-value--brand,
+.budget-f26-kpi-value--brand,
+.budget-f26-kpi-value--positive {
+  color: var(--portal-kpi-accent, var(--brand, var(--accent, #2563eb)));
+}
+
+.portal-kpi-value--success {
+  color: var(--success, #16a34a);
+}
+
+.portal-kpi-value--warn {
+  color: var(--gold, var(--warn, #ca8a04));
+}
+
+.portal-kpi-value--danger,
+.budget-f26-kpi-value--negative,
+.portal-kpi-value--negative {
+  color: var(--danger, #dc2626);
+}
+
+/* Light themes — dark text on white cards */
+.cm-portal-dom-root.cm-theme-light .kpi .kv,
+.cm-portal-dom-root.cm-theme-light .kpi-stat-grid .sc .sv,
+.cm-portal-dom-root.cm-theme-light .fg > .sc .sv,
+.hr-portal-wrapper.light-mode .kpi .kv,
+.hr-portal-wrapper.light-mode .kpi-stat-grid .sc .sv,
+.md-portal-wrapper.light-theme .kpi-stat-grid .sc .sv,
+.fd-portal-wrapper.light-mode .kpi-stat-grid .sc .sv,
+.dpa-portal-root[data-theme='light'] .kpi .kv,
+.crewing-co-portal.co-theme-light .kpi .kv,
+.crewing-supt-portal.supt-theme-light .kpi .kv {
+  color: var(--text, #0f172a);
+}
+
+@media (max-width: 1280px) {
+  .portal-kpi-row,
+  .portal-kpi-grid,
+  .budget-f26-kpi-grid,
+  .grievance-f27-kpi-grid,
+  .cm-portal-dom-root .kpi-row,
+  .hr-portal-wrapper .kpi-row,
+  .cm-portal-dom-root .kpi-stat-grid,
+  .crewing-co-portal .kpi-stat-grid {
+    --portal-kpi-cols: 2;
+  }
+}
+
+@media (max-width: 640px) {
+  .portal-kpi-row,
+  .portal-kpi-grid,
+  .budget-f26-kpi-grid,
+  .grievance-f27-kpi-grid,
+  .cm-portal-dom-root .kpi-row,
+  .hr-portal-wrapper .kpi-row,
+  .cm-portal-dom-root .kpi-stat-grid,
+  .crewing-co-portal .kpi-stat-grid {
+    --portal-kpi-cols: 1;
+  }
+}

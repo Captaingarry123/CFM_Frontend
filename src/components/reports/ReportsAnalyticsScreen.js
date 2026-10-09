@@ -26,6 +26,7 @@ import {
 } from '../../services/reportsWiring';
 import { mergeReportRecord, subscribeToReportUpdates } from '../../services/socket';
 import './ReportsAnalyticsScreen.css';
+import PortalKpiCard, { PortalKpiRow } from '../shared/PortalKpiCard';
 
 function prettyLabel(value) {
   return String(value || '')
@@ -89,23 +90,7 @@ function Btn({ tone = 's', icon, disabled, onClick, children }) {
   );
 }
 
-function Stat({ name, value, color }) {
-  return (
-    <div
-      style={{
-        flex: '1 1 140px',
-        minWidth: 140,
-        padding: '12px 14px',
-        borderRadius: 8,
-        border: '1px solid var(--border, #e2e8f0)',
-        background: 'var(--card, transparent)',
-      }}
-    >
-      <div style={{ fontSize: 11, opacity: 0.7, marginBottom: 4 }}>{name}</div>
-      <div style={{ fontSize: 22, fontWeight: 700, color: color || 'inherit' }}>{value}</div>
-    </div>
-  );
-}
+const Stat = PortalKpiCard;
 
 const TABS = ['Quick Reports', 'Custom Report Builder', 'Report History'];
 
@@ -285,13 +270,13 @@ export default function ReportsAnalyticsScreen({
                   </tbody>
                 </table>
               </div>
-              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 16 }}>
+              <PortalKpiRow columns={4}>
                 <Stat name="Crew" value={kpis.totalCrew ?? 0} />
                 <Stat name="Onboard" value={kpis.onboard ?? 0} color="#16a34a" />
                 <Stat name="Vessels" value={kpis.vessels ?? 0} />
                 <Stat name="Rest-hour alerts" value={kpis.restHourAlerts ?? 0} color={kpis.restHourAlerts ? '#ca8a04' : '#16a34a'} />
                 {data?.financialVisible ? <Stat name="Crew cost" value={kpis.crewCost ?? 0} /> : null}
-              </div>
+              </PortalKpiRow>
 
               <div style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>

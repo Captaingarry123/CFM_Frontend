@@ -3,9 +3,5 @@ import ShoreAccommodationScreen from '../../../../../../components/accommodation
 
 /** F25 — Master view-only (own vessel scope via API). */
 export default function MasterShoreAccommodationScreen() {
-  return (
-    <div className="card" style={{ padding: 16 }}>
-      <ShoreAccommodationScreen title="Shore Accommodation" />
-    </div>
-  );
+  return <ShoreAccommodationScreen title="Shore Accommodation" />;
 }

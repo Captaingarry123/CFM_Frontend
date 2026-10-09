@@ -47,6 +47,7 @@ import { listSharedCrew, unwrapCrewList } from '../services/sharedCrewApi';
 import LiveUsersHierarchySync from '../components/users/LiveUsersHierarchySync';
 import LiveVesselsRegisterSync from '../components/vessels/LiveVesselsRegisterSync';
 import SuperintendentsScreen from '../components/users/SuperintendentsScreen';
+import BudgetCostExpensesScreen from '../components/budget/BudgetCostExpensesScreen';
 
 const FD_SCREEN_STORAGE_KEY = 'fleet_director_active_screen';
 
@@ -1816,22 +1817,13 @@ const FleetDirectorPortal = () => {
           </div>
 
           {/* SCREEN 13: FLEET OPEX */}
-          <div className={`screen ${activeScreen === 'fleet-cost' ? 'active' : ''}`} id="sc-fleet-cost">
-            <div className="sh"><div><h2>Fleet OPEX</h2><div className="sub">Crew operating expenditure — budget vs actual, cost per vessel</div></div></div>
-            <div className="row">
-              <div className="sc c4"><div className="sl">Q1 BUDGET</div><div className="sv">$12.60M</div></div>
-              <div className="sc c4"><div className="sl">Q1 ACTUAL</div><div className="sv">$12.17M</div></div>
-              <div className="sc c4"><div className="sl">VARIANCE</div><div className="sv" style={{ color: 'var(--success)' }}>-$430K</div><div className="ss">3.4% under budget</div></div>
-              <div className="sc c4"><div className="sl">AVG COST / VESSEL / DAY</div><div className="sv">$8,210</div><div className="ss">Target: $8,500</div></div>
-            </div>
-            <div className="card"><div className="ch"><h3>Top 5 Costliest Vessels</h3></div>
-              <div className="tw"><table><thead><tr><th>#</th><th>Vessel</th><th>Type</th><th>Cost/Day</th><th>vs Fleet Avg</th><th>Main Driver</th><th>Actions</th></tr></thead>
-                <tbody>
-                  <tr><td>1</td><td><strong>MT Azure Gas</strong></td><td>Gas</td><td>$11,500</td><td><span className="b b-red">+35%</span></td><td>LNG crew premium</td><td><button className="tbtn">Analyze</button></td></tr>
-                  <tr><td>2</td><td><strong>MT Crimson Tide</strong></td><td>Tanker</td><td>$10,400</td><td><span className="b b-red">+22%</span></td><td>OT from vacancies</td><td><button className="tbtn">Analyze</button></td></tr>
-                  <tr><td>3</td><td><strong>MT Desert Falcon</strong></td><td>Tanker</td><td>$9,930</td><td><span className="b b-gold">+17%</span></td><td>Tanker allowances</td><td><button className="tbtn">Analyze</button></td></tr>
-                </tbody></table></div>
-            </div>
+                    <div className={`screen ${activeScreen === 'fleet-cost' ? 'active' : ''}`} id="sc-fleet-cost">
+            <BudgetCostExpensesScreen
+              embedded
+              canWrite={false}
+              title="Fleet OPEX"
+              subtitle="Shared live budget and expense data (read-only)."
+            />
           </div>
 
           {/* SCREEN 14: KPI DASHBOARD */}

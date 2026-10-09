@@ -1,0 +1,41 @@
+/* Single-row approval actions (CM / HR / MD / Supt / CO) */
+.approval-actions,
+.approval-actions.cc-actions-cell {
+  display: inline-flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  white-space: nowrap;
+  max-width: none;
+  min-width: min-content;
+}
+
+.approval-actions .apr-btn {
+  flex: 0 0 auto;
+  flex-shrink: 0;
+}
+
+table td:has(> .approval-actions),
+table td:has(> .action-stack) {
+  white-space: nowrap;
+  width: 1%;
+  vertical-align: middle;
+}
+
+.action-stack {
+  display: inline-flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  min-width: min-content;
+}
+
+.action-stack .tbtn,
+.action-stack .apr-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}

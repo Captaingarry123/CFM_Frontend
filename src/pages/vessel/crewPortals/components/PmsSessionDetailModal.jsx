@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { fetchPmsSessionDetail } from '../../../../utils/pmsSessionService';
-import './PmsLoginHistoryModal.css';
 
 const formatDateTime = (value) => {
   if (!value) return '—';

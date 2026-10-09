@@ -16,6 +16,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import ScreenTabs from '../shared/ScreenTabs';
+import PortalKpiCard, { PortalKpiRow } from '../shared/PortalKpiCard';
 import useLiveSocketRefresh from '../../hooks/useLiveSocketRefresh';
 import { TRAVEL_REFRESH_EVENTS, LIVE_REFRESH_DEBOUNCE_MS } from '../../services/socket';
 import LiveSocketBadge from '../common/LiveSocketBadge';
@@ -163,24 +164,7 @@ function Btn({ tone = 's', icon, disabled, onClick, children }) {
   );
 }
 
-function Stat({ name, value, color }) {
-  return (
-    <div
-      style={{
-        flex: '1 1 140px',
-        minWidth: 140,
-        padding: '12px 14px',
-        borderRadius: 8,
-        border: '1px solid var(--border, #e2e8f0)',
-        background: 'var(--card2, var(--card, #fff))',
-        color: 'var(--text, inherit)',
-      }}
-    >
-      <div style={{ fontSize: 11, color: 'var(--text2, #94a3b8)', fontWeight: 600 }}>{name}</div>
-      <div style={{ fontSize: 22, fontWeight: 700, color: color || 'var(--text, inherit)', marginTop: 4 }}>{value}</div>
-    </div>
-  );
-}
+const Stat = PortalKpiCard;
 
 function Field({ label, children }) {
   return (
@@ -485,12 +469,12 @@ export default function TravelLogisticsScreen({
         <>
           {section === 'overview' && (
             <div className="card">
-              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 16 }}>
+              <PortalKpiRow columns={4}>
                 <Stat name="Active" value={stats.active || 0} color="var(--brand, #2563eb)" />
                 <Stat name="Pending" value={stats.pending || 0} color="#ca8a04" />
                 <Stat name="Visas" value={stats.visas || 0} />
                 <Stat name="Itineraries" value={stats.itineraries || 0} />
-              </div>
+              </PortalKpiRow>
               <h3>Travel Overview</h3>
               <Table
                 columns={['Ref', 'Crew Member', 'Route', 'Travel date', 'Booking details', 'Cost', 'Status']}

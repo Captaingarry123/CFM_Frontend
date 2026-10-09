@@ -4,9 +4,13 @@ import { createPortal } from 'react-dom';
 const MENU_MAX_HEIGHT = 260;
 const MENU_GAP = 6;
 
-function menuPortalTarget(shellEl) {
+function menuPortalTarget() {
   if (typeof document === 'undefined') return null;
-  return shellEl?.closest('.f25-modal-backdrop') || document.body;
+  return document.body;
+}
+
+function isInsideModal(shellEl) {
+  return Boolean(shellEl?.closest('.f25-modal-backdrop, .budget-f26-modal-backdrop'));
 }
 
 /**
@@ -110,9 +114,10 @@ export default function ShoreAccommodationSelect({
       setPortalEl(null);
       return undefined;
     }
-    setPortalEl(menuPortalTarget(shellRef.current));
+    setPortalEl(menuPortalTarget());
     setMenuThemeClass(resolveMenuThemeClass());
     updateMenuPosition();
+    requestAnimationFrame(() => updateMenuPosition());
     const onReflow = () => updateMenuPosition();
     window.addEventListener('scroll', onReflow, true);
     window.addEventListener('resize', onReflow);

@@ -42,6 +42,7 @@ import CommunicationsInboxScreen from '../components/messages/CommunicationsInbo
 import AssignmentsContractsScreen from '../components/assignments/AssignmentsContractsScreen';
 import WagePayrollScreen from '../components/payroll/WagePayrollScreen';
 import BudgetCostExpensesScreen from '../components/budget/BudgetCostExpensesScreen';
+import GrievancesHubScreen from '../components/grievances/GrievancesHubScreen';
 import AuditActivityHistoryScreen from '../components/audit/AuditActivityHistoryScreen';
 import { CmGanttPlannerScreen } from './CmGanttPlannerScreen';
 import SignOnOffRecordsScreen from '../components/SignOnOffRecordsScreen';
@@ -72,63 +73,24 @@ import {
 } from '../services/approvalWiring';
 import LiveUsersHierarchySync from '../components/users/LiveUsersHierarchySync';
 import ShoreAccommodationScreen from '../components/accommodation/ShoreAccommodationScreen';
+import PortalLiveApprovalRows from '../components/shared/PortalLiveApprovalRows';
+import { canActorActOnApproval, resolveActorRoleKey } from '../services/crewChangeWiring';
 
-function cmApprovalTypeBadge(item) {
-  const type = item?.type || 'other';
-  const label = item?.typeLabel || type;
-  const cls =
-    type === 'budget' ? 'b-gold'
-      : type === 'crew_change' ? 'b-teal'
-        : type === 'contract' ? 'b-purple'
-          : type === 'travel' ? 'b-blue'
-            : 'b-gray';
-  return <span className={`b ${cls}`}>{label}</span>;
-}
-
-function cmPriorityBadge(priority = 'normal') {
-  const p = String(priority || 'normal').toLowerCase();
-  if (p === 'urgent') return <span className="b b-red">Urgent</span>;
-  if (p === 'high') return <span className="b b-gold">High</span>;
-  return <span className="b b-blue">Normal</span>;
-}
-
-function CmLiveApprovalRows({ items, colSpan, onApprove, onReject, viewOnly = false }) {
-  if (!items.length) {
-    return (
-      <tr>
-        <td colSpan={colSpan} style={{ textAlign: 'center', padding: 16 }}>
-          No live approval records for this view.
-        </td>
-      </tr>
-    );
-  }
-  return items.map((item) => (
-    <tr key={item._id || item.id}>
-      <td>{item.referenceCode || item._id}</td>
-      <td>{cmApprovalTypeBadge(item)}</td>
-      <td>{item.title || item.description || '—'}</td>
-      <td>{item.requestedByName || '—'}</td>
-      <td>{item.vessel?.name || '—'}</td>
-      <td>{formatDateShort(item.submittedAt || item.createdAt)}</td>
-      <td>{cmPriorityBadge(item.priority)}</td>
-      <td><span className={statusBadgeClass(item.status)}>{formatStatusLabel(item.status)}</span></td>
-      <td>
-        {viewOnly ? (
-          <span className="apr-btn apr-btn-await">Completed</span>
-        ) : (
-          <div className="approval-actions">
-            <button className="apr-btn apr-btn-approve" type="button" onClick={() => onApprove(item._id || item.id)}>
-              <i className="fa-solid fa-check" /><span>Approve</span>
-            </button>
-            <button className="apr-btn apr-btn-reject" type="button" onClick={() => onReject(item._id || item.id)}>
-              <i className="fa-solid fa-xmark" /><span>Reject</span>
-            </button>
-          </div>
-        )}
-      </td>
-    </tr>
-  ));
-}
+const CM_APPROVAL_TABLE_HEAD = (
+  <tr>
+    <th>#</th>
+    <th>Type</th>
+    <th>Subject</th>
+    <th>Amount</th>
+    <th>Submitted By</th>
+    <th>Vessel</th>
+    <th>Date</th>
+    <th>Priority</th>
+    <th>Status</th>
+    <th>Actions</th>
+  </tr>
+);
+const CM_APPROVAL_COL_SPAN = 10;
 
 const EMPTY_MANNING_FORM = {
   name: '',
@@ -1245,6 +1207,8 @@ const CrewingManagerPortalDashboard = () => {
     }
   };
 
+  const cmActorRoleKey = resolveActorRoleKey(user, user?.type || 'client');
+
   const openApproveModal = (approvalId, fallbackItem = null) => {
     const id = approvalId || '';
     setSelectedApprovalId(id);
@@ -2025,10 +1989,13 @@ const CrewingManagerPortalDashboard = () => {
                           <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#1a8fe3,#1565c0)', color: '#fff' }}><i className="fa-solid fa-xmark-circle" /></div><div className="sl">Rejected (MTD)</div><div className="sv">{approvalStats.rejectedMtd}</div><div className="ss">With reasons</div></div></div>
                         </div>
                         <div className="card"><div className="ch"><h3>Pending Approvals</h3></div>
-                          <div className="tw"><CmTableWrap><table><thead><tr><th>#</th><th>Type</th><th>Subject</th><th>Submitted By</th><th>Vessel</th><th>Date</th><th>Priority</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-                            <CmLiveApprovalRows
+                          <div className="tw"><CmTableWrap><table><thead>{CM_APPROVAL_TABLE_HEAD}</thead><tbody>
+                            <PortalLiveApprovalRows
                               items={approvalInbox}
-                              colSpan={9}
+                              colSpan={CM_APPROVAL_COL_SPAN}
+                              showAmountColumn
+                              canActOnItem={(item) => canActorActOnApproval(item, cmActorRoleKey)}
+                              onView={(item) => openApproveModal(item._id || item.id, item)}
                               onApprove={(id) => openApproveModal(id)}
                               onReject={(id) => handleQuickApproval(id, 'rejected')}
                             />
@@ -2037,53 +2004,73 @@ const CrewingManagerPortalDashboard = () => {
                       </>
                     )}
                     {activeTabs.appr === 'crew' && (
-                      <div className="card"><h3>Crew Change Approvals</h3><CmTableWrap><table><thead><tr><th>#</th><th>Type</th><th>Subject</th><th>Submitted By</th><th>Vessel</th><th>Date</th><th>Priority</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-                        <CmLiveApprovalRows
+                      <div className="card"><h3>Crew Change Approvals</h3><CmTableWrap><table><thead>{CM_APPROVAL_TABLE_HEAD}</thead><tbody>
+                        <PortalLiveApprovalRows
                           items={filterApprovalsByType(approvalInbox, 'crew_change')}
-                          colSpan={9}
+                          colSpan={CM_APPROVAL_COL_SPAN}
+                          showAmountColumn
+                          canActOnItem={(item) => canActorActOnApproval(item, cmActorRoleKey)}
+                          onView={(item) => openApproveModal(item._id || item.id, item)}
                           onApprove={(id) => openApproveModal(id)}
                           onReject={(id) => handleQuickApproval(id, 'rejected')}
                         />
                       </tbody></table></CmTableWrap></div>
                     )}
                     {activeTabs.appr === 'budget' && (
-                      <div className="card"><h3>Budget & Finance Approvals</h3><CmTableWrap><table><thead><tr><th>#</th><th>Type</th><th>Subject</th><th>Submitted By</th><th>Vessel</th><th>Date</th><th>Priority</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-                        <CmLiveApprovalRows
+                      <div className="card"><h3>Budget & Finance Approvals</h3><CmTableWrap><table><thead>{CM_APPROVAL_TABLE_HEAD}</thead><tbody>
+                        <PortalLiveApprovalRows
                           items={filterApprovalsByType(approvalInbox, 'budget')}
-                          colSpan={9}
+                          colSpan={CM_APPROVAL_COL_SPAN}
+                          showAmountColumn
+                          canActOnItem={(item) => canActorActOnApproval(item, cmActorRoleKey)}
+                          onView={(item) => openApproveModal(item._id || item.id, item)}
                           onApprove={(id) => openApproveModal(id)}
                           onReject={(id) => handleQuickApproval(id, 'rejected')}
                         />
                       </tbody></table></CmTableWrap></div>
                     )}
                     {activeTabs.appr === 'contracts' && (
-                      <div className="card"><h3>Contract Approvals</h3><CmTableWrap><table><thead><tr><th>#</th><th>Type</th><th>Subject</th><th>Submitted By</th><th>Vessel</th><th>Date</th><th>Priority</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-                        <CmLiveApprovalRows
+                      <div className="card"><h3>Contract Approvals</h3><CmTableWrap><table><thead>{CM_APPROVAL_TABLE_HEAD}</thead><tbody>
+                        <PortalLiveApprovalRows
                           items={filterApprovalsByType(approvalInbox, 'contract')}
-                          colSpan={9}
+                          colSpan={CM_APPROVAL_COL_SPAN}
+                          showAmountColumn
+                          canActOnItem={(item) => canActorActOnApproval(item, cmActorRoleKey)}
+                          onView={(item) => openApproveModal(item._id || item.id, item)}
                           onApprove={(id) => openApproveModal(id)}
                           onReject={(id) => handleQuickApproval(id, 'rejected')}
                         />
                       </tbody></table></CmTableWrap></div>
                     )}
                     {activeTabs.appr === 'training' && (
-                      <div className="card"><h3>Training Approvals</h3><CmTableWrap><table><thead><tr><th>#</th><th>Type</th><th>Subject</th><th>Submitted By</th><th>Vessel</th><th>Date</th><th>Priority</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-                        <CmLiveApprovalRows
+                      <div className="card"><h3>Training Approvals</h3><CmTableWrap><table><thead>{CM_APPROVAL_TABLE_HEAD}</thead><tbody>
+                        <PortalLiveApprovalRows
                           items={filterApprovalsByType(approvalInbox, 'other')}
-                          colSpan={9}
+                          colSpan={CM_APPROVAL_COL_SPAN}
+                          showAmountColumn
+                          canActOnItem={(item) => canActorActOnApproval(item, cmActorRoleKey)}
+                          onView={(item) => openApproveModal(item._id || item.id, item)}
                           onApprove={(id) => openApproveModal(id)}
                           onReject={(id) => handleQuickApproval(id, 'rejected')}
                         />
                       </tbody></table></CmTableWrap></div>
                     )}
                     {activeTabs.appr === 'esc' && (
-                      <div className="card"><h3>Escalation Approvals</h3><CmTableWrap><table><thead><tr><th>#</th><th>Type</th><th>Subject</th><th>Submitted By</th><th>Vessel</th><th>Date</th><th>Priority</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-                        <CmLiveApprovalRows items={[]} colSpan={9} onApprove={() => {}} onReject={() => {}} />
+                      <div className="card"><h3>Escalation Approvals</h3><CmTableWrap><table><thead>{CM_APPROVAL_TABLE_HEAD}</thead><tbody>
+                        <PortalLiveApprovalRows items={[]} colSpan={CM_APPROVAL_COL_SPAN} showAmountColumn onApprove={() => {}} onReject={() => {}} />
                       </tbody></table></CmTableWrap></div>
                     )}
                     {activeTabs.appr === 'resolved' && (
-                      <div className="card"><h3>Resolved Items</h3><CmTableWrap><table><thead><tr><th>#</th><th>Type</th><th>Subject</th><th>Submitted By</th><th>Vessel</th><th>Date</th><th>Priority</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-                        <CmLiveApprovalRows items={approvalHistory} colSpan={9} viewOnly onApprove={() => {}} onReject={() => {}} />
+                      <div className="card"><h3>Resolved Items</h3><CmTableWrap><table><thead>{CM_APPROVAL_TABLE_HEAD}</thead><tbody>
+                        <PortalLiveApprovalRows
+                          items={approvalHistory}
+                          colSpan={CM_APPROVAL_COL_SPAN}
+                          showAmountColumn
+                          viewOnly
+                          onView={(item) => openApproveModal(item._id || item.id, item)}
+                          onApprove={() => {}}
+                          onReject={() => {}}
+                        />
                       </tbody></table></CmTableWrap></div>
                     )}
                   </>
@@ -2622,7 +2609,7 @@ const CrewingManagerPortalDashboard = () => {
                     <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-wallet" /> <strong>Budget / Cost &amp; Expenses:</strong> Budget and expenses shared with HR Director and MD. Only approved expenses count toward spent totals.</CollapsibleNotice>
                     <BudgetCostExpensesScreen
                       embedded
-                      canWrite
+                      canWrite={false}
                       title="Budget / Cost & Expenses"
                       subtitle="Track budget, expenses, and variance. Pending items are not counted as spent."
                     />
@@ -2917,9 +2904,7 @@ const CrewingManagerPortalDashboard = () => {
                       </div>
                     )}
                     {activeTabs.provisions === 'accommodation' && (
-                      <div className="card" style={{ padding: 16 }}>
-                        <ShoreAccommodationScreen title="Shore Accommodation (Fleet)" />
-                      </div>
+                      <ShoreAccommodationScreen title="Shore Accommodation (Fleet)" />
                     )}
                     {activeTabs.provisions === 'delays' && (
                       <div className="card"><h3>Delays &amp; Escalations</h3><div className="tw cm-table-dense" style={{ marginTop: 10 }}><CmTableWrap><table><thead><tr><th>Vessel</th><th>Item</th><th>Required By</th><th>Supplier</th><th>Days Overdue</th><th>Impact</th><th>Escalated To</th><th>Action</th><th>Status</th></tr></thead><tbody>
@@ -2942,91 +2927,23 @@ const CrewingManagerPortalDashboard = () => {
 
                 {activeScreen === 's-complaints' && (
                   <>
-                    <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Complaints received from crew/vessels. Crewing Manager reviews serious cases and decides escalation path.</CollapsibleNotice>
-                    <div className="tabs">
-                      <button type="button" className={`tb ${activeTabs.complaints === 'open' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, complaints: 'open' }))}>Open Cases</button>
-                      <button type="button" className={`tb ${activeTabs.complaints === 'investigation' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, complaints: 'investigation' }))}>Under Investigation</button>
-                      <button type="button" className={`tb ${activeTabs.complaints === 'resolved' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, complaints: 'resolved' }))}>Resolved</button>
-                      <button type="button" className={`tb ${activeTabs.complaints === 'stats' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, complaints: 'stats' }))}>Statistics</button>
-                    </div>
-                    {activeTabs.complaints === 'open' && (
-                      <div className="card">
-                        <div className="ch"><h3>Open Cases</h3><div className="ca" /></div>
-                        <div className="tw"><CmTableWrap><table><thead><tr><th>Case ID</th><th>Crew</th><th>Vessel</th><th>Category</th><th>Priority</th><th>Handled By</th><th>Escalated</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-                          <tr><td>GRV-0028</td><td>Pedro Garcia</td><td>MV Dragon Bulk</td><td>Working Hours</td><td><span className="b b-gold">Medium</span></td><td>Sarah Lee</td><td>—</td><td><span className="b b-blue">Open</span></td><td><button type="button" className="tbtn"><i className="fa-solid fa-eye" /></button></td></tr>
-                          <tr><td>GRV-0027</td><td>Anonymous</td><td>MV Horizon</td><td>Bullying</td><td><span className="b b-red">High</span></td><td>Sarah Lee</td><td><span className="b b-green">HR</span></td><td><span className="b b-gold">Investigating</span></td><td><button type="button" className="tbtn" onClick={() => setOpenModal('m-cmreview')}><i className="fa-solid fa-eye" /> Review</button></td></tr>
-                        </tbody></table></CmTableWrap></div>
-                      </div>
-                    )}
-                    {activeTabs.complaints === 'investigation' && (
-                      <div className="card"><h3>Under Investigation</h3><div className="tw cm-table-dense" style={{ marginTop: 10 }}><CmTableWrap><table><thead><tr><th>Case ID</th><th>Crew</th><th>Vessel</th><th>Category</th><th>Priority</th><th>Investigator</th><th>Filed</th><th>Days Open</th><th>Findings</th><th>Status</th></tr></thead><tbody>
-                        <tr><td>GRV-0027</td><td>Anonymous</td><td>MV Pacific Star</td><td>Bullying</td><td>High</td><td>Sarah Lee</td><td>20-Apr-26</td><td>18</td><td>Witness statements collected</td><td><span className="b b-gold">In Progress</span></td></tr>
-                        <tr><td>GRV-0025</td><td>Li Wei</td><td>MV Atlantic</td><td>Discrimination</td><td>Medium</td><td>Anna Kim</td><td>15-Apr-26</td><td>23</td><td>HR Director consulted</td><td><span className="b b-gold">In Progress</span></td></tr>
-                      </tbody></table></CmTableWrap></div></div>
-                    )}
-                    {activeTabs.complaints === 'resolved' && (
-                      <div className="card"><h3>Resolved</h3><div className="tw" style={{ marginTop: 10 }}><CmTableWrap><table><thead><tr><th>Case</th><th>Crew</th><th>Vessel</th><th>Category</th><th>Resolution</th><th>Closed</th><th>Days to Resolve</th></tr></thead><tbody>
-                        <tr><td>GRV-0024</td><td>Li Wei</td><td>MV Atlantic</td><td>Food Quality</td><td>Catering improved</td><td>15-Apr-26</td><td>8</td></tr>
-                        <tr><td>GRV-0022</td><td>Pedro Garcia</td><td>MV Dragon</td><td>Rest Hours</td><td>Watch schedule adjusted</td><td>01-Apr-26</td><td>5</td></tr>
-                      </tbody></table></CmTableWrap></div></div>
-                    )}
-                    {activeTabs.complaints === 'stats' && (
-                      <div className="card"><h3>Statistics</h3><div className="tw cm-table-dense" style={{ marginTop: 10 }}><CmTableWrap><table><thead><tr><th>Metric</th><th>Current Quarter</th><th>Previous Quarter</th><th>Change</th><th>YTD Total</th><th>Target</th><th>Status</th></tr></thead><tbody>
-                        <tr><td>Total Grievances Filed</td><td>12</td><td>18</td><td><span className="b b-green">-33%</span></td><td>30</td><td>&lt;40/yr</td><td><span className="b b-green">On Track</span></td></tr>
-                        <tr><td>Avg Resolution Time</td><td>8.2 days</td><td>12.5 days</td><td><span className="b b-green">-34%</span></td><td>—</td><td>&lt;10 days</td><td><span className="b b-green">Meeting</span></td></tr>
-                        <tr><td>Open Cases</td><td>3</td><td>5</td><td><span className="b b-green">-40%</span></td><td>—</td><td>&lt;5</td><td><span className="b b-green">Good</span></td></tr>
-                        <tr><td>Escalated to CM</td><td>2</td><td>4</td><td><span className="b b-green">-50%</span></td><td>6</td><td>&lt;8/yr</td><td><span className="b b-green">On Track</span></td></tr>
-                        <tr><td>Crew Satisfaction</td><td>4.1/5</td><td>3.8/5</td><td><span className="b b-green">+7.9%</span></td><td>—</td><td>&gt;4.0</td><td><span className="b b-green">Meeting</span></td></tr>
-                        <tr><td>Repeat Complaints</td><td>1</td><td>3</td><td><span className="b b-green">-67%</span></td><td>4</td><td>0</td><td><span className="b b-gold">Monitor</span></td></tr>
-                      </tbody></table></CmTableWrap></div></div>
-                    )}
+                    <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Live shared cases — confidential anonymous details are hidden per policy.</CollapsibleNotice>
+                    <GrievancesHubScreen
+                      preset="cm-complaints"
+                      title="Complaints & Grievances"
+                      subtitle="Authorized oversight — same grievanceId across portals."
+                    />
                   </>
                 )}
 
                 {activeScreen === 's-discipline' && (
                   <>
-                    <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Disciplinary cases initiated by Crewing Officers/Superintendents. Crewing Manager approves severe actions (dismissal, blacklisting).</CollapsibleNotice>
-                    <div className="tabs">
-                      <button type="button" className={`tb ${activeTabs.discipline === 'active' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, discipline: 'active' }))}>Active Cases</button>
-                      <button type="button" className={`tb ${activeTabs.discipline === 'pending' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, discipline: 'pending' }))}>Pending CM Decision</button>
-                      <button type="button" className={`tb ${activeTabs.discipline === 'warnings' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, discipline: 'warnings' }))}>Warnings</button>
-                      <button type="button" className={`tb ${activeTabs.discipline === 'blacklist' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, discipline: 'blacklist' }))}>Blacklist</button>
-                      <button type="button" className={`tb ${activeTabs.discipline === 'history' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, discipline: 'history' }))}>History</button>
-                    </div>
-                    {activeTabs.discipline === 'active' && (
-                      <div className="card">
-                        <div className="ch"><h3>Active Cases</h3><div className="ca" /></div>
-                        <div className="tw"><CmTableWrap><table><thead><tr><th>Case ID</th><th>Crew</th><th>Vessel</th><th>Offence</th><th>Severity</th><th>Handled By</th><th>Proposed Action</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-                          <tr><td>DIS-0015</td><td>David Wong</td><td>MV Nordic</td><td>D&amp;A Violation</td><td><span className="b b-red">Severe</span></td><td>Sarah Lee</td><td>Dismissal + Blacklist</td><td><span className="b b-gold">Pending CM</span></td><td><button type="button" className="tbtn green" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-check" /> Approve</button> <button type="button" className="tbtn"><i className="fa-solid fa-eye" /></button></td></tr>
-                        </tbody></table></CmTableWrap></div>
-                      </div>
-                    )}
-                    {activeTabs.discipline === 'pending' && (
-                      <div className="card"><h3>Pending CM Decision</h3><div className="tw cm-table-dense" style={{ marginTop: 10 }}><CmTableWrap><table><thead><tr><th>Case ID</th><th>Crew</th><th>Rank</th><th>Vessel</th><th>Offence</th><th>Severity</th><th>Investigation</th><th>Proposed Action</th><th>Submitted By</th><th>Actions</th></tr></thead><tbody>
-                        <tr><td>DIS-0015</td><td>David Wong</td><td>3/E</td><td>MV Nordic Wave</td><td>D&amp;A Test Positive</td><td>Major</td><td>Complete</td><td>Dismissal + blacklist</td><td>Sarah Lee</td><td><button type="button" className="tbtn pri" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-gavel" /> Decide</button></td></tr>
-                        <tr><td>DIS-0014</td><td>Marco Silva</td><td>Wiper</td><td>MV Atlantic</td><td>Insubordination</td><td>Moderate</td><td>Complete</td><td>Final written warning</td><td>Anna Kim</td><td><button type="button" className="tbtn pri" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-gavel" /> Decide</button></td></tr>
-                        <tr><td>DIS-0013</td><td>Anonymous crew</td><td>—</td><td>MV Dragon Bulk</td><td>Theft from stores</td><td>Major</td><td>Pending evidence</td><td>TBD</td><td>Mark Chen</td><td><button type="button" className="tbtn" onClick={() => setOpenModal('m-staffdetail')}><i className="fa-solid fa-folder-open" /> Review evidence</button></td></tr>
-                      </tbody></table></CmTableWrap></div></div>
-                    )}
-                    {activeTabs.discipline === 'warnings' && (
-                      <div className="card"><h3>Warnings</h3><div className="tw" style={{ marginTop: 10 }}><CmTableWrap><table><thead><tr><th>Case</th><th>Crew</th><th>Rank</th><th>Vessel</th><th>Type</th><th>Issue Date</th><th>Expiry</th><th>Issued By</th></tr></thead><tbody>
-                        <tr><td>DIS-0012</td><td>Marco Silva</td><td>OS</td><td>MV Atlantic</td><td>Written Warning</td><td>15-Mar-26</td><td>15-Mar-27</td><td>James Park</td></tr>
-                        <tr><td>DIS-0010</td><td>Ahmed Hassan</td><td>Oiler</td><td>MV Dragon</td><td>Verbal Warning</td><td>01-Mar-26</td><td>01-Jun-26</td><td>Sarah Lee</td></tr>
-                      </tbody></table></CmTableWrap></div></div>
-                    )}
-                    {activeTabs.discipline === 'blacklist' && (
-                      <div className="card"><h3>Blacklist</h3><div className="tw" style={{ marginTop: 10 }}><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>Nationality</th><th>Date</th><th>Reason</th><th>Decision By</th><th>Type</th></tr></thead><tbody>
-                        <tr><td>David Wong</td><td>3/E</td><td>Malaysian</td><td>15-Mar-26</td><td>D&amp;A Violation</td><td>Crewing Manager</td><td><span className="b b-red">Permanent</span></td></tr>
-                        <tr><td>Ivan Kozlov</td><td>AB</td><td>Russian</td><td>01-Feb-26</td><td>Desertion</td><td>Crewing Manager</td><td><span className="b b-red">Permanent</span></td></tr>
-                      </tbody></table></CmTableWrap></div></div>
-                    )}
-                    {activeTabs.discipline === 'history' && (
-                      <div className="card"><h3>History</h3><div className="tw cm-table-dense" style={{ marginTop: 10 }}><CmTableWrap><table><thead><tr><th>Case ID</th><th>Crew</th><th>Rank</th><th>Vessel</th><th>Offence</th><th>Date</th><th>Action Taken</th><th>Decided By</th><th>Appeal</th><th>Outcome</th></tr></thead><tbody>
-                        <tr><td>DIS-0012</td><td>Ivan Kozlov</td><td>AB</td><td>MV Dragon Bulk</td><td>Desertion</td><td>01-Feb-26</td><td>Dismissed + blacklisted</td><td>Crewing Manager</td><td>None</td><td><span className="b b-red">Blacklisted</span></td></tr>
-                        <tr><td>DIS-0011</td><td>R. Santos</td><td>Bosun</td><td>MV Dragon Bulk</td><td>Fighting</td><td>15-Jan-26</td><td>Written warning</td><td>Superintendent</td><td>None</td><td><span className="b b-green">Resolved</span></td></tr>
-                        <tr><td>DIS-0010</td><td>K. Ngata</td><td>AB</td><td>MV Atlantic</td><td>Late for watch x3</td><td>10-Dec-25</td><td>Verbal warning</td><td>Crewing Officer</td><td>None</td><td><span className="b b-green">Resolved</span></td></tr>
-                      </tbody></table></CmTableWrap></div></div>
-                    )}
+                    <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Disciplinary:</strong> Pending CM decisions on live disciplinary cases.</CollapsibleNotice>
+                    <GrievancesHubScreen
+                      preset="cm-discipline"
+                      title="Disciplinary Actions"
+                      subtitle="Approve / decide / review evidence on shared records."
+                    />
                   </>
                 )}
 

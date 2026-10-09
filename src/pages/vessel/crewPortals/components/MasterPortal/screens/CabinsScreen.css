@@ -1,0 +1,110 @@
+.cabins-master-screen {
+  min-width: 0;
+  --cabins-accent: var(--brand-light, var(--brand, #1e40af));
+  --cabins-accent-soft: color-mix(in srgb, var(--cabins-accent) 18%, transparent);
+}
+
+.cabins-master-screen .screen-tabs-row {
+  margin-top: 12px;
+  margin-bottom: 10px;
+}
+
+.cabins-master-screen .screen-tabs-row .screen-tabs .tb.active {
+  background: var(--cabins-accent);
+}
+
+.cabins-master-subtabs {
+  margin-top: 4px;
+}
+
+.cabins-master-panel {
+  background: var(--card, #fff);
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 12px;
+  padding: 16px 18px;
+  margin-top: 8px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+}
+
+.cabins-master-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.cabins-master-search {
+  box-sizing: border-box;
+  min-height: 36px;
+  min-width: 160px;
+  padding: 7px 12px;
+  border: 1px solid var(--border, #cbd5e1);
+  border-radius: 8px;
+  background: var(--card, #fff);
+  color: var(--text, #0f172a);
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.cabins-master-search:focus {
+  outline: none;
+  border-color: var(--cabins-accent);
+  box-shadow: 0 0 0 2px var(--cabins-accent-soft);
+}
+
+.cabins-master-screen .pss-trigger:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--cabins-accent) 40%, var(--border, #cbd5e1));
+}
+
+.cabins-master-screen .portal-styled-select.is-open .pss-trigger {
+  border-color: var(--cabins-accent);
+  box-shadow: 0 0 0 2px var(--cabins-accent-soft);
+}
+
+.cabins-master-screen .pss-menu--light .pss-option.is-selected {
+  background: var(--cabins-accent-soft);
+  color: var(--cabins-accent);
+}
+
+.cabins-master-meta {
+  margin: 0 0 10px;
+  font-size: 12px;
+  color: var(--text2, #64748b);
+}
+
+.cabins-master-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 10px;
+}
+
+.cabins-master-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.cabins-master-table th,
+.cabins-master-table td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--border, #e2e8f0);
+}
+
+.cabins-master-table th {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text2, #64748b);
+  background: var(--card2, rgba(0, 0, 0, 0.02));
+}
+
+.cabins-master-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.cabins-master-table tbody tr:hover td {
+  background: var(--cabins-accent-soft);
+}

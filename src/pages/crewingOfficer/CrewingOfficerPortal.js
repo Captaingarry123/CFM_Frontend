@@ -29,6 +29,8 @@ import ManningPoolScreen from '../../components/manning/ManningPoolScreen';
 import ReportsAnalyticsScreen from '../../components/reports/ReportsAnalyticsScreen';
 import TravelLogisticsScreen from '../../components/travel/TravelLogisticsScreen';
 import ShoreAccommodationScreen from '../../components/accommodation/ShoreAccommodationScreen';
+import BudgetCostExpensesScreen from '../../components/budget/BudgetCostExpensesScreen';
+import GrievancesHubScreen from '../../components/grievances/GrievancesHubScreen';
 import { SkyNavScreen, VisaImmigrationScreen, HotelTransferScreen } from '../../components/travel/OfficerTravelOpsScreens';
 import TrainingCompetencyScreen from '../../components/training/TrainingCompetencyScreen';
 import CertificatesExpiryScreen from '../../components/certificates/CertificatesExpiryScreen';
@@ -79,6 +81,9 @@ const SKYNAV_SCREEN_ID = 's-skynav';
 const IMMIGRATION_SCREEN_ID = 's-immigration';
 const LOGISTICS_SCREEN_ID = 's-logistics';
 const ACCOMMODATION_SCREEN_ID = 's-accommodation';
+const BUDGET_SCREEN_ID = 's-budget';
+const COMPLAINTS_SCREEN_ID = 's-complaints';
+const GRIEVANCE_SCREEN_ID = 's-grievance';
 const TRAINING_SCREEN_ID = 's-training';
 const EVALUATION_SCREEN_ID = 's-evaluation';
 const CERTIFICATES_SCREEN_ID = 's-expiry';
@@ -272,7 +277,10 @@ const CrewingOfficerPortal = () => {
     activeScreen === JOINING_SCREEN_ID ||
     activeScreen === MANNING_SCREEN_ID ||
     activeScreen === MANNING_POOL_SCREEN_ID ||
-    activeScreen === ACCOMMODATION_SCREEN_ID
+    activeScreen === ACCOMMODATION_SCREEN_ID ||
+    activeScreen === BUDGET_SCREEN_ID ||
+    activeScreen === COMPLAINTS_SCREEN_ID ||
+    activeScreen === GRIEVANCE_SCREEN_ID
       ? null
       : portalScreensStructured[activeScreen] || portalScreensStructured['s-dash'];
 
@@ -926,6 +934,25 @@ const CrewingOfficerPortal = () => {
             <HotelTransferScreen />
           ) : activeScreen === ACCOMMODATION_SCREEN_ID ? (
             <ShoreAccommodationScreen title="Shore Accommodation" />
+          ) : activeScreen === BUDGET_SCREEN_ID ? (
+            <BudgetCostExpensesScreen
+              embedded
+              canWrite={false}
+              title={isSeniorOfficer ? 'Budget Tracking' : 'Budget & Expenses'}
+              subtitle="Shared live budget data (read-only)."
+            />
+          ) : activeScreen === COMPLAINTS_SCREEN_ID ? (
+            <GrievancesHubScreen
+              preset="officer-complaints"
+              title="Complaints"
+              subtitle="Initial review and escalation — live shared cases."
+            />
+          ) : activeScreen === GRIEVANCE_SCREEN_ID ? (
+            <GrievancesHubScreen
+              preset="officer-grievance"
+              title="Grievance Procedure"
+              subtitle="File on behalf of crew — MLC 5.1.5."
+            />
           ) : activeScreen === REPORTS_SCREEN_ID ? (
             <ReportsAnalyticsScreen title="Reports" subtitle="Quick reports, custom report builder, and download history." />
           ) : activeScreen === TASKS_SCREEN_ID ? (

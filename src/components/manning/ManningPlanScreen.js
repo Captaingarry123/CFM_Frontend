@@ -11,6 +11,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import ScreenTabs from '../shared/ScreenTabs';
+import PortalKpiCard, { PortalKpiRow } from '../shared/PortalKpiCard';
 import {
   loadManning,
   saveManningScale,
@@ -116,24 +117,6 @@ function Btn({ tone = 's', icon, disabled, onClick, children }) {
       {icon ? <i className={`fa-solid ${icon}`} /> : null}
       {children}
     </button>
-  );
-}
-
-function Stat({ name, value, color }) {
-  return (
-    <div
-      style={{
-        flex: '1 1 140px',
-        minWidth: 140,
-        padding: '12px 14px',
-        borderRadius: 8,
-        border: '1px solid var(--border, #e2e8f0)',
-        background: 'var(--card, #fff)',
-      }}
-    >
-      <div style={{ fontSize: 11, color: 'var(--text2, #64748b)', fontWeight: 600 }}>{name}</div>
-      <div style={{ fontSize: 22, fontWeight: 700, color: color || 'inherit', marginTop: 4 }}>{value}</div>
-    </div>
   );
 }
 
@@ -481,13 +464,17 @@ export default function ManningPlanScreen({
       ) : (
         <>
           {!isScalePreset && (
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 14 }}>
-            <Stat name="Total Vessels" value={summary.totalVessels || 0} />
-            <Stat name="Fully Manned" value={summary.fullyManned || 0} color="#16a34a" />
-            <Stat name="Undermanned" value={summary.undermanned || 0} color="#ca8a04" />
-            <Stat name="Critical" value={summary.critical || 0} color="#dc2626" />
-            <Stat name="Manning Gap" value={summary.totalGap || 0} color={summary.totalGap ? '#dc2626' : '#16a34a'} />
-          </div>
+          <PortalKpiRow columns={5}>
+            <PortalKpiCard name="Total Vessels" value={summary.totalVessels || 0} />
+            <PortalKpiCard name="Fully Manned" value={summary.fullyManned || 0} tone="success" />
+            <PortalKpiCard name="Undermanned" value={summary.undermanned || 0} tone="warn" />
+            <PortalKpiCard name="Critical" value={summary.critical || 0} tone="danger" />
+            <PortalKpiCard
+              name="Manning Gap"
+              value={summary.totalGap || 0}
+              tone={summary.totalGap ? 'danger' : 'success'}
+            />
+          </PortalKpiRow>
           )}
 
           {section === 'status' && (
@@ -872,14 +859,14 @@ export default function ManningPlanScreen({
           {section === 'analytics' && (
             <div className="card">
               <div className="ch"><h3>Pool Analytics</h3></div>
-              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                <Stat name="Total Crew" value={analytics.totalCrew || 0} />
-                <Stat name="Officers" value={analytics.officers || 0} />
-                <Stat name="Ratings" value={analytics.ratings || 0} />
-                <Stat name="Available" value={analytics.available || 0} />
-                <Stat name="On Board" value={analytics.onboard || 0} />
-                <Stat name="Fill Rate" value={`${analytics.fillRate || 0}%`} />
-              </div>
+              <PortalKpiRow columns={6}>
+                <PortalKpiCard name="Total Crew" value={analytics.totalCrew || 0} />
+                <PortalKpiCard name="Officers" value={analytics.officers || 0} tone="brand" />
+                <PortalKpiCard name="Ratings" value={analytics.ratings || 0} />
+                <PortalKpiCard name="Available" value={analytics.available || 0} tone="success" />
+                <PortalKpiCard name="On Board" value={analytics.onboard || 0} />
+                <PortalKpiCard name="Fill Rate" value={`${analytics.fillRate || 0}%`} tone="brand" />
+              </PortalKpiRow>
             </div>
           )}
 

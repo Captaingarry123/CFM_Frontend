@@ -34,6 +34,8 @@ import { setClientVessels, loadLiveVesselOptions } from '../constants/clientFlee
 import { fetchFleetVesselsStats } from '../services/fleetVesselsApi';
 import LiveVesselsRegisterSync from '../components/vessels/LiveVesselsRegisterSync';
 import EmergencyResponseScreen from '../components/emergency/EmergencyResponseScreen';
+import GrievancesHubScreen from '../components/grievances/GrievancesHubScreen';
+import BudgetCostExpensesScreen from '../components/budget/BudgetCostExpensesScreen';
 
 const DPA_PREDEFINED_BANNERS = [
   { id: 1, name: 'Deep Sea', url: 'https://images.unsplash.com/photo-1551244072-5d12893278ab?auto=format&fit=crop&q=80' },
@@ -85,7 +87,7 @@ const DPA_ALLOWED_SCREENS = new Set([
   'dash', 'ism', 'sms', 'doc-control', 'incidents', 'near-miss', 'safety-obs', 'risk', 'drills', 'emergency',
   'ncr', 'int-audit', 'ext-audit', 'capa', 'psc', 'flag', 'compliance', 'manning', 'class', 'fleet-vessels', 'vessel-board', 'inspections', 'vessel-certs',
   'safety-equip', 'environmental', 'crew-comp', 'mgmt-review', 'kpi-analytics', 'reports', 'budget', 'approvals',
-  'escalation', 'settings', 'profile', 'audit-log'
+  'escalation', 'settings', 'profile', 'audit-log', 'grievance-mlc'
 ]);
 
 const DPA_TABS_DEFAULT = {
@@ -1091,6 +1093,15 @@ const DPAPortal = () => {
           tabIndex={0}
         >
           <i className="fa-solid fa-stamp"></i> Approvals
+        </div>
+        <div
+          className={`ni ${activeScreen === 'grievance-mlc' ? 'active' : ''}`}
+          onClick={() => nav('grievance-mlc')}
+          onKeyDown={(e) => e.key === 'Enter' && nav('grievance-mlc')}
+          role="button"
+          tabIndex={0}
+        >
+          <i className="fa-solid fa-scale-balanced"></i> MLC Grievances
         </div>
         <button type="button" className={`ni ni-nav ${activeScreen === 'escalation' ? 'active' : ''}`} onClick={() => nav('escalation')} title="Escalation Hub">
           <i className="fa-solid fa-arrow-up-right-from-square"></i> Escalation Hub
@@ -2560,37 +2571,22 @@ const DPAPortal = () => {
           {/* ==================== SCREEN 27: BUDGET & COSTS ==================== */}
           {activeScreen === 'budget' && (
             <div className="screen active">
-              <div className="sh">
-                <div><h2>Safety Budget & Costs</h2><div className="sub">DPA budget allocation, expenditure tracking & cost analysis</div></div>
-                <div className="sh-actions"><button className="tbtn pri" onClick={() => openModal('m-budget')}><i className="fa-solid fa-plus"></i> Budget Request</button></div>
-              </div>
-              <div className="kpi-row">
-                <div className="kpi"><div className="kl">Annual Safety Budget</div><div className="kv">$850K</div><div className="kd">FY 2026</div></div>
-                <div className="kpi"><div className="kl">Spent YTD</div><div className="kv" style={{ color: 'var(--brand)' }}>$312K</div><div className="pb"><div className="pf brand" style={{ width: '36.7%' }}></div></div></div>
-                <div className="kpi"><div className="kl">Remaining</div><div className="kv" style={{ color: 'var(--success)' }}>$538K</div><div className="kd">63.3% available</div></div>
-              </div>
-              <table>
-                <thead><tr><th><div className="th-content"><span>Category</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Budget</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Spent</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Utilization</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Status</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th></tr></thead>
-                <tbody>
-                  <tr><td style={{ fontWeight: 600 }}>Safety Equipment & LSA</td><td>$180,000</td><td>$62,400</td><td><div className="pb" style={{ width: '120px' }}><div className="pf brand" style={{ width: '34.7%' }}></div></div></td><td><span className="b b-green">On Track</span></td></tr>
-                  <tr><td style={{ fontWeight: 600 }}>Safety Training & Drills</td><td>$150,000</td><td>$68,500</td><td><div className="pb" style={{ width: '120px' }}><div className="pf a" style={{ width: '45.7%' }}></div></div></td><td><span className="b b-green">On Track</span></td></tr>
-                  <tr><td style={{ fontWeight: 600 }}>Audit & Inspection Costs</td><td>$120,000</td><td>$54,200</td><td><div className="pb" style={{ width: '120px' }}><div className="pf a" style={{ width: '45.2%' }}></div></div></td><td><span className="b b-green">On Track</span></td></tr>
-                  <tr><td style={{ fontWeight: 600 }}>Environmental Compliance</td><td>$200,000</td><td>$82,000</td><td><div className="pb" style={{ width: '120px' }}><div className="pf a" style={{ width: '41%' }}></div></div></td><td><span className="b b-green">On Track</span></td></tr>
-                  <tr><td style={{ fontWeight: 600 }}>PPE & Consumables</td><td>$80,000</td><td>$28,600</td><td><div className="pb" style={{ width: '120px' }}><div className="pf brand" style={{ width: '35.8%' }}></div></div></td><td><span className="b b-green">On Track</span></td></tr>
-                  <tr><td style={{ fontWeight: 600 }}>Contingency</td><td>$120,000</td><td>$16,300</td><td><div className="pb" style={{ width: '120px' }}><div className="pf t" style={{ width: '13.6%' }}></div></div></td><td><span className="b b-green">Reserve</span></td></tr>
-                </tbody>
-              </table>
-<div className="table-pagination">
-  <span className="tp-info">Showing 1 to 5 of 24 entries</span>
-  <div className="tp-pages">
-    <button className="tbtn" disabled aria-disabled="true"><i className="fa-solid fa-chevron-left"></i></button>
-    <button className="tbtn pri">1</button>
-    <button className="tbtn">2</button>
-    <button className="tbtn">3</button>
-    <button className="tbtn"><i className="fa-solid fa-chevron-right"></i></button>
-  </div>
-</div>
+              <BudgetCostExpensesScreen
+                embedded
+                canWrite={false}
+                title="Safety Budget & Costs"
+                subtitle="Shared live budget data for authorized DPA read access."
+              />
+            </div>
+          )}
 
+          {activeScreen === 'grievance-mlc' && (
+            <div className="screen active">
+              <GrievancesHubScreen
+                preset="dpa"
+                title="MLC Grievance Verification"
+                subtitle="Review and verify MLC-category cases before HR closure."
+              />
             </div>
           )}
 

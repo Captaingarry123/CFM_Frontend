@@ -35,7 +35,7 @@ export { default as CrewingLinkScreen } from './CrewingLinkScreen';
 export { default as CircularsScreen } from './CircularsScreen';
 export { default as PmsOverviewScreen } from './PmsOverviewScreen';
 export { default as StoresScreen } from './StoresScreen';
-export { default as BudgetScreen } from './BudgetScreen';
+export { default as BudgetScreen } from './MasterBudgetScreen';
 export { default as MonthlyReportScreen } from './MonthlyReportScreen';
 export { default as VoyageReportScreen } from './VoyageReportScreen';
 export { default as AiAlertsScreen } from './AiAlertsScreen';

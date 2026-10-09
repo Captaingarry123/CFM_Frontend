@@ -6,8 +6,6 @@ import PortalSidebarLogo from '../../../components/PortalSidebarLogo';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
 import { enhanceMpCustomSelects } from './seCustomSelects';
 import './MasterPortal.css';
-import './portalModalClickGuard.css';
-import './crewPortalSelects.css';
 
 /**
  * MasterPortal
@@ -581,12 +579,13 @@ const MasterPortal = ({ onSignOut, session }) => {
 
         <div className="vessel-badge-wrap">
           {!isMinimized && (
-            <div className="vessel-badge">
-              <i className="fa-solid fa-anchor" />
-              <div>
-                <strong>MV DexCentral Pioneer</strong>
-                <br />
-                IMO 9876543 &bull; Marshall Islands
+            <div className="vessel-badge vessel-badge--profile">
+              <span className="vessel-badge-avatar" aria-hidden>
+                <i className="fa-solid fa-ship" />
+              </span>
+              <div className="vessel-badge-text">
+                <strong>{sessionInfo.vessel}</strong>
+                <span className="vessel-sub">Assigned vessel</span>
               </div>
             </div>
           )}

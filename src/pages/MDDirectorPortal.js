@@ -7,6 +7,7 @@ import { fetchFleetVesselsStats } from "../services/fleetVesselsApi";
 import toast from "react-hot-toast";
 import { listApprovals } from "../services/crewChangesApi";
 import { decideApproval } from "../services/crewChangeWiring";
+import { formatApprovalAmount } from "../services/approvalWiring";
 import { listSharedCrew, unwrapCrewList } from "../services/sharedCrewApi";
 import { fetchCrewingDashboard } from "../services/crewingPhase1Api";
 import ExecutiveKpiTargetsScreen from "../components/kpi/ExecutiveKpiTargetsScreen";
@@ -66,12 +67,14 @@ import {
   ListChecks,
 } from "lucide-react";
 import "./MDDirectorPortal.css";
+import "../components/shared/PortalApprovalActions.css";
 import { CollapsibleNotice } from "./DPAPortalModals";
 import ComplianceReadinessScreen from "../components/compliance/ComplianceReadinessScreen";
 import { CmFleetVesselsDatabaseScreen } from "./CmFleetVesselsDatabaseScreen";
 import PortalLogoutButton from "../components/PortalLogoutButton";
 import PortalSidebarLogo from "../components/PortalSidebarLogo";
 import AuditActivityHistoryScreen from "../components/audit/AuditActivityHistoryScreen";
+import BudgetCostExpensesScreen from "../components/budget/BudgetCostExpensesScreen";
 import TasksDelegationScreen from "../components/tasks/TasksDelegationScreen";
 import { subscribeToPortalLiveRefresh } from "../services/socket";
 import { connectionLabel, useLiveVesselPositions } from "../hooks/useLiveVesselPositions";
@@ -345,33 +348,48 @@ const MDDirectorPortal = () => {
   const [phase1Dash, setPhase1Dash] = useState(null);
   const [selectedApproval, setSelectedApproval] = useState(null);
   const [approvalActing, setApprovalActing] = useState(false);
+  const [mdApprKind, setMdApprKind] = useState('all');
 
   const mapApprovalRow = (a, priority = 'standard') => {
     const created = a.createdAt ? new Date(a.createdAt) : null;
     const dateLabel = created && !Number.isNaN(created.getTime())
       ? created.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })
       : '—';
+    const typeKey = String(a.type || '').toLowerCase();
+    const typeLabel = typeKey === 'crew_change'
+      ? 'Crew Change'
+      : typeKey === 'budget'
+        ? 'Budget'
+        : typeKey === 'contract'
+          ? 'Contract'
+          : (a.typeLabel || a.type || 'Approval');
     return {
       id: a.referenceCode || a._id || '—',
-      type: a.type === 'crew_change' ? 'Crew Change' : (a.type || 'Approval'),
-      typeColor: a.type === 'crew_change' ? 'blue' : 'gold',
+      type: typeLabel,
+      typeKey,
+      typeColor: typeKey === 'crew_change' ? 'blue' : typeKey === 'contract' ? 'purple' : 'gold',
       subject: a.title || a.description || a.referenceCode || 'Approval item',
-      amount: '—',
+      amount: a.budgetView?.amountLabel
+        || (typeKey === 'budget' ? formatApprovalAmount(a) : '')
+        || a.contractView?.value
+        || '—',
       escalatedBy: a.requestedByName || a.createdByName || 'Crewing',
       date: dateLabel,
       sla: a.status === 'pending' ? 'Pending' : (a.status || '—'),
       slaColor: a.status === 'pending' ? 'gold' : 'green',
       priority,
-      modal: 'approve-contract',
-      desc: a.description || '',
+      modal: typeKey === 'budget' ? 'approve-genbudget' : 'approve-contract',
+      desc: a.description || a.budgetView?.description || '',
+      budgetView: a.budgetView || null,
       _rawId: a._id,
+      _raw: a,
     };
   };
 
   const reloadApprovals = useCallback(async () => {
     try {
       const [pendingRes, approvedRes, rejectedRes] = await Promise.all([
-        listApprovals({ status: 'pending', mineOnly: 'false' }).catch(() => null),
+        listApprovals({ status: 'pending', mineOnly: 'true' }).catch(() => null),
         listApprovals({ status: 'approved', mineOnly: 'false' }).catch(() => null),
         listApprovals({ status: 'rejected', mineOnly: 'false' }).catch(() => null),
       ]);
@@ -427,7 +445,7 @@ const MDDirectorPortal = () => {
     (async () => {
       try {
         const [pendingRes, approvedRes, rejectedRes, crewRes, dashRes, contracts] = await Promise.all([
-          listApprovals({ status: 'pending', mineOnly: 'false' }).catch(() => null),
+          listApprovals({ status: 'pending', mineOnly: 'true' }).catch(() => null),
           listApprovals({ status: 'approved', mineOnly: 'false' }).catch(() => null),
           listApprovals({ status: 'rejected', mineOnly: 'false' }).catch(() => null),
           listSharedCrew({ limit: 500 }).catch(() => null),
@@ -643,21 +661,27 @@ const MDDirectorPortal = () => {
 
   const openApprovalReview = (app, modalId) => {
     setSelectedApproval(app);
+    const bv = app.budgetView || app._raw?.budgetView;
+    const amountLabel = (app.amount && app.amount !== '—')
+      ? app.amount
+      : (bv?.amountLabel || formatApprovalAmount(app._raw || app));
+    const budgetDesc = app.desc || bv?.description || app._raw?.description || '';
+    const costCenter = app.costCenter || [bv?.category, bv?.period].filter(Boolean).join(' · ') || '';
     setPolicyData({
       id: app.id,
       subject: app.subject,
-      amount: app.amount,
+      amount: amountLabel,
       escalator: app.escalatedBy,
-      desc: app.desc,
+      desc: budgetDesc,
     });
     setBudgetData({
       id: app.id,
       subject: app.subject,
-      amount: app.amount,
+      amount: amountLabel,
       escalator: app.escalatedBy,
-      desc: app.desc,
-      costCenter: app.costCenter || '',
-      vendor: app.vendor || '',
+      desc: budgetDesc,
+      costCenter,
+      vendor: app.vendor || bv?.scope || '',
     });
     openModal(modalId || app.modal || 'approve-contract');
   };
@@ -1409,97 +1433,13 @@ const MDDirectorPortal = () => {
           {/*  ═══════════════════════════════════════════════════
      SCREEN 2: FINANCIAL OVERVIEW
      ═══════════════════════════════════════════════════  */}
-          <div className={`screen ${isScreenActive('financials') ? 'active' : ''}`} id="sc-financials">
-            <div className="sh"><div><h2>Financial Overview</h2><div className="sub">Budget vs Actual · OPEX breakdown · Cost per vessel · Forecast</div></div>
-              <div className="sh-actions"><select className="fsel"><option>YTD 2026</option><option>Q1 2026</option><option>2025 Full Year</option></select><button className="tbtn gold"><Download size={14} strokeWidth={2.2} /> Export Report</button></div>
-            </div>
-
-            <div className="tabs">
-              <button className={`tb ${isTabActive('fin-tabs', 0) ? 'active' : ''}`} onClick={() => switchTab('fin-tabs', 0)}>Budget vs Actual</button>
-              <button className={`tb ${isTabActive('fin-tabs', 1) ? 'active' : ''}`} onClick={() => switchTab('fin-tabs', 1)}>OPEX Breakdown</button>
-              <button className={`tb ${isTabActive('fin-tabs', 2) ? 'active' : ''}`} onClick={() => switchTab('fin-tabs', 2)}>Cost per Vessel</button>
-              <button className={`tb ${isTabActive('fin-tabs', 3) ? 'active' : ''}`} onClick={() => switchTab('fin-tabs', 3)}>Forecast & Projections</button>
-              <button className={`tb ${isTabActive('fin-tabs', 4) ? 'active' : ''}`} onClick={() => switchTab('fin-tabs', 4)}>Vendor Spend</button>
-            </div>
-            <div className="tab-panels" id="fin-tabs">
-              {/*  Budget vs Actual  */}
-              <div className={`tp ${isTabActive('fin-tabs', 0) ? 'active' : ''}`}>
-                <div className="row">
-                  <div className="sc c4"><div className="sl">ANNUAL BUDGET</div><div className="sv">$50.4M</div><div className="ss">Approved Jan 2026</div></div>
-                  <div className="sc c4"><div className="sl">YTD ACTUAL (Q1)</div><div className="sv">$12.6M</div><div className="ss">25.0% of budget</div><div className="pb"><div className="pf g" style={{ width: "25%" }}></div></div></div>
-                  <div className="sc c4"><div className="sl">YTD VARIANCE</div><div className="sv" style={{ color: "var(--success)" }}>-$630K</div><div className="ss">Under budget by 4.8%</div></div>
-                  <div className="sc c4"><div className="sl">FULL YEAR FORECAST</div><div className="sv">$49.1M</div><div className="ss">Projected savings $1.3M</div></div>
-                </div>
-                <div className="card">
-                  <div className="ch"><h3>Budget vs Actual by Category — Q1 2026</h3></div>
-                  <div className="tw"><table><thead><tr><th>Cost Category</th><th>Annual Budget</th><th>Q1 Budget</th><th>Q1 Actual</th><th>Variance ($)</th><th>Variance (%)</th><th>Trend</th><th>Status</th></tr></thead>
-                    <tbody>
-                      <tr><td><strong>Crew Wages & Allotments</strong></td><td>$33.6M</td><td>$8.40M</td><td>$8.04M</td><td style={{ color: "var(--success)" }}>-$360K</td><td style={{ color: "var(--success)" }}>-4.3%</td><td>↓ Improving</td><td><span className="b b-green">Under</span></td></tr>
-                      <tr><td><strong>Travel & Crew Change</strong></td><td>$4.8M</td><td>$1.20M</td><td>$1.26M</td><td style={{ color: "var(--danger)" }}>+$60K</td><td style={{ color: "var(--danger)" }}>+5.0%</td><td>↑ Rising</td><td><span className="b b-red">Over</span></td></tr>
-                      <tr><td><strong>Training & Development</strong></td><td>$3.6M</td><td>$900K</td><td>$820K</td><td style={{ color: "var(--success)" }}>-$80K</td><td style={{ color: "var(--success)" }}>-8.9%</td><td>↓ Under-utilized</td><td><span className="b b-gold">Watch</span></td></tr>
-                      <tr><td><strong>Manning Agency Fees</strong></td><td>$2.4M</td><td>$600K</td><td>$590K</td><td style={{ color: "var(--success)" }}>-$10K</td><td style={{ color: "var(--success)" }}>-1.7%</td><td>→ Stable</td><td><span className="b b-green">On Track</span></td></tr>
-                      <tr><td><strong>Insurance & P&I</strong></td><td>$3.6M</td><td>$900K</td><td>$900K</td><td>$0</td><td>0.0%</td><td>→ Fixed</td><td><span className="b b-green">On Track</span></td></tr>
-                      <tr><td><strong>Medical & Welfare</strong></td><td>$1.2M</td><td>$300K</td><td>$280K</td><td style={{ color: "var(--success)" }}>-$20K</td><td style={{ color: "var(--success)" }}>-6.7%</td><td>↓</td><td><span className="b b-green">Under</span></td></tr>
-                      <tr><td><strong>Victualling</strong></td><td>$1.2M</td><td>$300K</td><td>$320K</td><td style={{ color: "var(--danger)" }}>+$20K</td><td style={{ color: "var(--danger)" }}>+6.7%</td><td>↑ Food costs</td><td><span className="b b-gold">Watch</span></td></tr>
-                      <tr style={{ background: "var(--card2)", fontWeight: "700" }}><td><strong>TOTAL</strong></td><td><strong>$50.4M</strong></td><td><strong>$12.60M</strong></td><td><strong>$12.17M</strong></td><td style={{ color: "var(--success)" }}><strong>-$430K</strong></td><td style={{ color: "var(--success)" }}><strong>-3.4%</strong></td><td></td><td><span className="b b-green">Healthy</span></td></tr>
-                    </tbody></table></div>
-                </div>
-              </div>
-              {/*  OPEX Breakdown  */}
-              <div className={`tp ${isTabActive('fin-tabs', 1) ? 'active' : ''}`}>
-                <div className="card"><div className="ch"><h3>OPEX Breakdown by Fleet Segment — Q1 2026</h3></div>
-                  <div className="tw"><table><thead><tr><th>Segment</th><th>Vessels</th><th>Crew</th><th>Wages</th><th>Travel</th><th>Training</th><th>Agency</th><th>Total OPEX</th><th>Cost/Vessel/Day</th></tr></thead>
-                    <tbody>
-                      <tr><td><strong>Bulk Carriers</strong></td><td>18</td><td>396</td><td>$3.08M</td><td>$480K</td><td>$310K</td><td>$225K</td><td>$4.10M</td><td>$7,530</td></tr>
-                      <tr><td><strong>Tankers</strong></td><td>12</td><td>324</td><td>$2.78M</td><td>$340K</td><td>$280K</td><td>$180K</td><td>$3.58M</td><td>$9,860</td></tr>
-                      <tr><td><strong>Containers</strong></td><td>10</td><td>240</td><td>$1.60M</td><td>$260K</td><td>$140K</td><td>$110K</td><td>$2.11M</td><td>$6,970</td></tr>
-                      <tr><td><strong>Gas Carriers</strong></td><td>7</td><td>196</td><td>$1.72M</td><td>$180K</td><td>$140K</td><td>$95K</td><td>$2.14M</td><td>$10,090</td></tr>
-                    </tbody></table></div>
-                </div>
-              </div>
-              {/*  Cost per Vessel  */}
-              <div className={`tp ${isTabActive('fin-tabs', 2) ? 'active' : ''}`}>
-                <div className="card"><div className="ch"><h3>Top 10 Vessels by Crew Cost — Q1 2026</h3></div>
-                  <div className="tw"><table><thead><tr><th>#</th><th>Vessel</th><th>Type</th><th>POB</th><th>Q1 Cost</th><th>Daily Rate</th><th>vs Fleet Avg</th><th>Reason</th></tr></thead>
-                    <tbody>
-                      <tr><td>1</td><td><strong>MT LNG Spirit</strong></td><td>Gas Carrier</td><td>30</td><td>$345K</td><td>$11,500</td><td><span className="b b-red">+35%</span></td><td>LNG-qualified crew premium</td></tr>
-                      <tr><td>2</td><td><strong>MT Coral Sea</strong></td><td>Tanker</td><td>25</td><td>$312K</td><td>$10,400</td><td><span className="b b-red">+22%</span></td><td>OT from vacancies</td></tr>
-                      <tr><td>3</td><td><strong>MT Gulf Trader</strong></td><td>Tanker</td><td>27</td><td>$298K</td><td>$9,930</td><td><span className="b b-gold">+17%</span></td><td>Tanker allowances</td></tr>
-                      <tr><td>4</td><td><strong>MV Pacific Dawn</strong></td><td>Container</td><td>24</td><td>$265K</td><td>$8,830</td><td><span className="b b-gold">+4%</span></td><td>Senior officers</td></tr>
-                      <tr><td>5</td><td><strong>MV Atlantic Pioneer</strong></td><td>Bulk Carrier</td><td>22</td><td>$248K</td><td>$8,270</td><td><span className="b b-green">-3%</span></td><td>Standard</td></tr>
-                    </tbody></table></div>
-                </div>
-              </div>
-              {/*  Forecast  */}
-              <div className={`tp ${isTabActive('fin-tabs', 3) ? 'active' : ''}`}>
-                <div className="card"><div className="ch"><h3>Full Year Forecast — 2026</h3></div>
-                  <div className="ai-panel"><div className="ai-label"><i className="fa-solid fa-robot"></i> AI FORECAST ENGINE</div>
-                    <p>Based on current trends, contract rates, and planned fleet changes, AI projects full-year OPEX at <strong>$49.1M</strong> (2.6% under budget). Key factors: improved rotation efficiency (-$680K), offset by rising travel costs (+$240K) and food inflation (+$160K).</p>
-                  </div>
-                  <div className="tw"><table><thead><tr><th>Quarter</th><th>Budget</th><th>Actual/Forecast</th><th>Variance</th><th>Confidence</th></tr></thead>
-                    <tbody>
-                      <tr><td><strong>Q1 2026</strong> (Actual)</td><td>$12.60M</td><td>$12.17M</td><td style={{ color: "var(--success)" }}>-$430K</td><td><span className="b b-green">Actual</span></td></tr>
-                      <tr><td><strong>Q2 2026</strong> (Forecast)</td><td>$12.60M</td><td>$12.35M</td><td style={{ color: "var(--success)" }}>-$250K</td><td><span className="b b-blue">High (92%)</span></td></tr>
-                      <tr><td><strong>Q3 2026</strong> (Forecast)</td><td>$12.60M</td><td>$12.28M</td><td style={{ color: "var(--success)" }}>-$320K</td><td><span className="b b-gold">Medium (78%)</span></td></tr>
-                      <tr><td><strong>Q4 2026</strong> (Forecast)</td><td>$12.60M</td><td>$12.30M</td><td style={{ color: "var(--success)" }}>-$300K</td><td><span className="b b-gold">Medium (72%)</span></td></tr>
-                      <tr style={{ background: "var(--card2)", fontWeight: "700" }}><td><strong>FULL YEAR</strong></td><td><strong>$50.40M</strong></td><td><strong>$49.10M</strong></td><td style={{ color: "var(--success)" }}><strong>-$1.30M</strong></td><td></td></tr>
-                    </tbody></table></div>
-                </div>
-              </div>
-              {/*  Vendor Spend  */}
-              <div className={`tp ${isTabActive('fin-tabs', 4) ? 'active' : ''}`}>
-                <div className="card"><div className="ch"><h3>Top Vendor Spend — YTD 2026</h3></div>
-                  <div className="tw"><table><thead><tr><th>Vendor</th><th>Category</th><th>YTD Spend</th><th>Annual Contract</th><th>% Used</th><th>Performance</th><th>Renewal</th></tr></thead>
-                    <tbody>
-                      <tr><td><strong>Manila Maritime Services</strong></td><td>Manning Agent</td><td>$280K</td><td>$720K</td><td>39%</td><td><span className="b b-green">A — 94%</span></td><td>Dec 2026</td></tr>
-                      <tr><td><strong>Mumbai Crew Management</strong></td><td>Manning Agent</td><td>$195K</td><td>$540K</td><td>36%</td><td><span className="b b-green">A — 91%</span></td><td>Sep 2026</td></tr>
-                      <tr><td><strong>GlobalTravel Maritime</strong></td><td>Travel Agency</td><td>$420K</td><td>$1.2M</td><td>35%</td><td><span className="b b-gold">B — 82%</span></td><td>Jun 2026</td></tr>
-                      <tr><td><strong>ECDIS Training Center</strong></td><td>Training</td><td>$145K</td><td>$380K</td><td>38%</td><td><span className="b b-green">A — 96%</span></td><td>Aug 2026</td></tr>
-                      <tr><td><strong>West of England P&I</strong></td><td>Insurance</td><td>$900K</td><td>$3.6M</td><td>25%</td><td><span className="b b-green">A</span></td><td>Feb 2027</td></tr>
-                    </tbody></table></div>
-                </div>
-              </div>
-            </div>
+                    <div className={`screen ${isScreenActive('financials') ? 'active' : ''}`} id="sc-financials">
+            <BudgetCostExpensesScreen
+              embedded
+              canWrite={false}
+              title="Financial Overview"
+              subtitle="Budget vs actual from live shared expense data. Pending requests are excluded from spent totals."
+            />
           </div>
 
           {/*  ═══════════════════════════════════════════════════
@@ -1518,6 +1458,41 @@ const MDDirectorPortal = () => {
             </div>
             <div className="tab-panels" id="app-tabs">
               <div className={`tp ${isTabActive('app-tabs', 0) ? 'active' : ''}`}>
+                <div className="tabs" style={{ marginBottom: 12 }}>
+                  <button type="button" className={`tb ${mdApprKind === 'all' ? 'active' : ''}`} onClick={() => setMdApprKind('all')}>All Pending</button>
+                  <button type="button" className={`tb ${mdApprKind === 'budget' ? 'active' : ''}`} onClick={() => setMdApprKind('budget')}>Budget/Finance</button>
+                  <button type="button" className={`tb ${mdApprKind === 'contracts' ? 'active' : ''}`} onClick={() => setMdApprKind('contracts')}>Contracts</button>
+                </div>
+                {mdApprKind === 'budget' && (
+                  <div className="card" style={{ marginBottom: '14px' }}>
+                    <div className="ch"><h3>Budget &amp; Finance Approvals</h3></div>
+                    <div className="tw"><table><thead><tr><th>ID</th><th>Type</th><th>Subject</th><th>Amount</th><th>Escalated By</th><th>Date</th><th>SLA</th><th>Actions</th></tr></thead>
+                      <tbody>
+                        {pendingApprovals.filter((a) => a.typeKey === 'budget').length === 0 ? (
+                          <tr><td colSpan={8} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No budget items awaiting MD approval.</td></tr>
+                        ) : pendingApprovals.filter((a) => a.typeKey === 'budget').map((app) => (
+                          <tr key={app._rawId || app.id}>
+                            <td>{app.id}</td>
+                            <td><span className={`b b-${app.typeColor}`}>{app.type}</span></td>
+                            <td>{app.subject}</td>
+                            <td style={{ fontVariantNumeric: 'tabular-nums' }}>{app.amount}</td>
+                            <td>{app.escalatedBy}</td>
+                            <td>{app.date}</td>
+                            <td><span className={`b b-${app.slaColor}`}>{app.sla}</span></td>
+                            <td>
+                              <div className="action-stack">
+                                <button type="button" className="tbtn" onClick={() => openApprovalReview(app, 'approve-genbudget')}><Eye size={12} strokeWidth={2.2} /> View</button>
+                                <button type="button" className="tbtn success" disabled={approvalActing} onClick={() => openApprovalReview(app, 'approve-genbudget')}><Check size={12} strokeWidth={2.2} /> Approve</button>
+                                <button type="button" className="tbtn danger" disabled={approvalActing} onClick={() => openApprovalReview(app, 'approve-genbudget')}><X size={12} strokeWidth={2.2} /> Reject</button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody></table></div>
+                  </div>
+                )}
+                {mdApprKind !== 'budget' && (
+                <>
                 <div className="fbar">
                   <select className="fsel"><option>All Types</option><option>Budget (&gt;$10K)</option><option>Legal / Disciplinary</option><option>Policy / Strategic</option><option>Contract (Senior Officer)</option></select>
                   <select className="fsel"><option>All Priority</option><option>Critical</option><option>High</option><option>Normal</option></select>
@@ -1527,9 +1502,9 @@ const MDDirectorPortal = () => {
                   <div className="ch"><h3 style={{ color: "var(--danger)" }}><i className="fa-solid fa-triangle-exclamation"></i> Critical — Requires Immediate Action</h3></div>
                   <div className="tw"><table><thead><tr><th>ID</th><th>Type</th><th>Subject</th><th>Amount</th><th>Escalated By</th><th>Date</th><th>SLA</th><th>Actions</th></tr></thead>
                     <tbody>
-                      {pendingApprovals.filter(a => a.priority === 'critical').length === 0 ? (
+                      {pendingApprovals.filter((a) => a.priority === 'critical' && a.typeKey !== 'budget' && (mdApprKind === 'all' || (mdApprKind === 'contracts' && a.typeKey === 'contract'))).length === 0 ? (
                         <tr><td colSpan={8} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No records found</td></tr>
-                      ) : pendingApprovals.filter(a => a.priority === 'critical').map((app) => (
+                      ) : pendingApprovals.filter((a) => a.priority === 'critical' && a.typeKey !== 'budget' && (mdApprKind === 'all' || (mdApprKind === 'contracts' && a.typeKey === 'contract'))).map((app) => (
                         <tr key={app.id}>
                           <td>{app.id}</td>
                           <td><span className={`b b-${app.typeColor}`}>{app.type}</span></td>
@@ -1540,9 +1515,9 @@ const MDDirectorPortal = () => {
                           <td><span className={`b b-${app.slaColor}`}>{app.sla}</span></td>
                           <td>
                             <div className="action-stack">
-                              <button className="tbtn success" disabled={approvalActing} onClick={() => openApprovalReview(app)}><Check size={12} strokeWidth={2.2} /> Approve</button>
-                              <button className="tbtn danger" disabled={approvalActing} onClick={() => openApprovalReview(app)}><X size={12} strokeWidth={2.2} /> Reject</button>
-                              <button className="tbtn" onClick={() => openApprovalReview(app)}><Eye size={12} strokeWidth={2.2} /> Review</button>
+                              <button type="button" className="tbtn" onClick={() => openApprovalReview(app)}><Eye size={12} strokeWidth={2.2} /> View</button>
+                              <button type="button" className="tbtn success" disabled={approvalActing} onClick={() => openApprovalReview(app)}><Check size={12} strokeWidth={2.2} /> Approve</button>
+                              <button type="button" className="tbtn danger" disabled={approvalActing} onClick={() => openApprovalReview(app)}><X size={12} strokeWidth={2.2} /> Reject</button>
                             </div>
                           </td>
                         </tr>
@@ -1556,7 +1531,7 @@ const MDDirectorPortal = () => {
                       {pendingApprovals.filter(a => a.priority === 'standard').length === 0 ? (
                         <tr><td colSpan={8} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No records found</td></tr>
                       ) : null}
-                      {pendingApprovals.filter(a => a.priority === 'standard').map((app) => (
+                      {pendingApprovals.filter((a) => a.priority === 'standard' && a.typeKey !== 'budget' && (mdApprKind === 'all' || (mdApprKind === 'contracts' && a.typeKey === 'contract'))).map((app) => (
                         <tr key={app.id}>
                           <td>{app.id}</td>
                           <td><span className={`b b-${app.typeColor}`}>{app.type}</span></td>
@@ -1567,15 +1542,17 @@ const MDDirectorPortal = () => {
                           <td><span className={`b b-${app.slaColor}`}>{app.sla}</span></td>
                           <td>
                             <div className="action-stack">
-                              <button className="tbtn success" disabled={approvalActing} onClick={() => openApprovalReview(app)}><Check size={12} strokeWidth={2.2} /> Approve</button>
-                              <button className="tbtn danger" disabled={approvalActing} onClick={() => openApprovalReview(app)}><X size={12} strokeWidth={2.2} /> Reject</button>
-                              <button className="tbtn" onClick={() => openApprovalReview(app)}><Eye size={12} strokeWidth={2.2} /> Review</button>
+                              <button type="button" className="tbtn" onClick={() => openApprovalReview(app)}><Eye size={12} strokeWidth={2.2} /> View</button>
+                              <button type="button" className="tbtn success" disabled={approvalActing} onClick={() => openApprovalReview(app)}><Check size={12} strokeWidth={2.2} /> Approve</button>
+                              <button type="button" className="tbtn danger" disabled={approvalActing} onClick={() => openApprovalReview(app)}><X size={12} strokeWidth={2.2} /> Reject</button>
                             </div>
                           </td>
                         </tr>
                       ))}
                     </tbody></table></div>
                 </div>
+                </>
+                )}
               </div>
               <div className={`tp ${isTabActive('app-tabs', 1) ? 'active' : ''}`}>
                 <div className="card"><div className="ch"><h3>Recently Approved by MD</h3></div>

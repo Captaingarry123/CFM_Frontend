@@ -611,9 +611,10 @@
 }
 
 .cm-portal-dom-root .sc .sv {
-  font-size: 26px;
+  font-size: 1.35rem;
   font-weight: 800;
-  color: #fff;
+  color: var(--text, #0f172a);
+  font-variant-numeric: tabular-nums;
   margin: 4px 0;
 }
 
@@ -2508,15 +2509,15 @@
 }
 
 .cm-portal-dom-root .kpi-row {
-  display: flex;
-  gap: 14px;
-  flex-wrap: wrap;
+  display: grid;
+  gap: 12px;
   margin-bottom: 14px;
 }
 
 .cm-portal-dom-root .kpi {
-  flex: 1;
-  min-width: 150px;
+  flex: none;
+  min-width: 0;
+  width: 100%;
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 14px;
@@ -2549,9 +2550,10 @@
 }
 
 .cm-portal-dom-root .kpi .kv {
-  font-size: 24px;
+  font-size: 1.35rem;
   font-weight: 800;
-  color: #fff;
+  color: var(--text, #0f172a);
+  font-variant-numeric: tabular-nums;
 }
 
 .cm-portal-dom-root .kpi .kd {
@@ -3031,8 +3033,8 @@
 .cm-portal-dom-root .approval-actions {
   display: inline-flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
+  flex-wrap: nowrap;
+  gap: 6px;
 }
 .cm-portal-dom-root .apr-btn {
   display: inline-flex;
@@ -3059,6 +3061,17 @@
   border-color: #f87171;
   color: #b91c1c;
 }
+.cm-portal-dom-root .apr-btn-view {
+  border-color: #cbd5e1;
+  color: #334155;
+  background: #fff;
+}
+
+.cm-portal-dom-root .apr-btn-view:hover {
+  border-color: #94a3b8;
+  background: #f8fafc;
+}
+
 .cm-portal-dom-root .apr-btn-await {
   background: #fffbeb;
   border-color: #fcd34d;

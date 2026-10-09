@@ -1,0 +1,17 @@
+.portal-crew-combobox {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.portal-crew-combobox-hint {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--text2, #64748b);
+}
+
+.portal-shared-form .portal-crew-combobox .portal-crew-combobox-input {
+  width: 100%;
+}

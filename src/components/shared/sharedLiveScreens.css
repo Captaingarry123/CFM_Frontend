@@ -1,0 +1,122 @@
+/**
+ * Shared live screens (F25/F26/F27) — light panels/tables/forms inside dark shore portals,
+ * and primary button alias on vessel shells that use .tbtn-p not .tbtn.pri.
+ */
+
+:is(.grievance-f27-screen, .f25-screen, .budget-f26-screen) {
+  --live-surface: #ffffff;
+  --live-surface-muted: #f8fafc;
+  --live-border: #e2e8f0;
+  --live-text: #0f172a;
+  --live-text2: #64748b;
+}
+
+/* Override global `thead th { background: var(--card2) }` on dark portals */
+:is(.cm-portal-dom-root, .crewing-co-portal, .crewing-supt-portal, .hr-portal-wrapper, .md-portal-wrapper, .fd-portal-wrapper, .dpa-portal-root)
+  :is(.grievance-f27-screen, .f25-screen, .budget-f26-screen)
+  table:is(.grievance-f27-table, .f25-table, .budget-f26-table)
+  thead
+  th {
+  background: var(--live-surface-muted) !important;
+  color: var(--live-text2) !important;
+  border-bottom: 1px solid var(--live-border) !important;
+}
+
+:is(.grievance-f27-screen, .f25-screen, .budget-f26-screen)
+  table:is(.grievance-f27-table, .f25-table, .budget-f26-table)
+  th {
+  background: var(--live-surface-muted);
+  color: var(--live-text2);
+}
+
+:is(.grievance-f27-screen, .f25-screen, .budget-f26-screen)
+  table:is(.grievance-f27-table, .f25-table, .budget-f26-table)
+  td {
+  color: var(--live-text);
+}
+
+/* Light record panels on dark hosts (forms stay readable) */
+:is(.cm-portal-dom-root, .crewing-co-portal, .crewing-supt-portal, .hr-portal-wrapper, .dpa-portal-root)
+  :is(.grievance-f27-panel, .f25-records-panel, .budget-f26-panel) {
+  background: var(--live-surface);
+  border-color: var(--live-border);
+  color: var(--live-text);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+:is(.cm-portal-dom-root, .crewing-co-portal, .crewing-supt-portal, .hr-portal-wrapper, .dpa-portal-root)
+  :is(.grievance-f27-screen, .f25-screen, .budget-f26-screen)
+  .portal-shared-form
+  .spf-label {
+  color: var(--live-text2);
+}
+
+:is(.cm-portal-dom-root, .crewing-co-portal, .crewing-supt-portal, .hr-portal-wrapper, .dpa-portal-root)
+  :is(.grievance-f27-screen, .f25-screen, .budget-f26-screen)
+  .portal-shared-form
+  :is(.spf-input, .spf-textarea, .spf-select, .pss-trigger) {
+  background: var(--live-surface);
+  border-color: #cbd5e1;
+  color: var(--live-text);
+}
+
+/* Vessel rank portals: primary action buttons use .tbtn-p, not inline CM `.tbtn.pri` */
+:is(
+  .mp-shell,
+  .co-shell,
+  .te-shell,
+  .so-shell,
+  .se-shell,
+  .eto-shell,
+  .ow-shell,
+  .cook-shell,
+  .to-shell
+)
+  :is(.grievance-f27-screen, .f25-screen, .budget-f26-screen)
+  .tbtn.pri {
+  background: var(--brand-light, var(--brand, #1e40af));
+  color: #fff;
+  border-color: var(--brand-light, var(--brand, #1e40af));
+}
+
+:is(
+  .mp-shell,
+  .co-shell,
+  .te-shell,
+  .so-shell,
+  .se-shell,
+  .eto-shell,
+  .ow-shell,
+  .cook-shell,
+  .to-shell
+)
+  :is(.grievance-f27-screen, .f25-screen, .budget-f26-screen)
+  .tbtn.pri:hover:not(:disabled) {
+  background: var(--brand, #0f2c5a);
+  border-color: var(--brand, #0f2c5a);
+  color: #fff;
+}
+
+/* Master / vessel: native + shared form controls inside live screens */
+.mp-shell
+  .content
+  :is(.grievance-f27-screen, .f25-screen)
+  .portal-shared-form
+  :is(.spf-input, .spf-textarea, .spf-select),
+.mp-shell
+  .content
+  :is(.grievance-f27-screen, .f25-screen)
+  :is(.grievance-f27-search, .f25-search, .f25-filter--date) {
+  background-color: #ffffff !important;
+  color: #212121 !important;
+  color-scheme: light;
+}
+
+.mp-shell
+  .content
+  :is(.grievance-f27-screen, .f25-screen)
+  .portal-shared-form
+  .pss-trigger {
+  background: #ffffff !important;
+  color: #212121 !important;
+}

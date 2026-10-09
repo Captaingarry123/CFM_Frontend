@@ -133,6 +133,33 @@
   line-height: 1.45;
 }
 
+.portal-shared-form .spf-field--checkbox {
+  margin-top: -4px;
+}
+
+.portal-shared-form .spf-label--checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  text-transform: none;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--text, #0f172a);
+  cursor: pointer;
+  user-select: none;
+}
+
+.portal-shared-form .spf-label--checkbox input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: var(--brand-light, var(--brand, #1e40af));
+  cursor: pointer;
+}
+
 @media (max-width: 640px) {
   .portal-shared-form .spf-grid--2,
   .portal-shared-form .spf-grid--3 {

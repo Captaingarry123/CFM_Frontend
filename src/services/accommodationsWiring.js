@@ -188,7 +188,7 @@ export function mergeAccommodationRecord(existing, incoming) {
   };
 }
 
-/** Instant UI patch from socket payload.record (Review / Verify / Activate / Complete). */
+/** Instant UI patch from socket payload.record (create / review / verify / complete). */
 export function patchAccommodationList(rows, incoming) {
   const list = Array.isArray(rows) ? rows : [];
   if (!incoming) return list;
@@ -204,6 +204,23 @@ export function patchAccommodationList(rows, incoming) {
     return mergeAccommodationRecord(row, incoming);
   });
   return found ? next : list;
+}
+
+/** Merge or insert row, then apply the same client filters as the table (live socket sync). */
+export function upsertAccommodationInView(rows, incoming, criteria = {}, vessels = []) {
+  if (!incoming) return Array.isArray(rows) ? rows : [];
+  const patched = patchAccommodationList(rows, incoming);
+  const key = accommodationRecordKey(incoming);
+  const accId = incoming.accommodationId || '';
+  const wasPresent = (Array.isArray(rows) ? rows : []).some(
+    (row) =>
+      (key && accommodationRecordKey(row) === key)
+      || (accId && row.accommodationId === accId),
+  );
+  if (wasPresent) {
+    return filterAccommodationRows(patched, criteria, vessels);
+  }
+  return filterAccommodationRows([incoming, ...(Array.isArray(rows) ? rows : [])], criteria, vessels);
 }
 
 export function extractAccommodationRecordFromPayload(payload) {
@@ -232,7 +249,7 @@ export function reviewCellDisplay(row) {
   if (row.status === 'pending') {
     return {
       text: '—',
-      title: 'Review applies after Activate (active records only)',
+      title: 'Awaiting activation (legacy pending — use Activate on Coordinator portal)',
       tone: 'muted',
     };
   }
