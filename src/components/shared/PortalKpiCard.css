@@ -7,9 +7,50 @@
   --portal-kpi-accent: var(--budget-accent, var(--brand, var(--accent, #2e7d32)));
 }
 
-/* KPI tiles: white at rest; hover like table row (--card2) */
+/* KPI surface follows portal theme — dark shells use --card, light themes use white */
 :root {
+  --portal-kpi-surface: var(--card, #ffffff);
+  --portal-kpi-border: var(--border, #e2e8f0);
+  --portal-kpi-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+/* Dark-default portal shells (CO, CM, Supt, HR, MD, FD, DPA dark, CA dark) */
+.crewing-co-portal:not(.co-theme-light),
+.crewing-supt-portal:not(.co-theme-light):not(.supt-theme-light),
+.cm-portal-dom-root:not(.cm-theme-light),
+.cm-portal-app:not(.cm-theme-light),
+.ca-co-embedded-host:not(.co-theme-light),
+.hr-portal-wrapper:not(.light-mode),
+.md-portal-wrapper:not(.light-theme),
+.fd-portal-wrapper:not(.light-mode),
+.dpa-portal-root:not([data-theme='light']),
+.pe-portal-wrapper:not(.light-mode),
+.ca-portal.ca-theme-dark {
+  --portal-kpi-surface: var(--card, var(--card2, #13253d));
+  --portal-kpi-border: var(--border, #1e3a58);
+  --portal-kpi-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+}
+
+/* Explicit light portal themes — white KPI tiles */
+.crewing-co-portal.co-theme-light,
+.crewing-supt-portal.co-theme-light,
+.crewing-supt-portal.supt-theme-light,
+.cm-portal-dom-root.cm-theme-light,
+.cm-portal-app.cm-theme-light,
+.ca-co-embedded-host.co-theme-light,
+.hr-portal-wrapper.light-mode,
+.md-portal-wrapper.light-theme,
+.fd-portal-wrapper.light-mode,
+.dpa-portal-root[data-theme='light'],
+.pe-portal-wrapper.light-mode,
+.ca-portal:not(.ca-theme-dark),
+.budget-f26-screen,
+.mp-shell,
+.crp-shell,
+.crew-portal {
   --portal-kpi-surface: #ffffff;
+  --portal-kpi-border: var(--border, #e2e8f0);
+  --portal-kpi-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
 }
 
 /* Portal hosts (shore + vessel shells) */
@@ -179,15 +220,15 @@
 #s-compliance-readiness .portal-kpi-card,
 #s-grievance .portal-kpi-card,
 .mp-shell .grievance-f27-kpi-grid .portal-kpi-card {
-  background: var(--portal-kpi-surface, #ffffff) !important;
-  background-color: var(--portal-kpi-surface, #ffffff) !important;
+  background: var(--portal-kpi-surface) !important;
+  background-color: var(--portal-kpi-surface) !important;
   background-image: none !important;
-  border: 1px solid var(--border, #e2e8f0);
+  border: 1px solid var(--portal-kpi-border, var(--border, #e2e8f0));
   border-left: 4px solid var(--portal-kpi-accent, var(--brand, var(--accent, #2563eb)));
   border-radius: 10px;
   /* !important — portal hosts use `* { padding: 0 }` (CM, HR, MD, FD, …) */
   padding: 14px 16px !important;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  box-shadow: var(--portal-kpi-shadow);
   min-width: 0;
   min-height: 72px;
   position: relative;
@@ -234,11 +275,11 @@
 .dpa-portal-root .kpi-row > .kpi:hover,
 .fd-portal-wrapper .kpi-row > .kpi:hover,
 .md-portal-wrapper .kpi-row > .kpi:hover {
-  background: var(--portal-kpi-surface, #ffffff) !important;
-  background-color: var(--portal-kpi-surface, #ffffff) !important;
+  background: var(--portal-kpi-surface) !important;
+  background-color: var(--portal-kpi-surface) !important;
   background-image: none !important;
   transform: none !important;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06) !important;
+  box-shadow: var(--portal-kpi-shadow) !important;
 }
 
 .portal-kpi-card,
@@ -381,18 +422,73 @@
   color: var(--danger, #dc2626);
 }
 
-/* Light themes — dark text on white cards */
+/* Light themes — dark text on white KPI cards (beat portal .sc .sv { color:#fff }) */
+.cm-portal-dom-root.cm-theme-light .portal-kpi-card .portal-kpi-value,
 .cm-portal-dom-root.cm-theme-light .kpi .kv,
 .cm-portal-dom-root.cm-theme-light .kpi-stat-grid .sc .sv,
 .cm-portal-dom-root.cm-theme-light .fg > .sc .sv,
+.hr-portal-wrapper.light-mode .portal-kpi-card .portal-kpi-value,
 .hr-portal-wrapper.light-mode .kpi .kv,
 .hr-portal-wrapper.light-mode .kpi-stat-grid .sc .sv,
+.hr-portal-wrapper.light-mode .fg > .sc .sv,
 .md-portal-wrapper.light-theme .kpi-stat-grid .sc .sv,
+.md-portal-wrapper.light-theme .fg > .sc .sv,
 .fd-portal-wrapper.light-mode .kpi-stat-grid .sc .sv,
+.fd-portal-wrapper.light-mode .fg > .sc .sv,
 .dpa-portal-root[data-theme='light'] .kpi .kv,
+.dpa-portal-root[data-theme='light'] .portal-kpi-card .portal-kpi-value,
 .crewing-co-portal.co-theme-light .kpi .kv,
-.crewing-supt-portal.supt-theme-light .kpi .kv {
-  color: var(--text, #0f172a);
+.crewing-co-portal.co-theme-light .kpi-stat-grid .sc .sv,
+.crewing-co-portal.co-theme-light .fg > .sc .sv,
+.crewing-supt-portal.co-theme-light .kpi .kv,
+.crewing-supt-portal.supt-theme-light .kpi .kv,
+.crewing-supt-portal.co-theme-light .kpi-stat-grid .sc .sv,
+.crewing-supt-portal.supt-theme-light .kpi-stat-grid .sc .sv,
+.mp-shell .portal-kpi-card .portal-kpi-value,
+.budget-f26-screen .portal-kpi-card .portal-kpi-value {
+  color: var(--text, #0f172a) !important;
+}
+
+/* Dark KPI tiles — readable labels; React cards use --text; legacy .sc .sv stays #fff on dark card */
+.crewing-co-portal:not(.co-theme-light) .portal-kpi-card .portal-kpi-label,
+.crewing-co-portal:not(.co-theme-light) .portal-kpi-card .portal-kpi-hint,
+.crewing-supt-portal:not(.co-theme-light):not(.supt-theme-light) .portal-kpi-card .portal-kpi-label,
+.cm-portal-dom-root:not(.cm-theme-light) .portal-kpi-card .portal-kpi-label,
+.hr-portal-wrapper:not(.light-mode) .portal-kpi-card .portal-kpi-label,
+.hr-portal-wrapper:not(.light-mode) .portal-kpi-card .portal-kpi-hint,
+.md-portal-wrapper:not(.light-theme) .portal-kpi-card .portal-kpi-label,
+.fd-portal-wrapper:not(.light-mode) .portal-kpi-card .portal-kpi-label,
+.dpa-portal-root:not([data-theme='light']) .portal-kpi-card .portal-kpi-label,
+.ca-portal.ca-theme-dark .portal-kpi-card .portal-kpi-label {
+  color: var(--text2, #98afc7);
+}
+
+.crewing-co-portal:not(.co-theme-light) .portal-kpi-card .portal-kpi-value,
+.crewing-supt-portal:not(.co-theme-light):not(.supt-theme-light) .portal-kpi-card .portal-kpi-value,
+.cm-portal-dom-root:not(.cm-theme-light) .portal-kpi-card .portal-kpi-value,
+.hr-portal-wrapper:not(.light-mode) .portal-kpi-card .portal-kpi-value,
+.md-portal-wrapper:not(.light-theme) .portal-kpi-card .portal-kpi-value,
+.fd-portal-wrapper:not(.light-mode) .portal-kpi-card .portal-kpi-value,
+.dpa-portal-root:not([data-theme='light']) .portal-kpi-card .portal-kpi-value,
+.ca-portal.ca-theme-dark .portal-kpi-card .portal-kpi-value {
+  color: var(--text, #e2eaf4);
+}
+
+.crewing-co-portal:not(.co-theme-light) .kpi-stat-grid .sc .sl,
+.crewing-co-portal:not(.co-theme-light) .fg > .sc .sl,
+.crewing-supt-portal:not(.co-theme-light):not(.supt-theme-light) .kpi-stat-grid .sc .sl,
+.cm-portal-dom-root:not(.cm-theme-light) .kpi-stat-grid .sc .sl,
+.hr-portal-wrapper:not(.light-mode) .kpi-stat-grid .sc .sl,
+.md-portal-wrapper:not(.light-theme) .kpi-stat-grid .sc .sl,
+.fd-portal-wrapper:not(.light-mode) .kpi-stat-grid .sc .sl {
+  color: var(--text2, #98afc7);
+}
+
+.crewing-co-portal:not(.co-theme-light) .kpi-stat-grid .sc .ss,
+.crewing-co-portal:not(.co-theme-light) .fg > .sc .ss,
+.crewing-co-portal:not(.co-theme-light) .kpi-stat-grid .sc small,
+.hr-portal-wrapper:not(.light-mode) .kpi-stat-grid .sc .ss {
+  color: var(--text2, #98afc7);
 }
 
 @media (max-width: 1280px) {
