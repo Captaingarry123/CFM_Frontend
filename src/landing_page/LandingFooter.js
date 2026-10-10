@@ -8,7 +8,7 @@ export default function LandingFooter() {
       <div className="site-container site-footer-inner">
         <div className="site-footer-copy">
           <p>© 2026 DexCentral, a product of Charter Fleet Marine. ABN 75 706 581 894</p>
-          <p>12 Maranoa St, Parramatta Park, Cairns QLD 4870,. Australia</p>
+          <p>12 Maranoa St, Parramatta Park, Cairns QLD 4870, Australia</p>
         </div>
         <div className="site-footer-links">
           <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
