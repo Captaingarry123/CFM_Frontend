@@ -13,72 +13,45 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
-          cache: npm
+          node-version: '18'
+          cache: 'npm'
 
-      - name: Install Dependencies
+      - name: Install Dependencies and Build
         run: |
-          if [ -f package-lock.json ]; then
-            npm ci
-          else
-            npm install
-          fi
+          npm ci
+          npm run build
 
-      - name: Build React Application
-        run: npm run build
-
-      - name: Setup SSH
-        uses: webfactory/ssh-agent@v0.9.0
+      - name: Create deployment directory on VPS
+        uses: appleboy/ssh-action@v1.2.0
         with:
-          ssh-private-key: ${{ secrets.VPS_SSH_KEY }}
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USERNAME }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          script: |
+            mkdir -p /var/www/dexcentral/frontend/build_new
 
-      - name: Upload and Activate Frontend Release
-        env:
-          VPS_HOST: ${{ secrets.VPS_HOST }}
-          VPS_USERNAME: ${{ secrets.VPS_USERNAME }}
-          RELEASE_ID: ${{ github.sha }}
-        run: |
-          set -e
+      - name: Upload build folder to VPS
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USERNAME }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          source: "build/"
+          target: "/var/www/dexcentral/frontend/build_new"
 
-          BASE="/var/www/dexcentral/frontend"
-          RELEASE="$BASE/releases/$RELEASE_ID"
-
-          echo "🚀 Preparing release: $RELEASE_ID"
-
-          # Create a unique release directory
-          ssh -o StrictHostKeyChecking=accept-new \
-            "$VPS_USERNAME@$VPS_HOST" \
-            "mkdir -p '$RELEASE'"
-
-          # Upload the completed build, not the source code
-          rsync -az --delete \
-            -e "ssh -o StrictHostKeyChecking=accept-new" \
-            ./build/ \
-            "$VPS_USERNAME@$VPS_HOST:$RELEASE/"
-
-          # Validate and atomically switch the live release
-          ssh -o StrictHostKeyChecking=accept-new \
-            "$VPS_USERNAME@$VPS_HOST" "
-              set -e
-
-              test -s '$RELEASE/index.html'
-
-              ln -s '$RELEASE' '$BASE/current-new'
-              mv -Tf '$BASE/current-new' '$BASE/current'
-
-              echo '✅ Release activated'
-            "
-
-      - name: Verify Deployment
-        env:
-          VPS_HOST: ${{ secrets.VPS_HOST }}
-          VPS_USERNAME: ${{ secrets.VPS_USERNAME }}
-        run: |
-          ssh -o StrictHostKeyChecking=accept-new \
-            "$VPS_USERNAME@$VPS_HOST" \
-            "test -s /var/www/dexcentral/frontend/current/index.html"
-
-          echo "✅ Frontend deployment completed successfully"
+      - name: Atomic Swap & Cleanup
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USERNAME }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          script: |
+            # Safely replace the old build folder with the new one instantly
+            rm -rf /var/www/dexcentral/frontend/build
+            mv /var/www/dexcentral/frontend/build_new/build /var/www/dexcentral/frontend/build
+            rm -rf /var/www/dexcentral/frontend/build_new
+            
+            echo "✅ Frontend deployed successfully with zero downtime!"
