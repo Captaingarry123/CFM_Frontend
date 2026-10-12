@@ -55,6 +55,21 @@ import {
 } from '../services/approvalWiring';
 import PortalLiveApprovalRows from '../components/shared/PortalLiveApprovalRows';
 import { subscribeToPortalLiveRefresh } from '../services/socket';
+import { listSharedCrew, unwrapCrewList } from '../services/sharedCrewApi';
+import {
+  LEAVE_TYPES,
+  listLeave,
+  createLeave,
+  submitLeave,
+  unwrapLeaveList,
+  unwrapLeaveSummary,
+  leaveErrorMessage,
+  formatLeaveMonthDay,
+  formatLeaveLong,
+  formatLeaveDate,
+  leaveStatusLabel,
+  leaveStatusClass,
+} from '../services/leaveApi';
 /** Demo pending leave queue — pagination on Leave Management screen. */
 const PENDING_LEAVE_REQUESTS_DEMO = [
   { id: 'PL-001', name: 'Capt. Rodriguez', rank: 'Master', vessel: 'MV Crystal Bay', type: 'Annual Leave', dur: '28 days', from: 'Dec 15', ava: 'CR' },
@@ -393,6 +408,20 @@ const HRDirectorPortal = () => {
   const [isBannerPickerOpen, setIsBannerPickerOpen] = useState(false);
   const [toast, setToast] = useState(null);
   const [selectedLeaveRequest, setSelectedLeaveRequest] = useState(null);
+  const [leaveRows, setLeaveRows] = useState([]);
+  const [leaveHistoryRows, setLeaveHistoryRows] = useState([]);
+  const [leaveSummary, setLeaveSummary] = useState(null);
+  const [leaveSearch, setLeaveSearch] = useState('');
+  const [leaveCrewOptions, setLeaveCrewOptions] = useState([]);
+  const [leaveForm, setLeaveForm] = useState({
+    crewMemberId: '',
+    fromDate: '',
+    toDate: '',
+    leaveType: '',
+    reason: '',
+  });
+  const [leaveSaving, setLeaveSaving] = useState(false);
+  const [leaveSubmittingId, setLeaveSubmittingId] = useState('');
   const [leavePendingPage, setLeavePendingPage] = useState(1);
   const [leaveCalYM, setLeaveCalYM] = useState({ y: 2026, m: 4 });
   const [leaveCalMode, setLeaveCalMode] = useState('month');
@@ -422,18 +451,37 @@ const HRDirectorPortal = () => {
     }
   }, []);
 
+  const reloadLeaves = useCallback(async () => {
+    try {
+      const [allRes, pendingRes, historyRes] = await Promise.all([
+        listLeave(),
+        listLeave({ status: 'pending' }),
+        listLeave({ status: 'completed', includeHistory: true }),
+      ]);
+      setLeaveRows(unwrapLeaveList(pendingRes));
+      setLeaveHistoryRows(unwrapLeaveList(historyRes));
+      setLeaveSummary(unwrapLeaveSummary(allRes));
+    } catch (err) {
+      console.error('[HR] leave load failed', err);
+      setLeaveRows([]);
+      setLeaveHistoryRows([]);
+    }
+  }, []);
+
   useEffect(() => {
     reloadHrApprovals();
-  }, [reloadHrApprovals]);
+    reloadLeaves();
+  }, [reloadHrApprovals, reloadLeaves]);
 
   useEffect(() => {
     const unsub = subscribeToPortalLiveRefresh(() => {
       reloadHrApprovals();
+      reloadLeaves();
     });
     return () => {
       if (typeof unsub === 'function') unsub();
     };
-  }, [reloadHrApprovals]);
+  }, [reloadHrApprovals, reloadLeaves]);
 
   const [crewDbTabPages, setCrewDbTabPages] = useState({
     'All Crew': 1,
@@ -824,15 +872,81 @@ const HRDirectorPortal = () => {
 
   const toggleSidebar = () => setIsSidebarMinimized(!isSidebarMinimized);
 
-  const leaveRequests = [
-    { id: 'LV-2026-041', crew: 'Capt. Rodriguez', rank: 'Master', type: 'Annual', from: 'Dec 15', to: 'Jan 12', replacement: 'Arranged', vessel: 'MV Crystal Bay', leaveType: 'Annual Leave', fromFull: 'Dec 15, 2026', toFull: 'Jan 12, 2027', duration: '28 days', entitlement: '30 days' },
-    { id: 'LV-2026-040', crew: 'Maria Chen', rank: '3rd Officer', type: 'Vacation', from: 'Apr 28', to: 'May 12', replacement: 'Not Required', vessel: 'MT Pacific Star', leaveType: 'Vacation', fromFull: 'Apr 28, 2026', toFull: 'May 12, 2026', duration: '14 days', entitlement: '18 days' },
-    { id: 'LV-2026-039', crew: 'John Santos', rank: 'AB Seaman', type: 'Sick', from: 'Apr 22', to: 'Apr 29', replacement: 'Searching', vessel: 'MV Oceanic Pride', leaveType: 'Sick Leave', fromFull: 'Apr 22, 2026', toFull: 'Apr 29, 2026', duration: '7 days', entitlement: 'N/A' }
-  ];
+  const toLeaveReview = (row) => ({
+    id: row._id || row.leaveId,
+    raw: row,
+    crew: row.crewName || '',
+    rank: row.rank || '',
+    type: row.leaveType || '',
+    from: formatLeaveMonthDay(row.fromDate),
+    to: formatLeaveMonthDay(row.toDate),
+    replacement: '—',
+    vessel: row.vesselName || '',
+    leaveType: row.leaveType || '',
+    fromFull: formatLeaveLong(row.fromDate),
+    toFull: formatLeaveLong(row.toDate),
+    duration: row.duration || '',
+    entitlement: '—',
+    reason: row.reason || '',
+    status: row.status || '',
+    referenceCode: row.referenceCode || row.leaveId || '',
+  });
+
+  const leaveRequests = leaveRows.map(toLeaveReview);
 
   const openLeaveQueue = () => {
     setSelectedLeaveRequest(null);
     openModal('m-leave-queue');
+  };
+
+  const openLeaveCreate = async () => {
+    setLeaveForm({ crewMemberId: '', fromDate: '', toDate: '', leaveType: '', reason: '' });
+    openModal('m-leave-create');
+    try {
+      const res = await listSharedCrew({ limit: 500 });
+      setLeaveCrewOptions(unwrapCrewList(res));
+    } catch (err) {
+      console.error('[HR] crew list for leave failed', err);
+      showToast(leaveErrorMessage(err, 'Failed to load crew'), 'error');
+    }
+  };
+
+  const handleLeaveSave = async () => {
+    if (leaveSaving) return;
+    setLeaveSaving(true);
+    try {
+      const res = await createLeave(leaveForm);
+      const created = res?.data?.data;
+      if (res?.data?.duplicate) {
+        showToast('Existing leave request returned');
+      } else {
+        showToast('Leave request created');
+      }
+      closeModal();
+      setLeaveSearch(created?.referenceCode || created?.leaveId || '');
+      setLeavePendingPage(1);
+      switchTab('leaveUi', 'pending');
+      await reloadLeaves();
+    } catch (err) {
+      showToast(leaveErrorMessage(err, 'Failed to create leave request'), 'error');
+    } finally {
+      setLeaveSaving(false);
+    }
+  };
+
+  const handleLeaveSubmit = async (row) => {
+    const leaveId = row?._id || row?.leaveId || row?.id;
+    if (!leaveId || leaveSubmittingId) return;
+    setLeaveSubmittingId(leaveId);
+    try {
+      await submitLeave(leaveId);
+      showToast('Submitted for approval');
+      await reloadLeaves();
+    } catch (err) {
+      showToast(leaveErrorMessage(err, 'Failed to submit leave request'), 'error');
+    } finally {
+      setLeaveSubmittingId('');
+    }
   };
 
   const openLeaveReview = (req) => {
@@ -889,20 +1003,30 @@ const HRDirectorPortal = () => {
     { title: "Training Batch Completed", desc: "STCW Refresher batch for 12 crew finished", time: "2 days ago", icon: <CheckCircle2 size={14} />, color: "var(--success)", bg: "rgba(16,185,129,.12)" }
   ];
 
+  const leaveVisibleRows = useMemo(() => {
+    const source = activeTabs.leaveUi === 'history' ? leaveHistoryRows : leaveRows;
+    const q = leaveSearch.trim().toLowerCase();
+    if (!q) return source;
+    return source.filter((row) => [row.crewName, row.leaveType, row.leaveId, row.referenceCode, row._id]
+      .join(' ')
+      .toLowerCase()
+      .includes(q));
+  }, [activeTabs.leaveUi, leaveHistoryRows, leaveRows, leaveSearch]);
+
   const leavePaginated = useMemo(() => {
-    const total = PENDING_LEAVE_REQUESTS_DEMO.length;
+    const total = leaveVisibleRows.length;
     const pages = Math.max(1, Math.ceil(total / LEAVE_CARDS_PAGE_SIZE));
     const safePage = Math.min(leavePendingPage, pages);
     const start = (safePage - 1) * LEAVE_CARDS_PAGE_SIZE;
     return {
-      slice: PENDING_LEAVE_REQUESTS_DEMO.slice(start, start + LEAVE_CARDS_PAGE_SIZE),
+      slice: leaveVisibleRows.slice(start, start + LEAVE_CARDS_PAGE_SIZE),
       safePage,
       pages,
       total,
       showFrom: total === 0 ? 0 : start + 1,
       showTo: Math.min(start + LEAVE_CARDS_PAGE_SIZE, total),
     };
-  }, [leavePendingPage]);
+  }, [leavePendingPage, leaveVisibleRows]);
 
   const activeCrewDbTab = !activeTabs.crew || activeTabs.crew === 'All Crew' ? 'All Crew' : activeTabs.crew;
 
@@ -1843,19 +1967,26 @@ const HRDirectorPortal = () => {
     <div className="screen active">
       <div className="sh">
         <div><h2>Leave Management</h2><div className="sub">Shore leave, annual leave, and compassionate leave administration</div></div>
-        <div className="sh-actions"><button className="tbtn pri" onClick={openLeaveQueue}><i className="fa-solid fa-calendar-check"></i> Bulk Review</button></div>
+        <div className="sh-actions">
+          <button type="button" className="tbtn pri" onClick={openLeaveCreate}><i className="fa-solid fa-plus"></i> Add / New</button>
+          <button type="button" className="tbtn pri" onClick={openLeaveQueue}><i className="fa-solid fa-calendar-check"></i> Bulk Review</button>
+        </div>
       </div>
       <div className="kpi-row">
-        <div className="kpi"><div className="kl">Pending Requests</div><div className="kv" style={{ color: 'var(--gold)' }}>{HR_METRICS.leavePendingRequests}</div></div>
-        <div className="kpi"><div className="kl">On Leave Now</div><div className="kv" style={{ color: 'var(--brand)' }}>398</div></div>
-        <div className="kpi"><div className="kl">Returning (7d)</div><div className="kv" style={{ color: 'var(--success)' }}>12</div></div>
-        <div className="kpi"><div className="kl">Rest Violations</div><div className="kv" style={{ color: 'var(--danger)' }}>2</div></div>
+        <div className="kpi"><div className="kl">Pending Requests</div><div className="kv" style={{ color: 'var(--gold)' }}>{leaveSummary?.pendingRequests ?? 0}</div></div>
+        <div className="kpi"><div className="kl">On Leave Now</div><div className="kv" style={{ color: 'var(--brand)' }}>{leaveSummary?.onLeaveNow ?? 0}</div></div>
+        <div className="kpi"><div className="kl">Returning (7d)</div><div className="kv" style={{ color: 'var(--success)' }}>{leaveSummary?.returning7d ?? 0}</div></div>
+        <div className="kpi"><div className="kl">Rest Violations</div><div className="kv" style={{ color: 'var(--danger)' }}>{leaveSummary?.restViolations ?? 0}</div></div>
       </div>
 
       <div className="tabs hr-leave-main-tabs" style={{ marginTop: '18px' }}>
-        <button type="button" className={`tb ${activeTabs.leaveUi === 'pending' ? 'active' : ''}`} onClick={() => switchTab('leaveUi', 'pending')}>
+        <button type="button" className={`tb ${activeTabs.leaveUi === 'pending' ? 'active' : ''}`} onClick={() => { setLeavePendingPage(1); switchTab('leaveUi', 'pending'); }}>
           <i className="fa-solid fa-hourglass-half" style={{ marginRight: '8px', opacity: 0.85 }}></i>
           Pending Leave Requests
+        </button>
+        <button type="button" className={`tb ${activeTabs.leaveUi === 'history' ? 'active' : ''}`} onClick={() => { setLeavePendingPage(1); switchTab('leaveUi', 'history'); }}>
+          <i className="fa-solid fa-clock-rotate-left" style={{ marginRight: '8px', opacity: 0.85 }}></i>
+          History
         </button>
         <button type="button" className={`tb ${activeTabs.leaveUi === 'calendar' ? 'active' : ''}`} onClick={() => switchTab('leaveUi', 'calendar')}>
           <i className="fa-solid fa-calendar-days" style={{ marginRight: '8px', opacity: 0.85 }}></i>
@@ -1867,6 +1998,13 @@ const HRDirectorPortal = () => {
         <>
           <div className="sh hr-leave-pending-head" style={{ marginTop: '18px', marginBottom: '12px' }}>
             <h3>Pending Leave Requests</h3>
+            <input
+              className="fc"
+              value={leaveSearch}
+              onChange={(e) => { setLeaveSearch(e.target.value); setLeavePendingPage(1); }}
+              placeholder="Search crew, type, or leave id"
+              style={{ maxWidth: 280 }}
+            />
             <span className="hr-pagination-meta">{leavePaginated.total} total</span>
           </div>
 
@@ -1886,29 +2024,40 @@ const HRDirectorPortal = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {leavePaginated.slice.map((req) => (
-                    <tr key={req.id}>
-                      <td style={{ fontWeight: 600, color: 'var(--brand)' }}>{req.id}</td>
+                  {leavePaginated.slice.length === 0 && (
+                    <tr><td colSpan={8} style={{ textAlign: 'center', color: 'var(--text2)' }}>No leave requests</td></tr>
+                  )}
+                  {leavePaginated.slice.map((row) => {
+                    const review = toLeaveReview(row);
+                    const initials = (row.crewName || '?').split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase();
+                    const startYear = row.fromDate ? new Date(row.fromDate).getUTCFullYear() : '';
+                    return (
+                    <tr key={row._id}>
+                      <td style={{ fontWeight: 600, color: 'var(--brand)' }}>{row.referenceCode || row.leaveId}</td>
                       <td>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                          <div className="req-ava" style={{ width: '36px', height: '36px', fontSize: '11px' }}>{req.ava}</div>
-                          <span style={{ fontWeight: 600 }}>{req.name}</span>
+                          <div className="req-ava" style={{ width: '36px', height: '36px', fontSize: '11px' }}>{initials}</div>
+                          <span style={{ fontWeight: 600 }}>{row.crewName}</span>
                         </div>
                       </td>
-                      <td>{req.rank}</td>
-                      <td>{req.vessel}</td>
-                      <td>{req.type}</td>
-                      <td>{req.dur}</td>
-                      <td>{req.from} — 2026</td>
+                      <td>{row.rank}</td>
+                      <td>{row.vesselName || '—'}</td>
+                      <td>{row.leaveType}</td>
+                      <td>{row.duration}</td>
+                      <td>{formatLeaveMonthDay(row.fromDate)}{startYear ? ` — ${startYear}` : ''}</td>
                       <td>
                         <div className="ca" style={{ flexWrap: 'wrap' }}>
-                          <button type="button" className="tbtn success">Approve</button>
-                          <button type="button" className="tbtn danger">Reject</button>
-                          <button type="button" className="tbtn req-foot-more" aria-label="More actions"><i className="fa-solid fa-ellipsis"></i></button>
+                          {row.status === 'pending' && (
+                            <button type="button" className="tbtn pri" disabled={leaveSubmittingId === row._id} onClick={() => handleLeaveSubmit(row)}>Submit for Approval</button>
+                          )}
+                          <button type="button" className="tbtn" onClick={() => openLeaveReview(review)}>View</button>
+                          <button type="button" className="tbtn success" disabled title="Approval is with Crewing Manager">Approve</button>
+                          <button type="button" className="tbtn danger" disabled title="Approval is with Crewing Manager">Reject</button>
                         </div>
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -1945,6 +2094,59 @@ const HRDirectorPortal = () => {
               >
                 Next <i className="fa-solid fa-chevron-right"></i>
               </button>
+            </div>
+          </div>
+        </>
+      )}
+
+      {activeTabs.leaveUi === 'history' && (
+        <>
+          <div className="sh hr-leave-pending-head" style={{ marginTop: '18px', marginBottom: '12px' }}>
+            <h3>Leave History</h3>
+            <input
+              className="fc"
+              value={leaveSearch}
+              onChange={(e) => { setLeaveSearch(e.target.value); setLeavePendingPage(1); }}
+              placeholder="Search crew, type, or leave id"
+              style={{ maxWidth: 280 }}
+            />
+            <span className="hr-pagination-meta">{leavePaginated.total} total</span>
+          </div>
+          <div className="card" style={{ marginTop: '8px' }}>
+            <div className="tw">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Request ID</th>
+                    <th>Crew</th>
+                    <th>Rank</th>
+                    <th>Vessel</th>
+                    <th>Type</th>
+                    <th>From</th>
+                    <th>To</th>
+                    <th>Status</th>
+                    <th>Approved By</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {leavePaginated.slice.length === 0 && (
+                    <tr><td colSpan={9} style={{ textAlign: 'center', color: 'var(--text2)' }}>No completed leave requests</td></tr>
+                  )}
+                  {leavePaginated.slice.map((row) => (
+                    <tr key={row._id}>
+                      <td style={{ fontWeight: 600, color: 'var(--brand)' }}>{row.referenceCode || row.leaveId}</td>
+                      <td>{row.crewName}</td>
+                      <td>{row.rank}</td>
+                      <td>{row.vesselName || '—'}</td>
+                      <td>{row.leaveType}</td>
+                      <td>{formatLeaveDate(row.fromDate)}</td>
+                      <td>{formatLeaveDate(row.toDate)}</td>
+                      <td><span className={`b ${leaveStatusClass(row.status)}`}>{leaveStatusLabel(row.status)}</span></td>
+                      <td>{row.approvedByName || '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </div>
         </>
@@ -4194,9 +4396,56 @@ const HRDirectorPortal = () => {
               </div>
             </div>
             <div className="mfoot">
+              <span style={{ marginRight: 'auto', fontSize: '12px', color: 'var(--text2)' }}>Approval is with Crewing Manager.</span>
               <button className="tbtn" onClick={closeModal}>Cancel</button>
-              <button className="tbtn danger"><i className="fa-solid fa-times"></i> Reject</button>
-              <button className="tbtn pri"><i className="fa-solid fa-check"></i> Approve</button>
+              <button className="tbtn danger" type="button" disabled title="Approval is with Crewing Manager"><i className="fa-solid fa-times"></i> Reject</button>
+              <button className="tbtn pri" type="button" disabled title="Approval is with Crewing Manager"><i className="fa-solid fa-check"></i> Approve</button>
+            </div>
+          </div>
+        )}
+        {activeModal === 'm-leave-create' && (
+          <div className="modal show" onClick={e => e.stopPropagation()} style={{ maxWidth: '720px' }}>
+            <div className="mhdr">
+              <h3><i className="fa-solid fa-plane-departure" style={{ color: 'var(--brand)', marginRight: '8px' }}></i> Add Leave Request</h3>
+              <button className="tbtn" onClick={closeModal} title="Close"><i className="fa-solid fa-times"></i></button>
+            </div>
+            <div className="mbody">
+              <div className="fg" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
+                <div className="fgroup" style={{ gridColumn: '1 / -1' }}>
+                  <label>Crew Member *</label>
+                  <select className="fc" value={leaveForm.crewMemberId} onChange={(e) => setLeaveForm((p) => ({ ...p, crewMemberId: e.target.value }))}>
+                    <option value="">Select crew member</option>
+                    {leaveCrewOptions.map((crew) => (
+                      <option key={crew._id || crew.id} value={crew._id || crew.id}>
+                        {(crew.fullName || crew.name || 'Crew')}{crew.rank ? ` — ${crew.rank}` : ''}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="fgroup">
+                  <label>From *</label>
+                  <input className="fc" type="date" value={leaveForm.fromDate} onChange={(e) => setLeaveForm((p) => ({ ...p, fromDate: e.target.value }))} />
+                </div>
+                <div className="fgroup">
+                  <label>To *</label>
+                  <input className="fc" type="date" value={leaveForm.toDate} onChange={(e) => setLeaveForm((p) => ({ ...p, toDate: e.target.value }))} />
+                </div>
+                <div className="fgroup">
+                  <label>Leave Type *</label>
+                  <select className="fc" value={leaveForm.leaveType} onChange={(e) => setLeaveForm((p) => ({ ...p, leaveType: e.target.value }))}>
+                    <option value="">Select</option>
+                    {LEAVE_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
+                  </select>
+                </div>
+                <div className="fgroup" style={{ gridColumn: '1 / -1' }}>
+                  <label>Reason</label>
+                  <textarea className="fc" value={leaveForm.reason} placeholder="Reason for leave" onChange={(e) => setLeaveForm((p) => ({ ...p, reason: e.target.value }))} />
+                </div>
+              </div>
+            </div>
+            <div className="mfoot">
+              <button className="tbtn" type="button" onClick={closeModal} disabled={leaveSaving}>Cancel</button>
+              <button className="tbtn pri" type="button" onClick={handleLeaveSave} disabled={leaveSaving}><i className="fa-solid fa-save"></i> {leaveSaving ? 'Saving…' : 'Save'}</button>
             </div>
           </div>
         )}
@@ -4408,7 +4657,7 @@ const HRDirectorPortal = () => {
           </div>
         )}
         {/* Generic Fallback Modal */}
-        {activeModal && !['notifications', 'm-quick-actions', 'm-add-crew', 'm-add-crew-doc', 'm-recruitment', 'm-payroll', 'm-onboarding', 'm-contract', 'm-training', 'm-performance', 'm-leave-queue', 'm-leave-review', 'm-grievance', 'm-budget-req', 'm-new-report', 'm-upload-contract', 'm-new-assign', 'm-upload-doc', 'm-audit'].includes(activeModal) && (
+        {activeModal && !['notifications', 'm-quick-actions', 'm-add-crew', 'm-add-crew-doc', 'm-recruitment', 'm-payroll', 'm-onboarding', 'm-contract', 'm-training', 'm-performance', 'm-leave-queue', 'm-leave-review', 'm-leave-create', 'm-grievance', 'm-budget-req', 'm-new-report', 'm-upload-contract', 'm-new-assign', 'm-upload-doc', 'm-audit'].includes(activeModal) && (
           <div className="modal show" onClick={e => e.stopPropagation()}>
             <div className="mhdr"><h3>Modal: {activeModal}</h3><button className="tbtn" onClick={closeModal}><i className="fa-solid fa-times"></i></button></div>
             <div className="mbody"><p>This module is ready for backend integration.</p></div>

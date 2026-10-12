@@ -75,6 +75,14 @@ import LiveUsersHierarchySync from '../components/users/LiveUsersHierarchySync';
 import ShoreAccommodationScreen from '../components/accommodation/ShoreAccommodationScreen';
 import PortalLiveApprovalRows from '../components/shared/PortalLiveApprovalRows';
 import { canActorActOnApproval, resolveActorRoleKey } from '../services/crewChangeWiring';
+import {
+  listLeave,
+  unwrapLeaveList,
+  unwrapLeaveSummary,
+  formatLeaveDate,
+  leaveStatusLabel,
+  leaveStatusClass,
+} from '../services/leaveApi';
 
 const CM_APPROVAL_TABLE_HEAD = (
   <tr>
@@ -864,6 +872,9 @@ const CrewingManagerPortalDashboard = () => {
   const [selectedApprovalItem, setSelectedApprovalItem] = useState(null);
   const [detailCcId, setDetailCcId] = useState('');
   const [approvalInbox, setApprovalInbox] = useState([]);
+  const [cmLeaveRows, setCmLeaveRows] = useState([]);
+  const [cmLeaveHistory, setCmLeaveHistory] = useState([]);
+  const [cmLeaveSummary, setCmLeaveSummary] = useState(null);
   const [approvalHistory, setApprovalHistory] = useState([]);
   const [approvalStats, setApprovalStats] = useState({
     urgent: 0,
@@ -944,6 +955,45 @@ const CrewingManagerPortalDashboard = () => {
 
   useStaffVesselLiveSync(fetchVesselStats);
 
+  const refreshLeave = useCallback(async () => {
+    try {
+      const [allRes, historyRes] = await Promise.all([
+        listLeave(),
+        listLeave({ status: 'completed', includeHistory: true }),
+      ]);
+      setCmLeaveRows(unwrapLeaveList(allRes));
+      setCmLeaveHistory(unwrapLeaveList(historyRes));
+      setCmLeaveSummary(unwrapLeaveSummary(allRes));
+    } catch (err) {
+      console.error('[CM] leave load failed', err);
+      setCmLeaveRows([]);
+      setCmLeaveHistory([]);
+    }
+  }, []);
+
+  const openLeaveApproval = (row, preferReject = false) => {
+    const approvalId = row?.approvalId;
+    if (!approvalId || row.status !== 'pending_approval') {
+      toast.error('This leave request is not in the approval queue.');
+      return;
+    }
+    openApproveModal(approvalId, {
+      _id: approvalId,
+      id: approvalId,
+      referenceCode: row.referenceCode || row.leaveId,
+      title: `${row.crewName || 'Crew'} — ${row.leaveType || 'Leave'}`,
+      type: 'leave_request',
+      typeLabel: 'Leave Request',
+      vessel: row.vesselName ? { name: row.vesselName } : null,
+    });
+    if (preferReject) {
+      window.setTimeout(() => {
+        const select = approveModalRef.current?.querySelector('select.fi');
+        if (select) select.value = 'Reject';
+      }, 0);
+    }
+  };
+
   const refreshApprovals = useCallback(async () => {
     try {
       const [inbox, history] = await Promise.all([
@@ -965,7 +1015,8 @@ const CrewingManagerPortalDashboard = () => {
     if (action === 'rejected' && !await appConfirm('Reject this approval request?')) return;
     await decideApproval(approvalId, action);
     await refreshApprovals();
-  }, [refreshApprovals]);
+    await refreshLeave();
+  }, [refreshApprovals, refreshLeave]);
 
   const refreshCrewChangeStats = useCallback(async () => {
     try {
@@ -1238,10 +1289,12 @@ const CrewingManagerPortalDashboard = () => {
       return;
     }
     const decision = root.querySelector('.fg:nth-of-type(2) select, select.fi')?.value || '';
-    const remarks =
-      [...root.querySelectorAll('.fg')].find((fg) =>
-        /remarks|conditions/i.test(fg.querySelector('.fl, label')?.textContent || '')
-      )?.querySelector('textarea')?.value || '';
+    const fields = [...root.querySelectorAll('.fg')];
+    const fieldText = (pattern) => fields
+      .find((fg) => pattern.test(fg.querySelector('.fl, label')?.textContent || ''))
+      ?.querySelector('textarea')?.value
+      ?.trim() || '';
+    const remarks = [fieldText(/remarks/i), fieldText(/conditions/i)].filter(Boolean).join('\n');
     const d = String(decision).toLowerCase();
     const action = d.includes('reject') ? 'rejected' : d.includes('approve') ? 'approved' : '';
     if (!action) {
@@ -1255,6 +1308,7 @@ const CrewingManagerPortalDashboard = () => {
       setSelectedApprovalItem(null);
       await refreshApprovals();
       await refreshCrewChanges();
+      await refreshLeave();
     } catch (err) {
       console.error('[CM] approve failed', err);
     }
@@ -1293,6 +1347,7 @@ const CrewingManagerPortalDashboard = () => {
   useEffect(() => {
     const unsub = subscribeToPortalLiveRefresh(() => {
       refreshApprovals();
+      refreshLeave();
       refreshCrewChanges();
       refreshCrewChangeStats();
       refreshCertificates();
@@ -1302,10 +1357,11 @@ const CrewingManagerPortalDashboard = () => {
     return () => {
       if (typeof unsub === 'function') unsub();
     };
-  }, [refreshApprovals, refreshCrewChanges, refreshCrewChangeStats, refreshCertificates, refreshContracts, refreshKpiData]);
+  }, [refreshApprovals, refreshLeave, refreshCrewChanges, refreshCrewChangeStats, refreshCertificates, refreshContracts, refreshKpiData]);
 
   useEffect(() => {
     if (activeScreen === 's-approvals') refreshApprovals();
+    if (activeScreen === 's-leave') refreshLeave();
     if (activeScreen === 's-crewchange') {
       refreshCrewChanges();
       refreshCrewChangeStats();
@@ -1313,7 +1369,7 @@ const CrewingManagerPortalDashboard = () => {
     if (activeScreen === 's-contract' || activeScreen === 's-rotation') refreshContracts();
     if (activeScreen === 's-certdoc' || activeScreen === 's-certexpiry') refreshCertificates();
     if (activeScreen === 's-manningagent' || activeScreen === 's-portagent') refreshAgents();
-  }, [activeScreen, activeTabs.appr, activeTabs.crewchange, activeTabs.certdoc, activeTabs.certexpiry, activeTabs.rotation, refreshApprovals, refreshCrewChanges, refreshCrewChangeStats, refreshContracts, refreshCertificates, refreshAgents]);
+  }, [activeScreen, activeTabs.appr, activeTabs.leave, activeTabs.crewchange, activeTabs.certdoc, activeTabs.certexpiry, activeTabs.rotation, refreshApprovals, refreshLeave, refreshCrewChanges, refreshCrewChangeStats, refreshContracts, refreshCertificates, refreshAgents]);
 
   useEffect(() => {
     if (activeScreen !== 's-manningagent' && activeScreen !== 's-portagent') return undefined;
@@ -2762,10 +2818,10 @@ const CrewingManagerPortalDashboard = () => {
                   <>
                     <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-calendar-days" /> <strong>Strategic Oversight:</strong> Leave planning by Crewing Officers; Crewing Manager approves extended leave, monitors MLC rest compliance, and resolves shore-leave conflicts.</CollapsibleNotice>
                     <div className="row">
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#e84545,#c0392b)', color: '#fff' }}><i className="fa-solid fa-hourglass-half" /></div><div className="sl">Pending CM</div><div className="sv">14</div><div className="ss">Approvals</div></div></div>
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#1a8fe3,#1565c0)', color: '#fff' }}><i className="fa-solid fa-umbrella-beach" /></div><div className="sl">On Leave</div><div className="sv">62</div><div className="ss">Active now</div></div></div>
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#f39c12,#e67e22)', color: '#fff' }}><i className="fa-solid fa-scale-balanced" /></div><div className="sl">MLC Alerts</div><div className="sv">3</div><div className="ss">Rest / records</div></div></div>
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#2ecc71,#27ae60)', color: '#fff' }}><i className="fa-solid fa-chart-pie" /></div><div className="sl">Annual Used</div><div className="sv">38%</div><div className="ss">Fleet avg</div></div></div>
+                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#e84545,#c0392b)', color: '#fff' }}><i className="fa-solid fa-hourglass-half" /></div><div className="sl">Pending CM</div><div className="sv">{cmLeaveSummary?.pendingApproval ?? 0}</div><div className="ss">Approvals</div></div></div>
+                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#1a8fe3,#1565c0)', color: '#fff' }}><i className="fa-solid fa-umbrella-beach" /></div><div className="sl">On Leave</div><div className="sv">{cmLeaveSummary?.onLeaveNow ?? 0}</div><div className="ss">Active now</div></div></div>
+                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#f39c12,#e67e22)', color: '#fff' }}><i className="fa-solid fa-scale-balanced" /></div><div className="sl">MLC Alerts</div><div className="sv">{cmLeaveSummary?.mlcAlerts ?? 0}</div><div className="ss">Rest / records</div></div></div>
+                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#2ecc71,#27ae60)', color: '#fff' }}><i className="fa-solid fa-chart-pie" /></div><div className="sl">Annual Used</div><div className="sv">{cmLeaveSummary?.annualDays ?? 0}</div><div className="ss">Approved days</div></div></div>
                     </div>
                     <div className="tabs">
                       <button type="button" className={`tb ${activeTabs.leave === 'dashboard' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, leave: 'dashboard' }))}>Leave Dashboard</button>
@@ -2778,9 +2834,25 @@ const CrewingManagerPortalDashboard = () => {
                       <div className="card">
                         <div className="ch"><h3>Leave Dashboard</h3><div className="ca"><button type="button" className="tbtn" onClick={() => setOpenModal('m-intervene')}><i className="fa-solid fa-hand" /> CM Override</button></div></div>
                         <div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>Vessel</th><th>Leave Type</th><th>From</th><th>To</th><th>Days</th><th>Managed By</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-                          <tr><td>Pedro Garcia</td><td>AB</td><td>MV Dragon Bulk</td><td>Annual</td><td>01-May-26</td><td>30-Jun-26</td><td>61</td><td>Anna Kim</td><td><span className="b b-gold">Pending CM</span></td><td><button type="button" className="tbtn green" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-check" /> Accept</button> <button type="button" className="tbtn danger" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-xmark" /> Reject</button></td></tr>
-                          <tr><td>John Smith</td><td>Master</td><td>MV Pacific Star</td><td>Annual</td><td>01-Jul-26</td><td>30-Aug-26</td><td>61</td><td>Sarah Lee</td><td><span className="b b-blue">Planned</span></td><td><button type="button" className="tbtn green" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-check" /> Accept</button> <button type="button" className="tbtn danger" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-xmark" /> Reject</button></td></tr>
-                          <tr><td>Maria Lopez</td><td>C/E</td><td>Pool</td><td>Compassionate</td><td>10-May-26</td><td>24-May-26</td><td>15</td><td>Mark Chen</td><td><span className="b b-green">Approved</span></td><td><button type="button" className="tbtn green" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-check" /> Accept</button> <button type="button" className="tbtn danger" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-xmark" /> Reject</button></td></tr>
+                          {cmLeaveRows.length === 0 && <tr><td colSpan={10}>No leave records</td></tr>}
+                          {cmLeaveRows.map((row) => (
+                            <tr key={row._id}>
+                              <td>{row.crewName}</td>
+                              <td>{row.rank}</td>
+                              <td>{row.vesselName || '—'}</td>
+                              <td>{row.leaveType}</td>
+                              <td>{formatLeaveDate(row.fromDate)}</td>
+                              <td>{formatLeaveDate(row.toDate)}</td>
+                              <td>{row.days}</td>
+                              <td>{row.createdByName || '—'}</td>
+                              <td><span className={`b ${leaveStatusClass(row.status)}`}>{leaveStatusLabel(row.status)}</span></td>
+                              <td>
+                                <button type="button" className="tbtn green" onClick={() => openLeaveApproval(row)}><i className="fa-solid fa-check" /> Accept</button>
+                                {' '}
+                                <button type="button" className="tbtn danger" onClick={() => openLeaveApproval(row, true)}><i className="fa-solid fa-xmark" /> Reject</button>
+                              </td>
+                            </tr>
+                          ))}
                         </tbody></table></CmTableWrap></div>
                       </div>
                     )}
@@ -2788,8 +2860,23 @@ const CrewingManagerPortalDashboard = () => {
                       <div className="card">
                         <div className="ch"><h3>Pending Crewing Manager Approval</h3><div className="ca"><button type="button" className="tbtn"><i className="fa-solid fa-download" /> Export</button></div></div>
                         <div className="tw"><CmTableWrap><table><thead><tr><th>Request ID</th><th>Crew</th><th>Rank</th><th>Vessel</th><th>Type</th><th>Dates</th><th>Reason</th><th>Submitted By</th><th>Actions</th></tr></thead><tbody>
-                          <tr><td>LV-1042</td><td>Pedro Garcia</td><td>AB</td><td>MV Dragon Bulk</td><td>Annual</td><td>01-May-26 → 30-Jun-26</td><td>Family</td><td>Anna Kim</td><td><button type="button" className="tbtn green" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-check" /> Approve</button><button type="button" className="tbtn" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-eye" /> Review</button></td></tr>
-                          <tr><td>LV-1043</td><td>Kim Jong</td><td>2/O</td><td>MV Atlantic Glory</td><td>Extension</td><td>+14 days</td><td>Relief delayed</td><td>Sarah Lee</td><td><button type="button" className="tbtn green" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-check" /> Approve</button><button type="button" className="tbtn" onClick={() => setOpenModal('m-approve')}><i className="fa-solid fa-eye" /> Review</button></td></tr>
+                          {cmLeaveRows.filter((row) => row.status === 'pending' || row.status === 'pending_approval').length === 0 && <tr><td colSpan={9}>No leave requests awaiting approval</td></tr>}
+                          {cmLeaveRows.filter((row) => row.status === 'pending' || row.status === 'pending_approval').map((row) => (
+                            <tr key={row._id}>
+                              <td>{row.referenceCode || row.leaveId}</td>
+                              <td>{row.crewName}</td>
+                              <td>{row.rank}</td>
+                              <td>{row.vesselName || '—'}</td>
+                              <td>{row.leaveType}</td>
+                              <td>{formatLeaveDate(row.fromDate)} → {formatLeaveDate(row.toDate)}</td>
+                              <td>{row.reason || '—'}</td>
+                              <td>{row.createdByName || '—'}</td>
+                              <td>
+                                <button type="button" className="tbtn green" onClick={() => openLeaveApproval(row)}><i className="fa-solid fa-check" /> Approve</button>
+                                <button type="button" className="tbtn" onClick={() => openLeaveApproval(row)}><i className="fa-solid fa-eye" /> Review</button>
+                              </td>
+                            </tr>
+                          ))}
                         </tbody></table></CmTableWrap></div>
                       </div>
                     )}
@@ -2805,14 +2892,22 @@ const CrewingManagerPortalDashboard = () => {
                     )}
                     {activeTabs.leave === 'balances' && (
                       <div className="card"><h3>Leave Balances by Crew</h3><div className="tw" style={{ marginTop: 10 }}><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>Vessel</th><th>Annual Entitled</th><th>Taken</th><th>Remaining</th><th>Next Rotation</th><th>Notes</th></tr></thead><tbody>
-                        <tr><td>John Smith</td><td>Master</td><td>MV Pacific Star</td><td>60</td><td>22</td><td>38</td><td>01-Jul-26</td><td><span className="b b-green">OK</span></td></tr>
-                        <tr><td>Igor Petrov</td><td>C/E</td><td>MV Dragon Bulk</td><td>60</td><td>58</td><td>2</td><td>15-Jun-26</td><td><span className="b b-red">Low balance</span></td></tr>
+                        <tr><td colSpan={8}>No leave balance records</td></tr>
                       </tbody></table></CmTableWrap></div></div>
                     )}
                     {activeTabs.leave === 'history' && (
                       <div className="card"><h3>Leave History</h3><div className="tw" style={{ marginTop: 10 }}><CmTableWrap><table><thead><tr><th>Crew</th><th>Type</th><th>From</th><th>To</th><th>Approved By</th><th>Date Approved</th></tr></thead><tbody>
-                        <tr><td>Maria Lopez</td><td>Compassionate</td><td>10-May-26</td><td>24-May-26</td><td>CM Portal</td><td>28-Apr-26</td></tr>
-                        <tr><td>Raj Patel</td><td>Annual</td><td>01-Feb-26</td><td>15-Mar-26</td><td>CM Portal</td><td>15-Jan-26</td></tr>
+                        {cmLeaveHistory.length === 0 && <tr><td colSpan={6}>No completed leave requests</td></tr>}
+                        {cmLeaveHistory.map((row) => (
+                          <tr key={row._id}>
+                            <td>{row.crewName}</td>
+                            <td>{row.leaveType}</td>
+                            <td>{formatLeaveDate(row.fromDate)}</td>
+                            <td>{formatLeaveDate(row.toDate)}</td>
+                            <td>{row.approvedByName || '—'}</td>
+                            <td>{formatLeaveDate(row.approvedAt)}</td>
+                          </tr>
+                        ))}
                       </tbody></table></CmTableWrap></div></div>
                     )}
                   </>
