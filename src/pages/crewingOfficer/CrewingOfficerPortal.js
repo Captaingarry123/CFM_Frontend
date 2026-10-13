@@ -945,13 +945,13 @@ const CrewingOfficerPortal = () => {
             <GrievancesHubScreen
               preset="officer-complaints"
               title="Complaints"
-              subtitle="Initial review and escalation — live shared cases."
+              subtitle="Received complaints from vessel — Save Review and Escalate to Superintendent."
             />
           ) : activeScreen === GRIEVANCE_SCREEN_ID ? (
             <GrievancesHubScreen
               preset="officer-grievance"
               title="Grievance Procedure"
-              subtitle="File on behalf of crew — MLC 5.1.5."
+              subtitle="File on behalf of crew (MLC 5.1.5). Review & escalate vessel cases under Complaints."
             />
           ) : activeScreen === REPORTS_SCREEN_ID ? (
             <ReportsAnalyticsScreen title="Reports" subtitle="Quick reports, custom report builder, and download history." />

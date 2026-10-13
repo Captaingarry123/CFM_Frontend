@@ -449,12 +449,26 @@ export function subscribeToAccommodationLiveRefresh(
 /**
  * F27 grievances — table/KPI reload + optional detail modal patch on socket events.
  */
+/** Instant table/modal badge patch from socket payload (status, stage). */
+export function grievanceSocketPatchFields(payload) {
+  const id = String(payload?.id || '');
+  if (!id) return null;
+  const patch = { id };
+  if (payload.status != null && payload.status !== '') patch.status = payload.status;
+  if (payload.stage != null && payload.stage !== '') patch.stage = payload.stage;
+  if (payload.grievanceCode) patch.grievanceCode = payload.grievanceCode;
+  if (Object.keys(patch).length <= 1) return null;
+  return patch;
+}
+
 export function subscribeToGrievanceLiveRefresh(
   refreshFn,
   debounceMs = GRIEVANCE_LIVE_DEBOUNCE_MS,
   onPayload,
 ) {
   if (typeof refreshFn !== 'function') return () => {};
+
+  getSocket();
 
   let timer = null;
   const scheduleRefresh = () => {

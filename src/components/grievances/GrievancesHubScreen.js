@@ -4,7 +4,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import toast from 'react-hot-toast';
-import { subscribeToGrievanceLiveRefresh, GRIEVANCE_LIVE_DEBOUNCE_MS } from '../../services/socket';
+import {
+  subscribeToGrievanceLiveRefresh,
+  GRIEVANCE_LIVE_DEBOUNCE_MS,
+  grievanceSocketPatchFields,
+} from '../../services/socket';
 import LiveSocketBadge from '../common/LiveSocketBadge';
 import ScreenTabs from '../shared/ScreenTabs';
 import PortalStyledSelect from '../shared/PortalStyledSelect';
@@ -36,6 +40,7 @@ import {
   tabsForPreset,
   applyClientTabFilter,
   detailActionFlags,
+  rowWorkflowFlags,
 } from '../../services/grievanceWiring';
 
 function Badge({ tone = 'gy', children }) {
@@ -122,6 +127,8 @@ export default function GrievancesHubScreen({
   const [hrNotes, setHrNotes] = useState({ resolutionNotes: '', closureNotes: '', investigator: '' });
   const [cmDecision, setCmDecision] = useState({ cmDecision: '', warningType: '', blacklistPermanent: false });
   const [vesselResponseNotes, setVesselResponseNotes] = useState('');
+  const [workflowKind, setWorkflowKind] = useState(null);
+  const [workflowLoading, setWorkflowLoading] = useState(false);
   const fileIdempotencyKeyRef = useRef(null);
 
   const screenTabs = useMemo(() => tabsForPreset(preset), [preset]);
@@ -141,12 +148,13 @@ export default function GrievancesHubScreen({
     const p = preset;
     return {
       canFile: ['hr', 'vessel', 'officer-grievance'].includes(p),
-      canReview: p === 'officer-complaints',
+      canReview: p === 'officer-complaints' || p === 'officer-grievance',
       readOnlyDetail: p === 'supt-escalated' || p === 'cm-complaints',
       canHrManage: p === 'hr',
       canCmDiscipline: p === 'cm-discipline',
       canDpaVerify: p === 'dpa',
-      canVesselEscalate: p === 'vessel',
+      canVesselRespond: p === 'vessel',
+      canVesselEscalate: false,
       showDisciplinaryOnly: p === 'cm-discipline',
       showComplaintsOnly: p === 'cm-complaints' || p === 'officer-complaints',
       mlcOnly: p === 'dpa',
@@ -182,30 +190,78 @@ export default function GrievancesHubScreen({
     return params;
   }, [filters, caps, preset, activeTab, tabId]);
 
-  const refresh = useCallback(async () => {
-    setLoading(true);
+  const fetchSeqRef = useRef(0);
+
+  const fetchList = useCallback(async ({ silent = false } = {}) => {
+    const seq = ++fetchSeqRef.current;
+    if (!silent) setLoading(true);
     try {
       const data = await loadGrievances(listParams);
+      if (seq !== fetchSeqRef.current) return;
       setRows(data);
     } catch (err) {
+      if (seq !== fetchSeqRef.current) return;
       toast.error(err.response?.data?.error || err.message || 'Failed to load cases');
     } finally {
-      setLoading(false);
+      if (seq === fetchSeqRef.current && !silent) setLoading(false);
     }
   }, [listParams]);
 
-  useEffect(() => { refresh(); }, [refresh]);
+  const refresh = fetchList;
+
+  useEffect(() => { fetchList(); }, [fetchList]);
+
+  const applyGrievanceSocketPatch = useCallback((payload) => {
+    const patch = grievanceSocketPatchFields(payload);
+    if (!patch) return;
+    const { id, ...fields } = patch;
+    const matchesId = (row) => {
+      const rid = String(row?.id || row?.grievanceId || '');
+      return rid === id;
+    };
+    setRows((prev) => prev.map((row) => (matchesId(row) ? { ...row, ...fields } : row)));
+    setDetail((prev) => (prev && matchesId(prev) ? { ...prev, ...fields } : prev));
+  }, []);
 
   useEffect(() => {
     loadGrievanceVessels().then(setVessels).catch(() => setVessels([]));
   }, []);
 
+  const syncFormsFromDetail = useCallback((d) => {
+    if (!d) return;
+    if (preset === 'officer-complaints' || preset === 'officer-grievance') {
+      setReviewForm({
+        coPriority: d.coPriority || d.severity || 'medium',
+        coAction: d.coAction || 'Escalate to Superintendent',
+        coReviewNotes: d.coReviewNotes || '',
+      });
+    }
+    if (preset === 'hr') {
+      setHrNotes({
+        investigator: d.assignedInvestigatorName || '',
+        resolutionNotes: d.resolutionNotes || '',
+        closureNotes: '',
+      });
+    }
+  }, [preset]);
+
+  const closeWorkflow = useCallback(() => {
+    setWorkflowKind(null);
+    setWorkflowLoading(false);
+    if (!detailOpen) {
+      setDetail(null);
+      setSelectedId('');
+    }
+  }, [detailOpen]);
+
   const closeDetail = useCallback(() => {
     setDetailOpen(false);
-    setDetail(null);
-    setSelectedId('');
+    if (!workflowKind) {
+      setDetail(null);
+      setSelectedId('');
+    }
     setDetailLoading(false);
-  }, []);
+  }, [workflowKind]);
 
   const closeFileModal = useCallback(() => {
     setFileModalOpen(false);
@@ -224,20 +280,29 @@ export default function GrievancesHubScreen({
     try {
       const d = await loadGrievanceDetail(targetId);
       setDetail(d);
+      syncFormsFromDetail(d);
     } catch (err) {
       toast.error(err.response?.data?.error || 'Cannot refresh case');
     }
-  }, [selectedId]);
+  }, [selectedId, syncFormsFromDetail]);
+
+  const liveSocketRefresh = useCallback(() => {
+    fetchList({ silent: true });
+    if ((detailOpen || workflowKind) && selectedId) {
+      reloadDetail(selectedId);
+    }
+  }, [fetchList, detailOpen, workflowKind, selectedId, reloadDetail]);
 
   useEffect(() => {
     const onSocketPayload = (payload) => {
-      if (!detailOpen || !selectedId) return;
-      const eventId = String(payload?.id || '');
-      if (eventId && eventId !== String(selectedId)) return;
-      reloadDetail(selectedId);
+      applyGrievanceSocketPatch(payload);
     };
-    return subscribeToGrievanceLiveRefresh(refresh, GRIEVANCE_LIVE_DEBOUNCE_MS, onSocketPayload);
-  }, [refresh, detailOpen, selectedId, reloadDetail]);
+    return subscribeToGrievanceLiveRefresh(
+      liveSocketRefresh,
+      GRIEVANCE_LIVE_DEBOUNCE_MS,
+      onSocketPayload,
+    );
+  }, [liveSocketRefresh, applyGrievanceSocketPatch]);
 
   const openDetail = async (id) => {
     setSelectedId(id);
@@ -247,6 +312,7 @@ export default function GrievancesHubScreen({
     try {
       const d = await loadGrievanceDetail(id);
       setDetail(d);
+      syncFormsFromDetail(d);
     } catch (err) {
       toast.error(err.response?.data?.error || 'Cannot open case');
       closeDetail();
@@ -255,14 +321,35 @@ export default function GrievancesHubScreen({
     }
   };
 
+  const openWorkflow = async (id, kind) => {
+    setSelectedId(id);
+    setWorkflowKind(kind);
+    setWorkflowLoading(true);
+    if (!detailOpen) {
+      setDetail(null);
+    }
+    try {
+      const d = await loadGrievanceDetail(id);
+      setDetail(d);
+      syncFormsFromDetail(d);
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Cannot open case');
+      closeWorkflow();
+    } finally {
+      setWorkflowLoading(false);
+    }
+  };
+
   useEffect(() => {
-    if (!detailOpen) return undefined;
+    if (!detailOpen && !workflowKind) return undefined;
     const onKey = (e) => {
-      if (e.key === 'Escape') closeDetail();
+      if (e.key !== 'Escape') return;
+      if (workflowKind) closeWorkflow();
+      else closeDetail();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [detailOpen, closeDetail]);
+  }, [detailOpen, workflowKind, closeDetail, closeWorkflow]);
 
   useEffect(() => {
     if (!fileModalOpen) return undefined;
@@ -430,9 +517,41 @@ export default function GrievancesHubScreen({
                 <td><Badge tone={severityTone(row.severity)}>{severityLabel(row.severity)}</Badge></td>
                 <td><Badge tone={statusTone(row.status)}>{statusLabel(row.status)}</Badge></td>
                 <td className="grievance-f27-actions-cell">
-                  <button type="button" className="tbtn tbtn-sm grievance-f27-view-btn" onClick={() => openDetail(row.id)}>
-                    {preset === 'officer-complaints' ? 'Review' : 'View'}
-                  </button>
+                  {(() => {
+                    const rowActions = rowWorkflowFlags(row, caps);
+                    return (
+                      <div className="grievance-f27-row-actions">
+                        <button
+                          type="button"
+                          className="tbtn tbtn-sm grievance-f27-view-btn"
+                          onClick={() => openDetail(row.id)}
+                        >
+                          <i className="fa-solid fa-eye" aria-hidden="true" />
+                          View
+                        </button>
+                        {rowActions.coReview ? (
+                          <button
+                            type="button"
+                            className="tbtn tbtn-sm pri grievance-f27-workflow-btn grievance-f27-workflow-btn--co"
+                            onClick={() => openWorkflow(row.id, 'co')}
+                          >
+                            <i className="fa-solid fa-clipboard-check" aria-hidden="true" />
+                            Review
+                          </button>
+                        ) : null}
+                        {rowActions.hrInvestigate ? (
+                          <button
+                            type="button"
+                            className="tbtn tbtn-sm pri grievance-f27-workflow-btn grievance-f27-workflow-btn--hr"
+                            onClick={() => openWorkflow(row.id, 'hr')}
+                          >
+                            <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
+                            Investigate
+                          </button>
+                        ) : null}
+                      </div>
+                    );
+                  })()}
                 </td>
               </tr>
             ))}
@@ -464,7 +583,7 @@ export default function GrievancesHubScreen({
       ? 'File on behalf of crew'
       : 'File grievance';
 
-  const showFileHeaderBtn = caps.canFile && !fileModalOpen && !detailOpen;
+  const showFileHeaderBtn = caps.canFile && !fileModalOpen && !detailOpen && !workflowKind;
   const fileButtonLabel = preset === 'vessel' ? 'Record Grievance' : 'File Grievance';
 
   return (
@@ -472,6 +591,16 @@ export default function GrievancesHubScreen({
       <div className="grievance-f27-head">
         <h2 className="grievance-f27-title">{title}</h2>
         <p className="grievance-f27-subtitle">{subtitle}</p>
+        {preset === 'officer-complaints' && (
+          <p className="grievance-f27-workflow-hint">
+            Open cases from the vessel: <strong>Received Complaints</strong> → <strong>Review</strong> → Save Review, then Escalate to Superintendent.
+          </p>
+        )}
+        {preset === 'officer-grievance' && (
+          <p className="grievance-f27-workflow-hint">
+            File on behalf of crew (MLC). For vessel-filed cases use sidebar <strong>Complaints</strong> (review &amp; escalate). You can also Review open cases from this list.
+          </p>
+        )}
       </div>
 
       <div className="portal-kpi-row portal-kpi-grid grievance-f27-kpi-grid grievance-f27-kpi-grid--4">
@@ -780,121 +909,6 @@ export default function GrievancesHubScreen({
               )}
               {!detailLoading && detail && (
                 <>
-          {(detailActions.coSaveReview || detailActions.coEscalate) && (
-            <div className="grievance-f27-detail-block">
-              <h4>CO Initial Review</h4>
-              <p className="grievance-f27-detail-hint">
-                Request info / forward to Master keeps the case open for vessel response.
-                Use Escalate to Superintendent when shore escalation is required.
-              </p>
-              <div className="spf-grid spf-grid--2">
-                <PortalStyledSelect
-                  compact={false}
-                  ariaLabel="Priority assessment"
-                  value={reviewForm.coPriority}
-                  onChange={(coPriority) => setReviewForm((p) => ({ ...p, coPriority }))}
-                  options={SEVERITIES}
-                />
-                <PortalStyledSelect
-                  compact={false}
-                  ariaLabel="CO action"
-                  value={reviewForm.coAction}
-                  onChange={(coAction) => setReviewForm((p) => ({ ...p, coAction }))}
-                  options={CO_ACTION_OPTIONS}
-                />
-              </div>
-              <textarea className="spf-textarea" rows={3} placeholder="CO notes" value={reviewForm.coReviewNotes} onChange={(e) => setReviewForm((p) => ({ ...p, coReviewNotes: e.target.value }))} />
-              <div className="spf-actions" style={{ gap: 8 }}>
-                {detailActions.coSaveReview && (
-                <button type="button" className="tbtn" disabled={submitting} onClick={async () => {
-                  setSubmitting(true);
-                  try {
-                    await reviewGrievance(selectedId, reviewForm);
-                    toast.success('Review saved');
-                    await reloadDetail(selectedId);
-                    await refresh();
-                  } catch (err) { toast.error(err.response?.data?.error || 'Review failed'); }
-                  finally { setSubmitting(false); }
-                }}>Save Review</button>
-                )}
-                {detailActions.coEscalate && (
-                <button type="button" className="tbtn pri" disabled={submitting} onClick={async () => {
-                  setSubmitting(true);
-                  try {
-                    await escalateGrievance(selectedId, { escalationTargetRole: 'crewing_superintendent', notes: reviewForm.coReviewNotes });
-                    toast.success('Escalated');
-                    await reloadDetail(selectedId);
-                    await refresh();
-                  } catch (err) { toast.error(err.response?.data?.error || 'Escalation failed'); }
-                  finally { setSubmitting(false); }
-                }}>Escalate to Superintendent</button>
-                )}
-              </div>
-            </div>
-          )}
-          {(detailActions.hrAssign || detailActions.hrResolve || detailActions.hrClose) && (
-            <div className="grievance-f27-detail-block">
-              <h4>HR investigation</h4>
-              <input className="spf-input" placeholder="Assign investigator" value={hrNotes.investigator} onChange={(e) => setHrNotes((p) => ({ ...p, investigator: e.target.value }))} disabled={!detailActions.hrAssign} />
-              <textarea className="spf-textarea" rows={2} placeholder="Resolution notes" value={hrNotes.resolutionNotes} onChange={(e) => setHrNotes((p) => ({ ...p, resolutionNotes: e.target.value }))} disabled={!detailActions.hrResolve} />
-              <textarea className="spf-textarea" rows={2} placeholder="Closure notes" value={hrNotes.closureNotes} onChange={(e) => setHrNotes((p) => ({ ...p, closureNotes: e.target.value }))} disabled={!detailActions.hrClose} />
-              <div className="spf-actions" style={{ gap: 8, flexWrap: 'wrap' }}>
-                {detailActions.hrAssign && (
-                <button type="button" className="tbtn" disabled={submitting} onClick={async () => {
-                  if (!hrNotes.investigator?.trim()) {
-                    toast.error('Enter an investigator name to assign');
-                    return;
-                  }
-                  setSubmitting(true);
-                  try {
-                    await patchGrievance(selectedId, { assignedInvestigatorName: hrNotes.investigator.trim(), status: 'under_investigation' });
-                    toast.success('Investigator assigned');
-                    await reloadDetail(selectedId);
-                    await refresh();
-                  } catch (err) { toast.error(err.response?.data?.error || 'Update failed'); }
-                  finally { setSubmitting(false); }
-                }}>Assign</button>
-                )}
-                {detailActions.hrResolve && (
-                <button type="button" className="tbtn" disabled={submitting} onClick={async () => {
-                  if (!hrNotes.resolutionNotes?.trim()) {
-                    toast.error('Resolution notes are required to resolve');
-                    return;
-                  }
-                  setSubmitting(true);
-                  try {
-                    await resolveGrievance(selectedId, { resolutionNotes: hrNotes.resolutionNotes.trim() });
-                    toast.success('Resolved');
-                    await refresh();
-                    await reloadDetail(selectedId);
-                  } catch (err) { toast.error(err.response?.data?.error || 'Resolve failed'); }
-                  finally { setSubmitting(false); }
-                }}>Resolve</button>
-                )}
-                {detailActions.hrClose && (
-                <button
-                  type="button"
-                  className="tbtn pri"
-                  disabled={submitting || (detail.mlcCategory && !detail.dpaVerified)}
-                  title={detail.mlcCategory && !detail.dpaVerified ? 'DPA MLC verification required before close' : undefined}
-                  onClick={async () => {
-                  setSubmitting(true);
-                  try {
-                    await closeGrievance(selectedId, { closureNotes: hrNotes.closureNotes });
-                    toast.success('Closed');
-                    await refresh();
-                    await reloadDetail(selectedId);
-                  } catch (err) { toast.error(err.response?.data?.error || err.response?.data?.message || 'Close failed'); }
-                  finally { setSubmitting(false); }
-                }}
-                >Close case</button>
-                )}
-              </div>
-              {detail.mlcCategory && !detail.dpaVerified && detailActions.hrClose && (
-                <p className="grievance-f27-detail-hint">MLC case — DPA verification required before close.</p>
-              )}
-            </div>
-          )}
           {detailActions.dpaVerify && (
             <div className="grievance-f27-detail-block">
               <button type="button" className="tbtn pri" disabled={submitting} onClick={async () => {
@@ -961,7 +975,289 @@ export default function GrievancesHubScreen({
               )}
             </div>
             <footer className="grievance-f27-modal-footer">
-              <button type="button" className="tbtn" onClick={closeDetail}>Close</button>
+              <div className="grievance-f27-modal-footer-workflow">
+                {!detailLoading && detail && (detailActions.coSaveReview || detailActions.coEscalate) ? (
+                  <button
+                    type="button"
+                    className="tbtn pri grievance-f27-open-workflow-btn"
+                    onClick={() => openWorkflow(selectedId, 'co')}
+                  >
+                    <i className="fa-solid fa-clipboard-check" aria-hidden="true" />
+                    CO review
+                  </button>
+                ) : null}
+                {!detailLoading && detail && (detailActions.hrAssign || detailActions.hrResolve || detailActions.hrClose) ? (
+                  <button
+                    type="button"
+                    className="tbtn pri grievance-f27-open-workflow-btn"
+                    onClick={() => openWorkflow(selectedId, 'hr')}
+                  >
+                    <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
+                    HR investigation
+                  </button>
+                ) : null}
+              </div>
+              <button type="button" className="tbtn grievance-f27-modal-footer-close" onClick={closeDetail}>
+                <i className="fa-solid fa-xmark" aria-hidden="true" />
+                Close
+              </button>
+            </footer>
+          </div>
+        </div>,
+        document.body,
+      )}
+
+      {workflowKind && typeof document !== 'undefined' && createPortal(
+        <div
+          className="grievance-f27-modal-backdrop grievance-f27-modal-backdrop--light grievance-f27-modal-backdrop--workflow"
+          role="presentation"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !submitting) closeWorkflow();
+          }}
+        >
+          <div
+            className={`grievance-f27-modal grievance-f27-modal--workflow portal-shared-form grievance-f27-modal--workflow-${workflowKind}`}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="grievance-f27-workflow-title"
+          >
+            <header className="grievance-f27-modal-header">
+              <div className="grievance-f27-modal-header-text">
+                <p className="grievance-f27-modal-eyebrow">
+                  {workflowKind === 'hr' ? 'HR investigation' : 'CO initial review'}
+                </p>
+                <h3 id="grievance-f27-workflow-title">
+                  {detail?.grievanceCode || 'Loading…'}
+                </h3>
+                {detail && (
+                  <p className="grievance-f27-modal-meta">
+                    <Badge tone={statusTone(detail.status)}>{statusLabel(detail.status)}</Badge>
+                    {' '}
+                    <Badge tone={severityTone(detail.severity)}>{severityLabel(detail.severity)}</Badge>
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                className="tbtn grievance-f27-modal-close"
+                aria-label="Close workflow"
+                disabled={submitting}
+                onClick={closeWorkflow}
+              >
+                <i className="fa-solid fa-xmark" aria-hidden="true" />
+              </button>
+            </header>
+            <div className="grievance-f27-modal-body">
+              {workflowLoading && (
+                <p className="grievance-f27-modal-loading">Loading case…</p>
+              )}
+              {!workflowLoading && detail && workflowKind === 'co' && (
+                <>
+                  <p className="grievance-f27-detail-hint">
+                    Request info / forward to Master keeps the case open for vessel response.
+                    Use Escalate to Superintendent when shore escalation is required.
+                  </p>
+                  <div className="grievance-f27-co-review-fields">
+                    <div className="spf-grid spf-grid--2 grievance-f27-co-review-grid">
+                      <div className="spf-field">
+                        <span className="spf-label">Priority</span>
+                        <PortalStyledSelect
+                          compact={false}
+                          ariaLabel="Priority assessment"
+                          value={reviewForm.coPriority}
+                          onChange={(coPriority) => setReviewForm((p) => ({ ...p, coPriority }))}
+                          options={SEVERITIES}
+                        />
+                      </div>
+                      <div className="spf-field">
+                        <span className="spf-label">CO action</span>
+                        <PortalStyledSelect
+                          compact={false}
+                          ariaLabel="CO action"
+                          value={reviewForm.coAction}
+                          onChange={(coAction) => setReviewForm((p) => ({ ...p, coAction }))}
+                          options={CO_ACTION_OPTIONS}
+                        />
+                      </div>
+                    </div>
+                    <div className="spf-field">
+                      <span className="spf-label">CO notes</span>
+                      <textarea
+                        className="spf-textarea"
+                        rows={3}
+                        placeholder="Notes for vessel or shore…"
+                        value={reviewForm.coReviewNotes}
+                        onChange={(e) => setReviewForm((p) => ({ ...p, coReviewNotes: e.target.value }))}
+                      />
+                    </div>
+                  </div>
+                </>
+              )}
+              {!workflowLoading && detail && workflowKind === 'hr' && (
+                <>
+                  <div className="grievance-f27-co-review-fields">
+                    <div className="spf-field">
+                      <span className="spf-label">Investigator</span>
+                      <input
+                        className="spf-input"
+                        placeholder="Name to assign"
+                        value={hrNotes.investigator}
+                        onChange={(e) => setHrNotes((p) => ({ ...p, investigator: e.target.value }))}
+                        disabled={!detailActions.hrAssign}
+                      />
+                    </div>
+                    <div className="spf-field">
+                      <span className="spf-label">Resolution notes</span>
+                      <textarea
+                        className="spf-textarea"
+                        rows={3}
+                        placeholder="Notes when resolving the case"
+                        value={hrNotes.resolutionNotes}
+                        onChange={(e) => setHrNotes((p) => ({ ...p, resolutionNotes: e.target.value }))}
+                        disabled={!detailActions.hrResolve}
+                      />
+                    </div>
+                    <div className="spf-field">
+                      <span className="spf-label">Closure notes</span>
+                      <textarea
+                        className="spf-textarea"
+                        rows={3}
+                        placeholder="Final closure notes"
+                        value={hrNotes.closureNotes}
+                        onChange={(e) => setHrNotes((p) => ({ ...p, closureNotes: e.target.value }))}
+                        disabled={!detailActions.hrClose}
+                      />
+                    </div>
+                  </div>
+                  {detail.mlcCategory && !detail.dpaVerified && detailActions.hrClose && (
+                    <p className="grievance-f27-detail-hint">MLC case — DPA verification required before close.</p>
+                  )}
+                </>
+              )}
+            </div>
+            <footer className="grievance-f27-modal-footer">
+              <div className="grievance-f27-modal-footer-workflow">
+                {!workflowLoading && detail && workflowKind === 'co' && detailActions.coSaveReview ? (
+                  <button
+                    type="button"
+                    className="tbtn pri grievance-f27-btn-save-review"
+                    disabled={submitting}
+                    onClick={async () => {
+                      setSubmitting(true);
+                      try {
+                        await reviewGrievance(selectedId, reviewForm);
+                        toast.success('Review saved');
+                        await reloadDetail(selectedId);
+                        await refresh();
+                      } catch (err) { toast.error(err.response?.data?.error || 'Review failed'); }
+                      finally { setSubmitting(false); }
+                    }}
+                  >
+                    <i className="fa-solid fa-clipboard-check" aria-hidden="true" />
+                    {submitting ? 'Saving…' : 'Save review'}
+                  </button>
+                ) : null}
+                {!workflowLoading && detail && workflowKind === 'co' && detailActions.coEscalate ? (
+                  <button
+                    type="button"
+                    className="tbtn grievance-f27-btn-escalate"
+                    title="Escalate to Superintendent"
+                    disabled={submitting}
+                    onClick={async () => {
+                      setSubmitting(true);
+                      try {
+                        await escalateGrievance(selectedId, {
+                          escalationTargetRole: 'crewing_superintendent',
+                          notes: reviewForm.coReviewNotes,
+                        });
+                        toast.success('Escalated');
+                        await reloadDetail(selectedId);
+                        await refresh();
+                      } catch (err) { toast.error(err.response?.data?.error || 'Escalation failed'); }
+                      finally { setSubmitting(false); }
+                    }}
+                  >
+                    <i className="fa-solid fa-arrow-up-right-dots" aria-hidden="true" />
+                    Escalate
+                  </button>
+                ) : null}
+                {!workflowLoading && detail && workflowKind === 'hr' && detailActions.hrAssign ? (
+                  <button
+                    type="button"
+                    className="tbtn pri grievance-f27-btn-hr-assign"
+                    disabled={submitting}
+                    onClick={async () => {
+                      if (!hrNotes.investigator?.trim()) {
+                        toast.error('Enter an investigator name to assign');
+                        return;
+                      }
+                      setSubmitting(true);
+                      try {
+                        await patchGrievance(selectedId, {
+                          assignedInvestigatorName: hrNotes.investigator.trim(),
+                          status: 'under_investigation',
+                        });
+                        toast.success('Investigator assigned');
+                        await reloadDetail(selectedId);
+                        await refresh();
+                      } catch (err) { toast.error(err.response?.data?.error || 'Update failed'); }
+                      finally { setSubmitting(false); }
+                    }}
+                  >
+                    <i className="fa-solid fa-user-plus" aria-hidden="true" />
+                    Assign
+                  </button>
+                ) : null}
+                {!workflowLoading && detail && workflowKind === 'hr' && detailActions.hrResolve ? (
+                  <button
+                    type="button"
+                    className="tbtn pri grievance-f27-btn-hr-resolve"
+                    disabled={submitting}
+                    onClick={async () => {
+                      if (!hrNotes.resolutionNotes?.trim()) {
+                        toast.error('Resolution notes are required to resolve');
+                        return;
+                      }
+                      setSubmitting(true);
+                      try {
+                        await resolveGrievance(selectedId, { resolutionNotes: hrNotes.resolutionNotes.trim() });
+                        toast.success('Resolved');
+                        await refresh();
+                        await reloadDetail(selectedId);
+                      } catch (err) { toast.error(err.response?.data?.error || 'Resolve failed'); }
+                      finally { setSubmitting(false); }
+                    }}
+                  >
+                    <i className="fa-solid fa-circle-check" aria-hidden="true" />
+                    Resolve
+                  </button>
+                ) : null}
+                {!workflowLoading && detail && workflowKind === 'hr' && detailActions.hrClose ? (
+                  <button
+                    type="button"
+                    className="tbtn pri grievance-f27-btn-hr-close"
+                    disabled={submitting || (detail.mlcCategory && !detail.dpaVerified)}
+                    title={detail.mlcCategory && !detail.dpaVerified ? 'DPA MLC verification required before close' : undefined}
+                    onClick={async () => {
+                      setSubmitting(true);
+                      try {
+                        await closeGrievance(selectedId, { closureNotes: hrNotes.closureNotes });
+                        toast.success('Closed');
+                        await refresh();
+                        await reloadDetail(selectedId);
+                      } catch (err) { toast.error(err.response?.data?.error || err.response?.data?.message || 'Close failed'); }
+                      finally { setSubmitting(false); }
+                    }}
+                  >
+                    <i className="fa-solid fa-folder-closed" aria-hidden="true" />
+                    Close case
+                  </button>
+                ) : null}
+              </div>
+              <button type="button" className="tbtn grievance-f27-modal-footer-close" disabled={submitting} onClick={closeWorkflow}>
+                <i className="fa-solid fa-xmark" aria-hidden="true" />
+                Cancel
+              </button>
             </footer>
           </div>
         </div>,

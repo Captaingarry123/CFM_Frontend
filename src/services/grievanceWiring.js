@@ -181,6 +181,28 @@ export function applyClientTabFilter(rows, clientFilter) {
   }
 }
 
+/** Table row shortcuts (list payload only — same rules as detail modal). */
+export function rowWorkflowFlags(row, caps) {
+  if (!row || !caps) {
+    return { coReview: false, hrInvestigate: false };
+  }
+  const flags = detailActionFlags(
+    {
+      status: row.status,
+      mlcCategory: row.mlcCategory,
+      dpaVerified: row.dpaVerified,
+      coAction: row.coAction,
+      recordType: row.recordType,
+      disciplinary: row.disciplinary,
+    },
+    caps,
+  );
+  return {
+    coReview: flags.coSaveReview || flags.coEscalate,
+    hrInvestigate: flags.hrAssign || flags.hrResolve || flags.hrClose,
+  };
+}
+
 /** Which detail-modal actions are allowed for this case + portal preset. */
 export function detailActionFlags(detail, caps) {
   if (!detail || !caps) {
@@ -212,7 +234,7 @@ export function detailActionFlags(detail, caps) {
     dpaVerify: Boolean(caps.canDpaVerify) && !closed && detail.mlcCategory && !detail.dpaVerified,
     cmDecide: Boolean(caps.canCmDiscipline) && !closed && Boolean(detail.disciplinary?.pendingCmDecision),
     vesselEscalate: Boolean(caps.canVesselEscalate) && !viewOnly && ['open', 'under_investigation'].includes(s),
-    vesselRespond: Boolean(caps.canVesselEscalate) && !viewOnly && s === 'open' && coActionNeedsVesselResponse(detail),
+    vesselRespond: Boolean(caps.canVesselRespond) && !viewOnly && s === 'open' && coActionNeedsVesselResponse(detail),
   };
 }
 

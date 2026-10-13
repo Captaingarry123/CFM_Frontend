@@ -191,12 +191,12 @@
         {
           "id": "s-complaints",
           "icon": "fa-solid fa-comment-dots",
-          "label": "Complaints"
+          "label": "Complaints (Review)"
         },
         {
           "id": "s-grievance",
           "icon": "fa-solid fa-gavel",
-          "label": "Grievance"
+          "label": "Grievance (File)"
         },
         {
           "id": "s-training",
@@ -369,8 +369,8 @@
     "s-payroll": "Payroll & Wages",
     "s-incidents": "Incident Reports",
     "s-appraisals": "Crew Appraisals",
-    "s-complaints": "Complaints",
-    "s-grievance": "Grievance Procedure",
+    "s-complaints": "Complaints (Review)",
+    "s-grievance": "Grievance (File)",
     "s-training": "Training Schedule",
     "s-evaluation": "Familiarization & Evaluation",
     "s-safety": "Safety Observations",
