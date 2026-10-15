@@ -129,6 +129,12 @@ export const LIVE_EVENTS = {
   GRIEVANCE_STATUS: 'grievance:status:updated',
   GRIEVANCE_ESCALATED: 'grievance:escalated',
   GRIEVANCE_CLOSED: 'grievance:closed',
+  MEETING: 'meeting:updated',
+  MEETING_CREATED: 'meeting:created',
+  MEETING_MINUTES: 'meeting:minutes:updated',
+  MEETING_ACTION_ITEM: 'meeting:action-item:updated',
+  MEETING_COMPLETED: 'meeting:completed',
+  MEETING_CLOSED: 'meeting:closed',
   PAYROLL: 'payroll:updated',
   PRODUCT_PREVIEW: 'product_preview:updated',
   PRODUCT_PREVIEW_ACCESS: 'product_preview:access_updated',
@@ -243,6 +249,26 @@ export const GRIEVANCE_REFRESH_EVENTS = [
 ];
 /** F27 — debounced list + modal refresh (~1s) after any grievance socket event. */
 export const GRIEVANCE_LIVE_DEBOUNCE_MS = 1000;
+
+export const MEETING_REFRESH_EVENTS = [
+  LIVE_EVENTS.MEETING,
+  LIVE_EVENTS.MEETING_CREATED,
+  LIVE_EVENTS.MEETING_MINUTES,
+  LIVE_EVENTS.MEETING_ACTION_ITEM,
+  LIVE_EVENTS.MEETING_COMPLETED,
+  LIVE_EVENTS.MEETING_CLOSED,
+];
+export const MEETING_LIVE_DEBOUNCE_MS = 1000;
+
+export function meetingSocketPatchFields(payload) {
+  const id = String(payload?.id || '');
+  if (!id) return null;
+  const patch = { id };
+  if (payload.status != null && payload.status !== '') patch.status = payload.status;
+  if (payload.referenceCode) patch.referenceCode = payload.referenceCode;
+  if (Object.keys(patch).length <= 1) return null;
+  return patch;
+}
 export const PAYROLL_REFRESH_EVENTS = [LIVE_EVENTS.PAYROLL, LIVE_EVENTS.ASSIGNMENT];
 /** Target ~1s live feel for portal tables and KPI screens (socket-triggered sync). */
 export const LIVE_REFRESH_DEBOUNCE_MS = 500;
@@ -491,6 +517,48 @@ export function subscribeToGrievanceLiveRefresh(
   };
 
   const unsub = subscribeToLiveEvents(GRIEVANCE_REFRESH_EVENTS, handler, getSocket);
+  const s = getSocket();
+  const onConnect = () => scheduleRefresh();
+  if (s) s.on('connect', onConnect);
+
+  return () => {
+    if (timer) clearTimeout(timer);
+    unsub();
+    if (s) s.off('connect', onConnect);
+  };
+}
+
+/** F29 meetings — debounced refetch + optional row patch (~1s). */
+export function subscribeToMeetingLiveRefresh(
+  refreshFn,
+  debounceMs = MEETING_LIVE_DEBOUNCE_MS,
+  onPayload,
+) {
+  if (typeof refreshFn !== 'function') return () => {};
+
+  getSocket();
+
+  let timer = null;
+  const scheduleRefresh = () => {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => {
+      timer = null;
+      refreshFn();
+    }, debounceMs);
+  };
+
+  const handler = (payload) => {
+    if (typeof onPayload === 'function') {
+      try {
+        onPayload(payload);
+      } catch (e) {
+        console.error('[Socket.IO] Meeting live patch error:', e);
+      }
+    }
+    scheduleRefresh();
+  };
+
+  const unsub = subscribeToLiveEvents(MEETING_REFRESH_EVENTS, handler, getSocket);
   const s = getSocket();
   const onConnect = () => scheduleRefresh();
   if (s) s.on('connect', onConnect);

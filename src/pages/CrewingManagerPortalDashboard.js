@@ -43,6 +43,7 @@ import AssignmentsContractsScreen from '../components/assignments/AssignmentsCon
 import WagePayrollScreen from '../components/payroll/WagePayrollScreen';
 import BudgetCostExpensesScreen from '../components/budget/BudgetCostExpensesScreen';
 import GrievancesHubScreen from '../components/grievances/GrievancesHubScreen';
+import MeetingsHubScreen from '../components/meetings/MeetingsHubScreen';
 import AuditActivityHistoryScreen from '../components/audit/AuditActivityHistoryScreen';
 import { CmGanttPlannerScreen } from './CmGanttPlannerScreen';
 import SignOnOffRecordsScreen from '../components/SignOnOffRecordsScreen';
@@ -503,7 +504,7 @@ const menu = [
   { label: 'Documents & Compliance', items: [{ id: 's-certdoc', icon: 'certificate', text: 'Certificates & Docs' }, { id: 's-certexpiry', icon: 'clock-rotate-left', text: 'Certificate Expiry', badge: '28', badgeClass: 'w' }, { id: 's-training', icon: 'graduation-cap', text: 'Training & Competency' }, { id: 's-psc', icon: 'passport', text: 'STCW / MLC / Flag / PSC' }, { id: 's-flag', icon: 'flag', text: 'Flag State Compliance' }] },
   { label: 'Budget & Finance', items: [{ id: 's-budget', icon: 'wallet', text: 'Budget / Cost & Expenses' }, { id: 's-wage', icon: 'money-bill-wave', text: 'Wage & Payroll' }, { id: 's-travel', icon: 'plane', text: 'Travel & Logistics' }] },
   { label: 'Agencies & Agents', items: [{ id: 's-manningagent', icon: 'building', text: 'Manning Agencies' }, { id: 's-portagent', icon: 'anchor', text: 'Port Agents' }] },
-  { label: 'HR & Welfare', items: [{ id: 's-leave', icon: 'calendar-check', text: 'Leave & Vacation' }, { id: 's-medical', icon: 'heart-pulse', text: 'Medical & Fitness' }, { id: 's-provisions', icon: 'utensils', text: 'Provisions & Accommodation' }, { id: 's-complaints', icon: 'comment-dots', text: 'Complaints & Grievances' }, { id: 's-discipline', icon: 'gavel', text: 'Disciplinary Actions' }, { id: 's-recruit', icon: 'user-plus', text: 'Recruitment & Talent' }, { id: 's-appraisal', icon: 'star-half-stroke', text: 'Crew Appraisals' }, { id: 's-insurance', icon: 'shield-heart', text: 'Insurance & P&I' }] },
+  { label: 'HR & Welfare', items: [{ id: 's-leave', icon: 'calendar-check', text: 'Leave & Vacation' }, { id: 's-medical', icon: 'heart-pulse', text: 'Medical & Fitness' }, { id: 's-provisions', icon: 'utensils', text: 'Provisions & Accommodation' }, { id: 's-complaints', icon: 'comment-dots', text: 'Complaints & Grievances' }, { id: 's-meetings', icon: 'video', text: 'Meetings & Reviews' }, { id: 's-discipline', icon: 'gavel', text: 'Disciplinary Actions' }, { id: 's-recruit', icon: 'user-plus', text: 'Recruitment & Talent' }, { id: 's-appraisal', icon: 'star-half-stroke', text: 'Crew Appraisals' }, { id: 's-insurance', icon: 'shield-heart', text: 'Insurance & P&I' }] },
   { label: 'Policy & Strategy', items: [{ id: 's-policy', icon: 'book', text: 'Policy & SOP' }, { id: 's-comms', icon: 'tower-broadcast', text: 'Communication Hub' }, { id: 's-reports', icon: 'chart-pie', text: 'Reports & Analytics' }] },
   { label: 'AI Features', items: [{ id: 's-ai-match', icon: 'brain', text: 'AI Crew Match' }, { id: 's-ai-schedule', icon: 'calendar-check', text: 'AI Crew Scheduler' }, { id: 's-ai-chat', icon: 'comments', text: 'AI Chat' }, { id: 's-ai-compliance', icon: 'shield-halved', text: 'AI Compliance' }] },
   { label: 'System', items: [{ id: 's-escalation', icon: 'arrows-up-down', text: 'Inter-Portal Escalations', badge: '5' }, { id: 's-audit', icon: 'list-check', text: 'Audit Trail & Logs' }, { id: 's-settings', icon: 'sliders', text: 'Settings & Config' }] },
@@ -541,6 +542,7 @@ const titles = {
   's-medical': 'Medical & Fitness',
   's-provisions': 'Provisions & Accommodation',
   's-complaints': 'Complaints & Grievances',
+  's-meetings': 'Meetings & Reviews',
   's-discipline': 'Disciplinary Actions',
   's-recruit': 'Recruitment & Talent',
   's-appraisal': 'Crew Appraisals',
@@ -589,6 +591,7 @@ const icons = {
   's-medical': 'heart-pulse',
   's-provisions': 'utensils',
   's-complaints': 'comment-dots',
+  's-meetings': 'video',
   's-discipline': 'gavel',
   's-recruit': 'user-plus',
   's-appraisal': 'star-half-stroke',
@@ -3042,6 +3045,14 @@ const CrewingManagerPortalDashboard = () => {
                   </>
                 )}
 
+                {activeScreen === 's-meetings' && (
+                  <MeetingsHubScreen
+                    preset="cm"
+                    title="Meetings & Reviews"
+                    subtitle="Schedule and manage meetings — same records as DPA Management Review and Superintendent view."
+                  />
+                )}
+
                 {activeScreen === 's-recruit' && (
                   <>
                     <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Read-only oversight:</strong> View the shared candidate pipeline (read-only for Crewing Manager).</CollapsibleNotice>
@@ -3347,7 +3358,7 @@ const CrewingManagerPortalDashboard = () => {
 
                 {renderAiScreen({ activeScreen, setOpenModal })}
 
-                {!['s-dash', 's-kpi', 's-account', 's-fleet-vessels', 's-approvals', 's-staff', 's-gantt', 's-crewmatrix', 's-manning', 's-manning-detail', 's-pool', 's-profile', 's-profile-detail', 's-crewchange', 's-rotation', 's-signon', 's-contract', 's-certdoc', 's-certexpiry', 's-training', 's-psc', 's-flag', 's-budget', 's-wage', 's-travel', 's-manningagent', 's-portagent', 's-leave', 's-medical', 's-provisions', 's-complaints', 's-discipline', 's-recruit', 's-appraisal', 's-insurance', 's-policy', 's-comms', 's-reports', 's-escalation', 's-audit', 's-settings', 's-ai-match'].includes(activeScreen) && (
+                {!['s-dash', 's-kpi', 's-account', 's-fleet-vessels', 's-approvals', 's-staff', 's-gantt', 's-crewmatrix', 's-manning', 's-manning-detail', 's-pool', 's-profile', 's-profile-detail', 's-crewchange', 's-rotation', 's-signon', 's-contract', 's-certdoc', 's-certexpiry', 's-training', 's-psc', 's-flag', 's-budget', 's-wage', 's-travel', 's-manningagent', 's-portagent', 's-leave', 's-medical', 's-provisions', 's-complaints', 's-meetings', 's-discipline', 's-recruit', 's-appraisal', 's-insurance', 's-policy', 's-comms', 's-reports', 's-escalation', 's-audit', 's-settings', 's-ai-match'].includes(activeScreen) && (
                   <div className="card">
                     <div className="ch"><h3>{pageTitle}</h3></div>
                     <div className="placeholder">This screen is wired with full navigation and will be rendered in the same layout block-by-block next. AI screens are split into a separate file as requested.</div>

@@ -3,7 +3,7 @@
  * and primary button alias on vessel shells that use .tbtn-p not .tbtn.pri.
  */
 
-:is(.grievance-f27-screen, .f25-screen, .budget-f26-screen) {
+:is(.grievance-f27-screen, .f25-screen, .budget-f26-screen, .meeting-f29-screen) {
   --live-surface: #ffffff;
   --live-surface-muted: #f8fafc;
   --live-border: #e2e8f0;
@@ -13,8 +13,8 @@
 
 /* Override global `thead th { background: var(--card2) }` on dark portals */
 :is(.cm-portal-dom-root, .crewing-co-portal, .crewing-supt-portal, .hr-portal-wrapper, .md-portal-wrapper, .fd-portal-wrapper, .dpa-portal-root)
-  :is(.grievance-f27-screen, .f25-screen, .budget-f26-screen)
-  table:is(.grievance-f27-table, .f25-table, .budget-f26-table)
+  :is(.grievance-f27-screen, .f25-screen, .budget-f26-screen, .meeting-f29-screen)
+  table:is(.grievance-f27-table, .f25-table, .budget-f26-table, .meeting-f29-table)
   thead
   th {
   background: var(--live-surface-muted) !important;
@@ -58,6 +58,16 @@
   background: var(--live-surface);
   border-color: #cbd5e1;
   color: var(--live-text);
+}
+
+:is(.cm-portal-dom-root, .crewing-co-portal, .crewing-supt-portal, .hr-portal-wrapper, .dpa-portal-root)
+  .meeting-f29-screen
+  .meeting-f29-records-filters
+  :is(.meeting-f29-search, .meeting-f29-date, .pss-trigger) {
+  background: var(--live-surface);
+  border-color: #cbd5e1;
+  color: var(--live-text);
+  color-scheme: light;
 }
 
 /* Vessel rank portals: primary action buttons use .tbtn-p, not inline CM `.tbtn.pri` */

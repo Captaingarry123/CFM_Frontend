@@ -18,6 +18,7 @@ import TravelLogisticsScreen from '../../components/travel/TravelLogisticsScreen
 import ShoreAccommodationScreen from '../../components/accommodation/ShoreAccommodationScreen';
 import BudgetCostExpensesScreen from '../../components/budget/BudgetCostExpensesScreen';
 import GrievancesHubScreen from '../../components/grievances/GrievancesHubScreen';
+import MeetingsHubScreen from '../../components/meetings/MeetingsHubScreen';
 import TrainingCompetencyScreen from '../../components/training/TrainingCompetencyScreen';
 import WagePayrollScreen from '../../components/payroll/WagePayrollScreen';
 import { CmFleetVesselsDatabaseScreen } from '../CmFleetVesselsDatabaseScreen';
@@ -193,7 +194,8 @@ const CrewSuperintendentPortal = () => {
     activeScreen === 's-accommodation' ||
     activeScreen === 's-budget' ||
     activeScreen === 's-expenses' ||
-    activeScreen === 's-grievance-esc'
+    activeScreen === 's-grievance-esc' ||
+    activeScreen === 's-meetings'
       ? null
       : portalScreensStructured[activeScreen] || portalScreensStructured['s-dash'];
 
@@ -503,6 +505,12 @@ const CrewSuperintendentPortal = () => {
                 preset="supt-escalated"
                 title="Escalated Grievances & Complaints"
                 subtitle="Cases escalated to Superintendent — live shared data."
+              />
+            ) : activeScreen === 's-meetings' ? (
+              <MeetingsHubScreen
+                preset="supt"
+                title="Meetings & Reviews"
+                subtitle="Read-only calendar, minutes and action items — live shared meetings."
               />
             ) : activeScreen === 's-budget' ? (
               <BudgetCostExpensesScreen

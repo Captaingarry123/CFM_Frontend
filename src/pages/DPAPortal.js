@@ -35,6 +35,7 @@ import { fetchFleetVesselsStats } from '../services/fleetVesselsApi';
 import LiveVesselsRegisterSync from '../components/vessels/LiveVesselsRegisterSync';
 import EmergencyResponseScreen from '../components/emergency/EmergencyResponseScreen';
 import GrievancesHubScreen from '../components/grievances/GrievancesHubScreen';
+import MeetingsHubScreen from '../components/meetings/MeetingsHubScreen';
 import BudgetCostExpensesScreen from '../components/budget/BudgetCostExpensesScreen';
 
 const DPA_PREDEFINED_BANNERS = [
@@ -2531,30 +2532,11 @@ const DPAPortal = () => {
           {/* ==================== SCREEN 24: MANAGEMENT REVIEW ==================== */}
           {activeScreen === 'mgmt-review' && (
             <div className="screen active">
-              <div className="sh">
-                <div><h2>Management Review</h2><div className="sub">ISM Code Section 12.1 — Periodic review of the safety management system</div></div>
-                <div className="sh-actions"><button className="tbtn pri" onClick={() => openModal('m-mgmt-review')}><i className="fa-solid fa-plus"></i> Schedule Review</button></div>
-              </div>
-              <CollapsibleNotice className="al al-s"><i className="fa-solid fa-check-circle"></i> <strong>Next Management Review:</strong> May 20, 2026 — Agenda items: Q1 safety performance, NCR trends, drill effectiveness, QHSE audit results.</CollapsibleNotice>
-              <table>
-                <thead><tr><th><div className="th-content"><span>Review ID</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Date</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Attendees</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Key Topics</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Action Items</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Status</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Minutes</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th></tr></thead>
-                <tbody>
-                  <tr><td>MR-2026-Q2</td><td>May 20, 2026</td><td>DPA, MD, Safety Mgr, Fleet Dir</td><td>Q1 Performance, NCR trends, PSC results</td><td>—</td><td><span className="b b-blue">Scheduled</span></td><td><button className="tbtn"><i className="fa-solid fa-list-check" aria-hidden="true"></i> Agenda</button></td></tr>
-                  <tr><td>MR-2026-Q1</td><td>Mar 15, 2026</td><td>DPA, MD, Safety Mgr, HR Dir, Fleet Dir</td><td>Annual review, ISM audit findings, KPIs</td><td>8</td><td><span className="b b-green">Completed</span></td><td><button className="tbtn"><i className="fa-solid fa-eye" aria-hidden="true"></i> View</button></td></tr>
-                  <tr><td>MR-2025-Q4</td><td>Dec 12, 2025</td><td>DPA, MD, Safety Mgr</td><td>Year-end safety review, budget planning</td><td>5</td><td><span className="b b-green">Completed</span></td><td><button className="tbtn"><i className="fa-solid fa-eye" aria-hidden="true"></i> View</button></td></tr>
-                </tbody>
-              </table>
-<div className="table-pagination">
-  <span className="tp-info">Showing 1 to 5 of 24 entries</span>
-  <div className="tp-pages">
-    <button className="tbtn" disabled aria-disabled="true"><i className="fa-solid fa-chevron-left"></i></button>
-    <button className="tbtn pri">1</button>
-    <button className="tbtn">2</button>
-    <button className="tbtn">3</button>
-    <button className="tbtn"><i className="fa-solid fa-chevron-right"></i></button>
-  </div>
-</div>
-
+              <MeetingsHubScreen
+                preset="dpa"
+                title="Management Review"
+                subtitle="ISM Code Section 12.1 — live management review meetings shared with CM and Superintendent."
+              />
             </div>
           )}
 

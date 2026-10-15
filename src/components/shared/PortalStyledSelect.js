@@ -13,7 +13,9 @@ function menuPortalTarget() {
 }
 
 function isInsideModal(shellEl) {
-  return Boolean(shellEl?.closest('.budget-f26-modal-backdrop, .f25-modal-backdrop'));
+  return Boolean(shellEl?.closest(
+    '.budget-f26-modal-backdrop, .f25-modal-backdrop, .grievance-f27-modal-backdrop, .meeting-f29-modal-backdrop',
+  ));
 }
 
 /**
@@ -40,11 +42,15 @@ export default function PortalStyledSelect({
   const menuRef = useRef(null);
 
   const resolveMenuThemeClass = useCallback(() => {
-    const modal = shellRef.current?.closest('.budget-f26-modal-backdrop, .f25-modal-backdrop');
+    const modal = shellRef.current?.closest(
+      '.budget-f26-modal-backdrop, .f25-modal-backdrop, .grievance-f27-modal-backdrop, .meeting-f29-modal-backdrop',
+    );
     if (modal?.classList.contains('f25-theme-dark')) return ' pss-menu--dark';
     if (modal?.classList.contains('f25-theme-light')) return ' pss-menu--light';
     if (modal?.classList.contains('budget-f26-theme-dark')) return ' pss-menu--dark';
     if (modal?.classList.contains('budget-f26-theme-light')) return ' pss-menu--light';
+    if (modal?.classList.contains('grievance-f27-modal-backdrop--light')) return ' pss-menu--light';
+    if (modal?.classList.contains('meeting-f29-modal-backdrop--light')) return ' pss-menu--light';
 
     const host = shellRef.current?.closest(
       [
@@ -72,8 +78,8 @@ export default function PortalStyledSelect({
     if (host.classList.contains('cm-portal-dom-root')) {
       return host.classList.contains('cm-theme-light') ? ' pss-menu--light' : ' pss-menu--dark';
     }
-    if (host.classList.contains('dpa-portal-root') && host.classList.contains('dpa-theme-dark')) {
-      return ' pss-menu--dark';
+    if (host.classList.contains('dpa-portal-root')) {
+      return host.getAttribute('data-theme') === 'light' ? ' pss-menu--light' : ' pss-menu--dark';
     }
     return ' pss-menu--light';
   }, []);
