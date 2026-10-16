@@ -20,12 +20,28 @@ import {
 import { appConfirm } from '../utils/appDialog';
 
 export function unwrapRecruitmentPayload(res) {
-  return res?.data?.data || res?.data || null;
+  const body = res?.data;
+  if (Array.isArray(body?.data)) {
+    return {
+      records: body.data,
+      candidates: body.candidates || body.data,
+      pipeline: body.pipeline || body.data,
+      open: body.open || [],
+      openPositions: body.openPositions || [],
+      onboarding: body.onboarding || [],
+      interviews: body.interviews || [],
+      pending: body.pending || [],
+      stats: body.stats || { total: body.data.length },
+      canWrite: body.canWrite,
+    };
+  }
+  return body?.data || body || null;
 }
 
 export function unwrapRecruitmentRecords(res) {
   const body = res?.data;
   const data = body?.data || body;
+  if (Array.isArray(data)) return data;
   if (Array.isArray(data?.records)) return data.records;
   if (Array.isArray(data?.candidates)) return data.candidates;
   if (Array.isArray(data?.pipeline)) return data.pipeline;
@@ -36,7 +52,7 @@ export function unwrapRecruitmentRecords(res) {
 export function unwrapCandidate(res) {
   const body = res?.data;
   const data = body?.data || body;
-  return data?.candidate || body?.candidate || null;
+  return data?.candidate || body?.candidate || data || null;
 }
 
 export async function loadRecruitmentDashboard(params = {}) {
