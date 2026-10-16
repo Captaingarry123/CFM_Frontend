@@ -1,7 +1,61 @@
-import React from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import toast from 'react-hot-toast';
+import { api } from '../../../../../../utils/api';
 
 const CircularsScreen = ({ portalHandlers }) => {
   const { activeTabs, activeScreen, activeModal, onTab, onOpenModal, onCloseModal, onNav } = portalHandlers;
+
+  const [policies, setPolicies] = useState([]);
+  const [loadingPolicies, setLoadingPolicies] = useState(false);
+  const [selectedDocId, setSelectedDocId] = useState('');
+  const [ackRole, setAckRole] = useState('Master — Capt. Mehta');
+  const [ackComments, setAckComments] = useState('');
+  const [ackSubmitting, setAckSubmitting] = useState(false);
+
+  const fetchPolicies = useCallback(async () => {
+    try {
+      setLoadingPolicies(true);
+      const res = await api.get('/policies?status=published');
+      if (res.data?.data) {
+        setPolicies(res.data.data);
+        if (res.data.data.length > 0 && !selectedDocId) {
+          setSelectedDocId(res.data.data[0].policyId || res.data.data[0]._id);
+        }
+      }
+    } catch (err) {
+      console.error('Failed to load published policies for Master:', err);
+    } finally {
+      setLoadingPolicies(false);
+    }
+  }, [selectedDocId]);
+
+  useEffect(() => {
+    fetchPolicies();
+  }, [fetchPolicies]);
+
+  const handleAcknowledge = async () => {
+    const docId = selectedDocId || (policies[0] && (policies[0].policyId || policies[0]._id));
+    if (!docId) {
+      toast.error('Please select a document to acknowledge');
+      return;
+    }
+    try {
+      setAckSubmitting(true);
+      const res = await api.post(`/policies/${docId}/acknowledge`, {
+        role: ackRole.includes('Master') ? 'Master' : 'Officer',
+        comments: ackComments,
+      });
+      if (res.data?.ok) {
+        toast.success('Document acknowledged and confirmed!');
+        setAckComments('');
+        fetchPolicies();
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.error || err.response?.data?.message || 'Failed to acknowledge document');
+    } finally {
+      setAckSubmitting(false);
+    }
+  };
 
   return (
     <>
@@ -194,6 +248,24 @@ const CircularsScreen = ({ portalHandlers }) => {
                             Action
                           </th>
                         </tr>
+                        {policies && policies.length > 0 ? (
+                          policies.map((p) => (
+                            <tr key={p.policyId || p._id}>
+                              <td style={{ fontWeight: 600 }}>{p.title}</td>
+                              <td>{p.category}</td>
+                              <td>{p.version || 'v1.0'}</td>
+                              <td>{p.effectiveDate ? new Date(p.effectiveDate).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) : 'Recent'}</td>
+                              <td>
+                                <span className={`b ${p.isAcknowledged ? 'gn' : 'yl'}`} style={{ marginRight: 6 }}>
+                                  {p.isAcknowledged ? 'Acknowledged' : 'Pending'}
+                                </span>
+                                <button type="button" className="tbtn tbtn-s tbtn-sm" onClick={() => { setSelectedDocId(p.policyId || p._id); onTab('cir', 2); }}>
+                                  Ack
+                                </button>
+                              </td>
+                            </tr>
+                          ))
+                        ) : null}
                         <tr>
                           <td>
                             Drug & Alcohol Policy
@@ -300,14 +372,21 @@ const CircularsScreen = ({ portalHandlers }) => {
                           <label>
                             Document
                           </label>
-                          <select>
-                            <option>
+                          <select value={selectedDocId} onChange={(e) => setSelectedDocId(e.target.value)}>
+                            {policies && policies.length > 0 ? (
+                              policies.map((p) => (
+                                <option key={p.policyId || p._id} value={p.policyId || p._id}>
+                                  {p.policyId} — {p.title} {p.isAcknowledged ? '(Acknowledged)' : '(Pending Ack)'}
+                                </option>
+                              ))
+                            ) : null}
+                            <option value="CIRC-024">
                               CIRC-024 — Q2 Fleet Safety Bulletin
                             </option>
-                            <option>
+                            <option value="CIRC-023">
                               CIRC-023 — SIRE VIQ 8 Guide
                             </option>
-                            <option>
+                            <option value="CIRC-022">
                               CIRC-022 — Crew Welfare Policy
                             </option>
                           </select>
@@ -316,11 +395,11 @@ const CircularsScreen = ({ portalHandlers }) => {
                           <label>
                             Acknowledged By
                           </label>
-                          <select>
-                            <option>
+                          <select value={ackRole} onChange={(e) => setAckRole(e.target.value)}>
+                            <option value="Master — Capt. Mehta">
                               Master — Capt. Mehta
                             </option>
-                            <option>
+                            <option value="All Officers">
                               All Officers
                             </option>
                           </select>
@@ -329,7 +408,7 @@ const CircularsScreen = ({ portalHandlers }) => {
                           <label>
                             Date
                           </label>
-                          <input type="date" value="2026-06-03" />
+                          <input type="date" defaultValue={new Date().toISOString().slice(0, 10)} />
                         </div>
                       </div>
                       <div className="form-row">
@@ -337,12 +416,21 @@ const CircularsScreen = ({ portalHandlers }) => {
                           <label>
                             Comments
                           </label>
-                          <textarea placeholder="Any comments or clarifications needed..."></textarea>
+                          <textarea
+                            placeholder="Any comments or clarifications needed..."
+                            value={ackComments}
+                            onChange={(e) => setAckComments(e.target.value)}
+                          />
                         </div>
                       </div>
-                      <button type="button" className="tbtn tbtn-p">
+                      <button
+                        type="button"
+                        className="tbtn tbtn-p"
+                        onClick={handleAcknowledge}
+                        disabled={ackSubmitting}
+                      >
                         <i className="fa-solid fa-check"></i>
-                        Acknowledge & Confirm
+                        {ackSubmitting ? ' Confirming...' : ' Acknowledge & Confirm'}
                       </button>
                     </div>
                     <div className={`tp${(activeTabs['cir'] ?? 0) === 3 ? ' active' : ''}`} id="cir-3">

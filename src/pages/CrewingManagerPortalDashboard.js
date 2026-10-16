@@ -666,8 +666,16 @@ const CM_PROFILE_PREDEFINED_BANNERS = [
   { id: 4, name: 'Vessel Night', url: 'https://images.unsplash.com/photo-1499916078039-922301b0eb9b?auto=format&fit=crop&q=80' },
 ];
 
-const THEME_STORAGE_KEY = 'cm-portal-theme';
-const CM_SESSION_STORAGE_KEY = 'cm-portal-navigation';
+const EMPTY_POLICY_FORM = {
+  policyId: '',
+  title: '',
+  category: 'Operations',
+  version: 'v1.0',
+  effectiveDate: '',
+  reviewDate: '',
+  content: '',
+  distribution: 'All Staff + Vessels',
+};
 
 const DEFAULT_ACTIVE_TABS = {
   appr: 'all',
@@ -918,6 +926,68 @@ const CrewingManagerPortalDashboard = () => {
   const [matrixSaving, setMatrixSaving] = useState(false);
   const [kpiSidebarBadges, setKpiSidebarBadges] = useState({});
   const [kpiOverview, setKpiOverview] = useState(null);
+  const [policyRows, setPolicyRows] = useState([]);
+  const [policyLoading, setPolicyLoading] = useState(false);
+  const [policyForm, setPolicyForm] = useState(EMPTY_POLICY_FORM);
+  const [policySaving, setPolicySaving] = useState(false);
+  const [policyChangeLogs, setPolicyChangeLogs] = useState([]);
+  const [policySearchTerm, setPolicySearchTerm] = useState('');
+
+  const refreshPolicies = useCallback(async () => {
+    try {
+      setPolicyLoading(true);
+      const [resList, resLogs] = await Promise.all([
+        api.get('/policies?status=all'),
+        api.get('/policies/changes'),
+      ]);
+      if (resList.data?.data) {
+        setPolicyRows(resList.data.data);
+      }
+      if (resLogs.data?.data) {
+        setPolicyChangeLogs(resLogs.data.data);
+      }
+    } catch (err) {
+      console.error('Failed to load policies:', err);
+    } finally {
+      setPolicyLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (activeScreen === 's-policy') {
+      refreshPolicies();
+    }
+  }, [activeScreen, refreshPolicies]);
+
+  const handlePolicySave = async (e) => {
+    if (e) e.preventDefault();
+    if (!policyForm.title.trim()) {
+      toast.error('Policy Title is required');
+      return;
+    }
+    if (!policyForm.content.trim()) {
+      toast.error('Policy Content is required');
+      return;
+    }
+    try {
+      setPolicySaving(true);
+      const res = await api.post('/policies', policyForm);
+      if (res.data?.ok) {
+        if (res.data.duplicate) {
+          toast.error('Policy already exists');
+        } else {
+          toast.success('Policy saved successfully as Draft');
+          setOpenModal('');
+          setPolicyForm(EMPTY_POLICY_FORM);
+        }
+        refreshPolicies();
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.error || err.response?.data?.message || 'Failed to save policy');
+    } finally {
+      setPolicySaving(false);
+    }
+  };
 
   const refreshKpiData = useCallback(async () => {
     try {
@@ -3157,17 +3227,83 @@ const CrewingManagerPortalDashboard = () => {
                       <button type="button" className={`tb ${activeTabs.policy === 'changes' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, policy: 'changes' }))}>Policy Changes</button>
                       <button type="button" className={`tb ${activeTabs.policy === 'regulatory' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, policy: 'regulatory' }))}>Regulatory Updates</button>
                     </div>
-                    {activeTabs.policy === 'active' && (
+                    {activeTabs.policy === 'active' && (() => {
+                      const filtered = (policyRows || []).filter((p) => {
+                        if (!policySearchTerm.trim()) return true;
+                        const term = policySearchTerm.toLowerCase();
+                        return (
+                          (p.title && p.title.toLowerCase().includes(term)) ||
+                          (p.policyId && p.policyId.toLowerCase().includes(term)) ||
+                          (p.category && p.category.toLowerCase().includes(term))
+                        );
+                      });
+                      return (
                       <div className="card">
-                        <div className="ch"><h3>Active Crewing Policies</h3><div className="ca"><button type="button" className="tbtn pri" onClick={() => setOpenModal('m-policy')}><i className="fa-solid fa-plus" /> New Policy</button><button type="button" className="tbtn"><i className="fa-solid fa-download" /> Export</button></div></div>
-                        <div className="tw"><CmTableWrap><table><thead><tr><th>Policy ID</th><th>Title</th><th>Category</th><th>Version</th><th>Effective</th><th>Review Due</th><th>Owner</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-                          <tr><td>POL-001</td><td>Crew Selection &amp; Recruitment Policy</td><td>Recruitment</td><td>v3.2</td><td>01-Jan-26</td><td>01-Jan-27</td><td>Crewing Manager</td><td><span className="b b-green">Active</span></td><td><button type="button" className="tbtn" onClick={() => setOpenModal('m-policy')}><i className="fa-solid fa-pen" /></button></td></tr>
-                          <tr><td>POL-002</td><td>Crew Change Procedure</td><td>Operations</td><td>v4.0</td><td>01-Mar-26</td><td>01-Mar-27</td><td>Crewing Manager</td><td><span className="b b-green">Active</span></td><td><button type="button" className="tbtn" onClick={() => setOpenModal('m-policy')}><i className="fa-solid fa-pen" /></button></td></tr>
-                          <tr><td>POL-003</td><td>MLC 2006 Compliance Framework</td><td>Regulatory</td><td>v2.1</td><td>15-Feb-26</td><td>15-Aug-26</td><td>Crewing Manager</td><td><span className="b b-gold">Review Due</span></td><td><button type="button" className="tbtn" onClick={() => setOpenModal('m-policy')}><i className="fa-solid fa-pen" /></button></td></tr>
-                          <tr><td>POL-004</td><td>Manning Agency Engagement Policy</td><td>Agencies</td><td>v1.5</td><td>01-Apr-26</td><td>01-Apr-27</td><td>Crewing Manager</td><td><span className="b b-green">Active</span></td><td><button type="button" className="tbtn" onClick={() => setOpenModal('m-policy')}><i className="fa-solid fa-pen" /></button></td></tr>
+                        <div className="ch">
+                          <h3>Active Crewing Policies</h3>
+                          <div className="ca" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                            <input
+                              type="text"
+                              className="fi"
+                              placeholder="Search policies..."
+                              value={policySearchTerm}
+                              onChange={(e) => setPolicySearchTerm(e.target.value)}
+                              style={{ width: 220, padding: '4px 10px', fontSize: 12, height: 32 }}
+                            />
+                            <button type="button" className="tbtn pri" onClick={() => setOpenModal('m-policy')}><i className="fa-solid fa-plus" /> New Policy</button>
+                            <button type="button" className="tbtn" onClick={refreshPolicies}><i className="fa-solid fa-arrows-rotate" /> Refresh</button>
+                          </div>
+                        </div>
+                        <div className="tw"><CmTableWrap><table><thead><tr><th>Policy ID</th><th>Title</th><th>Category</th><th>Version</th><th>Effective</th><th>Review Due</th><th>Owner</th><th>Status</th><th>Acknowledgements</th><th>Actions</th></tr></thead><tbody>
+                          {filtered && filtered.length > 0 ? (
+                            filtered.map((p) => (
+                              <tr key={p._id || p.policyId}>
+                                <td style={{ fontWeight: 600 }}>{p.policyId}</td>
+                                <td>{p.title}</td>
+                                <td>{p.category}</td>
+                                <td>{p.version || 'v1.0'}</td>
+                                <td>{p.effectiveDate ? new Date(p.effectiveDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' }) : '—'}</td>
+                                <td>{p.reviewDate ? new Date(p.reviewDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' }) : '—'}</td>
+                                <td>{p.owner || p.createdByName || 'Crewing Manager'}</td>
+                                <td>
+                                  <span className={`b ${p.status === 'published' || p.status === 'active' ? 'b-green' : p.status === 'draft' ? 'b-blue' : 'b-gold'}`}>
+                                    {p.status === 'published' ? 'Active' : p.status === 'draft' ? 'Draft' : p.status}
+                                  </span>
+                                </td>
+                                <td>
+                                  <span
+                                    className={`b ${(p.acknowledgements || []).length > 0 ? 'b-green' : 'b-gold'}`}
+                                    title={(p.acknowledgements || []).map((a) => `${a.role} — ${a.userName}${a.vesselName ? ` (${a.vesselName})` : ''}`).join(', ')}
+                                  >
+                                    {(p.acknowledgements || []).length} Acknowledged
+                                  </span>
+                                </td>
+                                <td>
+                                  <button type="button" className="tbtn" onClick={() => {
+                                    setPolicyForm({
+                                      policyId: p.policyId,
+                                      title: p.title,
+                                      category: p.category,
+                                      version: p.version || 'v1.0',
+                                      effectiveDate: p.effectiveDate ? p.effectiveDate.slice(0, 10) : '',
+                                      reviewDate: p.reviewDate ? p.reviewDate.slice(0, 10) : '',
+                                      content: p.content || '',
+                                      distribution: p.distribution || 'All Staff + Vessels',
+                                    });
+                                    setOpenModal('m-policy');
+                                  }}>
+                                    <i className="fa-solid fa-pen" />
+                                  </button>
+                                </td>
+                              </tr>
+                            ))
+                          ) : (
+                            <tr><td colSpan={10} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No policies found.</td></tr>
+                          )}
                         </tbody></table></CmTableWrap></div>
                       </div>
-                    )}
+                      );
+                    })()}
                     {activeTabs.policy === 'sop' && (
                       <div className="card"><h3>SOP Library</h3><div className="tw" style={{ marginTop: 10 }}><CmTableWrap><table><thead><tr><th>SOP ID</th><th>Title</th><th>Category</th><th>Version</th><th>Effective</th><th>Owner</th><th>Status</th></tr></thead><tbody>
                         <tr><td>SOP-001</td><td>Crew Change Procedure</td><td>Operations</td><td>v4.0</td><td>01-Mar-26</td><td>Crewing Manager</td><td><span className="b b-green">Active</span></td></tr>
@@ -3186,8 +3322,23 @@ const CrewingManagerPortalDashboard = () => {
                     )}
                     {activeTabs.policy === 'changes' && (
                       <div className="card"><h3>Policy Change Log</h3><div className="tw" style={{ marginTop: 10 }}><CmTableWrap><table><thead><tr><th>Date</th><th>Policy</th><th>Change</th><th>Version</th><th>Approved By</th><th>Status</th></tr></thead><tbody>
-                        <tr><td>01-Apr-26</td><td>Manning Agency Policy</td><td>Updated fee structure</td><td>v1.5</td><td>Crewing Manager</td><td><span className="b b-green">Approved</span></td></tr>
-                        <tr><td>01-Mar-26</td><td>Crew Change Procedure</td><td>Added COVID protocol update</td><td>v4.0</td><td>Crewing Manager</td><td><span className="b b-green">Approved</span></td></tr>
+                        {policyChangeLogs && policyChangeLogs.length > 0 ? (
+                          policyChangeLogs.map((c, idx) => (
+                            <tr key={idx}>
+                              <td>{new Date(c.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' })}</td>
+                              <td>{c.policyTitle || c.policyId}</td>
+                              <td>{c.change}</td>
+                              <td>{c.version || 'v1.0'}</td>
+                              <td>{c.approvedBy || 'Crewing Manager'}</td>
+                              <td><span className="b b-green">{c.status || 'Approved'}</span></td>
+                            </tr>
+                          ))
+                        ) : (
+                          <>
+                            <tr><td>01-Apr-26</td><td>Manning Agency Policy</td><td>Updated fee structure</td><td>v1.5</td><td>Crewing Manager</td><td><span className="b b-green">Approved</span></td></tr>
+                            <tr><td>01-Mar-26</td><td>Crew Change Procedure</td><td>Added COVID protocol update</td><td>v4.0</td><td>Crewing Manager</td><td><span className="b b-green">Approved</span></td></tr>
+                          </>
+                        )}
                       </tbody></table></CmTableWrap></div></div>
                     )}
                     {activeTabs.policy === 'regulatory' && (
@@ -3504,15 +3655,21 @@ const CrewingManagerPortalDashboard = () => {
           )}
 
           {openModal === 'm-policy' && (
-            <div className="modal-overlay open"><div className="modal"><div className="mh"><h2><i className="fa-solid fa-book" /> Create / Edit Policy</h2><button className="mx" onClick={() => setOpenModal('')}><i className="fa-solid fa-xmark" /></button></div><div className="mb">
-              <div className="form-row"><div className="fg"><label className="fl">Policy Title</label><input type="text" className="fi" placeholder="Policy title" /></div><div className="fg"><label className="fl">Policy ID</label><input type="text" className="fi" placeholder="POL-XXX" /></div></div>
-              <div className="fg"><label className="fl">Category</label><select className="fi"><option value="">- Select -</option><option>Recruitment</option><option>Operations</option><option>Compliance</option><option>Safety</option><option>Training</option><option>Agencies</option><option>General</option></select></div>
-              <div className="form-row"><div className="fg"><label className="fl">Version</label><input type="text" className="fi" placeholder="e.g. v3.2" /></div><div className="fg"><label className="fl">Effective Date</label><input type="date" className="fi" /></div></div>
-              <div className="fg"><label className="fl">Review Date</label><input type="date" className="fi" /></div>
-              <div className="fg"><label className="fl">Policy Content</label><textarea className="fi" rows="3" placeholder="Policy content / summary..." /></div>
+            <div className="modal-overlay open"><div className="modal"><div className="mh"><h2><i className="fa-solid fa-book" /> Create / Edit Policy</h2><button className="mx" onClick={() => { setOpenModal(''); setPolicyForm(EMPTY_POLICY_FORM); }}><i className="fa-solid fa-xmark" /></button></div><div className="mb">
+              <div className="form-row">
+                <div className="fg"><label className="fl">Policy Title *</label><input type="text" className="fi" placeholder="Policy title" value={policyForm.title} onChange={(e) => setPolicyForm((p) => ({ ...p, title: e.target.value }))} /></div>
+                <div className="fg"><label className="fl">Policy ID</label><input type="text" className="fi" placeholder="POL-XXX" value={policyForm.policyId} onChange={(e) => setPolicyForm((p) => ({ ...p, policyId: e.target.value }))} /></div>
+              </div>
+              <div className="fg"><label className="fl">Category</label><select className="fi" value={policyForm.category} onChange={(e) => setPolicyForm((p) => ({ ...p, category: e.target.value }))}><option value="">- Select -</option><option>Recruitment</option><option>Operations</option><option>Compliance</option><option>Safety</option><option>Training</option><option>Agencies</option><option>General</option></select></div>
+              <div className="form-row">
+                <div className="fg"><label className="fl">Version</label><input type="text" className="fi" placeholder="e.g. v3.2" value={policyForm.version} onChange={(e) => setPolicyForm((p) => ({ ...p, version: e.target.value }))} /></div>
+                <div className="fg"><label className="fl">Effective Date</label><input type="date" className="fi" value={policyForm.effectiveDate} onChange={(e) => setPolicyForm((p) => ({ ...p, effectiveDate: e.target.value }))} /></div>
+              </div>
+              <div className="fg"><label className="fl">Review Date</label><input type="date" className="fi" value={policyForm.reviewDate} onChange={(e) => setPolicyForm((p) => ({ ...p, reviewDate: e.target.value }))} /></div>
+              <div className="fg"><label className="fl">Policy Content *</label><textarea className="fi" rows="3" placeholder="Policy content / summary..." value={policyForm.content} onChange={(e) => setPolicyForm((p) => ({ ...p, content: e.target.value }))} /></div>
               <div className="fg"><label className="fl">Upload Document</label><input type="file" className="fi" style={{ padding: 8 }} /></div>
-              <div className="fg"><label className="fl">Distribution</label><select className="fi"><option value="">- Select -</option><option>All Junior Staff</option><option>Crewing Superintendents Only</option><option>All Staff + Vessels</option><option>All Staff + Connected Portals</option></select></div>
-            </div><div className="mf"><button className="tbtn" onClick={() => setOpenModal('')}>Cancel</button><button className="tbtn pri"><i className="fa-solid fa-save" /> Save</button></div></div></div>
+              <div className="fg"><label className="fl">Distribution</label><select className="fi" value={policyForm.distribution} onChange={(e) => setPolicyForm((p) => ({ ...p, distribution: e.target.value }))}><option value="">- Select -</option><option>All Junior Staff</option><option>Crewing Superintendents Only</option><option>All Staff + Vessels</option><option>All Staff + Connected Portals</option></select></div>
+            </div><div className="mf"><button className="tbtn" onClick={() => { setOpenModal(''); setPolicyForm(EMPTY_POLICY_FORM); }}>Cancel</button><button className="tbtn pri" onClick={handlePolicySave} disabled={policySaving}><i className="fa-solid fa-save" /> {policySaving ? 'Saving…' : 'Save'}</button></div></div></div>
           )}
 
           {openModal === 'm-notice' && (
