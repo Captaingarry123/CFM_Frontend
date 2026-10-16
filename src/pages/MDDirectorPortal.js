@@ -66,6 +66,8 @@ import {
   Moon,
   ListChecks,
   FileCheck,
+  Plus,
+  Trash2,
 } from "lucide-react";
 import "./MDDirectorPortal.css";
 import "../components/shared/PortalApprovalActions.css";
@@ -383,6 +385,129 @@ const MDDirectorPortal = () => {
       reloadMdPolicies();
     }
   }, [activeScreen, reloadMdPolicies]);
+
+  // F32 — Strategic Planning & Board Reports State
+  const [boardReports, setBoardReports] = useState([]);
+  const [boardReportsLoading, setBoardReportsLoading] = useState(false);
+  const [boardReportSearch, setBoardReportSearch] = useState('');
+  const [boardReportPublishingId, setBoardReportPublishingId] = useState(null);
+  const [savingReport, setSavingReport] = useState(false);
+  const [newReportForm, setNewReportForm] = useState({
+    title: '',
+    period: 'Q2 2026',
+    reportType: 'Quarterly Operations Report',
+    preparedBy: 'MD Alexander Vance',
+    approvedBy: 'Board of Directors',
+    confidentiality: 'Confidential — Board Only',
+    includeSections: 'Standard Executive Pack',
+    format: 'PDF + DOCX',
+    distributionList: 'Board of Directors + Chairman',
+    objectives: [
+      {
+        title: 'Reduce crew OPEX by 5%',
+        target: '$47.9M vs $50.4M budget',
+        owner: 'Fleet Director',
+        due: 'Dec 2026',
+        status: 'On Track',
+      },
+      {
+        title: 'Zero PSC detentions',
+        target: '0 detentions',
+        owner: 'DPA',
+        due: 'Dec 2026',
+        status: 'Achieved',
+      },
+      {
+        title: 'Crew retention >85%',
+        target: '85% retention rate',
+        owner: 'HR Director',
+        due: 'Dec 2026',
+        status: 'Exceeding',
+      },
+    ],
+    targets: {
+      crewOpexReduction: '5%',
+      pscDetentions: 0,
+      retentionRate: '85%',
+      newVesselsCrewed: 5,
+      aiModuleAdoption: '100%',
+    },
+  });
+
+  const reloadBoardReports = useCallback(async (searchQuery = '') => {
+    try {
+      setBoardReportsLoading(true);
+      const params = {};
+      if (searchQuery) params.search = searchQuery;
+      const res = await api.get('/strategy', { params });
+      if (res.data?.ok) {
+        setBoardReports(res.data.data || []);
+      }
+    } catch (err) {
+      console.error('[MD] load strategy error:', err);
+    } finally {
+      setBoardReportsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (activeScreen === 'board-reports' || activeScreen === 'strategy') {
+      reloadBoardReports(boardReportSearch);
+    }
+  }, [activeScreen, reloadBoardReports, boardReportSearch]);
+
+  const handleSaveBoardReport = async (e) => {
+    if (e && e.preventDefault) e.preventDefault();
+    if (!newReportForm.title.trim()) {
+      toast.error('Report title is required');
+      return;
+    }
+    try {
+      setSavingReport(true);
+      const payload = {
+        title: newReportForm.title.trim(),
+        period: newReportForm.period,
+        reportType: newReportForm.reportType,
+        preparedBy: newReportForm.preparedBy,
+        approvedBy: newReportForm.approvedBy,
+        confidentiality: newReportForm.confidentiality,
+        includeSections: newReportForm.includeSections,
+        format: newReportForm.format,
+        distributionList: newReportForm.distributionList,
+        objectives: newReportForm.objectives,
+        targets: newReportForm.targets,
+      };
+      const res = await api.post('/strategy', payload);
+      if (res.data?.ok) {
+        const savedData = res.data.data;
+        toast.success(`Draft report saved (${savedData.planId})`);
+        await reloadBoardReports();
+        switchTab('br-tabs', 0);
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.error || err.response?.data?.message || 'Failed to save board report');
+    } finally {
+      setSavingReport(false);
+    }
+  };
+
+  const handlePublishBoardReport = async (planId) => {
+    try {
+      setBoardReportPublishingId(planId);
+      const res = await api.post(`/strategy/${planId}/publish`, {
+        notes: 'Published to Board of Directors',
+      });
+      if (res.data?.ok) {
+        toast.success(`Board Report ${planId} published to Board!`);
+        await reloadBoardReports();
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.error || err.response?.data?.message || 'Failed to publish board report');
+    } finally {
+      setBoardReportPublishingId(null);
+    }
+  };
+
 
   const handleVerifyAndPublish = async (policyId) => {
     try {
@@ -1932,14 +2057,126 @@ const MDDirectorPortal = () => {
             </div>
             <div className="tab-panels" id="br-tabs">
               <div className={`tp ${isTabActive('br-tabs', 0) ? 'active' : ''}`}>
-                <div className="card"><div className="ch"><h3>Quarterly Board Reports — 2026</h3></div>
-                  <div className="tw"><table><thead><tr><th>Report</th><th>Period</th><th>Status</th><th>Generated</th><th>Pages</th><th>Actions</th></tr></thead>
-                    <tbody>
-                      <tr><td><strong>Q1 2026 — Crew Operations Report</strong></td><td>Jan–Mar 2026</td><td><span className="b b-green">Final — Approved</span></td><td>01 Apr 2026</td><td>24</td><td><div className="action-stack"><button className="tbtn"><Download size={12} strokeWidth={2.2} /> PDF</button><button className="tbtn"><FileText size={12} strokeWidth={2.2} /> DOCX</button></div></td></tr>
-                      <tr><td><strong>Q1 2026 — Financial Summary</strong></td><td>Jan–Mar 2026</td><td><span className="b b-green">Final</span></td><td>05 Apr 2026</td><td>18</td><td><div className="action-stack"><button className="tbtn"><Download size={12} strokeWidth={2.2} /> PDF</button></div></td></tr>
-                      <tr><td><strong>Q1 2026 — Safety & Compliance</strong></td><td>Jan–Mar 2026</td><td><span className="b b-gold">Draft — Under Review</span></td><td>12 Apr 2026</td><td>16</td><td><div className="action-stack"><button className="tbtn"><PenSquare size={12} strokeWidth={2.2} /> Edit</button><button className="tbtn success"><Check size={12} strokeWidth={2.2} /> Finalize</button></div></td></tr>
-                      <tr><td><strong>Q2 2026 — Fleet Manning Forecast</strong></td><td>Apr–Jun 2026</td><td><span className="b b-blue">In Progress</span></td><td>—</td><td>—</td><td><div className="action-stack"><button className="tbtn"><Eye size={12} strokeWidth={2.2} /> Preview</button></div></td></tr>
-                    </tbody></table></div>
+                <div className="card">
+                  <div className="ch" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+                    <h3>Quarterly Board Reports — 2026</h3>
+                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                      <input
+                        type="text"
+                        className="fc"
+                        style={{ width: '220px', padding: '6px 12px', fontSize: '12px' }}
+                        placeholder="Search New Record..."
+                        value={boardReportSearch}
+                        onChange={(e) => setBoardReportSearch(e.target.value)}
+                      />
+                      <button
+                        type="button"
+                        className="tbtn pri"
+                        id="br-add-new-btn"
+                        onClick={() => switchTab('br-tabs', 3)}
+                      >
+                        <Plus size={13} strokeWidth={2.2} /> Add / New
+                      </button>
+                      <button
+                        type="button"
+                        className="tbtn"
+                        onClick={() => reloadBoardReports(boardReportSearch)}
+                        title="Refresh list"
+                      >
+                        <RefreshCcw size={12} strokeWidth={2.2} className={boardReportsLoading ? 'fa-spin' : ''} />
+                      </button>
+                    </div>
+                  </div>
+                  <div className="tw">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Report ID</th>
+                          <th>Title</th>
+                          <th>Period</th>
+                          <th>Status</th>
+                          <th>Objectives</th>
+                          <th>Prepared By</th>
+                          <th>Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {boardReportsLoading ? (
+                          <tr>
+                            <td colSpan="7" style={{ textAlign: 'center', padding: '24px', color: 'var(--text2)' }}>
+                              Loading board reports from /api/strategy...
+                            </td>
+                          </tr>
+                        ) : boardReports.length === 0 ? (
+                          <tr>
+                            <td colSpan="7" style={{ textAlign: 'center', padding: '24px', color: 'var(--text2)' }}>
+                              No board reports found. Click <strong>Add / New</strong> to create one.
+                            </td>
+                          </tr>
+                        ) : (
+                          boardReports
+                            .filter((r) => {
+                              if (!boardReportSearch.trim()) return true;
+                              const q = boardReportSearch.toLowerCase();
+                              return (
+                                (r.planId && r.planId.toLowerCase().includes(q)) ||
+                                (r.title && r.title.toLowerCase().includes(q)) ||
+                                (r.period && r.period.toLowerCase().includes(q)) ||
+                                (r.status && r.status.toLowerCase().includes(q))
+                              );
+                            })
+                            .map((r) => (
+                              <tr key={r.planId || r._id}>
+                                <td>
+                                  <strong style={{ color: 'var(--gold)' }}>{r.planId}</strong>
+                                </td>
+                                <td>
+                                  <strong>{r.title}</strong>
+                                </td>
+                                <td>{r.period}</td>
+                                <td>
+                                  <span
+                                    className={`b ${
+                                      r.status === 'published' || r.status === 'completed'
+                                        ? 'b-green'
+                                        : r.status === 'draft'
+                                        ? 'b-gold'
+                                        : 'b-blue'
+                                    }`}
+                                  >
+                                    {r.status === 'published'
+                                      ? 'Published'
+                                      : r.status === 'draft'
+                                      ? 'draft'
+                                      : r.status}
+                                  </span>
+                                </td>
+                                <td>{r.objectives?.length || 0} items</td>
+                                <td>{r.preparedBy || r.createdByName || 'MD Director'}</td>
+                                <td>
+                                  <div className="action-stack" style={{ display: 'flex', gap: '6px' }}>
+                                    {r.status === 'draft' && (
+                                      <button
+                                        type="button"
+                                        className="tbtn success"
+                                        disabled={boardReportPublishingId === r.planId}
+                                        onClick={() => handlePublishBoardReport(r.planId)}
+                                        title="Publish to Board"
+                                      >
+                                        <Check size={12} strokeWidth={2.2} /> Publish
+                                      </button>
+                                    )}
+                                    <button type="button" className="tbtn">
+                                      <Download size={12} strokeWidth={2.2} /> PDF
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+                            ))
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               </div>
               <div className={`tp ${isTabActive('br-tabs', 1) ? 'active' : ''}`}>
@@ -1963,29 +2200,254 @@ const MDDirectorPortal = () => {
                 </div>
               </div>
               <div className={`tp ${isTabActive('br-tabs', 3) ? 'active' : ''}`}>
-                <div className="card"><div className="ch"><h3>Generate New Board Report</h3></div>
-                  <div className="fg">
-                    <div className="fgroup"><label>Report Type</label><select className="fc"><option>Select type...</option><option>Quarterly Operations Report</option><option>Financial Summary</option><option>Safety &amp; Compliance</option><option>Fleet Manning Forecast</option><option>Annual Review</option><option>Custom Report</option></select></div>
-                    <div className="fgroup"><label>Period</label><select className="fc"><option>Q2 2026 (Apr-Jun)</option><option>Q1 2026 (Jan-Mar)</option><option>H1 2026 (Jan-Jun)</option><option>Full Year 2025</option><option>Custom Range</option></select></div>
-                    <div className="fgroup"><label>Prepared By</label><select className="fc" defaultValue="self"><option value="self">{displayName} — {displayRole}</option><option value="fleet-director">James Henderson — Fleet Director</option><option value="hr-director">Maria Santos — HR Director</option><option value="dpa">Capt. Richard Osei — DPA</option><option value="system">System — Auto-generated</option></select></div>
-                    <div className="fgroup"><label>Approved By</label><select className="fc" defaultValue="self"><option value="self">{displayName} — {displayRole}</option><option value="board">Board of Directors</option><option value="chairman">Chairman</option></select></div>
-                    <div className="fgroup"><label>Include Sections</label><select className="fc" defaultValue="standard"><option value="standard">Standard Executive Pack</option><option value="ops-finance">Operations + Financial Overview</option><option value="compliance">Safety &amp; Compliance Focus</option><option value="strategy">Strategy + KPI Scorecard</option><option value="custom">Custom Selection</option></select></div>
-                    <div className="fgroup"><label>Format</label><select className="fc"><option>PDF + DOCX</option><option>PDF Only</option><option>DOCX Only</option><option>PowerPoint (PPTX)</option><option>All Formats</option></select></div>
-                    <div className="fgroup"><label>Distribution List</label><select className="fc" defaultValue="board-chairman"><option value="board-chairman">Board of Directors + Chairman</option><option value="board-only">Board of Directors Only</option><option value="leadership">Leadership Team Circulation</option><option value="audit">Audit / External Recipients</option></select></div>
-                    <div className="fgroup"><label>Confidentiality</label><select className="fc"><option defaultValue={true}>Confidential — Board Only</option><option>Internal — Management Team</option><option>Restricted — Named Recipients Only</option></select></div>
-                    <div className="fgroup"><label>Report Language</label><select className="fc"><option defaultValue={true}>English</option><option>English + Executive Summary in Greek</option><option>English + Executive Summary in Japanese</option></select></div>
-                    <div className="fgroup"><label>Include Charts &amp; Graphs</label><select className="fc"><option defaultValue={true}>Yes — Full charts with data tables</option><option>Yes — Charts only (no raw data)</option><option>No — Text and tables only</option></select></div>
-                    <div className="fgroup"><label>Comparison Baseline</label><select className="fc"><option defaultValue={true}>Previous Quarter (Q1 2026)</option><option>Same Quarter Last Year (Q2 2025)</option><option>Annual Budget Target</option><option>Industry Benchmark</option></select></div>
-                    <div className="fgroup"><label>Sign-off Required Before Send</label><select className="fc"><option defaultValue={true}>Yes — MD must review and sign</option><option>No — Auto-distribute after generation</option></select></div>
+                <div className="card">
+                  <div className="ch">
+                    <h3>Generate New Board Report</h3>
                   </div>
-                  <div style={{ marginTop: "14px", display: "flex", gap: "8px" }}>
-                    <button className="tbtn gold"><i className="fa fa-magic-wand-sparkles"></i> AI Generate Report</button>
-                    <button className="tbtn"><i className="fa fa-eye"></i> Preview Before Generate</button>
-                    <button className="tbtn"><i className="fa fa-save"></i> Save as Template</button>
-                  </div>
-                  <div className="ai-panel" style={{ marginTop: "12px" }}><div className="ai-label"><i className="fa fa-robot"></i> AI REPORT GENERATOR</div>
-                    <p>AI will compile data from all modules (Financial, Crew, Compliance, Safety) and generate a professional board-ready report with charts, tables, and executive summary. The report will be prepared for the defaultValue={true} distribution list with appropriate confidentiality markings. Estimated generation time: 2-3 minutes.</p>
-                  </div>
+                  <form onSubmit={handleSaveBoardReport}>
+                    <div className="fg">
+                      <div className="fgroup">
+                        <label>
+                          Title <span style={{ color: 'var(--danger)' }}>*</span>
+                        </label>
+                        <input
+                          type="text"
+                          className="fc"
+                          id="br-form-title"
+                          placeholder="Enter report title (e.g. Q2 2026 Strategic Plan & Operations Review)"
+                          value={newReportForm.title}
+                          onChange={(e) => setNewReportForm({ ...newReportForm, title: e.target.value })}
+                        />
+                      </div>
+                      <div className="fgroup">
+                        <label>
+                          Period <span style={{ color: 'var(--danger)' }}>*</span>
+                        </label>
+                        <select
+                          className="fc"
+                          id="br-form-period"
+                          value={newReportForm.period}
+                          onChange={(e) => setNewReportForm({ ...newReportForm, period: e.target.value })}
+                        >
+                          <option value="Q2 2026">Q2 2026 (Apr-Jun)</option>
+                          <option value="Q1 2026">Q1 2026 (Jan-Mar)</option>
+                          <option value="H1 2026">H1 2026 (Jan-Jun)</option>
+                          <option value="Q3 2026">Q3 2026 (Jul-Sep)</option>
+                          <option value="Q4 2026">Q4 2026 (Oct-Dec)</option>
+                          <option value="Full Year 2026">Full Year 2026</option>
+                        </select>
+                      </div>
+                      <div className="fgroup">
+                        <label>Report Type</label>
+                        <select
+                          className="fc"
+                          value={newReportForm.reportType}
+                          onChange={(e) => setNewReportForm({ ...newReportForm, reportType: e.target.value })}
+                        >
+                          <option value="Quarterly Operations Report">Quarterly Operations Report</option>
+                          <option value="Financial Summary">Financial Summary</option>
+                          <option value="Safety & Compliance Focus">Safety & Compliance</option>
+                          <option value="Fleet Manning Forecast">Fleet Manning Forecast</option>
+                          <option value="Annual Review">Annual Review</option>
+                        </select>
+                      </div>
+                      <div className="fgroup">
+                        <label>Prepared By</label>
+                        <input
+                          type="text"
+                          className="fc"
+                          value={newReportForm.preparedBy}
+                          onChange={(e) => setNewReportForm({ ...newReportForm, preparedBy: e.target.value })}
+                        />
+                      </div>
+                      <div className="fgroup">
+                        <label>Approved By</label>
+                        <input
+                          type="text"
+                          className="fc"
+                          value={newReportForm.approvedBy}
+                          onChange={(e) => setNewReportForm({ ...newReportForm, approvedBy: e.target.value })}
+                        />
+                      </div>
+                      <div className="fgroup">
+                        <label>Confidentiality</label>
+                        <select
+                          className="fc"
+                          value={newReportForm.confidentiality}
+                          onChange={(e) => setNewReportForm({ ...newReportForm, confidentiality: e.target.value })}
+                        >
+                          <option value="Confidential — Board Only">Confidential — Board Only</option>
+                          <option value="Internal — Management Team">Internal — Management Team</option>
+                          <option value="Restricted — Named Recipients Only">Restricted — Named Recipients Only</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    {/* Objectives Section */}
+                    <div style={{ marginTop: '16px', borderTop: '1px solid var(--border)', paddingTop: '14px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                        <h4 style={{ margin: 0, fontSize: '13px', color: 'var(--brand-light)' }}>
+                          Strategic Objectives ({newReportForm.objectives.length})
+                        </h4>
+                        <button
+                          type="button"
+                          className="tbtn"
+                          onClick={() => {
+                            setNewReportForm({
+                              ...newReportForm,
+                              objectives: [
+                                ...newReportForm.objectives,
+                                {
+                                  title: `New Strategic Goal ${newReportForm.objectives.length + 1}`,
+                                  target: 'Target description',
+                                  owner: 'Fleet Director',
+                                  due: 'Dec 2026',
+                                  status: 'On Track',
+                                },
+                              ],
+                            });
+                          }}
+                        >
+                          <Plus size={12} strokeWidth={2.2} /> Add Objective
+                        </button>
+                      </div>
+                      <div className="tw" style={{ marginBottom: '14px' }}>
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>Goal Title</th>
+                              <th>Target</th>
+                              <th>Owner</th>
+                              <th>Due</th>
+                              <th>Status</th>
+                              <th>Action</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {newReportForm.objectives.map((obj, idx) => (
+                              <tr key={idx}>
+                                <td>
+                                  <input
+                                    type="text"
+                                    className="fc"
+                                    style={{ padding: '4px 8px', fontSize: '11px' }}
+                                    value={obj.title}
+                                    onChange={(e) => {
+                                      const next = [...newReportForm.objectives];
+                                      next[idx].title = e.target.value;
+                                      setNewReportForm({ ...newReportForm, objectives: next });
+                                    }}
+                                  />
+                                </td>
+                                <td>
+                                  <input
+                                    type="text"
+                                    className="fc"
+                                    style={{ padding: '4px 8px', fontSize: '11px' }}
+                                    value={obj.target}
+                                    onChange={(e) => {
+                                      const next = [...newReportForm.objectives];
+                                      next[idx].target = e.target.value;
+                                      setNewReportForm({ ...newReportForm, objectives: next });
+                                    }}
+                                  />
+                                </td>
+                                <td>
+                                  <input
+                                    type="text"
+                                    className="fc"
+                                    style={{ padding: '4px 8px', fontSize: '11px' }}
+                                    value={obj.owner}
+                                    onChange={(e) => {
+                                      const next = [...newReportForm.objectives];
+                                      next[idx].owner = e.target.value;
+                                      setNewReportForm({ ...newReportForm, objectives: next });
+                                    }}
+                                  />
+                                </td>
+                                <td>
+                                  <input
+                                    type="text"
+                                    className="fc"
+                                    style={{ padding: '4px 8px', fontSize: '11px' }}
+                                    value={obj.due}
+                                    onChange={(e) => {
+                                      const next = [...newReportForm.objectives];
+                                      next[idx].due = e.target.value;
+                                      setNewReportForm({ ...newReportForm, objectives: next });
+                                    }}
+                                  />
+                                </td>
+                                <td>
+                                  <select
+                                    className="fc"
+                                    style={{ padding: '4px 8px', fontSize: '11px' }}
+                                    value={obj.status}
+                                    onChange={(e) => {
+                                      const next = [...newReportForm.objectives];
+                                      next[idx].status = e.target.value;
+                                      setNewReportForm({ ...newReportForm, objectives: next });
+                                    }}
+                                  >
+                                    <option value="On Track">On Track</option>
+                                    <option value="Achieved">Achieved</option>
+                                    <option value="Exceeding">Exceeding</option>
+                                    <option value="In Progress">In Progress</option>
+                                    <option value="Early Stage">Early Stage</option>
+                                  </select>
+                                </td>
+                                <td>
+                                  <button
+                                    type="button"
+                                    className="tbtn"
+                                    style={{ color: 'var(--danger)' }}
+                                    onClick={() => {
+                                      const next = newReportForm.objectives.filter((_, i) => i !== idx);
+                                      setNewReportForm({ ...newReportForm, objectives: next });
+                                    }}
+                                  >
+                                    <Trash2 size={12} strokeWidth={2.2} />
+                                  </button>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+
+                    <div style={{ marginTop: '14px', display: 'flex', gap: '8px' }}>
+                      <button
+                        type="submit"
+                        className="tbtn pri"
+                        id="br-save-btn"
+                        disabled={savingReport}
+                      >
+                        <Check size={14} strokeWidth={2.2} /> {savingReport ? 'Saving...' : 'Save'}
+                      </button>
+                      <button
+                        type="button"
+                        className="tbtn gold"
+                        onClick={() => {
+                          setNewReportForm((prev) => ({
+                            ...prev,
+                            title: `Q2 2026 Strategic Plan & Operations Review`,
+                            period: 'Q2 2026',
+                          }));
+                          toast.success('AI populated report template');
+                        }}
+                      >
+                        <i className="fa fa-magic-wand-sparkles"></i> AI Generate Report
+                      </button>
+                      <button
+                        type="button"
+                        className="tbtn"
+                        onClick={() => switchTab('br-tabs', 0)}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </form>
                 </div>
               </div>
             </div>
@@ -2387,11 +2849,37 @@ const MDDirectorPortal = () => {
                 <div className="card"><div className="ch"><h3>Strategic Goals — 2026</h3></div>
                   <div className="tw"><table><thead><tr><th>Goal</th><th>Target</th><th>Progress</th><th>Due</th><th>Owner</th><th>Status</th></tr></thead>
                     <tbody>
-                      <tr><td>Reduce crew OPEX by 5%</td><td>$47.9M (vs $50.4M budget)</td><td><div className="pb" style={{ width: "120px" }}><div className="pf g" style={{ width: "35%" }}></div></div></td><td>Dec 2026</td><td>Fleet Director</td><td><span className="b b-green">On Track</span></td></tr>
-                      <tr><td>Zero PSC detentions</td><td>0 detentions</td><td><div className="pb" style={{ width: "120px" }}><div className="pf g" style={{ width: "100%" }}></div></div></td><td>Dec 2026</td><td>DPA</td><td><span className="b b-green">Achieved</span></td></tr>
-                      <tr><td>Crew retention &gt;85%</td><td>85% retention rate</td><td><div className="pb" style={{ width: "120px" }}><div className="pf g" style={{ width: "87%" }}></div></div></td><td>Dec 2026</td><td>HR Director</td><td><span className="b b-green">Exceeding</span></td></tr>
-                      <tr><td>Onboard 5 new vessels</td><td>5 new builds crewed</td><td><div className="pb" style={{ width: "120px" }}><div className="pf a" style={{ width: "20%" }}></div></div></td><td>Dec 2026</td><td>Crewing Mgr</td><td><span className="b b-blue">1 of 5 Done</span></td></tr>
-                      <tr><td>AI implementation across fleet</td><td>100% AI module adoption</td><td><div className="pb" style={{ width: "120px" }}><div className="pf t" style={{ width: "72%" }}></div></div></td><td>Dec 2026</td><td>IT + Crewing</td><td><span className="b b-gold">72%</span></td></tr>
+                      {boardReports.some((r) => r.objectives && r.objectives.length > 0) ? (
+                        boardReports.flatMap((r) => r.objectives).map((obj, i) => (
+                          <tr key={obj.objectiveId || i}>
+                            <td><strong>{obj.title}</strong></td>
+                            <td>{obj.target || '—'}</td>
+                            <td>
+                              <div className="pb" style={{ width: '120px' }}>
+                                <div
+                                  className="pf g"
+                                  style={{
+                                    width: `${typeof obj.progress === 'number' ? obj.progress : 75}%`,
+                                  }}
+                                ></div>
+                              </div>
+                            </td>
+                            <td>{obj.due || 'Dec 2026'}</td>
+                            <td>{obj.owner || 'MD Director'}</td>
+                            <td>
+                              <span className="b b-green">{obj.status || 'On Track'}</span>
+                            </td>
+                          </tr>
+                        ))
+                      ) : (
+                        <>
+                          <tr><td>Reduce crew OPEX by 5%</td><td>$47.9M (vs $50.4M budget)</td><td><div className="pb" style={{ width: "120px" }}><div className="pf g" style={{ width: "35%" }}></div></div></td><td>Dec 2026</td><td>Fleet Director</td><td><span className="b b-green">On Track</span></td></tr>
+                          <tr><td>Zero PSC detentions</td><td>0 detentions</td><td><div className="pb" style={{ width: "120px" }}><div className="pf g" style={{ width: "100%" }}></div></div></td><td>Dec 2026</td><td>DPA</td><td><span className="b b-green">Achieved</span></td></tr>
+                          <tr><td>Crew retention &gt;85%</td><td>85% retention rate</td><td><div className="pb" style={{ width: "120px" }}><div className="pf g" style={{ width: "87%" }}></div></div></td><td>Dec 2026</td><td>HR Director</td><td><span className="b b-green">Exceeding</span></td></tr>
+                          <tr><td>Onboard 5 new vessels</td><td>5 new builds crewed</td><td><div className="pb" style={{ width: "120px" }}><div className="pf a" style={{ width: "20%" }}></div></div></td><td>Dec 2026</td><td>Crewing Mgr</td><td><span className="b b-blue">1 of 5 Done</span></td></tr>
+                          <tr><td>AI implementation across fleet</td><td>100% AI module adoption</td><td><div className="pb" style={{ width: "120px" }}><div className="pf t" style={{ width: "72%" }}></div></div></td><td>Dec 2026</td><td>IT + Crewing</td><td><span className="b b-gold">72%</span></td></tr>
+                        </>
+                      )}
                     </tbody></table></div>
                 </div>
               </div>
