@@ -65,7 +65,6 @@ import {
   Sun,
   Moon,
   ListChecks,
-  FileCheck,
 } from "lucide-react";
 import "./MDDirectorPortal.css";
 import "../components/shared/PortalApprovalActions.css";
@@ -84,7 +83,6 @@ const SCREEN_TITLES = {
   dashboard: 'Executive Dashboard',
   financials: 'Financial Overview',
   approvals: 'Approvals Center',
-  'policies-approvals': 'Policies / Approvals',
   'direct-reports': 'Direct Reports',
   'board-reports': 'Board Reports',
   'fleet-overview': 'Fleet Performance',
@@ -351,56 +349,6 @@ const MDDirectorPortal = () => {
   const [selectedApproval, setSelectedApproval] = useState(null);
   const [approvalActing, setApprovalActing] = useState(false);
   const [mdApprKind, setMdApprKind] = useState('all');
-  const [mdPolicies, setMdPolicies] = useState([]);
-  const [mdPolicyLogs, setMdPolicyLogs] = useState([]);
-  const [mdPolicyLoading, setMdPolicyLoading] = useState(false);
-  const [mdVerifyingId, setMdVerifyingId] = useState(null);
-  const [mdPolicyTab, setMdPolicyTab] = useState('active');
-  const [mdPolicySearch, setMdPolicySearch] = useState('');
-
-  const reloadMdPolicies = useCallback(async () => {
-    try {
-      setMdPolicyLoading(true);
-      const [listRes, logsRes] = await Promise.all([
-        api.get('/policies?status=all'),
-        api.get('/policies/changes'),
-      ]);
-      if (listRes.data?.data) {
-        setMdPolicies(listRes.data.data);
-      }
-      if (logsRes.data?.data) {
-        setMdPolicyLogs(logsRes.data.data);
-      }
-    } catch (err) {
-      console.error('[MD] load policies error:', err);
-    } finally {
-      setMdPolicyLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (activeScreen === 'policies-approvals' || activeScreen === 'approvals') {
-      reloadMdPolicies();
-    }
-  }, [activeScreen, reloadMdPolicies]);
-
-  const handleVerifyAndPublish = async (policyId) => {
-    try {
-      setMdVerifyingId(policyId);
-      const res = await api.patch(`/policies/${policyId}/verify`, {
-        decision: 'publish',
-        notes: 'Policy verified and published',
-      });
-      if (res.data?.ok) {
-        toast.success('Policy Verified Successfully');
-        await reloadMdPolicies();
-      }
-    } catch (err) {
-      toast.error(err.response?.data?.error || err.response?.data?.message || 'Failed to verify policy');
-    } finally {
-      setMdVerifyingId(null);
-    }
-  };
 
   const mapApprovalRow = (a, priority = 'standard') => {
     const created = a.createdAt ? new Date(a.createdAt) : null;
@@ -1226,7 +1174,6 @@ const MDDirectorPortal = () => {
         <div {...getSidebarItemProps('dashboard')} title="Executive Dashboard"><Gauge size={15} strokeWidth={2.2} /><span className="ni-label">Executive Dashboard</span></div>
         <div {...getSidebarItemProps('financials')} title="Financial Overview"><PieChart size={15} strokeWidth={2.2} /><span className="ni-label">Financial Overview</span></div>
         <div {...getSidebarItemProps('approvals')} title="Approvals Center"><ClipboardCheck size={15} strokeWidth={2.2} /><span className="ni-label">Approvals Center</span></div>
-        <div {...getSidebarItemProps('policies-approvals')} title="Policies / Approvals"><FileCheck size={15} strokeWidth={2.2} /><span className="ni-label">Policies / Approvals</span></div>
         <div {...getSidebarItemProps('direct-reports')} title="Direct Reports"><Network size={15} strokeWidth={2.2} /><span className="ni-label">Direct Reports</span></div>
         <div {...getSidebarItemProps('board-reports')} title="Board Reports"><FileText size={15} strokeWidth={2.2} /><span className="ni-label">Board Reports</span></div>
 
@@ -1297,10 +1244,6 @@ const MDDirectorPortal = () => {
                   <button className="topbar-dropdown-item" onClick={() => { nav('approvals'); setOpenTopbarMenu(null); }}>
                     <ClipboardCheck size={13} strokeWidth={2.2} />
                     Open Approvals Center
-                  </button>
-                  <button className="topbar-dropdown-item" onClick={() => { nav('policies-approvals'); setOpenTopbarMenu(null); }}>
-                    <FileCheck size={13} strokeWidth={2.2} />
-                    Policies / Approvals
                   </button>
                   <button className="topbar-dropdown-item" onClick={() => { nav('worldmap'); setOpenTopbarMenu(null); }}>
                     <Globe size={13} strokeWidth={2.2} />
@@ -1512,7 +1455,6 @@ const MDDirectorPortal = () => {
               <button className={`tb ${isTabActive('app-tabs', 1) ? 'active' : ''}`} onClick={() => switchTab('app-tabs', 1)}>Recently Approved</button>
               <button className={`tb ${isTabActive('app-tabs', 2) ? 'active' : ''}`} onClick={() => switchTab('app-tabs', 2)}>Rejected / Returned</button>
               <button className={`tb ${isTabActive('app-tabs', 3) ? 'active' : ''}`} onClick={() => switchTab('app-tabs', 3)}>Approval History</button>
-              <button className={`tb ${activeScreen === 'policies-approvals' ? 'active' : ''}`} onClick={() => nav('policies-approvals')}>Policies / Approvals</button>
             </div>
             <div className="tab-panels" id="app-tabs">
               <div className={`tp ${isTabActive('app-tabs', 0) ? 'active' : ''}`}>
@@ -1520,7 +1462,6 @@ const MDDirectorPortal = () => {
                   <button type="button" className={`tb ${mdApprKind === 'all' ? 'active' : ''}`} onClick={() => setMdApprKind('all')}>All Pending</button>
                   <button type="button" className={`tb ${mdApprKind === 'budget' ? 'active' : ''}`} onClick={() => setMdApprKind('budget')}>Budget/Finance</button>
                   <button type="button" className={`tb ${mdApprKind === 'contracts' ? 'active' : ''}`} onClick={() => setMdApprKind('contracts')}>Contracts</button>
-                  <button type="button" className="tb" onClick={() => nav('policies-approvals')}>Policies &amp; SOP</button>
                 </div>
                 {mdApprKind === 'budget' && (
                   <div className="card" style={{ marginBottom: '14px' }}>
@@ -1665,167 +1606,6 @@ const MDDirectorPortal = () => {
                 </div>
               </div>
             </div>
-          </div>
-
-          {/*  ═══════════════════════════════════════════════════
-               SCREEN: POLICIES / APPROVALS
-               ═══════════════════════════════════════════════════  */}
-          <div className={`screen ${isScreenActive('policies-approvals') ? 'active' : ''}`} id="sc-policies-approvals">
-            <div className="sh">
-              <div>
-                <h2>Policies / Approvals</h2>
-                <div className="sub">Fleet policies, standard operating procedures, verification &amp; publication</div>
-              </div>
-              <div className="sh-actions">
-                <span className="b b-gold">{mdPolicies.filter((p) => p.status === 'draft' || p.status === 'pending').length} Draft / Pending</span>
-                <span className="b b-green" style={{ marginLeft: 6 }}>{mdPolicies.filter((p) => p.status === 'published' || p.status === 'active').length} Active</span>
-              </div>
-            </div>
-
-            <div className="tabs">
-              <button
-                type="button"
-                className={`tb ${mdPolicyTab === 'active' ? 'active' : ''}`}
-                onClick={() => setMdPolicyTab('active')}
-              >
-                Active Policies
-              </button>
-              <button
-                type="button"
-                className={`tb ${mdPolicyTab === 'changes' ? 'active' : ''}`}
-                onClick={() => setMdPolicyTab('changes')}
-              >
-                Policy Changes
-              </button>
-            </div>
-
-            {mdPolicyTab === 'active' && (() => {
-              const filtered = (mdPolicies || []).filter((p) => {
-                if (!mdPolicySearch.trim()) return true;
-                const term = mdPolicySearch.toLowerCase();
-                return (
-                  (p.title && p.title.toLowerCase().includes(term)) ||
-                  (p.policyId && p.policyId.toLowerCase().includes(term)) ||
-                  (p.category && p.category.toLowerCase().includes(term))
-                );
-              });
-              return (
-                <div className="card">
-                  <div className="ch">
-                    <h3>Policies Awaiting Verification &amp; Published Circulars</h3>
-                    <div className="ca" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                      <input
-                        type="text"
-                        className="fi"
-                        placeholder="Search Crew Repatriation & Relief Policy..."
-                        value={mdPolicySearch}
-                        onChange={(e) => setMdPolicySearch(e.target.value)}
-                        style={{ width: 260, padding: '4px 10px', fontSize: 12, height: 32 }}
-                      />
-                      <button type="button" className="tbtn" onClick={reloadMdPolicies}>
-                        <RefreshCcw size={12} strokeWidth={2.2} /> Refresh
-                      </button>
-                    </div>
-                  </div>
-                  <div className="tw">
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>Policy ID</th>
-                          <th>Policy Title</th>
-                          <th>Category</th>
-                          <th>Version</th>
-                          <th>Effective</th>
-                          <th>Review Due</th>
-                          <th>Status</th>
-                          <th>Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {filtered && filtered.length > 0 ? (
-                          filtered.map((p) => (
-                            <tr key={p._id || p.policyId}>
-                              <td style={{ fontWeight: 600 }}>{p.policyId}</td>
-                              <td>{p.title}</td>
-                              <td>{p.category}</td>
-                              <td>{p.version || 'v1.0'}</td>
-                              <td>{p.effectiveDate ? new Date(p.effectiveDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' }) : '—'}</td>
-                              <td>{p.reviewDate ? new Date(p.reviewDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' }) : '—'}</td>
-                              <td>
-                                <span className={`b ${p.status === 'published' || p.status === 'active' ? 'b-green' : p.status === 'draft' ? 'b-blue' : 'b-gold'}`}>
-                                  {p.status === 'published' ? 'Active' : p.status === 'draft' ? 'Draft' : p.status}
-                                </span>
-                              </td>
-                              <td>
-                                {p.status === 'draft' || p.status === 'pending' ? (
-                                  <button
-                                    type="button"
-                                    className="tbtn success"
-                                    disabled={mdVerifyingId === p.policyId}
-                                    onClick={() => handleVerifyAndPublish(p.policyId || p._id)}
-                                  >
-                                    <Check size={12} strokeWidth={2.2} /> Verify &amp; Publish
-                                  </button>
-                                ) : (
-                                  <span className="b b-green">
-                                    <Check size={11} strokeWidth={2.2} /> Verified &amp; Published
-                                  </span>
-                                )}
-                              </td>
-                            </tr>
-                          ))
-                        ) : (
-                          <tr><td colSpan={8} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No policies found matching search.</td></tr>
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              );
-            })()}
-
-            {mdPolicyTab === 'changes' && (
-              <div className="card">
-                <div className="ch">
-                  <h3>Policy Changes</h3>
-                  <div className="ca">
-                    <button type="button" className="tbtn" onClick={reloadMdPolicies}>
-                      <RefreshCcw size={12} strokeWidth={2.2} /> Refresh
-                    </button>
-                  </div>
-                </div>
-                <div className="tw">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Date</th>
-                        <th>Policy</th>
-                        <th>Change</th>
-                        <th>Version</th>
-                        <th>Approved By</th>
-                        <th>Status</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {mdPolicyLogs && mdPolicyLogs.length > 0 ? (
-                        mdPolicyLogs.map((c, idx) => (
-                          <tr key={idx}>
-                            <td>{new Date(c.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' })}</td>
-                            <td>{c.policyTitle || c.policyId}</td>
-                            <td>{c.change}</td>
-                            <td>{c.version || 'v1.0'}</td>
-                            <td>{c.approvedBy || 'Managing Director'}</td>
-                            <td><span className="b b-green">{c.status || 'Approved'}</span></td>
-                          </tr>
-                        ))
-                      ) : (
-                        <tr><td colSpan={6} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No policy changes logged yet.</td></tr>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            )}
           </div>
 
           {/*  ═══════════════════════════════════════════════════

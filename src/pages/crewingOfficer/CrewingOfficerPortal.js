@@ -19,7 +19,9 @@ import CoDashboardScreen from './CoDashboardScreen';
 import KpiDashboardScreen from './KpiDashboardScreen';
 import { fetchCrewingKpis } from '../../services/crewingPhase1Api';
 import CoCrewActionRequestForm from './CoCrewActionRequestForm';
-import AgentDirectoryScreen from '../../components/agents/AgentDirectoryScreen';
+import AssignmentsContractsScreen from '../../components/assignments/AssignmentsContractsScreen';
+import CrewChangePlanningScreen from '../../components/crewchanges/CrewChangePlanningScreen';
+import EmergencyResponseScreen from '../../components/emergency/EmergencyResponseScreen';
 import JoiningFormalitiesScreen from '../../components/onboarding/JoiningFormalitiesScreen';
 import ComplianceReadinessScreen from '../../components/compliance/ComplianceReadinessScreen';
 import ManningPlanScreen, { MANNING_SCALE_SECTIONS } from '../../components/manning/ManningPlanScreen';
@@ -36,9 +38,6 @@ import RecruitmentTalentScreen from '../../components/recruitment/RecruitmentTal
 import WagePayrollScreen from '../../components/payroll/WagePayrollScreen';
 import TasksDelegationScreen from '../../components/tasks/TasksDelegationScreen';
 import CommunicationsInboxScreen from '../../components/messages/CommunicationsInboxScreen';
-import AssignmentsContractsScreen from '../../components/assignments/AssignmentsContractsScreen';
-import CrewChangePlanningScreen from '../../components/crewchanges/CrewChangePlanningScreen';
-import EmergencyResponseScreen from '../../components/emergency/EmergencyResponseScreen';
 /* CrewingOfficerPortal + PortalSidebar CSS loaded once via App.js (fixed order) */
 import PortalLogoutButton from '../../components/PortalLogoutButton';
 import PortalSidebarLogo from '../../components/PortalSidebarLogo';
@@ -52,6 +51,7 @@ import { createApprovalFromForm, submitApprovalById } from '../../services/appro
 import { createQuickAddCrewFromForm } from '../../services/crewingPhase1Api';
 import { loadClientCrewList } from '../../services/clientCrewWiring';
 import LiveCrewProfileDirectory from '../../components/portal/LiveCrewProfileDirectory';
+import AgentDirectoryScreen from '../../components/agents/AgentDirectoryScreen';
 import toast from 'react-hot-toast';
 import EscalationNotificationsScreen, { useNotificationUnread } from '../../components/notifications/EscalationNotificationsScreen';
 import NotificationQuickPanel from '../../components/notifications/NotificationQuickPanel';
