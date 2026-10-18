@@ -48,6 +48,7 @@ import LiveUsersHierarchySync from '../components/users/LiveUsersHierarchySync';
 import LiveVesselsRegisterSync from '../components/vessels/LiveVesselsRegisterSync';
 import SuperintendentsScreen from '../components/users/SuperintendentsScreen';
 import BudgetCostExpensesScreen from '../components/budget/BudgetCostExpensesScreen';
+import EnvironmentalMarpolScreen from '../components/environmental/EnvironmentalMarpolScreen';
 
 const FD_SCREEN_STORAGE_KEY = 'fleet_director_active_screen';
 
@@ -213,6 +214,94 @@ const FleetDirectorPortal = () => {
   const showToast = (message, type = 'success') => {
     setToast({ message, type });
     setTimeout(() => setToast(null), 3000);
+  };
+
+  // FLOW F33 — Technical Department / Dry Dock Schedule State
+  const [dryDockList, setDryDockList] = useState([]);
+  const [dryDockLoading, setDryDockLoading] = useState(false);
+  const [dryDockSearch, setDryDockSearch] = useState('');
+  const [showAddDryDockModal, setShowAddDryDockModal] = useState(false);
+  const [dryDockForm, setDryDockForm] = useState({
+    vesselId: '',
+    description: '',
+    equipment: '',
+    severity: 'Medium',
+  });
+  const [dryDockSubmitting, setDryDockSubmitting] = useState(false);
+  const [savedDefectId, setSavedDefectId] = useState('');
+
+  const reloadDryDock = useCallback(async (searchQuery = '') => {
+    try {
+      setDryDockLoading(true);
+      const url = searchQuery ? `/technical?search=${encodeURIComponent(searchQuery)}` : '/technical';
+      const res = await api.get(url);
+      if (res.data?.ok && Array.isArray(res.data?.data)) {
+        setDryDockList(res.data.data);
+      }
+    } catch (err) {
+      console.error('[FleetDirector] load dry dock error:', err);
+    } finally {
+      setDryDockLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (activeScreen === 'dry-dock') {
+      reloadDryDock(dryDockSearch);
+    }
+  }, [activeScreen, reloadDryDock, dryDockSearch]);
+
+  const handleSaveDryDock = async (e) => {
+    if (e) e.preventDefault();
+    if (!dryDockForm.vesselId) {
+      showToast('vesselId is required', 'error');
+      return;
+    }
+    if (!dryDockForm.description.trim()) {
+      showToast('description is required', 'error');
+      return;
+    }
+    try {
+      setDryDockSubmitting(true);
+      const res = await api.post('/technical', {
+        vesselId: dryDockForm.vesselId,
+        description: dryDockForm.description,
+        equipment: dryDockForm.equipment,
+        severity: dryDockForm.severity,
+      });
+      if (res.data?.ok && res.data?.data) {
+        const newDefectId = res.data.data.defectId;
+        setSavedDefectId(newDefectId);
+        showToast(`Defect record created: ${newDefectId}`, 'success');
+        closeModal();
+        setDryDockForm({
+          vesselId: '',
+          description: '',
+          equipment: '',
+          severity: 'Medium',
+        });
+        reloadDryDock();
+      }
+    } catch (err) {
+      console.error('Save dry dock defect error:', err);
+      showToast(err.response?.data?.message || err.response?.data?.error || 'Failed to save defect', 'error');
+    } finally {
+      setDryDockSubmitting(false);
+    }
+  };
+
+  const handleCloseDefect = async (defectId) => {
+    try {
+      const res = await api.post(`/technical/${defectId}/close`, {
+        notes: 'Defect closed from Dry Dock Schedule',
+      });
+      if (res.data?.ok) {
+        showToast(`Defect ${defectId} closed successfully`, 'success');
+        reloadDryDock(dryDockSearch);
+      }
+    } catch (err) {
+      showToast(err.response?.data?.message || err.response?.data?.error || 'Failed to close defect', 'error');
+    }
   };
 
   const handleSort = (e) => {
@@ -1699,14 +1788,154 @@ const FleetDirectorPortal = () => {
 
           {/* SCREEN 11: DRY DOCK SCHEDULE */}
           <div className={`screen ${activeScreen === 'dry-dock' ? 'active' : ''}`} id="sc-dry-dock">
-            <div className="sh"><div><h2>Dry Dock Schedule</h2><div className="sub">Vessels in/scheduled for dry dock — crew redeployment planning</div></div></div>
-            <div className="card"><div className="ch"><h3>Current & Upcoming Dry Docks</h3></div>
-              <div className="tw"><table><thead><tr><th>Vessel</th><th>Type</th><th>Yard</th><th>Start</th><th>Est. End</th><th>Crew Status</th><th>Redeployed</th><th>On Standby</th><th>Budget</th><th>Actions</th></tr></thead>
-                <tbody>
-                  <tr><td><strong>MV Equinox</strong></td><td>Bulk</td><td>Shanghai (Keppel)</td><td>05 Apr</td><td>05 May</td><td><span className="b b-blue">Skeleton crew (5)</span></td><td>17</td><td>0</td><td>$48K crew</td><td><button className="tbtn" onClick={() => openModal('dd-plan')}>DD Plan</button></td></tr>
-                  <tr><td><strong>MV Starlight</strong></td><td>Bulk</td><td>Qingdao (COSCO)</td><td>10 Apr</td><td>20 May</td><td><span className="b b-blue">Skeleton crew (4)</span></td><td>14</td><td>4</td><td>$52K crew</td><td><button className="tbtn" onClick={() => openModal('dd-plan')}>DD Plan</button></td></tr>
-                  <tr><td><strong>MV Western Breeze</strong></td><td>Container</td><td>—</td><td>15 Jun (planned)</td><td>15 Jul</td><td><span className="b b-gray">Not started</span></td><td>—</td><td>—</td><td>Est. $44K</td><td><button className="tbtn" onClick={() => openModal('dd-plan')}>Plan</button></td></tr>
-                </tbody></table></div>
+            <div className="sh" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '10px' }}>
+              <div>
+                <h2>Dry Dock Schedule</h2>
+                <div className="sub">Vessels in/scheduled for dry dock — crew redeployment planning & technical defects</div>
+              </div>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                <input
+                  type="text"
+                  className="fc"
+                  id="search-drydock-record"
+                  style={{ width: '220px', padding: '6px 12px', fontSize: '12px' }}
+                  placeholder="Search New Record..."
+                  value={dryDockSearch}
+                  onChange={(e) => {
+                    setDryDockSearch(e.target.value);
+                  }}
+                />
+                <button
+                  type="button"
+                  className="tbtn pri"
+                  id="btn-add-drydock"
+                  onClick={() => openModal('add-dry-dock')}
+                >
+                  <i className="fa-solid fa-plus" /> Add / New
+                </button>
+                <button
+                  type="button"
+                  className="tbtn"
+                  onClick={() => reloadDryDock(dryDockSearch)}
+                  title="Refresh list"
+                >
+                  <i className={`fa-solid fa-arrows-rotate ${dryDockLoading ? 'fa-spin' : ''}`} />
+                </button>
+              </div>
+            </div>
+
+            {savedDefectId && (
+              <div style={{ marginBottom: '12px', padding: '8px 12px', borderRadius: '6px', background: 'rgba(244, 185, 66, 0.12)', border: '1px solid rgba(244, 185, 66, 0.3)', color: 'var(--gold)', fontSize: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <i className="fa-solid fa-circle-check" />
+                <span>Last created record ID: <strong>{savedDefectId}</strong>. Use the search bar above to filter.</span>
+              </div>
+            )}
+
+            <div className="card">
+              <div className="ch" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <h3>Current & Upcoming Dry Docks & Defects</h3>
+                <span style={{ fontSize: '12px', color: 'var(--text2)' }}>Live from /api/technical</span>
+              </div>
+              <div className="tw">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Record ID</th>
+                      <th>Vessel</th>
+                      <th>Equipment</th>
+                      <th>Severity</th>
+                      <th>Description</th>
+                      <th>Status</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {dryDockLoading ? (
+                      <tr>
+                        <td colSpan="7" style={{ textAlign: 'center', padding: '24px', color: 'var(--text2)' }}>
+                          <i className="fa-solid fa-arrows-rotate fa-spin" style={{ marginRight: '6px' }} />
+                          Loading dry dock & defect records from /api/technical...
+                        </td>
+                      </tr>
+                    ) : dryDockList.length === 0 ? (
+                      <tr>
+                        <td colSpan="7" style={{ textAlign: 'center', padding: '24px', color: 'var(--text2)' }}>
+                          No records found. Click <strong>Add / New</strong> to add a defect or dry dock schedule item.
+                        </td>
+                      </tr>
+                    ) : (
+                      dryDockList
+                        .filter((d) => {
+                          if (!dryDockSearch.trim()) return true;
+                          const q = dryDockSearch.toLowerCase();
+                          return (
+                            (d.defectId && d.defectId.toLowerCase().includes(q)) ||
+                            (d.description && d.description.toLowerCase().includes(q)) ||
+                            (d.equipment && d.equipment.toLowerCase().includes(q)) ||
+                            (d.vesselName && d.vesselName.toLowerCase().includes(q)) ||
+                            (d.vessel?.name && d.vessel.name.toLowerCase().includes(q))
+                          );
+                        })
+                        .map((d) => (
+                          <tr key={d.defectId || d._id}>
+                            <td>
+                              <strong style={{ color: 'var(--gold)', fontFamily: 'monospace' }}>
+                                {d.defectId}
+                              </strong>
+                            </td>
+                            <td>
+                              <strong>{d.vessel?.name || d.vesselName || '—'}</strong>
+                            </td>
+                            <td>{d.equipment || 'General System'}</td>
+                            <td>
+                              <span
+                                className={`b ${
+                                  d.severity === 'Critical' || d.severity === 'High'
+                                    ? 'b-red'
+                                    : d.severity === 'Medium'
+                                    ? 'b-gold'
+                                    : 'b-blue'
+                                }`}
+                              >
+                                {d.severity || 'Medium'}
+                              </span>
+                            </td>
+                            <td style={{ maxWidth: '320px' }}>{d.description}</td>
+                            <td>
+                              <span
+                                className={`b ${
+                                  d.status === 'closed' || d.status === 'completed'
+                                    ? 'b-green'
+                                    : d.status === 'open'
+                                    ? 'b-gold'
+                                    : 'b-blue'
+                                }`}
+                              >
+                                {d.status === 'open' ? 'open' : d.status === 'closed' ? 'closed' : d.status}
+                              </span>
+                            </td>
+                            <td>
+                              {d.status !== 'closed' ? (
+                                <button
+                                  type="button"
+                                  className="tbtn"
+                                  style={{ fontSize: '11px', padding: '4px 8px' }}
+                                  onClick={() => handleCloseDefect(d.defectId || d._id)}
+                                >
+                                  Close
+                                </button>
+                              ) : (
+                                <span style={{ color: 'var(--success)', fontSize: '11px', fontWeight: 600 }}>
+                                  ✓ Closed
+                                </span>
+                              )}
+                            </td>
+                          </tr>
+                        ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
 
@@ -1842,22 +2071,14 @@ const FleetDirectorPortal = () => {
 
           {/* SCREEN 15: CII / EEXI */}
           <div className={`screen ${activeScreen === 'cii' ? 'active' : ''}`} id="sc-cii">
-            <div className="sh"><div><h2>CII / EEXI Compliance</h2><div className="sub">Carbon Intensity Indicator — fleet environmental performance</div></div></div>
-            <div className="row">
-              <div className="sc c5"><div className="sl">A RATING</div><div className="sv" style={{ color: 'var(--success)' }}>18</div></div>
-              <div className="sc c5"><div className="sl">B RATING</div><div className="sv" style={{ color: 'var(--success)' }}>20</div></div>
-              <div className="sc c5"><div className="sl">C RATING</div><div className="sv" style={{ color: 'var(--gold)' }}>9</div></div>
-              <div className="sc c5"><div className="sl">D RATING</div><div className="sv" style={{ color: 'var(--danger)' }}>0</div></div>
-              <div className="sc c5"><div className="sl">TRENDING DOWN</div><div className="sv" style={{ color: 'var(--danger)' }}>3</div></div>
-            </div>
-            <div className="card"><div className="ch"><h3>Vessels Requiring CII Attention</h3></div>
-              <div className="tw"><table><thead><tr><th>Vessel</th><th>Current CII</th><th>Trend</th><th>Predicted 2026</th><th>Action Required</th><th>Owner</th></tr></thead>
-                <tbody>
-                  <tr><td><strong>MT Desert Falcon</strong></td><td><span className="b b-gold">C</span></td><td>↓ C→D</td><td><span className="b b-red">D</span></td><td>Slow steaming order + hull cleaning</td><td>H. Nakamura</td></tr>
-                  <tr><td><strong>MV Equinox</strong></td><td><span className="b b-gold">C</span></td><td>→</td><td><span className="b b-gold">C</span></td><td>Propeller polishing scheduled (dry dock)</td><td>N. Horvat</td></tr>
-                  <tr><td><strong>MT Crimson Tide</strong></td><td><span className="b b-gold">C</span></td><td>↓ C→D</td><td><span className="b b-red">D</span></td><td>Engine tuning + speed reduction</td><td>H. Nakamura</td></tr>
-                </tbody></table></div>
-            </div>
+            {activeScreen === 'cii' ? (
+              <EnvironmentalMarpolScreen
+                preset="fleet_director"
+                title="CII / EEXI Compliance & Environmental Fleet Register"
+                subtitle="Live Carbon Intensity Indicator & MARPOL records shared across portals (VIEW ONLY)"
+                embedded
+              />
+            ) : null}
           </div>
 
           {/* SCREEN 16: PSC READINESS */}
@@ -2369,6 +2590,134 @@ const FleetDirectorPortal = () => {
               <div className="mfoot">
                 <button className="tbtn" onClick={closeModal}>Cancel</button>
                 <button className="tbtn success" onClick={closeModal}><i className="fa-solid fa-paper-plane"></i> Submit Escalation</button>
+              </div>
+            </div>
+          )}
+
+          {/* Add Defect / Dry Dock Item Modal */}
+          {activeModal === 'add-dry-dock' && (
+            <div id="modal-add-dry-dock" className="modal show" style={{ maxWidth: '620px', margin: 'auto', borderRadius: '16px', overflow: 'hidden', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)' }}>
+              <div className="mhdr" style={{ padding: '18px 24px', borderBottom: '1px solid var(--border)', background: isLightMode ? '#ffffff' : 'var(--card2)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: 'rgba(26, 143, 227, 0.12)', color: 'var(--brand)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '16px' }}>
+                    <i className="fa-solid fa-wrench" />
+                  </div>
+                  <div>
+                    <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: 'var(--heading, var(--text))' }}>
+                      Add Defect / Dry Dock Item
+                    </h3>
+                    <div style={{ fontSize: '12px', color: 'var(--text2)', marginTop: '2px' }}>
+                      Record technical defect and schedule dry dock maintenance
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="tbtn"
+                  style={{ width: '32px', height: '32px', borderRadius: '50%', padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                  onClick={closeModal}
+                  aria-label="Close modal"
+                >
+                  <i className="fa-solid fa-times" />
+                </button>
+              </div>
+
+              <div className="mbody" style={{ padding: '24px', maxHeight: 'calc(80vh - 140px)', overflowY: 'auto' }}>
+                <form id="form-dry-dock-defect" onSubmit={handleSaveDryDock}>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                    <div style={{ gridColumn: '1 / -1' }}>
+                      <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '6px', color: 'var(--text)' }}>
+                        Vessel <span style={{ color: 'var(--danger)' }}>*</span>
+                      </label>
+                      <select
+                        className="fc"
+                        id="form-vesselId"
+                        style={{ width: '100%', height: '42px', padding: '8px 14px', borderRadius: '8px', border: '1px solid var(--border)', background: isLightMode ? '#ffffff' : 'var(--card)', color: 'var(--text)', fontSize: '13px' }}
+                        value={dryDockForm.vesselId}
+                        onChange={(e) => setDryDockForm({ ...dryDockForm, vesselId: e.target.value })}
+                        required
+                      >
+                        <option value="">Select Vessel...</option>
+                        {vesselStats.map((v) => (
+                          <option key={v._id} value={v._id}>
+                            {v.name} {v.vesselType ? `(${v.vesselType})` : ''}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '6px', color: 'var(--text)' }}>
+                        Equipment
+                      </label>
+                      <input
+                        type="text"
+                        className="fc"
+                        id="form-equipment"
+                        placeholder="e.g. Auxiliary Boiler No. 1, Main Engine #2"
+                        style={{ width: '100%', height: '42px', padding: '8px 14px', borderRadius: '8px', border: '1px solid var(--border)', background: isLightMode ? '#ffffff' : 'var(--card)', color: 'var(--text)', fontSize: '13px' }}
+                        value={dryDockForm.equipment}
+                        onChange={(e) => setDryDockForm({ ...dryDockForm, equipment: e.target.value })}
+                      />
+                    </div>
+
+                    <div>
+                      <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '6px', color: 'var(--text)' }}>
+                        Severity
+                      </label>
+                      <select
+                        className="fc"
+                        id="form-severity"
+                        style={{ width: '100%', height: '42px', padding: '8px 14px', borderRadius: '8px', border: '1px solid var(--border)', background: isLightMode ? '#ffffff' : 'var(--card)', color: 'var(--text)', fontSize: '13px' }}
+                        value={dryDockForm.severity}
+                        onChange={(e) => setDryDockForm({ ...dryDockForm, severity: e.target.value })}
+                      >
+                        <option value="Low">Low</option>
+                        <option value="Medium">Medium</option>
+                        <option value="High">High</option>
+                        <option value="Critical">Critical</option>
+                      </select>
+                    </div>
+
+                    <div style={{ gridColumn: '1 / -1' }}>
+                      <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '6px', color: 'var(--text)' }}>
+                        Description <span style={{ color: 'var(--danger)' }}>*</span>
+                      </label>
+                      <textarea
+                        className="fc"
+                        id="form-description"
+                        rows="3"
+                        placeholder="Describe the defect or dry dock work required..."
+                        style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--border)', background: isLightMode ? '#ffffff' : 'var(--card)', color: 'var(--text)', fontSize: '13px', lineHeight: '1.4' }}
+                        value={dryDockForm.description}
+                        onChange={(e) => setDryDockForm({ ...dryDockForm, description: e.target.value })}
+                        required
+                      />
+                    </div>
+                  </div>
+                </form>
+              </div>
+
+              <div className="mfoot" style={{ padding: '16px 24px', borderTop: '1px solid var(--border)', background: isLightMode ? '#f8fafc' : 'var(--card2)', display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+                <button
+                  type="button"
+                  className="tbtn"
+                  style={{ padding: '8px 18px', borderRadius: '8px' }}
+                  onClick={closeModal}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  form="form-dry-dock-defect"
+                  className="tbtn pri"
+                  id="btn-save-drydock-item"
+                  style={{ padding: '8px 24px', borderRadius: '8px', display: 'inline-flex', alignItems: 'center', gap: '8px' }}
+                  disabled={dryDockSubmitting}
+                >
+                  <i className="fa-solid fa-floppy-disk" />
+                  {dryDockSubmitting ? 'Saving...' : 'Save'}
+                </button>
               </div>
             </div>
           )}

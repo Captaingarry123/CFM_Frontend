@@ -219,6 +219,11 @@
           "label": "Safety & QHSE"
         },
         {
+          "id": "s-technical",
+          "icon": "fa-solid fa-wrench",
+          "label": "Technical Department"
+        },
+        {
           "id": "s-provisions",
           "icon": "fa-solid fa-utensils",
           "label": "Provisions & Medicine"
@@ -374,7 +379,7 @@
     "s-training": "Training Schedule",
     "s-evaluation": "Familiarization & Evaluation",
     "s-safety": "Safety Observations",
-    "s-technical": "Technical Queries",
+    "s-technical": "Technical Department",
     "s-provisions": "Provisions & Stores",
     "s-emergency": "Emergency Contacts",
     "s-manningagents": "Manning Agents",

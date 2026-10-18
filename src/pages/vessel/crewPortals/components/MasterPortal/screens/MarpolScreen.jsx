@@ -1,11 +1,21 @@
 import React from 'react';
+import EnvironmentalMarpolScreen from '../../../../../../components/environmental/EnvironmentalMarpolScreen';
 
 const MarpolScreen = ({ portalHandlers }) => {
   const { activeTabs, activeScreen, activeModal, onTab, onOpenModal, onCloseModal, onNav } = portalHandlers;
 
   return (
     <>
-<div className="card">
+      <div style={{ marginBottom: '24px' }}>
+        <EnvironmentalMarpolScreen
+          preset="master"
+          title="MARPOL Operations & Vessel Execution"
+          subtitle="Vessel Master execution portal — Complete approved records to cascade crew & notify crewing office"
+          embedded
+        />
+      </div>
+
+      <div className="card">
                     <div className="ch">
                       <h3>
                         <i className="fa-solid fa-leaf" style={{ color: 'var(--gn)' }}></i>

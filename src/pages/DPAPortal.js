@@ -37,6 +37,7 @@ import EmergencyResponseScreen from '../components/emergency/EmergencyResponseSc
 import GrievancesHubScreen from '../components/grievances/GrievancesHubScreen';
 import MeetingsHubScreen from '../components/meetings/MeetingsHubScreen';
 import BudgetCostExpensesScreen from '../components/budget/BudgetCostExpensesScreen';
+import EnvironmentalMarpolScreen from '../components/environmental/EnvironmentalMarpolScreen';
 
 const DPA_PREDEFINED_BANNERS = [
   { id: 1, name: 'Deep Sea', url: 'https://images.unsplash.com/photo-1551244072-5d12893278ab?auto=format&fit=crop&q=80' },
@@ -2482,35 +2483,8 @@ const DPAPortal = () => {
 
           {/* ==================== SCREEN 22: ENVIRONMENTAL ==================== */}
           {activeScreen === 'environmental' && (
-            <div className="screen active">
-              <div className="sh"><div><h2>Environmental Compliance</h2><div className="sub">MARPOL, ballast water, emissions & waste management tracking</div></div></div>
-              <div className="kpi-row">
-                <div className="kpi"><div className="kl">MARPOL Compliance</div><div className="kv" style={{ color: 'var(--success)' }}>98%</div><div className="pb"><div className="pf g" style={{ width: '98%' }}></div></div></div>
-                <div className="kpi"><div className="kl">Oil Record Book</div><div className="kv" style={{ color: 'var(--success)' }}>Current</div><div className="kd">All vessels up to date</div></div>
-                <div className="kpi"><div className="kl">BWM Compliance</div><div className="kv" style={{ color: 'var(--success)' }}>100%</div><div className="kd">All BWMS operational</div></div>
-                <div className="kpi"><div className="kl">CII Rating (Fleet Avg)</div><div className="kv" style={{ color: 'var(--success)' }}>B</div><div className="kd">Target: B or above</div></div>
-              </div>
-              <table>
-                <thead><tr><th><div className="th-content"><span>Vessel</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>MARPOL Score</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>EEXI</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>CII Rating</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>BWM System</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>SOx Compliance</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Garbage Plan</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Status</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th></tr></thead>
-                <tbody>
-                  <tr><td style={{ fontWeight: 600 }}>MV Oceanic Pride</td><td>97%</td><td>Compliant</td><td><span className="b b-green">B</span></td><td>Operational</td><td>VLSFO 0.5%</td><td>Current</td><td><span className="b b-green">Compliant</span></td></tr>
-                  <tr><td style={{ fontWeight: 600 }}>MT Pacific Star</td><td>99%</td><td>Compliant</td><td><span className="b b-green">A</span></td><td>Operational</td><td>Scrubber</td><td>Current</td><td><span className="b b-green">Compliant</span></td></tr>
-                  <tr><td style={{ fontWeight: 600 }}>MV Crystal Bay</td><td>94%</td><td>Compliant</td><td><span className="b b-gold">C</span></td><td>Operational</td><td>VLSFO 0.5%</td><td>Current</td><td><span className="b b-gold">Review CII</span></td></tr>
-                  <tr><td style={{ fontWeight: 600 }}>MT Global Horizon</td><td>98%</td><td>Compliant</td><td><span className="b b-green">B</span></td><td>Operational</td><td>Scrubber</td><td>Current</td><td><span className="b b-green">Compliant</span></td></tr>
-                  <tr><td style={{ fontWeight: 600 }}>MV Sea Venture</td><td>96%</td><td>Compliant</td><td><span className="b b-green">B</span></td><td>Operational</td><td>VLSFO 0.5%</td><td>Current</td><td><span className="b b-green">Compliant</span></td></tr>
-                </tbody>
-              </table>
-<div className="table-pagination">
-  <span className="tp-info">Showing 1 to 5 of 24 entries</span>
-  <div className="tp-pages">
-    <button className="tbtn" disabled aria-disabled="true"><i className="fa-solid fa-chevron-left"></i></button>
-    <button className="tbtn pri">1</button>
-    <button className="tbtn">2</button>
-    <button className="tbtn">3</button>
-    <button className="tbtn"><i className="fa-solid fa-chevron-right"></i></button>
-  </div>
-</div>
-
+            <div className="screen active" id="sc-dpa-environmental">
+              <EnvironmentalMarpolScreen preset="dpa" embedded />
             </div>
           )}
 

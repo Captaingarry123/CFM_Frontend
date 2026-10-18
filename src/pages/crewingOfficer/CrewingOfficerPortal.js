@@ -39,6 +39,7 @@ import CommunicationsInboxScreen from '../../components/messages/CommunicationsI
 import AssignmentsContractsScreen from '../../components/assignments/AssignmentsContractsScreen';
 import CrewChangePlanningScreen from '../../components/crewchanges/CrewChangePlanningScreen';
 import EmergencyResponseScreen from '../../components/emergency/EmergencyResponseScreen';
+import TechnicalDeptLinkScreen from '../../components/technical/TechnicalDeptLinkScreen';
 /* CrewingOfficerPortal + PortalSidebar CSS loaded once via App.js (fixed order) */
 import PortalLogoutButton from '../../components/PortalLogoutButton';
 import PortalSidebarLogo from '../../components/PortalSidebarLogo';
@@ -252,12 +253,15 @@ const CrewingOfficerPortal = () => {
       return name ? `Crew Profile — ${name}` : 'Crew Profile';
     }
     if (activeScreen === FLEET_VESSELS_SCREEN_ID) return 'Fleet Vessels Database';
+    if (activeScreen === 's-technical') {
+      return isSeniorOfficer ? 'Technical Department' : 'Technical Dept Link';
+    }
     if (portalNav.titles?.[activeScreen]) {
       return decodeHtml(portalNav.titles[activeScreen]);
     }
     const item = portalNav.sections?.flatMap((s) => s.items).find((i) => i.id === activeScreen);
     return item ? getNavLabel(item) : 'Dashboard';
-  }, [activeScreen, selectedCrewId, selectedCrewRow, showProfile, expandedVesselId, vesselStats]);
+  }, [activeScreen, selectedCrewId, selectedCrewRow, showProfile, expandedVesselId, vesselStats, isSeniorOfficer]);
 
   const activeIcon = useMemo(() => {
     if (showProfile) return 'fa-solid fa-user';
@@ -656,20 +660,28 @@ const CrewingOfficerPortal = () => {
                 className="sbl"
                 dangerouslySetInnerHTML={{ __html: decodeHtml(section.category) }}
               />
-              {section.items.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={`ni${!showProfile && isSidebarScreenActive(item.id, activeScreen) ? ' active' : ''}`}
-                  onClick={() => handleNavigate(item.id)}
-                  title={getNavLabel(item)}
-                >
-                  <span className="ni-icon" aria-hidden="true">
-                    <i className={item.icon} />
-                  </span>
-                  <span className="ni-label">{getNavLabel(item)}</span>
-                </button>
-              ))}
+              {section.items.map((item) => {
+                const navText =
+                  item.id === 's-technical'
+                    ? isSeniorOfficer
+                      ? 'Technical Department'
+                      : 'Technical Dept Link'
+                    : getNavLabel(item);
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`ni${!showProfile && isSidebarScreenActive(item.id, activeScreen) ? ' active' : ''}`}
+                    onClick={() => handleNavigate(item.id)}
+                    title={navText}
+                  >
+                    <span className="ni-icon" aria-hidden="true">
+                      <i className={item.icon} />
+                    </span>
+                    <span className="ni-label">{navText}</span>
+                  </button>
+                );
+              })}
             </React.Fragment>
           ))}
         </div>
@@ -1007,6 +1019,8 @@ const CrewingOfficerPortal = () => {
             />
           ) : activeScreen === 's-vendors' ? (
             <AgentDirectoryScreen title="Vendors" mode="vendors" canWrite={false} tabLabel="Vendor Directory" />
+          ) : activeScreen === 's-technical' ? (
+            <TechnicalDeptLinkScreen isSeniorOfficer={isSeniorOfficer} />
           ) : (
             <CrewingOfficerPortalScreen
               screenId={activeScreen}
