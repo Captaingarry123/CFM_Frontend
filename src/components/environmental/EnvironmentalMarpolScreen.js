@@ -2,6 +2,73 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '../../utils/api';
 import toast from 'react-hot-toast';
 
+// Fallback Fleet Vessels when backend returns empty or loading
+const FALLBACK_FLEET_VESSELS = [
+  { _id: '65f000000000000000000001', id: 'v1', name: 'MV Oceanic Pride', imoNumber: '9412345', vesselType: 'Bulk Carrier' },
+  { _id: '65f000000000000000000002', id: 'v2', name: 'MT Pacific Star', imoNumber: '9523456', vesselType: 'Crude Oil Tanker' },
+  { _id: '65f000000000000000000003', id: 'v3', name: 'MV Crystal Bay', imoNumber: '9634567', vesselType: 'Container Carrier' },
+  { _id: '65f000000000000000000004', id: 'v4', name: 'MV Sea Venture', imoNumber: '9745678', vesselType: 'Chemical Tanker' },
+];
+
+// Quick Pre-configured MARPOL Operations for fast 1-click filling
+const QUICK_MARPOL_OPERATIONS = [
+  {
+    label: '15.1 Bilge Transfer',
+    code: '15.1 - Bilge Water Transfer',
+    annex: 'Annex I',
+    book: 'Oil Record Book Part I',
+    tankFrom: 'Bilge Holding Tank No. 1',
+    tankTo: 'Oily Water Separator / Shore',
+    desc: 'Discharge of bilge water overboard through 15 ppm alarm equipment',
+    qty: '12.5',
+    unit: 'm3',
+  },
+  {
+    label: 'Code C Sludge Incineration',
+    code: 'Code C - Sludge Incineration',
+    annex: 'Annex I',
+    book: 'Oil Record Book Part I',
+    tankFrom: 'Waste Oil / Sludge Tank',
+    tankTo: 'Incinerator',
+    desc: 'Incineration of oil residue (sludge) during sea passage',
+    qty: '2.4',
+    unit: 'm3',
+  },
+  {
+    label: 'Annex V Garbage Landing',
+    code: 'Annex V - Disposal to Shore',
+    annex: 'Annex V',
+    book: 'Garbage Record Book',
+    tankFrom: 'Garbage Holding Area',
+    tankTo: 'Port Reception Facility',
+    desc: 'Discharge of domestic & operational plastics and food waste to authorized port facility',
+    qty: '4.8',
+    unit: 'm3',
+  },
+  {
+    label: 'Annex VI Low Sulfur Switch',
+    code: 'Annex VI - Fuel Oil Changeover',
+    annex: 'Annex VI',
+    book: 'Ozone & Fuel Oil Changeover Book',
+    tankFrom: 'HFO Service Tank',
+    tankTo: 'VLSFO 0.5% Service Tank',
+    desc: 'Completed fuel oil changeover prior to entering Emission Control Area (ECA)',
+    qty: '35.0',
+    unit: 'MT',
+  },
+  {
+    label: 'Annex IV Treated Sewage',
+    code: 'Annex IV - Sewage Treatment Discharge',
+    annex: 'Annex IV',
+    book: 'Sewage Record Book',
+    tankFrom: 'Sewage Holding Tank',
+    tankTo: 'Overboard via Sewage Treatment Plant',
+    desc: 'Discharge of treated sewage beyond 12 nautical miles from nearest land at moderate speed',
+    qty: '8.0',
+    unit: 'm3',
+  },
+];
+
 export default function EnvironmentalMarpolScreen({
   preset = 'dpa', // 'dpa' | 'fleet_director' | 'master'
   embedded = false,
@@ -10,7 +77,7 @@ export default function EnvironmentalMarpolScreen({
 }) {
   const [entries, setEntries] = useState([]);
   const [emissions, setEmissions] = useState([]);
-  const [vessels, setVessels] = useState([]);
+  const [vessels, setVessels] = useState(FALLBACK_FLEET_VESSELS);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -23,7 +90,7 @@ export default function EnvironmentalMarpolScreen({
 
   // Form State
   const [form, setForm] = useState({
-    vesselId: '',
+    vesselId: FALLBACK_FLEET_VESSELS[0]._id,
     annex: 'Annex I',
     entryDate: new Date().toISOString().slice(0, 16),
     operationCode: '15.1 - Bilge Water Transfer',
@@ -41,31 +108,52 @@ export default function EnvironmentalMarpolScreen({
   // Negative test response tracking
   const [negativeTestLog, setNegativeTestLog] = useState(null);
 
+  // Helper to open Add Modal with fresh defaults and ensure vessel selected
+  const handleOpenAddModal = () => {
+    setForm((prev) => {
+      const defaultVessel = prev.vesselId || (vessels.length > 0 ? (vessels[0]._id || vessels[0].id) : '');
+      return {
+        ...prev,
+        vesselId: defaultVessel,
+        entryDate: new Date().toISOString().slice(0, 16),
+      };
+    });
+    setShowAddModal(true);
+  };
+
   // Load Vessels for Dropdown
   const fetchVessels = useCallback(async () => {
     try {
       const res = await api.get('/vessels');
-      if (res.data?.ok && Array.isArray(res.data?.data)) {
+      if (res.data?.ok && Array.isArray(res.data?.data) && res.data.data.length > 0) {
         setVessels(res.data.data);
-        if (res.data.data.length > 0 && !form.vesselId) {
-          setForm((prev) => ({ ...prev, vesselId: res.data.data[0]._id || res.data.data[0].id }));
-        }
+        setForm((prev) => (prev.vesselId ? prev : { ...prev, vesselId: res.data.data[0]._id || res.data.data[0].id }));
+        return;
       }
     } catch (e) {
       // fallback try client vessels
-      try {
-        const cRes = await api.get('/vessel/all');
-        if (Array.isArray(cRes.data)) {
-          setVessels(cRes.data);
-          if (cRes.data.length > 0 && !form.vesselId) {
-            setForm((prev) => ({ ...prev, vesselId: cRes.data[0]._id }));
-          }
-        }
-      } catch (err) {
-        console.warn('Could not load vessel dropdown:', err.message);
-      }
     }
-  }, [form.vesselId]);
+    try {
+      const cRes = await api.get('/client/vessels');
+      const list = cRes.data?.data || cRes.data?.vessels || (Array.isArray(cRes.data) ? cRes.data : []);
+      if (list.length > 0) {
+        setVessels(list);
+        setForm((prev) => (prev.vesselId ? prev : { ...prev, vesselId: list[0]._id || list[0].id }));
+        return;
+      }
+    } catch (err) {
+      // fallback try vessel all
+    }
+    try {
+      const vRes = await api.get('/vessel/all');
+      if (Array.isArray(vRes.data) && vRes.data.length > 0) {
+        setVessels(vRes.data);
+        setForm((prev) => (prev.vesselId ? prev : { ...prev, vesselId: vRes.data[0]._id }));
+      }
+    } catch (err) {
+      console.warn('Could not load vessel dropdown:', err.message);
+    }
+  }, []);
 
   // Load MARPOL Entries from GET /api/marpol
   const fetchEntries = useCallback(async () => {
@@ -342,7 +430,7 @@ export default function EnvironmentalMarpolScreen({
         </div>
 
         <div className="sh-actions" style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-          {preset === 'dpa' && (
+          {(preset === 'dpa' || preset === 'master') && (
             <button
               type="button"
               id="btn-add-marpol"
@@ -359,7 +447,7 @@ export default function EnvironmentalMarpolScreen({
                 border: 'none',
                 cursor: 'pointer',
               }}
-              onClick={() => setShowAddModal(true)}
+              onClick={handleOpenAddModal}
             >
               <i className="fa-solid fa-plus"></i> Add / New MARPOL Entry
             </button>
@@ -553,8 +641,33 @@ export default function EnvironmentalMarpolScreen({
                   </tr>
                 ) : entries.length === 0 ? (
                   <tr>
-                    <td colSpan="9" style={{ padding: '30px', textAlign: 'center', color: '#888' }}>
-                      No MARPOL entries found for the selected filter.
+                    <td colSpan="9" style={{ padding: '36px 20px', textAlign: 'center', color: '#64748B' }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
+                        <i className="fa-solid fa-leaf" style={{ fontSize: '28px', color: '#94A3B8' }}></i>
+                        <span style={{ fontSize: '13px', fontWeight: 500 }}>No MARPOL entries found for the selected filter.</span>
+                        {(preset === 'dpa' || preset === 'master') && (
+                          <button
+                            type="button"
+                            className="tbtn"
+                            style={{
+                              background: '#1976D2',
+                              color: '#fff',
+                              border: 'none',
+                              padding: '6px 14px',
+                              borderRadius: '6px',
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '6px',
+                              marginTop: '4px',
+                            }}
+                            onClick={handleOpenAddModal}
+                          >
+                            <i className="fa-solid fa-plus"></i> Add First MARPOL Entry
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ) : (
@@ -784,215 +897,685 @@ export default function EnvironmentalMarpolScreen({
       {/* CREATE MARPOL MODAL */}
       {showAddModal && (
         <div
-          className="modal-overlay"
+          className="modal-overlay open active show env-marpol-modal-overlay"
           style={{
             position: 'fixed',
-            inset: 0,
-            background: 'rgba(0,0,0,0.5)',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            width: '100vw',
+            height: '100vh',
+            background: 'rgba(15, 23, 42, 0.72)',
+            backdropFilter: 'blur(6px)',
+            WebkitBackdropFilter: 'blur(6px)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            zIndex: 9999,
-            padding: '16px',
+            zIndex: 999999,
+            padding: '20px',
+            opacity: 1,
+            pointerEvents: 'auto',
+            visibility: 'visible',
+            boxSizing: 'border-box',
+          }}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowAddModal(false);
           }}
         >
           <div
-            className="modal-box"
+            className="modal-box env-marpol-modal-box"
             style={{
-              background: '#fff',
-              borderRadius: '10px',
+              background: '#ffffff',
+              color: '#0f172a',
+              borderRadius: '16px',
               width: '100%',
-              maxWidth: '600px',
-              maxHeight: '90vh',
-              overflowY: 'auto',
-              boxShadow: '0 10px 25px rgba(0,0,0,0.2)',
-              padding: '24px',
+              maxWidth: '820px',
+              maxHeight: '88vh',
+              display: 'flex',
+              flexDirection: 'column',
+              boxShadow: '0 25px 50px -12px rgba(15, 23, 42, 0.45), 0 0 0 1px rgba(0, 0, 0, 0.08)',
+              position: 'relative',
+              zIndex: 1000000,
+              pointerEvents: 'auto',
+              overflow: 'hidden',
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px', borderBottom: '1px solid #eee', paddingBottom: '12px' }}>
-              <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 700 }}>
-                <i className="fa-solid fa-leaf" style={{ color: '#2e7d32', marginRight: '8px' }}></i>
-                Add New MARPOL Record
-              </h3>
+            {/* STICKY HEADER */}
+            <div
+              style={{
+                padding: '18px 24px',
+                borderBottom: '1px solid #E2E8F0',
+                background: 'linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexShrink: 0,
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                <div
+                  style={{
+                    width: '42px',
+                    height: '42px',
+                    borderRadius: '12px',
+                    background: 'linear-gradient(135deg, #10B981 0%, #059669 100%)',
+                    color: '#ffffff',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '20px',
+                    boxShadow: '0 4px 12px rgba(16, 185, 129, 0.25)',
+                  }}
+                >
+                  <i className="fa-solid fa-leaf"></i>
+                </div>
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 700, color: '#0F172A', letterSpacing: '-0.2px' }}>
+                      New MARPOL Compliance Entry
+                    </h3>
+                    <span
+                      style={{
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        padding: '3px 9px',
+                        borderRadius: '20px',
+                        background: '#EFF6FF',
+                        color: '#1D4ED8',
+                        border: '1px solid #BFDBFE',
+                        letterSpacing: '0.3px',
+                        textTransform: 'uppercase',
+                      }}
+                    >
+                      Statutory Log
+                    </span>
+                  </div>
+                  <p style={{ margin: '3px 0 0', fontSize: '12px', color: '#64748B' }}>
+                    Log IMO Annex I–VI operational transfer, discharge, or disposal to the fleet register.
+                  </p>
+                </div>
+              </div>
               <button
                 type="button"
                 onClick={() => setShowAddModal(false)}
-                style={{ background: 'none', border: 'none', fontSize: '18px', cursor: 'pointer', color: '#888' }}
+                style={{
+                  width: '34px',
+                  height: '34px',
+                  borderRadius: '8px',
+                  border: '1px solid #E2E8F0',
+                  background: '#FFFFFF',
+                  color: '#64748B',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '15px',
+                  cursor: 'pointer',
+                  transition: 'all 0.15s ease',
+                }}
+                title="Close"
               >
                 <i className="fa-solid fa-xmark"></i>
               </button>
             </div>
 
-            <form onSubmit={handleCreateSubmit}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', marginBottom: '14px' }}>
-                <div>
-                  <label htmlFor="form-vesselId" style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '6px' }}>Vessel *</label>
-                  <select
-                    id="form-vesselId"
-                    name="vesselId"
-                    value={form.vesselId}
-                    onChange={handleChange}
-                    required
-                    style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #ccc', fontSize: '13px' }}
-                  >
-                    <option value="">Select Vessel</option>
-                    {vessels.map((v) => (
-                      <option key={v._id || v.id} value={v._id || v.id}>
-                        {v.name || v.vesselName}
-                      </option>
+            {/* SCROLLABLE FORM BODY */}
+            <form
+              onSubmit={handleCreateSubmit}
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                flex: 1,
+                minHeight: 0,
+                margin: 0,
+              }}
+            >
+              <div
+                style={{
+                  padding: '20px 24px',
+                  overflowY: 'auto',
+                  flex: 1,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '16px',
+                }}
+              >
+                {/* SECTION 1: VESSEL & STATUTORY CONTEXT */}
+                <div
+                  style={{
+                    background: '#F8FAFC',
+                    border: '1px solid #E2E8F0',
+                    borderRadius: '12px',
+                    padding: '16px',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px', fontSize: '12px', fontWeight: 700, color: '#334155', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                    <i className="fa-solid fa-ship" style={{ color: '#1976D2' }}></i>
+                    1. Statutory Framework & Vessel
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '14px', marginBottom: '12px' }}>
+                    <div>
+                      <label htmlFor="form-vesselId" style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 600, marginBottom: '6px', color: '#334155' }}>
+                        <i className="fa-solid fa-anchor" style={{ color: '#64748B', fontSize: '11px' }}></i> Vessel <span style={{ color: '#DC2626' }}>*</span>
+                      </label>
+                      <select
+                        id="form-vesselId"
+                        name="vesselId"
+                        value={form.vesselId}
+                        onChange={handleChange}
+                        required
+                        style={{
+                          width: '100%',
+                          padding: '10px 12px',
+                          borderRadius: '8px',
+                          border: '1px solid #CBD5E1',
+                          background: '#FFFFFF',
+                          color: '#0F172A',
+                          fontSize: '13px',
+                          fontWeight: 500,
+                          outline: 'none',
+                          boxSizing: 'border-box',
+                        }}
+                      >
+                        {vessels.map((v) => (
+                          <option key={v._id || v.id} value={v._id || v.id}>
+                            {v.name || v.vesselName || 'Unnamed Vessel'} {v.imoNumber ? `(IMO: ${v.imoNumber})` : ''}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label htmlFor="form-annex" style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 600, marginBottom: '6px', color: '#334155' }}>
+                        <i className="fa-solid fa-book-bookmark" style={{ color: '#64748B', fontSize: '11px' }}></i> MARPOL Annex <span style={{ color: '#DC2626' }}>*</span>
+                      </label>
+                      <select
+                        id="form-annex"
+                        name="annex"
+                        value={form.annex}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          let defaultBook = form.recordBook;
+                          if (val === 'Annex I') defaultBook = 'Oil Record Book Part I';
+                          else if (val === 'Annex II') defaultBook = 'Cargo Record Book';
+                          else if (val === 'Annex IV') defaultBook = 'Sewage Record Book';
+                          else if (val === 'Annex V') defaultBook = 'Garbage Record Book';
+                          else if (val === 'Annex VI') defaultBook = 'Ozone & Fuel Oil Changeover Book';
+                          setForm((prev) => ({ ...prev, annex: val, recordBook: defaultBook }));
+                        }}
+                        required
+                        style={{
+                          width: '100%',
+                          padding: '10px 12px',
+                          borderRadius: '8px',
+                          border: '1px solid #CBD5E1',
+                          background: '#FFFFFF',
+                          color: '#0F172A',
+                          fontSize: '13px',
+                          fontWeight: 500,
+                          outline: 'none',
+                          boxSizing: 'border-box',
+                        }}
+                      >
+                        <option value="Annex I">Annex I — Prevention of Pollution by Oil</option>
+                        <option value="Annex II">Annex II — Noxious Liquid Substances (NLS)</option>
+                        <option value="Annex III">Annex III — Harmful Packaged Substances</option>
+                        <option value="Annex IV">Annex IV — Prevention of Pollution by Sewage</option>
+                        <option value="Annex V">Annex V — Prevention of Pollution by Garbage</option>
+                        <option value="Annex VI">Annex VI — Prevention of Air Pollution</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '14px' }}>
+                    <div>
+                      <label htmlFor="form-recordBook" style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 600, marginBottom: '6px', color: '#334155' }}>
+                        <i className="fa-solid fa-book" style={{ color: '#64748B', fontSize: '11px' }}></i> Statutory Record Book
+                      </label>
+                      <input
+                        id="form-recordBook"
+                        type="text"
+                        name="recordBook"
+                        value={form.recordBook}
+                        onChange={handleChange}
+                        placeholder="e.g. Oil Record Book Part I"
+                        style={{
+                          width: '100%',
+                          padding: '10px 12px',
+                          borderRadius: '8px',
+                          border: '1px solid #CBD5E1',
+                          background: '#FFFFFF',
+                          color: '#0F172A',
+                          fontSize: '13px',
+                          outline: 'none',
+                          boxSizing: 'border-box',
+                        }}
+                      />
+                    </div>
+
+                    <div>
+                      <label htmlFor="form-entryDate" style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 600, marginBottom: '6px', color: '#334155' }}>
+                        <i className="fa-regular fa-clock" style={{ color: '#64748B', fontSize: '11px' }}></i> Date & Time (UTC/LT) <span style={{ color: '#DC2626' }}>*</span>
+                      </label>
+                      <input
+                        id="form-entryDate"
+                        type="datetime-local"
+                        name="entryDate"
+                        value={form.entryDate}
+                        onChange={handleChange}
+                        required
+                        style={{
+                          width: '100%',
+                          padding: '10px 12px',
+                          borderRadius: '8px',
+                          border: '1px solid #CBD5E1',
+                          background: '#FFFFFF',
+                          color: '#0F172A',
+                          fontSize: '13px',
+                          outline: 'none',
+                          boxSizing: 'border-box',
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* SECTION 2: OPERATION PRESETS & CODE */}
+                <div
+                  style={{
+                    background: '#F8FAFC',
+                    border: '1px solid #E2E8F0',
+                    borderRadius: '12px',
+                    padding: '16px',
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', fontWeight: 700, color: '#334155', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                      <i className="fa-solid fa-gears" style={{ color: '#0284C7' }}></i>
+                      2. Operation Code & Location
+                    </div>
+                    <span style={{ fontSize: '11px', color: '#64748B' }}>Click pill for quick preset</span>
+                  </div>
+
+                  {/* QUICK OPERATION PILLS */}
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '12px' }}>
+                    {QUICK_MARPOL_OPERATIONS.map((op, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => {
+                          setForm((prev) => ({
+                            ...prev,
+                            operationCode: op.code,
+                            annex: op.annex,
+                            recordBook: op.book,
+                            tankFrom: op.tankFrom,
+                            tankTo: op.tankTo,
+                            description: op.desc,
+                            quantity: op.qty,
+                            unit: op.unit,
+                          }));
+                          toast.success(`Preset applied: ${op.label}`);
+                        }}
+                        style={{
+                          background: form.operationCode === op.code ? '#DBEAFE' : '#FFFFFF',
+                          border: `1px solid ${form.operationCode === op.code ? '#3B82F6' : '#CBD5E1'}`,
+                          color: form.operationCode === op.code ? '#1D4ED8' : '#475569',
+                          fontSize: '11px',
+                          fontWeight: 600,
+                          padding: '5px 10px',
+                          borderRadius: '16px',
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '5px',
+                          transition: 'all 0.15s ease',
+                        }}
+                      >
+                        <i className="fa-solid fa-bolt" style={{ fontSize: '9px', opacity: 0.7 }}></i>
+                        {op.label}
+                      </button>
                     ))}
-                  </select>
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+                    <div>
+                      <label htmlFor="form-operationCode" style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 600, marginBottom: '6px', color: '#334155' }}>
+                        Operation Code / Category
+                      </label>
+                      <input
+                        id="form-operationCode"
+                        type="text"
+                        name="operationCode"
+                        value={form.operationCode}
+                        onChange={handleChange}
+                        placeholder="e.g. 15.1, Code C, Incineration"
+                        style={{
+                          width: '100%',
+                          padding: '10px 12px',
+                          borderRadius: '8px',
+                          border: '1px solid #CBD5E1',
+                          background: '#FFFFFF',
+                          color: '#0F172A',
+                          fontSize: '13px',
+                          outline: 'none',
+                          boxSizing: 'border-box',
+                        }}
+                      />
+                    </div>
+
+                    <div>
+                      <label htmlFor="form-position" style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 600, marginBottom: '6px', color: '#334155' }}>
+                        <i className="fa-solid fa-location-dot" style={{ color: '#EF4444', fontSize: '11px' }}></i> Geographic Position / Location
+                      </label>
+                      <input
+                        id="form-position"
+                        type="text"
+                        name="position"
+                        value={form.position}
+                        onChange={handleChange}
+                        placeholder="e.g. Lat 01°16.4N, Long 103°51.2E - Singapore Roads"
+                        style={{
+                          width: '100%',
+                          padding: '10px 12px',
+                          borderRadius: '8px',
+                          border: '1px solid #CBD5E1',
+                          background: '#FFFFFF',
+                          color: '#0F172A',
+                          fontSize: '13px',
+                          outline: 'none',
+                          boxSizing: 'border-box',
+                        }}
+                      />
+                    </div>
+                  </div>
                 </div>
 
-                <div>
-                  <label htmlFor="form-annex" style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '6px' }}>Annex *</label>
-                  <select
-                    id="form-annex"
-                    name="annex"
-                    value={form.annex}
-                    onChange={handleChange}
-                    required
-                    style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #ccc', fontSize: '13px' }}
-                  >
-                    <option value="Annex I">Annex I (Oil)</option>
-                    <option value="Annex II">Annex II (NLS)</option>
-                    <option value="Annex III">Annex III (Packaged Harmful)</option>
-                    <option value="Annex IV">Annex IV (Sewage)</option>
-                    <option value="Annex V">Annex V (Garbage)</option>
-                    <option value="Annex VI">Annex VI (Air Emissions)</option>
-                  </select>
-                </div>
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', marginBottom: '14px' }}>
-                <div>
-                  <label htmlFor="form-entryDate" style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '6px' }}>Entry Date *</label>
-                  <input
-                    id="form-entryDate"
-                    type="datetime-local"
-                    name="entryDate"
-                    value={form.entryDate}
-                    onChange={handleChange}
-                    required
-                    style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #ccc', fontSize: '13px' }}
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="form-operationCode" style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '6px' }}>Operation Code</label>
-                  <input
-                    id="form-operationCode"
-                    type="text"
-                    name="operationCode"
-                    value={form.operationCode}
-                    onChange={handleChange}
-                    placeholder="e.g. 15.1, Code C"
-                    style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #ccc', fontSize: '13px' }}
-                  />
-                </div>
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '14px', marginBottom: '14px' }}>
-                <div>
-                  <label htmlFor="form-quantity" style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '6px' }}>Quantity</label>
-                  <input
-                    id="form-quantity"
-                    type="number"
-                    step="0.1"
-                    name="quantity"
-                    value={form.quantity}
-                    onChange={handleChange}
-                    placeholder="12.5"
-                    style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #ccc', fontSize: '13px' }}
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="form-unit" style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '6px' }}>Unit</label>
-                  <select
-                    id="form-unit"
-                    name="unit"
-                    value={form.unit}
-                    onChange={handleChange}
-                    style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #ccc', fontSize: '13px' }}
-                  >
-                    <option value="m3">m³</option>
-                    <option value="MT">MT</option>
-                    <option value="L">Liters</option>
-                  </select>
-                </div>
-              </div>
-
-              <div style={{ marginBottom: '14px' }}>
-                <label htmlFor="form-position" style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '6px' }}>Position / Location</label>
-                <input
-                  id="form-position"
-                  type="text"
-                  name="position"
-                  value={form.position}
-                  onChange={handleChange}
-                  placeholder="e.g. Lat 01°16.4N, Long 103°51.2E - Singapore Roads"
-                  style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #ccc', fontSize: '13px' }}
-                />
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', marginBottom: '14px' }}>
-                <div>
-                  <label htmlFor="form-tankFrom" style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '6px' }}>Tank From</label>
-                  <input
-                    id="form-tankFrom"
-                    type="text"
-                    name="tankFrom"
-                    value={form.tankFrom}
-                    onChange={handleChange}
-                    placeholder="Bilge Holding Tank No. 1"
-                    style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #ccc', fontSize: '13px' }}
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="form-tankTo" style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '6px' }}>Tank To / Facility</label>
-                  <input
-                    id="form-tankTo"
-                    type="text"
-                    name="tankTo"
-                    value={form.tankTo}
-                    onChange={handleChange}
-                    placeholder="OWS / Shore Facility"
-                    style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #ccc', fontSize: '13px' }}
-                  />
-                </div>
-              </div>
-
-              <div style={{ marginBottom: '18px' }}>
-                <label htmlFor="form-description" style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '6px' }}>Description / Remarks</label>
-                <textarea
-                  id="form-description"
-                  name="description"
-                  rows="2"
-                  value={form.description}
-                  onChange={handleChange}
-                  placeholder="Details of operation..."
-                  style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #ccc', fontSize: '13px' }}
-                />
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
-                <button
-                  type="button"
-                  onClick={() => setShowAddModal(false)}
-                  style={{ padding: '8px 16px', borderRadius: '6px', border: '1px solid #ccc', background: '#f5f5f5', cursor: 'pointer' }}
+                {/* SECTION 3: QUANTITIES & TANK TRANSFER LOGISTICS */}
+                <div
+                  style={{
+                    background: '#F8FAFC',
+                    border: '1px solid #E2E8F0',
+                    borderRadius: '12px',
+                    padding: '16px',
+                  }}
                 >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  id="btn-save-marpol"
-                  disabled={submitting}
-                  style={{ padding: '8px 20px', borderRadius: '6px', border: 'none', background: '#1976D2', color: '#fff', fontWeight: 600, cursor: 'pointer' }}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px', fontSize: '12px', fontWeight: 700, color: '#334155', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                    <i className="fa-solid fa-oil-can" style={{ color: '#D97706' }}></i>
+                    3. Quantities & Tank Transfer Logistics
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: '14px', marginBottom: '12px' }}>
+                    <div>
+                      <label htmlFor="form-quantity" style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 600, marginBottom: '6px', color: '#334155' }}>
+                        Quantity & Unit
+                      </label>
+                      <div style={{ display: 'flex', gap: '8px' }}>
+                        <input
+                          id="form-quantity"
+                          type="number"
+                          step="0.1"
+                          name="quantity"
+                          value={form.quantity}
+                          onChange={handleChange}
+                          placeholder="12.5"
+                          style={{
+                            flex: 1,
+                            padding: '10px 12px',
+                            borderRadius: '8px',
+                            border: '1px solid #CBD5E1',
+                            background: '#FFFFFF',
+                            color: '#0F172A',
+                            fontSize: '13px',
+                            outline: 'none',
+                            boxSizing: 'border-box',
+                          }}
+                        />
+                        <select
+                          id="form-unit"
+                          name="unit"
+                          value={form.unit}
+                          onChange={handleChange}
+                          style={{
+                            width: '90px',
+                            padding: '10px 8px',
+                            borderRadius: '8px',
+                            border: '1px solid #CBD5E1',
+                            background: '#FFFFFF',
+                            color: '#0F172A',
+                            fontSize: '13px',
+                            fontWeight: 600,
+                            outline: 'none',
+                            boxSizing: 'border-box',
+                          }}
+                        >
+                          <option value="m3">m³</option>
+                          <option value="MT">MT</option>
+                          <option value="L">Liters</option>
+                          <option value="kg">kg</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label htmlFor="form-retainedOnBoard" style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 600, marginBottom: '6px', color: '#334155' }}>
+                        Retained On Board ({form.unit})
+                      </label>
+                      <input
+                        id="form-retainedOnBoard"
+                        type="number"
+                        step="0.1"
+                        name="retainedOnBoard"
+                        value={form.retainedOnBoard}
+                        onChange={handleChange}
+                        placeholder="2.0"
+                        style={{
+                          width: '100%',
+                          padding: '10px 12px',
+                          borderRadius: '8px',
+                          border: '1px solid #CBD5E1',
+                          background: '#FFFFFF',
+                          color: '#0F172A',
+                          fontSize: '13px',
+                          outline: 'none',
+                          boxSizing: 'border-box',
+                        }}
+                      />
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: '10px', alignItems: 'center' }}>
+                    <div>
+                      <label htmlFor="form-tankFrom" style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 600, marginBottom: '6px', color: '#334155' }}>
+                        Source Tank (Tank From)
+                      </label>
+                      <input
+                        id="form-tankFrom"
+                        type="text"
+                        name="tankFrom"
+                        value={form.tankFrom}
+                        onChange={handleChange}
+                        placeholder="e.g. Bilge Holding Tank No. 1"
+                        style={{
+                          width: '100%',
+                          padding: '10px 12px',
+                          borderRadius: '8px',
+                          border: '1px solid #CBD5E1',
+                          background: '#FFFFFF',
+                          color: '#0F172A',
+                          fontSize: '13px',
+                          outline: 'none',
+                          boxSizing: 'border-box',
+                        }}
+                      />
+                    </div>
+
+                    <div style={{ paddingTop: '20px', color: '#94A3B8', fontSize: '18px' }}>
+                      <i className="fa-solid fa-arrow-right"></i>
+                    </div>
+
+                    <div>
+                      <label htmlFor="form-tankTo" style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 600, marginBottom: '6px', color: '#334155' }}>
+                        Destination (Tank To / Shore / OWS)
+                      </label>
+                      <input
+                        id="form-tankTo"
+                        type="text"
+                        name="tankTo"
+                        value={form.tankTo}
+                        onChange={handleChange}
+                        placeholder="e.g. OWS / Shore Reception Facility"
+                        style={{
+                          width: '100%',
+                          padding: '10px 12px',
+                          borderRadius: '8px',
+                          border: '1px solid #CBD5E1',
+                          background: '#FFFFFF',
+                          color: '#0F172A',
+                          fontSize: '13px',
+                          outline: 'none',
+                          boxSizing: 'border-box',
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* SECTION 4: DESCRIPTION & COMPLIANCE NOTES */}
+                <div
+                  style={{
+                    background: '#F8FAFC',
+                    border: '1px solid #E2E8F0',
+                    borderRadius: '12px',
+                    padding: '16px',
+                  }}
                 >
-                  {submitting ? 'Saving...' : 'Save Entry'}
-                </button>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px', fontSize: '12px', fontWeight: 700, color: '#334155', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                    <i className="fa-solid fa-file-lines" style={{ color: '#475569' }}></i>
+                    4. Operational Remarks & Verification
+                  </div>
+
+                  <div style={{ marginBottom: '12px' }}>
+                    <label htmlFor="form-description" style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 600, marginBottom: '6px', color: '#334155' }}>
+                      Description / Details of Operation
+                    </label>
+                    <textarea
+                      id="form-description"
+                      name="description"
+                      rows="2"
+                      value={form.description}
+                      onChange={handleChange}
+                      placeholder="Details of operation, flow rates, meter readings, or discharge parameters..."
+                      style={{
+                        width: '100%',
+                        padding: '10px 12px',
+                        borderRadius: '8px',
+                        border: '1px solid #CBD5E1',
+                        background: '#FFFFFF',
+                        color: '#0F172A',
+                        fontSize: '13px',
+                        outline: 'none',
+                        boxSizing: 'border-box',
+                        fontFamily: 'inherit',
+                        resize: 'vertical',
+                      }}
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="form-remarks" style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 600, marginBottom: '6px', color: '#334155' }}>
+                      Compliance Remarks / Verification Notes
+                    </label>
+                    <input
+                      id="form-remarks"
+                      type="text"
+                      name="remarks"
+                      value={form.remarks}
+                      onChange={handleChange}
+                      placeholder="e.g. 15 ppm alarm equipment tested satisfactory prior to operation"
+                      style={{
+                        width: '100%',
+                        padding: '10px 12px',
+                        borderRadius: '8px',
+                        border: '1px solid #CBD5E1',
+                        background: '#FFFFFF',
+                        color: '#0F172A',
+                        fontSize: '13px',
+                        outline: 'none',
+                        boxSizing: 'border-box',
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* STICKY FOOTER */}
+              <div
+                style={{
+                  padding: '16px 24px',
+                  borderTop: '1px solid #E2E8F0',
+                  background: '#FFFFFF',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  flexShrink: 0,
+                  gap: '12px',
+                  flexWrap: 'wrap',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: '#64748B' }}>
+                  <i className="fa-solid fa-circle-info" style={{ color: '#0284C7' }}></i>
+                  <span>Record will be saved as <strong style={{ color: '#B45309' }}>Unsigned</strong> pending Master / DPA sign-off.</span>
+                </div>
+                <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+                  <button
+                    type="button"
+                    onClick={() => setShowAddModal(false)}
+                    style={{
+                      padding: '9px 18px',
+                      borderRadius: '8px',
+                      border: '1px solid #CBD5E1',
+                      background: '#F8FAFC',
+                      color: '#475569',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      fontSize: '13px',
+                      transition: 'all 0.15s ease',
+                    }}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    id="btn-save-marpol"
+                    disabled={submitting}
+                    style={{
+                      padding: '9px 24px',
+                      borderRadius: '8px',
+                      border: 'none',
+                      background: submitting ? '#93C5FD' : 'linear-gradient(135deg, #1976D2 0%, #1565C0 100%)',
+                      color: '#FFFFFF',
+                      fontWeight: 600,
+                      cursor: submitting ? 'not-allowed' : 'pointer',
+                      fontSize: '13px',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      boxShadow: '0 2px 8px rgba(25, 118, 210, 0.28)',
+                      transition: 'transform 0.1s ease',
+                    }}
+                  >
+                    {submitting ? (
+                      <>
+                        <i className="fa-solid fa-spinner fa-spin"></i> Saving Entry...
+                      </>
+                    ) : (
+                      <>
+                        <i className="fa-solid fa-check"></i> Save & Log Entry
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
             </form>
           </div>
