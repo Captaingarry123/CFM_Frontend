@@ -77,7 +77,7 @@ export default function EnvironmentalMarpolScreen({
 }) {
   const [entries, setEntries] = useState([]);
   const [emissions, setEmissions] = useState([]);
-  const [vessels, setVessels] = useState(FALLBACK_FLEET_VESSELS);
+  const [vessels, setVessels] = useState([]);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -90,7 +90,7 @@ export default function EnvironmentalMarpolScreen({
 
   // Form State
   const [form, setForm] = useState({
-    vesselId: FALLBACK_FLEET_VESSELS[0]._id,
+    vesselId: '',
     annex: 'Annex I',
     entryDate: new Date().toISOString().slice(0, 16),
     operationCode: '15.1 - Bilge Water Transfer',
@@ -111,7 +111,8 @@ export default function EnvironmentalMarpolScreen({
   // Helper to open Add Modal with fresh defaults and ensure vessel selected
   const handleOpenAddModal = () => {
     setForm((prev) => {
-      const defaultVessel = prev.vesselId || (vessels.length > 0 ? (vessels[0]._id || vessels[0].id) : '');
+      const isCurrentValid = vessels.some((v) => String(v._id || v.id) === String(prev.vesselId));
+      const defaultVessel = isCurrentValid ? prev.vesselId : (vessels[0]?._id || vessels[0]?.id || '');
       return {
         ...prev,
         vesselId: defaultVessel,
@@ -123,33 +124,34 @@ export default function EnvironmentalMarpolScreen({
 
   // Load Vessels for Dropdown
   const fetchVessels = useCallback(async () => {
+    const applyVesselList = (list) => {
+      if (Array.isArray(list) && list.length > 0) {
+        setVessels(list);
+        setForm((prev) => {
+          const isValid = list.some((v) => String(v._id || v.id) === String(prev.vesselId));
+          return isValid ? prev : { ...prev, vesselId: list[0]._id || list[0].id || '' };
+        });
+        return true;
+      }
+      return false;
+    };
+
     try {
       const res = await api.get('/vessels');
-      if (res.data?.ok && Array.isArray(res.data?.data) && res.data.data.length > 0) {
-        setVessels(res.data.data);
-        setForm((prev) => (prev.vesselId ? prev : { ...prev, vesselId: res.data.data[0]._id || res.data.data[0].id }));
-        return;
-      }
+      if (res.data?.ok && applyVesselList(res.data?.data)) return;
     } catch (e) {
       // fallback try client vessels
     }
     try {
       const cRes = await api.get('/client/vessels');
       const list = cRes.data?.data || cRes.data?.vessels || (Array.isArray(cRes.data) ? cRes.data : []);
-      if (list.length > 0) {
-        setVessels(list);
-        setForm((prev) => (prev.vesselId ? prev : { ...prev, vesselId: list[0]._id || list[0].id }));
-        return;
-      }
+      if (applyVesselList(list)) return;
     } catch (err) {
       // fallback try vessel all
     }
     try {
       const vRes = await api.get('/vessel/all');
-      if (Array.isArray(vRes.data) && vRes.data.length > 0) {
-        setVessels(vRes.data);
-        setForm((prev) => (prev.vesselId ? prev : { ...prev, vesselId: vRes.data[0]._id }));
-      }
+      if (applyVesselList(vRes.data)) return;
     } catch (err) {
       console.warn('Could not load vessel dropdown:', err.message);
     }
@@ -212,7 +214,8 @@ export default function EnvironmentalMarpolScreen({
   const handleCreateSubmit = async (e) => {
     if (e) e.preventDefault();
 
-    if (!form.vesselId) {
+    const selectedVesselId = form.vesselId || (vessels[0]?._id || vessels[0]?.id || '');
+    if (!selectedVesselId) {
       toast.error('vesselId is required');
       return;
     }
@@ -228,7 +231,7 @@ export default function EnvironmentalMarpolScreen({
     setSubmitting(true);
     try {
       const payload = {
-        vesselId: form.vesselId,
+        vesselId: selectedVesselId,
         annex: form.annex,
         entryDate: new Date(form.entryDate).toISOString(),
         operationCode: form.operationCode,
@@ -1061,7 +1064,7 @@ export default function EnvironmentalMarpolScreen({
                       <select
                         id="form-vesselId"
                         name="vesselId"
-                        value={form.vesselId}
+                        value={form.vesselId || (vessels[0]?._id || vessels[0]?.id || '')}
                         onChange={handleChange}
                         required
                         style={{
