@@ -19,6 +19,7 @@ const PortEngineerPortal = lazy(() => import('./PortEngineerPortal'));
 const MarineSuperintendentPortal = lazy(() => import('./MarineSuperintendentPortal'));
 const DexCentralRbacPortal = lazy(() => import('./DexCentralRbacPortal'));
 const OpsManagerPortal = lazy(() => import('./OpsManagerPortal'));
+const QhsePortal = lazy(() => import('./qhse/QhsePortal'));
 
 const normalizeRoleText = (text = '') =>
   String(text).toLowerCase().trim().replace(/[_-]/g, ' ').replace(/\s+/g, ' ');
@@ -98,6 +99,28 @@ const ClientDashboard = () => {
     currentName.includes('crewing assistant') ||
     currentName === 'ca';
 
+  const departmentCategory = String(user?.departmentCategory || user?.category || '').toLowerCase();
+  const isQhseRole =
+    !isDpaRole &&
+    ([
+      'safety-manager',
+      'safety-supt',
+      'fleet-safety-officer',
+      'safety-asst',
+      'qhse-manager',
+      'vetting-coordinator',
+      'psc-coordinator',
+      'env-compliance-officer',
+    ].includes(loginRole) ||
+      currentRole.includes('safety') ||
+      currentRole.includes('qhse') ||
+      currentRole.includes('vetting') ||
+      currentRole.includes('psc') ||
+      currentRole.includes('environment compliance') ||
+      currentRole.includes('compliance officer') ||
+      departmentCategory === 'administration' ||
+      departmentCategory === 'qhse');
+
   let PortalComponent = null;
 
   if (isOpsManagerRole) {
@@ -126,6 +149,8 @@ const ClientDashboard = () => {
     PortalComponent = MDDirectorPortal;
   } else if (isDpaRole) {
     PortalComponent = DPAPortal;
+  } else if (isQhseRole) {
+    PortalComponent = QhsePortal;
   } else if (isCrewingManagerRole) {
     PortalComponent = CrewingManagerPortalDashboard;
   } else if (isCrewingOfficerRole) {

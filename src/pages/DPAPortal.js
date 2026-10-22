@@ -21,7 +21,8 @@ import {
   paintCertificatesTable,
   paintLoadingTable as paintCertLoading,
 } from '../services/assignmentsWiring';
-import { listApprovals } from '../services/crewChangesApi';
+import { listApprovals, actOnApproval } from '../services/crewChangesApi';
+import { listNotifications } from '../services/notificationsApi';
 import ComplianceReadinessScreen from '../components/compliance/ComplianceReadinessScreen';
 import ManningPlanScreen from '../components/manning/ManningPlanScreen';
 import TrainingCompetencyScreen from '../components/training/TrainingCompetencyScreen';
@@ -297,6 +298,18 @@ const DPAPortal = () => {
   const [expandedVesselId, setExpandedVesselId] = useState(null);
   const [escBannerVisible, setEscBannerVisible] = useState(false);
   const [phase1RefreshTick, setPhase1RefreshTick] = useState(0);
+
+  const [pendingApprovals, setPendingApprovals] = useState([]);
+  const [approvedApprovals, setApprovedApprovals] = useState([]);
+  const [rejectedApprovals, setRejectedApprovals] = useState([]);
+  const [escalatedApprovals, setEscalatedApprovals] = useState([]);
+  const [historyApprovals, setHistoryApprovals] = useState([]);
+  const [approvalsLoading, setApprovalsLoading] = useState(false);
+  const [escalationsCount, setEscalationsCount] = useState(0);
+  const [approvalFilterType, setApprovalFilterType] = useState('All Types');
+  const [approvalFilterPriority, setApprovalFilterPriority] = useState('All Priority');
+  const [approvalFilterSubmittedBy, setApprovalFilterSubmittedBy] = useState('Submitted By');
+  const [selectedApprovalDetail, setSelectedApprovalDetail] = useState(null);
 
   useEffect(() => {
     const unsub = subscribeToPortalLiveRefresh(() => {
@@ -654,94 +667,81 @@ const DPAPortal = () => {
     }
   }, [activeScreen, fetchVesselStats]);
 
-  // Phase 1 live fetch — crew competency (certs) + approvals
-  useEffect(() => {
-    let cancelled = false;
+  // Phase 1 live fetch — live approvals and notifications
+  const fetchApprovalsData = useCallback(async () => {
+    setApprovalsLoading(true);
+    try {
+      const [pendRes, appRes, rejRes, histRes, notifRes] = await Promise.all([
+        listApprovals({ status: 'pending', mineOnly: 'false' }).catch(() => null),
+        listApprovals({ status: 'approved', mineOnly: 'false' }).catch(() => null),
+        listApprovals({ status: 'rejected', mineOnly: 'false' }).catch(() => null),
+        listApprovals({ includeHistory: true, mineOnly: 'false' }).catch(() => null),
+        listNotifications().catch(() => null),
+      ]);
 
-    const paint = async () => {
-      if (activeScreen === 'crew-comp') {
-        return;
-      }
+      const pendList = pendRes?.data?.data || pendRes?.data?.approvals || [];
+      const appList = appRes?.data?.data || appRes?.data?.approvals || [];
+      const rejList = rejRes?.data?.data || rejRes?.data?.approvals || [];
+      const histList = histRes?.data?.data || histRes?.data?.approvals || [];
 
-      if (activeScreen === 'approvals') {
-        const panel = document.getElementById('sc-approvals')?.querySelector('.tp.active')
-          || document.getElementById('sc-approvals')
-          || document.querySelector('.screen.active .tp.active')
-          || document.querySelector('.screen.active');
-        if (!panel) return;
-        paintCcLoading(panel, 'Loading approvals…');
-        try {
-          const tab = activeTabs.approvals;
-          const statusMap = {
-            'tp-app-pend': 'pending',
-            'tp-app-done': 'approved',
-            'tp-app-rej': 'rejected',
-            'tp-app-esc': 'pending',
-            'tp-app-hist': undefined,
-          };
-          const res = await listApprovals(
-            tab === 'tp-app-hist'
-              ? { includeHistory: true, mineOnly: 'false' }
-              : {
-                  status: statusMap[tab],
-                  mineOnly: 'false',
-                }
-          );
-          if (cancelled) return;
-          const items = res?.data?.data || res?.data?.approvals || [];
-          paintApprovalTable(panel, items, { readOnly: true });
-          const badge = document.querySelector('#sc-approvals .sh-actions .b');
-          if (badge && tab === 'tp-app-pend') {
-            badge.textContent = `${items.length} Pending`;
-          }
-          const pendBtn = Array.from(document.querySelectorAll('#sc-approvals .tabs .tb'))
-            .find((btn) => /Pending/i.test(btn.textContent || ''));
-          if (pendBtn && tab === 'tp-app-pend') {
-            pendBtn.textContent = `Pending (${items.length})`;
-          }
-        } catch (err) {
-          console.error('[DPA] approvals load failed', err);
-          if (!cancelled) paintCcLoading(panel, 'Failed to load approvals.');
-        }
-      }
-    };
+      setPendingApprovals(pendList);
+      setApprovedApprovals(appList);
+      setRejectedApprovals(rejList);
+      setHistoryApprovals(histList);
+      setEscalatedApprovals(pendList.filter((a) => a.priority === 'urgent' || a.priority === 'high'));
 
-    const frame = window.requestAnimationFrame(() => { paint(); });
-    return () => {
-      cancelled = true;
-      window.cancelAnimationFrame(frame);
-    };
-  }, [activeScreen, activeTabs.approvals, phase1RefreshTick]);
-
-  // Activate Approve / Reject on painted approval tables
-  useEffect(() => {
-    const onClick = (event) => {
-      const actionBtn = event.target.closest('[data-approval-act]');
-      if (!actionBtn) return;
-      if (!actionBtn.closest('#sc-approvals') && !actionBtn.closest('#sc-crew-comp')) return;
-      event.preventDefault();
-      const quickAct = actionBtn.getAttribute('data-approval-act');
-      const approvalId =
-        actionBtn.getAttribute('data-approval-id')
-        || actionBtn.closest('tr')?.getAttribute('data-approval-id')
-        || '';
-      if (quickAct !== 'approved' && quickAct !== 'rejected') return;
-      (async () => {
-        try {
-          actionBtn.disabled = true;
-          await decideApproval(approvalId, quickAct);
-          setPhase1RefreshTick((n) => n + 1);
-        } catch (err) {
-          console.error('[DPA] approval action failed', err);
-          toast.error(err?.response?.data?.message || 'Approval action failed');
-        } finally {
-          actionBtn.disabled = false;
-        }
-      })();
-    };
-    document.addEventListener('click', onClick);
-    return () => document.removeEventListener('click', onClick);
+      const notifs = notifRes?.data || notifRes?.notifications || [];
+      const escList = notifs.filter(
+        (n) => n.isEscalation || n.type === 'escalation' || n.status === 'escalated' || n.severity === 'urgent'
+      );
+      setEscalationsCount(escList.length);
+    } catch (err) {
+      console.error('[DPA] live approvals fetch failed', err);
+    } finally {
+      setApprovalsLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    fetchApprovalsData();
+  }, [fetchApprovalsData, phase1RefreshTick, activeScreen]);
+
+  const handleDecideApproval = async (approvalId, isApprove) => {
+    if (!approvalId) return;
+    try {
+      await actOnApproval(approvalId, {
+        approved: isApprove,
+        action: isApprove ? 'approved' : 'rejected',
+        comments: isApprove ? 'Authorized by DPA' : 'Rejected by DPA',
+      });
+      toast.success(`Approval ${isApprove ? 'authorized & approved' : 'rejected'} successfully`);
+      await fetchApprovalsData();
+    } catch (err) {
+      console.error('[DPA] approval action failed', err);
+      toast.error(err?.response?.data?.message || err?.message || 'Failed to update approval');
+    }
+  };
+
+  const filteredPendingApprovals = useMemo(() => {
+    return pendingApprovals.filter((item) => {
+      if (approvalFilterType !== 'All Types') {
+        const itemType = (item.typeLabel || item.type || '').toLowerCase();
+        const fType = approvalFilterType.toLowerCase();
+        if (!itemType.includes(fType) && !fType.includes(itemType)) return false;
+      }
+      if (approvalFilterPriority !== 'All Priority') {
+        const itemPri = (item.priority || '').toLowerCase();
+        const fPri = approvalFilterPriority.toLowerCase();
+        if (itemPri !== fPri) return false;
+      }
+      if (approvalFilterSubmittedBy !== 'Submitted By') {
+        const itemSub = (item.requestedByName || '').toLowerCase();
+        const fSub = approvalFilterSubmittedBy.toLowerCase();
+        if (!itemSub.includes(fSub)) return false;
+      }
+      return true;
+    });
+  }, [pendingApprovals, approvalFilterType, approvalFilterPriority, approvalFilterSubmittedBy]);
 
   useEffect(() => {
     if (activeScreen !== 'fleet-vessels') setExpandedVesselId(null);
@@ -1264,10 +1264,10 @@ const DPAPortal = () => {
 
           <div className="dpa-topbar-actions">
             <button type="button" className="tbtn orange" onClick={() => nav('escalation')} title="Open Escalation Hub">
-              <i className="fa-solid fa-arrow-up-right-from-square"></i> Escalations <span className="nb" style={{ marginLeft: '4px' }}>3</span>
+              <i className="fa-solid fa-arrow-up-right-from-square"></i> Escalations <span className="nb" style={{ marginLeft: '4px' }}>{escalationsCount}</span>
             </button>
             <button type="button" className="tbtn green" onClick={() => { nav('approvals'); switchTab('approvals', 'tp-app-pend'); }} title="Pending approvals">
-              <i className="fa-solid fa-stamp"></i> Pending <span className="nb" style={{ marginLeft: '4px' }}>7</span>
+              <i className="fa-solid fa-stamp"></i> Pending <span className="nb" style={{ marginLeft: '4px' }}>{pendingApprovals.length}</span>
             </button>
             <div className="dpa-notif-wrap" ref={notifBellRef}>
             <button
@@ -2554,66 +2554,289 @@ const DPAPortal = () => {
                   <h2>Approvals</h2>
                   <div className="sub">Items requiring DPA authorization — budget ≤$50K, NCRs, drills, training, safety equipment</div>
                 </div>
-                <div className="sh-actions"><span className="b b-blue">0 Pending</span></div>
+                <div className="sh-actions"><span className="b b-blue">{pendingApprovals.length} Pending</span></div>
               </div>
               <div className="tabs">
-                <button type="button" className={`tb ${activeTabs.approvals === 'tp-app-pend' ? 'active' : ''}`} onClick={() => switchTab('approvals', 'tp-app-pend')}>Pending (0)</button>
-                <button type="button" className={`tb ${activeTabs.approvals === 'tp-app-done' ? 'active' : ''}`} onClick={() => switchTab('approvals', 'tp-app-done')}>Approved</button>
-                <button type="button" className={`tb ${activeTabs.approvals === 'tp-app-rej' ? 'active' : ''}`} onClick={() => switchTab('approvals', 'tp-app-rej')}>Rejected</button>
-                <button type="button" className={`tb ${activeTabs.approvals === 'tp-app-esc' ? 'active' : ''}`} onClick={() => switchTab('approvals', 'tp-app-esc')}>Escalated to MD</button>
-                <button type="button" className={`tb ${activeTabs.approvals === 'tp-app-hist' ? 'active' : ''}`} onClick={() => switchTab('approvals', 'tp-app-hist')}>History</button>
+                <button type="button" className={`tb ${activeTabs.approvals === 'tp-app-pend' ? 'active' : ''}`} onClick={() => switchTab('approvals', 'tp-app-pend')}>Pending ({pendingApprovals.length})</button>
+                <button type="button" className={`tb ${activeTabs.approvals === 'tp-app-done' ? 'active' : ''}`} onClick={() => switchTab('approvals', 'tp-app-done')}>Approved ({approvedApprovals.length})</button>
+                <button type="button" className={`tb ${activeTabs.approvals === 'tp-app-rej' ? 'active' : ''}`} onClick={() => switchTab('approvals', 'tp-app-rej')}>Rejected ({rejectedApprovals.length})</button>
+                <button type="button" className={`tb ${activeTabs.approvals === 'tp-app-esc' ? 'active' : ''}`} onClick={() => switchTab('approvals', 'tp-app-esc')}>Escalated to MD ({escalatedApprovals.length})</button>
+                <button type="button" className={`tb ${activeTabs.approvals === 'tp-app-hist' ? 'active' : ''}`} onClick={() => switchTab('approvals', 'tp-app-hist')}>History ({historyApprovals.length})</button>
               </div>
               <div className="tab-panels" id="app-panels">
                 {activeTabs.approvals === 'tp-app-pend' && (
                   <div className="tp active" id="tp-app-pend">
                     <div className="fbar">
-                      <select className="fsel" defaultValue="All Types"><option>All Types</option><option>Budget (≤$50K)</option><option>NCR</option><option>Drill</option><option>Training</option><option>Safety Equipment</option><option>CAPA</option></select>
-                      <select className="fsel" defaultValue="All Priority"><option>All Priority</option><option>Critical</option><option>High</option><option>Normal</option></select>
-                      <select className="fsel" defaultValue="Submitted By"><option>Submitted By</option><option>Safety Manager</option><option>SSO</option><option>Safety Officer</option><option>HR Portal</option><option>Technical Manager</option><option>Master</option></select>
+                      <select className="fsel" value={approvalFilterType} onChange={(e) => setApprovalFilterType(e.target.value)}>
+                        <option value="All Types">All Types</option>
+                        <option value="Safety Equipment">Safety Equipment</option>
+                        <option value="Drill Directive">Drill Directive</option>
+                        <option value="NCR CAPA">NCR CAPA</option>
+                        <option value="SMS Amendment">SMS Amendment</option>
+                        <option value="Budget">Budget (≤$50K)</option>
+                        <option value="MARPOL">MARPOL Compliance</option>
+                        <option value="Contract">Crew Contract</option>
+                      </select>
+                      <select className="fsel" value={approvalFilterPriority} onChange={(e) => setApprovalFilterPriority(e.target.value)}>
+                        <option value="All Priority">All Priority</option>
+                        <option value="urgent">Urgent</option>
+                        <option value="high">High</option>
+                        <option value="normal">Normal</option>
+                      </select>
+                      <select className="fsel" value={approvalFilterSubmittedBy} onChange={(e) => setApprovalFilterSubmittedBy(e.target.value)}>
+                        <option value="Submitted By">Submitted By</option>
+                        <option value="Safety Manager">Safety Manager</option>
+                        <option value="Safety Superintendent">Safety Superintendent</option>
+                        <option value="QHSE Manager">QHSE Manager</option>
+                        <option value="Port Captain">Port Captain</option>
+                        <option value="Environment Compliance Officer">Environment Compliance Officer</option>
+                        <option value="Crewing Manager">Crewing Manager</option>
+                        <option value="Master">Master</option>
+                      </select>
                     </div>
-                    <div className="card"><div className="tw"><table><thead><tr><th>ID</th><th>Type</th><th>Subject</th><th>Amount</th><th>Submitted By</th><th>Date</th><th>SLA</th><th>Actions</th></tr></thead>
-                      <tbody>
-                        <tr><td colSpan={8} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>Loading approvals…</td></tr>
-                      </tbody></table></div></div>
+                    <div className="card">
+                      <div className="tw">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>ID</th>
+                              <th>Type</th>
+                              <th>Subject</th>
+                              <th>Amount</th>
+                              <th>Submitted By</th>
+                              <th>Date</th>
+                              <th>SLA</th>
+                              <th>Actions</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {approvalsLoading ? (
+                              <tr>
+                                <td colSpan={8} style={{ textAlign: 'center', padding: 24, color: 'var(--text2)' }}>
+                                  <i className="fa-solid fa-spinner fa-spin" style={{ marginRight: '8px' }}></i> Loading live approvals…
+                                </td>
+                              </tr>
+                            ) : filteredPendingApprovals.length === 0 ? (
+                              <tr>
+                                <td colSpan={8} style={{ textAlign: 'center', padding: 24, color: 'var(--text2)' }}>
+                                  No pending approvals.
+                                </td>
+                              </tr>
+                            ) : (
+                              filteredPendingApprovals.map((app) => {
+                                const id = app._id || app.id;
+                                const ref = app.referenceCode || id;
+                                const typeLabel = app.typeLabel || app.type || 'Approval';
+                                const typeCls =
+                                  app.type === 'budget' ? 'b-gold'
+                                    : app.type === 'contract' ? 'b-purple'
+                                      : (app.typeLabel?.includes('NCR') || app.typeLabel?.includes('Equipment')) ? 'b-teal'
+                                        : 'b-blue';
+                                const pri = (app.priority || 'normal').toLowerCase();
+                                const priCls = pri === 'urgent' ? 'b-red' : pri === 'high' ? 'b-gold' : 'b-blue';
+                                const amount = app.relatedId?.wageUSD ? `$${Number(app.relatedId.wageUSD).toLocaleString()}` : (app.amount || '—');
+                                const vesselName = app.vessel?.name || app.relatedId?.vesselName || app.vesselName || '';
+
+                                return (
+                                  <tr key={id}>
+                                    <td style={{ fontWeight: 600, color: 'var(--brand)' }}>{ref}</td>
+                                    <td><span className={`b ${typeCls}`}>{typeLabel}</span></td>
+                                    <td>
+                                      <div style={{ fontWeight: 600 }}>{app.title || 'Approval Request'}</div>
+                                      <div style={{ fontSize: '11px', color: 'var(--text2)' }}>
+                                        {vesselName ? `${vesselName} · ` : ''}{app.description || ''}
+                                      </div>
+                                    </td>
+                                    <td>{amount}</td>
+                                    <td>{app.requestedByName || 'Staff'}</td>
+                                    <td style={{ fontSize: '12px' }}>
+                                      {new Date(app.createdAt || Date.now()).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                                    </td>
+                                    <td><span className={`b ${priCls}`}>{app.currentApproverLabel || (pri === 'urgent' ? 'Urgent (24h)' : 'Standard (48h)')}</span></td>
+                                    <td>
+                                      <div style={{ display: 'flex', gap: '6px' }}>
+                                        <button
+                                          type="button"
+                                          className="tbtn green"
+                                          style={{ padding: '4px 10px', fontSize: '12px' }}
+                                          onClick={() => handleDecideApproval(id, true)}
+                                          title="Authorize & Approve"
+                                        >
+                                          <i className="fa-solid fa-check"></i> Approve
+                                        </button>
+                                        <button
+                                          type="button"
+                                          className="tbtn danger"
+                                          style={{ padding: '4px 10px', fontSize: '12px' }}
+                                          onClick={() => handleDecideApproval(id, false)}
+                                          title="Reject"
+                                        >
+                                          <i className="fa-solid fa-xmark"></i> Reject
+                                        </button>
+                                        <button
+                                          type="button"
+                                          className="tbtn"
+                                          style={{ padding: '4px 8px', fontSize: '12px' }}
+                                          onClick={() => setSelectedApprovalDetail(app)}
+                                          title="View Details"
+                                        >
+                                          <i className="fa-solid fa-eye"></i>
+                                        </button>
+                                      </div>
+                                    </td>
+                                  </tr>
+                                );
+                              })
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
                   </div>
                 )}
                 {activeTabs.approvals === 'tp-app-done' && (
                   <div className="tp active" id="tp-app-done">
-                    <div className="card"><div className="ch"><h3>Recently Approved by DPA</h3></div>
-                      <div className="tw"><table><thead><tr><th>ID</th><th>Subject</th><th>Amount</th><th>Approved</th><th>Executed By</th><th>Status</th></tr></thead>
-                        <tbody>
-                          <tr><td colSpan={6} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>Loading approvals…</td></tr>
-                        </tbody></table></div>
+                    <div className="card">
+                      <div className="ch"><h3>Recently Approved by DPA</h3></div>
+                      <div className="tw">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>ID</th>
+                              <th>Type</th>
+                              <th>Subject</th>
+                              <th>Amount</th>
+                              <th>Approved Date</th>
+                              <th>Status</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {approvedApprovals.length === 0 ? (
+                              <tr><td colSpan={6} style={{ textAlign: 'center', padding: 24, color: 'var(--text2)' }}>No approved items yet.</td></tr>
+                            ) : (
+                              approvedApprovals.map((app) => (
+                                <tr key={app._id || app.id}>
+                                  <td style={{ fontWeight: 600, color: 'var(--brand)' }}>{app.referenceCode || app.id}</td>
+                                  <td><span className="b b-teal">{app.typeLabel || app.type || 'Approval'}</span></td>
+                                  <td><strong>{app.title}</strong></td>
+                                  <td>{app.amount || '—'}</td>
+                                  <td>{new Date(app.updatedAt || app.completedAt || Date.now()).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</td>
+                                  <td><span className="b b-green">Approved</span></td>
+                                </tr>
+                              ))
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
                     </div>
                   </div>
                 )}
                 {activeTabs.approvals === 'tp-app-rej' && (
                   <div className="tp active" id="tp-app-rej">
-                    <div className="card"><div className="ch"><h3>Rejected Approvals</h3></div>
-                      <div className="tw"><table><thead><tr><th>ID</th><th>Type</th><th>Subject</th><th>Amount</th><th>Submitted By</th><th>Rejected</th><th>Rejected By</th><th>Reason</th><th>Actions</th></tr></thead>
-                        <tbody>
-                          <tr><td colSpan={9} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>Loading approvals…</td></tr>
-                        </tbody></table></div>
+                    <div className="card">
+                      <div className="ch"><h3>Rejected Approvals</h3></div>
+                      <div className="tw">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>ID</th>
+                              <th>Type</th>
+                              <th>Subject</th>
+                              <th>Amount</th>
+                              <th>Submitted By</th>
+                              <th>Status</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {rejectedApprovals.length === 0 ? (
+                              <tr><td colSpan={6} style={{ textAlign: 'center', padding: 24, color: 'var(--text2)' }}>No rejected items.</td></tr>
+                            ) : (
+                              rejectedApprovals.map((app) => (
+                                <tr key={app._id || app.id}>
+                                  <td style={{ fontWeight: 600, color: 'var(--brand)' }}>{app.referenceCode || app.id}</td>
+                                  <td><span className="b b-gray">{app.typeLabel || app.type || 'Approval'}</span></td>
+                                  <td><strong>{app.title}</strong></td>
+                                  <td>{app.amount || '—'}</td>
+                                  <td>{app.requestedByName || 'Staff'}</td>
+                                  <td><span className="b b-red">Rejected</span></td>
+                                </tr>
+                              ))
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
                     </div>
                   </div>
                 )}
                 {activeTabs.approvals === 'tp-app-esc' && (
                   <div className="tp active" id="tp-app-esc">
-                    <div className="card"><div className="ch"><h3>Escalated to MD (Above $50K or Policy)</h3></div>
-                      <div className="tw"><table><thead><tr><th>ID</th><th>Subject</th><th>Amount</th><th>Escalated</th><th>Reason</th><th>MD Status</th></tr></thead>
-                        <tbody>
-                          <tr><td colSpan={6} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>Loading approvals…</td></tr>
-                        </tbody></table></div>
+                    <div className="card">
+                      <div className="ch"><h3>Escalated to MD (Critical or Above $50K)</h3></div>
+                      <div className="tw">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>ID</th>
+                              <th>Subject</th>
+                              <th>Priority</th>
+                              <th>Submitted By</th>
+                              <th>Status</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {escalatedApprovals.length === 0 ? (
+                              <tr><td colSpan={5} style={{ textAlign: 'center', padding: 24, color: 'var(--text2)' }}>No escalated items.</td></tr>
+                            ) : (
+                              escalatedApprovals.map((app) => (
+                                <tr key={app._id || app.id}>
+                                  <td style={{ fontWeight: 600, color: 'var(--brand)' }}>{app.referenceCode || app.id}</td>
+                                  <td><strong>{app.title}</strong></td>
+                                  <td><span className="b b-red">Urgent / High</span></td>
+                                  <td>{app.requestedByName || 'Staff'}</td>
+                                  <td><span className="b b-gold">Escalated</span></td>
+                                </tr>
+                              ))
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
                     </div>
                   </div>
                 )}
                 {activeTabs.approvals === 'tp-app-hist' && (
                   <div className="tp active" id="tp-app-hist">
-                    <div className="card"><div className="ch"><h3>Approval History</h3></div>
-                      <div className="tw"><table><thead><tr><th>ID</th><th>Type</th><th>Subject</th><th>Submitted By</th><th>Date</th><th>Status</th></tr></thead>
-                        <tbody>
-                          <tr><td colSpan={6} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>Loading approvals…</td></tr>
-                        </tbody></table></div>
+                    <div className="card">
+                      <div className="ch"><h3>Approval History</h3></div>
+                      <div className="tw">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>ID</th>
+                              <th>Type</th>
+                              <th>Subject</th>
+                              <th>Submitted By</th>
+                              <th>Date</th>
+                              <th>Status</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {historyApprovals.length === 0 ? (
+                              <tr><td colSpan={6} style={{ textAlign: 'center', padding: 24, color: 'var(--text2)' }}>Loading approval history…</td></tr>
+                            ) : (
+                              historyApprovals.map((app) => (
+                                <tr key={app._id || app.id}>
+                                  <td style={{ fontWeight: 600, color: 'var(--brand)' }}>{app.referenceCode || app.id}</td>
+                                  <td><span className="b b-teal">{app.typeLabel || app.type || 'Approval'}</span></td>
+                                  <td><strong>{app.title}</strong></td>
+                                  <td>{app.requestedByName || 'Staff'}</td>
+                                  <td>{new Date(app.createdAt || Date.now()).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</td>
+                                  <td><span className={`b ${app.status === 'approved' ? 'b-green' : app.status === 'rejected' ? 'b-red' : 'b-gold'}`}>{app.status}</span></td>
+                                </tr>
+                              ))
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
                     </div>
                   </div>
                 )}
@@ -2726,15 +2949,15 @@ const DPAPortal = () => {
                     <div className="st-lbl"><i className="fa-solid fa-circle-exclamation"></i> Open NCRs</div>
                   </div>
                   <div className="profile-stat-tile">
-                    <div className="st-val">7</div>
+                    <div className="st-val">{pendingApprovals.length}</div>
                     <div className="st-lbl"><i className="fa-solid fa-stamp"></i> Pending Approvals</div>
                   </div>
                   <div className="profile-stat-tile">
-                    <div className="st-val">{assignedVesselCount}</div>
+                    <div className="st-val">{vesselStats.length || topbarVessels.length || assignedVesselCount}</div>
                     <div className="st-lbl"><i className="fa-solid fa-ship"></i> Vessels Under Oversight</div>
                   </div>
                   <div className="profile-stat-tile">
-                    <div className="st-val">3</div>
+                    <div className="st-val">{escalationsCount}</div>
                     <div className="st-lbl"><i className="fa-solid fa-triangle-exclamation"></i> Active Escalations</div>
                   </div>
                 </div>
@@ -2924,6 +3147,81 @@ const DPAPortal = () => {
         </div>
       </div>
 
+      {selectedApprovalDetail && (
+        <div className="modal active" style={{ display: 'flex', zIndex: 10000, position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.65)', alignItems: 'center', justifyContent: 'center' }}>
+          <div className="card" style={{ maxWidth: '620px', width: '92%', maxHeight: '90vh', overflowY: 'auto', padding: '24px', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: '12px', boxShadow: '0 20px 40px rgba(0,0,0,0.5)' }}>
+            <div className="sh" style={{ borderBottom: '1px solid var(--border)', paddingBottom: '12px', marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <h3 style={{ margin: 0 }}>{selectedApprovalDetail.referenceCode || selectedApprovalDetail.id}</h3>
+                <div className="sub" style={{ fontSize: '12px', color: 'var(--text2)' }}>{selectedApprovalDetail.typeLabel || selectedApprovalDetail.type || 'Approval Item'}</div>
+              </div>
+              <button
+                type="button"
+                className="tbtn"
+                onClick={() => setSelectedApprovalDetail(null)}
+                style={{ padding: '6px 12px' }}
+              >
+                <i className="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', fontSize: '13px' }}>
+              <div>
+                <strong>Subject:</strong> {selectedApprovalDetail.title}
+              </div>
+              <div>
+                <strong>Description / Purpose:</strong>
+                <p style={{ marginTop: '6px', color: 'var(--text2)', background: 'rgba(255,255,255,0.03)', padding: '12px', borderRadius: '8px', border: '1px solid var(--border)' }}>
+                  {selectedApprovalDetail.description || 'No additional details provided.'}
+                </p>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div><strong>Vessel:</strong> {selectedApprovalDetail.vessel?.name || selectedApprovalDetail.vesselName || '—'}</div>
+                <div><strong>Submitted By:</strong> {selectedApprovalDetail.requestedByName || 'Staff'}</div>
+                <div><strong>Priority:</strong> {selectedApprovalDetail.priority || 'Normal'}</div>
+                <div><strong>Date Logged:</strong> {new Date(selectedApprovalDetail.createdAt || Date.now()).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</div>
+                <div><strong>Amount:</strong> {selectedApprovalDetail.amount || '—'}</div>
+                <div><strong>Status:</strong> <span className={`b ${selectedApprovalDetail.status === 'approved' ? 'b-green' : selectedApprovalDetail.status === 'rejected' ? 'b-red' : 'b-gold'}`}>{selectedApprovalDetail.status}</span></div>
+              </div>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '24px', borderTop: '1px solid var(--border)', paddingTop: '16px' }}>
+              <button
+                type="button"
+                className="tbtn"
+                onClick={() => setSelectedApprovalDetail(null)}
+              >
+                Close
+              </button>
+              {selectedApprovalDetail.status === 'pending' && (
+                <>
+                  <button
+                    type="button"
+                    className="tbtn danger"
+                    onClick={async () => {
+                      const id = selectedApprovalDetail._id || selectedApprovalDetail.id;
+                      setSelectedApprovalDetail(null);
+                      await handleDecideApproval(id, false);
+                    }}
+                  >
+                    <i className="fa-solid fa-xmark"></i> Reject
+                  </button>
+                  <button
+                    type="button"
+                    className="tbtn green"
+                    onClick={async () => {
+                      const id = selectedApprovalDetail._id || selectedApprovalDetail.id;
+                      setSelectedApprovalDetail(null);
+                      await handleDecideApproval(id, true);
+                    }}
+                  >
+                    <i className="fa-solid fa-check"></i> Authorize & Approve
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       <DPAPortalModalChrome activeModal={activeModal} closeModal={closeModal} openModal={openModal} />
 
       <LiveVesselsRegisterSync
@@ -2943,7 +3241,7 @@ const DPAPortal = () => {
         >
           <i className="fa-solid fa-chevron-left"></i>
           <i className="fa-solid fa-triangle-exclamation"></i>
-          <span className="restore-badge">3</span>
+          <span className="restore-badge">{escalationsCount}</span>
         </button>
       )}
     </div>

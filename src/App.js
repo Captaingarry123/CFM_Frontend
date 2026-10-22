@@ -271,8 +271,46 @@ const isDexCentralRbacUser = (user) => {
   return user?.loginRole === 'dexcentral-rbac' || roleText.includes('dexcentral rbac');
 };
 
+const isQhseStaffUser = (user) => {
+  const roleText = normalizeRoleText(user?.staffDesignation || user?.designation);
+  const loginRole = String(user?.loginRole || '').toLowerCase();
+  const departmentCategory = String(user?.departmentCategory || user?.category || '').toLowerCase();
+  return (
+    [
+      'dpa',
+      'safety-manager',
+      'safety-supt',
+      'fleet-safety-officer',
+      'safety-asst',
+      'qhse-manager',
+      'vetting-coordinator',
+      'psc-coordinator',
+      'env-compliance-officer',
+    ].includes(loginRole) ||
+    roleText.includes('dpa') ||
+    roleText.includes('designated person ashore') ||
+    roleText.includes('safety') ||
+    roleText.includes('qhse') ||
+    roleText.includes('vetting') ||
+    roleText.includes('psc') ||
+    roleText.includes('compliance officer') ||
+    departmentCategory === 'administration' ||
+    departmentCategory === 'qhse'
+  );
+};
+
 const ClientRoutes = () => {
   const { user } = useAuth();
+
+  if (isQhseStaffUser(user)) {
+    return (
+      <Routes>
+        <Route path="change-password" element={<StaffChangePassword />} />
+        <Route path="dashboard" element={<ClientDashboard />} />
+        <Route path="*" element={<Navigate to="/client/dashboard" replace />} />
+      </Routes>
+    );
+  }
 
   if (isMarineSuperintendentUser(user)) {
     return (

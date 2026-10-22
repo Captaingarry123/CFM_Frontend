@@ -19,18 +19,31 @@ import {
 } from '../constants/technicalRoleLogins';
 import { setTechnicalHubSession } from '../utils/technicalHubAuth';
 
-const VALID_PORTAL_IDS = new Set(CLIENT_LOGIN_PORTALS.map((p) => p.id));
+const VALID_PORTAL_IDS = new Set([...CLIENT_LOGIN_PORTALS.map((p) => p.id), 'qhse']);
 const HR_CREWING_ROLE_LOGINS = [
   { value: 'md-director', label: 'MD / Director Login' },
   { value: 'fleet-director', label: 'Fleet Director Login' },
   { value: 'hr-director', label: 'HR Director Login' },
-  { value: 'dpa', label: 'DPA Login' },
   { value: 'crewing-manager', label: 'Crewing Manager Login' },
   { value: 'crew-supt', label: 'Crew Supt. Login' },
   { value: 'crewing-officer', label: 'Crewing Officer Login' },
   { value: 'crewing-asst', label: 'Crewing Asst Login' }
 ];
 const VALID_HR_CREWING_ROLE_VALUES = new Set(HR_CREWING_ROLE_LOGINS.map((r) => r.value));
+
+const QHSE_ROLE_LOGINS = [
+  { value: 'dpa', label: 'DPA Login' },
+  { value: 'safety-manager', label: 'Safety Manager Login' },
+  { value: 'safety-supt', label: 'Safety Superintendent Login' },
+  { value: 'fleet-safety-officer', label: 'Fleet Safety Officer Login' },
+  { value: 'safety-asst', label: 'Safety Assistant Login' },
+  { value: 'qhse-manager', label: 'QHSE Manager Login' },
+  { value: 'vetting-coordinator', label: 'Vetting Coordinator Login' },
+  { value: 'psc-coordinator', label: 'PSC Coordinator Login' },
+  { value: 'env-compliance-officer', label: 'Environment Compliance Officer Login' }
+];
+const VALID_QHSE_ROLE_VALUES = new Set(QHSE_ROLE_LOGINS.map((r) => r.value));
+
 const ClientLogin = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -39,7 +52,8 @@ const ClientLogin = () => {
   const isMainLogin = searchParams.get('main') === '1';
 
   // Normalize portal and role (replace spaces and underscores with hyphens, lowercase)
-  const normalizedPortal = rawPortal ? String(rawPortal).trim().toLowerCase().replace(/[\s_]+/g, '-') : null;
+  let normalizedPortal = rawPortal ? String(rawPortal).trim().toLowerCase().replace(/[\s_]+/g, '-') : null;
+  if (normalizedPortal === 'qhse') normalizedPortal = 'administration';
   const normalizedRole = rawRole ? String(rawRole).trim().toLowerCase().replace(/[\s_]+/g, '-') : null;
 
   const portal = normalizedPortal && VALID_PORTAL_IDS.has(normalizedPortal) ? normalizedPortal : null;
@@ -47,12 +61,15 @@ const ClientLogin = () => {
     normalizedRole && VALID_HR_CREWING_ROLE_VALUES.has(normalizedRole) ? normalizedRole : '';
   const initialTechnicalRole =
     normalizedRole && VALID_TECHNICAL_ROLE_VALUES.has(normalizedRole) ? normalizedRole : '';
+  const initialQhseRole =
+    normalizedRole && VALID_QHSE_ROLE_VALUES.has(normalizedRole) ? normalizedRole : '';
 
   const { login } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [selectedHrCrewingRole, setSelectedHrCrewingRole] = useState(initialHrCrewingRole);
   const [selectedTechnicalRole, setSelectedTechnicalRole] = useState(initialTechnicalRole);
+  const [selectedQhseRole, setSelectedQhseRole] = useState(initialQhseRole);
 
   const { register, handleSubmit, formState: { errors } } = useForm({
     defaultValues: portal === 'technical'
@@ -70,6 +87,10 @@ const ClientLogin = () => {
   const onSubmit = async (data) => {
     if (portal === 'hr-crewing' && !selectedHrCrewingRole) {
       toast.error('Please select HR / Crewing login type.');
+      return;
+    }
+    if ((portal === 'administration' || portal === 'qhse') && !selectedQhseRole) {
+      toast.error('Please select QHSE Department login type.');
       return;
     }
     setIsLoading(true);
@@ -108,6 +129,9 @@ const ClientLogin = () => {
     if (portal === 'technical' && selectedTechnicalRole) {
       extras.role = selectedTechnicalRole;
     }
+    if ((portal === 'administration' || portal === 'qhse') && selectedQhseRole) {
+      extras.role = selectedQhseRole;
+    }
     const result = await login(data.email, data.password, 'client', extras);
 
     if (result.success) {
@@ -131,11 +155,15 @@ const ClientLogin = () => {
     HR_CREWING_ROLE_LOGINS.find((role) => role.value === selectedHrCrewingRole)?.label || '';
   const selectedTechnicalRoleLabel =
     TECHNICAL_ROLE_LOGINS.find((role) => role.value === selectedTechnicalRole)?.label || '';
+  const selectedQhseRoleLabel =
+    QHSE_ROLE_LOGINS.find((role) => role.value === selectedQhseRole)?.label || '';
   const visiblePortalTitle =
     portal === 'hr-crewing' && selectedHrCrewingRoleLabel
       ? selectedHrCrewingRoleLabel
       : portal === 'technical' && selectedTechnicalRoleLabel
       ? selectedTechnicalRoleLabel
+      : (portal === 'administration' || portal === 'qhse') && selectedQhseRoleLabel
+      ? selectedQhseRoleLabel
       : portalTitle;
   const handlePortalSelect = (portalId) => {
     smoothNavigate(`/client/login?portal=${encodeURIComponent(portalId)}`);
@@ -201,6 +229,34 @@ const ClientLogin = () => {
               >
                 <option value="">Select login type</option>
                 {HR_CREWING_ROLE_LOGINS.map((role) => (
+                  <option key={role.value} value={role.value}>
+                    {role.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          {(portal === 'administration' || portal === 'qhse') && (
+            <div className="login-portal-field">
+              <label htmlFor="qhseRole" className="login-portal-label">
+                QHSE Department login type
+              </label>
+              <select
+                id="qhseRole"
+                value={selectedQhseRole}
+                onChange={(e) => {
+                  const nextRole = e.target.value;
+                  setSelectedQhseRole(nextRole);
+                  const p = portal || 'administration';
+                  const next = nextRole
+                    ? `/client/login?portal=${p}&role=${encodeURIComponent(nextRole)}`
+                    : `/client/login?portal=${p}`;
+                  smoothNavigate(next, { replace: true });
+                }}
+                className="login-portal-select"
+              >
+                <option value="">Select login type</option>
+                {QHSE_ROLE_LOGINS.map((role) => (
                   <option key={role.value} value={role.value}>
                     {role.label}
                   </option>

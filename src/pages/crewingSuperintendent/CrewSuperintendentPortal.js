@@ -35,7 +35,7 @@ import RbacHierarchyScreen from '../../components/hierarchy/RbacHierarchyScreen'
 import CommunicationsInboxScreen from '../../components/messages/CommunicationsInboxScreen';
 import AssignmentsContractsScreen from '../../components/assignments/AssignmentsContractsScreen';
 import CrewChangePlanningScreen from '../../components/crewchanges/CrewChangePlanningScreen';
-import EscalationNotificationsScreen from '../../components/notifications/EscalationNotificationsScreen';
+import EscalationNotificationsScreen, { useNotificationUnread } from '../../components/notifications/EscalationNotificationsScreen';
 import './CrewSuperintendentPortal.css';
 import './CrewSuperintendentPortal.light.css';
 import PortalLogoutButton from '../../components/PortalLogoutButton';
@@ -128,6 +128,7 @@ const isKnownNavScreen = (screenId) => NAV_SCREEN_IDS.has(screenId);
 
 const CrewSuperintendentPortal = () => {
   const { user, logout } = useAuth();
+  const unreadAlerts = useNotificationUnread();
   const contentRef = useRef(null);
   const [activeScreen, setActiveScreen] = useState(() => {
     try {
@@ -413,7 +414,7 @@ const CrewSuperintendentPortal = () => {
             <button type="button" className="tbtn tbtn-alert">
               <i className="fa-solid fa-bell" aria-hidden="true" />
               <span className="tbtn-label">Alerts</span>
-              <span className="nb">7</span>
+              <span className="nb">{unreadAlerts ?? 0}</span>
             </button>
             <button
               type="button"
