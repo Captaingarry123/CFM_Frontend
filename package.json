@@ -28,6 +28,7 @@
     "xlsx": "^0.18.5"
   },
   "scripts": {
+    "dev": "npm start",
     "prestart": "node scripts/kill-port.js 3000",
     "start": "cross-env GENERATE_SOURCEMAP=false react-scripts start",
     "build": "cross-env CI=false NODE_OPTIONS=--no-deprecation GENERATE_SOURCEMAP=false ESLINT_NO_DEV_ERRORS=true react-scripts build",

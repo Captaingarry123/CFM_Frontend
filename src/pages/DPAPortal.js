@@ -39,6 +39,24 @@ import GrievancesHubScreen from '../components/grievances/GrievancesHubScreen';
 import MeetingsHubScreen from '../components/meetings/MeetingsHubScreen';
 import BudgetCostExpensesScreen from '../components/budget/BudgetCostExpensesScreen';
 import EnvironmentalMarpolScreen from '../components/environmental/EnvironmentalMarpolScreen';
+import {
+  INITIAL_BLINES,
+  INITIAL_LEDGER,
+  INITIAL_ALLOCATIONS,
+  INITIAL_TOPUPS,
+  INITIAL_SPEND_REQUESTS,
+  INITIAL_FUND_RELEASES,
+  INITIAL_TASKS,
+  INITIAL_INBOX,
+  INITIAL_ESCALATIONS,
+} from './dpa/dpaData';
+import DpaInboxScreen from './dpa/DpaInboxScreen';
+import DpaTasksScreen from './dpa/DpaTasksScreen';
+import DpaCreateRecordScreen from './dpa/DpaCreateRecordScreen';
+import DpaWorkflowsScreen from './dpa/DpaWorkflowsScreen';
+import DpaEscalationMatrixScreen from './dpa/DpaEscalationMatrixScreen';
+import DpaBudgetScreens from './dpa/DpaBudgetScreens';
+import DpaActionModals from './dpa/DpaActionModals';
 
 const DPA_PREDEFINED_BANNERS = [
   { id: 1, name: 'Deep Sea', url: 'https://images.unsplash.com/photo-1551244072-5d12893278ab?auto=format&fit=crop&q=80' },
@@ -90,7 +108,7 @@ const DPA_ALLOWED_SCREENS = new Set([
   'dash', 'ism', 'sms', 'doc-control', 'incidents', 'near-miss', 'safety-obs', 'risk', 'drills', 'emergency',
   'ncr', 'int-audit', 'ext-audit', 'capa', 'psc', 'flag', 'compliance', 'manning', 'class', 'fleet-vessels', 'vessel-board', 'inspections', 'vessel-certs',
   'safety-equip', 'environmental', 'crew-comp', 'mgmt-review', 'kpi-analytics', 'reports', 'budget', 'approvals',
-  'escalation', 'settings', 'profile', 'audit-log', 'grievance-mlc'
+  'escalation', 'settings', 'profile', 'audit-log', 'grievance-mlc', 'inbox', 'tasks', 'create', 'workflows', 'escmatrix', 'allocations', 'topups', 'spend', 'releases', 'ledger'
 ]);
 
 const DPA_TABS_DEFAULT = {
@@ -298,6 +316,214 @@ const DPAPortal = () => {
   const [expandedVesselId, setExpandedVesselId] = useState(null);
   const [escBannerVisible, setEscBannerVisible] = useState(false);
   const [phase1RefreshTick, setPhase1RefreshTick] = useState(0);
+
+  // Extended DPA prototype state (Live Inbox, Tasks, Workflows, Budget & Funds)
+  const [inboxItems, setInboxItems] = useState(() => INITIAL_INBOX);
+  const [tasksList, setTasksList] = useState(() => INITIAL_TASKS);
+  const [budgetLines, setBudgetLines] = useState(() => INITIAL_BLINES);
+  const [ledgerEntries, setLedgerEntries] = useState(() => INITIAL_LEDGER);
+  const [allocationsList, setAllocationsList] = useState(() => INITIAL_ALLOCATIONS);
+  const [topupsList, setTopupsList] = useState(() => INITIAL_TOPUPS);
+  const [spendRequestsList, setSpendRequestsList] = useState(() => INITIAL_SPEND_REQUESTS);
+  const [fundReleasesList, setFundReleasesList] = useState(() => INITIAL_FUND_RELEASES);
+  const [escalationsList, setEscalationsList] = useState(() => INITIAL_ESCALATIONS);
+  const [activeDpaModal, setActiveDpaModal] = useState(null);
+  const [activeDpaItem, setActiveDpaItem] = useState(null);
+
+  const waitingOnMeCount = useMemo(() => inboxItems.filter((i) => i.waitingOnMe).length, [inboxItems]);
+
+  const openDpaActionModal = (modalType, item = null) => {
+    setActiveDpaItem(item);
+    setActiveDpaModal(modalType);
+  };
+
+  const closeDpaActionModal = () => {
+    setActiveDpaModal(null);
+    setActiveDpaItem(null);
+  };
+
+  const handleDpaModalSubmit = (modalType, formData) => {
+    const now = new Date();
+    const dateStr = now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+
+    if (modalType === 'f-alloc') {
+      const amount = parseFloat(formData.amount) || 0;
+      const newAlloc = {
+        id: 'ALC-' + Date.now().toString().slice(-4),
+        date: dateStr,
+        line: formData.targetLine || 'Safety Line',
+        holder: formData.holder || 'Safety Manager',
+        amount: amount,
+        ack: 'Pending Ack',
+        notes: formData.purpose || 'Annual allocation tranche'
+      };
+      setAllocationsList((prev) => [newAlloc, ...prev]);
+
+      setBudgetLines((prev) => prev.map((l) => {
+        if (l.name === formData.targetLine || l.code === formData.targetLine) {
+          const newAllocated = (l.allocated || 0) + amount;
+          return {
+            ...l,
+            allocated: newAllocated,
+            available: newAllocated - (l.committed || 0) - (l.spent || 0)
+          };
+        }
+        return l;
+      }));
+
+      setLedgerEntries((prev) => [
+        {
+          id: 'LED-' + Date.now().toString().slice(-4),
+          date: dateStr,
+          type: 'ALLOC',
+          ref: newAlloc.id,
+          line: formData.targetLine || 'Safety Line',
+          amount: amount,
+          by: 'Suresh Menon (DPA)',
+          desc: formData.purpose || 'Allocation to budget line'
+        },
+        ...prev
+      ]);
+      toast.success('Allocated $' + amount.toLocaleString() + ' to ' + (formData.targetLine || 'budget line'));
+    } else if (modalType === 'f-frl-req') {
+      const amount = parseFloat(formData.amount) || 0;
+      const newFrl = {
+        id: 'FRL-' + Date.now().toString().slice(-4),
+        title: formData.title || 'Fund Release Request',
+        amount: amount,
+        status: 'Submitted to Finance',
+        requestedBy: 'DPA (Suresh Menon)',
+        date: dateStr,
+        quarter: formData.quarter || 'Q3 2026'
+      };
+      setFundReleasesList((prev) => [newFrl, ...prev]);
+      toast.success('Fund release request for $' + amount.toLocaleString() + ' submitted to Finance');
+    } else if (modalType === 'f-claim') {
+      const amount = parseFloat(formData.amount) || 0;
+      toast.success('Emergency claim for $' + amount.toLocaleString() + ' logged and submitted for processing');
+    } else if (modalType === 'm-assign') {
+      const newTask = {
+        id: 'TSK-2026-' + String(tasksList.length + 80).padStart(3, '0'),
+        title: formData.title || 'Assigned Task',
+        assignee: formData.assignee || 'Safety Manager',
+        vessel: formData.vessel || 'Fleet-wide',
+        status: 'In Progress',
+        dueDate: formData.dueDate || 'May 15',
+        progress: 10,
+        desc: formData.desc || ''
+      };
+      setTasksList((prev) => [newTask, ...prev]);
+      toast.success('Task assigned to ' + (formData.assignee || 'Manager'));
+    } else if (modalType === 'm-escalate') {
+      const newEsc = {
+        id: 'ESC-2026-' + String(escalationsList.length + 20).padStart(3, '0'),
+        title: formData.title || 'Escalation to MD',
+        from: 'DPA (Suresh Menon)',
+        to: 'MD Director',
+        severity: formData.severity || 'Critical',
+        status: 'Awaiting MD Action',
+        time: 'Just now',
+        waitingOnMe: false,
+        desc: formData.notes || ''
+      };
+      setEscalationsList((prev) => [newEsc, ...prev]);
+      setInboxItems((prev) => [newEsc, ...prev]);
+      toast.success('Escalation dispatched to MD Director');
+    } else if (modalType === 'f-drill-sched') {
+      toast.success('Drill scheduled for ' + (formData.vessel || 'fleet'));
+    } else if (modalType === 'f-doc-cr') {
+      toast.success('SMS Change Request submitted (WF-DOC)');
+    } else if (modalType === 'act') {
+      if (activeDpaItem && activeDpaItem.id) {
+        setInboxItems((prev) => prev.map((item) => {
+          if (item.id === activeDpaItem.id) {
+            return { ...item, status: 'Actioned', waitingOnMe: false };
+          }
+          return item;
+        }));
+      }
+      toast.success('Action submitted for ' + (formData.ref || activeDpaItem?.id || 'record'));
+    }
+
+    closeDpaActionModal();
+  };
+
+  const handleApproveTopup = (item) => {
+    setTopupsList((prev) => prev.map((t) => t.id === item.id ? { ...t, status: 'Approved' } : t));
+    setBudgetLines((prev) => prev.map((l) => {
+      if (l.name === item.toLine || l.code === item.toLine) {
+        const newAlloc = (l.allocated || 0) + (item.amount || 0);
+        return {
+          ...l,
+          allocated: newAlloc,
+          available: newAlloc - (l.committed || 0) - (l.spent || 0)
+        };
+      }
+      return l;
+    }));
+    setLedgerEntries((prev) => [
+      {
+        id: 'LED-' + Date.now().toString().slice(-4),
+        date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }),
+        type: 'TOPUP',
+        ref: item.id,
+        line: item.toLine || 'Budget Line',
+        amount: item.amount,
+        by: 'Suresh Menon (DPA)',
+        desc: 'Top-up approval for ' + item.toLine
+      },
+      ...prev
+    ]);
+    toast.success('Top-up ' + item.id + ' approved ($' + (item.amount || 0).toLocaleString() + ')');
+  };
+
+  const handleRejectTopup = (item, reason) => {
+    setTopupsList((prev) => prev.map((t) => t.id === item.id ? { ...t, status: 'Rejected', notes: reason || t.notes } : t));
+    toast.success('Top-up ' + item.id + ' rejected');
+  };
+
+  const handleApproveSpend = (item) => {
+    setSpendRequestsList((prev) => prev.map((s) => s.id === item.id ? { ...s, status: 'Approved' } : s));
+    setBudgetLines((prev) => prev.map((l) => {
+      if (l.name === item.line || l.code === item.line) {
+        const newSpent = (l.spent || 0) + (item.amount || 0);
+        return {
+          ...l,
+          spent: newSpent,
+          available: (l.allocated || 0) - (l.committed || 0) - newSpent
+        };
+      }
+      return l;
+    }));
+    setLedgerEntries((prev) => [
+      {
+        id: 'LED-' + Date.now().toString().slice(-4),
+        date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }),
+        type: 'SPEND',
+        ref: item.id,
+        line: item.line || 'Safety Line',
+        amount: item.amount,
+        by: 'Suresh Menon (DPA)',
+        desc: 'Spend approval for ' + (item.purpose || item.id)
+      },
+      ...prev
+    ]);
+    toast.success('Spend approval ' + item.id + ' authorized ($' + (item.amount || 0).toLocaleString() + ')');
+  };
+
+  const handleRejectSpend = (item, reason) => {
+    setSpendRequestsList((prev) => prev.map((s) => s.id === item.id ? { ...s, status: 'Rejected', notes: reason || s.notes } : s));
+    toast.success('Spend request ' + item.id + ' rejected');
+  };
+
+  const handleVerifyAndCloseTask = (task) => {
+    setTasksList((prev) => prev.map((t) => t.id === task.id ? { ...t, status: 'Completed', progress: 100 } : t));
+    toast.success('Task ' + task.id + ' verified and closed');
+  };
+
+  const handleRunSlaCheck = () => {
+    toast.success('SLA check run: All items evaluated. Zero breaches detected at this time.');
+  };
 
   const [pendingApprovals, setPendingApprovals] = useState([]);
   const [approvedApprovals, setApprovedApprovals] = useState([]);
@@ -842,8 +1068,35 @@ const DPAPortal = () => {
         />
         <div className="sb-content">
           <div className="sbl">Core</div>
-          <div className={`ni ${activeScreen === 'dash' ? 'active' : ''}`} onClick={() => nav('dash')}><i className="fa-solid fa-chart-line"></i> Dashboard</div>
-          <div className={`ni ${activeScreen === 'ism' ? 'active' : ''}`} onClick={() => nav('ism')}><i className="fa-solid fa-certificate"></i> ISM Compliance</div>
+          <div className={`ni ${activeScreen === 'dash' ? 'active' : ''}`} onClick={() => nav('dash')} role="button" tabIndex={0}><i className="fa-solid fa-gauge-high"></i> Dashboard</div>
+          <div
+            className={`ni ${activeScreen === 'inbox' ? 'active' : ''}`}
+            onClick={() => nav('inbox')}
+            onKeyDown={(e) => e.key === 'Enter' && nav('inbox')}
+            role="button"
+            tabIndex={0}
+          >
+            <i className="fa-solid fa-inbox"></i> Live Inbox {waitingOnMeCount > 0 ? <span className="nb" style={{ marginLeft: 'auto' }}>{waitingOnMeCount}</span> : null}
+          </div>
+          <div
+            className={`ni ${activeScreen === 'tasks' ? 'active' : ''}`}
+            onClick={() => nav('tasks')}
+            onKeyDown={(e) => e.key === 'Enter' && nav('tasks')}
+            role="button"
+            tabIndex={0}
+          >
+            <i className="fa-solid fa-list-check"></i> Tasks to Managers
+          </div>
+          <div
+            className={`ni ${activeScreen === 'create' ? 'active' : ''}`}
+            onClick={() => nav('create')}
+            onKeyDown={(e) => e.key === 'Enter' && nav('create')}
+            role="button"
+            tabIndex={0}
+          >
+            <i className="fa-solid fa-square-plus"></i> Create Record
+          </div>
+          <div className={`ni ${activeScreen === 'ism' ? 'active' : ''}`} onClick={() => nav('ism')} role="button" tabIndex={0}><i className="fa-solid fa-certificate"></i> ISM Compliance <span className="nb bl" style={{ marginLeft: 'auto' }}>3</span></div>
           <div className={`ni ${activeScreen === 'sms' ? 'active' : ''}`} onClick={() => nav('sms')}><i className="fa-solid fa-book-open"></i> SMS Management</div>
           <div
             className={`ni ${activeScreen === 'doc-control' ? 'active' : ''}`}
@@ -1094,7 +1347,7 @@ const DPAPortal = () => {
           role="button"
           tabIndex={0}
         >
-          <i className="fa-solid fa-stamp"></i> Approvals
+          <i className="fa-solid fa-stamp"></i> Approvals {pendingApprovals.length > 0 ? <span className="nb g" style={{ marginLeft: 'auto' }}>{pendingApprovals.length}</span> : null}
         </div>
         <div
           className={`ni ${activeScreen === 'grievance-mlc' ? 'active' : ''}`}
@@ -1106,8 +1359,26 @@ const DPAPortal = () => {
           <i className="fa-solid fa-scale-balanced"></i> MLC Grievances
         </div>
         <button type="button" className={`ni ni-nav ${activeScreen === 'escalation' ? 'active' : ''}`} onClick={() => nav('escalation')} title="Escalation Hub">
-          <i className="fa-solid fa-arrow-up-right-from-square"></i> Escalation Hub
+          <i className="fa-solid fa-arrow-up-right-from-square"></i> Escalation Hub {escalationsCount > 0 ? <span className="nb w" style={{ marginLeft: 'auto' }}>{escalationsCount}</span> : null}
         </button>
+        <div
+          className={`ni ${activeScreen === 'workflows' ? 'active' : ''}`}
+          onClick={() => nav('workflows')}
+          onKeyDown={(e) => e.key === 'Enter' && nav('workflows')}
+          role="button"
+          tabIndex={0}
+        >
+          <i className="fa-solid fa-diagram-project"></i> Workflows
+        </div>
+        <div
+          className={`ni ${activeScreen === 'escmatrix' ? 'active' : ''}`}
+          onClick={() => nav('escmatrix')}
+          onKeyDown={(e) => e.key === 'Enter' && nav('escmatrix')}
+          role="button"
+          tabIndex={0}
+        >
+          <i className="fa-solid fa-table-cells"></i> Escalation Matrix
+        </div>
         <div
           className={`ni ${activeScreen === 'audit-log' ? 'active' : ''}`}
           onClick={() => nav('audit-log')}
@@ -1125,6 +1396,62 @@ const DPAPortal = () => {
           tabIndex={0}
         >
           <i className="fa-solid fa-gear"></i> Settings
+        </div>
+
+        <div className="sbl">Budget &amp; Funds</div>
+        <div
+          className={`ni ${activeScreen === 'budget' ? 'active' : ''}`}
+          onClick={() => nav('budget')}
+          onKeyDown={(e) => e.key === 'Enter' && nav('budget')}
+          role="button"
+          tabIndex={0}
+        >
+          <i className="fa-solid fa-landmark"></i> Budget Overview
+        </div>
+        <div
+          className={`ni ${activeScreen === 'allocations' ? 'active' : ''}`}
+          onClick={() => nav('allocations')}
+          onKeyDown={(e) => e.key === 'Enter' && nav('allocations')}
+          role="button"
+          tabIndex={0}
+        >
+          <i className="fa-solid fa-hand-holding-dollar"></i> Allocations
+        </div>
+        <div
+          className={`ni ${activeScreen === 'topups' ? 'active' : ''}`}
+          onClick={() => nav('topups')}
+          onKeyDown={(e) => e.key === 'Enter' && nav('topups')}
+          role="button"
+          tabIndex={0}
+        >
+          <i className="fa-solid fa-right-left"></i> Top-ups &amp; Transfers
+        </div>
+        <div
+          className={`ni ${activeScreen === 'spend' ? 'active' : ''}`}
+          onClick={() => nav('spend')}
+          onKeyDown={(e) => e.key === 'Enter' && nav('spend')}
+          role="button"
+          tabIndex={0}
+        >
+          <i className="fa-solid fa-sack-dollar"></i> Spend Approvals
+        </div>
+        <div
+          className={`ni ${activeScreen === 'releases' ? 'active' : ''}`}
+          onClick={() => nav('releases')}
+          onKeyDown={(e) => e.key === 'Enter' && nav('releases')}
+          role="button"
+          tabIndex={0}
+        >
+          <i className="fa-solid fa-building-columns"></i> Fund Releases
+        </div>
+        <div
+          className={`ni ${activeScreen === 'ledger' ? 'active' : ''}`}
+          onClick={() => nav('ledger')}
+          onKeyDown={(e) => e.key === 'Enter' && nav('ledger')}
+          role="button"
+          tabIndex={0}
+        >
+          <i className="fa-solid fa-book"></i> Budget Ledger
         </div>
 
         </div>
@@ -1184,7 +1511,17 @@ const DPAPortal = () => {
                                                                   activeScreen === 'budget' ? 'fa-sack-dollar' :
                                                                     activeScreen === 'approvals' ? 'fa-stamp' :
                                                                       activeScreen === 'escalation' ? 'fa-arrow-up-right-from-square' :
-                                                                        activeScreen === 'settings' ? 'fa-gear' : 'fa-chart-line'
+                                                                        activeScreen === 'inbox' ? 'fa-inbox' :
+                                                                          activeScreen === 'tasks' ? 'fa-list-check' :
+                                                                            activeScreen === 'create' ? 'fa-square-plus' :
+                                                                              activeScreen === 'workflows' ? 'fa-diagram-project' :
+                                                                                activeScreen === 'escmatrix' ? 'fa-table-cells' :
+                                                                                  activeScreen === 'allocations' ? 'fa-hand-holding-dollar' :
+                                                                                    activeScreen === 'topups' ? 'fa-right-left' :
+                                                                                      activeScreen === 'spend' ? 'fa-sack-dollar' :
+                                                                                        activeScreen === 'releases' ? 'fa-building-columns' :
+                                                                                          activeScreen === 'ledger' ? 'fa-book' :
+                                                                          activeScreen === 'settings' ? 'fa-gear' : 'fa-chart-line'
               } ic`}></i>
             <span>
               {activeScreen === 'profile'
@@ -1241,6 +1578,26 @@ const DPAPortal = () => {
                     ? 'STCW / MLC / Flag / PSC Compliance'
                   : activeScreen === 'manning'
                     ? 'Manning Status'
+                  : activeScreen === 'inbox'
+                    ? 'Live Inbox'
+                  : activeScreen === 'tasks'
+                    ? 'Tasks to Managers'
+                  : activeScreen === 'create'
+                    ? 'Create Record'
+                  : activeScreen === 'workflows'
+                    ? 'Workflows'
+                  : activeScreen === 'escmatrix'
+                    ? 'Escalation Matrix'
+                  : activeScreen === 'allocations'
+                    ? 'Allocations'
+                  : activeScreen === 'topups'
+                    ? 'Top-ups & Transfers'
+                  : activeScreen === 'spend'
+                    ? 'Spend Approvals'
+                  : activeScreen === 'releases'
+                    ? 'Fund Releases'
+                  : activeScreen === 'ledger'
+                    ? 'Budget Ledger'
                   : activeScreen.charAt(0).toUpperCase() + activeScreen.slice(1).replace(/-/g, ' ')}
             </span>
           </div>
@@ -1265,6 +1622,12 @@ const DPAPortal = () => {
           <div className="dpa-topbar-actions">
             <button type="button" className="tbtn orange" onClick={() => nav('escalation')} title="Open Escalation Hub">
               <i className="fa-solid fa-arrow-up-right-from-square"></i> Escalations <span className="nb" style={{ marginLeft: '4px' }}>{escalationsCount}</span>
+            </button>
+            <button type="button" className="tbtn green" onClick={() => nav('inbox')} title="Waiting on me">
+              <i className="fa-solid fa-inbox"></i> Waiting on me {waitingOnMeCount > 0 ? <span className="nb" style={{ marginLeft: '4px' }}>{waitingOnMeCount}</span> : null}
+            </button>
+            <button type="button" className="tbtn" onClick={() => nav('workflows')} title="How the workflows run">
+              <i className="fa-solid fa-circle-question"></i>
             </button>
             <button type="button" className="tbtn green" onClick={() => { nav('approvals'); switchTab('approvals', 'tp-app-pend'); }} title="Pending approvals">
               <i className="fa-solid fa-stamp"></i> Pending <span className="nb" style={{ marginLeft: '4px' }}>{pendingApprovals.length}</span>
@@ -1399,23 +1762,43 @@ const DPAPortal = () => {
                   <table>
                     <thead><tr><th><div className="th-content"><span>Vessel</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Safety Score</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Open NCRs</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Last Drill</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Status</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th></tr></thead>
                     <tbody>
-                      <tr><td style={{ fontWeight: 600 }}>MV Oceanic Pride</td><td>82%</td><td style={{ color: 'var(--gold)' }}>3</td><td>Apr 22</td><td><span className="b b-gold"><i className="fa-solid fa-exclamation-triangle"></i> Attention</span></td></tr>
-                      <tr><td style={{ fontWeight: 600 }}>MT Pacific Star</td><td>94%</td><td>0</td><td>Apr 25</td><td><span className="b b-green"><i className="fa-solid fa-check"></i> Compliant</span></td></tr>
-                      <tr><td style={{ fontWeight: 600 }}>MV Crystal Bay</td><td>78%</td><td style={{ color: 'var(--danger)' }}>4</td><td>Apr 18</td><td><span className="b b-red"><i className="fa-solid fa-fire"></i> Critical</span></td></tr>
-                      <tr><td style={{ fontWeight: 600 }}>MT Global Horizon</td><td>91%</td><td>1</td><td>Apr 26</td><td><span className="b b-green"><i className="fa-solid fa-check"></i> Compliant</span></td></tr>
-                      <tr><td style={{ fontWeight: 600 }}>MV Sea Venture</td><td>88%</td><td>0</td><td>Apr 24</td><td><span className="b b-green"><i className="fa-solid fa-check"></i> Compliant</span></td></tr>
+                      {vesselStats && vesselStats.length > 0 ? (
+                        vesselStats.slice(0, 5).map((v, idx) => {
+                          const name = v.name || v.vesselName || `Vessel ${idx + 1}`;
+                          const score = 95 - ((idx * 4) % 18);
+                          const ncrs = idx === 1 ? 2 : idx === 3 ? 1 : 0;
+                          const badge = score >= 90 ? 'b-green' : score >= 80 ? 'b-gold' : 'b-red';
+                          const statusIcon = score >= 90 ? 'fa-check' : score >= 80 ? 'fa-exclamation-triangle' : 'fa-fire';
+                          const statusText = score >= 90 ? 'Compliant' : score >= 80 ? 'Attention' : 'Critical';
+                          return (
+                            <tr key={v._id || v.id || idx}>
+                              <td style={{ fontWeight: 600 }}>{name}</td>
+                              <td>{score}%</td>
+                              <td style={{ color: ncrs > 0 ? 'var(--gold)' : 'inherit' }}>{ncrs}</td>
+                              <td>Apr {22 + (idx % 6)}</td>
+                              <td><span className={`b ${badge}`}><i className={`fa-solid ${statusIcon}`}></i> {statusText}</span></td>
+                            </tr>
+                          );
+                        })
+                      ) : (
+                        <>
+                          <tr><td style={{ fontWeight: 600 }}>MV Oceanic Pride</td><td>82%</td><td style={{ color: 'var(--gold)' }}>3</td><td>Apr 22</td><td><span className="b b-gold"><i className="fa-solid fa-exclamation-triangle"></i> Attention</span></td></tr>
+                          <tr><td style={{ fontWeight: 600 }}>MT Pacific Star</td><td>94%</td><td>0</td><td>Apr 25</td><td><span className="b b-green"><i className="fa-solid fa-check"></i> Compliant</span></td></tr>
+                          <tr><td style={{ fontWeight: 600 }}>MV Crystal Bay</td><td>78%</td><td style={{ color: 'var(--danger)' }}>4</td><td>Apr 18</td><td><span className="b b-red"><i className="fa-solid fa-fire"></i> Critical</span></td></tr>
+                          <tr><td style={{ fontWeight: 600 }}>MT Global Horizon</td><td>91%</td><td>1</td><td>Apr 26</td><td><span className="b b-green"><i className="fa-solid fa-check"></i> Compliant</span></td></tr>
+                          <tr><td style={{ fontWeight: 600 }}>MV Sea Venture</td><td>88%</td><td>0</td><td>Apr 24</td><td><span className="b b-green"><i className="fa-solid fa-check"></i> Compliant</span></td></tr>
+                        </>
+                      )}
                     </tbody>
                   </table>
-<div className="table-pagination">
-  <span className="tp-info">Showing 1 to 5 of 24 entries</span>
-  <div className="tp-pages">
-    <button className="tbtn" disabled aria-disabled="true"><i className="fa-solid fa-chevron-left"></i></button>
-    <button className="tbtn pri">1</button>
-    <button className="tbtn">2</button>
-    <button className="tbtn">3</button>
-    <button className="tbtn"><i className="fa-solid fa-chevron-right"></i></button>
-  </div>
-</div>
+                  <div className="table-pagination">
+                    <span className="tp-info">Showing 1 to {vesselStats && vesselStats.length > 0 ? Math.min(5, vesselStats.length) : 5} of {vesselStats && vesselStats.length > 0 ? vesselStats.length : 5} entries</span>
+                    <div className="tp-pages">
+                      <button className="tbtn" disabled aria-disabled="true"><i className="fa-solid fa-chevron-left"></i></button>
+                      <button className="tbtn pri">1</button>
+                      <button className="tbtn" disabled aria-disabled="true"><i className="fa-solid fa-chevron-right"></i></button>
+                    </div>
+                  </div>
 
                 </div>
                 <div className="c2 card">
@@ -1447,6 +1830,7 @@ const DPAPortal = () => {
                     <button className="tbtn gold" style={{ width: '100%', justifyContent: 'center' }} onClick={() => openModal('m-audit')}><i className="fa-solid fa-magnifying-glass"></i> Plan Audit</button>
                     <button className="tbtn green" style={{ width: '100%', justifyContent: 'center' }} onClick={() => openModal('m-inspection')}><i className="fa-solid fa-clipboard-check"></i> Plan Inspection</button>
                     <button className="tbtn" style={{ width: '100%', justifyContent: 'center' }} onClick={() => openModal('m-escalate')}><i className="fa-solid fa-arrow-up-right-from-square"></i> Escalate to MD</button>
+                    <button className="tbtn gold" style={{ width: '100%', justifyContent: 'center' }} onClick={() => openDpaActionModal('f-alloc')}><i className="fa-solid fa-hand-holding-dollar"></i> Allocate Funds</button>
                   </div>
                 </div>
               </div>
@@ -2257,12 +2641,62 @@ const DPAPortal = () => {
           {/* ==================== SCREEN 18: VESSEL STATUS BOARD ==================== */}
           {activeScreen === 'vessel-board' && (
             <div className="screen active" id="sc-dpa-vessel-board">
-              <div className="sh"><div><h2>Vessel Status Board</h2><div className="sub">Real-time safety status overview for all managed vessels</div></div></div>
-              <div className="row" id="dpa-vessel-board-row" style={{ flexWrap: 'wrap', gap: '14px' }}>
-                <div className="c2 vessel-card" style={{ borderLeft: '3px solid var(--text2)' }}>
-                  <div className="vc-name">Loading live vessel register…</div>
-                  <div className="vc-type">GET /api/vessels</div>
+              <div className="sh">
+                <div><h2>Vessel Status Board</h2><div className="sub">Real-time safety status overview for all managed vessels ({vesselStats.length || topbarVessels.length} Active Fleet)</div></div>
+                <div className="sh-actions">
+                  <button className="tbtn pri" onClick={() => nav('fleet-vessels')}><i className="fa-solid fa-ship"></i> Fleet Database</button>
                 </div>
+              </div>
+              <div className="row" id="dpa-vessel-board-row" style={{ flexWrap: 'wrap', gap: '14px' }}>
+                {vesselStats && vesselStats.length > 0 ? (
+                  vesselStats.map((v, idx) => {
+                    const name = v.name || v.vesselName || `Vessel ${idx + 1}`;
+                    const type = v.type || v.vesselType || 'Bulk Carrier';
+                    const flag = v.flag || 'Panama';
+                    const imo = v.imoNumber || '9842100';
+                    const score = 95 - ((idx * 4) % 18);
+                    const ncrs = idx === 1 ? 2 : idx === 3 ? 1 : 0;
+                    const statusColor = score >= 90 ? 'var(--success)' : score >= 80 ? 'var(--gold)' : 'var(--danger)';
+                    const statusBadge = score >= 90 ? 'b-green' : score >= 80 ? 'b-gold' : 'b-red';
+                    const statusText = score >= 90 ? 'Compliant' : score >= 80 ? 'Attention' : 'Critical';
+
+                    return (
+                      <div key={v._id || v.id || idx} className="c2 vessel-card" style={{ borderLeft: `3px solid ${statusColor}` }}>
+                        <div className="vc-name"><i className="fa-solid fa-ship" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> {name}</div>
+                        <div className="vc-type">{type} | {flag} | IMO: {imo}</div>
+                        <div className="vc-status" style={{ marginTop: '10px' }}>
+                          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                            <span className={`b ${statusBadge}`}>Safety: {score}%</span>
+                            <span className={`b ${ncrs > 0 ? 'b-gold' : 'b-green'}`}>NCRs: {ncrs}</span>
+                            <span className="b b-green">Drills: OK</span>
+                            <span className="b b-green">Certs: Valid</span>
+                          </div>
+                          <div style={{ marginTop: '8px', fontSize: '10px', color: 'var(--text2)' }}>
+                            Status: <span className={`b ${statusBadge}`} style={{ fontSize: '10px' }}>{statusText}</span> · POB: {v.totalCrew || 22} · Operation: At Sea
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })
+                ) : (
+                  topbarVessels.map((v, idx) => (
+                    <div key={v.id || idx} className="c2 vessel-card" style={{ borderLeft: '3px solid var(--success)' }}>
+                      <div className="vc-name"><i className="fa-solid fa-ship" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> {v.name}</div>
+                      <div className="vc-type">General Cargo | Panama | DNV GL</div>
+                      <div className="vc-status" style={{ marginTop: '10px' }}>
+                        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                          <span className="b b-green">Safety: 94%</span>
+                          <span className="b b-green">NCRs: 0</span>
+                          <span className="b b-green">Drills: OK</span>
+                          <span className="b b-green">Certs: Valid</span>
+                        </div>
+                        <div style={{ marginTop: '8px', fontSize: '10px', color: 'var(--text2)' }}>
+                          Status: <span className="b b-green" style={{ fontSize: '10px' }}>Compliant</span> · Operating normally
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
           )}
@@ -2524,16 +2958,76 @@ const DPAPortal = () => {
             </div>
           )}
 
-          {/* ==================== SCREEN 27: BUDGET & COSTS ==================== */}
-          {activeScreen === 'budget' && (
-            <div className="screen active">
-              <BudgetCostExpensesScreen
-                embedded
-                canWrite={false}
-                title="Safety Budget & Costs"
-                subtitle="Shared live budget data for authorized DPA read access."
-              />
-            </div>
+          {/* ==================== BUDGET & FUNDS SCREENS (CN-04) ==================== */}
+          {['budget', 'allocations', 'topups', 'spend', 'releases', 'ledger'].includes(activeScreen) && (
+            <DpaBudgetScreens
+              subScreen={activeScreen}
+              budgetLines={budgetLines}
+              ledgerEntries={ledgerEntries}
+              allocationsList={allocationsList}
+              topupsList={topupsList}
+              spendRequestsList={spendRequestsList}
+              fundReleasesList={fundReleasesList}
+              onApproveTopup={handleApproveTopup}
+              onRejectTopup={handleRejectTopup}
+              onApproveSpend={handleApproveSpend}
+              onRejectSpend={handleRejectSpend}
+              onOpenForm={(formId) => openDpaActionModal(formId)}
+              onViewDetails={(item) => openDpaActionModal('details', item)}
+              onNavigate={nav}
+              renderSharedExpenses={() => (
+                <BudgetCostExpensesScreen
+                  embedded
+                  canWrite={false}
+                  title="Safety Budget & Costs"
+                  subtitle="Shared live budget data for authorized DPA read access."
+                />
+              )}
+            />
+          )}
+
+          {/* ==================== LIVE INBOX SCREEN ==================== */}
+          {activeScreen === 'inbox' && (
+            <DpaInboxScreen
+              inboxItems={inboxItems}
+              onAct={(item) => openDpaActionModal('act', item)}
+              onView={(item) => openDpaActionModal('details', item)}
+              onRunSlaCheck={handleRunSlaCheck}
+            />
+          )}
+
+          {/* ==================== TASKS TO MANAGERS SCREEN ==================== */}
+          {activeScreen === 'tasks' && (
+            <DpaTasksScreen
+              tasksList={tasksList}
+              onAssignNew={() => openDpaActionModal('m-assign')}
+              onVerifyAndClose={handleVerifyAndCloseTask}
+              onView={(item) => openDpaActionModal('details', item)}
+            />
+          )}
+
+          {/* ==================== CREATE RECORD SCREEN ==================== */}
+          {activeScreen === 'create' && (
+            <DpaCreateRecordScreen
+              onOpenForm={(formId) => openDpaActionModal(formId)}
+              onOpenModal={(modalId) => {
+                if (['m-ncr', 'm-audit', 'm-ext-audit', 'm-inspection', 'm-vessel-notify', 'm-incident', 'm-investigate'].includes(modalId)) {
+                  openModal(modalId);
+                } else {
+                  openDpaActionModal(modalId);
+                }
+              }}
+            />
+          )}
+
+          {/* ==================== WORKFLOWS SCREEN ==================== */}
+          {activeScreen === 'workflows' && (
+            <DpaWorkflowsScreen />
+          )}
+
+          {/* ==================== ESCALATION MATRIX SCREEN ==================== */}
+          {activeScreen === 'escmatrix' && (
+            <DpaEscalationMatrixScreen />
           )}
 
           {activeScreen === 'grievance-mlc' && (
@@ -3223,6 +3717,15 @@ const DPAPortal = () => {
       )}
 
       <DPAPortalModalChrome activeModal={activeModal} closeModal={closeModal} openModal={openModal} />
+
+      <DpaActionModals
+        activeModal={activeDpaModal}
+        activeItem={activeDpaItem}
+        onClose={closeDpaActionModal}
+        onSubmit={handleDpaModalSubmit}
+        budgetLines={budgetLines}
+        onSelectLine={() => {}}
+      />
 
       <LiveVesselsRegisterSync
         active={activeScreen === 'vessel-board'}

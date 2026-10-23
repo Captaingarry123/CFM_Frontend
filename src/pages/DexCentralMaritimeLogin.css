@@ -1,0 +1,935 @@
+/* =========================================================
+   DexCentral Maritime OS Login Page — Stylesheet
+   Matches Reference 1 (Split-Screen Maritime Enterprise Experience)
+   Tuned for exact single-viewport fit (no scrolling on desktop)
+   ========================================================= */
+
+.dexcentral-login-root {
+  height: 100vh;
+  max-height: 100vh;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 51fr 49fr;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  color: #0F172A;
+  background-color: #FFFFFF;
+  position: relative;
+  overflow: hidden; /* Strict no outer scroll on desktop */
+  box-sizing: border-box;
+}
+
+/* =========================================================
+   LEFT PANEL (51% Width): Ocean background + Nav arcs + Features
+   ========================================================= */
+
+.dexcentral-left-panel {
+  position: relative;
+  height: 100vh;
+  max-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 2.25rem 3.25rem 1.65rem 3.25rem;
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+  overflow: hidden;
+  color: #FFFFFF;
+  box-sizing: border-box;
+}
+
+/* Deep Navy maritime gradient overlay ensuring 100% readable text */
+.dexcentral-left-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(3, 17, 38, 0.86) 0%,
+    rgba(5, 27, 62, 0.72) 42%,
+    rgba(2, 13, 31, 0.94) 100%
+  );
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* Navigational arcs overlay (subtle thin blue radial radar / course arcs) */
+.dexcentral-nav-arcs {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.75;
+}
+
+.dexcentral-left-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  justify-content: space-between;
+  box-sizing: border-box;
+}
+
+.dexcentral-left-header {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.dexcentral-left-brand {
+  display: flex;
+  align-items: flex-start;
+}
+
+.dexcentral-left-copy {
+  max-width: 460px;
+}
+
+.dexcentral-left-eyebrow {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #38BDF8;
+  margin-bottom: 0.35rem;
+}
+
+.dexcentral-left-heading {
+  font-size: clamp(1.65rem, 2.3vw, 2.25rem);
+  font-weight: 800;
+  line-height: 1.14;
+  letter-spacing: -0.03em;
+  color: #FFFFFF;
+  margin: 0 0 0.45rem 0;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+.dexcentral-left-heading span {
+  display: block;
+}
+
+.dexcentral-left-subheading {
+  font-size: 0.88rem;
+  font-weight: 400;
+  line-height: 1.4;
+  color: rgba(226, 232, 240, 0.88);
+  margin: 0;
+}
+
+/* Feature Rows */
+.dexcentral-features-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  max-width: 420px;
+  margin-top: 0.15rem;
+}
+
+.dexcentral-feature-item {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.dexcentral-feature-icon-box {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  border-radius: 9px;
+  background: rgba(30, 58, 138, 0.32);
+  border: 1.5px solid rgba(96, 165, 250, 0.45);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #60A5FA;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.dexcentral-feature-item:hover .dexcentral-feature-icon-box {
+  transform: translateY(-2px);
+  border-color: #60A5FA;
+  color: #93C5FD;
+}
+
+.dexcentral-feature-title {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #FFFFFF;
+  line-height: 1.25;
+}
+
+.dexcentral-feature-desc {
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: rgba(203, 213, 225, 0.78);
+  margin-top: 1px;
+}
+
+/* Left Bottom Section */
+.dexcentral-left-footer {
+  margin-top: 0.65rem;
+  padding-top: 0.65rem;
+}
+
+.dexcentral-footer-accent-bar {
+  width: 32px;
+  height: 2.5px;
+  background: #38BDF8;
+  border-radius: 2px;
+  margin-bottom: 0.5rem;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.6);
+}
+
+.dexcentral-footer-primary {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(241, 245, 249, 0.92);
+}
+
+.dexcentral-footer-secondary {
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(148, 163, 184, 0.72);
+  margin-top: 0.25rem;
+}
+
+/* =========================================================
+   RIGHT PANEL (49% Width): Clean White Enterprise Login Card
+   ========================================================= */
+
+.dexcentral-right-panel {
+  height: 100vh;
+  max-height: 100vh;
+  background-color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem 2.25rem;
+  overflow: hidden; /* Fitted inside single viewport */
+  box-sizing: border-box;
+}
+
+.dexcentral-form-card {
+  width: 100%;
+  max-width: 480px;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Top Card Header */
+.dexcentral-card-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 0.65rem;
+}
+
+.dexcentral-form-heading {
+  font-size: 1.42rem;
+  font-weight: 800;
+  color: #07182C;
+  letter-spacing: -0.03em;
+  margin: 0.3rem 0 0.1rem 0;
+}
+
+.dexcentral-form-subheading {
+  font-size: 0.8rem;
+  color: #64748B;
+  margin: 0;
+  line-height: 1.3;
+  max-width: 400px;
+}
+
+/* Login Mode Selector Tabs (Client Login vs Vessel Login) */
+.dexcentral-mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  background-color: #F1F5F9;
+  border: 1px solid #E2E8F0;
+  border-radius: 9px;
+  padding: 3px;
+  margin-bottom: 0.65rem;
+}
+
+.dexcentral-mode-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  height: 32px;
+  border-radius: 7px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #475569;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.dexcentral-mode-tab:hover:not(.active) {
+  color: #0F172A;
+  background-color: rgba(255, 255, 255, 0.65);
+}
+
+.dexcentral-mode-tab.active {
+  background-color: #2563EB;
+  color: #FFFFFF;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.28);
+}
+
+/* Form Fields */
+.dexcentral-form-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.52rem;
+}
+
+.dexcentral-field-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.dexcentral-field-label {
+  display: flex;
+  align-items: center;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #1E293B;
+  margin-bottom: 0.18rem;
+}
+
+.dexcentral-required-star {
+  color: #EF4444;
+  margin-left: 3px;
+  font-weight: 700;
+}
+
+.dexcentral-input-container {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.dexcentral-input-icon {
+  position: absolute;
+  left: 12px;
+  color: #2563EB;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+}
+
+.dexcentral-input,
+.dexcentral-select {
+  width: 100%;
+  height: 38px;
+  border-radius: 8px;
+  border: 1.5px solid #E2E8F0;
+  background-color: #FFFFFF;
+  padding: 0 12px 0 38px;
+  font-size: 0.86rem;
+  color: #0F172A;
+  font-family: inherit;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.dexcentral-input::placeholder {
+  color: #94A3B8;
+  font-weight: 400;
+}
+
+.dexcentral-input:focus,
+.dexcentral-select:focus {
+  outline: none;
+  border-color: #2563EB;
+  background-color: #FFFFFF;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+
+.dexcentral-select {
+  cursor: pointer;
+  padding-right: 36px;
+}
+
+.dexcentral-select-chevron {
+  position: absolute;
+  right: 12px;
+  color: #94A3B8;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+}
+
+/* =========================================================
+   CUSTOM DROPDOWN SELECT (Live Preview Options Style)
+   ========================================================= */
+
+.dexcentral-custom-select {
+  position: relative;
+  width: 100%;
+}
+
+.dexcentral-custom-select-trigger {
+  width: 100%;
+  height: 38px;
+  border-radius: 8px;
+  border: 1.5px solid #E2E8F0;
+  background-color: #FFFFFF;
+  padding: 0 8px 0 38px;
+  font-size: 0.86rem;
+  color: #0F172A;
+  font-family: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+  box-sizing: border-box;
+}
+
+.dexcentral-custom-select-trigger:hover:not(:disabled) {
+  border-color: #CBD5E1;
+}
+
+.dexcentral-custom-select.is-open .dexcentral-custom-select-trigger,
+.dexcentral-custom-select-trigger:focus-visible {
+  outline: none;
+  border-color: #2563EB;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+
+.dexcentral-custom-select.has-error .dexcentral-custom-select-trigger {
+  border-color: #EF4444;
+}
+
+.dexcentral-custom-select.is-disabled .dexcentral-custom-select-trigger {
+  background-color: #F8FAFC;
+  color: #94A3B8;
+  cursor: not-allowed;
+  opacity: 0.72;
+  border-color: #E2E8F0;
+}
+
+.dexcentral-custom-select-value {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #0F172A;
+  font-weight: 500;
+  font-size: 0.86rem;
+}
+
+.dexcentral-custom-select-trigger.is-placeholder .dexcentral-custom-select-value {
+  color: #94A3B8;
+  font-weight: 400;
+}
+
+/* Chevron wrap styled identically to Live Preview */
+.dexcentral-custom-chevron-wrap {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.04);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-left: 6px;
+  transition: background-color 0.15s ease;
+}
+
+.dexcentral-custom-select-trigger:hover:not(:disabled) .dexcentral-custom-chevron-wrap {
+  background: rgba(37, 99, 235, 0.08);
+}
+
+.dexcentral-custom-chevron {
+  color: #64748B;
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.15s ease;
+}
+
+.dexcentral-custom-select.is-open .dexcentral-custom-chevron {
+  transform: rotate(180deg);
+  color: #2563EB;
+}
+
+/* Floating Dropdown Options Menu */
+.dexcentral-custom-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 70;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+  box-shadow: 0 12px 30px -4px rgba(15, 23, 42, 0.16), 0 4px 10px -2px rgba(15, 23, 42, 0.06);
+  padding: 5px;
+  max-height: 210px;
+  overflow-y: auto;
+  box-sizing: border-box;
+  animation: dexcentralDropdownFade 0.14s ease-out;
+}
+
+@keyframes dexcentralDropdownFade {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.dexcentral-custom-dropdown-menu::-webkit-scrollbar {
+  width: 6px;
+}
+
+.dexcentral-custom-dropdown-menu::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.dexcentral-custom-dropdown-menu::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 999px;
+}
+
+.dexcentral-custom-dropdown-menu::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
+/* Dropdown Option Items */
+.dexcentral-custom-dropdown-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: #1E293B;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+  box-sizing: border-box;
+}
+
+.dexcentral-custom-dropdown-item:hover {
+  background-color: #F1F5F9;
+  color: #1E40AF;
+}
+
+.dexcentral-custom-dropdown-item.is-selected {
+  background-color: #EFF6FF;
+  border-color: #DBEAFE;
+  color: #2563EB;
+  font-weight: 600;
+}
+
+.dexcentral-custom-dropdown-item.is-selected:hover {
+  background-color: #DBEAFE;
+  color: #1D4ED8;
+}
+
+.dexcentral-custom-dropdown-item-label {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dexcentral-custom-dropdown-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #2563EB;
+  flex-shrink: 0;
+}
+
+.dexcentral-password-toggle {
+  position: absolute;
+  right: 8px;
+  background: transparent;
+  border: none;
+  color: #94A3B8;
+  padding: 5px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.15s ease;
+}
+
+.dexcentral-password-toggle:hover {
+  color: #2563EB;
+}
+
+.dexcentral-field-error {
+  font-size: 0.72rem;
+  color: #DC2626;
+  margin-top: 0.18rem;
+  font-weight: 500;
+}
+
+/* =========================================================
+   VERIFICATION DEMO SEGMENT (OTP / CAPTCHA)
+   ========================================================= */
+
+.dexcentral-verification-box {
+  background-color: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  padding: 0.35rem 0.5rem;
+  margin-top: 0.05rem;
+  margin-bottom: 0.05rem;
+}
+
+.dexcentral-verification-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin-bottom: 0.3rem;
+}
+
+.dexcentral-vtab-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  height: 27px;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #64748B;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.dexcentral-vtab-btn:hover:not(.active) {
+  color: #0F172A;
+  background-color: rgba(255, 255, 255, 0.7);
+}
+
+.dexcentral-vtab-btn.active {
+  background-color: #FFFFFF;
+  color: #2563EB;
+  border-color: #DBEAFE;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.dexcentral-verification-content {
+  padding: 0.05rem;
+}
+
+.dexcentral-otp-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.dexcentral-otp-row .dexcentral-input-container {
+  flex: 1;
+}
+
+.dexcentral-otp-row .dexcentral-input {
+  height: 34px;
+  font-size: 0.82rem;
+}
+
+.dexcentral-send-otp-btn {
+  height: 34px;
+  padding: 0 0.9rem;
+  background-color: #FFFFFF;
+  border: 1.5px solid #2563EB;
+  color: #2563EB;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border-radius: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+
+.dexcentral-send-otp-btn:hover {
+  background-color: rgba(37, 99, 235, 0.06);
+}
+
+.dexcentral-captcha-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.65rem;
+  background-color: #FFFFFF;
+  border: 1.5px dashed #CBD5E1;
+  border-radius: 6px;
+  color: #64748B;
+  font-size: 0.76rem;
+  font-weight: 500;
+}
+
+.dexcentral-demo-pill {
+  font-size: 0.66rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 2px 4px;
+  border-radius: 3px;
+  background: #E0E7FF;
+  color: #3730A3;
+  margin-left: 2px;
+}
+
+/* =========================================================
+   REMEMBER ME & FORGOT PASSWORD ROW
+   ========================================================= */
+
+.dexcentral-auth-actions-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 0.1rem;
+  margin-bottom: 0.1rem;
+  font-size: 0.8rem;
+}
+
+.dexcentral-remember-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: #334155;
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+}
+
+.dexcentral-remember-checkbox {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  accent-color: #2563EB;
+  cursor: pointer;
+}
+
+.dexcentral-forgot-link {
+  color: #2563EB;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 0.15s ease, text-decoration 0.15s ease;
+}
+
+.dexcentral-forgot-link:hover {
+  color: #1D4ED8;
+  text-decoration: underline;
+}
+
+/* =========================================================
+   PRIMARY BUTTON: START WORK
+   ========================================================= */
+
+.dexcentral-submit-btn {
+  width: 100%;
+  height: 44px;
+  background-color: #07182C;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(7, 24, 44, 0.22);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  margin-top: 0.25rem;
+}
+
+.dexcentral-submit-btn:hover:not(:disabled) {
+  background-color: #0E2A4C;
+  box-shadow: 0 6px 16px rgba(7, 24, 44, 0.32);
+  transform: translateY(-1px);
+}
+
+.dexcentral-submit-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.dexcentral-submit-btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.dexcentral-spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #FFFFFF;
+  border-radius: 50%;
+  animation: dexcentralSpin 0.75s linear infinite;
+}
+
+@keyframes dexcentralSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Location Notice for Vessel Mode */
+.dexcentral-vessel-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding: 0.55rem 0.75rem;
+  background-color: #EFF6FF;
+  border: 1px solid #BFDBFE;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  color: #1E40AF;
+  line-height: 1.35;
+}
+
+.dexcentral-vessel-notice-icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* Crew Context Badge (when navigated with rank query) */
+.dexcentral-crew-context-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  background-color: #EFF6FF;
+  border: 1px solid #BFDBFE;
+  color: #1E40AF;
+  font-size: 0.78rem;
+  padding: 0.3rem 0.65rem;
+  border-radius: 16px;
+  margin-top: 0.35rem;
+}
+
+/* Card Footer Navigation (to other system portals) */
+.dexcentral-card-footer-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid #F1F5F9;
+  font-size: 0.76rem;
+  color: #64748B;
+  flex-wrap: wrap;
+}
+
+.dexcentral-footer-label {
+  color: #94A3B8;
+  font-size: 0.74rem;
+}
+
+.dexcentral-footer-portal-link {
+  background: none;
+  border: none;
+  color: #2563EB;
+  font-weight: 500;
+  font-size: 0.76rem;
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 4px;
+  transition: color 0.15s ease, text-decoration 0.15s ease;
+}
+
+.dexcentral-footer-portal-link:hover {
+  color: #1D4ED8;
+  text-decoration: underline;
+}
+
+.dexcentral-footer-sep {
+  color: #CBD5E1;
+}
+
+/* =========================================================
+   RESPONSIVE BEHAVIOR
+   ========================================================= */
+
+@media (max-width: 1080px) {
+  .dexcentral-login-root {
+    grid-template-columns: 1fr;
+    height: auto;
+    max-height: none;
+    overflow-y: auto;
+  }
+
+  .dexcentral-left-panel {
+    height: auto;
+    max-height: none;
+    min-height: auto;
+    padding: 2.25rem 1.75rem 1.75rem 1.75rem;
+  }
+
+  .dexcentral-features-list {
+    max-width: 100%;
+  }
+
+  .dexcentral-right-panel {
+    height: auto;
+    max-height: none;
+    padding: 2rem 1.5rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .dexcentral-left-panel {
+    display: none; /* Mobile view: focus entirely on seamless login interaction */
+  }
+
+  .dexcentral-right-panel {
+    height: 100vh;
+    padding: 1.5rem 1.15rem;
+    overflow-y: auto;
+  }
+
+  .dexcentral-form-heading {
+    font-size: 1.45rem;
+  }
+
+  .dexcentral-otp-row {
+    flex-direction: column;
+  }
+
+  .dexcentral-send-otp-btn {
+    width: 100%;
+  }
+}
