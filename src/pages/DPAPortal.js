@@ -2007,10 +2007,10 @@ const DPAPortal = () => {
               <table>
                 <thead><tr><th><div className="th-content"><span>Doc ID</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Title</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Type</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Vessel</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Rev</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Controlled</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Status</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Actions</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th></tr></thead>
                 <tbody>
-                  <tr><td>DOC-001</td><td style={{ fontWeight: 600 }}>Company Safety Policy</td><td>Policy</td><td>All</td><td>4.2</td><td><span className="b b-green">Yes</span></td><td><span className="b b-green">Current</span></td><td><button className="tbtn"><i className="fa-solid fa-eye" aria-hidden="true"></i> View</button> <button className="tbtn"><i className="fa-solid fa-download" aria-hidden="true"></i> Download</button></td></tr>
-                  <tr><td>DOC-015</td><td style={{ fontWeight: 600 }}>Risk Assessment Template</td><td>Form</td><td>All</td><td>3.0</td><td><span className="b b-green">Yes</span></td><td><span className="b b-green">Current</span></td><td><button className="tbtn"><i className="fa-solid fa-eye" aria-hidden="true"></i> View</button> <button className="tbtn"><i className="fa-solid fa-download" aria-hidden="true"></i> Download</button></td></tr>
-                  <tr><td>DOC-028</td><td style={{ fontWeight: 600 }}>Bridge Checklist — Departure</td><td>Checklist</td><td>All</td><td>2.1</td><td><span className="b b-green">Yes</span></td><td><span className="b b-gold">Review Due</span></td><td><button className="tbtn"><i className="fa-solid fa-eye" aria-hidden="true"></i> View</button> <button className="tbtn"><i className="fa-solid fa-clipboard-check" aria-hidden="true"></i> Review</button></td></tr>
-                  <tr><td>DOC-042</td><td style={{ fontWeight: 600 }}>PSC Inspection Report — MV Crystal Bay</td><td>Report</td><td>MV Crystal Bay</td><td>1.0</td><td><span className="b b-gray">No</span></td><td><span className="b b-blue">Filed</span></td><td><button className="tbtn"><i className="fa-solid fa-eye" aria-hidden="true"></i> View</button></td></tr>
+                  <tr><td>DOC-001</td><td style={{ fontWeight: 600 }}>Company Safety Policy</td><td>Policy</td><td>All</td><td>4.2</td><td><span className="b b-green">Yes</span></td><td><span className="b b-green">Current</span></td><td className="dpa-action-cell"><div className="dpa-actions-row"><button className="tbtn"><i className="fa-solid fa-eye" aria-hidden="true"></i> View</button><button className="tbtn"><i className="fa-solid fa-download" aria-hidden="true"></i> Download</button></div></td></tr>
+                  <tr><td>DOC-015</td><td style={{ fontWeight: 600 }}>Risk Assessment Template</td><td>Form</td><td>All</td><td>3.0</td><td><span className="b b-green">Yes</span></td><td><span className="b b-green">Current</span></td><td className="dpa-action-cell"><div className="dpa-actions-row"><button className="tbtn"><i className="fa-solid fa-eye" aria-hidden="true"></i> View</button><button className="tbtn"><i className="fa-solid fa-download" aria-hidden="true"></i> Download</button></div></td></tr>
+                  <tr><td>DOC-028</td><td style={{ fontWeight: 600 }}>Bridge Checklist — Departure</td><td>Checklist</td><td>All</td><td>2.1</td><td><span className="b b-green">Yes</span></td><td><span className="b b-gold">Review Due</span></td><td className="dpa-action-cell"><div className="dpa-actions-row"><button className="tbtn"><i className="fa-solid fa-eye" aria-hidden="true"></i> View</button><button className="tbtn"><i className="fa-solid fa-clipboard-check" aria-hidden="true"></i> Review</button></div></td></tr>
+                  <tr><td>DOC-042</td><td style={{ fontWeight: 600 }}>PSC Inspection Report — MV Crystal Bay</td><td>Report</td><td>MV Crystal Bay</td><td>1.0</td><td><span className="b b-gray">No</span></td><td><span className="b b-blue">Filed</span></td><td className="dpa-action-cell"><div className="dpa-actions-row"><button className="tbtn"><i className="fa-solid fa-eye" aria-hidden="true"></i> View</button></div></td></tr>
                 </tbody>
               </table>
 <div className="table-pagination">
@@ -2048,11 +2048,11 @@ const DPAPortal = () => {
                   <div className="tp active" id="tp-inc-open">
                     <table><thead><tr><th><div className="th-content"><span>ID</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Date</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Vessel</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Type</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Severity</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Reported By</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Description</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Status</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Actions</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th></tr></thead>
                       <tbody>
-                        <tr><td><span className="incident-id">INC-2026-042</span></td><td>Apr 27</td><td>MV Crystal Bay</td><td><span className="b b-red">Navigation</span></td><td><span className="b b-red">Serious</span></td><td>Master</td><td>Near collision during maneuvering in port</td><td><span className="b b-brand">Open</span></td><td><button className="tbtn pri" onClick={() => openModal('m-incident')}><i className="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Investigate</button> <button className="tbtn" onClick={() => openModal('m-ncr')}><i className="fa-solid fa-circle-exclamation" aria-hidden="true"></i> Raise NCR</button> <button className="tbtn gold" onClick={() => openModal('m-escalate')}><i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Escalate</button></td></tr>
-                        <tr><td><span className="incident-id">INC-2026-041</span></td><td>Apr 26</td><td>MV Oceanic Pride</td><td><span className="b b-gold">Injury</span></td><td><span className="b b-gold">Medium</span></td><td>C. Officer</td><td>Crew member hand injury during mooring</td><td><span className="b b-brand">Open</span></td><td><button className="tbtn pri" onClick={() => openModal('m-incident')}><i className="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Investigate</button> <button className="tbtn" onClick={() => openModal('m-ncr')}><i className="fa-solid fa-circle-exclamation" aria-hidden="true"></i> Raise NCR</button></td></tr>
-                        <tr><td><span className="incident-id">INC-2026-040</span></td><td>Apr 25</td><td>MT Pacific Star</td><td><span className="b b-teal">Environmental</span></td><td><span className="b b-blue">Low</span></td><td>C. Engineer</td><td>Minor oil spill during bunkering — contained</td><td><span className="b b-brand">Open</span></td><td><button className="tbtn pri" onClick={() => openModal('m-incident')}><i className="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Investigate</button> <button className="tbtn" onClick={() => openModal('m-ncr')}><i className="fa-solid fa-circle-exclamation" aria-hidden="true"></i> Raise NCR</button></td></tr>
-                        <tr><td><span className="incident-id">INC-2026-039</span></td><td>Apr 23</td><td>MT Global Horizon</td><td><span className="b b-purple">Equipment</span></td><td><span className="b b-blue">Low</span></td><td>2nd Engineer</td><td>Lifeboat davit winch motor failure</td><td><span className="b b-brand">Open</span></td><td><button className="tbtn" onClick={() => openModal('m-incident')}><i className="fa-solid fa-clipboard-check" aria-hidden="true"></i> Review</button> <button className="tbtn" onClick={() => openModal('m-escalate')}><i className="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i> Escalate to Tech</button></td></tr>
-                        <tr><td><span className="incident-id">INC-2026-038</span></td><td>Apr 20</td><td>MV Sea Venture</td><td><span className="b b-gold">Injury</span></td><td><span className="b b-blue">Low</span></td><td>Bosun</td><td>Slip on wet deck — minor bruising</td><td><span className="b b-brand">Open</span></td><td><button className="tbtn" onClick={() => openModal('m-incident')}><i className="fa-solid fa-clipboard-check" aria-hidden="true"></i> Review</button> <button className="tbtn success"><i className="fa-solid fa-check" aria-hidden="true"></i> Acknowledge</button></td></tr>
+                        <tr><td><span className="incident-id">INC-2026-042</span></td><td>Apr 27</td><td>MV Crystal Bay</td><td><span className="b b-red">Navigation</span></td><td><span className="b b-red">Serious</span></td><td>Master</td><td>Near collision during maneuvering in port</td><td><span className="b b-brand">Open</span></td><td className="dpa-action-cell"><div className="dpa-actions-row"><button className="tbtn pri" onClick={() => openModal('m-incident')}><i className="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Investigate</button><button className="tbtn" onClick={() => openModal('m-ncr')}><i className="fa-solid fa-circle-exclamation" aria-hidden="true"></i> Raise NCR</button><button className="tbtn gold" onClick={() => openModal('m-escalate')}><i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Escalate</button></div></td></tr>
+                        <tr><td><span className="incident-id">INC-2026-041</span></td><td>Apr 26</td><td>MV Oceanic Pride</td><td><span className="b b-gold">Injury</span></td><td><span className="b b-gold">Medium</span></td><td>C. Officer</td><td>Crew member hand injury during mooring</td><td><span className="b b-brand">Open</span></td><td className="dpa-action-cell"><div className="dpa-actions-row"><button className="tbtn pri" onClick={() => openModal('m-incident')}><i className="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Investigate</button><button className="tbtn" onClick={() => openModal('m-ncr')}><i className="fa-solid fa-circle-exclamation" aria-hidden="true"></i> Raise NCR</button></div></td></tr>
+                        <tr><td><span className="incident-id">INC-2026-040</span></td><td>Apr 25</td><td>MT Pacific Star</td><td><span className="b b-teal">Environmental</span></td><td><span className="b b-blue">Low</span></td><td>C. Engineer</td><td>Minor oil spill during bunkering — contained</td><td><span className="b b-brand">Open</span></td><td className="dpa-action-cell"><div className="dpa-actions-row"><button className="tbtn pri" onClick={() => openModal('m-incident')}><i className="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Investigate</button><button className="tbtn" onClick={() => openModal('m-ncr')}><i className="fa-solid fa-circle-exclamation" aria-hidden="true"></i> Raise NCR</button></div></td></tr>
+                        <tr><td><span className="incident-id">INC-2026-039</span></td><td>Apr 23</td><td>MT Global Horizon</td><td><span className="b b-purple">Equipment</span></td><td><span className="b b-blue">Low</span></td><td>2nd Engineer</td><td>Lifeboat davit winch motor failure</td><td><span className="b b-brand">Open</span></td><td className="dpa-action-cell"><div className="dpa-actions-row"><button className="tbtn" onClick={() => openModal('m-incident')}><i className="fa-solid fa-clipboard-check" aria-hidden="true"></i> Review</button><button className="tbtn" onClick={() => openModal('m-escalate')}><i className="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i> Escalate to Tech</button></div></td></tr>
+                        <tr><td><span className="incident-id">INC-2026-038</span></td><td>Apr 20</td><td>MV Sea Venture</td><td><span className="b b-gold">Injury</span></td><td><span className="b b-blue">Low</span></td><td>Bosun</td><td>Slip on wet deck — minor bruising</td><td><span className="b b-brand">Open</span></td><td className="dpa-action-cell"><div className="dpa-actions-row"><button className="tbtn" onClick={() => openModal('m-incident')}><i className="fa-solid fa-clipboard-check" aria-hidden="true"></i> Review</button><button className="tbtn success"><i className="fa-solid fa-check" aria-hidden="true"></i> Acknowledge</button></div></td></tr>
                       </tbody></table>
 <div className="table-pagination">
   <span className="tp-info">Showing 1 to 5 of 24 entries</span>
@@ -2125,10 +2125,10 @@ const DPAPortal = () => {
               <table>
                 <thead><tr><th><div className="th-content"><span>ID</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Date</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Vessel</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Category</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Potential Severity</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Reported By</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Description</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Status</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>DPA Action</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th></tr></thead>
                 <tbody>
-                  <tr><td>NM-2026-089</td><td>Apr 27</td><td>MV Oceanic Pride</td><td><span className="b b-red">Fall from Height</span></td><td><span className="b b-red">High</span></td><td>AB Seaman</td><td>Unsecured scaffolding during painting</td><td><span className="b b-brand">Under Review</span></td><td><button className="tbtn" onClick={() => openModal('m-ncr')}><i className="fa-solid fa-circle-exclamation" aria-hidden="true"></i> Raise NCR</button> <button className="tbtn gold" onClick={() => openModal('m-escalate')}><i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Escalate</button></td></tr>
-                  <tr><td>NM-2026-088</td><td>Apr 26</td><td>MT Pacific Star</td><td><span className="b b-gold">Enclosed Space</span></td><td><span className="b b-red">High</span></td><td>3rd Officer</td><td>Entry without atmosphere testing</td><td><span className="b b-brand">Under Review</span></td><td><button className="tbtn" onClick={() => openModal('m-ncr')}><i className="fa-solid fa-circle-exclamation" aria-hidden="true"></i> Raise NCR</button> <button className="tbtn gold" onClick={() => openModal('m-escalate')}><i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Escalate</button></td></tr>
-                  <tr><td>NM-2026-087</td><td>Apr 25</td><td>MV Crystal Bay</td><td><span className="b b-blue">Lifting Ops</span></td><td><span className="b b-gold">Medium</span></td><td>Bosun</td><td>Crane wire showing signs of wear — near snap</td><td><span className="b b-green">Addressed</span></td><td><button className="tbtn success"><i className="fa-solid fa-check-double" aria-hidden="true"></i> Acknowledged</button></td></tr>
-                  <tr><td>NM-2026-086</td><td>Apr 24</td><td>MV Sea Venture</td><td><span className="b b-teal">Mooring</span></td><td><span className="b b-gold">Medium</span></td><td>C. Officer</td><td>Snap-back zone violation during mooring</td><td><span className="b b-green">Addressed</span></td><td><button className="tbtn success"><i className="fa-solid fa-check-double" aria-hidden="true"></i> Acknowledged</button></td></tr>
+                  <tr><td>NM-2026-089</td><td>Apr 27</td><td>MV Oceanic Pride</td><td><span className="b b-red">Fall from Height</span></td><td><span className="b b-red">High</span></td><td>AB Seaman</td><td>Unsecured scaffolding during painting</td><td><span className="b b-brand">Under Review</span></td><td className="dpa-action-cell"><div className="dpa-actions-row"><button className="tbtn" onClick={() => openModal('m-ncr')}><i className="fa-solid fa-circle-exclamation" aria-hidden="true"></i> Raise NCR</button><button className="tbtn gold" onClick={() => openModal('m-escalate')}><i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Escalate</button></div></td></tr>
+                  <tr><td>NM-2026-088</td><td>Apr 26</td><td>MT Pacific Star</td><td><span className="b b-gold">Enclosed Space</span></td><td><span className="b b-red">High</span></td><td>3rd Officer</td><td>Entry without atmosphere testing</td><td><span className="b b-brand">Under Review</span></td><td className="dpa-action-cell"><div className="dpa-actions-row"><button className="tbtn" onClick={() => openModal('m-ncr')}><i className="fa-solid fa-circle-exclamation" aria-hidden="true"></i> Raise NCR</button><button className="tbtn gold" onClick={() => openModal('m-escalate')}><i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Escalate</button></div></td></tr>
+                  <tr><td>NM-2026-087</td><td>Apr 25</td><td>MV Crystal Bay</td><td><span className="b b-blue">Lifting Ops</span></td><td><span className="b b-gold">Medium</span></td><td>Bosun</td><td>Crane wire showing signs of wear — near snap</td><td><span className="b b-green">Addressed</span></td><td className="dpa-action-cell"><div className="dpa-actions-row"><button className="tbtn success"><i className="fa-solid fa-check-double" aria-hidden="true"></i> Acknowledged</button></div></td></tr>
+                  <tr><td>NM-2026-086</td><td>Apr 24</td><td>MV Sea Venture</td><td><span className="b b-teal">Mooring</span></td><td><span className="b b-gold">Medium</span></td><td>C. Officer</td><td>Snap-back zone violation during mooring</td><td><span className="b b-green">Addressed</span></td><td className="dpa-action-cell"><div className="dpa-actions-row"><button className="tbtn success"><i className="fa-solid fa-check-double" aria-hidden="true"></i> Acknowledged</button></div></td></tr>
                 </tbody>
               </table>
 <div className="table-pagination">
@@ -2282,10 +2282,10 @@ const DPAPortal = () => {
                 {activeTabs.risk === 'tp-risk-jsa' && (
                   <div className="tp active" id="tp-risk-jsa">
                     <div className="fg">
-                      <div className="req-card"><div style={{ fontWeight: 700, color: '#fff', marginBottom: 4 }}><i className="fa-solid fa-anchor" style={{ color: 'var(--brand)', marginRight: 6 }}></i>Mooring Operations JSA</div><div style={{ fontSize: 10, color: 'var(--text2)' }}>Rev 3.1 | All vessels | 12 hazards identified</div><div style={{ marginTop: 8 }}><button type="button" className="tbtn" onClick={() => openModal('m-jsa-mooring')}><i className="fa-solid fa-eye" aria-hidden="true"></i> View</button> <button className="tbtn"><i className="fa-solid fa-download" aria-hidden="true"></i> Download</button></div></div>
-                      <div className="req-card"><div style={{ fontWeight: 700, color: '#fff', marginBottom: 4 }}><i className="fa-solid fa-door-open" style={{ color: 'var(--brand)', marginRight: 6 }}></i>Enclosed Space Entry JSA</div><div style={{ fontSize: 10, color: 'var(--text2)' }}>Rev 2.4 | All vessels | 8 hazards identified</div><div style={{ marginTop: 8 }}><button type="button" className="tbtn" onClick={() => openModal('m-jsa-enclosed')}><i className="fa-solid fa-eye" aria-hidden="true"></i> View</button> <button className="tbtn"><i className="fa-solid fa-download" aria-hidden="true"></i> Download</button></div></div>
-                      <div className="req-card"><div style={{ fontWeight: 700, color: '#fff', marginBottom: 4 }}><i className="fa-solid fa-fire" style={{ color: 'var(--brand)', marginRight: 6 }}></i>Hot Work JSA</div><div style={{ fontSize: 10, color: 'var(--text2)' }}>Rev 2.0 | All vessels | 10 hazards identified</div><div style={{ marginTop: 8 }}><button type="button" className="tbtn" onClick={() => openModal('m-jsa-hotwork')}><i className="fa-solid fa-eye" aria-hidden="true"></i> View</button> <button className="tbtn"><i className="fa-solid fa-download" aria-hidden="true"></i> Download</button></div></div>
-                      <div className="req-card"><div style={{ fontWeight: 700, color: '#fff', marginBottom: 4 }}><i className="fa-solid fa-helicopter" style={{ color: 'var(--brand)', marginRight: 6 }}></i>Helicopter Operations JSA</div><div style={{ fontSize: 10, color: 'var(--text2)' }}>Rev 1.2 | Offshore vessels | 6 hazards identified</div><div style={{ marginTop: 8 }}><button type="button" className="tbtn" onClick={() => openModal('m-jsa-heli')}><i className="fa-solid fa-eye" aria-hidden="true"></i> View</button> <button className="tbtn"><i className="fa-solid fa-download" aria-hidden="true"></i> Download</button></div></div>
+                      <div className="req-card"><div style={{ fontWeight: 700, color: '#fff', marginBottom: 4 }}><i className="fa-solid fa-anchor" style={{ color: 'var(--brand)', marginRight: 6 }}></i>Mooring Operations JSA</div><div style={{ fontSize: 10, color: 'var(--text2)' }}>Rev 3.1 | All vessels | 12 hazards identified</div><div style={{ marginTop: 8 }} className="dpa-actions-row"><button type="button" className="tbtn" onClick={() => openModal('m-jsa-mooring')}><i className="fa-solid fa-eye" aria-hidden="true"></i> View</button><button className="tbtn"><i className="fa-solid fa-download" aria-hidden="true"></i> Download</button></div></div>
+                      <div className="req-card"><div style={{ fontWeight: 700, color: '#fff', marginBottom: 4 }}><i className="fa-solid fa-door-open" style={{ color: 'var(--brand)', marginRight: 6 }}></i>Enclosed Space Entry JSA</div><div style={{ fontSize: 10, color: 'var(--text2)' }}>Rev 2.4 | All vessels | 8 hazards identified</div><div style={{ marginTop: 8 }} className="dpa-actions-row"><button type="button" className="tbtn" onClick={() => openModal('m-jsa-enclosed')}><i className="fa-solid fa-eye" aria-hidden="true"></i> View</button><button className="tbtn"><i className="fa-solid fa-download" aria-hidden="true"></i> Download</button></div></div>
+                      <div className="req-card"><div style={{ fontWeight: 700, color: '#fff', marginBottom: 4 }}><i className="fa-solid fa-fire" style={{ color: 'var(--brand)', marginRight: 6 }}></i>Hot Work JSA</div><div style={{ fontSize: 10, color: 'var(--text2)' }}>Rev 2.0 | All vessels | 10 hazards identified</div><div style={{ marginTop: 8 }} className="dpa-actions-row"><button type="button" className="tbtn" onClick={() => openModal('m-jsa-hotwork')}><i className="fa-solid fa-eye" aria-hidden="true"></i> View</button><button className="tbtn"><i className="fa-solid fa-download" aria-hidden="true"></i> Download</button></div></div>
+                      <div className="req-card"><div style={{ fontWeight: 700, color: '#fff', marginBottom: 4 }}><i className="fa-solid fa-helicopter" style={{ color: 'var(--brand)', marginRight: 6 }}></i>Helicopter Operations JSA</div><div style={{ fontSize: 10, color: 'var(--text2)' }}>Rev 1.2 | Offshore vessels | 6 hazards identified</div><div style={{ marginTop: 8 }} className="dpa-actions-row"><button type="button" className="tbtn" onClick={() => openModal('m-jsa-heli')}><i className="fa-solid fa-eye" aria-hidden="true"></i> View</button><button className="tbtn"><i className="fa-solid fa-download" aria-hidden="true"></i> Download</button></div></div>
                     </div>
                   </div>
                 )}
@@ -2471,10 +2471,10 @@ const DPAPortal = () => {
               <table>
                 <thead><tr><th><div className="th-content"><span>Audit ID</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Type</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Body</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Vessel</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Date</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Findings</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>NCRs</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Result</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Next Due</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Actions</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th></tr></thead>
                 <tbody>
-                  <tr><td>AUD-EXT-018</td><td><span className="b b-brand">Flag State</span></td><td>Panama Maritime</td><td>MT Pacific Star</td><td>Mar 18, 2026</td><td>2</td><td>0</td><td><span className="b b-green">Satisfactory</span></td><td>Mar 2027</td><td><button className="tbtn"><i className="fa-solid fa-file-pdf" aria-hidden="true"></i> View Report</button></td></tr>
-                  <tr><td>AUD-EXT-017</td><td><span className="b b-purple">Class</span></td><td>DNV GL</td><td>MT Global Horizon</td><td>Jan 15, 2026</td><td>1</td><td>0</td><td><span className="b b-green">Compliant</span></td><td>Jan 2027</td><td><button className="tbtn"><i className="fa-solid fa-file-pdf" aria-hidden="true"></i> View Report</button></td></tr>
-                  <tr><td>AUD-EXT-016</td><td><span className="b b-blue">OCIMF SIRE</span></td><td>OCIMF</td><td>MT Pacific Star</td><td>Dec 10, 2025</td><td>5</td><td>0</td><td><span className="b b-green">Acceptable</span></td><td>Dec 2026</td><td><button className="tbtn"><i className="fa-solid fa-file-pdf" aria-hidden="true"></i> View Report</button></td></tr>
-                  <tr><td>AUD-EXT-015</td><td><span className="b b-brand">Flag State</span></td><td>Panama Maritime</td><td>MV Crystal Bay</td><td>Nov 20, 2025</td><td>3</td><td>1</td><td><span className="b b-gold">Conditional</span></td><td>May 2026</td><td><button className="tbtn" onClick={() => openModal('m-ncr')}><i className="fa-solid fa-circle-exclamation" aria-hidden="true"></i> Raise NCR</button> <button className="tbtn gold" onClick={() => openModal('m-capa')}>CAPA</button></td></tr>
+                  <tr><td>AUD-EXT-018</td><td><span className="b b-brand">Flag State</span></td><td>Panama Maritime</td><td>MT Pacific Star</td><td>Mar 18, 2026</td><td>2</td><td>0</td><td><span className="b b-green">Satisfactory</span></td><td>Mar 2027</td><td className="dpa-action-cell"><div className="dpa-actions-row"><button className="tbtn"><i className="fa-solid fa-file-pdf" aria-hidden="true"></i> View Report</button></div></td></tr>
+                  <tr><td>AUD-EXT-017</td><td><span className="b b-purple">Class</span></td><td>DNV GL</td><td>MT Global Horizon</td><td>Jan 15, 2026</td><td>1</td><td>0</td><td><span className="b b-green">Compliant</span></td><td>Jan 2027</td><td className="dpa-action-cell"><div className="dpa-actions-row"><button className="tbtn"><i className="fa-solid fa-file-pdf" aria-hidden="true"></i> View Report</button></div></td></tr>
+                  <tr><td>AUD-EXT-016</td><td><span className="b b-blue">OCIMF SIRE</span></td><td>OCIMF</td><td>MT Pacific Star</td><td>Dec 10, 2025</td><td>5</td><td>0</td><td><span className="b b-green">Acceptable</span></td><td>Dec 2026</td><td className="dpa-action-cell"><div className="dpa-actions-row"><button className="tbtn"><i className="fa-solid fa-file-pdf" aria-hidden="true"></i> View Report</button></div></td></tr>
+                  <tr><td>AUD-EXT-015</td><td><span className="b b-brand">Flag State</span></td><td>Panama Maritime</td><td>MV Crystal Bay</td><td>Nov 20, 2025</td><td>3</td><td>1</td><td><span className="b b-gold">Conditional</span></td><td>May 2026</td><td className="dpa-action-cell"><div className="dpa-actions-row"><button className="tbtn" onClick={() => openModal('m-ncr')}><i className="fa-solid fa-circle-exclamation" aria-hidden="true"></i> Raise NCR</button><button className="tbtn gold" onClick={() => openModal('m-capa')}>CAPA</button></div></td></tr>
                 </tbody>
               </table>
 <div className="table-pagination">
@@ -3642,42 +3642,92 @@ const DPAPortal = () => {
       </div>
 
       {selectedApprovalDetail && (
-        <div className="modal active" style={{ display: 'flex', zIndex: 10000, position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.65)', alignItems: 'center', justifyContent: 'center' }}>
-          <div className="card" style={{ maxWidth: '620px', width: '92%', maxHeight: '90vh', overflowY: 'auto', padding: '24px', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: '12px', boxShadow: '0 20px 40px rgba(0,0,0,0.5)' }}>
-            <div className="sh" style={{ borderBottom: '1px solid var(--border)', paddingBottom: '12px', marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div>
-                <h3 style={{ margin: 0 }}>{selectedApprovalDetail.referenceCode || selectedApprovalDetail.id}</h3>
-                <div className="sub" style={{ fontSize: '12px', color: 'var(--text2)' }}>{selectedApprovalDetail.typeLabel || selectedApprovalDetail.type || 'Approval Item'}</div>
-              </div>
+        <div className="modal-overlay open" onClick={() => setSelectedApprovalDetail(null)}>
+          <div
+            className="modal show modal--dpa-themed modal--dpa-approval-detail"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mhdr dpa-modal-mhdr">
+              <h3 className="dpa-modal-mhdr-title">
+                <span className="dpa-modal-mhdr-icon" aria-hidden="true">
+                  <i className="fa-solid fa-stamp"></i>
+                </span>
+                <div className="dpa-approval-mhdr-text">
+                  <span className="dpa-approval-ref-code">{selectedApprovalDetail.referenceCode || selectedApprovalDetail.id}</span>
+                  <span className="dpa-approval-type-pill">
+                    {selectedApprovalDetail.typeLabel || selectedApprovalDetail.type || 'Approval Item'}
+                  </span>
+                </div>
+              </h3>
               <button
                 type="button"
-                className="tbtn"
+                className="dpa-modal-close"
                 onClick={() => setSelectedApprovalDetail(null)}
-                style={{ padding: '6px 12px' }}
+                aria-label="Close"
               >
                 <i className="fa-solid fa-xmark"></i>
               </button>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', fontSize: '13px' }}>
-              <div>
-                <strong>Subject:</strong> {selectedApprovalDetail.title}
-              </div>
-              <div>
-                <strong>Description / Purpose:</strong>
-                <p style={{ marginTop: '6px', color: 'var(--text2)', background: 'rgba(255,255,255,0.03)', padding: '12px', borderRadius: '8px', border: '1px solid var(--border)' }}>
-                  {selectedApprovalDetail.description || 'No additional details provided.'}
-                </p>
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-                <div><strong>Vessel:</strong> {selectedApprovalDetail.vessel?.name || selectedApprovalDetail.vesselName || '—'}</div>
-                <div><strong>Submitted By:</strong> {selectedApprovalDetail.requestedByName || 'Staff'}</div>
-                <div><strong>Priority:</strong> {selectedApprovalDetail.priority || 'Normal'}</div>
-                <div><strong>Date Logged:</strong> {new Date(selectedApprovalDetail.createdAt || Date.now()).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</div>
-                <div><strong>Amount:</strong> {selectedApprovalDetail.amount || '—'}</div>
-                <div><strong>Status:</strong> <span className={`b ${selectedApprovalDetail.status === 'approved' ? 'b-green' : selectedApprovalDetail.status === 'rejected' ? 'b-red' : 'b-gold'}`}>{selectedApprovalDetail.status}</span></div>
+            <div className="mbody">
+              <div className="dpa-approval-clean-wrap">
+                <div className="dpa-approval-hero">
+                  <span className="dpa-approval-hero-label">Subject</span>
+                  <h3 className="dpa-approval-hero-title">{selectedApprovalDetail.title}</h3>
+                  {selectedApprovalDetail.description && (
+                    <div className="dpa-approval-hero-desc">
+                      <span className="dpa-approval-hero-label">Description / Purpose</span>
+                      <p>{selectedApprovalDetail.description}</p>
+                    </div>
+                  )}
+                </div>
+
+                <div className="dpa-approval-meta-table">
+                  <div className="dpa-meta-row">
+                    <div className="dpa-meta-col">
+                      <span className="dpa-meta-label">Vessel</span>
+                      <span className="dpa-meta-value">{selectedApprovalDetail.vessel?.name || selectedApprovalDetail.vesselName || '—'}</span>
+                    </div>
+                    <div className="dpa-meta-col">
+                      <span className="dpa-meta-label">Submitted By</span>
+                      <span className="dpa-meta-value">{selectedApprovalDetail.requestedByName || 'Staff'}</span>
+                    </div>
+                  </div>
+
+                  <div className="dpa-meta-row">
+                    <div className="dpa-meta-col">
+                      <span className="dpa-meta-label">Priority</span>
+                      <span className="dpa-meta-value" style={{ textTransform: 'capitalize' }}>
+                        {selectedApprovalDetail.priority || 'Normal'}
+                      </span>
+                    </div>
+                    <div className="dpa-meta-col">
+                      <span className="dpa-meta-label">Date Logged</span>
+                      <span className="dpa-meta-value">
+                        {new Date(selectedApprovalDetail.createdAt || Date.now()).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="dpa-meta-row">
+                    <div className="dpa-meta-col">
+                      <span className="dpa-meta-label">Amount</span>
+                      <span className="dpa-meta-value dpa-meta-amount">
+                        {selectedApprovalDetail.amount || '—'}
+                      </span>
+                    </div>
+                    <div className="dpa-meta-col">
+                      <span className="dpa-meta-label">Status</span>
+                      <div className="dpa-meta-value">
+                        <span className={`b ${selectedApprovalDetail.status === 'approved' ? 'b-green' : selectedApprovalDetail.status === 'rejected' ? 'b-red' : 'b-gold'}`}>
+                          {selectedApprovalDetail.status}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '24px', borderTop: '1px solid var(--border)', paddingTop: '16px' }}>
+            <div className="mfoot">
               <button
                 type="button"
                 className="tbtn"

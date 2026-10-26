@@ -210,24 +210,25 @@ export const DpaInboxScreen = ({
                     <td style={{ fontSize: 11, color: 'var(--text2)', whiteSpace: 'nowrap' }}>
                       {item.date}
                     </td>
-                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                      {isMine ? (
+                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }} className="dpa-action-cell">
+                      <div className="dpa-actions-row" style={{ justifyContent: 'flex-end' }}>
+                        {isMine ? (
+                          <button
+                            type="button"
+                            className="tbtn pri"
+                            onClick={() => onAct(item)}
+                          >
+                            <i className="fa-solid fa-bolt"></i> Act
+                          </button>
+                        ) : null}
                         <button
                           type="button"
-                          className="tbtn pri"
-                          style={{ marginRight: 6 }}
-                          onClick={() => onAct(item)}
+                          className="tbtn"
+                          onClick={() => onView(item)}
                         >
-                          <i className="fa-solid fa-bolt"></i> Act
+                          <i className="fa-solid fa-eye"></i> View
                         </button>
-                      ) : null}
-                      <button
-                        type="button"
-                        className="tbtn"
-                        onClick={() => onView(item)}
-                      >
-                        <i className="fa-solid fa-eye"></i> View
-                      </button>
+                      </div>
                     </td>
                   </tr>
                 );

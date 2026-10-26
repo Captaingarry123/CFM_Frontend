@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import toast from 'react-hot-toast'
 import LandingFooter from '../LandingFooter'
 import ProductPreviewModal from '../ProductPreviewModal'
@@ -9,7 +9,7 @@ import { AppIcon } from '../icons'
 import '../landing.css'
 import '../homepage-simplified.css'
 
-const LOGO = '/logo_dex.png?v=3'
+const LOGO = '/logo_dex.png?v=4'
 
 const PAGE_TITLE = 'DexCentral — Ship Management Platform'
 const PAGE_DESCRIPTION =

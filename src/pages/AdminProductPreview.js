@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 import {
   ExternalLink,
   Eye,
+  EyeOff,
   FileText,
   Filter,
   Folder,
@@ -25,6 +26,7 @@ import useLiveSocketRefresh from '../hooks/useLiveSocketRefresh';
 import {
   PRODUCT_PREVIEW_ALL_LIVE_EVENTS,
   PRODUCT_PREVIEW_LIVE_DEBOUNCE_MS,
+  subscribeToWalkthroughVisibility,
 } from '../services/socket';
 import FixedSidebar from '../components/FixedSidebar';
 import PageLayout from '../components/PageLayout';
@@ -87,6 +89,8 @@ const AdminProductPreviewContent = () => {
   const [activeTier, setActiveTier] = useState('All');
   const [activeTab, setActiveTab] = useState('documents');
   const [secureViewer, setSecureViewer] = useState({ open: false, blob: null, title: '' });
+  const [isWalkthroughVisible, setIsWalkthroughVisible] = useState(true);
+  const [togglingVisibility, setTogglingVisibility] = useState(false);
 
   const fileInputRef = useRef(null);
   const pendingRankRef = useRef('');
@@ -97,6 +101,9 @@ const AdminProductPreviewContent = () => {
       const { data } = await api.get('/product-preview/admin');
       setStats(data.stats || {});
       setRanks(Array.isArray(data.ranks) ? data.ranks : []);
+      if (typeof data.isWalkthroughVisible === 'boolean') {
+        setIsWalkthroughVisible(data.isWalkthroughVisible);
+      }
     } catch (error) {
       console.error('Failed to load product preview admin data:', error);
       if (!silent) {
@@ -106,6 +113,32 @@ const AdminProductPreviewContent = () => {
       if (!silent) setLoading(false);
     }
   }, []);
+
+  const handleToggleWalkthroughVisibility = async () => {
+    if (togglingVisibility) return;
+    const nextVal = !isWalkthroughVisible;
+    setIsWalkthroughVisible(nextVal);
+    setTogglingVisibility(true);
+    try {
+      const { data } = await api.patch('/product-preview/admin/visibility', {
+        isWalkthroughVisible: nextVal,
+      });
+      if (typeof data?.isWalkthroughVisible === 'boolean') {
+        setIsWalkthroughVisible(data.isWalkthroughVisible);
+      }
+      toast.success(
+        nextVal
+          ? 'Product walkthrough button is now visible on home page'
+          : 'Product walkthrough button is now hidden from home page'
+      );
+    } catch (error) {
+      console.error('Failed to toggle walkthrough visibility:', error);
+      setIsWalkthroughVisible(!nextVal); // revert
+      toast.error(error.response?.data?.message || 'Failed to update home page button visibility');
+    } finally {
+      setTogglingVisibility(false);
+    }
+  };
 
   useEffect(() => {
     fetchData();
@@ -117,6 +150,14 @@ const AdminProductPreviewContent = () => {
     PRODUCT_PREVIEW_ALL_LIVE_EVENTS,
     PRODUCT_PREVIEW_LIVE_DEBOUNCE_MS
   );
+
+  useEffect(() => {
+    return subscribeToWalkthroughVisibility((payload) => {
+      if (payload && typeof payload.isWalkthroughVisible === 'boolean') {
+        setIsWalkthroughVisible(payload.isWalkthroughVisible);
+      }
+    });
+  }, []);
 
   const rankRows = useMemo(() => {
     return PRODUCT_PREVIEW_TIERS.flatMap((tier) =>
@@ -263,9 +304,9 @@ const AdminProductPreviewContent = () => {
       header={
         <div className="flex items-center py-3">
           <img
-            src="/logo_dex.png?v=2"
+            src="/logo_dex.png?v=4"
             alt="DexCentral Logo"
-            className="h-8 w-8 sm:h-10 sm:w-10 bg-white mr-2 sm:mr-3"
+            className="h-8 w-8 sm:h-10 sm:w-10 object-contain mr-2 sm:mr-3"
           />
           <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900">
             Product Preview
@@ -274,43 +315,112 @@ const AdminProductPreviewContent = () => {
       }
     >
       <div className="space-y-4">
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-1.5 inline-flex flex-wrap gap-1">
-          <button
-            type="button"
-            onClick={() => setActiveTab('documents')}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-              activeTab === 'documents'
-                ? 'bg-blue-600 text-white shadow-sm'
-                : 'text-gray-600 hover:bg-gray-50'
-            }`}
-          >
-            <FileText className="h-4 w-4" />
-            Documents
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('access')}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-              activeTab === 'access'
-                ? 'bg-indigo-600 text-white shadow-sm'
-                : 'text-gray-600 hover:bg-gray-50'
-            }`}
-          >
-            <Lock className="h-4 w-4" />
-            Access Lock
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('demos')}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-              activeTab === 'demos'
-                ? 'bg-indigo-600 text-white shadow-sm'
-                : 'text-gray-600 hover:bg-gray-50'
-            }`}
-          >
-            <Calendar className="h-4 w-4" />
-            Book Demo
-          </button>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-1.5 inline-flex flex-wrap gap-1">
+            <button
+              type="button"
+              onClick={() => setActiveTab('documents')}
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                activeTab === 'documents'
+                  ? 'bg-blue-600 text-white shadow-sm'
+                  : 'text-gray-600 hover:bg-gray-50'
+              }`}
+            >
+              <FileText className="h-4 w-4" />
+              Documents
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('access')}
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                activeTab === 'access'
+                  ? 'bg-indigo-600 text-white shadow-sm'
+                  : 'text-gray-600 hover:bg-gray-50'
+              }`}
+            >
+              <Lock className="h-4 w-4" />
+              Access Lock
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('demos')}
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                activeTab === 'demos'
+                  ? 'bg-indigo-600 text-white shadow-sm'
+                  : 'text-gray-600 hover:bg-gray-50'
+              }`}
+            >
+              <Calendar className="h-4 w-4" />
+              Book Demo
+            </button>
+          </div>
+
+          {/* Right side: Hide / Show toggle for Home Page Walkthrough Button */}
+          <div className="bg-white rounded-xl shadow-sm border border-gray-200 px-3.5 py-2 flex items-center justify-between sm:justify-end gap-3 self-stretch sm:self-auto">
+            <div className="flex items-center gap-2.5">
+              <div
+                className={`w-2.5 h-2.5 rounded-full transition-colors ${
+                  isWalkthroughVisible
+                    ? 'bg-emerald-500 shadow-sm shadow-emerald-200 ring-2 ring-emerald-100'
+                    : 'bg-gray-300'
+                }`}
+              />
+              <div className="text-left">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-semibold text-gray-800">Home Walkthrough Button</span>
+                  <span
+                    className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full border transition-colors ${
+                      isWalkthroughVisible
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : 'bg-amber-50 text-amber-700 border-amber-200'
+                    }`}
+                  >
+                    {isWalkthroughVisible ? 'ON · Visible' : 'OFF · Hidden'}
+                  </span>
+                </div>
+                <p className="text-[11px] text-gray-500 hidden md:block">
+                  {isWalkthroughVisible
+                    ? 'Walkthrough button is live on website home page'
+                    : 'Walkthrough button is hidden from website home page'}
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              role="switch"
+              aria-checked={isWalkthroughVisible}
+              aria-label="Toggle product walkthrough button visibility on home page"
+              disabled={togglingVisibility}
+              onClick={handleToggleWalkthroughVisibility}
+              className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
+                togglingVisibility ? 'opacity-60 cursor-not-allowed' : ''
+              } ${
+                isWalkthroughVisible ? 'bg-blue-600' : 'bg-gray-300'
+              }`}
+              title={
+                isWalkthroughVisible
+                  ? 'Click to turn OFF (Hide product walkthrough button on home page)'
+                  : 'Click to turn ON (Show product walkthrough button on home page)'
+              }
+            >
+              <span className="sr-only">Toggle product walkthrough button visibility</span>
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out flex items-center justify-center ${
+                  isWalkthroughVisible ? 'translate-x-5' : 'translate-x-0'
+                }`}
+              >
+                {togglingVisibility ? (
+                  <Loader2 className="h-3 w-3 animate-spin text-gray-500" />
+                ) : isWalkthroughVisible ? (
+                  <Eye className="h-3 w-3 text-blue-600" />
+                ) : (
+                  <EyeOff className="h-3 w-3 text-gray-400" />
+                )}
+              </span>
+            </button>
+          </div>
         </div>
 
         <div className={activeTab === 'access' ? '' : 'hidden'} aria-hidden={activeTab !== 'access'}>

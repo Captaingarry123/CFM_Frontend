@@ -138,6 +138,7 @@ export const LIVE_EVENTS = {
   PAYROLL: 'payroll:updated',
   PRODUCT_PREVIEW: 'product_preview:updated',
   PRODUCT_PREVIEW_ACCESS: 'product_preview:access_updated',
+  PRODUCT_PREVIEW_WALKTHROUGH: 'product_preview:walkthrough_visibility',
   PRODUCT_PREVIEW_VIEW: 'product_preview:view_updated',
   PRODUCT_PREVIEW_ACCESS_REQUEST: 'product_preview:access_request',
   PRODUCT_PREVIEW_DEMO_REQUEST: 'product_preview:demo_request',
@@ -283,6 +284,7 @@ export const PRODUCT_PREVIEW_ACCESS_REFRESH_EVENTS = [
 export const PRODUCT_PREVIEW_ALL_LIVE_EVENTS = [
   LIVE_EVENTS.PRODUCT_PREVIEW,
   LIVE_EVENTS.PRODUCT_PREVIEW_ACCESS,
+  LIVE_EVENTS.PRODUCT_PREVIEW_WALKTHROUGH,
   LIVE_EVENTS.PRODUCT_PREVIEW_VIEW,
   LIVE_EVENTS.PRODUCT_PREVIEW_ACCESS_REQUEST,
   LIVE_EVENTS.PRODUCT_PREVIEW_DEMO_REQUEST,
@@ -292,6 +294,30 @@ export const PRODUCT_PREVIEW_LIVE_DEBOUNCE_MS = 500;
 
 export function subscribeToProductPreviewLiveRefresh(refreshFn, debounceMs = PRODUCT_PREVIEW_LIVE_DEBOUNCE_MS) {
   return subscribeToLiveRefresh(PRODUCT_PREVIEW_ALL_LIVE_EVENTS, refreshFn, debounceMs);
+}
+
+/** Instant Walkthrough Visibility real-time listener (< 1s via Socket.IO) */
+export function subscribeToWalkthroughVisibility(callback) {
+  const s = getSocket();
+  if (!s || typeof callback !== 'function') return () => {};
+
+  const handler = (payload) => {
+    try {
+      callback(payload);
+    } catch (e) {
+      console.error('[Socket.IO] Walkthrough visibility callback error:', e);
+    }
+  };
+
+  s.on('product_preview:walkthrough_visibility', handler);
+  s.on('product_preview:access_updated', handler);
+  s.on('product_preview:updated', handler);
+
+  return () => {
+    s.off('product_preview:walkthrough_visibility', handler);
+    s.off('product_preview:access_updated', handler);
+    s.off('product_preview:updated', handler);
+  };
 }
 
 export const VESSEL_POSITION_EVENT = 'vessel:position:updated';

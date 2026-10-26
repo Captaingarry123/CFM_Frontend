@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ProductPreviewModal from './ProductPreviewModal';
 
-const LOGO = '/logo_dex.png?v=3';
+const LOGO = '/logo_dex.png?v=4';
 
 export default function LandingNav({ current = '' }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);

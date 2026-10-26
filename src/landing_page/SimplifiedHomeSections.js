@@ -1,4 +1,15 @@
-import { openProductPreview } from './productPreviewBus';
+import { useEffect, useState } from 'react';
+import axios from 'axios';
+import { openProductPreview, setWalkthroughGlobalVisibility } from './productPreviewBus';
+import { API_BASE_URL } from '../utils/api';
+import {
+  PRODUCT_PREVIEW_ALL_LIVE_EVENTS,
+  PRODUCT_PREVIEW_LIVE_DEBOUNCE_MS,
+  subscribeToLiveRefresh,
+  subscribeToWalkthroughVisibility,
+} from '../services/socket';
+
+const publicApi = axios.create({ baseURL: API_BASE_URL, timeout: 30000 });
 
 const IMG = '/images/homepage';
 
@@ -36,6 +47,57 @@ const STORIES = [
 ];
 
 export default function SimplifiedHomeSections() {
+  const [isWalkthroughVisible, setIsWalkthroughVisible] = useState(() => {
+    try {
+      const cached = localStorage.getItem('dex_walkthrough_visible');
+      return cached !== null ? cached === 'true' : true;
+    } catch {
+      return true;
+    }
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const checkVisibility = async () => {
+      try {
+        const { data } = await publicApi.get('/product-preview/visibility');
+        if (!cancelled && typeof data?.isWalkthroughVisible === 'boolean') {
+          setIsWalkthroughVisible(data.isWalkthroughVisible);
+          setWalkthroughGlobalVisibility(data.isWalkthroughVisible);
+        }
+      } catch (err) {
+        // Fallback gracefully on network error
+        console.error('Failed to check product preview visibility:', err);
+      }
+    };
+
+    checkVisibility();
+
+    // Instant Socket.IO real-time update (< 1s) when admin toggles button
+    const unsubscribeSocket = subscribeToWalkthroughVisibility((payload) => {
+      if (cancelled) return;
+      if (payload && typeof payload.isWalkthroughVisible === 'boolean') {
+        setIsWalkthroughVisible(payload.isWalkthroughVisible);
+        setWalkthroughGlobalVisibility(payload.isWalkthroughVisible);
+      } else {
+        checkVisibility();
+      }
+    });
+
+    const unsubscribeDebounced = subscribeToLiveRefresh(
+      PRODUCT_PREVIEW_ALL_LIVE_EVENTS,
+      checkVisibility,
+      PRODUCT_PREVIEW_LIVE_DEBOUNCE_MS
+    );
+
+    return () => {
+      cancelled = true;
+      unsubscribeSocket?.();
+      unsubscribeDebounced?.();
+    };
+  }, []);
+
   return (
     <>
       <section className="hp-hero" id="home">
@@ -52,12 +114,20 @@ export default function SimplifiedHomeSections() {
             the same record, and so do your agents and vendors.
           </p>
           <div className="hp-hero-actions">
-            <button type="button" className="btn-primary" onClick={openProductPreview}>
-              Product walkthrough
-            </button>
-            <a href="#preview" className="hp-btn-outline-light">
-              Watch the film
-            </a>
+            {isWalkthroughVisible ? (
+              <>
+                <button type="button" className="btn-primary" onClick={openProductPreview}>
+                  Product walkthrough
+                </button>
+                <a href="#preview" className="hp-btn-outline-light">
+                  Watch the film
+                </a>
+              </>
+            ) : (
+              <a href="#preview" className="btn-primary">
+                Watch the film
+              </a>
+            )}
           </div>
         </div>
       </section>
@@ -125,9 +195,11 @@ export default function SimplifiedHomeSections() {
               <h2>Forty seconds inside the Tech Director portal.</h2>
               <p>Built on seven connected modules, from crewing to purchasing.</p>
             </div>
-            <button type="button" className="hp-btn-outline-light" onClick={openProductPreview}>
-              Open the product preview
-            </button>
+            {isWalkthroughVisible ? (
+              <button type="button" className="hp-btn-outline-light" onClick={openProductPreview}>
+                Open the product preview
+              </button>
+            ) : null}
           </div>
           <video
             className="hp-video"

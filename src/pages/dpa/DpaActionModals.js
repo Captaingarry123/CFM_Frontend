@@ -14,6 +14,9 @@ export const DpaActionModals = ({
 
   if (!activeModal) return null;
 
+  const isDetails = activeModal === 'details' || activeModal === 'm-details';
+  const isAct = activeModal === 'act' || activeModal === 'f-act';
+
   const handleChange = (field, val) => {
     setFormData((prev) => ({ ...prev, [field]: val }));
   };
@@ -26,78 +29,135 @@ export const DpaActionModals = ({
 
   return (
     <div className="modal-overlay open" onClick={onClose}>
-      <div className="modal show" onClick={(e) => e.stopPropagation()}>
+      <div className="modal show modal--dpa-themed modal--dpa-approval-detail" onClick={(e) => e.stopPropagation()}>
         {/* ==================== 1. RECORD DETAILS & AUDIT TRAIL ==================== */}
-        {activeModal === 'm-details' && activeItem && (
+        {isDetails && activeItem && (
           <>
-            <div className="mhdr">
-              <h3>
-                <i className="fa-solid fa-file-waveform" style={{ color: 'var(--brand)', marginRight: 8 }}></i>
-                Record Details &amp; Audit Trail — {activeItem.id}
+            <div className="mhdr dpa-modal-mhdr">
+              <h3 className="dpa-modal-mhdr-title">
+                <span className="dpa-modal-mhdr-icon" aria-hidden="true">
+                  <i className="fa-solid fa-file-waveform"></i>
+                </span>
+                <div className="dpa-approval-mhdr-text">
+                  <span className="dpa-approval-ref-code">{activeItem.id}</span>
+                  <span className="dpa-approval-type-pill">
+                    {activeItem.type || activeItem.assigneeRole || (activeItem.subject ? 'Task' : 'Record')}
+                  </span>
+                </div>
               </h3>
-              <button className="tbtn" type="button" onClick={onClose}>
-                <i className="fa-solid fa-times"></i>
+              <button
+                type="button"
+                className="dpa-modal-close"
+                onClick={onClose}
+                aria-label="Close"
+              >
+                <i className="fa-solid fa-xmark"></i>
               </button>
             </div>
             <div className="mbody">
-              <div className="xkv" style={{ marginBottom: 16 }}>
-                <div>
-                  <span>Reference ID</span>
-                  <b>{activeItem.id}</b>
+              <div className="dpa-approval-clean-wrap">
+                <div className="dpa-approval-hero">
+                  <span className="dpa-approval-hero-label">Subject / Title</span>
+                  <h3 className="dpa-approval-hero-title">
+                    {activeItem.subject || activeItem.title || activeItem.details || activeItem.id}
+                  </h3>
+                  {(activeItem.details && activeItem.details !== activeItem.title && activeItem.details !== activeItem.subject) && (
+                    <div className="dpa-approval-hero-desc">
+                      <span className="dpa-approval-hero-label">Details</span>
+                      <p>{activeItem.details}</p>
+                    </div>
+                  )}
                 </div>
-                <div>
-                  <span>Vessel</span>
-                  <b>{activeItem.vessel || 'All Fleet'}</b>
-                </div>
-                <div>
-                  <span>Type</span>
-                  <b>{activeItem.type || 'Operational'}</b>
-                </div>
-                <div>
-                  <span>SLA Remaining</span>
-                  <b style={{ color: activeItem.slaLevel === 'red' ? 'var(--danger)' : 'var(--gold)' }}>
-                    {activeItem.slaText || 'Standard'}
-                  </b>
-                </div>
-              </div>
 
-              <div className="card" style={{ marginBottom: 14 }}>
-                <h4 style={{ fontSize: 12, fontWeight: 700, marginBottom: 6 }}>Subject / Details</h4>
-                <p style={{ fontSize: 12, lineHeight: 1.5, margin: 0 }}>
-                  {activeItem.details || activeItem.title}
-                </p>
-              </div>
-
-              {activeItem.docs && activeItem.docs.length > 0 && (
-                <div style={{ marginBottom: 14 }}>
-                  <h5 style={{ fontSize: 11, textTransform: 'uppercase', color: 'var(--text2)', marginBottom: 6 }}>
-                    Attached Documents &amp; Evidence ({activeItem.docs.length})
-                  </h5>
-                  <div className="doc-prev">
-                    {activeItem.docs.map((doc, idx) => (
-                      <span key={idx} className="b b-gray" style={{ padding: '6px 10px', fontSize: 11 }}>
-                        <i className="fa-solid fa-paperclip" style={{ marginRight: 6 }}></i>
-                        {doc}
+                <div className="dpa-approval-meta-table">
+                  <div className="dpa-meta-row">
+                    <div className="dpa-meta-col">
+                      <span className="dpa-meta-label">Vessel</span>
+                      <span className="dpa-meta-value">{activeItem.vessel || 'All Fleet'}</span>
+                    </div>
+                    <div className="dpa-meta-col">
+                      <span className="dpa-meta-label">{activeItem.assignee ? 'Assignee' : 'Source / Raised By'}</span>
+                      <span className="dpa-meta-value">
+                        {activeItem.assignee || activeItem.raisedBy || activeItem.source || 'Staff'}
+                        {activeItem.assigneeRole && <small style={{ color: 'var(--text2)', marginLeft: 6 }}>({activeItem.assigneeRole})</small>}
                       </span>
-                    ))}
+                    </div>
                   </div>
-                </div>
-              )}
 
-              <div>
-                <h5 style={{ fontSize: 11, textTransform: 'uppercase', color: 'var(--text2)', marginBottom: 8 }}>
-                  Audit Trail &amp; Step History
-                </h5>
-                <ul className="xtrail">
-                  {(activeItem.history || [
-                    { by: activeItem.raisedBy || 'Staff', action: 'Record logged into system', date: activeItem.date || 'Recent' }
-                  ]).map((h, idx) => (
-                    <li key={idx} style={{ marginBottom: 8 }}>
-                      <strong>{h.by}:</strong> {h.action}{' '}
-                      <span style={{ fontSize: 10, color: 'var(--text2)' }}>({h.date})</span>
-                    </li>
-                  ))}
-                </ul>
+                  <div className="dpa-meta-row">
+                    <div className="dpa-meta-col">
+                      <span className="dpa-meta-label">Priority / Status</span>
+                      <div className="dpa-meta-value">
+                        {activeItem.priority && (
+                          <span className={`b ${activeItem.priority === 'Critical' ? 'b-red' : activeItem.priority === 'High' ? 'b-gold' : 'b-blue'}`} style={{ marginRight: 6 }}>
+                            {activeItem.priority}
+                          </span>
+                        )}
+                        <span className={`b ${activeItem.status === 'Closed' ? 'b-green' : activeItem.status === 'Closed Out' ? 'b-purple' : 'b-teal'}`}>
+                          {activeItem.status || activeItem.step || 'Active'}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="dpa-meta-col">
+                      <span className="dpa-meta-label">{activeItem.due ? 'Due Date / SLA' : 'SLA Status'}</span>
+                      <span className="dpa-meta-value">
+                        {activeItem.due ? `${activeItem.due} · ` : ''}
+                        <strong style={{ color: activeItem.slaLevel === 'red' ? 'var(--danger)' : 'var(--gold)', fontWeight: 600 }}>
+                          {activeItem.slaStatus || activeItem.slaText || 'Standard SLA'}
+                        </strong>
+                      </span>
+                    </div>
+                  </div>
+
+                  {activeItem.progress !== undefined && (
+                    <div className="dpa-meta-row">
+                      <div className="dpa-meta-col" style={{ gridColumn: '1 / -1' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                          <span className="dpa-meta-label">Completion Progress</span>
+                          <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--brand)' }}>{activeItem.progress}%</span>
+                        </div>
+                        <div className="pb" style={{ width: '100%', height: 7, borderRadius: 4, background: 'rgba(0,0,0,0.06)' }}>
+                          <div
+                            className={`pf ${activeItem.progress >= 100 ? 'g' : 'brand'}`}
+                            style={{ width: `${activeItem.progress}%`, height: '100%', borderRadius: 4 }}
+                          ></div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {activeItem.docs && activeItem.docs.length > 0 && (
+                  <div className="dpa-clean-section">
+                    <span className="dpa-meta-label">
+                      Attached Documents &amp; Evidence ({activeItem.docs.length})
+                    </span>
+                    <div className="doc-prev" style={{ marginTop: 6 }}>
+                      {activeItem.docs.map((doc, idx) => (
+                        <span key={idx} className="b b-gray" style={{ padding: '6px 12px', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                          <i className="fa-solid fa-paperclip" style={{ color: 'var(--brand)' }}></i>
+                          {doc}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="dpa-clean-section">
+                  <span className="dpa-meta-label">
+                    Audit Trail &amp; Step History
+                  </span>
+                  <ul className="xtrail" style={{ marginTop: 8, paddingLeft: 18 }}>
+                    {(activeItem.history || [
+                      { by: activeItem.raisedBy || activeItem.assignee || 'Staff', action: 'Record logged into system', date: activeItem.date || activeItem.due || 'Recent' }
+                    ]).map((h, idx) => (
+                      <li key={idx} style={{ marginBottom: 6, fontSize: 12 }}>
+                        <strong>{h.by}:</strong> {h.action}{' '}
+                        <span style={{ fontSize: 11, color: 'var(--text2)', marginLeft: 4 }}>({h.date})</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </div>
             </div>
             <div className="mfoot">
@@ -463,41 +523,54 @@ export const DpaActionModals = ({
           </form>
         )}
 
-        {/* ==================== 9. GENERIC ACTION MODAL (f-act) ==================== */}
-        {activeModal === 'f-act' && activeItem && (
+        {/* ==================== 9. GENERIC ACTION MODAL (f-act / act) ==================== */}
+        {isAct && activeItem && (
           <form onSubmit={handleFormSubmit}>
-            <div className="mhdr">
-              <h3><i className="fa-solid fa-bolt" style={{ color: 'var(--brand)', marginRight: 8 }}></i> Take Action — {activeItem.id}</h3>
-              <button className="tbtn" type="button" onClick={onClose}><i className="fa-solid fa-times"></i></button>
+            <div className="mhdr dpa-modal-mhdr">
+              <h3 className="dpa-modal-mhdr-title">
+                <span className="dpa-modal-mhdr-icon" aria-hidden="true">
+                  <i className="fa-solid fa-bolt"></i>
+                </span>
+                <div className="dpa-approval-mhdr-text">
+                  <span className="dpa-approval-ref-code">{activeItem.id}</span>
+                  <span className="dpa-approval-type-pill">Action</span>
+                </div>
+              </h3>
+              <button type="button" className="dpa-modal-close" onClick={onClose} aria-label="Close">
+                <i className="fa-solid fa-xmark"></i>
+              </button>
             </div>
             <div className="mbody">
-              <div className="card" style={{ marginBottom: 14 }}>
-                <div style={{ fontSize: 13, fontWeight: 700 }}>{activeItem.title}</div>
-                <div style={{ fontSize: 11, color: 'var(--text2)', marginTop: 2 }}>
-                  Vessel: {activeItem.vessel} · Current Step: {activeItem.step}
+              <div className="dpa-approval-clean-wrap">
+                <div className="dpa-approval-hero">
+                  <span className="dpa-approval-hero-label">Subject</span>
+                  <h3 className="dpa-approval-hero-title">{activeItem.subject || activeItem.title}</h3>
+                  <div style={{ fontSize: 12, color: 'var(--text2)', marginTop: 4 }}>
+                    Vessel: <strong>{activeItem.vessel || 'All Fleet'}</strong> {activeItem.step ? `· Current Step: ${activeItem.step}` : ''}
+                  </div>
                 </div>
-              </div>
 
-              <div className="fg">
-                <div className="fgroup full">
-                  <label>Decision / Action *</label>
-                  <select className="fc" required onChange={(e) => handleChange('actionDecision', e.target.value)}>
-                    <option value="Acknowledge">Acknowledge &amp; Endorse</option>
-                    <option value="Approve">Approve &amp; Pass to Next Step</option>
-                    <option value="Open Investigation">Open Formal Incident Investigation</option>
-                    <option value="Raise NCR">Raise Non-Conformity (NCR)</option>
-                    <option value="Return with Clarification">Return with Clarification (Needs Reason)</option>
-                    <option value="Escalate to MD">Escalate to MD Director (Strategic Risk)</option>
-                  </select>
-                </div>
-                <div className="fgroup full">
-                  <label>DPA Instructions &amp; Remarks *</label>
-                  <textarea
-                    className="fc"
-                    required
-                    placeholder="Enter formal directives, required follow-up actions or reason for return..."
-                    onChange={(e) => handleChange('remarks', e.target.value)}
-                  ></textarea>
+                <div className="fg" style={{ marginTop: 8 }}>
+                  <div className="fgroup full">
+                    <label>Decision / Action *</label>
+                    <select className="fc" required onChange={(e) => handleChange('actionDecision', e.target.value)}>
+                      <option value="Acknowledge">Acknowledge &amp; Endorse</option>
+                      <option value="Approve">Approve &amp; Pass to Next Step</option>
+                      <option value="Open Investigation">Open Formal Incident Investigation</option>
+                      <option value="Raise NCR">Raise Non-Conformity (NCR)</option>
+                      <option value="Return with Clarification">Return with Clarification (Needs Reason)</option>
+                      <option value="Escalate to MD">Escalate to MD Director (Strategic Risk)</option>
+                    </select>
+                  </div>
+                  <div className="fgroup full">
+                    <label>DPA Instructions &amp; Remarks *</label>
+                    <textarea
+                      className="fc"
+                      required
+                      placeholder="Enter formal directives, required follow-up actions or reason for return..."
+                      onChange={(e) => handleChange('remarks', e.target.value)}
+                    ></textarea>
+                  </div>
                 </div>
               </div>
             </div>
@@ -506,6 +579,51 @@ export const DpaActionModals = ({
               <button className="tbtn pri" type="submit"><i className="fa-solid fa-check"></i> Record DPA Action</button>
             </div>
           </form>
+        )}
+
+        {/* Fallback so no modal ever renders empty */}
+        {!isDetails && !isAct && !['f-alloc', 'f-frl-req', 'f-claim', 'm-assign', 'm-escalate', 'f-drill-sched', 'f-doc-cr'].includes(activeModal) && (
+          <>
+            <div className="mhdr dpa-modal-mhdr">
+              <h3 className="dpa-modal-mhdr-title">
+                <span className="dpa-modal-mhdr-icon" aria-hidden="true">
+                  <i className="fa-solid fa-circle-info"></i>
+                </span>
+                <div className="dpa-approval-mhdr-text">
+                  <span className="dpa-approval-ref-code">{activeItem?.id || activeModal}</span>
+                  <span className="dpa-approval-type-pill">Details</span>
+                </div>
+              </h3>
+              <button type="button" className="dpa-modal-close" onClick={onClose} aria-label="Close">
+                <i className="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+            <div className="mbody">
+              <div className="dpa-approval-clean-wrap">
+                <div className="dpa-approval-hero">
+                  <span className="dpa-approval-hero-label">Subject / Title</span>
+                  <h3 className="dpa-approval-hero-title">
+                    {activeItem?.subject || activeItem?.title || activeItem?.details || 'Record Information'}
+                  </h3>
+                </div>
+                {activeItem && (
+                  <div className="dpa-approval-meta-table">
+                    {Object.entries(activeItem).filter(([k]) => !['history', 'docs'].includes(k)).slice(0, 8).map(([k, v]) => (
+                      <div className="dpa-meta-row" key={k}>
+                        <div className="dpa-meta-col" style={{ gridColumn: '1 / -1' }}>
+                          <span className="dpa-meta-label">{k}</span>
+                          <span className="dpa-meta-value">{typeof v === 'object' ? JSON.stringify(v) : String(v)}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+            <div className="mfoot">
+              <button className="tbtn" type="button" onClick={onClose}>Close</button>
+            </div>
+          </>
         )}
       </div>
     </div>

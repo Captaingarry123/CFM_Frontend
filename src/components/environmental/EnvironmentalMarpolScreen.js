@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { api } from '../../utils/api';
 import toast from 'react-hot-toast';
 
@@ -898,32 +899,61 @@ export default function EnvironmentalMarpolScreen({
       )}
 
       {/* CREATE MARPOL MODAL */}
-      {showAddModal && (
-        <div className="modal-overlay open" onClick={() => setShowAddModal(false)}>
+      {showAddModal && (() => {
+        const modalNode = (
           <div
-            className="modal show"
-            onClick={(e) => e.stopPropagation()}
-            style={{ maxWidth: '780px', width: '92vw' }}
+            className="modal-overlay open"
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 100000,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '24px 16px',
+              boxSizing: 'border-box',
+              overflowY: 'auto',
+            }}
+            onClick={() => setShowAddModal(false)}
           >
-            {/* MODAL HEADER */}
-            <div className="mhdr">
-              <h3>
-                <i className="fa-solid fa-leaf" style={{ color: 'var(--brand)', marginRight: 8 }}></i>
-                New MARPOL Compliance Entry
-              </h3>
-              <button
-                type="button"
-                className="tbtn"
-                onClick={() => setShowAddModal(false)}
-                title="Close"
-              >
-                <i className="fa-solid fa-times"></i>
-              </button>
-            </div>
+            <div
+              className="modal show modal--dpa-themed modal--environmental-marpol"
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                maxWidth: '820px',
+                width: 'min(94vw, 820px)',
+                maxHeight: 'min(86vh, 780px)',
+                display: 'flex',
+                flexDirection: 'column',
+                overflow: 'hidden',
+                margin: 'auto',
+                borderRadius: '16px',
+              }}
+            >
+              <form onSubmit={handleCreateSubmit} style={{ display: 'flex', flexDirection: 'column', height: '100%', maxHeight: '100%', overflow: 'hidden', margin: 0, flex: 1, minHeight: 0 }}>
+              {/* MODAL HEADER */}
+              <div className="mhdr dpa-modal-mhdr" style={{ flexShrink: 0 }}>
+                <h3 className="dpa-modal-mhdr-title">
+                  <span className="dpa-modal-mhdr-icon" aria-hidden="true">
+                    <i className="fa-solid fa-leaf"></i>
+                  </span>
+                  <div className="dpa-approval-mhdr-text">
+                    <span className="dpa-approval-ref-code">New MARPOL Entry</span>
+                    <span className="dpa-approval-type-pill">Compliance Log</span>
+                  </div>
+                </h3>
+                <button
+                  type="button"
+                  className="dpa-modal-close"
+                  onClick={() => setShowAddModal(false)}
+                  aria-label="Close"
+                >
+                  <i className="fa-solid fa-xmark"></i>
+                </button>
+              </div>
 
-            {/* MODAL FORM BODY */}
-            <form onSubmit={handleCreateSubmit} style={{ margin: 0 }}>
-              <div className="mbody">
+              {/* MODAL FORM BODY */}
+              <div className="mbody" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '22px 26px' }}>
                 <div className="al al-i" style={{ marginBottom: 14 }}>
                   <i className="fa-solid fa-circle-info"></i>
                   <div>
@@ -1210,7 +1240,7 @@ export default function EnvironmentalMarpolScreen({
               </div>
 
               {/* MODAL FOOTER */}
-              <div className="mfoot">
+              <div className="mfoot" style={{ flexShrink: 0 }}>
                 <button
                   type="button"
                   className="tbtn"
@@ -1238,7 +1268,14 @@ export default function EnvironmentalMarpolScreen({
             </form>
           </div>
         </div>
-      )}
+        );
+
+        const portalTarget = typeof document !== 'undefined'
+          ? (document.querySelector('.dpa-portal-root') || document.body)
+          : null;
+
+        return portalTarget ? createPortal(modalNode, portalTarget) : modalNode;
+      })()}
     </div>
   );
 }

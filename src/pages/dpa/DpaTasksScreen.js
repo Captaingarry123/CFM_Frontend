@@ -170,7 +170,7 @@ export const DpaTasksScreen = ({
                 return (
                   <tr key={t.id}>
                     <td style={{ fontWeight: 700 }}>
-                      <span className="lnk" onClick={() => onViewTask(t)}>
+                      <span className="lnk" onClick={() => handleView?.(t)}>
                         {t.id}
                       </span>
                     </td>
@@ -201,24 +201,25 @@ export const DpaTasksScreen = ({
                     <td>
                       <span className={`b ${statusBadge}`}>{t.status}</span>
                     </td>
-                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                      {isVerifyDue ? (
+                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }} className="dpa-action-cell">
+                      <div className="dpa-actions-row" style={{ justifyContent: 'flex-end' }}>
+                        {isVerifyDue ? (
+                          <button
+                            type="button"
+                            className="tbtn green"
+                            onClick={() => handleVerify?.(t)}
+                          >
+                            <i className="fa-solid fa-check-double"></i> Verify &amp; Close
+                          </button>
+                        ) : null}
                         <button
                           type="button"
-                          className="tbtn green"
-                          style={{ marginRight: 6 }}
-                          onClick={() => handleVerify?.(t)}
+                          className="tbtn"
+                          onClick={() => handleView?.(t)}
                         >
-                          <i className="fa-solid fa-check-double"></i> Verify &amp; Close
+                          <i className="fa-solid fa-eye"></i> View
                         </button>
-                      ) : null}
-                      <button
-                        type="button"
-                        className="tbtn"
-                        onClick={() => handleView?.(t)}
-                      >
-                        <i className="fa-solid fa-eye"></i> View
-                      </button>
+                      </div>
                     </td>
                   </tr>
                 );
