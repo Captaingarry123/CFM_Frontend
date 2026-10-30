@@ -7,22 +7,13 @@ import { useNavigate } from 'react-router-dom';
 import PageLayout from '../components/PageLayout';
 import FixedSidebar from '../components/FixedSidebar';
 import UnifiedProfileCard from '../components/UnifiedProfileCard';
+import { buildRankProfileInfoCards, rankProfileSubtitle } from '../components/buildRankProfileInfoCards';
 import './vessel/DailyCrewList.css';
 
 const formatRole = (role) => {
   if (!role) return 'Admin';
   const map = { super_admin: 'Super Admin', admin: 'Admin', moderator: 'Moderator' };
   return map[role] || role;
-};
-
-const formatDate = (d) => {
-  if (!d) return '—';
-  try {
-    const date = new Date(d);
-    return date.toLocaleDateString(undefined, { dateStyle: 'medium' }) + ' ' + date.toLocaleTimeString(undefined, { timeStyle: 'short' });
-  } catch {
-    return '—';
-  }
 };
 
 const AdminProfile = () => {
@@ -99,16 +90,16 @@ const AdminProfile = () => {
     { value: user?.createdAt ? new Date(user.createdAt).getFullYear() : '—', label: 'Member Since', icon: 'fa-solid fa-calendar' }
   ]), [roleLabel, statusActive, user?.createdAt, user?.profileImageUrl]);
 
-  const infoCards = useMemo(() => ([
-    { label: 'Full Name', value: displayName, icon: 'fa-solid fa-user' },
-    { label: 'Username / Staff ID', value: user?.username || '—', icon: 'fa-solid fa-at' },
-    { label: 'Email', value: user?.email || '—', icon: 'fa-solid fa-envelope' },
-    { label: 'Phone', value: user?.phoneNumber || user?.phone || 'N/A', icon: 'fa-solid fa-phone' },
-    { label: 'Company / Department', value: 'CFM Group / Administration', icon: 'fa-solid fa-building' },
-    { label: 'Designation', value: roleLabel, icon: 'fa-solid fa-crown' },
-    { label: 'Member Since', value: formatDate(user?.createdAt), icon: 'fa-solid fa-calendar' },
-    { label: 'Last Login', value: formatDate(user?.lastLogin), icon: 'fa-solid fa-clock-rotate-left' }
-  ]), [displayName, roleLabel, user?.createdAt, user?.email, user?.lastLogin, user?.phone, user?.phoneNumber, user?.username]);
+  const infoCards = useMemo(() => buildRankProfileInfoCards({
+    user,
+    displayName,
+    displayRole: roleLabel,
+    portalName: 'Admin',
+    loginRole: user?.role || 'admin',
+    accessLevel: 'Administration',
+    departmentDefault: 'Administration',
+    companyFallback: 'CFM Group',
+  }), [displayName, roleLabel, user]);
 
   return (
     <PageLayout
@@ -133,6 +124,7 @@ const AdminProfile = () => {
           <UnifiedProfileCard
             displayName={displayName}
             roleLabel={roleLabel}
+            subtitle={rankProfileSubtitle('Admin', 'Administration')}
             statusActive={statusActive}
             chips={['Admin']}
             profileImageUrl={displayAvatarUrl}

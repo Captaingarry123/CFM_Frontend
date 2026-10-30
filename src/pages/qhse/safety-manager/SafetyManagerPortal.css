@@ -17,8 +17,10 @@
   --success: #2ecc71;
   --warn: #f39c12;
   --purple: #8e44ad;
-  --text: #e2eaf4;
-  --text2: #98afc7;
+  --text: #ffffff;
+  --text2: #e8eef6;
+  --text-strong: #ffffff;
+  --heading: #ffffff;
   --border: #1e3a58;
   --card: #13253d;
   --card2: #182f4a;
@@ -2493,6 +2495,34 @@
   background: transparent !important;
   transform: none !important;
   box-shadow: none !important;
+}
+.sm-portal[data-theme="dark"] {
+  --text: #ffffff;
+  --text2: #e8eef6;
+  --heading: #ffffff;
+  --text-strong: #ffffff;
+  color: #ffffff;
+}
+.sm-portal[data-theme="dark"] #content,
+.sm-portal[data-theme="dark"] #pg-title,
+.sm-portal[data-theme="dark"] h1,
+.sm-portal[data-theme="dark"] h2,
+.sm-portal[data-theme="dark"] h3,
+.sm-portal[data-theme="dark"] h4,
+.sm-portal[data-theme="dark"] p,
+.sm-portal[data-theme="dark"] label,
+.sm-portal[data-theme="dark"] td,
+.sm-portal[data-theme="dark"] th,
+.sm-portal[data-theme="dark"] strong,
+.sm-portal[data-theme="dark"] .unified-profile-shell,
+.sm-portal[data-theme="dark"] .unified-profile-shell .sh h2,
+.sm-portal[data-theme="dark"] .unified-profile-shell .profile-summary h3,
+.sm-portal[data-theme="dark"] .unified-profile-shell .profile-stat-tile .st-val,
+.sm-portal[data-theme="dark"] .unified-profile-shell .profile-stat-tile .st-lbl,
+.sm-portal[data-theme="dark"] .unified-profile-shell .profile-fact-card h4,
+.sm-portal[data-theme="dark"] .unified-profile-shell .profile-info-card span,
+.sm-portal[data-theme="dark"] .unified-profile-shell .profile-info-card strong {
+  color: #ffffff !important;
 }
 .sm-portal[data-theme="light"] {
   --text: #111111;

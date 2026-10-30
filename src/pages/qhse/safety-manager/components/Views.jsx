@@ -1,4 +1,4 @@
-import React, { useId, useState, useSyncExternalStore } from "react";
+import React, { useId, useState } from "react";
 import { usePagination } from "../../shared/hooks/usePagination";
 import { PaginationBar } from "../../shared/components/PaginationBar";
 import {
@@ -12,9 +12,8 @@ import {
   MYTEAM,
   PORTALS,
   FORMS,
-  subscribe,
-  getSnapshot,
   getStore,
+  useSafetyManagerStore,
   roleAt,
   stepAt,
   isOpen,
@@ -68,7 +67,7 @@ export function InfoDisclosure({ children }) {
   );
 }
 function useStore() {
-  useSyncExternalStore(subscribe, getSnapshot);
+  useSafetyManagerStore((s) => s.revision);
   return getStore();
 }
 export function Table({

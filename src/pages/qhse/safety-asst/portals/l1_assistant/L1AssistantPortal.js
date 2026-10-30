@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { STEPFORM } from '../../shared/constants/data';
-import { DataService } from '../../shared/services/DataService';
+import { DataService, useSafetyAssistantDataStore } from '../../shared/services/DataService';
 import { useUiStore } from '../../stores/uiStore';
 import { LiveInboxScreen } from '../../components/LiveInboxScreen';
 import { WorkflowsScreen } from '../../components/WorkflowsScreen';
@@ -46,12 +46,10 @@ function EmptyRow({ cols, label = 'No records' }) {
 
 export function L1AssistantPortal({ onOpenForm, onShowTrail, activeScreen: controlledScreen, onNavigate, onLogout }) {
   const [localScreen, setLocalScreen] = useState('dash');
-  const [, setTick] = useState(0);
   const activeScreen = controlledScreen || localScreen;
   const { theme, toggleTheme, sidebarCollapsed, toggleSidebar } = useUiStore();
   const { user } = useAuth();
-
-  useEffect(() => DataService.subscribe(() => setTick((t) => t + 1)), []);
+  useSafetyAssistantDataStore((s) => s.revision);
 
   const records = DataService.listRecords();
   const certs = DataService.getCerts();

@@ -1,3 +1,14 @@
+import { create } from "zustand";
+
+export const useSafetyManagerStore = create((set) => ({
+  revision: 0,
+  bump: () => set((s) => ({ revision: s.revision + 1 })),
+}));
+
+function notifyStore() {
+  useSafetyManagerStore.getState().bump();
+}
+
 const TITLES = {
   dash: ["fa-gauge-high", "Dashboard"],
   approvals: ["fa-stamp", "Approvals"],
@@ -2591,13 +2602,8 @@ Object.assign(FORMS, {
   },
 });
 
-const listeners = new Set();
-let revision = 0;
-export const subscribe = (fn) => {
-  listeners.add(fn);
-  return () => listeners.delete(fn);
-};
-export const getSnapshot = () => revision;
+export const subscribe = (fn) => useSafetyManagerStore.subscribe(() => fn());
+export const getSnapshot = () => useSafetyManagerStore.getState().revision;
 export const getStore = () => STORE;
 export function loadStore() {
   try {
@@ -2608,15 +2614,13 @@ export function loadStore() {
   if (!STORE || !Array.isArray(STORE.recs)) STORE = seedStore();
   STORE.seq = STORE.seq || { ...SEQ };
   STORE.ui = STORE.ui || { rows: {}, decisions: {}, drafts: {} };
-  revision++;
-  listeners.forEach((fn) => fn());
+  notifyStore();
 }
 export function saveStore() {
   try {
     localStorage.setItem(LSKEY, JSON.stringify(STORE));
   } catch {}
-  revision++;
-  listeners.forEach((fn) => fn());
+  notifyStore();
 }
 nextId = function (p) {
   const max = STORE.recs.reduce(
@@ -2756,13 +2760,11 @@ export function setVessels(list) {
   VS_ALL.splice(0, VS_ALL.length, "All Vessels", ...names);
   VS_ALLS.splice(0, VS_ALLS.length, "All", ...names);
   VS_NA.splice(0, VS_NA.length, "N/A", ...names);
-  revision++;
-  listeners.forEach((fn) => fn());
+  notifyStore();
 }
 export function setCurrentUser(u) {
   Object.assign(CURRENT_USER, u || {});
-  revision++;
-  listeners.forEach((fn) => fn());
+  notifyStore();
 }
 export {
   CURRENT_USER,

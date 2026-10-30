@@ -16,6 +16,7 @@ import './TechSuperintendentPortal.css';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
 import PortalSidebarLogo from '../../../components/PortalSidebarLogo';
 import UnifiedProfileCard from '../../../components/UnifiedProfileCard';
+import { buildRankProfileInfoCards, rankProfileSubtitle } from '../../../components/buildRankProfileInfoCards';
 import { api } from '../../../utils/api';
 import {
   VESSELS,
@@ -462,12 +463,15 @@ function TechSuperintendentPortalShell() {
     { label: 'Open Defects', value: '14', icon: 'fa-solid fa-triangle-exclamation' },
     { label: 'PMS Compliance', value: '93.6%', icon: 'fa-solid fa-clipboard-check' },
   ];
-  const profileInfoCards = [
-    { label: 'Email', value: user?.email || '—', icon: 'fa-solid fa-envelope' },
-    { label: 'Role', value: displayRole, icon: 'fa-solid fa-user-tie' },
-    { label: 'Login Role', value: user?.loginRole || 'tech-superintendent', icon: 'fa-solid fa-id-badge' },
-    { label: 'Last Login', value: formatDate(user?.lastLogin), icon: 'fa-solid fa-clock-rotate-left' },
-  ];
+  const profileInfoCards = buildRankProfileInfoCards({
+    user,
+    displayName,
+    displayRole,
+    portalName: 'Tech Superintendent',
+    loginRole: 'tech-superintendent',
+    accessLevel: 'Technical',
+    departmentDefault: 'Technical',
+  });
 
   return (
     <div className="ts-portal-wrapper portal-shell">
@@ -627,7 +631,7 @@ function TechSuperintendentPortalShell() {
               <UnifiedProfileCard
                 displayName={displayName}
                 roleLabel={displayRole}
-                subtitle="Manage your account details and profile settings"
+                subtitle={rankProfileSubtitle('Tech Superintendent', 'Technical')}
                 statusActive={statusActive}
                 chips={['Technical', 'Tech Superintendent']}
                 profileImageUrl={profileImageUrl}

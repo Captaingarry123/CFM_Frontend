@@ -720,11 +720,11 @@ export default function EmergencyResponseScreen({
           <>
             <input
               type="search"
-              className={skin === 'vessel' ? 'ers-vessel-search' : ''}
+              className={skin === 'vessel' ? 'ers-vessel-search' : 'screen-tabs-search'}
               placeholder="Search ref, title…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              style={skin === 'vessel' ? undefined : { padding: '6px 10px', borderRadius: 6, border: '1px solid var(--border, #cbd5e1)', minWidth: 180 }}
+              aria-label="Search emergency records"
             />
             {showComposeButton ? (
               <Btn tone="d" icon="fa-plus" onClick={openCompose} skin={skin}>{composeLabel}</Btn>

@@ -1,46 +1,28 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import { useEffect } from 'react';
+import { create } from 'zustand';
 import { api } from '../utils/api';
 
-const UrgentCrewContext = createContext();
-
-export const useUrgentCrew = () => {
-  const context = useContext(UrgentCrewContext);
-  if (!context) {
-    throw new Error('useUrgentCrew must be used within an UrgentCrewProvider');
-  }
-  return context;
-};
-
-export const UrgentCrewProvider = ({ children }) => {
-  const [urgentCrew, setUrgentCrew] = useState([]);
-  const [loading, setLoading] = useState(false);
-
-  const fetchUrgentCrew = async () => {
+export const useUrgentCrewStore = create((set) => ({
+  urgentCrew: [],
+  loading: false,
+  fetchUrgentCrew: async () => {
     try {
-      setLoading(true);
+      set({ loading: true });
       const response = await api.get('/admin/dashboard');
-      setUrgentCrew(response.data?.urgentCrew || []);
+      set({ urgentCrew: response.data?.urgentCrew || [], loading: false });
     } catch (error) {
       console.error('Error fetching urgent crew:', error);
-      setUrgentCrew([]);
-    } finally {
-      setLoading(false);
+      set({ urgentCrew: [], loading: false });
     }
-  };
+  },
+}));
 
+export const useUrgentCrew = () => useUrgentCrewStore();
+
+export const UrgentCrewProvider = ({ children }) => {
+  const fetchUrgentCrew = useUrgentCrewStore((s) => s.fetchUrgentCrew);
   useEffect(() => {
     fetchUrgentCrew();
-  }, []);
-
-  const value = {
-    urgentCrew,
-    loading,
-    fetchUrgentCrew
-  };
-
-  return (
-    <UrgentCrewContext.Provider value={value}>
-      {children}
-    </UrgentCrewContext.Provider>
-  );
+  }, [fetchUrgentCrew]);
+  return children;
 };

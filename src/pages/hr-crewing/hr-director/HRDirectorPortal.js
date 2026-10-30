@@ -5,6 +5,7 @@ import { api } from '../../../utils/api';
 import { RankScreenRoutes, useRankScreenNav } from '../../shared/rankPortalRouting';
 import { BASE_PATH, DEFAULT_PAGE_ID, SCREEN_IDS } from './portals/routes';
 import UnifiedProfileCard from '../../../components/UnifiedProfileCard';
+import { buildRankProfileInfoCards, rankProfileSubtitle } from '../../../components/buildRankProfileInfoCards';
 import { fetchFleetVesselsStats } from '../../../services/fleetVesselsApi';
 import {
   Bell,
@@ -3816,7 +3817,7 @@ function HRDirectorPortalShell() {
               <UnifiedProfileCard
                 displayName={displayName}
                 roleLabel={user?.staffDesignation || user?.designation || 'HR Director'}
-                subtitle="Manage your account details and profile settings"
+                subtitle={rankProfileSubtitle('HR Director', 'HR / Crewing')}
                 statusActive={user?.isActive !== false}
                 chips={['HR / Crewing', 'HR Director']}
                 profileImageUrl={profileImageUrl}
@@ -3827,16 +3828,16 @@ function HRDirectorPortalShell() {
                   { value: '2.8k', label: 'Total Crew Managed', icon: 'fa-solid fa-users' },
                   { value: vesselStats.length || 0, label: 'Vessels', icon: 'fa-solid fa-ship' },
                 ]}
-                infoCards={[
-                  { icon: 'fa-solid fa-user', label: 'Full Name', value: displayName },
-                  { icon: 'fa-solid fa-at', label: 'Username / Staff ID', value: user?.username || user?.staffId || user?.employeeId || 'HR-10001' },
-                  { icon: 'fa-solid fa-envelope', label: 'Email', value: user?.email },
-                  { icon: 'fa-solid fa-phone', label: 'Phone', value: user?.phoneNumber || user?.phone },
-                  { icon: 'fa-solid fa-building', label: 'Company / Department', value: 'CFM Group / Human Resources' },
-                  { icon: 'fa-solid fa-crown', label: 'Designation', value: user?.staffDesignation || user?.designation || 'HR Director' },
-                  { icon: 'fa-solid fa-calendar', label: 'Member Since', value: user?.createdAt ? new Date(user.createdAt).toLocaleDateString() : '12 Jan 2024' },
-                  { icon: 'fa-solid fa-clock-rotate-left', label: 'Last Login', value: user?.lastLogin ? new Date(user.lastLogin).toLocaleString() : new Date().toLocaleString() },
-                ]}
+                infoCards={buildRankProfileInfoCards({
+                  user,
+                  displayName,
+                  displayRole: user?.staffDesignation || user?.designation || 'HR Director',
+                  portalName: 'HR Director',
+                  loginRole: 'hr-director',
+                  accessLevel: 'HR / Crewing',
+                  departmentDefault: 'Human Resources',
+                  companyFallback: 'CFM Group',
+                })}
                 onAvatarFileSelect={(file) => handleAvatarUpload({ target: { files: [file], value: '' } })}
                 onBannerFileSelect={(file) => handleBannerUpload({ target: { files: [file], value: '' } })}
                 onPredefinedBannerSelect={selectPredefinedBanner}

@@ -1,40 +1,33 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
-import { useLocation } from "react-router-dom";
-import FormModal from "../components/common/FormModal";
+import React, { useEffect } from 'react';
+import { create } from 'zustand';
+import { useLocation } from 'react-router-dom';
+import FormModal from '../components/common/FormModal';
 
-const FormModalContext = createContext(null);
-
+export const useFormModalStore = create((set) => ({
+  formId: null,
+  openForm: (id) => set({ formId: id }),
+  closeForm: () => set({ formId: null }),
+}));
 
 export function FormModalProvider({ children }) {
-  const [formId, setFormId] = useState(null);
   const { pathname } = useLocation();
+  const formId = useFormModalStore((s) => s.formId);
+  const closeForm = useFormModalStore((s) => s.closeForm);
 
   useEffect(() => {
-    setFormId(null);
-  }, [pathname]);
-
-  const openForm = useCallback((id) => setFormId(id), []);
-  const closeForm = useCallback(() => setFormId(null), []);
-  const value = useMemo(() => ({ openForm, closeForm }), [openForm, closeForm]);
+    closeForm();
+  }, [pathname, closeForm]);
 
   return (
-    <FormModalContext.Provider value={value}>
+    <>
       {children}
       {formId && <FormModal formId={formId} onClose={closeForm} />}
-    </FormModalContext.Provider>
+    </>
   );
 }
 
 export function useFormModal() {
-  const ctx = useContext(FormModalContext);
-  if (!ctx)
-    throw new Error("useFormModal must be used inside <FormModalProvider>");
-  return ctx;
+  const openForm = useFormModalStore((s) => s.openForm);
+  const closeForm = useFormModalStore((s) => s.closeForm);
+  return { openForm, closeForm };
 }

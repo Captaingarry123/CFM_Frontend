@@ -1,20 +1,17 @@
-import { createContext, useContext, useMemo, useState } from 'react'
+import { create } from 'zustand';
 
-const PAGE_SIZES = [5, 10, 25]
+const PAGE_SIZES = [5, 10, 25];
 
-const RecordViewContext = createContext({
+export const useRecordViewStore = create((set) => ({
   pageSize: 5,
   pageSizes: PAGE_SIZES,
-  setPageSize: () => {},
-})
+  setPageSize: (pageSize) => set({ pageSize }),
+}));
 
-// Shared "records per page" choice for every portal screen.
 export function RecordViewProvider({ children }) {
-  const [pageSize, setPageSize] = useState(5)
-  const value = useMemo(() => ({ pageSize, pageSizes: PAGE_SIZES, setPageSize }), [pageSize])
-  return <RecordViewContext.Provider value={value}>{children}</RecordViewContext.Provider>
+  return children;
 }
 
 export function useRecordView() {
-  return useContext(RecordViewContext)
+  return useRecordViewStore();
 }

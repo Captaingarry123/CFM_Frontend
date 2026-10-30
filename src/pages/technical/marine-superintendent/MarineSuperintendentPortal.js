@@ -9,6 +9,7 @@ import { useAuth } from '../../../contexts/AuthContext';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
 import PortalSidebarLogo from '../../../components/PortalSidebarLogo';
 import UnifiedProfileCard from '../../../components/UnifiedProfileCard';
+import { buildRankProfileInfoCards, rankProfileSubtitle } from '../../../components/buildRankProfileInfoCards';
 import { api } from '../../../utils/api';
 import { MODULES } from './shared/MarineSuperintendentPortalData';
 import { getModuleIcon } from './shared/moduleIcons';
@@ -139,12 +140,15 @@ function MarineSuperintendentPortalShell() {
     { label: 'Vetting Pass', value: '96%', icon: 'fa-solid fa-clipboard-check' },
   ];
 
-  const profileInfoCards = [
-    { label: 'Email', value: user?.email || '—', icon: 'fa-solid fa-envelope' },
-    { label: 'Role', value: displayRole, icon: 'fa-solid fa-user-tie' },
-    { label: 'Login Role', value: user?.loginRole || 'marine-superintendent', icon: 'fa-solid fa-id-badge' },
-    { label: 'Last Login', value: formatDate(user?.lastLogin), icon: 'fa-solid fa-clock-rotate-left' },
-  ];
+  const profileInfoCards = buildRankProfileInfoCards({
+    user,
+    displayName,
+    displayRole,
+    portalName: 'Marine Superintendent',
+    loginRole: 'marine-superintendent',
+    accessLevel: 'Technical',
+    departmentDefault: 'Technical',
+  });
 
   useEffect(() => {
     const el = sbContentRef.current;
@@ -390,7 +394,7 @@ function MarineSuperintendentPortalShell() {
               <UnifiedProfileCard
                 displayName={displayName}
                 roleLabel={displayRole}
-                subtitle="Manage your account details and profile settings"
+                subtitle={rankProfileSubtitle('Marine Superintendent', 'Technical')}
                 statusActive={statusActive}
                 chips={['Technical', 'Marine Superintendent']}
                 profileImageUrl={profileImageUrl}

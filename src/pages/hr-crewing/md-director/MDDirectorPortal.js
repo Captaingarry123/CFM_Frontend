@@ -6,6 +6,7 @@ import { RankScreenRoutes, useRankScreenNav } from "../../shared/rankPortalRouti
 import { BASE_PATH, DEFAULT_PAGE_ID, SCREEN_IDS } from "./portals/routes";
 import { api } from "../../../utils/api";
 import UnifiedProfileCard from "../../../components/UnifiedProfileCard";
+import { buildRankProfileInfoCards, rankProfileSubtitle } from "../../../components/buildRankProfileInfoCards";
 import { fetchFleetVesselsStats } from "../../../services/fleetVesselsApi";
 import toast from "react-hot-toast";
 import { listApprovals } from "../../../services/crewChangesApi";
@@ -2937,7 +2938,7 @@ function MDDirectorPortalShell() {
             <UnifiedProfileCard
               displayName={displayName}
               roleLabel={displayRole}
-              subtitle="Manage your account details and profile settings"
+              subtitle={rankProfileSubtitle('MD / Director', 'HR / Crewing')}
               statusActive={profileStatus === 'Active'}
               chips={['HR / Crewing', 'MD / Director']}
               profileImageUrl={profileImageUrl}
@@ -2949,16 +2950,16 @@ function MDDirectorPortalShell() {
                 { value: '98%', label: 'Compliance Rate', icon: 'fa-solid fa-shield-halved' },
                 { value: 4, label: 'Active Escalations', icon: 'fa-solid fa-triangle-exclamation' },
               ]}
-              infoCards={[
-                { icon: 'fa-solid fa-user', label: 'Full Name', value: displayName },
-                { icon: 'fa-solid fa-at', label: 'Username / Staff ID', value: profileUsername },
-                { icon: 'fa-solid fa-envelope', label: 'Email', value: profileEmail },
-                { icon: 'fa-solid fa-phone', label: 'Phone', value: profilePhone },
-                { icon: 'fa-solid fa-building', label: 'Company / Department', value: profileCompany },
-                { icon: 'fa-solid fa-crown', label: 'Designation', value: displayRole },
-                { icon: 'fa-solid fa-calendar', label: 'Member Since', value: profileCreatedAt },
-                { icon: 'fa-solid fa-clock-rotate-left', label: 'Last Login', value: profileLastLogin },
-              ]}
+              infoCards={buildRankProfileInfoCards({
+                user,
+                displayName,
+                displayRole,
+                portalName: 'MD / Director',
+                loginRole: 'md-director',
+                accessLevel: 'HR / Crewing',
+                departmentDefault: 'Leadership',
+                companyFallback: profileCompany,
+              })}
               onAvatarFileSelect={(file) => handleProfileFileChange({ target: { files: [file], value: '' } })}
               onBannerFileSelect={profileBannerEndpoint ? (file) => handleBannerUpload({ target: { files: [file], value: '' } }) : undefined}
               onPredefinedBannerSelect={profileBannerPredefinedEndpoint ? selectPredefinedBanner : undefined}

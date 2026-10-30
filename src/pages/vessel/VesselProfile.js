@@ -4,6 +4,7 @@ import { api } from '../../utils/api';
 import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 import UnifiedProfileCard from '../../components/UnifiedProfileCard';
+import { buildRankProfileInfoCards, rankProfileSubtitle } from '../../components/buildRankProfileInfoCards';
 import './DailyCrewList.css';
 
 const VesselProfile = () => {
@@ -52,15 +53,6 @@ const VesselProfile = () => {
   const roleLabel = user?.role || 'Vessel Master';
   const statusActive = user?.isActive !== false;
 
-  const formatDate = (value) => {
-    if (!value) return '—';
-    try {
-      return new Date(value).toLocaleString();
-    } catch {
-      return '—';
-    }
-  };
-
   const stats = useMemo(() => ([
     { value: user?.vessel?.name || '—', label: 'Assigned Vessel', icon: 'fa-solid fa-ship' },
     { value: roleLabel, label: 'Account Role', icon: 'fa-solid fa-user-tie' },
@@ -68,16 +60,16 @@ const VesselProfile = () => {
     { value: statusActive ? 'Active' : 'Inactive', label: 'Account Status', icon: 'fa-solid fa-circle-check' }
   ]), [roleLabel, statusActive, user?.profileImageUrl, user?.vessel?.name]);
 
-  const infoCards = useMemo(() => ([
-    { label: 'Full Name', value: displayName, icon: 'fa-solid fa-user' },
-    { label: 'Username / Staff ID', value: user?.loginName || user?.email || '—', icon: 'fa-solid fa-at' },
-    { label: 'Email', value: user?.email || '—', icon: 'fa-solid fa-envelope' },
-    { label: 'Phone', value: user?.phoneNumber || user?.phone || 'N/A', icon: 'fa-solid fa-phone' },
-    { label: 'Company / Department', value: `Vessel Operations / ${user?.vessel?.name || 'Assigned Vessel'}`, icon: 'fa-solid fa-building' },
-    { label: 'Designation', value: roleLabel, icon: 'fa-solid fa-crown' },
-    { label: 'Member Since', value: formatDate(user?.createdAt), icon: 'fa-solid fa-calendar' },
-    { label: 'Last Login', value: formatDate(user?.lastLogin), icon: 'fa-solid fa-clock-rotate-left' }
-  ]), [displayName, roleLabel, user?.createdAt, user?.email, user?.lastLogin, user?.loginName, user?.phone, user?.phoneNumber, user?.vessel?.name]);
+  const infoCards = useMemo(() => buildRankProfileInfoCards({
+    user,
+    displayName,
+    displayRole: roleLabel,
+    portalName: 'Vessel',
+    loginRole: user?.role || 'vessel',
+    accessLevel: 'Vessel Operations',
+    departmentDefault: user?.vessel?.name || 'Assigned Vessel',
+    companyFallback: 'Vessel Operations',
+  }), [displayName, roleLabel, user]);
 
   return (
     <div className="daily-crew-list-container w-full max-w-[100%] mx-auto px-2 sm:px-3 md:px-4 py-4 sm:py-6 min-h-screen bg-slate-50/50">
@@ -85,6 +77,7 @@ const VesselProfile = () => {
         <UnifiedProfileCard
           displayName={displayName}
           roleLabel={roleLabel}
+          subtitle={rankProfileSubtitle('Vessel', 'Vessel Operations')}
           statusActive={statusActive}
           chips={['Vessel']}
           profileImageUrl={user?.profileImageUrl}

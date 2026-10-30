@@ -88,17 +88,18 @@
   color: var(--text, #0f172a);
 }
 
-.screen-tabs-actions .screen-tabs-search {
+.screen-tabs-actions input[type="search"],
+.screen-tabs-actions .screen-tabs-search,
+.portal-inline-input {
   box-sizing: border-box;
-  width: 180px;
+  min-width: 180px;
   max-width: 100%;
   height: 32px;
   padding: 0 10px;
   border: 1px solid var(--border, #cbd5e1);
   border-radius: 7px;
-  /* Use --card (remapped per portal), not --navy3 (global dark CO/CM token). */
-  background: var(--card, #fff);
-  color: var(--text, #0f172a);
+  background: var(--navy2, var(--card2, var(--card, #fff)));
+  color: var(--text, #e2eaf4);
   font-family: inherit;
   font-size: 12px;
   line-height: 1.3;
@@ -109,23 +110,61 @@
   transition: border-color 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
 }
 
-.screen-tabs-actions .screen-tabs-search::placeholder {
+.screen-tabs-actions .screen-tabs-search {
+  width: 180px;
+}
+
+.screen-tabs-actions input[type="search"]::placeholder,
+.screen-tabs-actions .screen-tabs-search::placeholder,
+.portal-inline-input::placeholder {
   color: var(--text2, #94a3b8);
   font-size: 12px;
   opacity: 1;
 }
 
+.screen-tabs-actions input[type="search"]:focus,
+.screen-tabs-actions input[type="search"]:focus-visible,
 .screen-tabs-actions .screen-tabs-search:focus,
-.screen-tabs-actions .screen-tabs-search:focus-visible {
+.screen-tabs-actions .screen-tabs-search:focus-visible,
+.portal-inline-input:focus,
+.portal-inline-input:focus-visible {
   outline: none;
   border-color: var(--brand, var(--accent, #0e7490));
   box-shadow: 0 0 0 2px var(--brand-glow, rgba(14, 116, 144, 0.12));
 }
 
+.screen-tabs-actions input[type="search"]::-webkit-search-decoration,
+.screen-tabs-actions input[type="search"]::-webkit-search-cancel-button,
 .screen-tabs-actions .screen-tabs-search::-webkit-search-decoration,
 .screen-tabs-actions .screen-tabs-search::-webkit-search-cancel-button {
   -webkit-appearance: none;
   appearance: none;
+}
+
+/* Light portals keep a white field; dark portals never fall back to native white. */
+:is(
+  .hr-portal-wrapper.light-mode,
+  .cm-portal-dom-root.cm-theme-light,
+  .fd-portal-wrapper.light-mode,
+  .md-portal-wrapper.light-theme,
+  .crewing-co-portal.co-theme-light,
+  .crewing-supt-portal.supt-theme-light,
+  .ca-portal:not(.ca-theme-dark),
+  [data-theme="light"]
+) .screen-tabs-actions input[type="search"],
+:is(
+  .hr-portal-wrapper.light-mode,
+  .cm-portal-dom-root.cm-theme-light,
+  .fd-portal-wrapper.light-mode,
+  .md-portal-wrapper.light-theme,
+  .crewing-co-portal.co-theme-light,
+  .crewing-supt-portal.supt-theme-light,
+  .ca-portal:not(.ca-theme-dark),
+  [data-theme="light"]
+) .portal-inline-input {
+  background: var(--card, #ffffff);
+  border-color: var(--border, #e2e8f0);
+  color: var(--text, #0f172a);
 }
 
 .ca-portal .screen-tabs-row .screen-tabs .tb.active {

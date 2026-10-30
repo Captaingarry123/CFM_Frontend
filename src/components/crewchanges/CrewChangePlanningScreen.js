@@ -748,10 +748,11 @@ export default function CrewChangePlanningScreen({
           <>
             <input
               type="search"
+              className="screen-tabs-search"
               placeholder="Search ref, vessel, port, crew…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              style={{ padding: '6px 10px', borderRadius: 6, border: '1px solid var(--border, #cbd5e1)', minWidth: 180 }}
+              aria-label="Search crew changes"
             />
             {canWrite ? (
               <Btn tone="p" icon="fa-plus" onClick={openCompose}>{composeLabel}</Btn>

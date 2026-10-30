@@ -699,10 +699,11 @@ export default function AssignmentsContractsScreen({
           <>
             <input
               type="search"
+              className="screen-tabs-search"
               placeholder="Search crew, vessel, ref…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              style={{ padding: '6px 10px', borderRadius: 6, border: '1px solid var(--border, #cbd5e1)', minWidth: 180 }}
+              aria-label="Search crew, vessel, or reference"
             />
             <Btn icon="fa-rotate" onClick={refresh}>Refresh</Btn>
             {canWrite && composeSection ? (

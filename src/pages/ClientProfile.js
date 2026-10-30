@@ -8,22 +8,13 @@ import PageLayout from '../components/PageLayout';
 import ClientSidebar from '../components/ClientSidebar';
 import { usePortal } from '../contexts/PortalContext';
 import UnifiedProfileCard from '../components/UnifiedProfileCard';
+import { buildRankProfileInfoCards, rankProfileSubtitle } from '../components/buildRankProfileInfoCards';
 import './vessel/DailyCrewList.css';
 
 const formatRole = (role) => {
   if (!role) return 'Client';
   const map = { client: 'Client', operation: 'Operation', super_admin: 'Super Admin', admin: 'Admin' };
   return map[role] || role;
-};
-
-const formatDate = (d) => {
-  if (!d) return '—';
-  try {
-    const date = new Date(d);
-    return date.toLocaleDateString(undefined, { dateStyle: 'medium' }) + ' ' + date.toLocaleTimeString(undefined, { timeStyle: 'short' });
-  } catch {
-    return '—';
-  }
 };
 
 const ClientProfile = () => {
@@ -72,9 +63,6 @@ const ClientProfile = () => {
   const roleLabel = user?.designation || formatRole(userType === 'operation' ? 'operation' : user?.role || 'client');
   const statusActive = user?.isActive !== false;
   const assignedVesselCount = Array.isArray(user?.assignedVessels) ? user.assignedVessels.length : 0;
-  const departmentLabel = user?.designation
-    ? `${user?.companyName || 'Client'} / ${user.designation}`
-    : `${user?.companyName || 'Client'} / Main Account`;
 
   const stats = useMemo(() => ([
     { value: userType === 'operation' ? 'Operation' : 'Client', label: 'Portal Access', icon: 'fa-solid fa-compass' },
@@ -83,16 +71,16 @@ const ClientProfile = () => {
     { value: statusActive ? 'Active' : 'Inactive', label: 'Account Status', icon: 'fa-solid fa-circle-check' }
   ]), [assignedVesselCount, statusActive, user?.profileImageUrl, userType]);
 
-  const infoCards = useMemo(() => ([
-    { label: 'Full Name', value: displayName, icon: 'fa-solid fa-user' },
-    { label: 'Username / Staff ID', value: user?.staffId || user?.email || '—', icon: 'fa-solid fa-at' },
-    { label: 'Email', value: user?.email || '—', icon: 'fa-solid fa-envelope' },
-    { label: 'Phone', value: user?.phoneNumber || user?.phone || 'N/A', icon: 'fa-solid fa-phone' },
-    { label: 'Company / Department', value: departmentLabel, icon: 'fa-solid fa-building' },
-    { label: 'Designation', value: roleLabel, icon: 'fa-solid fa-crown' },
-    { label: 'Member Since', value: formatDate(user?.createdAt), icon: 'fa-solid fa-calendar' },
-    { label: 'Last Login', value: formatDate(user?.lastLogin), icon: 'fa-solid fa-clock-rotate-left' }
-  ]), [departmentLabel, displayName, roleLabel, user?.createdAt, user?.email, user?.lastLogin, user?.phone, user?.phoneNumber, user?.staffId]);
+  const infoCards = useMemo(() => buildRankProfileInfoCards({
+    user,
+    displayName,
+    displayRole: roleLabel,
+    portalName: userType === 'operation' ? 'Operation' : 'Client',
+    loginRole: userType === 'operation' ? 'operation' : 'client',
+    accessLevel: userType === 'operation' ? 'Operation' : 'Client',
+    departmentDefault: user?.designation || 'Main Account',
+    companyFallback: user?.companyName || 'Client',
+  }), [displayName, roleLabel, user, userType]);
 
   return (
     <PageLayout
@@ -111,6 +99,7 @@ const ClientProfile = () => {
           <UnifiedProfileCard
             displayName={displayName}
             roleLabel={roleLabel}
+            subtitle={rankProfileSubtitle(userType === 'operation' ? 'Operation' : 'Client')}
             statusActive={statusActive}
             chips={['Client']}
             profileImageUrl={user?.profileImageUrl}

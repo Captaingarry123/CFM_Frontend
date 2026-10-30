@@ -7,6 +7,7 @@ import toast from 'react-hot-toast';
 import { useAuth } from '../../../contexts/AuthContext';
 import { api } from '../../../utils/api';
 import UnifiedProfileCard from '../../../components/UnifiedProfileCard';
+import { buildRankProfileInfoCards, rankProfileSubtitle } from '../../../components/buildRankProfileInfoCards';
 import './CrewingManagerPortalDashboard.css';
 import '../../../components/shared/hrPortalSpacing.css';
 import { CollapsibleNotice } from '../../qhse/dpa/components/DPAPortalModals';
@@ -1847,7 +1848,7 @@ function CrewingManagerPortalDashboardShell() {
                   <UnifiedProfileCard
                     displayName={displayName}
                     roleLabel={user?.staffDesignation || user?.designation || displayRole}
-                    subtitle="Manage your account details and profile settings"
+                    subtitle={rankProfileSubtitle('Crewing Manager', 'HR / Crewing')}
                     statusActive={user?.isActive !== false}
                     chips={['HR / Crewing', 'Crewing Manager']}
                     profileImageUrl={profileImageUrl}
@@ -1858,16 +1859,16 @@ function CrewingManagerPortalDashboardShell() {
                       { value: kpiOverview?.managedCrew ?? 247, label: 'Crew Pool (view)', icon: 'fa-solid fa-users' },
                       { value: 5, label: 'Active Escalations', icon: 'fa-solid fa-triangle-exclamation' },
                     ]}
-                    infoCards={[
-                      { icon: 'fa-solid fa-user', label: 'Full Name', value: displayName },
-                      { icon: 'fa-solid fa-at', label: 'Username / Staff ID', value: profileUsername },
-                      { icon: 'fa-solid fa-envelope', label: 'Email', value: profileEmail },
-                      { icon: 'fa-solid fa-phone', label: 'Phone', value: profilePhone },
-                      { icon: 'fa-solid fa-building', label: 'Company / Department', value: profileCompany },
-                      { icon: 'fa-solid fa-crown', label: 'Designation', value: user?.staffDesignation || user?.designation || displayRole },
-                      { icon: 'fa-solid fa-calendar', label: 'Member Since', value: profileMemberSinceDisplay },
-                      { icon: 'fa-solid fa-clock-rotate-left', label: 'Last Login', value: profileLastLoginDisplay },
-                    ]}
+                    infoCards={buildRankProfileInfoCards({
+                      user,
+                      displayName,
+                      displayRole: user?.staffDesignation || user?.designation || displayRole,
+                      portalName: 'Crewing Manager',
+                      loginRole: 'crewing-manager',
+                      accessLevel: 'HR / Crewing',
+                      departmentDefault: 'HR / Crewing',
+                      companyFallback: profileCompany,
+                    })}
                     onAvatarFileSelect={(file) => handleCmAvatarUpload({ target: { files: [file], value: '' } })}
                     onBannerFileSelect={(file) => handleCmBannerUpload({ target: { files: [file], value: '' } })}
                     onPredefinedBannerSelect={selectCmPredefinedBanner}

@@ -534,24 +534,26 @@ export default function ManningPlanScreen({
                 ) : canWrite ? (
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                     <input
+                      className="portal-inline-input"
                       value={form.vessel}
                       onChange={(e) => setForm((p) => ({ ...p, vessel: e.target.value }))}
                       placeholder="Vessel"
-                      style={{ padding: '6px 8px', borderRadius: 6, border: '1px solid var(--border, #cbd5e1)' }}
                     />
                     <input
+                      className="portal-inline-input"
                       value={form.position}
                       onChange={(e) => setForm((p) => ({ ...p, position: e.target.value }))}
                       placeholder="Position"
-                      style={{ padding: '6px 8px', borderRadius: 6, border: '1px solid var(--border, #cbd5e1)', width: 120 }}
+                      style={{ width: 120 }}
                     />
                     <input
+                      className="portal-inline-input"
                       type="number"
                       min="0"
                       value={form.required}
                       onChange={(e) => setForm((p) => ({ ...p, required: e.target.value }))}
                       placeholder="Required"
-                      style={{ padding: '6px 8px', borderRadius: 6, border: '1px solid var(--border, #cbd5e1)', width: 80 }}
+                      style={{ width: 80 }}
                     />
                     <Btn tone="p" icon="fa-floppy-disk" disabled={saving} onClick={onUpdateScale}>
                       Update Manning Scale
@@ -596,10 +598,10 @@ export default function ManningPlanScreen({
               ) : (
                 <>
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
-                    <input value={search.vessel} onChange={(e) => setSearch((p) => ({ ...p, vessel: e.target.value }))} placeholder="Vessel" style={{ padding: '6px 8px', borderRadius: 6, border: '1px solid var(--border, #cbd5e1)' }} />
-                    <input value={search.vesselId} onChange={(e) => setSearch((p) => ({ ...p, vesselId: e.target.value }))} placeholder="vesselId" style={{ padding: '6px 8px', borderRadius: 6, border: '1px solid var(--border, #cbd5e1)' }} />
-                    <input value={search.rank} onChange={(e) => setSearch((p) => ({ ...p, rank: e.target.value }))} placeholder="Rank" style={{ padding: '6px 8px', borderRadius: 6, border: '1px solid var(--border, #cbd5e1)' }} />
-                    <select value={search.status} onChange={(e) => setSearch((p) => ({ ...p, status: e.target.value }))} style={{ padding: '6px 8px', borderRadius: 6 }}>
+                    <input className="portal-inline-input" value={search.vessel} onChange={(e) => setSearch((p) => ({ ...p, vessel: e.target.value }))} placeholder="Vessel" />
+                    <input className="portal-inline-input" value={search.vesselId} onChange={(e) => setSearch((p) => ({ ...p, vesselId: e.target.value }))} placeholder="vesselId" />
+                    <input className="portal-inline-input" value={search.rank} onChange={(e) => setSearch((p) => ({ ...p, rank: e.target.value }))} placeholder="Rank" />
+                    <select className="portal-inline-input" value={search.status} onChange={(e) => setSearch((p) => ({ ...p, status: e.target.value }))}>
                       <option value="">All statuses</option>
                       <option value="pending">Pending</option>
                       <option value="completed">Completed</option>
@@ -788,7 +790,8 @@ export default function ManningPlanScreen({
                       min="0"
                       value={registerForm.required}
                       onChange={(e) => setRegisterForm((p) => ({ ...p, required: e.target.value }))}
-                      style={{ padding: '6px 8px', borderRadius: 6, border: '1px solid var(--border, #cbd5e1)', width: 90 }}
+                      className="portal-inline-input"
+                      style={{ width: 90 }}
                     />
                   </label>
                   <Btn tone="p" icon="fa-floppy-disk" disabled={saving} onClick={onRegisterRequirement}>Save</Btn>

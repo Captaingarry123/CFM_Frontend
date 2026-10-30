@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { create } from 'zustand';
 
 const THEME_KEY = 'dexcentral_l1_theme';
 const SB_KEY = 'dexcentral_l1_sb_collapsed';
@@ -21,16 +21,7 @@ function readSidebarCollapsed() {
   }
 }
 
-let state;
-const listeners = new Set();
-const get = () => state;
-const set = (partial) => {
-  const next = typeof partial === 'function' ? partial(state) : partial;
-  state = { ...state, ...next };
-  listeners.forEach((listener) => listener());
-};
-
-state = {
+export const useUiStore = create((set, get) => ({
   activeScreen: 'dash',
   toast: null,
   formId: null,
@@ -78,15 +69,4 @@ state = {
     }
     set({ sidebarCollapsed: next });
   },
-};
-
-export function useUiStore(selector) {
-  return useSyncExternalStore(
-    (cb) => {
-      listeners.add(cb);
-      return () => listeners.delete(cb);
-    },
-    () => (selector ? selector(state) : state),
-    () => (selector ? selector(state) : state),
-  );
-}
+}));

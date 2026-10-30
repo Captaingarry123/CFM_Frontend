@@ -16,6 +16,7 @@ import {
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
 import PortalSidebarLogo from '../../../components/PortalSidebarLogo';
 import UnifiedProfileCard from '../../../components/UnifiedProfileCard';
+import { buildRankProfileInfoCards, rankProfileSubtitle } from '../../../components/buildRankProfileInfoCards';
 import { api } from '../../../utils/api';
 import { VESSELS, CONTENT_MAP, AccessBanner, CreateJobOrderButton, CreatePurchaseRequisitionButton, CreateOrbEntryButton, CreateNcrButton } from './shared/PortEngineerPortalContent';
 
@@ -434,12 +435,15 @@ function PortEngineerPortalShell() {
     { label: 'Open Defects', value: '14', icon: 'fa-solid fa-triangle-exclamation' },
     { label: 'PMS Compliance', value: '90.9%', icon: 'fa-solid fa-clipboard-check' },
   ];
-  const profileInfoCards = [
-    { label: 'Email', value: user?.email || '—', icon: 'fa-solid fa-envelope' },
-    { label: 'Role', value: displayRole, icon: 'fa-solid fa-user-tie' },
-    { label: 'Login Role', value: user?.loginRole || 'port-engineer', icon: 'fa-solid fa-id-badge' },
-    { label: 'Last Login', value: formatDate(user?.lastLogin), icon: 'fa-solid fa-clock-rotate-left' },
-  ];
+  const profileInfoCards = buildRankProfileInfoCards({
+    user,
+    displayName,
+    displayRole,
+    portalName: 'Port Engineer',
+    loginRole: 'port-engineer',
+    accessLevel: 'Technical',
+    departmentDefault: 'Technical',
+  });
 
   return (
     <div className="pe-portal-wrapper portal-shell">
@@ -601,7 +605,7 @@ function PortEngineerPortalShell() {
               <UnifiedProfileCard
                 displayName={displayName}
                 roleLabel={displayRole}
-                subtitle="Manage your account details and profile settings"
+                subtitle={rankProfileSubtitle('Port Engineer', 'Technical')}
                 statusActive={statusActive}
                 chips={['Technical', 'Port Engineer']}
                 profileImageUrl={profileImageUrl}

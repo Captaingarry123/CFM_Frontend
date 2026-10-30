@@ -1,34 +1,38 @@
-import { createContext, useCallback, useContext, useRef, useState } from 'react'
-import FormModal from '../components/FormModal/FormModal'
-import Toast from '../components/Toast/Toast'
+import React, { useRef } from 'react';
+import { create } from 'zustand';
+import FormModal from '../components/FormModal/FormModal';
+import Toast from '../components/Toast/Toast';
 
-const FormContext = createContext(null)
+export const useFormsStore = create((set) => ({
+  formId: null,
+  toast: null,
+  openForm: (id) => set({ formId: id }),
+  closeForm: () => set({ formId: null }),
+  setToast: (toast) => set({ toast }),
+}));
 
-// Why: any page, tile or header button can open a form by id without passing
-// props down: const { openForm } = useForms(); openForm('f-inc').
-// The provider owns the open form and the toast message.
 export function FormProvider({ children }) {
-  const [formId, setFormId] = useState(null)
-  const [toast, setToast] = useState(null)
-  const timer = useRef(null)
+  const formId = useFormsStore((s) => s.formId);
+  const toast = useFormsStore((s) => s.toast);
+  const closeForm = useFormsStore((s) => s.closeForm);
+  const setToast = useFormsStore((s) => s.setToast);
+  const timer = useRef(null);
 
-  const openForm = useCallback((id) => setFormId(id), [])
-  const closeForm = useCallback(() => setFormId(null), [])
-
-  const showToast = useCallback((message, kind) => {
-    setToast({ message, kind })
-    clearTimeout(timer.current)
-    timer.current = setTimeout(() => setToast(null), 4500)
-  }, [])
+  const showToast = (message, kind) => {
+    setToast({ message, kind });
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setToast(null), 4500);
+  };
 
   return (
-    <FormContext.Provider value={{ openForm }}>
+    <>
       {children}
       {formId && <FormModal key={formId} formId={formId} onClose={closeForm} onResult={showToast} />}
       {toast && <Toast message={toast.message} kind={toast.kind} />}
-    </FormContext.Provider>
-  )
+    </>
+  );
 }
 
-// eslint-disable-next-line react-refresh/only-export-components
-export const useForms = () => useContext(FormContext)
+export const useForms = () => ({
+  openForm: useFormsStore((s) => s.openForm),
+});

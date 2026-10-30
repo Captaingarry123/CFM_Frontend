@@ -6,6 +6,7 @@ import { RankScreenRoutes, useRankScreenNav } from '../../shared/rankPortalRouti
 import { BASE_PATH, DEFAULT_PAGE_ID, SCREEN_IDS } from './portals/routes';
 import { api, getFullApiUrl } from '../../../utils/api';
 import UnifiedProfileCard from '../../../components/UnifiedProfileCard';
+import { buildRankProfileInfoCards, rankProfileSubtitle } from '../../../components/buildRankProfileInfoCards';
 import { fetchFleetVesselsStats } from '../../../services/fleetVesselsApi';
 import './FleetDirectorPortal.css';
 import '../../../components/shared/hrPortalSpacing.css';
@@ -2201,7 +2202,7 @@ function FleetDirectorPortalShell() {
             <UnifiedProfileCard
               displayName={displayName}
               roleLabel={user?.designation || 'Fleet Director'}
-              subtitle="Manage your account details and profile settings"
+              subtitle={rankProfileSubtitle('Fleet Director', 'HR / Crewing')}
               statusActive={user?.isActive !== false}
               chips={['HR / Crewing', 'Fleet Director']}
               profileImageUrl={profileImageUrl}
@@ -2212,16 +2213,16 @@ function FleetDirectorPortalShell() {
                 { value: '98%', label: 'Compliance Rate', icon: 'fa-solid fa-shield-halved' },
                 { value: 4, label: 'Active Escalations', icon: 'fa-solid fa-triangle-exclamation' },
               ]}
-              infoCards={[
-                { icon: 'fa-solid fa-user', label: 'Full Name', value: displayName },
-                { icon: 'fa-solid fa-at', label: 'Username / Staff ID', value: user?.username || user?.staffId || 'FD-10293' },
-                { icon: 'fa-solid fa-envelope', label: 'Email', value: user?.email },
-                { icon: 'fa-solid fa-phone', label: 'Phone', value: user?.phoneNumber || user?.phone },
-                { icon: 'fa-solid fa-building', label: 'Company / Department', value: 'CFM Group / Fleet Operations' },
-                { icon: 'fa-solid fa-crown', label: 'Designation', value: user?.designation || 'Fleet Director' },
-                { icon: 'fa-solid fa-calendar', label: 'Member Since', value: user?.createdAt ? new Date(user.createdAt).toLocaleDateString() : '12 Jan 2024' },
-                { icon: 'fa-solid fa-clock-rotate-left', label: 'Last Login', value: user?.lastLogin ? new Date(user.lastLogin).toLocaleString() : new Date().toLocaleString() },
-              ]}
+              infoCards={buildRankProfileInfoCards({
+                user,
+                displayName,
+                displayRole: user?.designation || 'Fleet Director',
+                portalName: 'Fleet Director',
+                loginRole: 'fleet-director',
+                accessLevel: 'HR / Crewing',
+                departmentDefault: 'Fleet Operations',
+                companyFallback: 'CFM Group',
+              })}
               onAvatarFileSelect={(file) => handleAvatarUpload({ target: { files: [file], value: '' } })}
               onBannerFileSelect={(file) => handleBannerUpload({ target: { files: [file], value: '' } })}
               onPredefinedBannerSelect={selectPredefinedBanner}

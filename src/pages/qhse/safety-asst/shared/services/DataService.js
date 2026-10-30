@@ -3,8 +3,14 @@
  * Reference: Doc 00 §4.1, §4.5, §9.1, §9.2 · Doc 04 §8 seed
  */
 
+import { create } from 'zustand';
 import { WF, SEQ_INIT, resolveEscRole } from '../constants/data';
 import { seedInitialStore } from '../mocks/seed';
+
+export const useSafetyAssistantDataStore = create(() => ({
+  revision: 0,
+  snapshot: null,
+}));
 
 /** v4 — demo seed (Maria Santos + HTML demo rows). Bumped so empty v3 stores reseed once. */
 const LSKEY = 'dexcentral_l1_qhse_v4';
@@ -25,8 +31,8 @@ export function seedInitialRecords() {
 
 class DataServiceClass {
   constructor() {
-    this.subscribers = new Set();
     this.store = this.loadStore();
+    useSafetyAssistantDataStore.setState({ snapshot: this.store, revision: 0 });
 
     if (typeof window !== 'undefined') {
       window.addEventListener('storage', (e) => {
@@ -65,12 +71,14 @@ class DataServiceClass {
   }
 
   subscribe(callback) {
-    this.subscribers.add(callback);
-    return () => this.subscribers.delete(callback);
+    return useSafetyAssistantDataStore.subscribe((state) => callback(state.snapshot));
   }
 
   notify() {
-    this.subscribers.forEach((fn) => fn(this.store));
+    useSafetyAssistantDataStore.setState((s) => ({
+      revision: s.revision + 1,
+      snapshot: this.store,
+    }));
   }
 
   resetDemo() {

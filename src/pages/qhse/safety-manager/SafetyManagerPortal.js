@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import AppRoutes from "./portals/routes";
 import FormModal from "./components/FormModal";
 import RichText from "./components/RichText";
@@ -13,9 +13,8 @@ import {
   recPre,
   isOpen,
   roleAt,
-  subscribe,
-  getSnapshot,
   getStore,
+  useSafetyManagerStore,
   submitForm,
   simulate,
   resetDemo,
@@ -27,7 +26,7 @@ function SafetyManagerPortal() {
   const { user } = useAuth();
   useLockViewport();
   const { theme, toggleTheme } = useTheme("dexcentral-sm-theme");
-  useSyncExternalStore(subscribe, getSnapshot);
+  useSafetyManagerStore((s) => s.revision);
   const store = getStore();
   const [modal, setModal] = useState(null);
   const [toast, setToast] = useState(null);

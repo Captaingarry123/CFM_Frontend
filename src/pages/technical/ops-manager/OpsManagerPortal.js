@@ -16,6 +16,7 @@ import './OpsManagerPortal.css';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
 import PortalSidebarLogo from '../../../components/PortalSidebarLogo';
 import UnifiedProfileCard from '../../../components/UnifiedProfileCard';
+import { buildRankProfileInfoCards, rankProfileSubtitle } from '../../../components/buildRankProfileInfoCards';
 import { api } from '../../../utils/api';
 
 // ────────────────────────────────────────────────
@@ -1426,16 +1427,16 @@ function OpsManagerPortalShell() {
     { value: statusActive ? 'Active' : 'Inactive', label: 'Account Status', icon: 'fa-solid fa-circle-check' },
   ]), [displayRole, profileImageUrl, statusActive]);
 
-  const profileInfoCards = useMemo(() => ([
-    { label: 'Full Name', value: displayName, icon: 'fa-solid fa-user' },
-    { label: 'Username / Staff ID', value: user?.loginName || user?.email || '—', icon: 'fa-solid fa-at' },
-    { label: 'Email', value: user?.email || 'opsmanager@dexcentral.com', icon: 'fa-solid fa-envelope' },
-    { label: 'Phone', value: user?.phoneNumber || user?.phone || 'N/A', icon: 'fa-solid fa-phone' },
-    { label: 'Company / Department', value: 'DexCentral / Fleet Operations', icon: 'fa-solid fa-building' },
-    { label: 'Designation', value: displayRole, icon: 'fa-solid fa-crown' },
-    { label: 'Member Since', value: formatDate(user?.createdAt), icon: 'fa-solid fa-calendar' },
-    { label: 'Last Login', value: formatDate(user?.lastLogin), icon: 'fa-solid fa-clock-rotate-left' },
-  ]), [displayName, displayRole, user?.createdAt, user?.email, user?.lastLogin, user?.loginName, user?.phone, user?.phoneNumber]);
+  const profileInfoCards = useMemo(() => buildRankProfileInfoCards({
+    user,
+    displayName,
+    displayRole,
+    portalName: 'Operations Manager',
+    loginRole: 'ops-manager',
+    accessLevel: 'Technical',
+    departmentDefault: 'Fleet Operations',
+    companyFallback: 'DexCentral',
+  }), [displayName, displayRole, user]);
 
   const searchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -1776,7 +1777,7 @@ function OpsManagerPortalShell() {
               <UnifiedProfileCard
                 displayName={displayName}
                 roleLabel={displayRole}
-                subtitle="Manage your account details and profile settings"
+                subtitle={rankProfileSubtitle('Operations Manager', 'Technical')}
                 statusActive={statusActive}
                 chips={['Technical', 'Ops Manager']}
                 profileImageUrl={profileImageUrl}

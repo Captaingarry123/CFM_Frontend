@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../../contexts/AuthContext';
 import { api } from '../../../utils/api';
 import UnifiedProfileCard from '../../../components/UnifiedProfileCard';
+import { buildRankProfileInfoCards, rankProfileSubtitle } from '../../../components/buildRankProfileInfoCards';
 import { useNavigate } from 'react-router-dom';
 import { RankScreenRoutes, useRankScreenNav } from '../../shared/rankPortalRouting';
 import { BASE_PATH, DEFAULT_PAGE_ID, SCREEN_IDS } from './portals/routes';
@@ -261,7 +262,7 @@ function DexCentralRbacPortalShell() {
             <UnifiedProfileCard
               displayName={displayName}
               roleLabel={displayRole}
-              subtitle="DexCentral RBAC account details"
+              subtitle={rankProfileSubtitle('DexCentral RBAC', 'Technical')}
               statusActive={user?.isActive !== false}
               chips={['Technical', 'RBAC']}
               profileImageUrl={profileImageUrl}
@@ -272,16 +273,15 @@ function DexCentralRbacPortalShell() {
                 { value: '—', label: 'Access matrix', icon: 'fa-solid fa-table' },
                 { value: '—', label: 'Audit events', icon: 'fa-solid fa-clock-rotate-left' },
               ]}
-              infoCards={[
-                { icon: 'fa-solid fa-user', label: 'Full Name', value: displayName },
-                { icon: 'fa-solid fa-at', label: 'Username / Staff ID', value: user?.username || user?.staffId || user?.employeeId },
-                { icon: 'fa-solid fa-envelope', label: 'Email', value: user?.email },
-                { icon: 'fa-solid fa-phone', label: 'Phone', value: user?.phoneNumber || user?.phone },
-                { icon: 'fa-solid fa-building', label: 'Department', value: 'Operational / Technical' },
-                { icon: 'fa-solid fa-crown', label: 'Designation', value: displayRole },
-                { icon: 'fa-solid fa-shield-halved', label: 'Portal', value: 'DexCentral RBAC Portal' },
-                { icon: 'fa-solid fa-calendar', label: 'Member Since', value: user?.createdAt ? new Date(user.createdAt).toLocaleDateString() : '—' },
-              ]}
+              infoCards={buildRankProfileInfoCards({
+                user,
+                displayName,
+                displayRole,
+                portalName: 'DexCentral RBAC',
+                loginRole: 'dexcentral-rbac',
+                accessLevel: 'Technical',
+                departmentDefault: 'Operational / Technical',
+              })}
               onAvatarFileSelect={async (file) => {
                 const formData = new FormData();
                 formData.append('avatar', file);
