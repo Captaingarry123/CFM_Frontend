@@ -10,7 +10,7 @@ import { useLockViewport } from '../shared/hooks/useLockViewport'
 import './SafetyAssistantPortal.css'
 
 const SCREENS = [
-  'dash', 'inbox', 'create', 'workflows', 'escmatrix', 'hierarchy',
+  'dash', 'inbox', 'create', 'workflows', 'escmatrix',
   'acks', 'dreg', 'certs', 'escalations', 'tasks', 'training', 'ppe',
   'budget', 'reports', 'settings', 'profile',
 ]

@@ -1,0 +1,109 @@
+.demo-login-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 10px 0 12px;
+  border-radius: 999px;
+  border: 2px solid #e5e7eb;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+  cursor: pointer;
+  flex-shrink: 0;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.demo-login-toggle:hover:not(:disabled) {
+  border-color: #93c5fd;
+  background: #f8fbff;
+}
+
+.demo-login-toggle.is-on {
+  border-color: #86efac;
+  background: #f0fdf4;
+}
+
+.demo-login-toggle:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.demo-login-toggle__copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.05;
+}
+
+.demo-login-toggle__label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.demo-login-toggle__state {
+  font-size: 12px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.demo-login-toggle.is-on .demo-login-toggle__state {
+  color: #15803d;
+}
+
+.demo-login-toggle__track {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  border-radius: 999px;
+  background: #d1d5db;
+  flex-shrink: 0;
+  transition: background 0.15s ease;
+}
+
+.demo-login-toggle.is-on .demo-login-toggle__track {
+  background: #16a34a;
+}
+
+.demo-login-toggle__thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.15s ease;
+}
+
+.demo-login-toggle.is-on .demo-login-toggle__thumb {
+  transform: translateX(16px);
+}
+
+.demo-login-toggle__spin {
+  animation: demo-login-spin 0.7s linear infinite;
+  color: #64748b;
+}
+
+@keyframes demo-login-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 640px) {
+  .demo-login-toggle {
+    height: 40px;
+    padding: 0 8px 0 10px;
+    gap: 6px;
+  }
+
+  .demo-login-toggle__label {
+    display: none;
+  }
+}

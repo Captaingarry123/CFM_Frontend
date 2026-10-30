@@ -86,3 +86,8 @@ export function isRoleValidForDepartment(departmentId, roleValue) {
   const roles = getDepartmentRoles(departmentId);
   return roles.some((r) => r.value === roleValue);
 }
+
+export function getRolePlaceholderEmail(departmentId, roleValue) {
+  const role = getDepartmentRoles(departmentId).find((item) => item.value === roleValue);
+  return role?.placeholderEmail || '';
+}

@@ -38,13 +38,6 @@ export const DpaEscalationMatrixScreen = ({ onCheckSla }) => {
         </button>
         <button
           type="button"
-          className={`tb ${activeTab === 'hierarchy' ? 'active' : ''}`}
-          onClick={() => setActiveTab('hierarchy')}
-        >
-          Authority Hierarchy (L1–L6)
-        </button>
-        <button
-          type="button"
           className={`tb ${activeTab === 'glossary' ? 'active' : ''}`}
           onClick={() => setActiveTab('glossary')}
         >
@@ -78,48 +71,6 @@ export const DpaEscalationMatrixScreen = ({ onCheckSla }) => {
                     <td style={{ fontSize: 11, color: 'var(--text2)' }}>{s.notify}</td>
                   </tr>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {activeTab === 'hierarchy' && (
-        <div className="card">
-          <div className="ch">
-            <h3><i className="fa-solid fa-crown" style={{ color: 'var(--gold)', marginRight: 6 }}></i> Department Authority &amp; Financial Thresholds</h3>
-          </div>
-          <div className="tw">
-            <table className="ct">
-              <thead>
-                <tr>
-                  <th>Tier</th>
-                  <th>Designation / Role</th>
-                  <th>Financial Approval Limit</th>
-                  <th>Scope of Decision Authority</th>
-                </tr>
-              </thead>
-              <tbody>
-                {ESCALATION_MATRIX_DATA.tiers.map((t) => {
-                  const isYou = t.level === 'L5';
-                  return (
-                    <tr key={t.level} className={isYou ? 'mine' : ''}>
-                      <td style={{ fontWeight: 800, color: t.level === 'L6' ? 'var(--gold)' : t.level === 'L5' ? 'var(--brand)' : 'var(--text)' }}>
-                        {t.level}
-                      </td>
-                      <td style={{ fontWeight: 700 }}>
-                        {t.role}
-                        {isYou && <span className="youtag">YOU</span>}
-                      </td>
-                      <td>
-                        <span className={`b ${t.level === 'L6' ? 'b-gold' : t.level === 'L5' ? 'b-brand' : 'b-green'}`}>
-                          {t.limit}
-                        </span>
-                      </td>
-                      <td style={{ fontSize: 11.5, color: 'var(--text2)' }}>{t.scope}</td>
-                    </tr>
-                  );
-                })}
               </tbody>
             </table>
           </div>

@@ -209,6 +209,7 @@
    ========================================================= */
 
 .dexcentral-right-panel {
+  position: relative;
   height: 100vh;
   max-height: 100vh;
   background-color: #FFFFFF;
@@ -218,6 +219,37 @@
   padding: 1.25rem 2.25rem;
   overflow: hidden; /* Fitted inside single viewport */
   box-sizing: border-box;
+}
+
+.dexcentral-demo-login-mark {
+  position: absolute;
+  top: 0.85rem;
+  right: 0.85rem;
+  z-index: 5;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #2563eb;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.28);
+  transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.dexcentral-demo-login-mark:hover {
+  background: #1d4ed8;
+  transform: scale(1.06);
+  box-shadow: 0 3px 8px rgba(37, 99, 235, 0.32);
+}
+
+.dexcentral-demo-login-mark:focus-visible {
+  outline: 2px solid #93c5fd;
+  outline-offset: 3px;
 }
 
 .dexcentral-form-card {
@@ -839,6 +871,7 @@
   border-radius: 16px;
   margin-top: 0.35rem;
 }
+
 
 /* Card Footer Navigation (to other system portals) */
 .dexcentral-card-footer-nav {

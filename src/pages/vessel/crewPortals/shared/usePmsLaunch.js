@@ -1,7 +1,8 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import toast from 'react-hot-toast';
 import { validateContractLogin } from '../../../../utils/contractAuth';
+import useDemoLoginMode from '../../../../hooks/useDemoLoginMode';
 import {
   createPmsSession,
   notifyPmsSessionUpdated,
@@ -16,6 +17,7 @@ import {
 } from './utils/pmsLaunch';
 
 export function usePmsLaunch(session) {
+  const demoLogin = useDemoLoginMode();
   const [open, setOpen] = useState(false);
   const [loginId, setLoginId] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -31,22 +33,72 @@ export function usePmsLaunch(session) {
     setLoginId('');
   }, [submitting]);
 
+  useEffect(() => {
+    if (!open || !demoLogin.enabled) return;
+    setLoginId(session?.id || '');
+  }, [open, demoLogin.enabled, session?.id]);
+
+  const launchPmsFromSession = useCallback(async (portalSession, contractId) => {
+    const userId = String(contractId || portalSession?.id || '').trim();
+    const pmsSession = await createPmsSession({
+      contractId: userId,
+      crewMember: portalSession?.crewMember,
+      crewMemberFull: portalSession?.crewMemberFull || portalSession?.fullName || portalSession?.crewMember,
+      rank: portalSession?.rank,
+      vessel: portalSession?.vessel,
+    });
+
+    if (pmsSession?.sessionToken) {
+      saveActivePmsSession({
+        sessionToken: pmsSession.sessionToken,
+        loginAt: pmsSession.loginAt,
+        status: 'online',
+        contractId: String(userId).trim().toUpperCase(),
+        crewMember: portalSession?.crewMember,
+        rank: portalSession?.rank,
+        vessel: portalSession?.vessel,
+      });
+      notifyPmsSessionUpdated();
+    }
+
+    setOpen(false);
+    setLoginId('');
+    openPmsApplication(portalSession);
+    toast.success(`Opening TechDex PMS as ${portalSession?.rank || 'crew'}…`);
+  }, []);
+
   const handleLaunchClick = useCallback(
     (event) => {
       const trigger = isPmsLaunchTrigger(event.target);
       if (!trigger) return false;
       event.preventDefault();
       event.stopPropagation();
-      if (PMS_LAUNCH_ENABLED) {
-        openModal();
+      if (!PMS_LAUNCH_ENABLED) return true;
+      if (demoLogin.enabled) {
+        launchPmsFromSession(session, session?.id).catch((err) => {
+          toast.error(err?.message || 'Unable to launch PMS');
+        });
+        return true;
       }
+      openModal();
       return true;
     },
-    [openModal]
+    [demoLogin.enabled, launchPmsFromSession, openModal, session]
   );
 
   const handleSubmit = useCallback(async () => {
     const userId = loginId.trim();
+    if (demoLogin.enabled) {
+      try {
+        setSubmitting(true);
+        await launchPmsFromSession(session, userId || session?.id);
+      } catch (err) {
+        toast.error(err?.message || 'Unable to launch PMS');
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
     if (!userId) {
       toast.error('Please enter your Contract ID');
       return;
@@ -83,37 +135,13 @@ export function usePmsLaunch(session) {
         vessel: contract.vessel || session?.vessel || '',
       };
 
-      const pmsSession = await createPmsSession({
-        contractId: userId,
-        crewMember: portalSession.crewMember,
-        crewMemberFull: contract.crewMemberFull || contract.crewMember || session?.fullName || portalSession.crewMember,
-        rank: portalSession.rank,
-        vessel: portalSession.vessel,
-      });
-
-      if (pmsSession?.sessionToken) {
-        saveActivePmsSession({
-          sessionToken: pmsSession.sessionToken,
-          loginAt: pmsSession.loginAt,
-          status: 'online',
-          contractId: String(userId).trim().toUpperCase(),
-          crewMember: portalSession.crewMember,
-          rank: portalSession.rank,
-          vessel: portalSession.vessel,
-        });
-        notifyPmsSessionUpdated();
-      }
-
-      setOpen(false);
-      setLoginId('');
-      openPmsApplication(portalSession);
-      toast.success(`Opening TechDex PMS as ${portalSession.rank || 'crew'}…`);
+      await launchPmsFromSession(portalSession, userId);
     } catch (err) {
       toast.error(err?.message || 'Unable to launch PMS');
     } finally {
       setSubmitting(false);
     }
-  }, [loginId, session]);
+  }, [demoLogin.enabled, launchPmsFromSession, loginId, session]);
 
   const overlay =
     open &&

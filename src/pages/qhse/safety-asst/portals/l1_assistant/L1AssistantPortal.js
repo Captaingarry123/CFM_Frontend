@@ -20,7 +20,6 @@ const TITLES = {
   create: ['fa-keyboard', 'Data Entry'],
   workflows: ['fa-diagram-project', 'Workflows'],
   escmatrix: ['fa-table-cells', 'Escalation Matrix'],
-  hierarchy: ['fa-sitemap', 'Hierarchy'],
   acks: ['fa-envelope-circle-check', 'Bulletin Acknowledgements'],
   dreg: ['fa-book', 'Drill Register'],
   certs: ['fa-certificate', 'Certificate Tracker'],
@@ -166,7 +165,6 @@ export function L1AssistantPortal({ onOpenForm, onShowTrail, activeScreen: contr
           <Ni id="create" icon="fa-keyboard" label="Data Entry" />
           <Ni id="workflows" icon="fa-diagram-project" label="Workflows" />
           <Ni id="escmatrix" icon="fa-table-cells" label="Escalation Matrix" />
-          <Ni id="hierarchy" icon="fa-sitemap" label="Hierarchy" />
 
           {!sidebarCollapsed && (
             <div className="px-[18px] pb-1 pt-3.5 text-[10px] font-bold uppercase tracking-[1px] text-text2">
@@ -519,55 +517,6 @@ export function L1AssistantPortal({ onOpenForm, onShowTrail, activeScreen: contr
                   <div>
                     <div className="text-[12.5px] font-bold text-text-strong">Safety Observation</div>
                     <div className="mt-0.5 text-[10.5px] leading-[1.35] text-text2">From vessel observation cards</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* SCREEN: HIERARCHY */}
-          {activeScreen === 'hierarchy' && (
-            <div className="block animate-[fadeIn_0.15s_ease-in-out]" id="s-hierarchy">
-              <div className="mb-[18px] flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <h2 className="text-lg font-extrabold tracking-[-0.2px] text-text-strong">Hierarchy</h2>
-                  <div className="mt-0.5 text-[11.5px] text-text2">
-                    You report to the Fleet Safety Officer (L2) and receive tasks from the Safety Superintendent and Safety Manager
-                  </div>
-                </div>
-              </div>
-              <div className="rounded-[11px] border border-border bg-card p-[18px] ">
-                <div className="flex flex-col items-center gap-1.5 py-2.5">
-                  <div className="flex flex-wrap justify-center gap-3">
-                    <div className="min-w-[150px] rounded-[9px] border border-border bg-card2 px-3.5 py-2.5 text-center">
-                      <div className="text-[9px] font-bold tracking-[0.5px] text-text2">L4</div>
-                      <div className="text-[11.5px] font-bold text-text-strong">Safety Manager</div>
-                      <div className="mt-0.5 text-[10px] text-text2">Capt. James Wilson</div>
-                    </div>
-                  </div>
-                  <div className="text-[13px] text-text2"><i className="fa-solid fa-arrow-down"></i></div>
-                  <div className="flex flex-wrap justify-center gap-3">
-                    <div className="min-w-[150px] rounded-[9px] border border-border bg-card2 px-3.5 py-2.5 text-center">
-                      <div className="text-[9px] font-bold tracking-[0.5px] text-text2">L3</div>
-                      <div className="text-[11.5px] font-bold text-text-strong">Safety Superintendent</div>
-                      <div className="mt-0.5 text-[10px] text-text2">David Chen</div>
-                    </div>
-                  </div>
-                  <div className="text-[13px] text-text2"><i className="fa-solid fa-arrow-down"></i></div>
-                  <div className="flex flex-wrap justify-center gap-3">
-                    <div className="min-w-[150px] rounded-[9px] border border-border bg-card2 px-3.5 py-2.5 text-center">
-                      <div className="text-[9px] font-bold tracking-[0.5px] text-text2">L2 · YOUR SUPERVISOR</div>
-                      <div className="text-[11.5px] font-bold text-text-strong">Fleet Safety Officer</div>
-                      <div className="mt-0.5 text-[10px] text-text2">Ahmad Hassan</div>
-                    </div>
-                  </div>
-                  <div className="text-[13px] text-text2"><i className="fa-solid fa-arrow-down"></i></div>
-                  <div className="flex flex-wrap justify-center gap-3">
-                    <div className="min-w-[150px] rounded-[9px] border-2 border-brand bg-brand-glow px-3.5 py-2.5 text-center">
-                      <div className="text-[9px] font-bold tracking-[0.5px] text-brand-light">L1 · YOU</div>
-                      <div className="text-[11.5px] font-bold text-text-strong">Safety Assistant</div>
-                      <div className="mt-0.5 text-[10px] text-text2">{profile.name || 'Priya Sharma'}</div>
-                    </div>
                   </div>
                 </div>
               </div>

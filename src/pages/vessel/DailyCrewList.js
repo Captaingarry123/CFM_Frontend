@@ -10,6 +10,7 @@ import { readDevicePosition, watchDevicePosition } from '../../utils/devicePosit
 import { getPositionsSocket, subscribeToVesselPositions, disconnectPositionsSocket } from '../../services/socket';
 import { validateContractLogin } from '../../utils/contractAuth';
 import { resolveCityName } from '../../utils/reverseGeocode';
+import useDemoLoginMode from '../../hooks/useDemoLoginMode';
 import './DailyCrewList.css';
 
 const TIER_ICONS = { Crown, Shield, Anchor, Wrench };
@@ -17,6 +18,7 @@ const TIER_ICONS = { Crown, Shield, Anchor, Wrench };
 const DailyCrewList = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const demoLogin = useDemoLoginMode();
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
   const [crewList, setCrewList] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -99,12 +101,11 @@ const DailyCrewList = () => {
     };
   }, [showLoginDropdown]);
 
-  const handleRankLogin = (tier, rank) => {
-    setCrewLoginContext({ tier, rank });
-    setCrewLoginForm({ userId: '' });
-    setShowLoginDropdown(false);
-    setExpandedTier(null);
-  };
+  useEffect(() => {
+    if (!crewLoginContext || !demoLogin.enabled) return;
+    const demoId = `DEMO-${String(crewLoginContext.rank || 'CREW').replace(/\s+/g, '').toUpperCase()}`;
+    setCrewLoginForm({ userId: demoId });
+  }, [crewLoginContext, demoLogin.enabled]);
 
   const closeCrewLoginModal = () => {
     if (crewLoginSubmitting) return;
@@ -112,10 +113,70 @@ const DailyCrewList = () => {
     setCrewLoginForm({ userId: '' });
   };
 
+  const persistCrewPortalSession = (portalSession) => {
+    try {
+      sessionStorage.setItem('crewPortalSession', JSON.stringify(portalSession));
+    } catch {
+      /* ignore storage failures */
+    }
+    try {
+      localStorage.setItem('crewPortalSession', JSON.stringify(portalSession));
+    } catch {
+      /* ignore storage failures */
+    }
+  };
+
+  const enterCrewRankPortal = (tier, rank, contract = {}, { demo = false } = {}) => {
+    const vesselName = contract.vessel || user?.vessel?.name || vesselInfo.name || '';
+    const portalSession = {
+      id: contract.id || `DEMO-${String(rank || 'CREW').replace(/\s+/g, '').toUpperCase()}`,
+      crewMember: contract.crewMember || (demo ? `Demo ${rank}` : rank),
+      rank: contract.rank || rank,
+      vessel: vesselName,
+      vesselImo: contract.imoNumber || contract.imo || user?.vessel?.imoNumber || vesselInfo.imoNumber || '',
+      vesselFlag: contract.flagState || contract.flag || vesselInfo.flagState || '',
+      vesselCallSign: contract.callSign || vesselInfo.callSign || '',
+      tierId: tier?.id || 1,
+      tierName: tier?.name || 'Tier 1',
+      tierTitle: tier?.title || '',
+      signedInAt: new Date().toISOString(),
+      demoLogin: Boolean(demo),
+    };
+    persistCrewPortalSession(portalSession);
+    toast.success(`Signed in as ${portalSession.crewMember} (${portalSession.rank})`);
+    setShowLoginDropdown(false);
+    setExpandedTier(null);
+    setCrewLoginContext(null);
+    setCrewLoginForm({ userId: '' });
+    navigate(`/vessel/crew-portal/${portalSession.tierId}`, {
+      state: { session: portalSession },
+    });
+  };
+
+  const handleRankLogin = (tier, rank) => {
+    if (demoLogin.enabled) {
+      enterCrewRankPortal(tier, rank, {}, { demo: true });
+      return;
+    }
+    setCrewLoginContext({ tier, rank });
+    setCrewLoginForm({ userId: '' });
+    setShowLoginDropdown(false);
+    setExpandedTier(null);
+  };
+
   const handleCrewLoginSubmit = async (e) => {
     e?.preventDefault?.();
     if (crewLoginSubmitting) return;
     const userId = crewLoginForm.userId.trim();
+    if (demoLogin.enabled && crewLoginContext) {
+      enterCrewRankPortal(
+        crewLoginContext.tier,
+        crewLoginContext.rank,
+        { id: userId || undefined },
+        { demo: true }
+      );
+      return;
+    }
     if (!userId) {
       toast.error('Please enter your Contract ID');
       return;
