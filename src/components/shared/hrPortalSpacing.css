@@ -1,0 +1,406 @@
+/**
+ * HR-Crewing layout containment.
+ * Stops KPI rows / tables from expanding #main past the viewport
+ * (flex min-width:auto + overflow:hidden clips the last card).
+ */
+
+.hr-portal-wrapper,
+.md-portal-wrapper,
+.fd-portal-wrapper,
+.cm-portal-dom-root,
+.cm-portal-app,
+.crewing-co-portal,
+.crewing-supt-portal,
+.ca-portal {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.hr-portal-wrapper #main,
+.md-portal-wrapper #main,
+.fd-portal-wrapper #main,
+.cm-portal-dom-root #main,
+.crewing-co-portal #main,
+.crewing-supt-portal #main,
+.ca-portal .ca-main {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.hr-portal-wrapper #content,
+.md-portal-wrapper #content,
+.fd-portal-wrapper #content,
+.cm-portal-dom-root #content,
+.crewing-co-portal #content,
+.crewing-supt-portal #content,
+.crewing-supt-portal .supt-content-pane {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.hr-portal-wrapper .screen,
+.hr-portal-wrapper .tp,
+.md-portal-wrapper .screen,
+.md-portal-wrapper .tp,
+.fd-portal-wrapper .screen,
+.fd-portal-wrapper .tp,
+.cm-portal-dom-root .screen,
+.cm-portal-dom-root .tp,
+.crewing-co-portal .screen,
+.crewing-co-portal .tp,
+.crewing-supt-portal .screen,
+.crewing-supt-portal .tp,
+.ca-portal .ca-screen,
+.hr-portal-wrapper .card,
+.md-portal-wrapper .card,
+.fd-portal-wrapper .card,
+.cm-portal-dom-root .card,
+.crewing-co-portal .card,
+.crewing-supt-portal .card,
+.ca-portal .card {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Tables scroll inside the card instead of stretching the page */
+.hr-portal-wrapper .tw,
+.md-portal-wrapper .tw,
+.fd-portal-wrapper .tw,
+.cm-portal-dom-root .tw,
+.crewing-co-portal .tw,
+.crewing-supt-portal .tw,
+.ca-portal .tw,
+.hr-portal-wrapper .card .tw,
+.md-portal-wrapper .card .tw,
+.fd-portal-wrapper .card .tw,
+.cm-portal-dom-root .card .tw,
+.crewing-co-portal .card .tw,
+.crewing-supt-portal .card .tw,
+.ca-portal .card .tw {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.hr-portal-wrapper .tw table,
+.md-portal-wrapper .tw table,
+.fd-portal-wrapper .tw table,
+.cm-portal-dom-root .tw table,
+.crewing-co-portal .tw table,
+.crewing-supt-portal .tw table,
+.ca-portal .tw table {
+  width: 100%;
+  max-width: 100%;
+}
+
+.hr-portal-wrapper tbody td,
+.md-portal-wrapper tbody td,
+.fd-portal-wrapper tbody td,
+.cm-portal-dom-root tbody td,
+.crewing-co-portal tbody td,
+.crewing-supt-portal tbody td,
+.ca-portal tbody td {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* KPI / stat rows — beat portal `* { margin: 0 }` so tiles don't glue to headings */
+.hr-portal-wrapper .portal-kpi-row,
+.hr-portal-wrapper .kpi-row,
+.hr-portal-wrapper .kpi-stat-grid,
+.md-portal-wrapper .portal-kpi-row,
+.md-portal-wrapper .kpi-row,
+.md-portal-wrapper .kpi-stat-grid,
+.fd-portal-wrapper .portal-kpi-row,
+.fd-portal-wrapper .kpi-row,
+.fd-portal-wrapper .kpi-stat-grid,
+.cm-portal-dom-root .portal-kpi-row,
+.cm-portal-dom-root .kpi-row,
+.cm-portal-dom-root .kpi-stat-grid,
+.crewing-co-portal .portal-kpi-row,
+.crewing-co-portal .kpi-row,
+.crewing-co-portal .kpi-stat-grid,
+.crewing-supt-portal .portal-kpi-row,
+.crewing-supt-portal .kpi-row,
+.crewing-supt-portal .kpi-stat-grid,
+.ca-portal .portal-kpi-row,
+.ca-portal .kpi-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 158px), 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+}
+
+/* Legacy .c2/.c3/.c4/.c5 tiles wrap instead of overflowing */
+.hr-portal-wrapper .row,
+.md-portal-wrapper .row,
+.fd-portal-wrapper .row,
+.cm-portal-dom-root .row,
+.crewing-co-portal .row,
+.crewing-supt-portal .row,
+.ca-portal .row {
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+
+.hr-portal-wrapper .c2,
+.hr-portal-wrapper .c3,
+.hr-portal-wrapper .c4,
+.hr-portal-wrapper .c5,
+.md-portal-wrapper .c2,
+.md-portal-wrapper .c3,
+.md-portal-wrapper .c4,
+.md-portal-wrapper .c5,
+.fd-portal-wrapper .c2,
+.fd-portal-wrapper .c3,
+.fd-portal-wrapper .c4,
+.fd-portal-wrapper .c5,
+.cm-portal-dom-root .c2,
+.cm-portal-dom-root .c3,
+.cm-portal-dom-root .c4,
+.cm-portal-dom-root .c5,
+.crewing-co-portal .c2,
+.crewing-co-portal .c3,
+.crewing-co-portal .c4,
+.crewing-co-portal .c5,
+.crewing-supt-portal .c2,
+.crewing-supt-portal .c3,
+.crewing-supt-portal .c4,
+.crewing-supt-portal .c5 {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.hr-portal-wrapper .c4,
+.md-portal-wrapper .c4,
+.fd-portal-wrapper .c4,
+.cm-portal-dom-root .c4,
+.crewing-co-portal .c4,
+.crewing-supt-portal .c4 {
+  flex: 1 1 180px;
+}
+
+.hr-portal-wrapper .c5,
+.md-portal-wrapper .c5,
+.fd-portal-wrapper .c5,
+.cm-portal-dom-root .c5,
+.crewing-co-portal .c5,
+.crewing-supt-portal .c5 {
+  flex: 1 1 150px;
+}
+
+.hr-portal-wrapper .c3,
+.md-portal-wrapper .c3,
+.fd-portal-wrapper .c3,
+.cm-portal-dom-root .c3,
+.crewing-co-portal .c3,
+.crewing-supt-portal .c3 {
+  flex: 1 1 220px;
+}
+
+.hr-portal-wrapper .c2,
+.md-portal-wrapper .c2,
+.fd-portal-wrapper .c2,
+.cm-portal-dom-root .c2,
+.crewing-co-portal .c2,
+.crewing-supt-portal .c2 {
+  flex: 1 1 280px;
+}
+
+/* Screen headers / tab strips wrap on narrow content */
+.hr-portal-wrapper .sh,
+.md-portal-wrapper .sh,
+.fd-portal-wrapper .sh,
+.cm-portal-dom-root .sh,
+.crewing-co-portal .sh,
+.crewing-supt-portal .sh,
+.ca-portal .sh {
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.hr-portal-wrapper .sh-actions,
+.md-portal-wrapper .sh-actions,
+.fd-portal-wrapper .sh-actions,
+.cm-portal-dom-root .sh-actions,
+.crewing-co-portal .sh-actions,
+.crewing-supt-portal .sh-actions,
+.ca-portal .sh-actions {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.hr-portal-wrapper .tabs,
+.md-portal-wrapper .tabs,
+.fd-portal-wrapper .tabs,
+.cm-portal-dom-root .tabs,
+.crewing-co-portal .tabs,
+.crewing-supt-portal .tabs {
+  max-width: 100%;
+}
+
+#s-manning-plan,
+.hr-portal-wrapper #s-manning-plan,
+.cm-portal-dom-root #s-manning-plan,
+.crewing-co-portal #s-manning-plan,
+.crewing-supt-portal #s-manning-plan,
+.fd-portal-wrapper #s-manning-plan,
+.md-portal-wrapper #s-manning-plan,
+#s-training-competency,
+.hr-portal-wrapper #s-training-competency,
+.hr-portal-wrapper #s-certexpiry,
+.hr-portal-wrapper #s-recruitment,
+.hr-portal-wrapper #s-budget,
+.hr-portal-wrapper #s-compliance-readiness {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/*
+ * Inner page rhythm — portal shells reset * { margin:0; padding:0 },
+ * so shared screens (Training, Recruitment, Manning, Certificates…)
+ * glue KPI tiles to headings and tables. Restore gaps on every HR page.
+ */
+.hr-portal-wrapper .screen-tabs-row,
+.md-portal-wrapper .screen-tabs-row,
+.fd-portal-wrapper .screen-tabs-row,
+.cm-portal-dom-root .screen-tabs-row,
+.crewing-co-portal .screen-tabs-row,
+.crewing-supt-portal .screen-tabs-row,
+.ca-portal .screen-tabs-row {
+  margin-bottom: 18px;
+}
+
+.hr-portal-wrapper .sh,
+.md-portal-wrapper .sh,
+.fd-portal-wrapper .sh,
+.cm-portal-dom-root .sh,
+.crewing-co-portal .sh,
+.crewing-supt-portal .sh {
+  margin-bottom: 18px;
+}
+
+.hr-portal-wrapper .tabs,
+.md-portal-wrapper .tabs,
+.fd-portal-wrapper .tabs,
+.cm-portal-dom-root .tabs,
+.crewing-co-portal .tabs,
+.crewing-supt-portal .tabs {
+  margin-bottom: 18px;
+}
+
+.hr-portal-wrapper .card:not(.profile-card),
+.md-portal-wrapper .card:not(.profile-card),
+.fd-portal-wrapper .card:not(.profile-card),
+.cm-portal-dom-root .card:not(.profile-card),
+.ca-portal .card:not(.profile-card) {
+  padding: 22px 24px;
+  margin-bottom: 16px;
+}
+
+.hr-portal-wrapper .profile-card,
+.md-portal-wrapper .profile-card,
+.fd-portal-wrapper .profile-card,
+.cm-portal-dom-root .profile-card,
+.crewing-co-portal .profile-card,
+.crewing-supt-portal .profile-card {
+  padding: 0;
+}
+
+.hr-portal-wrapper .ch,
+.md-portal-wrapper .ch,
+.fd-portal-wrapper .ch,
+.cm-portal-dom-root .ch,
+.crewing-co-portal .ch,
+.crewing-supt-portal .ch {
+  margin-bottom: 16px;
+}
+
+.hr-portal-wrapper .card > h3,
+.hr-portal-wrapper .card > h4,
+.md-portal-wrapper .card > h3,
+.md-portal-wrapper .card > h4,
+.fd-portal-wrapper .card > h3,
+.cm-portal-dom-root .card > h3,
+.crewing-co-portal .card > h3,
+.crewing-supt-portal .card > h3,
+.ca-portal .card > h3 {
+  margin: 0 0 12px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.hr-portal-wrapper .card > .portal-kpi-row + h3,
+.hr-portal-wrapper .card > .portal-kpi-grid + h3,
+.hr-portal-wrapper .card > .kpi-row + h3,
+.md-portal-wrapper .card > .portal-kpi-row + h3,
+.fd-portal-wrapper .card > .portal-kpi-row + h3,
+.cm-portal-dom-root .card > .portal-kpi-row + h3,
+.crewing-co-portal .card > .portal-kpi-row + h3,
+.crewing-supt-portal .card > .portal-kpi-row + h3,
+.ca-portal .card > .portal-kpi-row + h3 {
+  margin-top: 4px;
+  margin-bottom: 14px;
+}
+
+.hr-portal-wrapper .card > p,
+.hr-portal-wrapper .card > h3 + p,
+.md-portal-wrapper .card > p,
+.fd-portal-wrapper .card > p,
+.cm-portal-dom-root .card > p,
+.crewing-co-portal .card > p,
+.crewing-supt-portal .card > p,
+.ca-portal .card > p {
+  margin: 0 0 14px;
+}
+
+.hr-portal-wrapper .card > h3 + .tw,
+.hr-portal-wrapper .card > p + .tw,
+.hr-portal-wrapper .card .tw,
+.md-portal-wrapper .card .tw,
+.fd-portal-wrapper .card .tw,
+.cm-portal-dom-root .card .tw,
+.crewing-co-portal .card .tw,
+.crewing-supt-portal .card .tw,
+.ca-portal .card .tw {
+  margin-top: 4px;
+}
+
+.hr-portal-wrapper .row,
+.md-portal-wrapper .row,
+.fd-portal-wrapper .row,
+.cm-portal-dom-root .row,
+.crewing-co-portal .row,
+.crewing-supt-portal .row {
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.hr-portal-wrapper .budget-f26-empty-row,
+.hr-portal-wrapper .grievance-f27-empty-row,
+.hr-portal-wrapper .ra-empty-row,
+.hr-portal-wrapper .budget-f26-empty-row:hover,
+.hr-portal-wrapper .grievance-f27-empty-row:hover,
+.hr-portal-wrapper .ra-empty-row:hover {
+  background: transparent !important;
+}
+
+.hr-portal-wrapper .budget-f26-empty-row td,
+.hr-portal-wrapper .grievance-f27-empty-row td,
+.hr-portal-wrapper .ra-empty-row td,
+.hr-portal-wrapper .budget-f26-empty-row:hover td,
+.hr-portal-wrapper .grievance-f27-empty-row:hover td,
+.hr-portal-wrapper .ra-empty-row:hover td {
+  background: #fafbfc !important;
+}

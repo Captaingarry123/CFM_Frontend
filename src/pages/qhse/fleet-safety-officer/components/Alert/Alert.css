@@ -1,0 +1,16 @@
+.fso-portal {
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border-radius: 9px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--info);
+  background: var(--info-bg);
+  border: 1px solid var(--info-line);
+}
+.alert i { margin-top: 3px; }
+}

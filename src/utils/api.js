@@ -28,13 +28,6 @@ const sanitizedBackendHost = trimTrailingSlash(backendBaseUrl);
 export const API_BASE_URL = sanitizedBackendHost ? `${sanitizedBackendHost}/api` : '/api';
 export const BACKEND_HOST_URL = sanitizedBackendHost || 'relative host (same origin)';
 
-console.log('API Configuration:', {
-    NODE_ENV: process.env.NODE_ENV,
-    REACT_APP_API_URL: process.env.REACT_APP_API_URL,
-    backendHost: sanitizedBackendHost || '(relative path)',
-    API_BASE_URL
-});
-
 let refreshPromise = null;
 let authBootstrapDepth = 0;
 

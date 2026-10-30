@@ -1,0 +1,3895 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+@import '../../../components/PortalSidebar.css';
+
+*{margin:0;padding:0;box-sizing:border-box}
+
+.crewing-supt-portal{
+  --navy:#0d1b2a;
+  --navy2:#112236;
+  --navy3:#162d47;
+  --accent:#21a366;
+  --accent2:#28b473;
+  --gold:#f4b942;
+  --danger:#e84545;
+  --success:#2ecc71;
+  --warn:#f39c12;
+  --purple:#8e44ad;
+  --text:#e2eaf4;
+  --text2:#98afc7;
+  --border:#1e3a58;
+  --card:#13253d;
+  --card2:#182f4a;
+  --sw:268px;
+  --th:60px;
+  --brand:#21a366;
+  --brand-light:#34d399;
+  --brand-glow:rgba(33,163,102,.1);
+  --brand-dark:#1B5E20;
+  --shadow:0 4px 6px -1px rgba(0,0,0,.1),0 2px 4px -1px rgba(0,0,0,.06);
+  --supt-ease:cubic-bezier(0.4,0,0.2,1);
+  --supt-shadow-sm:0 1px 2px rgba(0,0,0,.25);
+  --supt-shadow-md:0 8px 24px rgba(0,0,0,.22);
+  --supt-shadow-card:0 2px 12px rgba(0,0,0,.18);
+  font-family:'Inter','Segoe UI',system-ui,sans-serif;
+  background:
+    radial-gradient(120% 80% at 100% 0%, rgba(0,137,123,.12) 0%, transparent 50%),
+    radial-gradient(90% 70% at 0% 100%, rgba(0,105,92,.08) 0%, transparent 45%),
+    var(--navy);
+  color:var(--text);
+  display:flex;
+  position:fixed;
+  inset:0;
+  z-index:200;
+  height:100vh;
+  overflow:hidden;
+  font-size:13px;
+  -webkit-font-smoothing:antialiased;
+}
+.crewing-supt-portal button.ni,.crewing-supt-portal button.tb{font-family:inherit}
+.crewing-supt-portal [data-nav-screen]{cursor:pointer}
+.crewing-supt-portal #sb{
+  width:var(--sw);
+  background:var(--navy2);
+  border-right:1px solid var(--border);
+  display:flex;
+  flex-direction:column;
+  flex-shrink:0;
+  overflow:visible;
+  box-shadow:4px 0 24px rgba(0,0,0,.18);
+  z-index:10;
+  position:relative;
+  transition:width .2s var(--supt-ease),opacity .2s var(--supt-ease),border-color .2s var(--supt-ease);
+}
+.crewing-supt-portal #sb.collapsed{
+  width:64px;
+  min-width:64px;
+}
+.crewing-supt-portal .sb-logo{
+  border-bottom:1px solid var(--border);
+  position:relative;
+  min-height:var(--th);
+}
+.crewing-supt-portal #sb.collapsed .sb-logo .lt{
+  display:none;
+}
+.crewing-supt-portal #sb.collapsed .sbl{
+  display:none;
+}
+.crewing-supt-portal #sb.collapsed .ni{
+  width:54px;
+  margin:3px auto;
+  padding:9px 0;
+  justify-content:center;
+  border-left:none;
+}
+.crewing-supt-portal #sb.collapsed .ni .ni-label,
+.crewing-supt-portal #sb.collapsed .ni .nb{
+  display:none;
+}
+.crewing-supt-portal #sb.collapsed .ni .ni-icon{
+  width:16px;
+  height:16px;
+}
+.crewing-supt-portal #sb.collapsed .sb-nav{
+  overflow-y:hidden;
+  scrollbar-width:none;
+}
+.crewing-supt-portal #sb.collapsed .sb-nav::-webkit-scrollbar{
+  display:none;
+}
+.crewing-supt-portal #sb.collapsed .user-block{
+  padding:10px;
+  justify-content:center;
+}
+.crewing-supt-portal #sb.collapsed .user-profile-trigger{
+  display:none;
+}
+.crewing-supt-portal .sb-logo .li{
+  border-radius:10px;
+  background:#fff;
+  padding:3px;
+  overflow:hidden;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.crewing-supt-portal .sb-logo .li img{
+  width:100%;
+  height:100%;
+  object-fit:contain;
+}
+.sb-logo .lt{font-size:16px;font-weight:800;color:#fff}
+.sb-logo .lt span{color:var(--brand-light)}
+.sb-logo .lt small{display:block;font-size:10px;color:var(--text2);font-weight:500;letter-spacing:.5px}
+.crewing-supt-portal .sbl{
+  font-size:10px;
+  font-weight:700;
+  text-transform:uppercase;
+  color:var(--text2);
+  letter-spacing:1.1px;
+  padding:18px 20px 6px;
+  opacity:.85;
+}
+.crewing-supt-portal .ni{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin:2px 12px;
+  padding:10px 14px;
+  border-radius:10px;
+  cursor:pointer;
+  font-size:12.5px;
+  color:var(--text2);
+  border:none;
+  border-left:3px solid transparent;
+  background:transparent;
+  transition:background .18s var(--supt-ease),color .18s var(--supt-ease),transform .18s var(--supt-ease),box-shadow .18s var(--supt-ease);
+  white-space:nowrap;
+  text-align:left;
+  width:calc(100% - 24px);
+}
+.crewing-supt-portal .ni:hover{
+  background:var(--navy3);
+  color:var(--text);
+  border-left-color:var(--brand);
+  transform:translateX(2px);
+}
+.crewing-supt-portal .ni.active{
+  background:linear-gradient(90deg,rgba(0,105,92,.22),rgba(0,105,92,.08));
+  color:var(--brand-light);
+  border-left-color:var(--brand-light);
+  font-weight:600;
+  box-shadow:inset 0 0 0 1px rgba(0,137,123,.25);
+}
+.crewing-supt-portal .ni i{width:17px;text-align:center;font-size:13px;opacity:.9}
+.nb{margin-left:auto;background:var(--danger);color:#fff;font-size:9px;padding:1px 5px;border-radius:8px;font-weight:700}
+.nb.bl{background:var(--brand)}.nb.g{background:var(--success)}.nb.t{background:var(--accent2)}.nb.w{background:var(--warn)}
+.crewing-supt-portal .user-block{
+  margin-top:auto;
+  padding:16px 18px;
+  border-top:1px solid var(--border);
+  display:flex;
+  align-items:center;
+  gap:10px;
+  background:rgba(13,27,42,.55);
+}
+.user-block .user-info{flex:1;min-width:0}
+.crewing-supt-portal #sb.collapsed .portal-logout-btn{width:28px;height:28px;margin-left:0}
+.crewing-supt-portal #sb.collapsed .portal-logout-btn svg{width:13px;height:13px}
+.user-profile-trigger{background:none;border:none;padding:0;cursor:pointer;text-align:left;font:inherit;color:inherit;border-radius:8px;flex:1;min-width:0;display:flex;align-items:center;gap:10px}
+.user-profile-trigger:hover .user-ava{box-shadow:0 0 0 2px var(--brand-light)}
+.user-profile-trigger:focus-visible{outline:2px solid var(--brand-light);outline-offset:2px}
+.user-profile-trigger .user-ava img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.crewing-supt-portal .sh {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.crewing-supt-portal .sh h2 {
+  font-size: 17px;
+  font-weight: 800;
+  color: #fff;
+}
+
+.crewing-supt-portal .sh .sub {
+  font-size: 11px;
+  color: var(--text2);
+  margin-top: 2px;
+}
+
+/* —— My Profile screen (same structure as HR Director) —— */
+.crewing-supt-portal .profile-card {
+  padding: 0;
+  overflow: hidden;
+  position: relative;
+}
+
+.crewing-supt-portal .profile-banner {
+  height: 160px;
+  background: linear-gradient(to right, var(--navy2), var(--brand));
+  position: relative;
+  transition: all 0.3s ease;
+  background-size: cover !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+}
+
+.crewing-supt-portal .banner-actions {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  display: flex;
+  gap: 8px;
+  z-index: 10;
+}
+
+.crewing-supt-portal .banner-edit-btn {
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #fff;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 11px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s;
+}
+
+.crewing-supt-portal .banner-edit-btn:hover {
+  background: var(--brand);
+  border-color: var(--brand);
+}
+
+.crewing-supt-portal .banner-picker-popover {
+  position: absolute;
+  top: 55px;
+  right: 15px;
+  width: 320px;
+  background: var(--navy2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+  z-index: 100;
+  padding: 15px;
+}
+
+.crewing-supt-portal .picker-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  font-weight: 700;
+  font-size: 12px;
+  color: #fff;
+}
+
+.crewing-supt-portal .picker-header button {
+  background: none;
+  border: none;
+  color: var(--text2);
+  cursor: pointer;
+}
+
+.crewing-supt-portal .picker-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.crewing-supt-portal .picker-item {
+  cursor: pointer;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 2px solid transparent;
+  transition: all 0.2s;
+  position: relative;
+}
+
+.crewing-supt-portal .picker-item:hover {
+  border-color: var(--brand);
+}
+
+.crewing-supt-portal .picker-item img {
+  width: 100%;
+  height: 60px;
+  object-fit: cover;
+  border-radius: 6px;
+  background: var(--navy3);
+}
+
+.crewing-supt-portal .picker-item-label {
+  font-size: 9px;
+  padding: 4px;
+  text-align: center;
+  background: var(--navy3);
+  color: var(--text2);
+}
+
+.crewing-supt-portal .profile-hero {
+  padding: 20px 30px 24px;
+  margin-top: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+  border-bottom: 1px solid var(--border);
+}
+
+.crewing-supt-portal .profile-avatar-container {
+  position: relative;
+  cursor: pointer;
+  margin-top: -70px;
+  flex-shrink: 0;
+}
+
+.crewing-supt-portal .profile-avatar-button {
+  width: 120px;
+  height: 120px;
+  border-radius: 20px;
+  background: var(--navy2);
+  border: 4px solid var(--card);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  position: relative;
+}
+
+.crewing-supt-portal .profile-img-preview {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.crewing-supt-portal .avatar-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 20px;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.crewing-supt-portal .profile-avatar-container:hover .avatar-overlay {
+  opacity: 1;
+}
+
+.crewing-supt-portal .profile-avatar-fallback {
+  font-size: 40px;
+  font-weight: 800;
+  color: var(--brand);
+}
+
+.crewing-supt-portal .profile-summary {
+  flex: 1;
+  padding-bottom: 5px;
+}
+
+.crewing-supt-portal .profile-summary-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 12px;
+}
+
+.crewing-supt-portal .profile-summary-head h3 {
+  font-size: 24px;
+  margin: 0;
+  color: #fff;
+}
+
+.crewing-supt-portal .profile-role-tag {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+  font-size: 12px;
+  font-weight: 800;
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  color: var(--brand-light);
+  background: var(--brand-glow);
+  border: 1px solid rgba(57, 73, 171, 0.45);
+  letter-spacing: 0.2px;
+}
+
+.crewing-supt-portal .profile-status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.crewing-supt-portal .profile-status-chip.active {
+  background: rgba(46, 204, 113, 0.1);
+  color: var(--success);
+}
+
+.crewing-supt-portal .profile-status-chip.inactive {
+  background: rgba(152, 175, 199, 0.12);
+  color: var(--text2);
+}
+
+.crewing-supt-portal .profile-action-row {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.crewing-supt-portal .profile-stats-row {
+  display: flex;
+  gap: 20px;
+  padding: 20px 30px;
+  background: var(--card2);
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.crewing-supt-portal .profile-stat-tile {
+  flex: 1;
+  min-width: 120px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.crewing-supt-portal .profile-stat-tile .st-val {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--brand);
+}
+
+.crewing-supt-portal .profile-stat-tile .st-lbl {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text2);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.crewing-supt-portal .profile-stat-tile .st-lbl i {
+  color: var(--brand);
+  font-size: 12px;
+}
+
+.crewing-supt-portal .profile-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+  padding: 30px;
+}
+
+.crewing-supt-portal .profile-info-card {
+  background: var(--card2);
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  transition: all 0.2s ease;
+}
+
+.crewing-supt-portal .profile-info-card:hover {
+  border-color: var(--brand);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
+}
+
+.crewing-supt-portal .profile-info-card i {
+  font-size: 18px;
+  color: var(--brand);
+  width: 24px;
+  text-align: center;
+}
+
+.crewing-supt-portal .profile-info-card span {
+  display: block;
+  font-size: 10px;
+  text-transform: uppercase;
+  color: var(--text2);
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  margin-bottom: 2px;
+}
+
+.crewing-supt-portal .profile-info-card strong {
+  display: block;
+  font-size: 14px;
+  color: #fff;
+  word-break: break-word;
+}
+
+
+.user-ava{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--brand),var(--brand-dark));display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;flex-shrink:0}
+.user-info .un{font-size:12px;font-weight:600;color:#fff}.user-info .ur{font-size:10px;color:var(--brand-light)}
+.crewing-supt-portal #main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.crewing-supt-portal #topbar{
+  height:var(--th);
+  background:rgba(17,34,54,.92);
+  backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);
+  display:flex;
+  align-items:center;
+  padding:0 24px;
+  gap:10px;
+  flex-shrink:0;
+  box-shadow:0 1px 0 rgba(0,0,0,.2);
+}
+.crewing-supt-portal #pg-title{
+  font-size:16px;
+  font-weight:700;
+  color:#fff;
+  flex:1;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  letter-spacing:-.02em;
+  min-width:0;
+}
+.crewing-supt-portal #pg-title .ic{
+  width:32px;
+  height:32px;
+  border-radius:9px;
+  background:var(--brand-glow);
+  border:1px solid rgba(0,137,123,.35);
+  color:var(--brand-light);
+  font-size:14px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  flex-shrink:0;
+}
+.crewing-supt-portal .tbtn{
+  background:var(--card2);
+  border:1px solid var(--border);
+  color:var(--text2);
+  padding:8px 14px;
+  border-radius:9px;
+  font-size:11.5px;
+  font-weight:600;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  transition:transform .16s var(--supt-ease),border-color .16s var(--supt-ease),color .16s var(--supt-ease),box-shadow .16s var(--supt-ease);
+  white-space:nowrap;
+  box-shadow:var(--supt-shadow-sm);
+}
+.crewing-supt-portal .tbtn:hover{
+  border-color:var(--brand-light);
+  color:var(--brand-light);
+  transform:translateY(-1px);
+  box-shadow:var(--supt-shadow-md);
+}
+.tbtn.pri{background:var(--accent);border-color:var(--accent);color:#fff}.tbtn.pri:hover{background:var(--brand-dark)}
+.tbtn.green{background:rgba(46,204,113,.15);border-color:rgba(46,204,113,.4);color:var(--success)}
+.tbtn.danger{background:rgba(232,69,69,.15);border-color:rgba(232,69,69,.4);color:var(--danger)}
+.tbtn.gold{background:rgba(244,185,66,.15);border-color:rgba(244,185,66,.4);color:var(--gold)}
+.tbtn.blue{background:rgba(26,143,227,.15);border-color:rgba(26,143,227,.4);color:#1a8fe3}
+.tbtn.orange{background:rgba(230,81,0,.15);border-color:rgba(230,81,0,.4);color:#EF6C00}
+.tbtn.purple{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.tbtn.brand{background:var(--brand-glow);border-color:rgba(0,105,92,.5);color:var(--brand-light)}
+.tbtn.emergency{background:rgba(232,69,69,.2);border:2px solid rgba(232,69,69,.6);color:#e84545;font-weight:700}
+.crewing-supt-portal #content{
+  flex:1;
+  overflow-y:auto;
+  overflow-x:hidden;
+  min-width:0;
+  padding:0;
+  background:transparent;
+}
+.crewing-supt-portal #content::-webkit-scrollbar{width:6px}
+.crewing-supt-portal #content::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+.crewing-supt-portal .supt-content-pane{
+  padding:24px 28px 32px;
+  animation:suptFadeIn .35s var(--supt-ease) both;
+}
+@keyframes suptFadeIn{
+  from{opacity:0}
+  to{opacity:1}
+}
+.screen{display:none}.screen.active{display:block}
+.row{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.col{flex:1;min-width:0}
+.c2{flex:1 1 280px;min-width:0;max-width:100%}.c3{flex:1 1 220px;min-width:0;max-width:100%}.c4{flex:1 1 180px;min-width:0;max-width:100%}.c5{flex:1 1 150px;min-width:0;max-width:100%}
+.crewing-supt-portal .card{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:20px 22px;
+  margin-bottom:16px;
+  box-shadow:var(--supt-shadow-card);
+  transition:transform .2s var(--supt-ease),box-shadow .2s var(--supt-ease),border-color .2s var(--supt-ease);
+}
+.crewing-supt-portal .card:hover{
+  border-color:rgba(0,137,123,.35);
+}
+.ch{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px}
+.ch h3{font-size:13px;font-weight:700}.ch .ca{display:flex;gap:6px;flex-wrap:wrap}
+.crewing-supt-portal .sc{
+  background:linear-gradient(145deg,rgba(0,105,92,.06),transparent 55%),var(--card);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:18px 20px;
+  cursor:pointer;
+  transition:transform .2s var(--supt-ease),box-shadow .2s var(--supt-ease),border-color .2s var(--supt-ease);
+  box-shadow:var(--supt-shadow-card);
+}
+.crewing-supt-portal .sc:hover{
+  border-color:rgba(0,137,123,.45);
+  transform:translateY(-2px);
+  box-shadow:var(--supt-shadow-md);
+}
+.sc .sl{font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;font-weight:600}
+.sc .sv{font-size:26px;font-weight:800;color:#fff;margin:4px 0}
+.sc .ss{font-size:10px;color:var(--text2)}
+.sc .si{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;margin-bottom:6px}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+thead th{background:var(--card2);color:var(--text2);font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;padding:9px 12px;text-align:left;white-space:nowrap;border-bottom:1px solid var(--border)}
+tbody tr{border-bottom:1px solid rgba(30,58,88,.45);transition:background .1s}
+tbody tr:hover{background:var(--card2)}
+tbody td{padding:10px 12px;vertical-align:middle}
+.b{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:20px;font-size:10.5px;font-weight:600;white-space:nowrap}
+.b-green{background:rgba(46,204,113,.14);color:#2ecc71;border:1px solid rgba(46,204,113,.28)}
+.b-red{background:rgba(232,69,69,.14);color:#e84545;border:1px solid rgba(232,69,69,.28)}
+.b-gold{background:rgba(244,185,66,.14);color:var(--gold);border:1px solid rgba(244,185,66,.28)}
+.b-blue{background:rgba(26,143,227,.14);color:#1a8fe3;border:1px solid rgba(26,143,227,.28)}
+.b-teal{background:rgba(15,196,181,.14);color:#0fc4b5;border:1px solid rgba(15,196,181,.28)}
+.b-gray{background:rgba(152,175,199,.1);color:var(--text2);border:1px solid rgba(152,175,199,.18)}
+.b-purple{background:rgba(142,68,173,.14);color:#a855f7;border:1px solid rgba(142,68,173,.28)}
+.b-brand{background:var(--brand-glow);color:var(--brand-light);border:1px solid rgba(0,105,92,.35)}
+.b-orange{background:rgba(230,81,0,.14);color:#EF6C00;border:1px solid rgba(230,81,0,.28)}
+.crewing-supt-portal .tabs{
+  display:flex;
+  gap:4px;
+  background:var(--card2);
+  border:1px solid var(--border);
+  border-radius:11px;
+  padding:4px;
+  margin-bottom:18px;
+  width:fit-content;
+  flex-wrap:wrap;
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.12);
+}
+.crewing-supt-portal .tb{
+  padding:8px 16px;
+  border-radius:8px;
+  font-size:12px;
+  font-weight:600;
+  cursor:pointer;
+  color:var(--text2);
+  border:none;
+  background:transparent;
+  transition:all .16s var(--supt-ease);
+  white-space:nowrap;
+}
+.crewing-supt-portal .tb:hover:not(.active){
+  background:rgba(0,105,92,.12);
+  color:var(--text);
+}
+.crewing-supt-portal .tb.active{
+  background:var(--brand);
+  color:#fff;
+  box-shadow:0 4px 14px rgba(0,105,92,.35);
+}
+.tp{display:none}.tp.active{display:block}
+/* Forms — HR Director pattern */
+.crewing-supt-portal .fg {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 0;
+}
+
+.crewing-supt-portal .fl,
+.crewing-supt-portal .fgroup label {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.crewing-supt-portal .fi,
+.crewing-supt-portal .fc {
+  width: 100%;
+  background: var(--navy2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 14px;
+  color: var(--text);
+  font-size: 12.5px;
+  outline: none;
+  transition: all 0.2s;
+  box-sizing: border-box;
+}
+
+.crewing-supt-portal select.fi,
+.crewing-supt-portal select.fc {
+  appearance: none;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2394a3b8'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px;
+  padding-right: 40px;
+}
+
+.crewing-supt-portal .fi:focus,
+.crewing-supt-portal .fc:focus {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 2px var(--brand-glow);
+  background: var(--navy3);
+}
+
+.crewing-supt-portal .fi::placeholder,
+.crewing-supt-portal .fc::placeholder {
+  color: rgba(148, 163, 184, 0.55);
+}
+
+.crewing-supt-portal select.fi option,
+.crewing-supt-portal select.fc option {
+  background: #1a222c;
+  color: #fff;
+}
+
+.crewing-supt-portal textarea.fi,
+.crewing-supt-portal textarea.fc {
+  resize: vertical;
+  min-height: 80px;
+}
+
+.crewing-supt-portal .form-row {
+  display: flex;
+  gap: 16px 18px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+
+.crewing-supt-portal .form-row .fg,
+.crewing-supt-portal .form-row > .fi {
+  flex: 1 1 180px;
+  min-width: 160px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Crew Change Plan screen — spacing & layout polish */
+.crewing-supt-portal #s-crewchange .form-row {
+  margin-bottom: 20px;
+}
+
+.crewing-supt-portal #s-crewchange .form-row:last-of-type {
+  margin-bottom: 0;
+}
+
+.crewing-supt-portal #s-crewchange .card .ch h3 {
+  font-size: 14px;
+}
+
+.crewing-supt-portal #s-crewchange .card > .form-row:first-of-type,
+.crewing-supt-portal #s-crewchange .card > .ch + .form-row {
+  margin-top: 4px;
+}
+
+.crewing-supt-portal #s-crewchange .row > .c4 .sc {
+  padding: 14px 16px;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.crewing-supt-portal #s-crewchange .row > .c4 .sc .sv {
+  font-size: 28px;
+  margin: 6px 0 2px;
+}
+
+.crewing-supt-portal #s-crewchange table tbody td {
+  vertical-align: middle;
+}
+
+.crewing-supt-portal #s-crewchange table button.tbtn {
+  padding: 6px 12px;
+  font-size: 11px;
+}
+
+@media (max-width: 1100px) {
+  .crewing-supt-portal #s-crewchange .row > .c4 {
+    flex: 1 1 220px;
+  }
+}
+
+@media (max-width: 720px) {
+  .crewing-supt-portal #s-crewchange .row > .c4 {
+    flex: 1 1 100%;
+  }
+}
+
+/* Lock page scroll while a form modal is open */
+body.supt-form-modal-open,
+.crewing-supt-portal.supt-form-modal-open #content {
+  overflow: hidden !important;
+}
+
+/* Modal — HR Director pattern (single scroll area) */
+.crewing-supt-portal .supt-approval-modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.76);
+  backdrop-filter: blur(4px);
+  z-index: 20000;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  overflow: hidden;
+}
+
+.crewing-supt-portal .supt-approval-modal-overlay.open {
+  display: flex;
+}
+
+.crewing-supt-portal .supt-approval-modal {
+  background: var(--navy2);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  width: min(760px, 100%);
+  max-height: min(90vh, calc(100dvh - 36px));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.38);
+  margin: 0 auto;
+  flex-shrink: 0;
+}
+
+.crewing-supt-portal .supt-approval-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--border);
+  background: var(--navy3);
+  z-index: 1;
+  border-radius: 14px 14px 0 0;
+  flex-shrink: 0;
+}
+
+.crewing-supt-portal .supt-approval-modal-header h2 {
+  font-size: 16px;
+  font-weight: 700;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  letter-spacing: 0;
+  margin: 0;
+}
+
+.crewing-supt-portal .supt-approval-modal-header h2 i {
+  color: var(--brand);
+}
+
+.crewing-supt-portal .supt-approval-modal-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--card2);
+  border: 1px solid var(--border);
+  color: var(--text2);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  transition: all 0.2s;
+}
+
+.crewing-supt-portal .supt-approval-modal-close:hover {
+  background: rgba(239, 68, 68, 0.1);
+  border-color: var(--danger);
+  color: var(--danger);
+  transform: rotate(90deg);
+}
+
+.crewing-supt-portal .supt-approval-modal-body {
+  padding: 24px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.crewing-supt-portal .supt-approval-modal-body .ch {
+  display: none;
+}
+
+.crewing-supt-portal .supt-approval-modal-body .card {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  margin: 0;
+  overflow: visible;
+  max-height: none;
+}
+
+.crewing-supt-portal .supt-approval-modal-body .card:hover {
+  border: none;
+  transform: none;
+}
+
+/* Form polish inside popup modals */
+.crewing-supt-portal .supt-approval-modal-body .form-row {
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.crewing-supt-portal .supt-approval-modal-body .fg {
+  gap: 6px;
+}
+
+.crewing-supt-portal .supt-approval-modal-body .fl {
+  font-size: 10px;
+  letter-spacing: 0.45px;
+}
+
+.crewing-supt-portal .supt-approval-modal-body .fi,
+.crewing-supt-portal .supt-approval-modal-body .fc {
+  border-radius: 10px;
+  min-height: 40px;
+  background: var(--navy3);
+  border-color: rgba(148, 163, 184, 0.24);
+}
+
+.crewing-supt-portal .supt-approval-modal-body .fi:focus,
+.crewing-supt-portal .supt-approval-modal-body .fc:focus {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px rgba(0, 105, 92, 0.22);
+}
+
+.crewing-supt-portal .supt-approval-modal-body textarea.fi,
+.crewing-supt-portal .supt-approval-modal-body textarea.fc {
+  min-height: 88px;
+}
+
+.crewing-supt-portal .supt-approval-modal-body input[type='file'].fi {
+  border-style: dashed;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.crewing-supt-portal .supt-approval-modal-body .mf {
+  margin-top: 18px;
+  padding-top: 14px;
+}
+
+.crewing-supt-portal .supt-approval-modal-body .mf,
+.crewing-supt-portal .mf {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 16px 0 0;
+  margin-top: 16px;
+  border-top: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+
+/* ============================================================
+   DexCentral Custom Dropdowns & Modern Option List Styling
+   ============================================================ */
+.crewing-supt-portal .native-select-hidden {
+  display: none !important;
+}
+
+.crewing-supt-portal .portal-select-shell {
+  position: relative;
+  display: inline-block;
+  user-select: none;
+  vertical-align: middle;
+  width: 100%;
+}
+
+.crewing-supt-portal .portal-select-shell.compact {
+  min-width: 160px;
+  width: auto;
+}
+
+.crewing-supt-portal .portal-select-shell.field {
+  width: 100%;
+  display: block;
+}
+
+.crewing-supt-portal .portal-select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  background: var(--card2, #ffffff);
+  border: 1.5px solid var(--border, #e2e8f0);
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text, #1e293b);
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  padding: 10px 14px;
+  min-height: 42px;
+}
+
+.crewing-supt-portal .portal-select-shell.compact .portal-select-trigger {
+  padding: 8px 14px;
+  min-height: 38px;
+}
+
+.crewing-supt-portal .portal-select-trigger:hover {
+  border-color: #0284c7;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.08);
+}
+
+.crewing-supt-portal .portal-select-shell.open .portal-select-trigger {
+  border-color: #0284c7;
+  box-shadow: 0 0 0 3.5px rgba(2, 132, 199, 0.15);
+  background: #ffffff;
+}
+
+.dark .crewing-supt-portal .portal-select-shell.open .portal-select-trigger {
+  background: #0f172a;
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 3.5px rgba(56, 189, 248, 0.2);
+}
+
+.crewing-supt-portal .portal-select-trigger-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.crewing-supt-portal .portal-select-trigger-icon {
+  font-size: 11px;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  color: #64748b;
+  flex-shrink: 0;
+}
+
+.crewing-supt-portal .portal-select-shell.open .portal-select-trigger-icon {
+  transform: rotate(180deg);
+  color: #0284c7;
+}
+
+.crewing-supt-portal .portal-select-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 100%;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 12px 30px -4px rgba(0, 0, 0, 0.12), 0 4px 12px -2px rgba(0, 0, 0, 0.06);
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-6px) scale(0.98);
+  transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+.dark .crewing-supt-portal .portal-select-menu {
+  background: #0f172a;
+  border-color: #334155;
+  box-shadow: 0 12px 30px -4px rgba(0, 0, 0, 0.5), 0 4px 12px -2px rgba(0, 0, 0, 0.3);
+  scrollbar-color: #475569 transparent;
+}
+
+.crewing-supt-portal .portal-select-shell.open .portal-select-menu {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+}
+
+.crewing-supt-portal .portal-select-option {
+  padding: 9px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #334155;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  text-align: left;
+  border-radius: 8px;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 1px 0;
+}
+
+.dark .crewing-supt-portal .portal-select-option {
+  color: #e2e8f0;
+}
+
+.crewing-supt-portal .portal-select-option:hover {
+  background: #f1f5f9;
+  color: #0284c7;
+  padding-left: 15px;
+}
+
+.dark .crewing-supt-portal .portal-select-option:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #38bdf8;
+  padding-left: 15px;
+}
+
+.crewing-supt-portal .portal-select-option.selected {
+  background: #e0f2fe;
+  color: #0284c7;
+  font-weight: 600;
+}
+
+.dark .crewing-supt-portal .portal-select-option.selected {
+  background: rgba(14, 165, 233, 0.2);
+  color: #38bdf8;
+}
+
+/* Fallback styling for native select/option elements in all themes */
+.crewing-supt-portal select.fi,
+.crewing-supt-portal select.fc,
+.crewing-supt-portal select.fsel,
+.crewing-supt-portal .form-row select,
+.crewing-supt-portal .fg select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background-color: var(--card2, #ffffff) !important;
+  color: var(--text, #1e293b) !important;
+  border: 1.5px solid var(--border, #e2e8f0) !important;
+  border-radius: 10px !important;
+  padding: 10px 38px 10px 14px !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 12px center !important;
+  background-size: 16px 16px !important;
+  cursor: pointer !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04) !important;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+.crewing-supt-portal select.fi:focus,
+.crewing-supt-portal select.fc:focus,
+.crewing-supt-portal select.fsel:focus {
+  outline: none !important;
+  border-color: #0284c7 !important;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15) !important;
+}
+
+.crewing-supt-portal select option {
+  background-color: #ffffff !important;
+  color: #1e293b !important;
+  padding: 10px 14px !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+}
+
+.dark .crewing-supt-portal select option {
+  background-color: #0f172a !important;
+  color: #f8fafc !important;
+}
+
+.ai-glow{border:1px solid rgba(168,85,247,.35);background:linear-gradient(135deg,rgba(0,105,92,.08),rgba(142,68,173,.08))}
+.ai-tag{display:inline-flex;align-items:center;gap:4px;background:rgba(168,85,247,.15);color:#a855f7;border:1px solid rgba(168,85,247,.3);padding:2px 8px;border-radius:12px;font-size:10px;font-weight:700}
+.info-bar{background:rgba(0,105,92,.12);border:1px solid rgba(0,105,92,.3);border-radius:8px;padding:10px 14px;font-size:11px;color:var(--brand-light);display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.info-bar i{font-size:13px}
+.escalation-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:14px;font-size:10px;font-weight:700;cursor:pointer}
+.esc-up{background:rgba(244,185,66,.15);color:var(--gold);border:1px solid rgba(244,185,66,.3)}
+.esc-down{background:var(--brand-glow);color:var(--brand-light);border:1px solid rgba(0,105,92,.35)}
+.esc-lateral{background:rgba(15,196,181,.12);color:#0fc4b5;border:1px solid rgba(15,196,181,.25)}
+.progress-bar{height:6px;background:var(--navy);border-radius:3px;overflow:hidden;margin-top:6px}
+.progress-fill{height:100%;border-radius:3px;transition:width .3s}
+.gantt-bar{height:22px;border-radius:4px;display:flex;align-items:center;padding:0 8px;font-size:10px;font-weight:600;color:#fff;white-space:nowrap;margin:2px 0}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--border);border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.cal-hdr{background:var(--navy3);padding:8px 4px;text-align:center;font-size:10px;font-weight:700;color:var(--text2)}
+.cal-cell{background:var(--card2);padding:6px;min-height:70px;font-size:10px;position:relative}
+.cal-cell .day-num{font-weight:700;font-size:11px;color:var(--text2);margin-bottom:4px}
+.cal-cell .cal-evt{padding:2px 4px;border-radius:3px;font-size:9px;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}
+.cal-cell.today{background:rgba(0,105,92,.12)}
+.conn-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.conn-card{background:var(--card2);border:1px solid var(--border);border-radius:9px;padding:12px;text-align:center;cursor:pointer;transition:all .12s}
+.conn-card:hover{border-color:var(--brand);transform:translateY(-2px)}
+.conn-card i{font-size:20px;margin-bottom:6px;display:block}
+.conn-card .cc-name{font-size:11px;font-weight:600;color:#fff}
+.conn-card .cc-role{font-size:9px;color:var(--text2);margin-top:2px}
+.section-divider{border:none;border-top:1px solid var(--border);margin:16px 0}
+.approval-queue-item{display:flex;align-items:center;gap:12px;padding:12px;background:var(--card2);border:1px solid var(--border);border-radius:8px;margin-bottom:8px}
+.approval-queue-item:hover{border-color:var(--brand)}
+.aq-icon{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.aq-content{flex:1}.aq-content .aq-title{font-size:12px;font-weight:600;color:#fff}
+.aq-content .aq-sub{font-size:10.5px;color:var(--text2);margin-top:2px}
+.aq-actions{display:flex;gap:4px}
+.staff-card{background:var(--card2);border:1px solid var(--border);border-radius:9px;padding:14px;text-align:center}
+.staff-card:hover{border-color:var(--brand)}
+.staff-ava{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:#fff;margin:0 auto 8px}
+
+@media (prefers-reduced-motion: reduce) {
+  .crewing-supt-portal .supt-content-pane,
+  .crewing-supt-portal .ni,
+  .crewing-supt-portal .tbtn,
+  .crewing-supt-portal .sc,
+  .crewing-supt-portal .card {
+    animation: none;
+    transition: none;
+  }
+
+  .crewing-supt-portal .ni:hover,
+  .crewing-supt-portal .sc:hover,
+  .crewing-supt-portal .tbtn:hover {
+    transform: none;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Premium UI — Superintendent portal only
+   ═══════════════════════════════════════════════════════════════ */
+
+.crewing-supt-portal #sb {
+  background: linear-gradient(180deg, #122a45 0%, var(--navy2) 120px, var(--navy2) 100%);
+}
+
+.crewing-supt-portal #sb::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: linear-gradient(180deg, var(--brand-light), var(--brand-dark));
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.crewing-supt-portal .sb-logo {
+  background: linear-gradient(135deg, rgba(0, 105, 92, 0.14), transparent 60%);
+}
+
+.crewing-supt-portal .sb-portal-tag {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 6px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--brand-light);
+  background: var(--brand-glow);
+  border: 1px solid rgba(0, 137, 123, 0.35);
+}
+
+.crewing-supt-portal .sb-nav {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-bottom: 8px;
+}
+
+.crewing-supt-portal .sbl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.crewing-supt-portal .sbl::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--border), transparent);
+  opacity: 0.7;
+}
+
+.crewing-supt-portal .ni {
+  width: auto;
+  margin: 3px 12px;
+  padding: 9px 12px;
+  gap: 11px;
+}
+
+.crewing-supt-portal .ni-icon {
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  color: inherit;
+  opacity: 0.88;
+  transition: color 0.15s ease, opacity 0.15s ease;
+}
+
+.crewing-supt-portal .ni:hover .ni-icon,
+.crewing-supt-portal .ni.active .ni-icon {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: inherit;
+  opacity: 1;
+}
+
+.crewing-supt-portal .ni-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.crewing-supt-portal .ni .nb {
+  flex-shrink: 0;
+  min-width: 18px;
+  text-align: center;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 9px;
+  box-shadow: none;
+}
+
+.crewing-supt-portal .user-block {
+  backdrop-filter: blur(8px);
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.15);
+}
+
+.crewing-supt-portal .user-ava {
+  width: 40px;
+  height: 40px;
+  box-shadow: 0 0 0 2px rgba(0, 137, 123, 0.35), 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+.crewing-supt-portal .pg-title-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.crewing-supt-portal .topbar-search {
+  flex: 0 1 320px;
+  min-width: 160px;
+  max-width: 360px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  height: 38px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid var(--border);
+  color: var(--text2);
+  transition: border-color 0.18s var(--supt-ease), box-shadow 0.18s var(--supt-ease);
+}
+
+.crewing-supt-portal .topbar-search:focus-within {
+  border-color: var(--brand-light);
+  box-shadow: 0 0 0 3px var(--brand-glow);
+}
+
+.crewing-supt-portal .topbar-search i {
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.crewing-supt-portal .topbar-search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 12px;
+  font-family: inherit;
+}
+
+.crewing-supt-portal .topbar-search input::placeholder {
+  color: var(--text2);
+  opacity: 0.75;
+}
+
+.crewing-supt-portal .topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.crewing-supt-portal .fleet-vessels-btn {
+  background: var(--card2);
+  color: #3949ab;
+  border-color: var(--border);
+}
+
+.crewing-supt-portal .fleet-vessels-btn:hover,
+.crewing-supt-portal .fleet-vessels-btn.active {
+  border-color: #303f9f;
+  color: #3949ab;
+  box-shadow: 0 0 0 3px rgba(48, 63, 159, 0.22);
+}
+
+.crewing-supt-portal .fleet-vessels-count {
+  background: #303f9f;
+  color: #fff;
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.crewing-supt-portal .sh-actions {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.crewing-supt-portal .kpi-row {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.crewing-supt-portal .kpi {
+  flex: none;
+  min-width: 0;
+  width: 100%;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px 20px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+}
+
+.crewing-supt-portal .kpi::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 70px;
+  height: 70px;
+  background: var(--brand-glow);
+  border-radius: 0 0 0 100%;
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.crewing-supt-portal .kpi .kl {
+  font-size: 10px;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.crewing-supt-portal .kpi .kv {
+  font-size: 24px;
+  font-weight: 800;
+  color: #fff;
+}
+
+.crewing-supt-portal .kpi .kd {
+  font-size: 10px;
+  margin-top: 3px;
+  color: var(--text2);
+}
+
+.crewing-supt-portal .vessel-list-container {
+  width: 100%;
+}
+
+.crewing-supt-portal .fleet-vessel-action-active {
+  background: rgba(57, 73, 171, 0.58);
+  border-color: rgba(238, 240, 255, 0.5);
+  color: #fff;
+}
+
+.crewing-supt-portal .table-group-divider td {
+  border-bottom: 1px solid var(--border);
+}
+
+.crewing-supt-portal .tbtn-alert {
+  position: relative;
+}
+
+.crewing-supt-portal .tbtn-alert .nb {
+  margin-left: 2px;
+  animation: suptPulse 2s ease-in-out infinite;
+}
+
+@keyframes suptPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+
+.crewing-supt-portal .tbtn-icon {
+  width: 38px;
+  padding: 0;
+  justify-content: center;
+}
+
+.crewing-supt-portal .tbtn-label {
+  line-height: 1;
+}
+
+@media (max-width: 1100px) {
+  .crewing-supt-portal .tbtn-label {
+    display: none;
+  }
+
+  .crewing-supt-portal .topbar-search {
+    flex: 1;
+    max-width: none;
+  }
+}
+
+.crewing-supt-portal .supt-content-pane {
+  position: relative;
+  isolation: isolate;
+}
+
+.crewing-supt-portal .supt-content-pane::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(0, 137, 123, 0.07) 1px, transparent 1px);
+  background-size: 22px 22px;
+  opacity: 0.35;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.crewing-supt-portal .sh h2 {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  background: linear-gradient(90deg, #fff 0%, #c8e6e2 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.crewing-supt-portal .info-bar {
+  border-radius: 12px;
+  padding: 12px 16px;
+  font-size: 12px;
+  line-height: 1.5;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.crewing-supt-portal .sc {
+  position: relative;
+  overflow: hidden;
+}
+
+.crewing-supt-portal .sc::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--brand), var(--brand-light));
+  opacity: 0.85;
+}
+
+.crewing-supt-portal .sc .sv {
+  font-size: 28px;
+  letter-spacing: -0.03em;
+}
+
+.crewing-supt-portal .sc .si {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  font-size: 16px;
+}
+
+.crewing-supt-portal .ch h3 {
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: -0.01em;
+}
+
+.crewing-supt-portal .tw {
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  box-shadow: var(--supt-shadow-card);
+}
+
+.crewing-supt-portal .tw table thead th:first-child {
+  border-radius: 12px 0 0 0;
+}
+
+.crewing-supt-portal thead th {
+  padding: 11px 14px;
+  font-size: 10px;
+  letter-spacing: 0.55px;
+}
+
+.crewing-supt-portal tbody td {
+  padding: 12px 14px;
+  font-size: 12.5px;
+}
+
+.crewing-supt-portal tbody tr:hover td {
+  color: var(--text);
+}
+
+/* Keep action buttons on a single horizontal line within table cells */
+.crewing-supt-portal tbody td:has(.tbtn) {
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.crewing-supt-portal tbody td:has(.tbtn) .tbtn {
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+.crewing-supt-portal tbody td:has(.tbtn) .tbtn:last-child {
+  margin-right: 0;
+}
+
+.crewing-supt-portal .cc-actions-cell,
+.crewing-supt-portal .msg-row-actions,
+.crewing-supt-portal .co-table-actions-cell {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.crewing-supt-portal td:has(.cc-actions-cell) {
+  white-space: nowrap;
+  vertical-align: middle;
+  min-width: 160px;
+}
+
+.crewing-supt-portal .cc-actions-cell .tbtn {
+  margin: 0 !important;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.crewing-supt-portal .b {
+  padding: 4px 10px;
+  font-size: 10px;
+  letter-spacing: 0.02em;
+}
+
+.crewing-supt-portal .conn-card,
+.crewing-supt-portal .approval-queue-item,
+.crewing-supt-portal .staff-card {
+  border-radius: 12px;
+  transition: transform 0.2s var(--supt-ease), box-shadow 0.2s var(--supt-ease), border-color 0.2s var(--supt-ease);
+}
+
+.crewing-supt-portal .conn-card:hover,
+.crewing-supt-portal .approval-queue-item:hover,
+.crewing-supt-portal .staff-card:hover {
+  box-shadow: var(--supt-shadow-md);
+}
+
+.crewing-supt-portal .supt-approval-modal {
+  border-radius: 16px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+}
+
+.crewing-supt-portal .supt-approval-modal-overlay.open {
+  backdrop-filter: none;
+}
+
+@media (max-width: 900px) {
+  .supt-approval-modal-overlay {
+    padding: 10px;
+  }
+
+  .supt-approval-modal {
+    width: 100%;
+    max-height: calc(100vh - 20px);
+    border-radius: 14px;
+  }
+
+  .supt-approval-modal-body {
+    padding: 14px;
+  }
+
+  .supt-approval-modal-body .form-row {
+    flex-direction: column;
+    gap: 10px;
+  }
+}
+
+.crewing-supt-portal .ai-glow {
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px rgba(168, 85, 247, 0.15);
+}
+
+/* Superintendent sidebar: simplified reference-style navigation */
+.crewing-supt-portal #sb {
+  background: linear-gradient(180deg, #0b1d32 0%, #081a2c 100%);
+  border-right: 1px solid #163354;
+  box-shadow: none;
+}
+
+.crewing-supt-portal #sb::before {
+  display: none;
+}
+
+.crewing-supt-portal .sb-logo {
+  background: transparent;
+  border-bottom: 1px solid #173555;
+  min-height: 56px;
+}
+
+.crewing-supt-portal .sb-logo .lt {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.crewing-supt-portal .sb-logo .lt small,
+.crewing-supt-portal .sb-portal-tag {
+  display: none;
+}
+
+.crewing-supt-portal .sb-nav {
+  padding: 6px 0 10px;
+}
+
+.crewing-supt-portal .sbl {
+  color: #9dc2e8;
+  opacity: 0.95;
+  letter-spacing: 1px;
+  padding: 14px 16px 6px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.crewing-supt-portal .sbl::after {
+  display: none;
+}
+
+.crewing-supt-portal .ni {
+  margin: 1px 10px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  border-left: 0;
+  color: #d5e5f7;
+  font-size: 13px;
+  font-weight: 500;
+  transform: none;
+}
+
+.crewing-supt-portal .ni:hover {
+  background: rgba(130, 176, 227, 0.09);
+  border-left-color: transparent;
+  color: #ffffff;
+  transform: none;
+}
+
+.crewing-supt-portal .ni.active {
+  background: rgba(130, 176, 227, 0.12);
+  border-left-color: transparent;
+  color: #ffffff;
+  box-shadow: inset 0 0 0 1px rgba(125, 177, 233, 0.2);
+}
+
+.crewing-supt-portal .ni-icon {
+  width: 18px;
+  height: 18px;
+  border-radius: 0;
+  border: none;
+  background: transparent;
+  color: #8fbbeb;
+  box-shadow: none;
+}
+
+.crewing-supt-portal .ni i {
+  width: 18px;
+  font-size: 13px;
+}
+
+.crewing-supt-portal .ni:hover .ni-icon,
+.crewing-supt-portal .ni.active .ni-icon {
+  background: transparent;
+  border: none;
+  color: #c3defa;
+  box-shadow: none;
+}
+
+.crewing-supt-portal .ni .nb {
+  min-width: 20px;
+  border-radius: 999px;
+  padding: 2px 7px;
+  font-size: 9px;
+  font-weight: 700;
+  box-shadow: none;
+}
+
+.crewing-supt-portal .ni .nb.bl {
+  background: #07b6c8;
+  color: #ffffff;
+}
+
+.crewing-supt-portal .ni .nb:not(.bl):not(.g):not(.t):not(.w) {
+  background: #ef4e59;
+  color: #ffffff;
+}
+
+.crewing-supt-portal .ni .nb.t {
+  background: #00b6d4;
+  color: #ffffff;
+}
+
+.crewing-supt-portal .user-block {
+  background: rgba(6, 20, 35, 0.72);
+  border-top: 1px solid #163354;
+  box-shadow: none;
+}
+
+.crewing-supt-portal #sb.collapsed .ni {
+  width: 52px;
+  margin: 2px auto;
+  padding: 8px 0;
+}
+
+.crewing-supt-portal #sb.collapsed .ni .ni-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.crewing-supt-portal #s-rotation .b2b-intro {
+  font-size: 12px;
+  color: var(--text2);
+  margin: 0 0 14px;
+  line-height: 1.45;
+}
+
+.crewing-supt-portal #s-rotation .b2b-pairs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+  gap: 12px;
+}
+
+.crewing-supt-portal #s-rotation .b2b-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 28px 16px;
+  color: var(--text2);
+  font-size: 13px;
+  background: var(--navy2);
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+}
+
+.crewing-supt-portal #s-rotation .b2b-pair {
+  background: var(--navy2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+}
+
+.crewing-supt-portal #s-rotation .b2b-meta {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.crewing-supt-portal #s-rotation .b2b-vessel {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.crewing-supt-portal #s-rotation .b2b-rank {
+  font-size: 11px;
+  color: var(--text2);
+  margin-top: 2px;
+}
+
+.crewing-supt-portal #s-rotation .b2b-sides {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.crewing-supt-portal #s-rotation .b2b-person {
+  background: var(--navy);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  min-width: 0;
+}
+
+.crewing-supt-portal #s-rotation .b2b-person.onboard {
+  border-color: rgba(46, 204, 113, 0.35);
+}
+
+.crewing-supt-portal #s-rotation .b2b-person.reliever {
+  border-color: rgba(26, 143, 227, 0.35);
+}
+
+.crewing-supt-portal #s-rotation .b2b-role {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--text2);
+  margin-bottom: 6px;
+}
+
+.crewing-supt-portal #s-rotation .b2b-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.crewing-supt-portal #s-rotation .b2b-sub {
+  font-size: 11px;
+  color: var(--text2);
+  margin-top: 4px;
+  line-height: 1.4;
+}
+
+.crewing-supt-portal #s-rotation .b2b-swap {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  background: var(--brand-glow);
+  color: var(--brand-light);
+  border: 1px solid rgba(33, 163, 102, 0.35);
+}
+
+@media (max-width: 720px) {
+  .crewing-supt-portal #s-rotation .b2b-pairs {
+    grid-template-columns: 1fr;
+  }
+  .crewing-supt-portal #s-rotation .b2b-sides {
+    grid-template-columns: 1fr;
+  }
+  .crewing-supt-portal #s-rotation .b2b-swap {
+    transform: rotate(90deg);
+    margin: 0 auto;
+  }
+}
+
+/* Hierarchy & Connections */
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-matrix-card .ch {
+  align-items: center;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-comm-btn {
+  white-space: nowrap;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-table-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: nowrap;
+  margin: 0 0 14px;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-table-search {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 200px;
+  max-width: none;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-table-filters {
+  display: contents;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-table-filters select.fi {
+  width: 170px;
+  min-width: 150px;
+  max-width: 180px;
+  flex-shrink: 0;
+  min-height: 40px;
+  padding-top: 9px;
+  padding-bottom: 9px;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-filter-clear {
+  flex-shrink: 0;
+  min-height: 40px;
+  white-space: nowrap;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-table-search i {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text2);
+  font-size: 13px;
+  pointer-events: none;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-table-search .fi {
+  padding-left: 36px;
+  min-height: 40px;
+  border-radius: 10px;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-matrix-wrap {
+  overflow: visible;
+  min-height: 0;
+  max-height: none;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-matrix-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+  font-size: 12.5px;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-matrix-table thead th {
+  padding: 11px 14px;
+  text-align: left;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.55px;
+  text-transform: uppercase;
+  color: var(--text2);
+  background: rgba(255, 255, 255, 0.04);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-matrix-table tbody td {
+  padding: 12px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  vertical-align: middle;
+  line-height: 1.45;
+  font-size: 12.5px;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-matrix-table tbody tr:nth-child(even) td {
+  background: rgba(130, 176, 227, 0.04);
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-matrix-table tbody tr:hover td {
+  background: rgba(130, 176, 227, 0.1);
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-matrix-table .hierarchy-col-name strong {
+  color: #fff;
+  font-weight: 600;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-matrix-table .hierarchy-col-interactions {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text2);
+  font-size: 11px;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-matrix-table .hierarchy-actions-col {
+  width: 96px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-view-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(125, 177, 233, 0.35);
+  background: rgba(125, 177, 233, 0.12);
+  color: #c3defa;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-view-btn:hover {
+  background: rgba(125, 177, 233, 0.22);
+  border-color: rgba(125, 177, 233, 0.55);
+  color: #fff;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-empty {
+  text-align: center;
+  padding: 28px 16px !important;
+  color: var(--text2);
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+  padding: 12px 14px;
+  min-height: 50px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.1);
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-pager-info {
+  font-size: 12px;
+  color: var(--text2);
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-pager-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-pager-status {
+  min-width: 88px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text2);
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-pager-btn {
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text2);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-pager-btn:hover:not(:disabled) {
+  background: rgba(130, 176, 227, 0.14);
+  border-color: rgba(125, 177, 233, 0.35);
+  color: #fff;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-pager-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 20000;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.76);
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-modal-overlay.open {
+  display: flex;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-modal {
+  width: min(560px, 100%);
+  max-height: min(88vh, calc(100dvh - 36px));
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--navy2);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.38);
+  margin: 0 auto;
+  flex-shrink: 0;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-modal-wide {
+  width: min(720px, 100%);
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-modal-header h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-modal-close {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text2);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-modal-close:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-modal-body {
+  padding: 16px;
+  overflow: auto;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-modal-body .fi,
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-modal-body .fc {
+  width: 100%;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-modal-body .portal-select-shell.field {
+  width: 100%;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-comm-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-comm-hint {
+  margin: 0 0 18px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(125, 177, 233, 0.28);
+  background: rgba(125, 177, 233, 0.1);
+  color: var(--text2);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-comm-hint i {
+  color: var(--brand-light);
+  margin-right: 6px;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-comm-form .form-row {
+  gap: 14px 16px;
+  margin-bottom: 18px;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-comm-form .form-row .fg {
+  flex: 1 1 0;
+  min-width: 0;
+  margin-bottom: 0;
+  gap: 7px;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-comm-form > .fg {
+  margin-bottom: 18px;
+  gap: 7px;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-comm-form .fl {
+  font-size: 10px;
+  letter-spacing: 0.45px;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-comm-form .fi,
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-comm-form .portal-select-trigger {
+  min-height: 42px;
+  border-radius: 10px;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-comm-form textarea.fi {
+  min-height: 112px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-upload-zone {
+  margin-top: 2px;
+  margin-bottom: 18px;
+  padding: 20px 16px;
+  border: 1px dashed rgba(125, 177, 233, 0.35);
+  border-radius: 10px;
+  text-align: center;
+  color: var(--text2);
+  background: rgba(0, 0, 0, 0.12);
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-upload-zone i {
+  display: block;
+  font-size: 22px;
+  color: var(--brand-light);
+  margin-bottom: 6px;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 2px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-form-actions .tbtn {
+  min-height: 38px;
+  padding: 8px 14px;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-form-actions .tbtn.is-loading {
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+@media (max-width: 720px) {
+  :is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-comm-form .form-row.hierarchy-comm-row-3 {
+    flex-direction: column;
+  }
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-detail-item {
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: rgba(0, 0, 0, 0.14);
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-detail-item span {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text2);
+  margin-bottom: 4px;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-detail-item strong {
+  font-size: 13px;
+  color: #fff;
+  font-weight: 600;
+  word-break: break-word;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-detail-wide {
+  grid-column: 1 / -1;
+}
+
+:is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-detail-empty {
+  margin: 0;
+  color: var(--text2);
+  text-align: center;
+  padding: 24px 12px;
+}
+
+@media (max-width: 720px) {
+  :is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-detail-grid {
+    grid-template-columns: 1fr;
+  }
+  :is(.crewing-supt-portal, .crewing-co-portal) .hierarchy-pager {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* ============================================================
+   Vessel Operations Screen (s-vessel-ops) - Clean Table & Zero Scrollbar
+   ============================================================ */
+.crewing-supt-portal #s-vessel-ops .card {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin-bottom: 24px !important;
+}
+
+.crewing-supt-portal #s-vessel-ops .card .ch {
+  padding: 0 0 14px 0 !important;
+  border-bottom: none !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: wrap !important;
+  gap: 12px !important;
+}
+
+.crewing-supt-portal #s-vessel-ops .card .ch h3 {
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  color: var(--text, #1e293b) !important;
+  margin: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+
+.crewing-supt-portal #s-vessel-ops .card .ca {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  flex-wrap: wrap !important;
+}
+
+.crewing-supt-portal #s-vessel-ops .tw {
+  overflow-x: hidden !important;
+  border-radius: 12px !important;
+  border: 1px solid var(--border, #e2e8f0) !important;
+  background: #ffffff !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04) !important;
+}
+
+.crewing-supt-portal #s-vessel-ops table {
+  width: 100% !important;
+  table-layout: auto !important;
+  border-collapse: collapse !important;
+}
+
+.crewing-supt-portal #s-vessel-ops table thead th {
+  background: #f8fafc !important;
+  color: #64748b !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.04em !important;
+  padding: 11px 12px !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  white-space: nowrap !important;
+  text-align: left !important;
+}
+
+.crewing-supt-portal #s-vessel-ops table tbody td {
+  padding: 11px 12px !important;
+  font-size: 12px !important;
+  color: #334155 !important;
+  border-bottom: 1px solid #f1f5f9 !important;
+  vertical-align: middle !important;
+  white-space: nowrap !important;
+}
+
+.crewing-supt-portal #s-vessel-ops table tbody tr:last-child td {
+  border-bottom: none !important;
+}
+
+.crewing-supt-portal #s-vessel-ops table tbody tr:hover td {
+  background: #f8fafc !important;
+}
+
+.crewing-supt-portal #s-vessel-ops .tbtn {
+  font-size: 11.5px !important;
+  padding: 6px 12px !important;
+  border-radius: 6px !important;
+  font-weight: 600 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  cursor: pointer !important;
+  transition: all 0.15s ease !important;
+}
+
+.crewing-supt-portal #s-vessel-ops .b {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  padding: 3px 8px !important;
+  border-radius: 6px !important;
+  display: inline-block !important;
+}
+
+.crewing-supt-portal #s-vessel-ops hr.section-divider {
+  border: none !important;
+  border-top: 1px solid #e2e8f0 !important;
+  margin: 20px 0 !important;
+}
+
+/* Dark theme overrides */
+[data-theme='dark'] .crewing-supt-portal #s-vessel-ops .tw,
+.dark .crewing-supt-portal #s-vessel-ops .tw {
+  background: var(--card, #1e293b) !important;
+  border-color: var(--border, #334155) !important;
+}
+
+[data-theme='dark'] .crewing-supt-portal #s-vessel-ops table thead th,
+.dark .crewing-supt-portal #s-vessel-ops table thead th {
+  background: rgba(255, 255, 255, 0.03) !important;
+  color: var(--text2, #94a3b8) !important;
+  border-color: var(--border, #334155) !important;
+}
+
+[data-theme='dark'] .crewing-supt-portal #s-vessel-ops table tbody td,
+.dark .crewing-supt-portal #s-vessel-ops table tbody td {
+  color: var(--text, #f1f5f9) !important;
+  border-color: rgba(255, 255, 255, 0.05) !important;
+}
+
+[data-theme='dark'] .crewing-supt-portal #s-vessel-ops table tbody tr:hover td,
+.dark .crewing-supt-portal #s-vessel-ops table tbody tr:hover td {
+  background: rgba(255, 255, 255, 0.04) !important;
+}
+
+
+/* ==========================================================================
+   GLOBAL ZERO-SCROLLBAR & RESPONSIVE MARITIME TABLES ACROSS ALL SCREENS
+   ========================================================================== */
+.crewing-supt-portal .tw,
+.crewing-supt-portal .t-wrap,
+.crewing-supt-portal .tbl-container,
+.crewing-supt-portal .table-responsive {
+  overflow-x: hidden !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  scrollbar-width: none !important;
+}
+
+.crewing-supt-portal .tw::-webkit-scrollbar,
+.crewing-supt-portal .t-wrap::-webkit-scrollbar,
+.crewing-supt-portal .tbl-container::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+.crewing-supt-portal table {
+  width: 100% !important;
+  max-width: 100% !important;
+  table-layout: auto !important;
+  border-collapse: collapse !important;
+}
+
+.crewing-supt-portal thead th {
+  padding: 9px 8px !important;
+  font-size: 10.5px !important;
+  font-weight: 700 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.35px !important;
+  white-space: nowrap !important;
+  background: var(--card2) !important;
+  border-bottom: 1px solid var(--border) !important;
+}
+
+.crewing-supt-portal tbody td {
+  padding: 9px 8px !important;
+  font-size: 11.5px !important;
+  vertical-align: middle !important;
+  border-bottom: 1px solid rgba(30,58,88,.35) !important;
+}
+
+.crewing-supt-portal .b {
+  display: inline-flex !important;
+  align-items: center !important;
+  padding: 2.5px 8px !important;
+  font-size: 10px !important;
+  font-weight: 600 !important;
+  white-space: nowrap !important;
+  border-radius: 20px !important;
+}
+
+/* Screen s-onboard (Vessel On Board) clean styling */
+.crewing-supt-portal #s-onboard .card,
+.crewing-supt-portal #ob-0 .card {
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: var(--supt-shadow-card);
+  margin-bottom: 20px;
+}
+
+.crewing-supt-portal #s-onboard .card .ch,
+.crewing-supt-portal #ob-0 .card .ch {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
+}
+
+.crewing-supt-portal #s-onboard .card .ch h3,
+.crewing-supt-portal #ob-0 .card .ch h3 {
+  font-size: 13.5px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.crewing-supt-portal #s-onboard .card .ca,
+.crewing-supt-portal #ob-0 .card .ca {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+
+/* ===== merged from CrewSuperintendentPortal.light.css (rank CSS must be a single file) ===== */
+/* Crewing Superintendent — light theme (aligned with Crewing Manager portal) */
+.crewing-supt-portal.supt-theme-light {
+  --cm-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --cm-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --cm-shadow-soft: 0 3px 16px rgba(15, 23, 42, 0.07);
+  --cm-shadow-card: 0 2px 12px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --navy: #eef1f6;
+  --navy2: #e2e8f0;
+  --navy3: #f8fafc;
+  --accent: #00695C;
+  --accent2: #00897B;
+  --gold: #b45309;
+  --danger: #c62828;
+  --success: #2e7d32;
+  --warn: #e65100;
+  --purple: #7b1fa2;
+  --text: #0d1b2a;
+  --text2: #475569;
+  --border: #cbd5e1;
+  --card: #ffffff;
+  --card2: #f1f5f9;
+  --sw: 260px;
+  --th: 58px;
+  --brand: #00695C;
+  --brand-light: #00897B;
+  --brand-glow: rgba(0, 105, 92, 0.12);
+  --brand-dark: #004D40;
+  background: radial-gradient(120% 85% at 100% 0%, rgba(0, 105, 92, 0.09) 0%, transparent 52%),
+    radial-gradient(90% 60% at 0% 100%, rgba(0, 137, 123, 0.05) 0%, transparent 45%),
+    var(--navy);
+  color: var(--text);
+}
+
+.crewing-supt-portal.supt-theme-light #topbar {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.06);
+}
+
+.crewing-supt-portal.supt-theme-light #pg-title .ic {
+  background: var(--brand-glow);
+  border-color: rgba(0, 105, 92, 0.25);
+  color: var(--brand);
+}
+
+.crewing-supt-portal.supt-theme-light .user-block {
+  background: rgba(241, 245, 249, 0.9);
+}
+
+.crewing-supt-portal.supt-theme-light .ni {
+  border-left-color: transparent;
+}
+
+.crewing-supt-portal.supt-theme-light .ni.active {
+  background: rgba(0, 105, 92, 0.12);
+  border-left-color: var(--brand);
+  box-shadow: inset 0 0 0 1px rgba(0, 105, 92, 0.12);
+}
+
+.crewing-supt-portal.supt-theme-light #sb {
+  box-shadow: 2px 0 16px rgba(15, 23, 42, 0.04);
+}
+
+.crewing-supt-portal.supt-theme-light .card {
+  background: linear-gradient(165deg, rgba(0, 105, 92, 0.04) 0%, transparent 42%), var(--card);
+  box-shadow: var(--cm-shadow-card);
+  transition: transform 0.22s var(--cm-ease), box-shadow 0.22s var(--cm-ease);
+}
+
+.crewing-supt-portal.supt-theme-light .card:not(.profile-card):hover {
+  border-color: rgba(0, 105, 92, 0.28);
+  box-shadow: var(--cm-shadow-soft), 0 0 0 1px rgba(0, 105, 92, 0.06);
+  transform: translateY(-1px);
+}
+
+.crewing-supt-portal.supt-theme-light .sc {
+  transition: transform 0.22s var(--cm-ease), box-shadow 0.22s var(--cm-ease);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+}
+
+.crewing-supt-portal.supt-theme-light .sc:hover {
+  box-shadow: var(--cm-shadow-soft);
+  transform: translateY(-2px);
+}
+
+.crewing-supt-portal.supt-theme-light .tabs {
+  transition: box-shadow 0.2s var(--cm-ease);
+  background: #e2e8f0;
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.1);
+}
+
+.crewing-supt-portal.supt-theme-light .tb {
+  transition: transform 0.18s var(--cm-ease);
+  color: var(--text);
+  font-size: 12px;
+}
+
+.crewing-supt-portal.supt-theme-light .tb:hover:not(.active) {
+  background: rgba(0, 105, 92, 0.1);
+  color: var(--brand-dark);
+}
+
+.crewing-supt-portal.supt-theme-light .tb:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.crewing-supt-portal.supt-theme-light .tb.active {
+  transition: box-shadow 0.2s var(--cm-ease);
+  box-shadow: 0 4px 14px rgba(0, 105, 92, 0.2);
+  color: #fff;
+}
+
+.crewing-supt-portal.supt-theme-light .tbtn {
+  transition: transform 0.18s var(--cm-ease), box-shadow 0.2s var(--cm-ease);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+}
+
+.crewing-supt-portal.supt-theme-light .tbtn:hover {
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+  transform: translateY(-1px);
+}
+
+.crewing-supt-portal.supt-theme-light .tbtn.pri:hover,
+.crewing-supt-portal.supt-theme-light .tbtn.emergency:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(0, 105, 92, 0.25);
+}
+
+.crewing-supt-portal.supt-theme-light .tbtn.emergency:hover {
+  box-shadow: 0 4px 14px rgba(198, 40, 40, 0.22);
+}
+
+.crewing-supt-portal.supt-theme-light .ni {
+  transition: border-left-color 0.12s var(--cm-ease);
+}
+
+.crewing-supt-portal.supt-theme-light .supt-approval-modal {
+  background: #ffffff;
+  border-color: rgba(148, 163, 184, 0.35);
+  animation: cmFadeInUp 0.38s var(--cm-ease-out) both;
+}
+
+.crewing-supt-portal.supt-theme-light .supt-approval-modal-header {
+  background: rgba(255, 255, 255, 0.97);
+  border-bottom-color: rgba(148, 163, 184, 0.28);
+}
+
+.crewing-supt-portal.supt-theme-light .supt-approval-modal-close {
+  background: rgba(241, 245, 249, 0.9);
+  border-color: rgba(148, 163, 184, 0.45);
+  color: var(--text2);
+}
+
+.crewing-supt-portal.supt-theme-light .cm-content-pane {
+  animation-duration: 0.48s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crewing-supt-portal.supt-theme-light .card:not(.profile-card):hover,
+  .crewing-supt-portal.supt-theme-light .sc:hover,
+  .crewing-supt-portal.supt-theme-light .tbtn:hover,
+  .crewing-supt-portal.supt-theme-light .approval-queue-item:hover,
+  .crewing-supt-portal.supt-theme-light .conn-card:hover {
+    transform: none;
+  }
+
+  .crewing-supt-portal.supt-theme-light .supt-approval-modal {
+    animation: none;
+  }
+}
+
+.crewing-supt-portal.supt-theme-light .approval-queue-item,
+.crewing-supt-portal.supt-theme-light .conn-card {
+  transition: transform 0.2s var(--cm-ease), box-shadow 0.2s var(--cm-ease);
+}
+
+.crewing-supt-portal.supt-theme-light .approval-queue-item:hover,
+.crewing-supt-portal.supt-theme-light .conn-card:hover {
+  transform: translateY(-1px);
+}
+
+.crewing-supt-portal.supt-theme-light #pg-title,
+.crewing-supt-portal.supt-theme-light .sb-logo .lt,
+.crewing-supt-portal.supt-theme-light .user-info .un,
+.crewing-supt-portal.supt-theme-light .ch h3,
+.crewing-supt-portal.supt-theme-light .sc .sv,
+.crewing-supt-portal.supt-theme-light .conn-card .cc-name,
+.crewing-supt-portal.supt-theme-light .timeline-content .tc-title,
+.crewing-supt-portal.supt-theme-light .aq-content .aq-title,
+.crewing-supt-portal.supt-theme-light .mh h2,
+.crewing-supt-portal.supt-theme-light .sh h2,
+.crewing-supt-portal.supt-theme-light .profile-info-card strong,
+.crewing-supt-portal.supt-theme-light .picker-header,
+.crewing-supt-portal.supt-theme-light .profile-summary-head h3,
+.crewing-supt-portal.supt-theme-light .supt-approval-modal-header h2,
+.crewing-supt-portal.supt-theme-light .supt-approval-modal-body h3,
+.crewing-supt-portal.supt-theme-light .supt-approval-modal-body h4,
+.crewing-supt-portal.supt-theme-light .supt-approval-modal-body legend,
+.crewing-supt-portal.supt-theme-light .supt-approval-modal-body label {
+  color: var(--text);
+}
+
+.crewing-supt-portal.supt-theme-light .supt-approval-modal-header h2 i {
+  color: var(--brand);
+}
+
+.crewing-supt-portal.supt-theme-light .sb-logo .lt span {
+  color: var(--brand);
+}
+
+.crewing-supt-portal.supt-theme-light .sb-logo .lt small,
+.crewing-supt-portal.supt-theme-light .user-info .ur {
+  color: var(--text2);
+}
+
+.crewing-supt-portal.supt-theme-light .user-profile-trigger:hover {
+  background: rgba(0, 105, 92, 0.08);
+}
+
+.crewing-supt-portal.supt-theme-light .tbtn:hover:not(.pri):not(.emergency):not(.purple) {
+  color: var(--text);
+  background: #ffffff;
+  border-color: var(--accent);
+}
+
+.crewing-supt-portal.supt-theme-light .tbtn.pri:hover {
+  color: #fff;
+  background: var(--brand-dark);
+  border-color: var(--brand-dark);
+}
+
+.crewing-supt-portal.supt-theme-light .tbtn.emergency:hover {
+  color: #fff;
+  background: #c62828;
+  border-color: #b71c1c;
+  box-shadow: 0 2px 14px rgba(198, 40, 40, 0.35);
+  transform: translateY(-1px);
+}
+
+.crewing-supt-portal.supt-theme-light tbody tr {
+  border-bottom-color: rgba(15, 27, 42, 0.08);
+}
+
+/* Tables in light mode: light rows, dark cell text (override any stale :root / global table rules) */
+.crewing-supt-portal.supt-theme-light table thead th {
+  background: var(--card2) !important;
+  color: var(--text2) !important;
+  border-bottom-color: var(--border) !important;
+}
+
+.crewing-supt-portal.supt-theme-light table tbody tr:has(td) {
+  background-color: #ffffff !important;
+}
+
+.crewing-supt-portal.supt-theme-light table tbody tr:has(td):hover {
+  background-color: var(--card2) !important;
+}
+
+.crewing-supt-portal.supt-theme-light table tbody td,
+.crewing-supt-portal.supt-theme-light .cm-portal-app .card table tbody td {
+  color: #0d1b2a !important;
+}
+
+.crewing-supt-portal.supt-theme-light table tbody tr:has(th) th,
+.crewing-supt-portal.supt-theme-light .cm-portal-app .card table tbody th {
+  background: var(--card2) !important;
+  color: var(--text2) !important;
+}
+
+.crewing-supt-portal.supt-theme-light table tbody tr:has(th) {
+  background: var(--card2) !important;
+}
+
+/* Inline pill badges in table cells — use dark text on tinted fills in light mode */
+.crewing-supt-portal.supt-theme-light table tbody td span[style*='background'] {
+  color: #0d1b2a !important;
+}
+
+.crewing-supt-portal.supt-theme-light .timeline-item {
+  border-bottom-color: rgba(15, 27, 42, 0.1);
+}
+
+.crewing-supt-portal.supt-theme-light .fi,
+.crewing-supt-portal.supt-theme-light select.fi,
+.crewing-supt-portal.supt-theme-light textarea.fi {
+  background: #ffffff;
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.crewing-supt-portal.supt-theme-light .fi::placeholder {
+  color: rgba(71, 85, 105, 0.55);
+}
+
+.crewing-supt-portal.supt-theme-light .profile-info-card:hover {
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+}
+
+.crewing-supt-portal.supt-theme-light .supt-approval-modal-overlay {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.34), rgba(15, 23, 42, 0.48));
+}
+
+.crewing-supt-portal.supt-theme-light .supt-approval-modal-body .fi,
+.crewing-supt-portal.supt-theme-light .supt-approval-modal-body .fc {
+  background: #fff;
+  border-color: rgba(148, 163, 184, 0.34);
+}
+
+.crewing-supt-portal.supt-theme-light .supt-approval-modal-body .fi:focus,
+.crewing-supt-portal.supt-theme-light .supt-approval-modal-body .fc:focus {
+  box-shadow: 0 0 0 3px rgba(0, 105, 92, 0.14);
+}
+
+.crewing-supt-portal.supt-theme-light .supt-approval-modal-body input[type='file'].fi {
+  background: #f8fafc;
+}
+
+.crewing-supt-portal.supt-theme-light .info-bar {
+  background: rgba(0, 105, 92, 0.08);
+  border-color: rgba(0, 105, 92, 0.22);
+  color: #0d4a42;
+}
+
+.crewing-supt-portal.supt-theme-light .ni.active {
+  background: rgba(0, 105, 92, 0.12);
+  color: var(--brand);
+}
+
+.crewing-supt-portal.supt-theme-light .ni:hover {
+  background: var(--navy3);
+  color: var(--text);
+}
+
+/* Light theme: custom dropdown — HR Director pattern */
+.crewing-supt-portal.supt-theme-light .portal-select-trigger,
+.crewing-supt-portal.supt-theme-light .cm-portal-select-trigger {
+  background: #ffffff;
+  border-color: var(--border);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.crewing-supt-portal.supt-theme-light .portal-select-shell.open .portal-select-trigger,
+.crewing-supt-portal.supt-theme-light .cm-portal-select-shell.open .cm-portal-select-trigger {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 1px var(--brand-glow);
+}
+
+.crewing-supt-portal.supt-theme-light .portal-select-menu,
+.crewing-supt-portal.supt-theme-light .cm-portal-select-menu {
+  background: #ffffff;
+  border-color: #e2e8f0;
+  box-shadow: 0 16px 44px rgba(15, 23, 42, 0.12), 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+
+.crewing-supt-portal.supt-theme-light .portal-select-option,
+.crewing-supt-portal.supt-theme-light .cm-portal-select-option {
+  color: var(--text);
+}
+
+.crewing-supt-portal.supt-theme-light .portal-select-option:hover,
+.crewing-supt-portal.supt-theme-light .cm-portal-select-option:hover {
+  background: rgba(33, 163, 102, 0.08);
+  color: var(--brand-dark);
+}
+
+.crewing-supt-portal.supt-theme-light .portal-select-option.selected,
+.crewing-supt-portal.supt-theme-light .cm-portal-select-option.selected {
+  background: rgba(33, 163, 102, 0.14);
+  color: var(--brand);
+  font-weight: 600;
+}
+
+.crewing-supt-portal.supt-theme-light select.fi[multiple] {
+  background-color: #ffffff;
+  border-color: var(--border);
+  color: var(--text);
+  color-scheme: light;
+}
+
+.crewing-supt-portal.supt-theme-light select.fi[multiple]:focus {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 2px var(--brand-glow);
+}
+
+.crewing-supt-portal.supt-theme-light select.fi[multiple] option {
+  background: #ffffff;
+  color: var(--text);
+}
+
+.crewing-supt-portal.supt-theme-light select.fi[multiple] option:checked {
+  background: rgba(0, 105, 92, 0.2);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.crewing-supt-portal.supt-theme-light input[type='file'].fi::file-selector-button {
+  box-shadow: 0 1px 2px rgba(0, 105, 92, 0.2);
+}
+
+.crewing-supt-portal.supt-theme-light .tbtn.purple {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.crewing-supt-portal.supt-theme-light .tbtn.purple:hover {
+  background: var(--brand-dark);
+  border-color: var(--brand-dark);
+  color: #fff;
+}
+
+.crewing-supt-portal.supt-theme-light .banner-picker-popover {
+  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12);
+}
+
+.crewing-supt-portal.supt-theme-light .ai-glow {
+  background: linear-gradient(135deg, rgba(0, 105, 92, 0.06), rgba(142, 68, 173, 0.06));
+}
+
+.crewing-supt-portal.supt-theme-light #sb {
+  background: linear-gradient(180deg, #ffffff 0%, var(--navy2) 100px, var(--navy2) 100%);
+}
+
+.crewing-supt-portal.supt-theme-light .sb-logo {
+  background: linear-gradient(135deg, rgba(0, 105, 92, 0.08), transparent 55%);
+}
+
+.crewing-supt-portal.supt-theme-light .ni-icon {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: inherit;
+  opacity: 0.9;
+}
+
+.crewing-supt-portal.supt-theme-light .ni:hover .ni-icon,
+.crewing-supt-portal.supt-theme-light .ni.active .ni-icon {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: inherit;
+  opacity: 1;
+}
+
+.crewing-supt-portal.supt-theme-light .topbar-search {
+  background: #ffffff;
+  border-color: var(--border);
+}
+
+.crewing-supt-portal.supt-theme-light .topbar-search input {
+  color: var(--text);
+}
+
+.crewing-supt-portal.supt-theme-light #topbar .fleet-vessels-btn {
+  background: #f1f5f9;
+  color: #303f9f;
+  border-color: #cbd5e1;
+}
+
+.crewing-supt-portal.supt-theme-light .kpi {
+  background: #fff;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+}
+
+.crewing-supt-portal.supt-theme-light .kpi .kv {
+  color: #0f172a;
+}
+
+.crewing-supt-portal.supt-theme-light .fleet-vessel-action-active {
+  background: rgba(48, 63, 159, 0.2);
+  color: var(--brand);
+}
+
+.crewing-supt-portal.supt-theme-light .sh h2 {
+  background: linear-gradient(90deg, var(--text) 0%, var(--brand) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.crewing-supt-portal.supt-theme-light .ch h3 {
+  color: var(--text);
+}
+
+.crewing-supt-portal.supt-theme-light .sc::before {
+  opacity: 1;
+}
+
+.crewing-supt-portal.supt-theme-light .supt-content-pane::before {
+  opacity: 0.2;
+}
+
+/* Light mode sidebar readability: keep labels/icons clearly visible */
+.crewing-supt-portal.supt-theme-light #sb {
+  background: linear-gradient(180deg, #ffffff 0%, #eef4fa 120px, #eef4fa 100%);
+  border-right-color: #b8c9da;
+  box-shadow: 2px 0 14px rgba(15, 23, 42, 0.06);
+}
+
+.crewing-supt-portal.supt-theme-light .sb-logo {
+  border-bottom-color: #c5d4e3;
+}
+
+.crewing-supt-portal.supt-theme-light .sbl {
+  color: #7ea1c2;
+  opacity: 1;
+}
+
+.crewing-supt-portal.supt-theme-light .ni {
+  color: #355675;
+  font-weight: 600;
+}
+
+.crewing-supt-portal.supt-theme-light .ni:hover {
+  background: #e4eef8;
+  color: #1d466a;
+}
+
+.crewing-supt-portal.supt-theme-light .ni.active {
+  background: #cdeff2;
+  color: #005e53;
+  box-shadow: inset 0 0 0 1px rgba(0, 105, 92, 0.2);
+}
+
+.crewing-supt-portal.supt-theme-light .ni-icon {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: inherit;
+}
+
+.crewing-supt-portal.supt-theme-light .ni:hover .ni-icon,
+.crewing-supt-portal.supt-theme-light .ni.active .ni-icon {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: inherit;
+}
+
+.crewing-supt-portal.supt-theme-light .ni .nb.bl,
+.crewing-supt-portal.supt-theme-light .ni .nb.t {
+  background: #00bcd4;
+  color: #ffffff;
+}
+
+.crewing-supt-portal.supt-theme-light .ni .nb:not(.bl):not(.g):not(.t):not(.w) {
+  background: #ef5350;
+  color: #ffffff;
+}
+
+.crewing-supt-portal.supt-theme-light .user-block {
+  background: #eaf1f8;
+  border-top-color: #c5d4e3;
+}
+
+.cm-portal-dom-root .cm-table-pager-unit {
+  width: 100%;
+}
+
+.cm-portal-dom-root .cm-table-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.cm-portal-dom-root .cm-tp-meta {
+  font-size: 11px;
+  color: var(--text2);
+}
+
+.cm-portal-dom-root .cm-tp-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.cm-portal-dom-root .cm-tp-btns .tbtn {
+  padding: 4px 10px;
+  font-size: 11px;
+}
+
+.cm-portal-dom-root .cm-tp-ellipsis {
+  font-size: 11px;
+  color: var(--text2);
+  padding: 0 4px;
+  user-select: none;
+}
+
+/* Light mode: neutralize the SkyNav booking panel so the dark/blue background does not bleed through */
+.crewing-supt-portal.supt-theme-light .skynav-dark-panel {
+  background: var(--card) !important;
+  border: 1px solid var(--border) !important;
+}
+
+/* Override the inline color:#fff on the SkyNav header title */
+.crewing-supt-portal.supt-theme-light .skynav-dark-panel [style*="color:#fff"] {
+  color: var(--text) !important;
+}
+
+/* Restore form labels to standard light-mode colour */
+.crewing-supt-portal.supt-theme-light .skynav-dark-panel .fl,
+.crewing-supt-portal.supt-theme-light .skynav-dark-panel .fgroup label {
+  color: var(--text2);
+}
+
+/* Restore inputs to standard light-mode look */
+.crewing-supt-portal.supt-theme-light .skynav-dark-panel .fi,
+.crewing-supt-portal.supt-theme-light .skynav-dark-panel .fc {
+  background: #ffffff;
+  color: var(--text);
+  border-color: var(--border);
+}
+
+.crewing-supt-portal.supt-theme-light .skynav-dark-panel .fi::placeholder {
+  color: #94a3b8;
+}
+
+/* Restore the plain (non-coloured) tbtn buttons inside the panel */
+.crewing-supt-portal.supt-theme-light .skynav-dark-panel
+  .tbtn:not(.pri):not(.blue):not(.gold):not(.success):not(.danger):not(.warn):not(.purple):not([style*="background"]) {
+  background: #ffffff;
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.crewing-supt-portal.supt-theme-light .skynav-dark-panel
+  .tbtn:not(.pri):not(.blue):not(.gold):not(.success):not(.danger):not(.warn):not(.purple):not([style*="background"]):hover {
+  background: var(--card2);
+}
+
+.crewing-supt-portal.supt-theme-light #s-rotation .b2b-pair,
+.crewing-supt-portal.supt-theme-light #s-rotation .b2b-person,
+.crewing-supt-portal.supt-theme-light #s-rotation .b2b-empty {
+  background: #ffffff;
+}
+
+.crewing-supt-portal.supt-theme-light #s-rotation .b2b-person.onboard {
+  border-color: rgba(33, 163, 102, 0.28);
+}
+
+.crewing-supt-portal.supt-theme-light #s-rotation .b2b-person.reliever {
+  border-color: rgba(21, 101, 192, 0.28);
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-matrix-wrap {
+  background: #fff;
+  border-color: #c5d4e3;
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-table-search .fi,
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-table-filters select.fi {
+  background: #fff;
+  border-color: #c5d4e3;
+  color: #1d466a;
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-table-search .fi:focus,
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-table-filters select.fi:focus {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px rgba(0, 105, 92, 0.12);
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-matrix-table tbody tr:nth-child(even) td {
+  background: #f8fbfe;
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-matrix-table tbody tr:hover td {
+  background: #e8f2fb;
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-matrix-table thead th {
+  background: #eef4fa;
+  color: #537190;
+  border-bottom-color: #c5d4e3;
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-matrix-table tbody td {
+  border-bottom-color: #e3ebf3;
+  color: #1d466a;
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-matrix-table tbody tr:hover td {
+  background: #e8f2fb;
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-matrix-table .hierarchy-col-name strong {
+  color: #0f2940;
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-view-btn {
+  background: #e8f2fb;
+  border-color: #9ec5ea;
+  color: #1565c0;
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-view-btn:hover {
+  background: #d6e8fa;
+  border-color: #7eb0e4;
+  color: #0d47a1;
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-pager {
+  background: #f8fbfe;
+  border-color: #c5d4e3;
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-pager-btn {
+  background: #fff;
+  border-color: #c5d4e3;
+  color: #537190;
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-pager-btn:hover:not(:disabled) {
+  background: #e8f2fb;
+  border-color: #9ec5ea;
+  color: #1565c0;
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-modal-overlay {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.34), rgba(15, 23, 42, 0.48));
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-modal {
+  background: #fff;
+  border-color: #c5d4e3;
+  box-shadow: 0 20px 60px rgba(15, 23, 42, 0.14);
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-modal-header {
+  border-bottom-color: #e2e8f0;
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-modal-header h3 {
+  color: #0f2940;
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-modal-close {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-modal-close:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-modal-body .fi,
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-modal-body .fc {
+  background: #fff;
+  border-color: rgba(148, 163, 184, 0.34);
+  color: var(--text);
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-modal-body .fi:focus,
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-modal-body .fc:focus {
+  box-shadow: 0 0 0 3px rgba(0, 105, 92, 0.14);
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-detail-item {
+  background: #f8fbfe;
+  border-color: #d8e4ef;
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-detail-item strong {
+  color: #0f2940;
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-upload-zone {
+  background: #f8fbfe;
+  border-color: #9ec5ea;
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-comm-hint {
+  background: rgba(0, 105, 92, 0.08);
+  border-color: rgba(0, 105, 92, 0.2);
+  color: #355675;
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-comm-hint i {
+  color: var(--brand);
+}
+
+:is(.crewing-supt-portal.supt-theme-light, .crewing-co-portal.co-theme-light) .hierarchy-form-actions {
+  border-top-color: #e2e8f0;
+}
+
+
+/* ===== merged from SuperintendentWorldMap.css (rank CSS must be a single file) ===== */
+/* Superintendent live world map — same UI as MD portal, scoped separately */
+.crewing-supt-portal .supt-world-map-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(300px, 0.9fr);
+  gap: 20px;
+  padding: 20px;
+}
+
+.crewing-supt-portal .supt-world-map-surface {
+  position: relative;
+  min-height: 480px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  overflow: hidden;
+  background: var(--card2);
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.15);
+}
+
+.crewing-supt-portal .supt-world-map-leaflet {
+  width: 100%;
+  height: 100%;
+  min-height: 480px;
+  border-radius: 16px;
+}
+
+.crewing-supt-portal .supt-world-map-leaflet .leaflet-container {
+  width: 100%;
+  height: 100%;
+  border-radius: 16px;
+  font-family: inherit;
+}
+
+.crewing-supt-portal .supt-world-vessel-marker {
+  margin: 0;
+  background: transparent !important;
+  border: none !important;
+}
+
+.crewing-supt-portal .supt-world-vessel-pin {
+  width: 28px;
+  height: 28px;
+  background: #fff;
+  border: 2px solid;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.crewing-supt-portal .supt-world-vessel-pin.pulse::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  left: -2px;
+  right: -2px;
+  bottom: -2px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  animation: supt-vessel-pulse 2s infinite;
+  opacity: 0;
+}
+
+@keyframes supt-vessel-pulse {
+  0% { transform: scale(1); opacity: 0.8; }
+  100% { transform: scale(1.8); opacity: 0; }
+}
+
+.crewing-supt-portal .supt-world-vessel-pin svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  display: block;
+}
+
+.crewing-supt-portal .supt-world-map-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: rgba(13, 27, 42, 0.82);
+  backdrop-filter: blur(4px);
+  z-index: 450;
+}
+
+.crewing-supt-portal .supt-world-map-loading span {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.crewing-supt-portal .supt-world-map-spinner {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 3px solid var(--border);
+  border-top-color: var(--brand-light);
+  animation: supt-world-spin 0.8s linear infinite;
+}
+
+@keyframes supt-world-spin {
+  to { transform: rotate(360deg); }
+}
+
+.crewing-supt-portal .supt-map-top-controls {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  z-index: 1200;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.crewing-supt-portal .supt-map-style-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(17, 34, 54, 0.95);
+  border: 1px solid rgba(189, 214, 240, 0.35);
+  backdrop-filter: blur(8px);
+}
+
+.crewing-supt-portal .supt-map-style-btn {
+  border: none;
+  background: transparent;
+  color: #d1e4fb;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.crewing-supt-portal .supt-map-style-btn.active {
+  background: var(--brand);
+  color: #fff;
+}
+
+.crewing-supt-portal .supt-map-style-btn:hover:not(.active) {
+  color: #eef6ff;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.crewing-supt-portal .supt-map-top-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(17, 34, 54, 0.95);
+  border: 1px solid rgba(189, 214, 240, 0.35);
+  color: #eef6ff;
+  font-size: 12px;
+  font-weight: 700;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(8px);
+}
+
+.crewing-supt-portal .supt-fleet-legend-box {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  z-index: 1200;
+  padding: 16px 20px;
+  border-radius: 12px;
+  background: rgba(13, 30, 49, 0.97);
+  border: 1px solid rgba(189, 214, 240, 0.35);
+  backdrop-filter: blur(8px);
+}
+
+.crewing-supt-portal .supt-fleet-legend-title {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: #c9def7;
+  margin-bottom: 12px;
+}
+
+.crewing-supt-portal .supt-fleet-legend-items {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: #f3f8ff;
+  font-weight: 600;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+}
+
+.crewing-supt-portal .supt-legend-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 8px;
+}
+
+.crewing-supt-portal .supt-world-map-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.crewing-supt-portal .supt-world-map-sidebar-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.crewing-supt-portal .supt-world-map-sidebar-head h3 {
+  font-size: 16px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.crewing-supt-portal .supt-world-map-sidebar-head span {
+  font-size: 12px;
+  color: var(--text2);
+  font-weight: 500;
+}
+
+.crewing-supt-portal .supt-vessel-pagination {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.crewing-supt-portal .supt-p-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--card2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--text2);
+  transition: all 0.2s ease;
+}
+
+.crewing-supt-portal .supt-p-btn:hover:not(:disabled) {
+  border-color: var(--brand);
+  color: var(--brand-light);
+  background: var(--navy3);
+}
+
+.crewing-supt-portal .supt-p-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.crewing-supt-portal .supt-p-info {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text);
+  min-width: 40px;
+  text-align: center;
+}
+
+.crewing-supt-portal .supt-world-vessel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 410px;
+  overflow-y: auto;
+}
+
+.crewing-supt-portal .supt-world-vessel-item {
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  cursor: pointer;
+}
+
+.crewing-supt-portal .supt-world-vessel-item:hover {
+  transform: translateY(-2px);
+  border-color: var(--brand);
+}
+
+.crewing-supt-portal .supt-world-vessel-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.crewing-supt-portal .supt-world-vessel-top strong {
+  display: block;
+  font-size: 14px;
+  color: #fff;
+  font-weight: 700;
+}
+
+.crewing-supt-portal .supt-world-vessel-top span {
+  display: block;
+  font-size: 12px;
+  color: var(--text2);
+  margin-top: 4px;
+  font-weight: 500;
+}
+
+.crewing-supt-portal .supt-world-vessel-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  background: rgba(0, 0, 0, 0.15);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.crewing-supt-portal .supt-world-vessel-meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
+}
+
+.crewing-supt-portal .supt-world-vessel-meta span {
+  font-size: 12px;
+  color: var(--text2);
+  line-height: 1.4;
+  font-weight: 500;
+}
+
+.crewing-supt-portal .supt-fwm-stats .sc .si svg {
+  width: 18px;
+  height: 18px;
+}
+
+@media (max-width: 1180px) {
+  .crewing-supt-portal .supt-world-map-card {
+    grid-template-columns: 1fr;
+  }
+
+  .crewing-supt-portal .supt-world-map-surface,
+  .crewing-supt-portal .supt-world-map-leaflet {
+    min-height: 440px;
+  }
+}
+
+@media (max-width: 760px) {
+  .crewing-supt-portal .supt-world-map-surface,
+  .crewing-supt-portal .supt-world-map-leaflet {
+    min-height: 380px;
+  }
+
+  .crewing-supt-portal .supt-map-top-controls {
+    left: 16px;
+    right: 16px;
+  }
+
+  .crewing-supt-portal .supt-world-vessel-meta {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Light theme — inactive + hover labels must stay readable on the pill toggle */
+.crewing-supt-portal.supt-theme-light .supt-map-style-toggle {
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid var(--border);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
+}
+
+.crewing-supt-portal.supt-theme-light .supt-map-style-btn {
+  color: var(--text2);
+}
+
+.crewing-supt-portal.supt-theme-light .supt-map-style-btn.active {
+  background: var(--brand);
+  color: #fff;
+}
+
+.crewing-supt-portal.supt-theme-light .supt-map-style-btn:hover:not(.active) {
+  color: var(--brand-dark);
+  background: rgba(0, 105, 92, 0.14);
+}
+
+.crewing-supt-portal.supt-theme-light .supt-map-top-chip {
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid var(--border);
+  color: var(--text);
+  text-shadow: none;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
+}

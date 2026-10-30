@@ -2,23 +2,8 @@ import React, { Suspense, lazy } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { Loading } from '../components/common';
 import { Navigate } from 'react-router-dom';
-import { hasTechnicalHubSession, isTechnicalHubUser } from '../utils/technicalHubAuth';
+import { isTechnicalHubUser } from '../utils/technicalHubAuth';
 
-const MDDirectorPortal = lazy(() => import('./MDDirectorPortal'));
-const FleetDirectorPortal = lazy(() => import('./FleetDirectorPortal'));
-const HRDirectorPortal = lazy(() => import('./HRDirectorPortal'));
-const DPAPortal = lazy(() => import('./DPAPortal'));
-const CrewingManagerPortalDashboard = lazy(() => import('./CrewingManagerPortalDashboard'));
-const CrewSuperintendentPortal = lazy(() => import('./crewingSuperintendent/CrewSuperintendentPortal'));
-const CrewingOfficerPortal = lazy(() => import('./crewingOfficer/CrewingOfficerPortal'));
-const CrewingAssistantPortal = lazy(() => import('./crewingAssistant/CrewingAssistantPortal'));
-const TechDirectorPortal = lazy(() => import('./TechDirectorPortal'));
-const TechSuperintendentPortal = lazy(() => import('./TechSuperintendentPortal'));
-const PortCaptainPortal = lazy(() => import('./PortCaptainPortal'));
-const PortEngineerPortal = lazy(() => import('./PortEngineerPortal'));
-const MarineSuperintendentPortal = lazy(() => import('./MarineSuperintendentPortal'));
-const DexCentralRbacPortal = lazy(() => import('./DexCentralRbacPortal'));
-const OpsManagerPortal = lazy(() => import('./OpsManagerPortal'));
 const QhsePortal = lazy(() => import('./qhse/QhsePortal'));
 
 const normalizeRoleText = (text = '') =>
@@ -27,7 +12,7 @@ const normalizeRoleText = (text = '') =>
 const ClientDashboard = () => {
   const { user } = useAuth();
 
-  if (isTechnicalHubUser(user) || hasTechnicalHubSession()) {
+  if (isTechnicalHubUser(user)) {
     return <Navigate to="/technical/hub" replace />;
   }
 
@@ -99,13 +84,22 @@ const ClientDashboard = () => {
     currentName.includes('crewing assistant') ||
     currentName === 'ca';
 
+  const isFleetSafetyOfficerRole =
+    loginRole === 'fleet-safety-officer' ||
+    currentRole.includes('fleet safety officer') ||
+    (
+      currentRole.includes('safety') &&
+      currentRole.includes('officer') &&
+      !currentRole.includes('environment') &&
+      !currentRole.includes('compliance')
+    );
   const departmentCategory = String(user?.departmentCategory || user?.category || '').toLowerCase();
   const isQhseRole =
     !isDpaRole &&
+    !isFleetSafetyOfficerRole &&
     ([
       'safety-manager',
       'safety-supt',
-      'fleet-safety-officer',
       'safety-asst',
       'qhse-manager',
       'vetting-coordinator',
@@ -121,51 +115,84 @@ const ClientDashboard = () => {
       departmentCategory === 'administration' ||
       departmentCategory === 'qhse');
 
-  let PortalComponent = null;
-
   if (isOpsManagerRole) {
-    PortalComponent = OpsManagerPortal;
-  } else if (isCrewingAssistantRole) {
-    PortalComponent = CrewingAssistantPortal;
-  } else if (isCrewSuperintendentRole) {
-    PortalComponent = CrewSuperintendentPortal;
-  } else if (isFleetDirectorRole) {
-    PortalComponent = FleetDirectorPortal;
-  } else if (isHrDirectorRole) {
-    PortalComponent = HRDirectorPortal;
-  } else if (isTechDirectorRole) {
-    PortalComponent = TechDirectorPortal;
-  } else if (isMarineSuperintendentRole) {
-    PortalComponent = MarineSuperintendentPortal;
-  } else if (isTechSuperintendentRole) {
-    PortalComponent = TechSuperintendentPortal;
-  } else if (isPortCaptainRole) {
-    PortalComponent = PortCaptainPortal;
-  } else if (isPortEngineerRole) {
-    PortalComponent = PortEngineerPortal;
-  } else if (isDexCentralRbacRole) {
-    PortalComponent = DexCentralRbacPortal;
-  } else if (isMdOrDirectorRole) {
-    PortalComponent = MDDirectorPortal;
-  } else if (isDpaRole) {
-    PortalComponent = DPAPortal;
-  } else if (isQhseRole) {
-    PortalComponent = QhsePortal;
-  } else if (isCrewingManagerRole) {
-    PortalComponent = CrewingManagerPortalDashboard;
-  } else if (isCrewingOfficerRole) {
-    PortalComponent = CrewingOfficerPortal;
+    return <Navigate to="/client/ops-manager/ops-portal" replace />;
+  }
+  if (isCrewingAssistantRole) {
+    return <Navigate to="/client/crewing-asst/s-dashboard" replace />;
+  }
+  if (isCrewSuperintendentRole) {
+    return <Navigate to="/client/crew-supt/s-dash" replace />;
+  }
+  if (isFleetDirectorRole) {
+    return <Navigate to="/client/fleet-director/dashboard" replace />;
+  }
+  if (isHrDirectorRole) {
+    return <Navigate to="/client/hr-director/dashboard" replace />;
+  }
+  if (isTechDirectorRole) {
+    return <Navigate to="/client/tech-director/td-portal" replace />;
+  }
+  if (isMarineSuperintendentRole) {
+    return <Navigate to="/client/marine-superintendent/ms-portal" replace />;
+  }
+  if (isTechSuperintendentRole) {
+    return <Navigate to="/client/tech-superintendent/ts-portal" replace />;
+  }
+  if (isPortCaptainRole) {
+    return <Navigate to="/client/port-captain/pc-portal" replace />;
+  }
+  if (isPortEngineerRole) {
+    return <Navigate to="/client/port-engineer/to-portal" replace />;
+  }
+  if (isDexCentralRbacRole) {
+    return <Navigate to="/client/dexcentral-rbac/dashboard" replace />;
+  }
+  if (isMdOrDirectorRole) {
+    return <Navigate to="/client/md-director/dashboard" replace />;
+  }
+  if (isDpaRole) {
+    return <Navigate to="/client/dpa/dash" replace />;
+  }
+  if (isFleetSafetyOfficerRole) {
+    return <Navigate to="/client/fleet-safety-officer/dash" replace />;
+  }
+  if (loginRole === 'safety-manager' || currentRole.includes('safety manager')) {
+    return <Navigate to="/client/safety-manager/dash" replace />;
+  }
+  if (loginRole === 'safety-supt' || currentRole.includes('safety superintendent') || currentRole.includes('safety supt')) {
+    return <Navigate to="/client/safety-superintendent/dash" replace />;
+  }
+  if (loginRole === 'safety-asst' || currentRole.includes('safety assistant') || currentRole.includes('safety asst')) {
+    return <Navigate to="/client/safety-assistant/dash" replace />;
+  }
+  if (loginRole === 'qhse-manager' || currentRole.includes('qhse manager')) {
+    return <Navigate to="/client/qhse-manager/qm-overview" replace />;
+  }
+  if (loginRole === 'vetting-coordinator' || currentRole.includes('vetting')) {
+    return <Navigate to="/client/vetting-coordinator/vc-overview" replace />;
+  }
+  if (loginRole === 'psc-coordinator' || currentRole.includes('psc')) {
+    return <Navigate to="/client/psc-coordinator/psc-overview" replace />;
+  }
+  if (loginRole === 'env-compliance-officer' || currentRole.includes('environment') || currentRole.includes('compliance officer')) {
+    return <Navigate to="/client/env-compliance-officer/eco-overview" replace />;
+  }
+  if (isCrewingManagerRole) {
+    return <Navigate to="/client/crewing-manager/s-dash" replace />;
+  }
+  if (isCrewingOfficerRole) {
+    return <Navigate to="/client/crewing-officer/s-dash" replace />;
+  }
+  if (isQhseRole) {
+    return (
+      <Suspense fallback={<Loading message="Loading portal..." fullScreen size="lg" />}>
+        <QhsePortal />
+      </Suspense>
+    );
   }
 
-  if (!PortalComponent) {
-    return <Navigate to="/client/portal" replace />;
-  }
-
-  return (
-    <Suspense fallback={<Loading message="Loading portal..." fullScreen size="lg" />}>
-      <PortalComponent />
-    </Suspense>
-  );
+  return <Navigate to="/client/portal" replace />;
 };
 
 export default ClientDashboard;

@@ -134,6 +134,7 @@ const AdminProfile = () => {
             displayName={displayName}
             roleLabel={roleLabel}
             statusActive={statusActive}
+            chips={['Admin']}
             profileImageUrl={displayAvatarUrl}
             profileBannerUrl={displayBannerUrl}
             stats={stats}

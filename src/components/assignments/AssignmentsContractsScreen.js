@@ -29,7 +29,7 @@ import { crewCdcNo, loadClientCrewList } from '../../services/clientCrewWiring';
 import { getClientVessels, loadLiveVesselOptions, subscribeClientVessels } from '../../constants/clientFleet';
 import { vesselSelectLabel } from '../../utils/entityReferenceIds';
 import usePortalModalTheme from '../../hooks/usePortalModalTheme';
-import { enhanceCoModalSelects, resetCoCustomSelectEnhancement } from '../../pages/crewingOfficer/coModalSelects';
+import { enhanceCoModalSelects, resetCoCustomSelectEnhancement } from '../../pages/hr-crewing/crewing-officer/shared/coModalSelects';
 import { enhanceDateInputs } from '../../utils/enhanceDateInputs';
 import './AssignmentsContractsScreen.css';
 import '../shared/portalModalLight.css';

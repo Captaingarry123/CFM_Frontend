@@ -112,6 +112,7 @@ const ClientProfile = () => {
             displayName={displayName}
             roleLabel={roleLabel}
             statusActive={statusActive}
+            chips={['Client']}
             profileImageUrl={user?.profileImageUrl}
             profileBannerUrl={user?.profileBannerUrl}
             stats={stats}

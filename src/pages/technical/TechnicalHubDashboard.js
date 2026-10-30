@@ -26,13 +26,9 @@ import {
 import { useAuth } from '../../contexts/AuthContext';
 import { api } from '../../utils/api';
 import { getPositionsSocket, subscribeToVesselPositions, disconnectPositionsSocket } from '../../services/socket';
-import {
-  TECHNICAL_HUB_CREDENTIALS,
-  TECHNICAL_ROLE_LOGINS,
-} from '../../constants/technicalRoleLogins';
+import { TECHNICAL_ROLE_LOGINS } from '../../constants/technicalRoleLogins';
 import {
   clearTechnicalHubSession,
-  hasTechnicalHubSession,
   isTechnicalHubUser,
 } from '../../utils/technicalHubAuth';
 import '../vessel/DailyCrewList.css';
@@ -96,6 +92,7 @@ const TechnicalHubDashboard = () => {
   const [activeSessions, setActiveSessions] = useState([]);
   const [portalLogins, setPortalLogins] = useState([]);
   const [portalLoginsLoading, setPortalLoginsLoading] = useState(false);
+  const [portalLoginsError, setPortalLoginsError] = useState('');
   const [selectedPortalLogin, setSelectedPortalLogin] = useState(null);
   const [showPortalLoginDropdown, setShowPortalLoginDropdown] = useState(false);
   const [showPortalLoginsList, setShowPortalLoginsList] = useState(false);
@@ -103,7 +100,7 @@ const TechnicalHubDashboard = () => {
   const portalLoginDropdownRef = useRef(null);
 
   const hubUserLabel =
-    user?.staffName || user?.contactPerson || user?.fullName || TECHNICAL_HUB_CREDENTIALS.email;
+    user?.staffName || user?.contactPerson || user?.fullName || 'Operations Hub';
   const hubRoleLabel = user?.designation || user?.staffDesignation || 'Operations Hub';
 
   const portalLoginsByRole = useMemo(() => {
@@ -182,12 +179,19 @@ const TechnicalHubDashboard = () => {
     let cancelled = false;
     const loadPortalLogins = async () => {
       setPortalLoginsLoading(true);
+      setPortalLoginsError('');
       try {
         const res = await api.get('/client/technical-portal-logins');
         if (cancelled) return;
         setPortalLogins(Array.isArray(res.data?.logins) ? res.data.logins : []);
-      } catch {
-        if (!cancelled) setPortalLogins([]);
+      } catch (err) {
+        if (cancelled) return;
+        setPortalLogins([]);
+        const message = err.response?.data?.message || 'Portal logins could not be loaded.';
+        const correlationId = err.response?.data?.correlationId;
+        setPortalLoginsError(
+          correlationId ? `${message} Reference: ${correlationId}` : message
+        );
       } finally {
         if (!cancelled) setPortalLoginsLoading(false);
       }
@@ -440,6 +444,8 @@ const TechnicalHubDashboard = () => {
             >
               {portalLoginsLoading ? (
                 <p className="th-portal-logins-empty">Loading portal logins...</p>
+              ) : portalLoginsError ? (
+                <p className="th-portal-logins-empty" role="alert">{portalLoginsError}</p>
               ) : (
                 <div className="th-portal-logins-dropdown-list">
                   {TECHNICAL_ROLE_LOGINS.map((roleLogin) => {
@@ -737,7 +743,7 @@ const TechnicalHubDashboard = () => {
 export default TechnicalHubDashboard;
 
 export function canAccessTechnicalHub({ user, userType } = {}) {
-  if (hasTechnicalHubSession()) return true;
+  if (!user) return false;
   if (userType === 'operation') return true;
   if (isTechnicalHubUser(user)) return true;
   return false;

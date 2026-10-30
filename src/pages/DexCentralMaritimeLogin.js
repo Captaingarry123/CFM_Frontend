@@ -4,8 +4,6 @@ import { useAuth } from '../contexts/AuthContext';
 import { api } from '../utils/api';
 import { setAuthToken, writeAuthSession } from '../utils/authStorage';
 import { readDevicePosition } from '../utils/devicePosition';
-import { setTechnicalHubSession } from '../utils/technicalHubAuth';
-import { TECHNICAL_HUB_CREDENTIALS } from '../constants/technicalRoleLogins';
 import {
   DEPARTMENTS,
   getDepartmentRoles,
@@ -205,30 +203,6 @@ export default function DexCentralMaritimeLogin() {
     setIsLoading(true);
 
     try {
-      // 1. Check for Technical Hub default bypass credentials
-      if (selectedDepartment === 'technical') {
-        const isTechHubEmail =
-          email.trim().toLowerCase() === TECHNICAL_HUB_CREDENTIALS.email.toLowerCase();
-        const isTechHubPass = password === TECHNICAL_HUB_CREDENTIALS.password;
-
-        if (isTechHubEmail && isTechHubPass) {
-          let hubResult = await login(email, password, 'client', {
-            portal: 'technical',
-            role: selectedRole,
-          });
-          if (!hubResult.success) {
-            hubResult = await login(email, password, 'operation');
-          }
-
-          setTechnicalHubSession();
-          toast.success('Welcome to Operations & Technical Hub');
-          navigate('/technical/hub', { replace: true });
-          setIsLoading(false);
-          return;
-        }
-      }
-
-      // 2. Standard Client / Staff login with role and department
       const extras = {
         portal: selectedDepartment,
         role: selectedRole,

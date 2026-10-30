@@ -33,7 +33,7 @@ import PageLayout from '../components/PageLayout';
 import '../components/PageLayout.css';
 import { useAuth } from '../contexts/AuthContext';
 import { useSidebar } from '../contexts/SidebarContext';
-import { api, API_BASE_URL, BACKEND_HOST_URL, getFullApiUrl } from '../utils/api';
+import { api, BACKEND_HOST_URL, getFullApiUrl } from '../utils/api';
 import styles from './ClientPortal.module.css';
 // Common Components
 import { Loading, Card, Badge, Table, TableHeader, TableFooter, Button, Dropdown, Modal, Input } from '../components/common';
@@ -786,11 +786,6 @@ const ClientPortal = () => {
 
     const handleViewDetails = async (crewId) => {
         try {
-            console.log('Fetching crew details for:', crewId);
-            console.log('API base URL:', API_BASE_URL);
-            console.log('Full URL:', getFullApiUrl(`/client/crew/${crewId}`));
-            console.log('Token present:', !!getAuthToken());
-
             // Show modal immediately with loader
             setSelectedCrew(null);
             setShowDetailModal(true);

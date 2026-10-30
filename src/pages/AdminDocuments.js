@@ -18,8 +18,6 @@ import {
   ExternalLink,
   Folder,
   Lock,
-  Eye,
-  EyeOff,
   AlertTriangle,
   Calendar
 } from 'lucide-react';
@@ -46,7 +44,7 @@ const DEFAULT_CATEGORIES = [
 // Admin-only delete confirmation passphrase. Kept here intentionally as a
 // soft "are you sure?" gate to prevent accidental clicks - it is not a
 // security boundary, just an extra confirmation step.
-const DELETE_PASSWORD = 'DexCentral@24';
+const DELETE_CONFIRM_TEXT = 'DELETE';
 
 // Format a Date instance as `YYYY-MM-DD` for the native date input. Uses
 // local time so the user picks the day they actually meant in their tz.
@@ -215,11 +213,9 @@ const AdminDocumentsContent = () => {
   const [editCustomCategory, setEditCustomCategory] = useState(false);
   const [savingEdit, setSavingEdit] = useState(false);
 
-  // Password-gated delete confirmation. Admins must type DELETE_PASSWORD
-  // before the actual DELETE request goes out.
+  // Typed confirmation before delete. This is not a password.
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deletePassword, setDeletePassword] = useState('');
-  const [deletePasswordVisible, setDeletePasswordVisible] = useState(false);
   const [deletePasswordError, setDeletePasswordError] = useState('');
   const [deleting, setDeleting] = useState(false);
 
@@ -384,7 +380,6 @@ const AdminDocumentsContent = () => {
     setDeleteTarget(doc);
     setDeletePassword('');
     setDeletePasswordError('');
-    setDeletePasswordVisible(false);
   };
 
   const closeDeleteModal = () => {
@@ -392,13 +387,12 @@ const AdminDocumentsContent = () => {
     setDeleteTarget(null);
     setDeletePassword('');
     setDeletePasswordError('');
-    setDeletePasswordVisible(false);
   };
 
   const confirmDelete = async () => {
     if (!deleteTarget) return;
-    if (deletePassword !== DELETE_PASSWORD) {
-      setDeletePasswordError('Incorrect password. Please try again.');
+    if (deletePassword.trim().toUpperCase() !== DELETE_CONFIRM_TEXT) {
+      setDeletePasswordError('Type DELETE to confirm.');
       return;
     }
     try {
@@ -410,7 +404,6 @@ const AdminDocumentsContent = () => {
       setDeleteTarget(null);
       setDeletePassword('');
       setDeletePasswordError('');
-      setDeletePasswordVisible(false);
     } catch (err) {
       console.error('Delete failed', err);
       toast.error(err.response?.data?.message || 'Failed to delete document');
@@ -1083,7 +1076,7 @@ const AdminDocumentsContent = () => {
         </div>
       )}
 
-      {/* Password-gated Delete Confirmation */}
+      {/* Delete confirmation */}
       {deleteTarget && (
         <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/50 p-4">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
@@ -1124,12 +1117,12 @@ const AdminDocumentsContent = () => {
 
               <div>
                 <label className="block text-xs font-medium text-gray-700 mb-1">
-                  Enter admin password to confirm
+                  Type DELETE to confirm
                 </label>
                 <div className="relative">
                   <Lock className="h-4 w-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
-                    type={deletePasswordVisible ? 'text' : 'password'}
+                    type="text"
                     autoFocus
                     value={deletePassword}
                     onChange={(e) => {
@@ -1142,21 +1135,14 @@ const AdminDocumentsContent = () => {
                         confirmDelete();
                       }
                     }}
-                    placeholder="Admin password"
-                    className={`w-full pl-9 pr-10 py-2 text-sm border rounded-lg focus:outline-none focus:ring-2 ${
+                    placeholder="DELETE"
+                    autoComplete="off"
+                    className={`w-full pl-9 pr-3 py-2 text-sm border rounded-lg focus:outline-none focus:ring-2 ${
                       deletePasswordError
                         ? 'border-red-300 focus:ring-red-500 focus:border-red-500'
                         : 'border-gray-300 focus:ring-red-500 focus:border-red-500'
                     }`}
                   />
-                  <button
-                    type="button"
-                    onClick={() => setDeletePasswordVisible((v) => !v)}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-600"
-                    title={deletePasswordVisible ? 'Hide password' : 'Show password'}
-                  >
-                    {deletePasswordVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
                 </div>
                 {deletePasswordError && (
                   <p className="mt-1.5 text-xs text-red-600 flex items-center gap-1">

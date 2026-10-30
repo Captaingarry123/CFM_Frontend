@@ -1,0 +1,12 @@
+.fso-portal {
+.hl {
+  padding: 1px 4px;
+  border-radius: 4px;
+  font-weight: 600;
+  color: var(--brand-light);
+  background: var(--brand-glow);
+}
+.table tr.row--mine td:first-child { box-shadow: inset 3px 0 0 var(--brand); }
+.table td.col--mine { font-weight: 700; color: var(--brand-light); }
+.dim { color: var(--text2); }
+}

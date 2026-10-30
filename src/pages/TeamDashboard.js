@@ -24,18 +24,12 @@ const TeamDashboard = () => {
 
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(TEAM_AUTH_KEY);
-      if (!raw) {
-        setIsAuthed(false);
-      } else {
-        const parsed = JSON.parse(raw);
-        setIsAuthed(Boolean(parsed?.email));
-      }
-    } catch (_) {
-      setIsAuthed(false);
-    } finally {
-      setAuthChecked(true);
+      localStorage.removeItem(TEAM_AUTH_KEY);
+    } catch {
+      /* ignore */
     }
+    setIsAuthed(false);
+    setAuthChecked(true);
   }, []);
 
   const session = useMemo(() => {

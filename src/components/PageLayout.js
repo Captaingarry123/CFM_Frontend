@@ -4,7 +4,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { Calculator, Menu, User } from 'lucide-react';
 import RoiCalculatorModal from './RoiCalculatorModal';
 import ProfileAvatarImage from './common/ProfileAvatarImage';
-import '../components/PageLayout.css';
+import './PageLayout.css';
 import { useAuth } from '../contexts/AuthContext';
 
 /**

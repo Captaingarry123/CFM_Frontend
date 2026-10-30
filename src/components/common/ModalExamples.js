@@ -6,8 +6,8 @@
  */
 
 import React, { useState } from 'react';
-import { ViewModal, EditModal, DeleteModal } from './index';
-import { Input, Button } from './index';
+import { ViewModal, EditModal, DeleteModal } from '.';
+import { Input, Button } from '.';
 
 // Example: Using ViewModal
 export const ViewModalExample = () => {

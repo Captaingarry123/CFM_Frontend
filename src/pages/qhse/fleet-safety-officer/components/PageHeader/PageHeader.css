@@ -1,0 +1,13 @@
+.fso-portal {
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.page-header h2 { font-size: 18px; font-weight: 800; color: var(--heading); }
+.page-header p { margin-top: 2px; font-size: 11.5px; color: var(--text2); }
+.page-header__actions { display: flex; gap: 8px; flex-wrap: wrap; }
+}

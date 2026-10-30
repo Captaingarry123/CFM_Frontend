@@ -1,7 +1,7 @@
 import React from 'react';
 import { Toaster } from 'react-hot-toast';
 import { TechDexPmsProvider } from './context/TechDexPmsContext';
-import { usePmsSessionTracker } from '../crewPortals/components/usePmsSessionTracker';
+import { usePmsSessionTracker } from '../crewPortals/shared/usePmsSessionTracker';
 import TechDexTopbar from './components/TechDexTopbar';
 import TechDexRailNav from './components/TechDexRailNav';
 import TechDexRailLogout from './components/TechDexRailLogout';

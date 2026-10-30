@@ -1,4 +1,5 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import {
   ShieldAlert,
   ShieldCheck,
@@ -31,7 +32,8 @@ import {
   Sun,
   Moon,
   LogOut,
-  ChevronDown
+  ChevronDown,
+  User
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import {
@@ -39,7 +41,17 @@ import {
   QHSE_FLEET_VESSELS,
   QHSE_ROLE_SPECS
 } from './qhseConfig';
+import QhseRankProfilePage from './shared/components/QhseRankProfilePage';
 import './QhsePortal.css';
+
+const PROFILE_MODULE = { id: 'my-profile', name: 'My Profile', icon: 'User', tabs: [] };
+
+const PLACEHOLDER_PROFILE = {
+  'qhse-manager': { portalName: 'QHSE Manager', loginRole: 'qhse-manager', accessLevel: 'L4 · QHSE Division', chips: ['QHSE', 'L4'] },
+  'vetting-coordinator': { portalName: 'Vetting Coordinator', loginRole: 'vetting-coordinator', accessLevel: 'L3 · QHSE Division', chips: ['QHSE', 'L3'] },
+  'psc-coordinator': { portalName: 'PSC Coordinator', loginRole: 'psc-coordinator', accessLevel: 'L3 · QHSE Division', chips: ['QHSE', 'L3'] },
+  'env-compliance-officer': { portalName: 'Environment Compliance Officer', loginRole: 'env-compliance-officer', accessLevel: 'L3 · QHSE Division', chips: ['QHSE', 'L3'] },
+};
 
 // Icon resolver helper
 const renderIcon = (name, className = 'w-4 h-4') => {
@@ -57,6 +69,7 @@ const renderIcon = (name, className = 'w-4 h-4') => {
     case 'Ship': return <Ship className={className} />;
     case 'Calendar': return <Calendar className={className} />;
     case 'Clock': return <Clock className={className} />;
+    case 'User': return <User className={className} />;
     default: return <FileText className={className} />;
   }
 };
@@ -75,8 +88,17 @@ const normalizeRoleKey = (rawRole = '') => {
   return 'safety-manager';
 };
 
+const QHSE_PLACEHOLDER_SLUGS = {
+  'qhse-manager': 'qhse-manager',
+  'vetting-coordinator': 'vetting-coordinator',
+  'psc-coordinator': 'psc-coordinator',
+  'env-compliance-officer': 'env-compliance-officer',
+};
+
 const QhsePortal = ({ defaultRole }) => {
   const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const { screenId } = useParams();
 
   // Determine active role from prop, loginRole, designation or fallback
   const initialRole = useMemo(() => {
@@ -90,7 +112,6 @@ const QhsePortal = ({ defaultRole }) => {
   const [themeMode, setThemeMode] = useState(() => localStorage.getItem('dexcentral-qhse-theme') || 'dark');
   const [selectedVessel, setSelectedVessel] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeModuleId, setActiveModuleId] = useState('');
   const [activeTab, setActiveTab] = useState('');
   const [activeModal, setActiveModal] = useState(null); // 'incident' | 'drill' | 'inspection' | 'marpol' | 'bulletin' | 'view-row'
   const [selectedRowData, setSelectedRowData] = useState(null);
@@ -106,14 +127,33 @@ const QhsePortal = ({ defaultRole }) => {
     return QHSE_ROLE_SPECS[activeRole] || QHSE_ROLE_SPECS['safety-manager'];
   }, [activeRole]);
 
-  // Set default module and tab whenever active role changes
-  useEffect(() => {
-    if (currentSpec && currentSpec.modules && currentSpec.modules.length > 0) {
-      const firstMod = currentSpec.modules[0];
-      setActiveModuleId(firstMod.id);
-      setActiveTab(firstMod.tabs && firstMod.tabs.length > 0 ? firstMod.tabs[0] : '');
-    }
+  const portalSlug = QHSE_PLACEHOLDER_SLUGS[activeRole] || activeRole;
+  const portalBasePath = `/client/${portalSlug}`;
+
+  const modulesWithProfile = useMemo(() => {
+    const modules = currentSpec?.modules || [];
+    return [...modules, PROFILE_MODULE];
   }, [currentSpec]);
+
+  const setActiveModuleId = useCallback(
+    (id) => {
+      if (!id) return;
+      navigate(`${portalBasePath}/${id}`);
+    },
+    [navigate, portalBasePath]
+  );
+
+  const activeModuleId = useMemo(() => {
+    const ids = modulesWithProfile.map((m) => m.id);
+    if (screenId && ids.includes(screenId)) return screenId;
+    return ids[0] || '';
+  }, [modulesWithProfile, screenId]);
+
+  // Set default tab whenever the active module changes
+  useEffect(() => {
+    const current = modulesWithProfile.find((m) => m.id === activeModuleId) || modulesWithProfile[0];
+    setActiveTab(current?.tabs && current.tabs.length > 0 ? current.tabs[0] : '');
+  }, [activeModuleId, modulesWithProfile]);
 
   // Toggle Theme
   const toggleTheme = () => {
@@ -127,11 +167,28 @@ const QhsePortal = ({ defaultRole }) => {
     setTimeout(() => setToastMessage(null), 3500);
   };
 
+  const profileMeta = PLACEHOLDER_PROFILE[activeRole] || {
+    portalName: (currentSpec?.title || 'QHSE').replace(/ Portal$/i, ''),
+    loginRole: activeRole,
+    accessLevel: 'QHSE Division',
+    chips: ['QHSE'],
+  };
+
+  const profileStats = useMemo(
+    () =>
+      (currentSpec?.kpis || []).slice(0, 4).map((kpi) => ({
+        value: kpi.value,
+        label: kpi.label,
+        icon: 'fa-solid fa-chart-line',
+      })),
+    [currentSpec]
+  );
+
   // Find active module
   const currentModule = useMemo(() => {
-    if (!currentSpec?.modules) return null;
-    return currentSpec.modules.find((m) => m.id === activeModuleId) || currentSpec.modules[0];
-  }, [currentSpec, activeModuleId]);
+    if (!modulesWithProfile.length) return null;
+    return modulesWithProfile.find((m) => m.id === activeModuleId) || modulesWithProfile[0];
+  }, [modulesWithProfile, activeModuleId]);
 
   // Filter Table Data based on Vessel and Search Query
   const filteredTableData = useMemo(() => {
@@ -243,7 +300,19 @@ const QhsePortal = ({ defaultRole }) => {
           </button>
 
           {/* Staff Profile Avatar */}
-          <div className="qhse-user-info">
+          <div
+            className="qhse-user-info"
+            role="button"
+            tabIndex={0}
+            title="My Profile"
+            onClick={() => setActiveModuleId(PROFILE_MODULE.id)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                setActiveModuleId(PROFILE_MODULE.id);
+              }
+            }}
+          >
             <div className="qhse-avatar" style={{ backgroundColor: currentSpec.colorTone }}>
               {user?.staffName ? user.staffName.substring(0, 2).toUpperCase() : 'QH'}
             </div>
@@ -255,7 +324,10 @@ const QhsePortal = ({ defaultRole }) => {
               <button
                 type="button"
                 className="qhse-logout-btn"
-                onClick={logout}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  logout();
+                }}
                 title="Log Out"
               >
                 <LogOut className="w-4 h-4" />
@@ -365,7 +437,7 @@ const QhsePortal = ({ defaultRole }) => {
             <span>Department Modules</span>
           </div>
           <ul className="qhse-module-list">
-            {currentSpec.modules.map((mod) => {
+            {modulesWithProfile.map((mod) => {
               const isModActive = mod.id === activeModuleId;
               return (
                 <li key={mod.id}>
@@ -419,7 +491,17 @@ const QhsePortal = ({ defaultRole }) => {
 
         {/* Module Workspace Content */}
         <section className="qhse-workspace">
-          {currentModule ? (
+          {currentModule?.id === PROFILE_MODULE.id ? (
+            <div className="qhse-profile-host">
+              <QhseRankProfilePage
+                portalName={profileMeta.portalName}
+                loginRole={profileMeta.loginRole}
+                accessLevel={profileMeta.accessLevel}
+                chips={profileMeta.chips}
+                stats={profileStats}
+              />
+            </div>
+          ) : currentModule ? (
             <div className="qhse-card">
               {/* Module Header Bar */}
               <div className="qhse-card-header">

@@ -1,5 +1,5 @@
 import React from 'react';
-import KpiDashboardScreen from '../../pages/crewingOfficer/KpiDashboardScreen';
+import KpiDashboardScreen from '../../pages/hr-crewing/crewing-officer/pages/KpiDashboardScreen';
 import StrategicKpiTable from './StrategicKpiTable';
 
 export default function ExecutiveKpiTargetsScreen({ screenRootId = 'kpi-targets', onKpisLoaded }) {

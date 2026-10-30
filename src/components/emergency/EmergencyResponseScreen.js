@@ -20,7 +20,7 @@ import {
 import { loadLiveVesselOptions, subscribeClientVessels } from '../../constants/clientFleet';
 import { vesselSelectLabel } from '../../utils/entityReferenceIds';
 import usePortalModalTheme from '../../hooks/usePortalModalTheme';
-import { enhanceCoModalSelects, resetCoCustomSelectEnhancement } from '../../pages/crewingOfficer/coModalSelects';
+import { enhanceCoModalSelects, resetCoCustomSelectEnhancement } from '../../pages/hr-crewing/crewing-officer/shared/coModalSelects';
 import './EmergencyResponseScreen.css';
 import '../shared/portalModalLight.css';
 
@@ -291,6 +291,7 @@ export default function EmergencyResponseScreen({
   }, [defaultSection, sections]);
 
   useEffect(() => {
+    if (preset === 'master') return undefined;
     let cancelled = false;
     loadLiveVesselOptions()
       .then((vessels) => {
@@ -306,7 +307,7 @@ export default function EmergencyResponseScreen({
       cancelled = true;
       unsub();
     };
-  }, []);
+  }, [preset]);
 
   useEffect(() => {
     if (!composeOpen) return undefined;

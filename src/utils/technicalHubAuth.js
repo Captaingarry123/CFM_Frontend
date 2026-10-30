@@ -1,32 +1,11 @@
-import { TECHNICAL_HUB_AUTH_KEY, TECHNICAL_HUB_CREDENTIALS } from '../constants/technicalRoleLogins';
+const TECHNICAL_HUB_AUTH_KEY = 'DexCentral:technicalHubAuth';
 
-export function setTechnicalHubSession() {
-  try {
-    localStorage.setItem(
-      TECHNICAL_HUB_AUTH_KEY,
-      JSON.stringify({
-        email: TECHNICAL_HUB_CREDENTIALS.email,
-        loggedInAt: Date.now(),
-      })
-    );
-  } catch {
-    /* ignore storage failures */
-  }
-}
-
+/** Drop any leftover browser flag from the old client-side hub login. */
 export function clearTechnicalHubSession() {
   try {
     localStorage.removeItem(TECHNICAL_HUB_AUTH_KEY);
   } catch {
     /* ignore */
-  }
-}
-
-export function hasTechnicalHubSession() {
-  try {
-    return Boolean(localStorage.getItem(TECHNICAL_HUB_AUTH_KEY));
-  } catch {
-    return false;
   }
 }
 

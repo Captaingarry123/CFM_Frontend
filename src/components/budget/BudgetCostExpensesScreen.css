@@ -60,53 +60,60 @@
 
 /* KPI cards — see PortalKpiCard.css (global) */
 
-/* Panels + tables */
-.budget-f26-panel {
+/* Panels + tables — extra class beats portal `* { margin:0; padding:0 }` */
+.budget-f26-screen .budget-f26-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   background: var(--card, #fff);
   border: 1px solid var(--border, #e2e8f0);
   border-radius: 12px;
-  padding: 16px 18px;
+  padding: 18px 20px;
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
 }
 
-.budget-f26-records {
-  margin-top: 2px;
+.budget-f26-screen .budget-f26-records {
+  margin-top: 4px;
 }
 
-.budget-f26-panel-head {
+.budget-f26-screen .budget-f26-panel-head {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 10px 12px;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 8px;
+  margin: 0;
+  width: 100%;
 }
 
-.budget-f26-panel-title {
-  margin: 0 0 12px;
+.budget-f26-screen .budget-f26-panel-title {
+  margin: 0;
   font-size: 15px;
   font-weight: 700;
   color: var(--text, #0f172a);
 }
 
-.budget-f26-panel-head .budget-f26-panel-title {
+.budget-f26-screen .budget-f26-panel-head .budget-f26-panel-title {
   margin-bottom: 0;
 }
 
-.budget-f26-panel-hint {
-  margin: -4px 0 12px;
+.budget-f26-screen .budget-f26-panel-hint {
+  margin: 0;
   font-size: 12px;
   color: var(--text2, #64748b);
 }
 
-.budget-f26-meta {
-  margin: 0 0 12px;
+.budget-f26-screen .budget-f26-meta {
+  display: block;
+  width: 100%;
+  margin: 0;
   font-size: 12px;
   color: var(--text2, #64748b);
 }
 
-.budget-f26-table-wrap {
+.budget-f26-screen .budget-f26-table-wrap {
   overflow-x: auto;
+  width: 100%;
   border: 1px solid var(--border, #e2e8f0);
   border-radius: 10px;
 }
@@ -138,8 +145,21 @@
   border-bottom: none;
 }
 
-.budget-f26-table tbody tr:hover td {
+.budget-f26-table tbody tr:hover:not(.budget-f26-empty-row) td {
   background: var(--budget-accent-soft);
+}
+
+.budget-f26-empty-row td {
+  text-align: center !important;
+  padding: 28px 16px !important;
+  color: var(--text2, #64748b) !important;
+  font-size: 13px;
+  font-weight: 500;
+  background: #fafbfc !important;
+}
+
+.budget-f26-empty-row:hover td {
+  background: #fafbfc !important;
 }
 
 /* Status badges */
@@ -178,18 +198,18 @@
 }
 
 /* Filters toolbar */
-.budget-f26-records-toolbar {
+.budget-f26-screen .budget-f26-records-toolbar {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 10px;
   align-items: center;
 }
 
-.budget-f26-search {
+.budget-f26-screen .budget-f26-search {
   box-sizing: border-box;
-  min-height: 36px;
+  min-height: 38px;
   min-width: 160px;
-  padding: 7px 12px;
+  padding: 8px 12px;
   border: 1px solid var(--border, #cbd5e1);
   border-radius: 8px;
   background: var(--card, #fff);

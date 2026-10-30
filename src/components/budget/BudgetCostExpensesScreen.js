@@ -409,7 +409,9 @@ export default function BudgetCostExpensesScreen({
               </tr>
             ))}
             {!expenses.length && (
-              <tr><td colSpan={8}>No records for current filters</td></tr>
+              <tr className="budget-f26-empty-row">
+                <td colSpan={8}>No records for current filters</td>
+              </tr>
             )}
           </tbody>
         </table>

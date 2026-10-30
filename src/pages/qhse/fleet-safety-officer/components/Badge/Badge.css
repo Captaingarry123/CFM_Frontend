@@ -1,0 +1,20 @@
+.fso-portal {
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+.badge--green { color: var(--success); background: rgba(46, 204, 113, 0.14); border-color: rgba(46, 204, 113, 0.28); }
+.badge--red { color: var(--danger); background: rgba(232, 69, 69, 0.14); border-color: rgba(232, 69, 69, 0.28); }
+.badge--gold { color: var(--gold); background: var(--gold-bg); border-color: var(--gold-line); }
+.badge--blue { color: #1a8fe3; background: rgba(26, 143, 227, 0.14); border-color: rgba(26, 143, 227, 0.28); }
+.badge--teal { color: #0fa89c; background: rgba(15, 196, 181, 0.14); border-color: rgba(15, 196, 181, 0.28); }
+.badge--gray { color: var(--text2); background: rgba(152, 175, 199, 0.12); border-color: rgba(152, 175, 199, 0.25); }
+.badge--purple { color: #9b51e0; background: rgba(142, 68, 173, 0.14); border-color: rgba(142, 68, 173, 0.28); }
+.badge--brand { color: var(--brand-light); background: var(--brand-glow); border-color: rgba(0, 137, 123, 0.35); }
+}

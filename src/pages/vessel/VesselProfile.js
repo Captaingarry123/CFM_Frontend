@@ -86,6 +86,7 @@ const VesselProfile = () => {
           displayName={displayName}
           roleLabel={roleLabel}
           statusActive={statusActive}
+          chips={['Vessel']}
           profileImageUrl={user?.profileImageUrl}
           profileBannerUrl={user?.profileBannerUrl}
           stats={stats}

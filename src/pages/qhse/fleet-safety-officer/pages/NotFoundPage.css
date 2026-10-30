@@ -1,0 +1,16 @@
+.fso-portal {
+.not-found {
+  max-width: 460px;
+  margin: 60px auto 0;
+  padding: 40px 24px;
+  text-align: center;
+  border-radius: 11px;
+  background: var(--card);
+  border: 1px dashed var(--border);
+}
+.not-found i { font-size: 28px; margin-bottom: 14px; color: var(--brand); }
+.not-found h2 { font-size: 18px; font-weight: 800; color: var(--heading); }
+.not-found p { margin-top: 6px; font-size: 12px; color: var(--text2); }
+.not-found code { font-family: ui-monospace, monospace; color: var(--text); }
+.not-found .btn { margin-top: 16px; }
+}

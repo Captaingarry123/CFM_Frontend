@@ -1,0 +1,150 @@
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import AppRoutes from "./portals/routes";
+import FormModal from "./components/FormModal";
+import RichText from "./components/RichText";
+import { useAuth } from "../../../contexts/AuthContext";
+import { useTheme } from "../shared/hooks/useTheme";
+import { useLockViewport } from "../shared/hooks/useLockViewport";
+import {
+  FORMS,
+  ROLE,
+  STEPFORM,
+  recById,
+  recPre,
+  isOpen,
+  roleAt,
+  subscribe,
+  getSnapshot,
+  getStore,
+  submitForm,
+  simulate,
+  resetDemo,
+  setCurrentUser,
+} from "./stores/data";
+import "./SafetyManagerPortal.css";
+
+function SafetyManagerPortal() {
+  const { user } = useAuth();
+  useLockViewport();
+  const { theme, toggleTheme } = useTheme("dexcentral-sm-theme");
+  useSyncExternalStore(subscribe, getSnapshot);
+  const store = getStore();
+  const [modal, setModal] = useState(null);
+  const [toast, setToast] = useState(null);
+  const timer = useRef(null);
+
+  useEffect(() => {
+    document.title = "DexCentral — Safety Manager Portal";
+  }, []);
+
+  useEffect(() => {
+    const displayName =
+      user?.staffName || user?.fullName || user?.contactPerson || user?.email || "Safety Manager";
+    const initials =
+      displayName
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part[0]?.toUpperCase() || "")
+        .join("") || "SM";
+    setCurrentUser({ name: displayName, initials });
+  }, [user]);
+
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const notify = (message, kind = "ok") => {
+    setToast({ message, kind });
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setToast(null), 4200);
+  };
+
+  const openForm = (formId, el, recordId) => {
+    const f = FORMS[formId];
+    if (!f) {
+      notify("This form is not configured.", "err");
+      return;
+    }
+    const row = el?.closest("tr");
+    const cells = row ? Array.from(row.cells).map((c) => c.innerText.trim()) : [];
+    const found = recordId ? recById(recordId) : recById(cells[0]?.split("\n")[0]);
+    const record = found && isOpen(found) && roleAt(found) === ROLE ? found : null;
+    let pre = {};
+    if (recordId && record) pre = recPre(record);
+    else if (f.pre && cells.length) {
+      try {
+        pre = f.pre(cells) || {};
+      } catch {
+        pre = {};
+      }
+    }
+    const context = { recordId: record?.id, rowKey: row?.dataset.rowKey };
+    const draft = store.ui.drafts[formId + ":" + (context.recordId || context.rowKey || "new")];
+    setModal({ formId, pre: { ...pre, ...draft }, context });
+  };
+
+  const showTrail = (id) => {
+    const r = recById(id);
+    if (r) setModal({ trail: r });
+  };
+
+  const openRec = (id, el) => {
+    const r = recById(id);
+    if (!r) return;
+    if (!isOpen(r) || roleAt(r) !== ROLE) {
+      showTrail(id);
+      return;
+    }
+    const fid = STEPFORM[r.wf]?.[r.idx];
+    openForm(FORMS[fid] ? fid : "f-act", el, id);
+  };
+
+  const actions = {
+    openForm,
+    openRec,
+    showTrail,
+    simulate: (id) => notify(simulate(id)),
+    runSlaCheck: () =>
+      notify(
+        "Automated SLA deadline checks are not connected. Current workflow targets are shown in the SLA status column.",
+        "err",
+      ),
+    resetDemo: () => {
+      resetDemo();
+      notify("Local data cleared");
+    },
+  };
+
+  return (
+    <div className="sm-portal" data-theme={theme}>
+      <AppRoutes shell={{ store, actions, theme, toggleTheme }} />
+      {modal && (
+        <FormModal
+          key={modal.formId || modal.trail.id}
+          modal={modal}
+          onClose={() => setModal(null)}
+          notify={notify}
+          onSubmit={(...args) => {
+            const message = submitForm(...args);
+            setModal(null);
+            notify(message, args[1] === "reject" ? "err" : "ok");
+          }}
+        />
+      )}
+      {toast && (
+        <div id="toast" className={"show " + toast.kind} role="status">
+          <i
+            className={
+              "fa-solid " +
+              (toast.kind === "err" ? "fa-circle-exclamation" : "fa-circle-check")
+            }
+          />
+          <span>
+            <RichText html={toast.message} />
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default SafetyManagerPortal;

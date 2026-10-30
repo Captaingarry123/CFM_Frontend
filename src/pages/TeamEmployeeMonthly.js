@@ -73,13 +73,12 @@ const TeamEmployeeMonthly = () => {
 
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(TEAM_AUTH_KEY);
-      setIsAuthed(Boolean(raw && JSON.parse(raw)?.email));
-    } catch (_) {
-      setIsAuthed(false);
-    } finally {
-      setAuthChecked(true);
+      localStorage.removeItem(TEAM_AUTH_KEY);
+    } catch {
+      /* ignore */
     }
+    setIsAuthed(false);
+    setAuthChecked(true);
   }, []);
 
   const [monthKey, setMonthKey] = useState(() => toMonthKey(new Date()));

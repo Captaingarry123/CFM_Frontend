@@ -34,7 +34,7 @@ import ShoreAccommodationSelect from './ShoreAccommodationSelect';
 import usePortalModalTheme from '../../hooks/usePortalModalTheme';
 import ScreenTabs from '../shared/ScreenTabs';
 import LiveSocketBadge from '../common/LiveSocketBadge';
-import PortalVesselChip from '../../pages/vessel/crewPortals/components/PortalVesselChip';
+import PortalVesselChip from '../../pages/vessel/crewPortals/shared/PortalVesselChip';
 import '../shared/sharedLiveScreens.css';
 import './ShoreAccommodationScreen.css';
 

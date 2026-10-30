@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams, useLocation } from 'react-router-dom';
+import { Navigate, Route, Routes, useNavigate, useParams, useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
   Crown,
@@ -36,20 +36,20 @@ import {
   Soup
 } from 'lucide-react';
 import { CREW_TIERS } from '../../../constants/crewRanks';
-import MasterPortal from './MasterPortal';
-import ChiefEngineerPortal from './ChiefEngineerPortal';
-import ChiefOfficerPortal from './ChiefOfficerPortal';
-import SecondEngineerPortal from './SecondEngineerPortal';
-import ThirdEngineerPortal from './ThirdEngineerPortal';
-import SecondOfficerPortal from './SecondOfficerPortal';
-import ThirdOfficerPortal from './ThirdOfficerPortal';
-import ETOPortal from './ETOPortal';
-import BosunPortal from './BosunPortal';
-import ABOSPortal from './ABOSPortal';
-import CookStewardPortal from './CookStewardPortal';
-import OilerWiperPortal from './OilerWiperPortal';
+import MasterPortal from './master/MasterPortal';
+import ChiefEngineerPortal from './chief-engineer/ChiefEngineerPortal';
+import ChiefOfficerPortal from './chief-officer/ChiefOfficerPortal';
+import SecondEngineerPortal from './second-engineer/SecondEngineerPortal';
+import ThirdEngineerPortal from './third-engineer/ThirdEngineerPortal';
+import SecondOfficerPortal from './second-officer/SecondOfficerPortal';
+import ThirdOfficerPortal from './third-officer/ThirdOfficerPortal';
+import ETOPortal from './eto/ETOPortal';
+import BosunPortal from './bosun/BosunPortal';
+import ABOSPortal from './ab-os/ABOSPortal';
+import CookStewardPortal from './cook-steward/CookStewardPortal';
+import OilerWiperPortal from './oiler-wiper/OilerWiperPortal';
 import './CrewRankPortal.css';
-import './portalModalClickGuard.css';
+import './shared/portalModalClickGuard.css';
 
 const TIER_ICONS = { Crown, Shield, Anchor, Wrench };
 
@@ -94,7 +94,7 @@ const Icon = ({ name, ...props }) => {
   return <Component {...props} />;
 };
 
-const CrewRankPortal = () => {
+function CrewRankPortalShell() {
   const navigate = useNavigate();
   const location = useLocation();
   const { tierId } = useParams();
@@ -370,6 +370,14 @@ const CrewRankPortal = () => {
       </div>
     </div>
   );
-};
+}
 
-export default CrewRankPortal;
+export default function CrewRankPortal() {
+  return (
+    <Routes>
+      <Route index element={<Navigate to="s-dash" replace />} />
+      <Route path=":screenId" element={<CrewRankPortalShell />} />
+      <Route path="*" element={<Navigate to="s-dash" replace />} />
+    </Routes>
+  );
+}

@@ -1,0 +1,18 @@
+/* Rank brand only. Layout/chrome lives in qhse/shared/styles. */
+.ssupt-portal {
+  --brand: #1565c0;
+  --brand-light: #42a5f5;
+  --brand-dark: #0d47a1;
+  --accent: #1565c0;
+  --accent2: #42a5f5;
+  --brand-glow: rgba(30, 136, 229, 0.16);
+}
+
+.ssupt-portal[data-theme="light"] {
+  --brand: #1558b0;
+  --brand-light: #0755a8;
+  --brand-dark: #123f7e;
+  --accent: #1769d2;
+  --accent2: #2563eb;
+  --brand-glow: rgba(21, 88, 176, 0.12);
+}

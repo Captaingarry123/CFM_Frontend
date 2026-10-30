@@ -110,7 +110,7 @@ const VesselDashboard = () => {
   if (isCrewPortalRoute) {
     return (
       <Routes>
-        <Route path="crew-portal/:tierId" element={<CrewRankPortal />} />
+        <Route path="crew-portal/:tierId/*" element={<CrewRankPortal />} />
         <Route path="*" element={<Navigate to="/vessel/dashboard/daily-crew-list" replace />} />
       </Routes>
     );

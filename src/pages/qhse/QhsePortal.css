@@ -927,6 +927,19 @@
   background: var(--primary-hover);
 }
 
+.qhse-user-info {
+  cursor: pointer;
+}
+
+.qhse-profile-host {
+  padding: 8px 4px 24px;
+  min-width: 0;
+}
+
+.qhse-profile-host .unified-profile-shell .card.profile-card {
+  padding: 0;
+}
+
 /* ────────────────────────────────────────────────
    RESPONSIVENESS
    ──────────────────────────────────────────────── */

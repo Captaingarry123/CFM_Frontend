@@ -1,0 +1,144 @@
+/* Scoped design tokens for the Fleet Safety Officer portal. */
+.fso-portal,
+.fso-portal[data-theme='dark'] {
+  --navy: #0d1b2a;
+  --navy2: #112236;
+  --navy3: #162d47;
+  --card: #13253d;
+  --card2: #182f4a;
+  --border: #1e3a58;
+  --row-line: rgba(30, 58, 88, 0.45);
+  --text: #e2eaf4;
+  --text2: #98afc7;
+  --heading: #ffffff;
+  --brand: #00897b;
+  --brand-light: #26a69a;
+  --brand-dark: #00695c;
+  --brand-glow: rgba(0, 137, 123, 0.16);
+  --gold: #f4b942;
+  --gold-bg: rgba(244, 185, 66, 0.14);
+  --gold-line: rgba(244, 185, 66, 0.28);
+  --danger: #e84545;
+  --success: #2ecc71;
+  --info: #7cc0f5;
+  --info-bg: rgba(26, 143, 227, 0.08);
+  --info-line: rgba(26, 143, 227, 0.25);
+  --sidebar-w: 260px;
+  --header-h: 58px;
+  color-scheme: dark;
+}
+
+.fso-portal[data-theme='light'] {
+  --navy: #eef2f7;
+  --navy2: #ffffff;
+  --navy3: #e8eef5;
+  --card: #ffffff;
+  --card2: #f1f5f9;
+  --border: #d6dfea;
+  --row-line: #e3e9f1;
+  --text: #1b2b3d;
+  --text2: #5a6e85;
+  --heading: #0d1b2a;
+  --brand: #00897b;
+  --brand-light: #00796b;
+  --brand-dark: #00695c;
+  --brand-glow: rgba(0, 137, 123, 0.1);
+  --gold: #9a6700;
+  --gold-bg: rgba(154, 103, 0, 0.12);
+  --gold-line: rgba(154, 103, 0, 0.3);
+  --danger: #c62828;
+  --success: #1b8a4b;
+  --info: #1565c0;
+  --info-bg: rgba(21, 101, 192, 0.07);
+  --info-line: rgba(21, 101, 192, 0.25);
+  color-scheme: light;
+}
+
+.fso-portal {
+  height: 100vh;
+  max-height: 100vh;
+  overflow: hidden;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  font-size: 13px;
+  background: var(--navy);
+  color: var(--text);
+}
+
+.min-h-screen:has(.fso-portal) {
+  height: 100vh;
+  max-height: 100vh;
+  overflow: hidden;
+}
+
+/* Overlay must stay viewport-fixed so forms never stretch the page.
+   Global Modal.css sets pointer-events:none on .modal-overlay unless it has
+   .open / .active / .show — without that, the close button cannot be clicked. */
+.fso-portal .modal-overlay,
+.fso-portal .modal-overlay.open {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.6);
+  opacity: 1;
+  pointer-events: auto !important;
+}
+.fso-portal .modal {
+  display: flex;
+  pointer-events: auto !important;
+}
+
+.fso-portal *,
+.fso-portal *::before,
+.fso-portal *::after {
+  box-sizing: border-box;
+}
+
+.fso-portal .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 7px;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  white-space: nowrap;
+  text-decoration: none;
+  color: var(--text2);
+  background: var(--card2);
+  border: 1px solid var(--border);
+}
+.fso-portal .btn:hover { border-color: var(--brand); color: var(--brand-light); }
+.fso-portal .btn--primary { color: #fff; background: var(--brand); border-color: var(--brand); }
+.fso-portal .btn--primary:hover { color: #fff; background: var(--brand-dark); }
+.fso-portal .btn--gold { color: var(--gold); background: var(--gold-bg); border-color: var(--gold-line); }
+.fso-portal .btn--orange { color: #ef6c00; background: rgba(230, 81, 0, 0.14); border-color: rgba(230, 81, 0, 0.4); }
+.fso-portal .btn--sm { padding: 4px 9px; font-size: 10.5px; }
+.fso-portal .btn--danger { color: var(--danger); background: rgba(232, 69, 69, 0.14); border-color: rgba(232, 69, 69, 0.4); }
+.fso-portal .btn--success { color: var(--success); background: rgba(46, 204, 113, 0.14); border-color: rgba(46, 204, 113, 0.4); }
+
+.fso-portal .select {
+  padding: 7px 10px;
+  border-radius: 7px;
+  font: inherit;
+  font-size: 11.5px;
+  color: var(--text2);
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+
+.fso-portal .subhead {
+  margin: 18px 0 8px;
+  font-size: 10.5px;
+  font-weight: 400;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--text2);
+}
+
+.fso-portal .layout { display: flex; height: 100%; overflow: hidden; }
+.fso-portal .layout__main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.fso-portal .layout__content { flex: 1; overflow-y: auto; padding: 20px; }

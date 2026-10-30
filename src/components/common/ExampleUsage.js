@@ -17,7 +17,7 @@ import {
   Loading,
   Card,
   Badge
-} from './index';
+} from '.';
 
 const ExampleUsage = () => {
   // State management

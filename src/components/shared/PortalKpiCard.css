@@ -72,7 +72,7 @@
   --portal-kpi-accent: var(--brand, var(--accent, #2563eb));
 }
 
-/* Rows — equal-width tiles (full row), like certificate dashboard KPIs */
+/* Rows — equal-width tiles that wrap instead of clipping the last card */
 .portal-kpi-row,
 .portal-kpi-grid,
 .budget-f26-kpi-grid,
@@ -89,11 +89,13 @@
 .mp-shell .kpi-row,
 .crew-portal .kpi-row {
   display: grid;
-  grid-template-columns: repeat(var(--portal-kpi-cols, 4), minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 158px), 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
   align-items: stretch;
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .portal-kpi-grid--2,
@@ -128,10 +130,12 @@
 .hr-portal-wrapper .kpi-stat-grid,
 .dpa-portal-root .kpi-stat-grid {
   display: grid !important;
-  grid-template-columns: repeat(var(--portal-kpi-cols, 4), minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 158px), 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
 }
 
 /* Card shell — fill grid column (not 100% in flex parents — that stacks vertically) */
@@ -502,6 +506,7 @@
   .cm-portal-dom-root .kpi-stat-grid,
   .crewing-co-portal .kpi-stat-grid {
     --portal-kpi-cols: 2;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
   }
 }
 
@@ -515,5 +520,6 @@
   .cm-portal-dom-root .kpi-stat-grid,
   .crewing-co-portal .kpi-stat-grid {
     --portal-kpi-cols: 1;
+    grid-template-columns: minmax(0, 1fr);
   }
 }

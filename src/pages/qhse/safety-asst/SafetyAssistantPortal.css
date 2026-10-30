@@ -1,0 +1,153 @@
+.sa-portal,
+.sa-portal[data-theme='dark'] {
+  --navy: #0d1b2a;
+  --navy2: #112236;
+  --navy3: #162d47;
+  --border: #1e3a58;
+  --card: #13253d;
+  --card2: #182f4a;
+  --text: #e2eaf4;
+  --text2: #98afc7;
+  --text-strong: #ffffff;
+  --success: #2ecc71;
+  --gold: #f4b942;
+  --danger: #e84545;
+  --warn: #f39c12;
+  --purple: #8e44ad;
+  --brand: #7b1fa2;
+  --brand-light: #ba68c8;
+  --brand-glow: rgba(123, 31, 162, 0.16);
+  --brand-dark: #4a148c;
+  --accent: #7b1fa2;
+  --heading: #ffffff;
+  color-scheme: dark;
+}
+
+.sa-portal[data-theme='light'] {
+  --navy: #eef2f7;
+  --navy2: #ffffff;
+  --navy3: #e6edf5;
+  --border: #d3dde8;
+  --card: #ffffff;
+  --card2: #f2f5f9;
+  --text: #111111;
+  --text2: #1a1a1a;
+  --text-strong: #111111;
+  --heading: #111111;
+  --brand-glow: rgba(123, 31, 162, 0.09);
+  color-scheme: light;
+}
+
+.sa-portal {
+  height: 100vh;
+  max-height: 100vh;
+  width: 100%;
+  overflow: hidden;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-size: 13px;
+  background: var(--navy);
+  color: var(--text);
+}
+
+.sa-portal *,
+.sa-portal *::before,
+.sa-portal *::after {
+  box-sizing: border-box;
+}
+
+.sa-portal #sb {
+  overflow: hidden;
+}
+
+.sa-portal #sb.sa-sb-min {
+  width: 56px;
+}
+
+.sa-portal #sb.sa-sb-min .sa-sb-toggle {
+  position: absolute;
+  top: 6px;
+  right: 3px;
+  width: 18px;
+  height: 18px;
+  font-size: 9px;
+}
+
+.sa-portal #sb.sa-sb-min .sa-ni-min {
+  position: relative;
+  width: 100%;
+  min-height: 36px;
+  border-left-width: 3px;
+}
+
+.sa-portal #sb.sa-sb-min .sa-ni-min[aria-current="page"] {
+  background: var(--navy3);
+  color: var(--brand);
+}
+
+.sa-portal #sb.sa-sb-min .sa-ni-min[aria-current="page"] i {
+  color: var(--brand);
+}
+
+.sa-portal #sb .sa-sb-links {
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.sa-portal #sb .sa-sb-links::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.sa-portal table tbody tr:hover,
+.sa-portal table tbody tr:hover td {
+  background: transparent !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.sa-kpi {
+  position: relative;
+}
+
+.sa-portal[data-theme='light'] {
+  color: #111111;
+}
+
+.sa-portal[data-theme='light'] #sb,
+.sa-portal[data-theme='light'] #topbar,
+.sa-portal[data-theme='light'] #content,
+.sa-portal[data-theme='light'] #pg-title,
+.sa-portal[data-theme='light'] h1,
+.sa-portal[data-theme='light'] h2,
+.sa-portal[data-theme='light'] h3,
+.sa-portal[data-theme='light'] h4,
+.sa-portal[data-theme='light'] p,
+.sa-portal[data-theme='light'] label,
+.sa-portal[data-theme='light'] td,
+.sa-portal[data-theme='light'] th,
+.sa-portal[data-theme='light'] strong,
+.sa-portal[data-theme='light'] .text-text,
+.sa-portal[data-theme='light'] .text-text2,
+.sa-portal[data-theme='light'] .text-text-strong,
+.sa-portal[data-theme='light'] .text-brand-light,
+.sa-portal[data-theme='light'] .sa-kpi,
+.sa-portal[data-theme='light'] .sa-kpi div {
+  color: #111111;
+}
+
+.sa-portal[data-theme='light'] .text-white {
+  color: #fff;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideIn {
+  from { transform: translateY(100%); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}

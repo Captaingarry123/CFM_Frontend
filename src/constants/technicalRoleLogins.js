@@ -1,11 +1,3 @@
-/** Operational / Technical hub entry credentials */
-export const TECHNICAL_HUB_CREDENTIALS = {
-  email: 'operation@gmail.com',
-  password: 'DexCentral@2026',
-};
-
-export const TECHNICAL_HUB_AUTH_KEY = 'DexCentral:technicalHubAuth';
-
 /** Sub-portal options — same sequence as Admin → Technical login cards */
 export const TECHNICAL_ROLE_LOGINS = [
   {

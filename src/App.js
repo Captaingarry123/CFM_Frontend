@@ -12,9 +12,8 @@ import './components/UnifiedProfileCard.css';
 import './components/PortalSidebar.css';
 import './pages/CmFleetVesselsDatabaseScreen.css';
 import './components/portal/PortalCrewProfileDetail.css';
-import './pages/crewingOfficer/CrewingOfficerPortal.css';
-import './pages/crewingOfficer/CrewingOfficerPortal.light.css';
-import './pages/PortEngineerPortal.css';
+import './pages/hr-crewing/crewing-officer/CrewingOfficerPortal.css';
+import './pages/technical/port-engineer/PortEngineerPortal.css';
 import './components/shared/screenTabs.css';
 import './components/shared/sharedLiveScreens.css';
 import './components/shared/sharedPortalForm.css';
@@ -47,7 +46,8 @@ import ClientMaintenanceGuard from './components/ClientMaintenanceGuard';
 import { PortalProvider } from './contexts/PortalContext';
 import OperationSidebar from './components/OperationSidebar';
 import { canAccessTechnicalHub } from './pages/technical/TechnicalHubDashboard';
-import { hasTechnicalHubSession, isTechnicalHubUser } from './utils/technicalHubAuth';
+import { isTechnicalHubUser } from './utils/technicalHubAuth';
+import { RankPortalClientRoutes } from './pages/shared/rankPortalRouting';
 
 // Lazy-loaded pages (code splitting for smaller initial bundle)
 const LandingHome = lazy(() => import('./landing_page/pages/Home'));
@@ -64,6 +64,28 @@ const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
 const ClientPortal = lazy(() => import('./pages/ClientPortal'));
 const StaffChangePassword = lazy(() => import('./pages/StaffChangePassword'));
 const ClientDashboard = lazy(() => import('./pages/ClientDashboard'));
+const FleetSafetyOfficerPortal = lazy(() => import('./pages/qhse/fleet-safety-officer/FleetSafetyOfficerPortal'));
+const SafetyAssistantPortal = lazy(() => import('./pages/qhse/safety-asst/SafetyAssistantPortal'));
+const SafetySuperintendentPortal = lazy(() => import('./pages/qhse/safety-supt/SafetySuperintendentPortal'));
+const SafetyManagerPortal = lazy(() => import('./pages/qhse/safety-manager/SafetyManagerPortal'));
+const DPAPortal = lazy(() => import('./pages/qhse/dpa/DPAPortal'));
+const QhseManagerPortal = lazy(() => import('./pages/qhse/qhse-manager/QhseManagerPortal'));
+const VettingCoordinatorPortal = lazy(() => import('./pages/qhse/vetting-coordinator/VettingCoordinatorPortal'));
+const PscCoordinatorPortal = lazy(() => import('./pages/qhse/psc-coordinator/PscCoordinatorPortal'));
+const EnvComplianceOfficerPortal = lazy(() => import('./pages/qhse/env-compliance-officer/EnvComplianceOfficerPortal'));
+const HRDirectorPortal = lazy(() => import('./pages/hr-crewing/hr-director/HRDirectorPortal'));
+const MDDirectorPortal = lazy(() => import('./pages/hr-crewing/md-director/MDDirectorPortal'));
+const FleetDirectorPortal = lazy(() => import('./pages/hr-crewing/fleet-director/FleetDirectorPortal'));
+const CrewingManagerPortalDashboard = lazy(() => import('./pages/hr-crewing/crewing-manager/CrewingManagerPortalDashboard'));
+const CrewSuperintendentPortal = lazy(() => import('./pages/hr-crewing/crew-supt/CrewSuperintendentPortal'));
+const CrewingOfficerPortal = lazy(() => import('./pages/hr-crewing/crewing-officer/CrewingOfficerPortal'));
+const CrewingAssistantPortal = lazy(() => import('./pages/hr-crewing/crewing-asst/CrewingAssistantPortal'));
+const TechDirectorPortal = lazy(() => import('./pages/technical/tech-director/TechDirectorPortal'));
+const TechSuperintendentPortal = lazy(() => import('./pages/technical/tech-superintendent/TechSuperintendentPortal'));
+const PortCaptainPortal = lazy(() => import('./pages/technical/port-captain/PortCaptainPortal'));
+const PortEngineerPortal = lazy(() => import('./pages/technical/port-engineer/PortEngineerPortal'));
+const MarineSuperintendentPortal = lazy(() => import('./pages/technical/marine-superintendent/MarineSuperintendentPortal'));
+const DexCentralRbacPortal = lazy(() => import('./pages/technical/dexcentral-rbac/DexCentralRbacPortal'));
 const CrewManagement = lazy(() => import('./pages/CrewManagement'));
 const ClientManagement = lazy(() => import('./pages/ClientManagement'));
 const ClientRequests = lazy(() => import('./pages/ClientRequests'));
@@ -136,7 +158,7 @@ const AdminClientDetails = lazy(() => import('./pages/AdminClientDetails'));
 const AdminHrCrewingStaffDetails = lazy(() => import('./pages/AdminHrCrewingStaffDetails'));
 const AdminTeamManagement = lazy(() => import('./pages/AdminTeamManagement'));
 const AdminTeamApprovedDetails = lazy(() => import('./pages/AdminTeamApprovedDetails'));
-const OpsManagerPortal = lazy(() => import('./pages/OpsManagerPortal'));
+const OpsManagerPortal = lazy(() => import('./pages/technical/ops-manager/OpsManagerPortal'));
 const TechnicalHubDashboard = lazy(() => import('./pages/technical/TechnicalHubDashboard'));
 
 // Admin Routes Component
@@ -271,17 +293,165 @@ const isDexCentralRbacUser = (user) => {
   return user?.loginRole === 'dexcentral-rbac' || roleText.includes('dexcentral rbac');
 };
 
+const isFleetSafetyOfficerUser = (user) => {
+  const roleText = normalizeRoleText(user?.staffDesignation || user?.designation);
+  const loginRole = String(user?.loginRole || '').toLowerCase();
+  return (
+    loginRole === 'fleet-safety-officer' ||
+    roleText.includes('fleet safety officer') ||
+    (
+      roleText.includes('safety') &&
+      roleText.includes('officer') &&
+      !roleText.includes('environment') &&
+      !roleText.includes('compliance') &&
+      !roleText.includes('superintendent') &&
+      !roleText.includes('assistant')
+    )
+  );
+};
+
+const isSafetyAssistantUser = (user) => {
+  const roleText = normalizeRoleText(user?.staffDesignation || user?.designation);
+  const loginRole = String(user?.loginRole || '').toLowerCase();
+  return loginRole === 'safety-asst' || roleText.includes('safety assistant') || roleText.includes('safety asst');
+};
+
+const isSafetySuperintendentUser = (user) => {
+  const roleText = normalizeRoleText(user?.staffDesignation || user?.designation);
+  const loginRole = String(user?.loginRole || '').toLowerCase();
+  return loginRole === 'safety-supt' || roleText.includes('safety superintendent') || roleText.includes('safety supt');
+};
+
+const isSafetyManagerUser = (user) => {
+  const roleText = normalizeRoleText(user?.staffDesignation || user?.designation);
+  const loginRole = String(user?.loginRole || '').toLowerCase();
+  return loginRole === 'safety-manager' || roleText.includes('safety manager');
+};
+
+const isDpaUser = (user) => {
+  const roleText = normalizeRoleText(user?.staffDesignation || user?.designation);
+  const loginRole = String(user?.loginRole || '').toLowerCase();
+  return loginRole === 'dpa' || roleText === 'dpa' || roleText.includes('designated person ashore');
+};
+
+const isQhseManagerUser = (user) => {
+  const roleText = normalizeRoleText(user?.staffDesignation || user?.designation);
+  const loginRole = String(user?.loginRole || '').toLowerCase();
+  return loginRole === 'qhse-manager' || roleText.includes('qhse manager');
+};
+
+const isVettingCoordinatorUser = (user) => {
+  const roleText = normalizeRoleText(user?.staffDesignation || user?.designation);
+  const loginRole = String(user?.loginRole || '').toLowerCase();
+  return loginRole === 'vetting-coordinator' || roleText.includes('vetting');
+};
+
+const isPscCoordinatorUser = (user) => {
+  const roleText = normalizeRoleText(user?.staffDesignation || user?.designation);
+  const loginRole = String(user?.loginRole || '').toLowerCase();
+  return loginRole === 'psc-coordinator' || roleText.includes('psc coordinator') || (roleText.includes('psc') && roleText.includes('coordinator'));
+};
+
+const isEnvComplianceOfficerUser = (user) => {
+  const roleText = normalizeRoleText(user?.staffDesignation || user?.designation);
+  const loginRole = String(user?.loginRole || '').toLowerCase();
+  return loginRole === 'env-compliance-officer' || roleText.includes('environment compliance') || (roleText.includes('environment') && roleText.includes('officer'));
+};
+
+const isHrDirectorUser = (user) => {
+  const roleText = normalizeRoleText(user?.staffDesignation || user?.designation);
+  const loginRole = String(user?.loginRole || '').toLowerCase();
+  return loginRole === 'hr-director' || roleText === 'hr director' || roleText.includes('hr director');
+};
+
+const isFleetDirectorUser = (user) => {
+  const roleText = normalizeRoleText(user?.staffDesignation || user?.designation);
+  const loginRole = String(user?.loginRole || '').toLowerCase();
+  return loginRole === 'fleet-director' || roleText === 'fleet director' || roleText.includes('fleet director');
+};
+
+const isMdDirectorUser = (user) => {
+  const roleText = normalizeRoleText(user?.staffDesignation || user?.designation);
+  const loginRole = String(user?.loginRole || '').toLowerCase();
+  if (isHrDirectorUser(user) || isFleetDirectorUser(user) || isTechDirectorUser(user)) return false;
+  return (
+    loginRole === 'md-director' ||
+    roleText === 'md' ||
+    roleText.includes('managing director') ||
+    (roleText.includes('director') && !roleText.includes('fleet') && !roleText.includes('hr')) ||
+    roleText === 'ceo'
+  );
+};
+
+const isCrewingManagerUser = (user) => {
+  const roleText = normalizeRoleText(user?.staffDesignation || user?.designation);
+  const loginRole = String(user?.loginRole || '').toLowerCase();
+  return loginRole === 'crewing-manager' || roleText.includes('crewing manager') || roleText.includes('crew manager');
+};
+
+const isCrewSuperintendentUser = (user) => {
+  const roleText = normalizeRoleText(user?.staffDesignation || user?.designation);
+  const loginRole = String(user?.loginRole || '').toLowerCase();
+  if (isTechSuperintendentUser(user) || isMarineSuperintendentUser(user)) return false;
+  return loginRole === 'crew-supt' || roleText.includes('crew superintendent') || roleText.includes('crew supt');
+};
+
+const isCrewingOfficerUser = (user) => {
+  const roleText = normalizeRoleText(user?.staffDesignation || user?.designation);
+  const loginRole = String(user?.loginRole || '').toLowerCase();
+  return (
+    loginRole === 'crewing-officer' ||
+    roleText.includes('crewing officer') ||
+    roleText.includes('crew officer') ||
+    roleText.includes('senior officer') ||
+    roleText.includes('senior crewing')
+  );
+};
+
+const isCrewingAssistantUser = (user) => {
+  const roleText = normalizeRoleText(user?.staffDesignation || user?.designation);
+  const loginRole = String(user?.loginRole || '').toLowerCase();
+  const currentName = normalizeRoleText(user?.staffName || user?.fullName || '');
+  return (
+    loginRole === 'crewing-asst' ||
+    roleText.includes('crewing assistant') ||
+    roleText.includes('crewing asst') ||
+    roleText.includes('crew assistant') ||
+    roleText.includes('crew asst') ||
+    currentName.includes('crewing asst') ||
+    currentName.includes('crewing assistant')
+  );
+};
+
+const isOpsManagerUser = (user) => {
+  const roleText = normalizeRoleText(user?.staffDesignation || user?.designation);
+  return user?.loginRole === 'ops-manager' || roleText.includes('ops manager');
+};
+
+const isTechDirectorUser = (user) => {
+  const roleText = normalizeRoleText(user?.staffDesignation || user?.designation);
+  if (isOpsManagerUser(user)) return false;
+  return user?.loginRole === 'tech-director' || roleText.includes('tech director');
+};
+
 const isQhseStaffUser = (user) => {
   const roleText = normalizeRoleText(user?.staffDesignation || user?.designation);
   const loginRole = String(user?.loginRole || '').toLowerCase();
   const departmentCategory = String(user?.departmentCategory || user?.category || '').toLowerCase();
+  if (
+    isFleetSafetyOfficerUser(user) ||
+    isSafetyAssistantUser(user) ||
+    isSafetySuperintendentUser(user) ||
+    isSafetyManagerUser(user) ||
+    isDpaUser(user) ||
+    isQhseManagerUser(user) ||
+    isVettingCoordinatorUser(user) ||
+    isPscCoordinatorUser(user) ||
+    isEnvComplianceOfficerUser(user)
+  ) return false;
   return (
     [
       'dpa',
-      'safety-manager',
-      'safety-supt',
-      'fleet-safety-officer',
-      'safety-asst',
       'qhse-manager',
       'vetting-coordinator',
       'psc-coordinator',
@@ -302,6 +472,94 @@ const isQhseStaffUser = (user) => {
 const ClientRoutes = () => {
   const { user } = useAuth();
 
+  if (isFleetSafetyOfficerUser(user)) {
+    return (
+      <Routes>
+        <Route path="change-password" element={<StaffChangePassword />} />
+        <Route path="fleet-safety-officer/*" element={<FleetSafetyOfficerPortal />} />
+        <Route path="dashboard" element={<Navigate to="/client/fleet-safety-officer/dash" replace />} />
+        <Route path="*" element={<Navigate to="/client/fleet-safety-officer/dash" replace />} />
+      </Routes>
+    );
+  }
+
+  if (isSafetyAssistantUser(user)) {
+    return (
+      <Routes>
+        <Route path="change-password" element={<StaffChangePassword />} />
+        <Route path="safety-assistant/*" element={<SafetyAssistantPortal />} />
+        <Route path="dashboard" element={<Navigate to="/client/safety-assistant/dash" replace />} />
+        <Route path="*" element={<Navigate to="/client/safety-assistant/dash" replace />} />
+      </Routes>
+    );
+  }
+
+  if (isSafetySuperintendentUser(user)) {
+    return (
+      <Routes>
+        <Route path="change-password" element={<StaffChangePassword />} />
+        <Route path="safety-superintendent/*" element={<SafetySuperintendentPortal />} />
+        <Route path="dashboard" element={<Navigate to="/client/safety-superintendent/dash" replace />} />
+        <Route path="*" element={<Navigate to="/client/safety-superintendent/dash" replace />} />
+      </Routes>
+    );
+  }
+
+  if (isSafetyManagerUser(user)) {
+    return (
+      <Routes>
+        <Route path="change-password" element={<StaffChangePassword />} />
+        <Route path="safety-manager/*" element={<SafetyManagerPortal />} />
+        <Route path="dashboard" element={<Navigate to="/client/safety-manager/dash" replace />} />
+        <Route path="*" element={<Navigate to="/client/safety-manager/dash" replace />} />
+      </Routes>
+    );
+  }
+
+  if (isDpaUser(user)) {
+    return <RankPortalClientRoutes slug="dpa" defaultScreen="dash" Portal={DPAPortal} ChangePassword={StaffChangePassword} />;
+  }
+  if (isQhseManagerUser(user)) {
+    return <RankPortalClientRoutes slug="qhse-manager" defaultScreen="qm-overview" Portal={QhseManagerPortal} ChangePassword={StaffChangePassword} />;
+  }
+  if (isVettingCoordinatorUser(user)) {
+    return <RankPortalClientRoutes slug="vetting-coordinator" defaultScreen="vc-overview" Portal={VettingCoordinatorPortal} ChangePassword={StaffChangePassword} />;
+  }
+  if (isPscCoordinatorUser(user)) {
+    return <RankPortalClientRoutes slug="psc-coordinator" defaultScreen="psc-overview" Portal={PscCoordinatorPortal} ChangePassword={StaffChangePassword} />;
+  }
+  if (isEnvComplianceOfficerUser(user)) {
+    return <RankPortalClientRoutes slug="env-compliance-officer" defaultScreen="eco-overview" Portal={EnvComplianceOfficerPortal} ChangePassword={StaffChangePassword} />;
+  }
+
+  if (isHrDirectorUser(user)) {
+    return <RankPortalClientRoutes slug="hr-director" defaultScreen="dashboard" Portal={HRDirectorPortal} ChangePassword={StaffChangePassword} />;
+  }
+  if (isFleetDirectorUser(user)) {
+    return <RankPortalClientRoutes slug="fleet-director" defaultScreen="dashboard" Portal={FleetDirectorPortal} ChangePassword={StaffChangePassword} />;
+  }
+  if (isMdDirectorUser(user)) {
+    return <RankPortalClientRoutes slug="md-director" defaultScreen="dashboard" Portal={MDDirectorPortal} ChangePassword={StaffChangePassword} />;
+  }
+  if (isCrewingManagerUser(user)) {
+    return <RankPortalClientRoutes slug="crewing-manager" defaultScreen="s-dash" Portal={CrewingManagerPortalDashboard} ChangePassword={StaffChangePassword} />;
+  }
+  if (isCrewSuperintendentUser(user)) {
+    return <RankPortalClientRoutes slug="crew-supt" defaultScreen="s-dash" Portal={CrewSuperintendentPortal} ChangePassword={StaffChangePassword} />;
+  }
+  if (isCrewingOfficerUser(user)) {
+    return <RankPortalClientRoutes slug="crewing-officer" defaultScreen="s-dash" Portal={CrewingOfficerPortal} ChangePassword={StaffChangePassword} />;
+  }
+  if (isCrewingAssistantUser(user)) {
+    return <RankPortalClientRoutes slug="crewing-asst" defaultScreen="s-dashboard" Portal={CrewingAssistantPortal} ChangePassword={StaffChangePassword} />;
+  }
+  if (isOpsManagerUser(user)) {
+    return <RankPortalClientRoutes slug="ops-manager" defaultScreen="ops-portal" Portal={OpsManagerPortal} ChangePassword={StaffChangePassword} />;
+  }
+  if (isTechDirectorUser(user)) {
+    return <RankPortalClientRoutes slug="tech-director" defaultScreen="td-portal" Portal={TechDirectorPortal} ChangePassword={StaffChangePassword} />;
+  }
+
   if (isQhseStaffUser(user)) {
     return (
       <Routes>
@@ -313,53 +571,23 @@ const ClientRoutes = () => {
   }
 
   if (isMarineSuperintendentUser(user)) {
-    return (
-      <Routes>
-        <Route path="change-password" element={<StaffChangePassword />} />
-        <Route path="dashboard" element={<ClientDashboard />} />
-        <Route path="*" element={<Navigate to="/client/dashboard" replace />} />
-      </Routes>
-    );
+    return <RankPortalClientRoutes slug="marine-superintendent" defaultScreen="ms-portal" Portal={MarineSuperintendentPortal} ChangePassword={StaffChangePassword} />;
   }
 
   if (isTechSuperintendentUser(user)) {
-    return (
-      <Routes>
-        <Route path="change-password" element={<StaffChangePassword />} />
-        <Route path="dashboard" element={<ClientDashboard />} />
-        <Route path="*" element={<Navigate to="/client/dashboard" replace />} />
-      </Routes>
-    );
+    return <RankPortalClientRoutes slug="tech-superintendent" defaultScreen="ts-portal" Portal={TechSuperintendentPortal} ChangePassword={StaffChangePassword} />;
   }
 
   if (isPortCaptainUser(user)) {
-    return (
-      <Routes>
-        <Route path="change-password" element={<StaffChangePassword />} />
-        <Route path="dashboard" element={<ClientDashboard />} />
-        <Route path="*" element={<Navigate to="/client/dashboard" replace />} />
-      </Routes>
-    );
+    return <RankPortalClientRoutes slug="port-captain" defaultScreen="pc-portal" Portal={PortCaptainPortal} ChangePassword={StaffChangePassword} />;
   }
 
   if (isPortEngineerUser(user)) {
-    return (
-      <Routes>
-        <Route path="change-password" element={<StaffChangePassword />} />
-        <Route path="dashboard" element={<ClientDashboard />} />
-        <Route path="*" element={<Navigate to="/client/dashboard" replace />} />
-      </Routes>
-    );
+    return <RankPortalClientRoutes slug="port-engineer" defaultScreen="to-portal" Portal={PortEngineerPortal} ChangePassword={StaffChangePassword} />;
   }
 
   if (isDexCentralRbacUser(user)) {
-    return (
-      <Routes>
-        <Route path="change-password" element={<StaffChangePassword />} />
-        <Route path="dashboard" element={<ClientDashboard />} />
-        <Route path="*" element={<Navigate to="/client/dashboard" replace />} />
-      </Routes>
-    );
+    return <RankPortalClientRoutes slug="dexcentral-rbac" defaultScreen="dashboard" Portal={DexCentralRbacPortal} ChangePassword={StaffChangePassword} />;
   }
 
   return (
@@ -553,7 +781,7 @@ const PublicAuthRoute = ({ children }) => {
   const forceFreshLogin = params.get('force') === '1';
   if (!user || forceFreshLogin) return children;
 
-  if (userType === 'client' && (isTechnicalHubUser(user) || hasTechnicalHubSession())) {
+  if (userType === 'client' && isTechnicalHubUser(user)) {
     return <Navigate to="/technical/hub" replace />;
   }
   if (userType === 'client') return <Navigate to="/client/dashboard" replace />;

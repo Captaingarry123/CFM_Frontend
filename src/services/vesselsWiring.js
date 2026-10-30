@@ -334,16 +334,22 @@ export function paintVesselCommTable(tbody, vessels = []) {
 
 export function paintVesselStatusBoard(root, vessels = []) {
   if (!root) return;
-  const list = Array.isArray(vessels) && vessels.length ? vessels : FALLBACK_VESSELS;
-  const container = root.querySelector('#dpa-vessel-board-cards') || root;
+  // React owns the DPA Vessel Status Board. Only paint a dedicated
+  // placeholder node — never overwrite #dpa-vessel-board-row.
+  const container = root.querySelector('#dpa-vessel-board-cards');
   if (!container) return;
+  const list = Array.isArray(vessels) && vessels.length ? vessels : FALLBACK_VESSELS;
+  const pick = (v, ...keys) => {
+    for (const key of keys) {
+      const text = String(v?.[key] ?? '').trim();
+      if (text && text !== 'undefined' && text !== 'null') return text;
+    }
+    return '—';
+  };
   container.innerHTML = list.map((v) => `
-    <div class="c3">
-      <div class="card" style="padding:12px">
-        <h4>${v.name}</h4>
-        <p style="font-size:11px;color:var(--text2)">IMO: ${v.imo} | ${v.flag}</p>
-        <div style="margin-top:8px">${statusBadge(v)}</div>
-      </div>
+    <div class="vessel-card">
+      <div class="vc-name">${pick(v, 'name', 'vesselName')}</div>
+      <div class="vc-type">${pick(v, 'type', 'vesselType')} | ${pick(v, 'flag', 'flagState')} | IMO: ${pick(v, 'imoNumber', 'imo', 'imoNo')}</div>
     </div>
   `).join('');
 }
@@ -1078,8 +1084,7 @@ export async function refreshVesselsIntoRoot(root, options = {}) {
   }
 
   if (options.preset === 'vessel-board' || options.paintVesselBoard) {
-    const boardRoot = root.querySelector('#dpa-vessel-board-row') || root;
-    paintVesselStatusBoard(boardRoot, vessels);
+    paintVesselStatusBoard(root, vessels);
   }
 
   ensureVesselRegisterForm(root);

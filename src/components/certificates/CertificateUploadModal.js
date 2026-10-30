@@ -16,7 +16,7 @@ import {
 import {
   enhanceCoModalSelects,
   resetCoCustomSelectEnhancement,
-} from '../../pages/crewingOfficer/coModalSelects';
+} from '../../pages/hr-crewing/crewing-officer/shared/coModalSelects';
 import usePortalModalTheme from '../../hooks/usePortalModalTheme';
 import './certificateModals.css';
 import '../shared/portalModalLight.css';

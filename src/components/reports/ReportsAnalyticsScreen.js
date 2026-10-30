@@ -239,37 +239,6 @@ export default function ReportsAnalyticsScreen({
         <>
           {tab === 0 && (
             <>
-              <div className="ra-note">
-                <i className="fa-solid fa-chart-pie" />
-                <span>Reports are shared across management portals. Vessel users see data for their assigned vessel only.</span>
-              </div>
-              <div style={{ overflowX: 'auto', marginBottom: 16 }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-                  <thead>
-                    <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border, #e2e8f0)' }}>
-                      <th style={{ padding: 8 }}>Report</th>
-                      <th style={{ padding: 8 }}>Category</th>
-                      <th style={{ padding: 8 }}>Status</th>
-                      <th style={{ padding: 8 }}>Period</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {reports.length === 0 ? (
-                      <tr><td colSpan={4} style={{ padding: 16, textAlign: 'center' }}>No reports yet</td></tr>
-                    ) : reports.map((row) => (
-                      <tr key={row.reportId || row.id} style={{ borderBottom: '1px solid var(--border, #e2e8f0)' }}>
-                        <td style={{ padding: 8, fontWeight: 600 }}>{row.title || row.reportId}</td>
-                        <td style={{ padding: 8 }}>{row.category}</td>
-                        <td style={{ padding: 8 }}>
-                          <Badge tone={statusTone(row.status)}>{statusLabel(row.status)}</Badge>
-                          {row.status === 'failed' && row.errorMessage ? ` — ${row.errorMessage}` : ''}
-                        </td>
-                        <td style={{ padding: 8 }}>{formatPeriodSpan(row.periodFrom, row.periodTo)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
               <PortalKpiRow columns={4}>
                 <Stat name="Crew" value={kpis.totalCrew ?? 0} />
                 <Stat name="Onboard" value={kpis.onboard ?? 0} color="#16a34a" />
@@ -277,28 +246,68 @@ export default function ReportsAnalyticsScreen({
                 <Stat name="Rest-hour alerts" value={kpis.restHourAlerts ?? 0} color={kpis.restHourAlerts ? '#ca8a04' : '#16a34a'} />
                 {data?.financialVisible ? <Stat name="Crew cost" value={kpis.crewCost ?? 0} /> : null}
               </PortalKpiRow>
-
-              <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-                  <thead>
-                    <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border, #e2e8f0)' }}>
-                      <th style={{ padding: 8 }}>Quick report</th>
-                      <th style={{ padding: 8 }}>Category</th>
-                      <th style={{ padding: 8 }}>Access</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {quickReports.map((r) => (
-                      <tr key={r.key} style={{ borderBottom: '1px solid var(--border, #e2e8f0)' }}>
-                        <td style={{ padding: 8, fontWeight: 600 }}>{r.label}</td>
-                        <td style={{ padding: 8 }}>{r.category}</td>
-                        <td style={{ padding: 8 }}>
-                          <Badge tone={r.restricted ? 'yl' : 'gn'}>{r.restricted ? 'Restricted' : 'Available'}</Badge>
-                        </td>
+              <div className="ra-note">
+                <i className="fa-solid fa-chart-pie" />
+                <span>Reports are shared across management portals. Vessel users see data for their assigned vessel only.</span>
+              </div>
+              <div className="ra-panel">
+                <div className="ra-table-wrap">
+                  <table className="ra-table">
+                    <thead>
+                      <tr>
+                        <th>Report</th>
+                        <th>Category</th>
+                        <th>Status</th>
+                        <th>Period</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {reports.length === 0 ? (
+                        <tr className="ra-empty-row">
+                          <td colSpan={4}>No reports yet</td>
+                        </tr>
+                      ) : reports.map((row) => (
+                        <tr key={row.reportId || row.id}>
+                          <td style={{ fontWeight: 600 }}>{row.title || row.reportId}</td>
+                          <td>{row.category}</td>
+                          <td>
+                            <Badge tone={statusTone(row.status)}>{statusLabel(row.status)}</Badge>
+                            {row.status === 'failed' && row.errorMessage ? ` — ${row.errorMessage}` : ''}
+                          </td>
+                          <td>{formatPeriodSpan(row.periodFrom, row.periodTo)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <div className="ra-panel">
+                <div className="ra-table-wrap">
+                  <table className="ra-table">
+                    <thead>
+                      <tr>
+                        <th>Quick report</th>
+                        <th>Category</th>
+                        <th>Access</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {quickReports.length === 0 ? (
+                        <tr className="ra-empty-row">
+                          <td colSpan={3}>No quick reports</td>
+                        </tr>
+                      ) : quickReports.map((r) => (
+                        <tr key={r.key}>
+                          <td style={{ fontWeight: 600 }}>{r.label}</td>
+                          <td>{r.category}</td>
+                          <td>
+                            <Badge tone={r.restricted ? 'yl' : 'gn'}>{r.restricted ? 'Restricted' : 'Available'}</Badge>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </>
           )}

@@ -1,0 +1,283 @@
+/**
+ * DataService.js - Central Data and Workflow State Store
+ * Reference: Doc 00 §4.1, §4.5, §9.1, §9.2 · Doc 04 §8 seed
+ */
+
+import { WF, SEQ_INIT, resolveEscRole } from '../constants/data';
+import { seedInitialStore } from '../mocks/seed';
+
+/** v4 — demo seed (Maria Santos + HTML demo rows). Bumped so empty v3 stores reseed once. */
+const LSKEY = 'dexcentral_l1_qhse_v4';
+
+function nowFormatted() {
+  const d = new Date();
+  const day = String(d.getDate()).padStart(2, '0');
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const month = months[d.getMonth()];
+  const hours = String(d.getHours()).padStart(2, '0');
+  const mins = String(d.getMinutes()).padStart(2, '0');
+  return `${day} ${month}, ${hours}:${mins}`;
+}
+
+export function seedInitialRecords() {
+  return seedInitialStore();
+}
+
+class DataServiceClass {
+  constructor() {
+    this.subscribers = new Set();
+    this.store = this.loadStore();
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('storage', (e) => {
+        if (e.key === LSKEY) {
+          this.store = this.loadStore();
+          this.notify();
+        }
+      });
+    }
+  }
+
+  loadStore() {
+    try {
+      const data = localStorage.getItem(LSKEY);
+      if (data) {
+        const parsed = JSON.parse(data);
+        // Non-null store with recs array is valid (including user-cleared empty after reset restores seed via resetDemo)
+        if (parsed && Array.isArray(parsed.recs)) {
+          return parsed;
+        }
+      }
+    } catch {
+      // LocalStorage access error
+    }
+    const initial = seedInitialRecords();
+    this.saveStore(initial);
+    return initial;
+  }
+
+  saveStore(storeToSave = this.store) {
+    try {
+      localStorage.setItem(LSKEY, JSON.stringify(storeToSave));
+    } catch (e) {
+      console.error('DataService: Failed to save to localStorage', e);
+    }
+  }
+
+  subscribe(callback) {
+    this.subscribers.add(callback);
+    return () => this.subscribers.delete(callback);
+  }
+
+  notify() {
+    this.subscribers.forEach((fn) => fn(this.store));
+  }
+
+  resetDemo() {
+    this.store = seedInitialRecords();
+    this.saveStore();
+    this.notify();
+  }
+
+  nextId(prefix) {
+    const seq = this.store.seq || (this.store.seq = { ...SEQ_INIT });
+    const count = (seq[prefix] = (seq[prefix] || 0) + 1);
+    this.saveStore();
+    return `${prefix}-2026-${String(count).padStart(3, '0')}`;
+  }
+
+  resolveRole(rec, roleIdentifier) {
+    if (roleIdentifier === 'ASSIGNEE') return rec.data?.assignee_role;
+    if (roleIdentifier === 'ASSIGNER') return rec.by;
+    if (roleIdentifier === 'RAISER' || roleIdentifier === 'ESCTO') {
+      return resolveEscRole(rec, roleIdentifier);
+    }
+    return roleIdentifier;
+  }
+
+  roleAt(rec) {
+    const wf = WF[rec.wf];
+    if (!wf || rec.idx >= wf.steps.length) return null;
+    return this.resolveRole(rec, wf.steps[rec.idx][0]);
+  }
+
+  stepAt(rec) {
+    const wf = WF[rec.wf];
+    if (!wf || rec.idx >= wf.steps.length) return ['—', 'Closed', '—'];
+    return wf.steps[rec.idx];
+  }
+
+  isOpen(rec) {
+    return rec.status !== 'Closed' && rec.status !== 'Rejected';
+  }
+
+  moveTo(rec, targetIdx) {
+    const wf = WF[rec.wf];
+    if (!wf) return;
+    rec.idx = targetIdx;
+
+    while (
+      rec.idx < wf.steps.length &&
+      (wf.steps[rec.idx][0] === 'SYS' || (wf.skip && wf.skip(rec, rec.idx)))
+    ) {
+      const isSys = wf.steps[rec.idx][0] === 'SYS';
+      rec.hist.push([
+        'SYS',
+        isSys ? wf.steps[rec.idx][1] : 'Step skipped — ' + wf.steps[rec.idx][1],
+        nowFormatted()
+      ]);
+      rec.idx++;
+    }
+
+    if (rec.idx >= wf.steps.length) {
+      rec.status = 'Closed';
+      rec.hist.push(['SYS', 'Workflow complete — record closed', nowFormatted()]);
+    }
+  }
+
+  listRecords(filter = {}) {
+    let list = this.store.recs || [];
+    if (filter.wf) {
+      list = list.filter((r) => r.wf === filter.wf);
+    }
+    if (filter.status) {
+      list = list.filter((r) => r.status === filter.status);
+    }
+    if (filter.withRole) {
+      list = list.filter((r) => this.isOpen(r) && this.roleAt(r) === filter.withRole);
+    }
+    return list;
+  }
+
+  getRecord(id) {
+    return (this.store.recs || []).find((r) => r.id === id);
+  }
+
+  getBudgetLines() {
+    return this.store.budgetLines || [];
+  }
+
+  getCerts() {
+    return this.store.certs || [];
+  }
+
+  getPpe() {
+    return this.store.ppe || [];
+  }
+
+  getPaperQueue() {
+    return this.store.paperQueue || [];
+  }
+
+  getSnapshot() {
+    return this.store;
+  }
+
+  createRecord(formDef, values, role = 'SA') {
+    const id = values.id || this.nextId(formDef.prefix || 'REC');
+    const rec = {
+      id,
+      wf: formDef.wf,
+      idx: 0,
+      vessel: values.vessel || 'All',
+      title:
+        values.title ||
+        values.subj ||
+        values.task ||
+        values.item ||
+        values.topic ||
+        values.drill ||
+        (values.desc ? values.desc.slice(0, 50) : formDef.title),
+      data: Object.assign({}, values),
+      status: 'In Progress',
+      created: nowFormatted(),
+      by: role,
+      hist: [[role, `Created & submitted — ${formDef.title}`, nowFormatted()]]
+    };
+
+    if (formDef.wf === 'WF-ESC') {
+      rec.data.raiser_role = role;
+      rec.data.raiser = 'Priya Sharma';
+      const ESC_TO = {
+        'Safety Superintendent': 'SUPT',
+        'Safety Manager': 'SM',
+        DPA: 'DPA',
+        'QHSE Manager': 'QM',
+        'PSC Coordinator': 'PSC',
+        'Env. Compliance Officer': 'ENV',
+        'Vetting Coordinator': 'VC',
+        'Fleet Safety Officer': 'FSO',
+        'Technical Superintendent': 'TECH',
+        'Crewing Superintendent': 'CRW',
+        'MD Director': 'MD',
+      };
+      if (values.to && ESC_TO[values.to]) {
+        rec.data.esc_to_role = ESC_TO[values.to];
+      }
+      if (values.subj) rec.title = values.subj;
+    }
+
+    this.moveTo(rec, formDef.step || 1);
+    this.store.recs.unshift(rec);
+    this.saveStore();
+    this.notify();
+    return rec;
+  }
+
+  act(id, action, label, values, role = 'SA') {
+    const rec = this.getRecord(id);
+    if (!rec) return null;
+
+    Object.entries(values || {}).forEach(([k, val]) => {
+      if (k !== 'ref' && val !== '' && !(Array.isArray(val) && val.length === 0)) {
+        rec.data[k] = val;
+      }
+    });
+
+    const currentStepAction = this.stepAt(rec)[1];
+    rec.hist.push([
+      role,
+      currentStepAction.startsWith(label)
+        ? currentStepAction.split(' — ')[0]
+        : `${currentStepAction} — ${label}`,
+      nowFormatted()
+    ]);
+
+    if (action === 'reject') {
+      rec.status = 'Rejected';
+    } else if (action === 'return') {
+      let prevIdx = rec.idx - 1;
+      const wf = WF[rec.wf];
+      while (prevIdx > 0 && wf.steps[prevIdx][0] === 'SYS') {
+        prevIdx--;
+      }
+      rec.idx = Math.max(0, prevIdx);
+      rec.status = 'Returned';
+    } else if (action === 'close' || action === 'verify_close') {
+      rec.status = 'Closed';
+      rec.hist.push(['SYS', 'Closed at this step', nowFormatted()]);
+    } else if (action === 'draft') {
+      rec.status = 'Draft';
+    } else {
+      rec.status = 'In Progress';
+      this.moveTo(rec, rec.idx + 1);
+    }
+
+    this.saveStore();
+    this.notify();
+    return rec;
+  }
+
+  simulateStep(id) {
+    const rec = this.getRecord(id);
+    if (!rec) return;
+    const step = this.stepAt(rec);
+    rec.hist.push([step[0], `(demo) ${step[1]} — completed`, nowFormatted()]);
+    rec.status = 'In Progress';
+    this.moveTo(rec, rec.idx + 1);
+    this.saveStore();
+    this.notify();
+  }
+}
+
+export const DataService = new DataServiceClass();

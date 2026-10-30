@@ -1,0 +1,5 @@
+.fso-portal {
+.dashboard-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.dashboard-row .card { min-width: 0; }
+@media (max-width: 1100px) { .dashboard-row { grid-template-columns: 1fr; } }
+}
