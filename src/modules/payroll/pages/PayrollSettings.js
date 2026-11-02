@@ -25,13 +25,6 @@ const PayrollSettings = () => {
   const isClient = userType === 'client';
   const isAdmin = userType === 'admin';
   
-  // Payroll Settings is ONLY accessible to clients
-  // Admins should use PayrollCountryManagement to manage countries only
-  if (isAdmin) {
-    navigate('/admin/payroll/countries');
-    return null;
-  }
-  
   // Clients can configure payroll settings for their own use
   const canConfigPayroll = user?.permissions?.payrollConfig !== false;
   
@@ -61,10 +54,16 @@ const PayrollSettings = () => {
   });
 
   useEffect(() => {
-    if (canConfigPayroll) {
+    if (isAdmin) {
+      navigate('/admin/payroll/countries');
+    }
+  }, [isAdmin, navigate]);
+
+  useEffect(() => {
+    if (canConfigPayroll && !isAdmin) {
       fetchPayrollCountries();
     }
-  }, [canConfigPayroll]);
+  }, [canConfigPayroll, isAdmin]);
 
   useEffect(() => {
     if (config.payrollCountry) {
@@ -215,6 +214,10 @@ const PayrollSettings = () => {
       toast.error(errorMessage);
     }
   };
+
+  if (isAdmin) {
+    return null;
+  }
 
   // Check if user has permission
   if (!canConfigPayroll) {

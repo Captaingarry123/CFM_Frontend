@@ -75,8 +75,6 @@ const AdminProfile = () => {
     }
   };
 
-  if (userType !== 'admin') return null;
-
   const roleLabel = formatRole(user?.role);
   const statusActive = user?.isActive !== false;
   const displayName = user?.fullName || user?.username || 'Admin User';
@@ -100,6 +98,8 @@ const AdminProfile = () => {
     departmentDefault: 'Administration',
     companyFallback: 'CFM Group',
   }), [displayName, roleLabel, user]);
+
+  if (userType !== 'admin') return null;
 
   return (
     <PageLayout

@@ -45,10 +45,6 @@ const VesselProfile = () => {
     }
   };
 
-  if (userType !== 'vessel') {
-    return null;
-  }
-
   const displayName = user?.fullName || 'Vessel User';
   const roleLabel = user?.role || 'Vessel Master';
   const statusActive = user?.isActive !== false;
@@ -70,6 +66,10 @@ const VesselProfile = () => {
     departmentDefault: user?.vessel?.name || 'Assigned Vessel',
     companyFallback: 'Vessel Operations',
   }), [displayName, roleLabel, user]);
+
+  if (userType !== 'vessel') {
+    return null;
+  }
 
   return (
     <div className="daily-crew-list-container w-full max-w-[100%] mx-auto px-2 sm:px-3 md:px-4 py-4 sm:py-6 min-h-screen bg-slate-50/50">

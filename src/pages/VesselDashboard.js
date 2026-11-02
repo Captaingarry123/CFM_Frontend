@@ -29,8 +29,8 @@ import WorkOrders from './maintenance/WorkOrders';
 import EngineLogs from './maintenance/EngineLogs';
 import IncidentReports from './maintenance/IncidentReports';
 import MaintenanceScheduler from './maintenance/MaintenanceScheduler';
-const SpareParts = lazy(() => import('./maintenance/SpareParts'));
 import ComplianceTracker from './maintenance/ComplianceTracker';
+const SpareParts = lazy(() => import('./maintenance/SpareParts'));
 
 const VesselEquipmentPMS = lazy(() => import('./vessel/VesselEquipmentPMS'));
 const JobManagement = lazy(() => import('./vessel/JobManagement'));

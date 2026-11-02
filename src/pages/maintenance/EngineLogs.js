@@ -2883,7 +2883,7 @@ const EngineLogs = () => {
                                             <button
                                                 type="button"
                                                 onClick={() => {
-                                                    setShowSavedHistoryModal(true);
+                                                    setShowViewLogsModal(true);
                                                     setViewLogId(null);
                                                 }}
                                                 className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 text-slate-700 bg-white hover:bg-slate-50"

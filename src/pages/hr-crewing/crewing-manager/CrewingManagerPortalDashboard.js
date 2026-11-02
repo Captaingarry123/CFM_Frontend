@@ -89,6 +89,11 @@ import {
   leaveStatusLabel,
   leaveStatusClass,
 } from '../../../services/leaveApi';
+import { CmFleetVesselsDatabaseScreen } from '../../CmFleetVesselsDatabaseScreen';
+import { resolvePortalVesselCount } from '../../../utils/staffVesselAccess';
+import { fetchFleetVesselsStats } from '../../../services/fleetVesselsApi';
+import { useStaffVesselLiveSync } from '../../../hooks/useStaffVesselLiveSync';
+import { appConfirm } from '../../../utils/appDialog';
 
 const CM_APPROVAL_TABLE_HEAD = (
   <tr>
@@ -401,11 +406,6 @@ export function CmTableWrap({ children, pageSize = CM_TABLE_PAGE_SIZE }) {
     </div>
   );
 }
-import { CmFleetVesselsDatabaseScreen } from '../../CmFleetVesselsDatabaseScreen';
-import { resolvePortalVesselCount } from '../../../utils/staffVesselAccess';
-import { fetchFleetVesselsStats } from '../../../services/fleetVesselsApi';
-import { useStaffVesselLiveSync } from '../../../hooks/useStaffVesselLiveSync';
-import { appConfirm } from '../../../utils/appDialog';
 
 const portalStyles = `
 *{margin:0;padding:0;box-sizing:border-box}
@@ -720,6 +720,9 @@ const DEFAULT_ACTIVE_TABS = {
   audit: 'activity',
   settings: 'general',
 };
+
+const CM_SESSION_STORAGE_KEY = 'crewing-manager-nav-session';
+const THEME_STORAGE_KEY = 'crewing-manager-theme';
 
 function loadCmNavigationSession() {
   try {
