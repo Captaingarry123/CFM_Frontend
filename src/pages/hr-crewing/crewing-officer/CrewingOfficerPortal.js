@@ -29,6 +29,7 @@ import ManningPoolScreen from '../../../components/manning/ManningPoolScreen';
 import ReportsAnalyticsScreen from '../../../components/reports/ReportsAnalyticsScreen';
 import TravelLogisticsScreen from '../../../components/travel/TravelLogisticsScreen';
 import ShoreAccommodationScreen from '../../../components/accommodation/ShoreAccommodationScreen';
+import IncidentsHubScreen from '../../../components/incidents/IncidentsHubScreen';
 import BudgetCostExpensesScreen from '../../../components/budget/BudgetCostExpensesScreen';
 import GrievancesHubScreen from '../../../components/grievances/GrievancesHubScreen';
 import { SkyNavScreen, VisaImmigrationScreen, HotelTransferScreen } from '../../../components/travel/OfficerTravelOpsScreens';
@@ -109,7 +110,12 @@ const getUserInitials = (name) => {
   return (parts[0]?.slice(0, 2) || 'CO').toUpperCase();
 };
 
-const getNavLabel = (item) => decodeHtml(item.label || portalNav.titles?.[item.id] || '');
+const getNavLabel = (item, isSenior = false) => {
+  if (item.id === 's-incidents') {
+    return isSenior ? 'Accident & Incidents' : 'Incident Reports';
+  }
+  return decodeHtml(item.label || portalNav.titles?.[item.id] || '');
+};
 
 const isSidebarScreenActive = (navId, activeScreen) =>
   activeScreen === navId ||
@@ -242,7 +248,7 @@ function CrewingOfficerPortalShell() {
       return decodeHtml(portalNav.titles[activeScreen]);
     }
     const item = portalNav.sections?.flatMap((s) => s.items).find((i) => i.id === activeScreen);
-    return item ? getNavLabel(item) : 'Dashboard';
+    return item ? getNavLabel(item, isSeniorOfficer) : 'Dashboard';
   }, [activeScreen, selectedCrewId, selectedCrewRow, showProfile, expandedVesselId, vesselStats, isSeniorOfficer]);
 
   const activeIcon = useMemo(() => {
@@ -648,7 +654,7 @@ function CrewingOfficerPortalShell() {
                     ? isSeniorOfficer
                       ? 'Technical Department'
                       : 'Technical Dept Link'
-                    : getNavLabel(item);
+                    : getNavLabel(item, isSeniorOfficer);
                 return (
                   <button
                     key={item.id}
@@ -934,6 +940,17 @@ function CrewingOfficerPortalShell() {
               canWrite={false}
               title={isSeniorOfficer ? 'Budget Tracking' : 'Budget & Expenses'}
               subtitle="Shared live budget data (read-only)."
+            />
+          ) : activeScreen === 's-incidents' ? (
+            <IncidentsHubScreen
+              portal={isSeniorOfficer ? 'senior_officer' : 'crewing_officer'}
+              canWrite={false}
+              title={isSeniorOfficer ? 'Accident & Incidents' : 'Incident Reports'}
+              subtitle={
+                isSeniorOfficer
+                  ? 'Received Reports (Vessel-wise) — Read Only oversight'
+                  : 'Received Reports — Shared live collection (View Only)'
+              }
             />
           ) : activeScreen === COMPLAINTS_SCREEN_ID ? (
             <GrievancesHubScreen

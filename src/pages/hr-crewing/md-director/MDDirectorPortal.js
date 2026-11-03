@@ -84,6 +84,7 @@ import PortalSidebarLogo from "../../../components/PortalSidebarLogo";
 import AuditActivityHistoryScreen from "../../../components/audit/AuditActivityHistoryScreen";
 import BudgetCostExpensesScreen from "../../../components/budget/BudgetCostExpensesScreen";
 import TasksDelegationScreen from "../../../components/tasks/TasksDelegationScreen";
+import IncidentsHubScreen from "../../../components/incidents/IncidentsHubScreen";
 import { subscribeToPortalLiveRefresh } from "../../../services/socket";
 import { connectionLabel, useLiveVesselPositions } from "../../../hooks/useLiveVesselPositions";
 
@@ -2750,21 +2751,12 @@ function MDDirectorPortalShell() {
 
           {/*  SCREEN 10: SAFETY & INCIDENTS  */}
           <div className={`screen ${isScreenActive('safety') ? 'active' : ''}`} id="sc-safety">
-            <div className="sh"><div><h2>Safety & Incidents</h2><div className="sub">Fleet safety overview — incidents, LTIF, near misses, PSC</div></div></div>
-            <div className="row">
-              <div className="sc c4"><div className="sl">LTIF (YTD)</div><div className="sv" style={{ color: "var(--success)" }}>0.32</div><div className="ss">Target: &lt;0.5</div></div>
-              <div className="sc c4"><div className="sl">TOTAL INCIDENTS (YTD)</div><div className="sv">7</div><div className="ss">2 LTI · 5 near-miss</div></div>
-              <div className="sc c4"><div className="sl">PSC INSPECTIONS (YTD)</div><div className="sv">12</div><div className="ss">0 detentions</div></div>
-              <div className="sc c4"><div className="sl">SAFETY CULTURE SCORE</div><div className="sv" style={{ color: "var(--success)" }}>4.2/5</div><div className="ss">Fleet average (crew survey)</div></div>
-            </div>
-            <div className="card"><div className="ch"><h3>Recent Safety Incidents</h3></div>
-              <div className="tw"><table><thead><tr><th>Date</th><th>Vessel</th><th>Type</th><th>Severity</th><th>Description</th><th>Status</th></tr></thead>
-                <tbody>
-                  <tr><td>12 Apr 2026</td><td>MT Coral Sea</td><td>Slip/Trip</td><td><span className="b b-gold">Medium</span></td><td>AB slipped on wet deck — minor ankle sprain</td><td><span className="b b-green">Closed</span></td></tr>
-                  <tr><td>05 Apr 2026</td><td>MV Atlantic Pioneer</td><td>Near Miss</td><td><span className="b b-blue">Low</span></td><td>Unsecured hatch cover during cargo ops</td><td><span className="b b-green">Closed</span></td></tr>
-                  <tr><td>28 Mar 2026</td><td>MT Gulf Trader</td><td>LTI</td><td><span className="b b-red">High</span></td><td>2/E hand injury during maintenance — 5 days off duty</td><td><span className="b b-gold">Under Investigation</span></td></tr>
-                </tbody></table></div>
-            </div>
+            <IncidentsHubScreen
+              portal="md"
+              canWrite={false}
+              title="Safety & Incidents"
+              subtitle="Fleet safety overview — incidents, LTIF, near misses, PSC (View Only)"
+            />
           </div>
 
           {/*  SCREEN 11: PSC READINESS  */}

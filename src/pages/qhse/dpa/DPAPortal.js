@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useMemo, useRef, useCallback, useLayoutEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback, useLayoutEffect } from 'react';
 import { bindCustomSelectMenuScroll } from '../../../utils/customSelectMenuScroll';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -41,6 +41,7 @@ import GrievancesHubScreen from '../../../components/grievances/GrievancesHubScr
 import MeetingsHubScreen from '../../../components/meetings/MeetingsHubScreen';
 import BudgetCostExpensesScreen from '../../../components/budget/BudgetCostExpensesScreen';
 import EnvironmentalMarpolScreen from '../../../components/environmental/EnvironmentalMarpolScreen';
+import IncidentsHubScreen from '../../../components/incidents/IncidentsHubScreen';
 import {
   INITIAL_BLINES,
   INITIAL_LEDGER,
@@ -1945,86 +1946,12 @@ function DPAPortalShell() {
           {/* ==================== SCREEN 5: INCIDENTS ==================== */}
           {activeScreen === 'incidents' && (
             <div className="screen active">
-              <div className="sh">
-                <div><h2>Incident Management</h2><div className="sub">Monitor & investigate vessel-reported safety incidents â€” ISM Code Section 9</div></div>
-                <div className="sh-actions">
-                  <button className="tbtn pri" onClick={() => openModal('m-vessel-notify')}><i className="fa-solid fa-bullhorn"></i> Issue Safety Alert</button>
-                  <button className="tbtn orange"><i className="fa-solid fa-file-export"></i> Export</button>
-                </div>
-              </div>
-              <CollapsibleNotice className="al al-i"><i className="fa-solid fa-ship"></i> <strong>Vessel-Originated Data:</strong> Incidents are reported by vessel Masters and Officers. DPA reviews, investigates, raises NCRs, and escalates as needed.</CollapsibleNotice>
-              <div className="tabs">
-                <button className={`tb ${activeTabs.incidents === 'tp-inc-open' ? 'active' : ''}`} onClick={() => switchTab('incidents', 'tp-inc-open')}>Open (5)</button>
-                <button className={`tb ${activeTabs.incidents === 'tp-inc-inv' ? 'active' : ''}`} onClick={() => switchTab('incidents', 'tp-inc-inv')}>Under Investigation (3)</button>
-                <button className={`tb ${activeTabs.incidents === 'tp-inc-closed' ? 'active' : ''}`} onClick={() => switchTab('incidents', 'tp-inc-closed')}>Closed (42)</button>
-              </div>
-              <div className="tab-panels" id="inc-panels">
-                {activeTabs.incidents === 'tp-inc-open' && (
-                  <div className="tp active" id="tp-inc-open">
-                    <table><thead><tr><th><div className="th-content"><span>ID</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Date</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Vessel</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Type</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Severity</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Reported By</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Description</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Status</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Actions</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th></tr></thead>
-                      <tbody>
-                        <tr><td><span className="incident-id">INC-2026-042</span></td><td>Apr 27</td><td>MV Crystal Bay</td><td><span className="b b-red">Navigation</span></td><td><span className="b b-red">Serious</span></td><td>Master</td><td>Near collision during maneuvering in port</td><td><span className="b b-brand">Open</span></td><td className="dpa-action-cell"><div className="dpa-actions-row"><button className="tbtn pri" onClick={() => openModal('m-incident')}><i className="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Investigate</button><button className="tbtn" onClick={() => openModal('m-ncr')}><i className="fa-solid fa-circle-exclamation" aria-hidden="true"></i> Raise NCR</button><button className="tbtn gold" onClick={() => openModal('m-escalate')}><i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Escalate</button></div></td></tr>
-                        <tr><td><span className="incident-id">INC-2026-041</span></td><td>Apr 26</td><td>MV Oceanic Pride</td><td><span className="b b-gold">Injury</span></td><td><span className="b b-gold">Medium</span></td><td>C. Officer</td><td>Crew member hand injury during mooring</td><td><span className="b b-brand">Open</span></td><td className="dpa-action-cell"><div className="dpa-actions-row"><button className="tbtn pri" onClick={() => openModal('m-incident')}><i className="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Investigate</button><button className="tbtn" onClick={() => openModal('m-ncr')}><i className="fa-solid fa-circle-exclamation" aria-hidden="true"></i> Raise NCR</button></div></td></tr>
-                        <tr><td><span className="incident-id">INC-2026-040</span></td><td>Apr 25</td><td>MT Pacific Star</td><td><span className="b b-teal">Environmental</span></td><td><span className="b b-blue">Low</span></td><td>C. Engineer</td><td>Minor oil spill during bunkering â€” contained</td><td><span className="b b-brand">Open</span></td><td className="dpa-action-cell"><div className="dpa-actions-row"><button className="tbtn pri" onClick={() => openModal('m-incident')}><i className="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Investigate</button><button className="tbtn" onClick={() => openModal('m-ncr')}><i className="fa-solid fa-circle-exclamation" aria-hidden="true"></i> Raise NCR</button></div></td></tr>
-                        <tr><td><span className="incident-id">INC-2026-039</span></td><td>Apr 23</td><td>MT Global Horizon</td><td><span className="b b-purple">Equipment</span></td><td><span className="b b-blue">Low</span></td><td>2nd Engineer</td><td>Lifeboat davit winch motor failure</td><td><span className="b b-brand">Open</span></td><td className="dpa-action-cell"><div className="dpa-actions-row"><button className="tbtn" onClick={() => openModal('m-incident')}><i className="fa-solid fa-clipboard-check" aria-hidden="true"></i> Review</button><button className="tbtn" onClick={() => openModal('m-escalate')}><i className="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i> Escalate to Tech</button></div></td></tr>
-                        <tr><td><span className="incident-id">INC-2026-038</span></td><td>Apr 20</td><td>MV Sea Venture</td><td><span className="b b-gold">Injury</span></td><td><span className="b b-blue">Low</span></td><td>Bosun</td><td>Slip on wet deck â€” minor bruising</td><td><span className="b b-brand">Open</span></td><td className="dpa-action-cell"><div className="dpa-actions-row"><button className="tbtn" onClick={() => openModal('m-incident')}><i className="fa-solid fa-clipboard-check" aria-hidden="true"></i> Review</button><button className="tbtn success"><i className="fa-solid fa-check" aria-hidden="true"></i> Acknowledge</button></div></td></tr>
-                      </tbody></table>
-<div className="table-pagination">
-  <span className="tp-info">Showing 1 to 5 of 24 entries</span>
-  <div className="tp-pages">
-    <button className="tbtn" disabled aria-disabled="true"><i className="fa-solid fa-chevron-left"></i></button>
-    <button className="tbtn pri">1</button>
-    <button className="tbtn">2</button>
-    <button className="tbtn">3</button>
-    <button className="tbtn"><i className="fa-solid fa-chevron-right"></i></button>
-  </div>
-</div>
-
-                  </div>
-                )}
-                {activeTabs.incidents === 'tp-inc-inv' && (
-                  <div className="tp active" id="tp-inc-inv">
-                    <table><thead><tr><th><div className="th-content"><span>ID</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Vessel</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Type</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Investigator</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Started</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Due</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Progress</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th></tr></thead>
-                      <tbody>
-                        <tr><td><span className="incident-id">INC-2026-037</span></td><td>MV Crystal Bay</td><td>Fire alarm false activation</td><td>Safety Supt.</td><td>Apr 15</td><td>May 15</td><td><div className="pb" style={{ width: '120px' }}><div className="pf a" style={{ width: '60%' }}></div></div></td></tr>
-                        <tr><td><span className="incident-id">INC-2026-035</span></td><td>MV Oceanic Pride</td><td>Cargo securing failure</td><td>DPA</td><td>Apr 08</td><td>May 08</td><td><div className="pb" style={{ width: '120px' }}><div className="pf a" style={{ width: '80%' }}></div></div></td></tr>
-                        <tr><td><span className="incident-id">INC-2026-033</span></td><td>MT Pacific Star</td><td>Engine room flooding (minor)</td><td>Safety Mgr.</td><td>Apr 02</td><td>May 02</td><td><div className="pb" style={{ width: '120px' }}><div className="pf g" style={{ width: '95%' }}></div></div></td></tr>
-                      </tbody></table>
-<div className="table-pagination">
-  <span className="tp-info">Showing 1 to 5 of 24 entries</span>
-  <div className="tp-pages">
-    <button className="tbtn" disabled aria-disabled="true"><i className="fa-solid fa-chevron-left"></i></button>
-    <button className="tbtn pri">1</button>
-    <button className="tbtn">2</button>
-    <button className="tbtn">3</button>
-    <button className="tbtn"><i className="fa-solid fa-chevron-right"></i></button>
-  </div>
-</div>
-
-                  </div>
-                )}
-                {activeTabs.incidents === 'tp-inc-closed' && (
-                  <div className="tp active" id="tp-inc-closed">
-                    <table><thead><tr><th><div className="th-content"><span>ID</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Vessel</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Type</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Severity</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Root Cause</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>CAPA</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th><th><div className="th-content"><span>Closed Date</span><div className="sort-arrows"><i className="fa-solid fa-caret-up"></i><i className="fa-solid fa-caret-down"></i></div></div></th></tr></thead>
-                      <tbody>
-                        <tr><td><span className="incident-id">INC-2026-030</span></td><td>MV Sea Venture</td><td>Injury</td><td>Low</td><td>Inadequate PPE usage</td><td>CAPA-2026-018</td><td>Apr 12</td></tr>
-                        <tr><td><span className="incident-id">INC-2026-028</span></td><td>MT Global Horizon</td><td>Navigation</td><td>Medium</td><td>Bridge team fatigue</td><td>CAPA-2026-016</td><td>Apr 05</td></tr>
-                        <tr><td><span className="incident-id">INC-2026-025</span></td><td>MV Crystal Bay</td><td>Equipment</td><td>Low</td><td>Maintenance overdue</td><td>CAPA-2026-014</td><td>Mar 28</td></tr>
-                      </tbody></table>
-<div className="table-pagination">
-  <span className="tp-info">Showing 1 to 5 of 24 entries</span>
-  <div className="tp-pages">
-    <button className="tbtn" disabled aria-disabled="true"><i className="fa-solid fa-chevron-left"></i></button>
-    <button className="tbtn pri">1</button>
-    <button className="tbtn">2</button>
-    <button className="tbtn">3</button>
-    <button className="tbtn"><i className="fa-solid fa-chevron-right"></i></button>
-  </div>
-</div>
-
-                  </div>
-                )}
-              </div>
+              <IncidentsHubScreen
+                portal="dpa"
+                canWrite={true}
+                title="Incident Management"
+                subtitle="Monitor & investigate vessel-reported safety incidents — ISM Code Section 9"
+              />
             </div>
           )}
 

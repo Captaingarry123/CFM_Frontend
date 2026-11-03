@@ -54,6 +54,7 @@ import LiveVesselsRegisterSync from '../../../components/vessels/LiveVesselsRegi
 import SuperintendentsScreen from '../../../components/users/SuperintendentsScreen';
 import BudgetCostExpensesScreen from '../../../components/budget/BudgetCostExpensesScreen';
 import EnvironmentalMarpolScreen from '../../../components/environmental/EnvironmentalMarpolScreen';
+import IncidentsHubScreen from '../../../components/incidents/IncidentsHubScreen';
 
 const FD_SCREEN_STORAGE_KEY = 'fleet_director_active_screen';
 
@@ -2092,16 +2093,12 @@ function FleetDirectorPortalShell() {
 
           {/* SCREEN 17: SAFETY & INCIDENTS */}
           <div className={`screen ${activeScreen === 'safety' ? 'active' : ''}`} id="sc-safety">
-            <div className="sh"><div><h2>Safety & Incidents</h2><div className="sub">Fleet-wide safety monitoring — incidents, near misses, LTIF</div></div></div>
-            <div className="row"><div className="sc c4"><div className="sl">LTIF (YTD)</div><div className="sv" style={{ color: 'var(--success)' }}>0.32</div></div><div className="sc c4"><div className="sl">INCIDENTS (YTD)</div><div className="sv">7</div></div><div className="sc c4"><div className="sl">NEAR MISSES</div><div className="sv">5</div></div><div className="sc c4"><div className="sl">SAFETY SCORE</div><div className="sv" style={{ color: 'var(--success)' }}>4.2/5</div></div></div>
-            <div className="card"><div className="ch"><h3>Recent Incidents</h3><button className="tbtn success" onClick={() => openModal('report-incident')}><i className="fa-solid fa-plus"></i> Report Incident</button></div>
-              <div className="tw"><table><thead><tr><th>Date</th><th>Vessel</th><th>Type</th><th>Severity</th><th>Description</th><th>Superintendent</th><th>Status</th><th>Actions</th></tr></thead>
-                <tbody>
-                  <tr><td>12 Apr</td><td>MT Crimson Tide</td><td>Slip/Trip</td><td><span className="b b-gold">Medium</span></td><td>AB slipped on wet deck — minor ankle sprain</td><td>H. Nakamura</td><td><span className="b b-green">Closed</span></td><td><button className="tbtn">Report</button></td></tr>
-                  <tr><td>05 Apr</td><td>MV Ocean Voyager</td><td>Near Miss</td><td><span className="b b-blue">Low</span></td><td>Unsecured hatch cover during cargo ops</td><td>N. Horvat</td><td><span className="b b-green">Closed</span></td><td><button className="tbtn">Report</button></td></tr>
-                  <tr><td>28 Mar</td><td>MT Desert Falcon</td><td>LTI</td><td><span className="b b-red">High</span></td><td>2/E hand injury during maintenance — 5 days off</td><td>H. Nakamura</td><td><span className="b b-gold">Under Investigation</span></td><td><button className="tbtn gold">Review</button></td></tr>
-                </tbody></table></div>
-            </div>
+            <IncidentsHubScreen
+              portal="fleet"
+              canWrite={false}
+              title="Safety & Incidents"
+              subtitle="Fleet-wide safety monitoring — incidents, near misses, LTIF (View Only)"
+            />
           </div>
 
           {/* SCREEN 18: CERTIFICATES */}
