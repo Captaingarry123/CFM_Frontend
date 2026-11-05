@@ -13,9 +13,18 @@ export default function Sidebar({
   setSidebarCollapsed,
   onLogout,
 }) {
-  const inboxCount = store.recs.filter(
+  const waitingOnMe = store.recs.filter(
     (record) => isOpen(record) && roleAt(record) === ROLE,
-  ).length;
+  );
+  const inboxCount = waitingOnMe.length;
+  const badges = {
+    approvals: ["5", "g"],
+    escalation: [String(waitingOnMe.filter((record) => record.wf === "WF-ESC").length), "w"],
+    inbox: [String(inboxCount), ""],
+    incidents: ["5", ""],
+    risk: ["4", "bl"],
+    "ncr-capa": ["6", "w"],
+  };
 
   return (
     <>
@@ -81,9 +90,9 @@ export default function Sidebar({
                 >
                   <i className={"fa-solid " + item.icon} aria-hidden="true"></i>
                   <span className="ni-label">{item.label}</span>
-                  {item.id === "inbox" && (
-                    <span className="nb" id="nb-inbox">
-                      {inboxCount}
+                  {badges[item.id] && badges[item.id][0] !== "0" && (
+                    <span className={"nb" + (badges[item.id][1] ? " " + badges[item.id][1] : "")} id={item.id === "inbox" ? "nb-inbox" : undefined}>
+                      {badges[item.id][0]}
                     </span>
                   )}
                 </NavLink>

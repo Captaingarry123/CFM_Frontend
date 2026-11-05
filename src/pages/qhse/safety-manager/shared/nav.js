@@ -1,5 +1,5 @@
 // Single source of truth for the sidebar, the route table and the top-bar title.
-// Matches Doc 01 §4 (Navigation): 24 items, each {section, label, icon, id}.
+// Matches the Safety Manager Portal navigation; each item is {section, label, icon, id}.
 // The route for an item is `${PORTAL_BASE}/${id}`.
 export const PORTAL_BASE = "/client/safety-manager";
 

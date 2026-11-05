@@ -128,10 +128,11 @@ const Ref = ({ r, actions }) => (
   </a>
 );
 const Last = ({ r }) => {
-  const h = r.hist.filter((x) => x[0] !== "SYS").at(-1) || r.hist[0];
+  const h = r.hist.filter((x) => x[0] === ROLE).at(-1);
+  if (!h) return "—";
   return (
     <>
-      {RL[h[0]] || h[0]}
+      {h[1]}
       <div className="muted" style={{ fontSize: 10 }}>
         {h[2]}
       </div>
@@ -151,13 +152,24 @@ function KPI({ label, value, detail, color }) {
 }
 export function Inbox({ actions }) {
   const store = useStore();
-  const [filter, setFilter] = useState("mine");
   const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("all");
   const open = store.recs.filter(isOpen);
   const mine = open.filter((r) => roleAt(r) === ROLE);
-  const done = store.recs
-    .filter((r) => !isOpen(r) && r.hist.some((h) => h[0] === ROLE))
-    .slice(0, 8);
+  const submitted = open.filter(
+    (r) =>
+      roleAt(r) !== ROLE &&
+      (r.by === ROLE || r.hist.some((entry) => entry[0] === ROLE)),
+  );
+  const otherPortals = open.filter(
+    (r) => roleAt(r) !== ROLE && PORTALS.includes(roleAt(r)),
+  );
+  const noPortal = open.filter(
+    (r) => roleAt(r) !== ROLE && !PORTALS.includes(roleAt(r)),
+  );
+  const done = store.recs.filter(
+    (r) => !isOpen(r) && r.hist.some((entry) => entry[0] === ROLE),
+  );
   const matchesSearch = (r) => {
     const text = [
       r.id,
@@ -174,94 +186,114 @@ export function Inbox({ actions }) {
       .toLocaleLowerCase();
     return text.includes(query.trim().toLocaleLowerCase());
   };
-  const categoryFor = (r) => {
-    if (r.id.startsWith("ESC") || r.wf.includes("ESC")) return "escalations";
-    if (r.wf === "WF-BUD" || r.wf.includes("SPEND")) return "budget";
-    if (["WF-INSP", "WF-CAPA"].includes(r.wf) || r.id.startsWith("NCR"))
-      return "audits";
-    if (
-      ["WF-INC", "WF-NM", "WF-RA", "WF-DRILL", "WF-EQ", "WF-PTW"].includes(
-        r.wf,
-      )
-    )
-      return "safety";
-    return "other";
-  };
-  const categories = [
-    ["mine", "Waiting on Me", mine.length],
-    ["all", "All Items", open.length],
+  const visibleMine = mine.filter(matchesSearch);
+  const visibleSubmitted = submitted.filter(matchesSearch);
+  const visibleOtherPortals = otherPortals.filter(matchesSearch);
+  const visibleNoPortal = noPortal.filter(matchesSearch);
+  const visibleDone = done.filter(matchesSearch);
+  const filterOptions = [
     [
-      "safety",
-      "Safety",
-      open.filter((r) => categoryFor(r) === "safety").length,
+      "all",
+      "All",
+      new Set([...mine, ...submitted, ...otherPortals, ...noPortal, ...done])
+        .size,
     ],
-    [
-      "audits",
-      "Audits & NCRs",
-      open.filter((r) => categoryFor(r) === "audits").length,
-    ],
-    [
-      "budget",
-      "Budget & Spend",
-      open.filter((r) => categoryFor(r) === "budget").length,
-    ],
-    [
-      "escalations",
-      "Escalations",
-      open.filter((r) => categoryFor(r) === "escalations").length,
-    ],
+    ["mine", "Waiting on me", mine.length],
+    ["submitted", "In progress", submitted.length],
+    ["portals", "Other portals", otherPortals.length],
+    ["noPortal", "No portal", noPortal.length],
+    ["completed", "Completed", done.length],
   ];
-  const visible = open.filter((r) => {
-    const matchesFilter =
-      filter === "mine"
-        ? roleAt(r) === ROLE
-        : filter === "all" || categoryFor(r) === filter;
-    return matchesFilter && matchesSearch(r);
-  });
-  const visibleDone = done.filter((r) => {
-    const matchesFilter =
-      filter === "mine"
-        ? r.hist.some((entry) => entry[0] === ROLE)
-        : filter === "all" || categoryFor(r) === filter;
-    return matchesFilter && matchesSearch(r);
-  });
+  const showMine = filter === "all" || filter === "mine";
+  const showSubmitted = filter === "all" || filter === "submitted";
+  const showOtherPortals = filter === "all" || filter === "portals";
+  const showNoPortal = filter === "all" || filter === "noPortal";
+  const showDone = filter === "all" || filter === "completed";
+  const recordActions = (r) => {
+    const assignedToMe = roleAt(r) === ROLE;
+    return (
+      <div className="inbox-row-actions">
+        <button
+          type="button"
+          className={"tbtn sm" + (assignedToMe ? " pri" : "")}
+          onClick={(event) =>
+            assignedToMe
+              ? actions.openRec(r.id, event.currentTarget)
+              : actions.showTrail(r.id)
+          }
+        >
+          {assignedToMe ? "Act" : "View"}
+        </button>
+        {!assignedToMe && !PORTALS.includes(roleAt(r)) && (
+          <button
+            type="button"
+            className="tbtn sm"
+            onClick={() => actions.simulate(r.id)}
+          >
+            Simulate
+          </button>
+        )}
+      </div>
+    );
+  };
   return (
     <>
-      <div
-        className={
-          "inbox-action-required" + (mine.length ? "" : " is-clear")
-        }
-        role="status"
-      >
-        <i
-          className={
-            "fa-solid " +
-            (mine.length ? "fa-circle-exclamation" : "fa-circle-check")
-          }
-          aria-hidden="true"
+      <div className="kpi-row inbox-kpis">
+        <KPI
+          label="Waiting on me"
+          value={mine.length}
+          detail={RL[ROLE]}
+          color="#e53935"
         />
-        <span>
-          <strong>
-            {mine.length ? "Action Required: " : "All caught up: "}
-          </strong>
-          {mine.length
-            ? `You currently have ${mine.length} item${mine.length === 1 ? "" : "s"} waiting for your direct decision (${RL[ROLE]} authority). Items requiring immediate attention are highlighted in orange.`
-            : "No items are currently waiting for your direct decision."}
-        </span>
+        <KPI
+          label="Submitted / acted on"
+          value={submitted.length}
+          detail="In progress"
+          color="#ffffff"
+        />
+        <KPI
+          label="No portal escalations"
+          value={noPortal.filter((r) => r.wf === "WF-ESC").length}
+          detail="Awaiting an external role"
+          color="#ffffff"
+        />
+        <KPI
+          label="Closed in flow"
+          value={done.length}
+          detail="All portals"
+          color="#2ecc71"
+        />
       </div>
       <div className="inbox-toolbar">
-        <label className="inbox-search">
+        <div className="inbox-search">
           <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
-          <span className="sr-only">Search inbox records</span>
+          <label className="sr-only" htmlFor="inbox-search-input">
+            Search inbox records
+          </label>
           <input
+            id="inbox-search-input"
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search reference, vessel, subject, or submitter..."
+            placeholder="Search reference, record, vessel, or workflow..."
           />
-        </label>
-        <div className="inbox-filters" role="group" aria-label="Filter inbox">
-          {categories.map(([id, label, count]) => (
+          {query && (
+            <button
+              type="button"
+              className="inbox-search-clear"
+              aria-label="Clear search"
+              onClick={() => setQuery("")}
+            >
+              <i className="fa-solid fa-xmark" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+        <div
+          className="inbox-filters"
+          role="group"
+          aria-label="Filter inbox tables"
+        >
+          {filterOptions.map(([id, label, count]) => (
             <button
               key={id}
               type="button"
@@ -269,103 +301,184 @@ export function Inbox({ actions }) {
               aria-pressed={filter === id}
               onClick={() => setFilter(id)}
             >
-              {id === "mine" && (
-                <i className="fa-solid fa-user-clock" aria-hidden="true" />
-              )}
               {label}
-              {(id === "mine" || id === "all") && (
-                <span className="inbox-filter-count">({count})</span>
-              )}
+              <span className="inbox-filter-count">({count})</span>
             </button>
           ))}
         </div>
       </div>
-      <Table
-        className="inbox-records"
-        rowClassName={(index) =>
-          roleAt(visible[index]) === ROLE ? "inbox-needs-action" : ""
-        }
-        head={[
-          "Reference / ID",
-          "Vessel",
-          "Subject / Summary",
-          "Type",
-          "Current step",
-          "SLA status",
-          "Submitted",
-          "Actions",
-        ]}
-        empty={
-          query
-            ? "No inbox items match your search."
-            : filter === "mine"
-              ? "Nothing waiting on you."
-              : "No inbox items in this category."
-        }
-        rows={visible.map((r) => [
-          <Ref r={r} actions={actions} />,
-          r.vessel,
-          <>
-            <strong>{r.title}</strong>
-            <div className="muted inbox-submitter">
-              From: {RL[r.by] || r.by}
+      {showMine && (
+        <section className="card inbox-section">
+          <div className="ch">
+            <h3>Waiting on me ({visibleMine.length})</h3>
+          </div>
+          <Table
+            className="inbox-records inbox-records--mine"
+            pageSize={100}
+            head={["Ref", "Record", "Vessel", "Workflow", "My Step", "From", "Action"]}
+            empty={query ? "No records match your search." : "Nothing waiting on you."}
+            rows={visibleMine.map((r) => [
+              <Ref r={r} actions={actions} />,
+              <strong>{r.title}</strong>,
+              r.vessel,
+              <Badge color="blue">{WF[r.wf]?.short || r.wf}</Badge>,
+              <>
+                <span>{stepAt(r)[1]}</span>
+                <div className="inbox-step-sla">
+                  <Badge color="gold">{stepAt(r)[2]}</Badge>
+                </div>
+              </>,
+              <>
+                <span>{RL[r.by] || r.by}</span>
+                <div className="muted inbox-submitter">{r.created}</div>
+              </>,
+              recordActions(r),
+            ])}
+          />
+        </section>
+      )}
+      {showSubmitted && (
+        <section className="card inbox-section">
+          <div className="ch">
+            <h3>
+              Submitted / acted on by me — in progress ({visibleSubmitted.length})
+            </h3>
+          </div>
+          <Table
+            className="inbox-records inbox-records--submitted"
+            pageSize={100}
+            head={[
+              "Ref",
+              "Record",
+              "Vessel",
+              "Workflow",
+              "My Last Action",
+              "Now",
+              "Action",
+            ]}
+            empty={
+              query
+                ? "No records match your search."
+                : "No in-progress records submitted or acted on by you."
+            }
+            rows={visibleSubmitted.map((r) => [
+              <Ref r={r} actions={actions} />,
+              <strong>{r.title}</strong>,
+              r.vessel,
+              <Badge color="blue">{WF[r.wf]?.short || r.wf}</Badge>,
+              <Last r={r} />,
+              <>
+                <Badge color="teal">{RL[roleAt(r)] || roleAt(r) || "—"}</Badge>
+                <div className="muted inbox-submitter">{stepAt(r)[1]}</div>
+              </>,
+              recordActions(r),
+            ])}
+          />
+        </section>
+      )}
+      {(showOtherPortals || showNoPortal) && (
+        <div className="inbox-secondary-grid">
+          {showOtherPortals && (
+            <section className="card inbox-section">
+              <div className="ch">
+                <h3>With other QHSE portals ({visibleOtherPortals.length})</h3>
+              </div>
+              <Table
+                className="inbox-records inbox-records--portals"
+                pageSize={100}
+                head={["Ref", "Record", "Now With", "Status", "Action"]}
+                empty={
+                  query
+                    ? "No records match your search."
+                    : "No records are waiting at another QHSE portal."
+                }
+                rows={visibleOtherPortals.map((r) => [
+                  <Ref r={r} actions={actions} />,
+                  <strong>{r.title}</strong>,
+                  <Badge color="teal">{RL[roleAt(r)] || roleAt(r) || "—"}</Badge>,
+                  <Badge color={r.status === "Returned" ? "gold" : "blue"}>
+                    {r.status}
+                  </Badge>,
+                  recordActions(r),
+                ])}
+              />
+            </section>
+          )}
+          {showNoPortal && (
+            <section className="card inbox-section">
+              <div className="ch">
+                <h3>With roles that have no portal ({visibleNoPortal.length})</h3>
+              </div>
+              <Table
+                className="inbox-records inbox-records--no-portal"
+                pageSize={100}
+                head={["Ref", "Record", "Waiting On", "Action"]}
+                empty={
+                  query
+                    ? "No records match your search."
+                    : "No records are waiting on a role without a portal."
+                }
+                rows={visibleNoPortal.map((r) => [
+                  <Ref r={r} actions={actions} />,
+                  <strong>{r.title}</strong>,
+                  <>
+                    <Badge color="purple">{RL[roleAt(r)] || roleAt(r) || "—"}</Badge>
+                    <div className="muted inbox-submitter">{stepAt(r)[1]}</div>
+                  </>,
+                  recordActions(r),
+                ])}
+              />
+            </section>
+          )}
+        </div>
+      )}
+      {showDone && (
+        <section className="card inbox-section">
+          <div className="ch">
+            <h3>Completed — I took part ({visibleDone.length})</h3>
+            <div className="inbox-completed-actions">
+              <button className="tbtn sm" onClick={actions.resetDemo}>
+                Reset demo data
+              </button>
             </div>
-          </>,
-          <Badge color="blue">{WF[r.wf]?.short || r.wf}</Badge>,
-          <>
-            <span>{stepAt(r)[1]}</span>
-            {roleAt(r) === ROLE && (
-              <div className="inbox-current-owner">Waiting on you</div>
-            )}
-            {r.status === "Returned" && <Badge color="gold">Returned</Badge>}
-          </>,
-          <Badge color="gold">{stepAt(r)[2]}</Badge>,
-          r.created,
-          <div className="inbox-row-actions">
-            <button
-              type="button"
-              className="tbtn pri sm"
-              onClick={(event) =>
-                roleAt(r) === ROLE
-                  ? actions.openRec(r.id, event.currentTarget)
-                  : actions.showTrail(r.id)
-              }
-            >
-              {roleAt(r) === ROLE ? "Act" : "View"}
-            </button>
-            {roleAt(r) !== ROLE && !PORTALS.includes(roleAt(r)) && (
+          </div>
+          <Table
+            className="inbox-records inbox-records--completed"
+            pageSize={100}
+            head={[
+              "Ref",
+              "Record",
+              "Vessel",
+              "Workflow",
+              "Outcome",
+              "My Last Action",
+              "Action",
+            ]}
+            empty={
+              query
+                ? "No records match your search."
+                : "No completed records you took part in."
+            }
+            rows={visibleDone.map((r) => [
+              <Ref r={r} actions={actions} />,
+              <strong>{r.title}</strong>,
+              r.vessel,
+              <Badge color="blue">{WF[r.wf]?.short || r.wf}</Badge>,
+              <Badge color={r.status === "Closed" ? "green" : "red"}>
+                {r.status}
+              </Badge>,
+              <Last r={r} />,
               <button
                 type="button"
                 className="tbtn sm"
-                onClick={() => actions.simulate(r.id)}
+                onClick={() => actions.showTrail(r.id)}
               >
-                Simulate
-              </button>
-            )}
-          </div>,
-        ])}
-      />
-      <div className="card">
-        <div className="ch">
-          <h3>Recently closed (I took part)</h3>
-          <button className="tbtn sm" onClick={actions.resetDemo}>
-            Clear local data
-          </button>
-        </div>
-        <Table
-          head={["Ref", "Record", "Workflow", "Outcome", "Last action"]}
-          empty="None yet"
-          rows={visibleDone.map((r) => [
-            <Ref r={r} actions={actions} />,
-            r.title,
-            WF[r.wf].short,
-            <Badge color={r.status === "Closed" ? "green" : "red"}>
-              {r.status}
-            </Badge>,
-            <Last r={r} />,
-          ])}
-        />
-      </div>
+                View
+              </button>,
+            ])}
+          />
+        </section>
+      )}
     </>
   );
 }
@@ -524,7 +637,11 @@ export function Workflows({ actions }) {
   const [filter, setFilter] = useState("mine"),
     store = useStore();
   const me = (x) =>
-    x === ROLE || (x === "ASSIGNER" && MYLEVEL > 1) || x === "ASSIGNEE";
+    x === ROLE ||
+    (x === "ASSIGNER" && MYTEAM.length > 0) ||
+    x === "ASSIGNEE" ||
+    x === "REQUESTER" ||
+    (x === "SCHED" && ["FSO", "SUPT", "SM"].includes(ROLE));
   return (
     <>
       <div className="chips">
