@@ -8,6 +8,7 @@ import toast from 'react-hot-toast';
 import { api } from '../../../utils/api';
 import './DPAPortal.css';
 import DpaProfilePage from './pages/ProfilePage';
+import DpaAuditsScreen from './components/DpaAuditsScreen';
 import { CmFleetVesselsDatabaseScreen } from '../../CmFleetVesselsDatabaseScreen';
 import { DPAPortalModalChrome, CollapsibleNotice } from './components/DPAPortalModals';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
@@ -2275,7 +2276,9 @@ function DPAPortalShell() {
           )}
 
           {/* ==================== SCREEN 12: INTERNAL AUDITS ==================== */}
-          {activeScreen === 'int-audit' && (
+          {activeScreen === 'int-audit' && <DpaAuditsScreen openModal={openModal} />}
+
+          {false && (
             <div className="screen active">
               <div className="sh">
                 <div><h2>Internal Audits</h2><div className="sub">ISM Code Section 12 â€” Company verification, review & evaluation</div></div>
