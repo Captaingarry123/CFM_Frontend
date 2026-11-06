@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Navigate } from 'react-router-dom';
 import { api, getFullApiUrl } from '../utils/api';
 import NotificationService from '../services/notificationService';
 import FixedSidebar from '../components/FixedSidebar';
 import DeleteConfirmationModal from '../components/DeleteConfirmationModal';
 import { useSidebar } from '../contexts/SidebarContext';
 import PageLayout from '../components/PageLayout';
+import { usePortalSectionPermission } from '../utils/portalConfigHelper';
 import toast from 'react-hot-toast';
 import '../components/PageLayout.css';
 import './CrewManagement.css';
@@ -59,6 +60,7 @@ const CrewManagementContent = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const { sidebarOpen, setSidebarOpen } = useSidebar();
+  const isCrewPermitted = usePortalSectionPermission('admin', 'crew', user);
   const [crews, setCrews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isApiCallInProgress, setIsApiCallInProgress] = useState(false);
@@ -1128,6 +1130,10 @@ const CrewManagementContent = () => {
       )
     }
   ];
+
+  if (!isCrewPermitted) {
+    return <Navigate to="/admin" replace />;
+  }
 
   return (
     <PageLayout

@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { bindCustomSelectMenuScroll } from '../../../utils/customSelectMenuScroll';
 import { useAuth } from '../../../contexts/AuthContext';
+import { isSectionPermitted } from '../../../utils/portalConfigHelper';
 import { RankScreenRoutes, useRankScreenNav } from '../../shared/rankPortalRouting';
 import { BASE_PATH, DEFAULT_PAGE_ID, SCREEN_IDS } from './portals/routes';
 import { api } from '../../../utils/api';
@@ -293,6 +294,24 @@ const Sidebar = ({ active, onSelect, user, onLogout, collapsed, onToggle, onOpen
     return (parts[0]?.slice(0, 2) || 'CA').toUpperCase();
   }, [displayName]);
   const profileImageUrl = user?.profileImageUrl || user?.photoUrl || '';
+  const [configVersion, setConfigVersion] = useState(0);
+
+  useEffect(() => {
+    const onUp = () => setConfigVersion((v) => v + 1);
+    window.addEventListener('portal_config_updated', onUp);
+    return () => window.removeEventListener('portal_config_updated', onUp);
+  }, []);
+
+  const visibleNavSections = useMemo(() => {
+    return NAV_SECTIONS
+      .map((sec) => ({
+        ...sec,
+        items: (sec.items || []).filter((item) =>
+          isSectionPermitted('crewing-asst', item.id, user)
+        ),
+      }))
+      .filter((sec) => sec.items.length > 0);
+  }, [user, configVersion]);
 
   return (
     <aside className={`ca-sidebar${collapsed ? ' collapsed' : ''}`}>
@@ -324,7 +343,7 @@ const Sidebar = ({ active, onSelect, user, onLogout, collapsed, onToggle, onOpen
       </div>
 
       <div className="ca-sb-content">
-        {NAV_SECTIONS.map((section) => (
+        {visibleNavSections.map((section) => (
           <React.Fragment key={section.label}>
             <div className="ca-sbl">{section.label}</div>
             {section.items.map((item) => {
@@ -665,6 +684,12 @@ function CrewingAssistantPortalShell() {
   });
   const active = activeScreen;
   const setActive = nav;
+
+  useEffect(() => {
+    if (active && !isSectionPermitted('crewing-asst', active, user)) {
+      setActive(DEFAULT_PAGE_ID);
+    }
+  }, [active, user, setActive]);
   const [showProfile, setShowProfile] = useState(() => {
     if (typeof window === 'undefined') return false;
     try {

@@ -7,6 +7,7 @@ import { BASE_PATH, DEFAULT_PAGE_ID, SCREEN_IDS } from './portals/routes';
 import toast from 'react-hot-toast';
 import { api } from '../../../utils/api';
 import './DPAPortal.css';
+import { isSectionPermitted } from '../../../utils/portalConfigHelper';
 import DpaProfilePage from './pages/ProfilePage';
 import DpaAuditsScreen from './components/DpaAuditsScreen';
 import { CmFleetVesselsDatabaseScreen } from '../../CmFleetVesselsDatabaseScreen';
@@ -304,6 +305,35 @@ function DPAPortalShell() {
     defaultScreen: DEFAULT_PAGE_ID,
     basePath: BASE_PATH,
   });
+
+  const [portalConfigVersion, setPortalConfigVersion] = useState(0);
+
+  useEffect(() => {
+    const handleConfigUpdate = () => {
+      setPortalConfigVersion((v) => v + 1);
+    };
+    window.addEventListener('portal_config_updated', handleConfigUpdate);
+    return () => window.removeEventListener('portal_config_updated', handleConfigUpdate);
+  }, []);
+
+  const isPermitted = useCallback(
+    (screenId) => isSectionPermitted('dpa', screenId, user),
+    [user, portalConfigVersion]
+  );
+
+  useEffect(() => {
+    if (activeScreen && !isPermitted(activeScreen)) {
+      const fallback = SCREEN_IDS.find((id) => isPermitted(id)) || DEFAULT_PAGE_ID;
+      nav(fallback);
+    }
+  }, [activeScreen, isPermitted, nav]);
+
+  const hasCore = isPermitted('dash') || isPermitted('inbox') || isPermitted('tasks') || isPermitted('create') || isPermitted('ism') || isPermitted('sms') || isPermitted('doc-control');
+  const hasSafety = isPermitted('incidents') || isPermitted('near-miss') || isPermitted('safety-obs') || isPermitted('risk') || isPermitted('drills') || isPermitted('emergency');
+  const hasAudit = isPermitted('ncr') || isPermitted('int-audit') || isPermitted('ext-audit') || isPermitted('capa') || isPermitted('psc') || isPermitted('flag') || isPermitted('compliance') || isPermitted('manning') || isPermitted('class');
+  const hasVessel = isPermitted('vessel-board') || isPermitted('inspections') || isPermitted('vessel-certs') || isPermitted('safety-equip') || isPermitted('environmental');
+  const hasManagement = isPermitted('crew-comp') || isPermitted('mgmt-review') || isPermitted('kpi-analytics') || isPermitted('reports') || isPermitted('budget') || isPermitted('approvals') || isPermitted('grievance-mlc') || isPermitted('escalation') || isPermitted('workflows') || isPermitted('escmatrix') || isPermitted('audit-log') || isPermitted('settings');
+  const hasBudgetFunds = isPermitted('budget') || isPermitted('allocations') || isPermitted('topups') || isPermitted('spend') || isPermitted('releases') || isPermitted('ledger');
   const [profileImageUrl, setProfileImageUrl] = useState(user?.profileImageUrl || '');
   const [activeTabs, setActiveTabs] = useState(readInitialDpaTabs);
   const [activeModal, setActiveModal] = useState(null);
@@ -984,409 +1014,523 @@ function DPAPortalShell() {
           className={sidebarOpen ? '' : 'sb-logo--rail-only'}
         />
         <div className="sb-content">
-          <div className="sbl">Core</div>
-          <div className={`ni ${activeScreen === 'dash' ? 'active' : ''}`} onClick={() => nav('dash')} role="button" tabIndex={0}><i className="fa-solid fa-gauge-high"></i> Dashboard</div>
-          <div
-            className={`ni ${activeScreen === 'inbox' ? 'active' : ''}`}
-            onClick={() => nav('inbox')}
-            onKeyDown={(e) => e.key === 'Enter' && nav('inbox')}
-            role="button"
-            tabIndex={0}
-          >
-            <i className="fa-solid fa-inbox"></i> Live Inbox {waitingOnMeCount > 0 ? <span className="nb" style={{ marginLeft: 'auto' }}>{waitingOnMeCount}</span> : null}
-          </div>
-          <div
-            className={`ni ${activeScreen === 'tasks' ? 'active' : ''}`}
-            onClick={() => nav('tasks')}
-            onKeyDown={(e) => e.key === 'Enter' && nav('tasks')}
-            role="button"
-            tabIndex={0}
-          >
-            <i className="fa-solid fa-list-check"></i> Tasks to Managers
-          </div>
-          <div
-            className={`ni ${activeScreen === 'create' ? 'active' : ''}`}
-            onClick={() => nav('create')}
-            onKeyDown={(e) => e.key === 'Enter' && nav('create')}
-            role="button"
-            tabIndex={0}
-          >
-            <i className="fa-solid fa-square-plus"></i> Create Record
-          </div>
-          <div className={`ni ${activeScreen === 'ism' ? 'active' : ''}`} onClick={() => nav('ism')} role="button" tabIndex={0}><i className="fa-solid fa-certificate"></i> ISM Compliance <span className="nb bl" style={{ marginLeft: 'auto' }}>3</span></div>
-          <div className={`ni ${activeScreen === 'sms' ? 'active' : ''}`} onClick={() => nav('sms')}><i className="fa-solid fa-book-open"></i> SMS Management</div>
-          <div
-            className={`ni ${activeScreen === 'doc-control' ? 'active' : ''}`}
-            onClick={() => nav('doc-control')}
-            onKeyDown={(e) => e.key === 'Enter' && nav('doc-control')}
-            role="button"
-            tabIndex={0}
-          >
-            <i className="fa-solid fa-file-shield"></i> Document Control
-          </div>
+          {hasCore && (
+            <>
+              <div className="sbl">Core</div>
+              {isPermitted('dash') && (
+                <div className={`ni ${activeScreen === 'dash' ? 'active' : ''}`} onClick={() => nav('dash')} role="button" tabIndex={0}><i className="fa-solid fa-gauge-high"></i> Dashboard</div>
+              )}
+              {isPermitted('inbox') && (
+                <div
+                  className={`ni ${activeScreen === 'inbox' ? 'active' : ''}`}
+                  onClick={() => nav('inbox')}
+                  onKeyDown={(e) => e.key === 'Enter' && nav('inbox')}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <i className="fa-solid fa-inbox"></i> Live Inbox {waitingOnMeCount > 0 ? <span className="nb" style={{ marginLeft: 'auto' }}>{waitingOnMeCount}</span> : null}
+                </div>
+              )}
+              {isPermitted('tasks') && (
+                <div
+                  className={`ni ${activeScreen === 'tasks' ? 'active' : ''}`}
+                  onClick={() => nav('tasks')}
+                  onKeyDown={(e) => e.key === 'Enter' && nav('tasks')}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <i className="fa-solid fa-list-check"></i> Tasks to Managers
+                </div>
+              )}
+              {isPermitted('create') && (
+                <div
+                  className={`ni ${activeScreen === 'create' ? 'active' : ''}`}
+                  onClick={() => nav('create')}
+                  onKeyDown={(e) => e.key === 'Enter' && nav('create')}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <i className="fa-solid fa-square-plus"></i> Create Record
+                </div>
+              )}
+              {isPermitted('ism') && (
+                <div className={`ni ${activeScreen === 'ism' ? 'active' : ''}`} onClick={() => nav('ism')} role="button" tabIndex={0}><i className="fa-solid fa-certificate"></i> ISM Compliance <span className="nb bl" style={{ marginLeft: 'auto' }}>3</span></div>
+              )}
+              {isPermitted('sms') && (
+                <div className={`ni ${activeScreen === 'sms' ? 'active' : ''}`} onClick={() => nav('sms')}><i className="fa-solid fa-book-open"></i> SMS Management</div>
+              )}
+              {isPermitted('doc-control') && (
+                <div
+                  className={`ni ${activeScreen === 'doc-control' ? 'active' : ''}`}
+                  onClick={() => nav('doc-control')}
+                  onKeyDown={(e) => e.key === 'Enter' && nav('doc-control')}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <i className="fa-solid fa-file-shield"></i> Document Control
+                </div>
+              )}
+            </>
+          )}
 
-          <div className="sbl">Safety</div>
-          <div
-            className={`ni ${activeScreen === 'incidents' ? 'active' : ''}`}
-            onClick={() => nav('incidents')}
-            onKeyDown={(e) => e.key === 'Enter' && nav('incidents')}
-            role="button"
-            tabIndex={0}
-          >
-            <i className="fa-solid fa-triangle-exclamation"></i> Incidents
-          </div>
-          <div
-            className={`ni ${activeScreen === 'near-miss' ? 'active' : ''}`}
-            onClick={() => nav('near-miss')}
-            onKeyDown={(e) => e.key === 'Enter' && nav('near-miss')}
-            role="button"
-            tabIndex={0}
-          >
-            <i className="fa-solid fa-eye"></i> Near Misses
-          </div>
-          <div
-            className={`ni ${activeScreen === 'safety-obs' ? 'active' : ''}`}
-            onClick={() => nav('safety-obs')}
-            onKeyDown={(e) => e.key === 'Enter' && nav('safety-obs')}
-            role="button"
-            tabIndex={0}
-          >
-            <i className="fa-solid fa-clipboard-check"></i> Safety Observations
-          </div>
-          <div
-            className={`ni ${activeScreen === 'risk' ? 'active' : ''}`}
-            onClick={() => nav('risk')}
-            onKeyDown={(e) => e.key === 'Enter' && nav('risk')}
-            role="button"
-            tabIndex={0}
-          >
-            <i className="fa-solid fa-scale-balanced"></i> Risk Assessment
-          </div>
-          <div
-            className={`ni ${activeScreen === 'drills' ? 'active' : ''}`}
-            onClick={() => nav('drills')}
-            onKeyDown={(e) => e.key === 'Enter' && nav('drills')}
-            role="button"
-            tabIndex={0}
-          >
-            <i className="fa-solid fa-person-running"></i> Drill Management
-          </div>
-          <div
-            className={`ni ${activeScreen === 'emergency' ? 'active' : ''}`}
-            onClick={() => nav('emergency')}
-            onKeyDown={(e) => e.key === 'Enter' && nav('emergency')}
-            role="button"
-            tabIndex={0}
-          >
-            <i className="fa-solid fa-truck-medical"></i> Emergency Response
-          </div>
+          {hasSafety && (
+            <>
+              <div className="sbl">Safety</div>
+              {isPermitted('incidents') && (
+                <div
+                  className={`ni ${activeScreen === 'incidents' ? 'active' : ''}`}
+                  onClick={() => nav('incidents')}
+                  onKeyDown={(e) => e.key === 'Enter' && nav('incidents')}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <i className="fa-solid fa-triangle-exclamation"></i> Incidents
+                </div>
+              )}
+              {isPermitted('near-miss') && (
+                <div
+                  className={`ni ${activeScreen === 'near-miss' ? 'active' : ''}`}
+                  onClick={() => nav('near-miss')}
+                  onKeyDown={(e) => e.key === 'Enter' && nav('near-miss')}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <i className="fa-solid fa-eye"></i> Near Misses
+                </div>
+              )}
+              {isPermitted('safety-obs') && (
+                <div
+                  className={`ni ${activeScreen === 'safety-obs' ? 'active' : ''}`}
+                  onClick={() => nav('safety-obs')}
+                  onKeyDown={(e) => e.key === 'Enter' && nav('safety-obs')}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <i className="fa-solid fa-clipboard-check"></i> Safety Observations
+                </div>
+              )}
+              {isPermitted('risk') && (
+                <div
+                  className={`ni ${activeScreen === 'risk' ? 'active' : ''}`}
+                  onClick={() => nav('risk')}
+                  onKeyDown={(e) => e.key === 'Enter' && nav('risk')}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <i className="fa-solid fa-scale-balanced"></i> Risk Assessment
+                </div>
+              )}
+              {isPermitted('drills') && (
+                <div
+                  className={`ni ${activeScreen === 'drills' ? 'active' : ''}`}
+                  onClick={() => nav('drills')}
+                  onKeyDown={(e) => e.key === 'Enter' && nav('drills')}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <i className="fa-solid fa-person-running"></i> Drill Management
+                </div>
+              )}
+              {isPermitted('emergency') && (
+                <div
+                  className={`ni ${activeScreen === 'emergency' ? 'active' : ''}`}
+                  onClick={() => nav('emergency')}
+                  onKeyDown={(e) => e.key === 'Enter' && nav('emergency')}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <i className="fa-solid fa-truck-medical"></i> Emergency Response
+                </div>
+              )}
+            </>
+          )}
 
-          <div className="sbl">Audit & Compliance</div>
-          <div
-            className={`ni ${activeScreen === 'ncr' ? 'active' : ''}`}
-            onClick={() => nav('ncr')}
-            onKeyDown={(e) => e.key === 'Enter' && nav('ncr')}
-            role="button"
-            tabIndex={0}
-          >
-            <i className="fa-solid fa-circle-exclamation"></i> NCR Register
-          </div>
-          <div
-            className={`ni ${activeScreen === 'int-audit' ? 'active' : ''}`}
-            onClick={() => nav('int-audit')}
-            onKeyDown={(e) => e.key === 'Enter' && nav('int-audit')}
-            role="button"
-            tabIndex={0}
-          >
-            <i className="fa-solid fa-magnifying-glass"></i> Internal Audits
-          </div>
-          <div
-            className={`ni ${activeScreen === 'ext-audit' ? 'active' : ''}`}
-            onClick={() => nav('ext-audit')}
-            onKeyDown={(e) => e.key === 'Enter' && nav('ext-audit')}
-            role="button"
-            tabIndex={0}
-          >
-            <i className="fa-solid fa-building-shield"></i> External Audits
-          </div>
-          <div
-            className={`ni ${activeScreen === 'capa' ? 'active' : ''}`}
-            onClick={() => nav('capa')}
-            onKeyDown={(e) => e.key === 'Enter' && nav('capa')}
-            role="button"
-            tabIndex={0}
-          >
-            <i className="fa-solid fa-wrench"></i> CAPA Tracker
-          </div>
-          <div
-            className={`ni ${activeScreen === 'psc' ? 'active' : ''}`}
-            onClick={() => nav('psc')}
-            onKeyDown={(e) => e.key === 'Enter' && nav('psc')}
-            role="button"
-            tabIndex={0}
-          >
-            <i className="fa-solid fa-anchor"></i> Port State Control
-          </div>
-          <div
-            className={`ni ${activeScreen === 'flag' ? 'active' : ''}`}
-            onClick={() => nav('flag')}
-            onKeyDown={(e) => e.key === 'Enter' && nav('flag')}
-            role="button"
-            tabIndex={0}
-          >
-            <i className="fa-solid fa-flag"></i> Flag State
-          </div>
-          <div
-            className={`ni ${activeScreen === 'compliance' ? 'active' : ''}`}
-            onClick={() => nav('compliance')}
-            onKeyDown={(e) => e.key === 'Enter' && nav('compliance')}
-            role="button"
-            tabIndex={0}
-          >
-            <i className="fa-solid fa-clipboard-check"></i> STCW / MLC / Flag / PSC
-          </div>
-          <div
-            className={`ni ${activeScreen === 'manning' ? 'active' : ''}`}
-            onClick={() => nav('manning')}
-            onKeyDown={(e) => e.key === 'Enter' && nav('manning')}
-            role="button"
-            tabIndex={0}
-          >
-            <i className="fa-solid fa-users-rectangle"></i> Manning Status
-          </div>
-          <div
-            className={`ni ${activeScreen === 'class' ? 'active' : ''}`}
-            onClick={() => nav('class')}
-            onKeyDown={(e) => e.key === 'Enter' && nav('class')}
-            role="button"
-            tabIndex={0}
-          >
-            <i className="fa-solid fa-building-columns"></i> Class Society
-          </div>
+          {hasAudit && (
+            <>
+              <div className="sbl">Audit & Compliance</div>
+              {isPermitted('ncr') && (
+                <div
+                  className={`ni ${activeScreen === 'ncr' ? 'active' : ''}`}
+                  onClick={() => nav('ncr')}
+                  onKeyDown={(e) => e.key === 'Enter' && nav('ncr')}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <i className="fa-solid fa-circle-exclamation"></i> NCR Register
+                </div>
+              )}
+              {isPermitted('int-audit') && (
+                <div
+                  className={`ni ${activeScreen === 'int-audit' ? 'active' : ''}`}
+                  onClick={() => nav('int-audit')}
+                  onKeyDown={(e) => e.key === 'Enter' && nav('int-audit')}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <i className="fa-solid fa-magnifying-glass"></i> Internal Audits
+                </div>
+              )}
+              {isPermitted('ext-audit') && (
+                <div
+                  className={`ni ${activeScreen === 'ext-audit' ? 'active' : ''}`}
+                  onClick={() => nav('ext-audit')}
+                  onKeyDown={(e) => e.key === 'Enter' && nav('ext-audit')}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <i className="fa-solid fa-building-shield"></i> External Audits
+                </div>
+              )}
+              {isPermitted('capa') && (
+                <div
+                  className={`ni ${activeScreen === 'capa' ? 'active' : ''}`}
+                  onClick={() => nav('capa')}
+                  onKeyDown={(e) => e.key === 'Enter' && nav('capa')}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <i className="fa-solid fa-wrench"></i> CAPA Tracker
+                </div>
+              )}
+              {isPermitted('psc') && (
+                <div
+                  className={`ni ${activeScreen === 'psc' ? 'active' : ''}`}
+                  onClick={() => nav('psc')}
+                  onKeyDown={(e) => e.key === 'Enter' && nav('psc')}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <i className="fa-solid fa-anchor"></i> Port State Control
+                </div>
+              )}
+              {isPermitted('flag') && (
+                <div
+                  className={`ni ${activeScreen === 'flag' ? 'active' : ''}`}
+                  onClick={() => nav('flag')}
+                  onKeyDown={(e) => e.key === 'Enter' && nav('flag')}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <i className="fa-solid fa-flag"></i> Flag State
+                </div>
+              )}
+              {isPermitted('compliance') && (
+                <div
+                  className={`ni ${activeScreen === 'compliance' ? 'active' : ''}`}
+                  onClick={() => nav('compliance')}
+                  onKeyDown={(e) => e.key === 'Enter' && nav('compliance')}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <i className="fa-solid fa-clipboard-check"></i> STCW / MLC / Flag / PSC
+                </div>
+              )}
+              {isPermitted('manning') && (
+                <div
+                  className={`ni ${activeScreen === 'manning' ? 'active' : ''}`}
+                  onClick={() => nav('manning')}
+                  onKeyDown={(e) => e.key === 'Enter' && nav('manning')}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <i className="fa-solid fa-users-rectangle"></i> Manning Status
+                </div>
+              )}
+              {isPermitted('class') && (
+                <div
+                  className={`ni ${activeScreen === 'class' ? 'active' : ''}`}
+                  onClick={() => nav('class')}
+                  onKeyDown={(e) => e.key === 'Enter' && nav('class')}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <i className="fa-solid fa-building-columns"></i> Class Society
+                </div>
+              )}
+            </>
+          )}
 
-          <div className="sbl">Vessel</div>
-          <div
-            className={`ni ${activeScreen === 'vessel-board' ? 'active' : ''}`}
-            onClick={() => nav('vessel-board')}
-            onKeyDown={(e) => e.key === 'Enter' && nav('vessel-board')}
-            role="button"
-            tabIndex={0}
-          >
-            <i className="fa-solid fa-ship"></i> Vessel Status Board
-          </div>
-          <div
-            className={`ni ${activeScreen === 'inspections' ? 'active' : ''}`}
-            onClick={() => nav('inspections')}
-            onKeyDown={(e) => e.key === 'Enter' && nav('inspections')}
-            role="button"
-            tabIndex={0}
-          >
-            <i className="fa-solid fa-search"></i> Vessel Inspections
-          </div>
-          <div
-            className={`ni ${activeScreen === 'vessel-certs' ? 'active' : ''}`}
-            onClick={() => nav('vessel-certs')}
-            onKeyDown={(e) => e.key === 'Enter' && nav('vessel-certs')}
-            role="button"
-            tabIndex={0}
-          >
-            <i className="fa-solid fa-scroll"></i> Vessel Certificates
-          </div>
-          <div
-            className={`ni ${activeScreen === 'safety-equip' ? 'active' : ''}`}
-            onClick={() => nav('safety-equip')}
-            onKeyDown={(e) => e.key === 'Enter' && nav('safety-equip')}
-            role="button"
-            tabIndex={0}
-          >
-            <i className="fa-solid fa-fire-extinguisher"></i> Safety Equipment
-          </div>
-          <div
-            className={`ni ${activeScreen === 'environmental' ? 'active' : ''}`}
-            onClick={() => nav('environmental')}
-            onKeyDown={(e) => e.key === 'Enter' && nav('environmental')}
-            role="button"
-            tabIndex={0}
-          >
-            <i className="fa-solid fa-leaf"></i> Environmental
-          </div>
+          {hasVessel && (
+            <>
+              <div className="sbl">Vessel</div>
+              {isPermitted('vessel-board') && (
+                <div
+                  className={`ni ${activeScreen === 'vessel-board' ? 'active' : ''}`}
+                  onClick={() => nav('vessel-board')}
+                  onKeyDown={(e) => e.key === 'Enter' && nav('vessel-board')}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <i className="fa-solid fa-ship"></i> Vessel Status Board
+                </div>
+              )}
+              {isPermitted('inspections') && (
+                <div
+                  className={`ni ${activeScreen === 'inspections' ? 'active' : ''}`}
+                  onClick={() => nav('inspections')}
+                  onKeyDown={(e) => e.key === 'Enter' && nav('inspections')}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <i className="fa-solid fa-search"></i> Vessel Inspections
+                </div>
+              )}
+              {isPermitted('vessel-certs') && (
+                <div
+                  className={`ni ${activeScreen === 'vessel-certs' ? 'active' : ''}`}
+                  onClick={() => nav('vessel-certs')}
+                  onKeyDown={(e) => e.key === 'Enter' && nav('vessel-certs')}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <i className="fa-solid fa-scroll"></i> Vessel Certificates
+                </div>
+              )}
+              {isPermitted('safety-equip') && (
+                <div
+                  className={`ni ${activeScreen === 'safety-equip' ? 'active' : ''}`}
+                  onClick={() => nav('safety-equip')}
+                  onKeyDown={(e) => e.key === 'Enter' && nav('safety-equip')}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <i className="fa-solid fa-fire-extinguisher"></i> Safety Equipment
+                </div>
+              )}
+              {isPermitted('environmental') && (
+                <div
+                  className={`ni ${activeScreen === 'environmental' ? 'active' : ''}`}
+                  onClick={() => nav('environmental')}
+                  onKeyDown={(e) => e.key === 'Enter' && nav('environmental')}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <i className="fa-solid fa-leaf"></i> Environmental
+                </div>
+              )}
+            </>
+          )}
 
-          <div className="sbl">Management</div>
-        <div
-          className={`ni ${activeScreen === 'crew-comp' ? 'active' : ''}`}
-          onClick={() => nav('crew-comp')}
-          onKeyDown={(e) => e.key === 'Enter' && nav('crew-comp')}
-          role="button"
-          tabIndex={0}
-        >
-          <i className="fa-solid fa-user-shield"></i> Crew Competency
-        </div>
-        <div
-          className={`ni ${activeScreen === 'mgmt-review' ? 'active' : ''}`}
-          onClick={() => nav('mgmt-review')}
-          onKeyDown={(e) => e.key === 'Enter' && nav('mgmt-review')}
-          role="button"
-          tabIndex={0}
-        >
-          <i className="fa-solid fa-users-rectangle"></i> Management Review
-        </div>
-        <div
-          className={`ni ${activeScreen === 'kpi-analytics' ? 'active' : ''}`}
-          onClick={() => nav('kpi-analytics')}
-          onKeyDown={(e) => e.key === 'Enter' && nav('kpi-analytics')}
-          role="button"
-          tabIndex={0}
-        >
-          <i className="fa-solid fa-chart-pie"></i> KPI & Analytics
-        </div>
-        <div
-          className={`ni ${activeScreen === 'reports' ? 'active' : ''}`}
-          onClick={() => nav('reports')}
-          onKeyDown={(e) => e.key === 'Enter' && nav('reports')}
-          role="button"
-          tabIndex={0}
-        >
-          <i className="fa-solid fa-file-lines"></i> Reports Center
-        </div>
-        <div
-          className={`ni ${activeScreen === 'budget' ? 'active' : ''}`}
-          onClick={() => nav('budget')}
-          onKeyDown={(e) => e.key === 'Enter' && nav('budget')}
-          role="button"
-          tabIndex={0}
-        >
-          <i className="fa-solid fa-sack-dollar"></i> Budget & Costs
-        </div>
-        <div
-          className={`ni ${activeScreen === 'approvals' ? 'active' : ''}`}
-          onClick={() => nav('approvals')}
-          onKeyDown={(e) => e.key === 'Enter' && nav('approvals')}
-          role="button"
-          tabIndex={0}
-        >
-          <i className="fa-solid fa-stamp"></i> Approvals {pendingApprovals.length > 0 ? <span className="nb g" style={{ marginLeft: 'auto' }}>{pendingApprovals.length}</span> : null}
-        </div>
-        <div
-          className={`ni ${activeScreen === 'grievance-mlc' ? 'active' : ''}`}
-          onClick={() => nav('grievance-mlc')}
-          onKeyDown={(e) => e.key === 'Enter' && nav('grievance-mlc')}
-          role="button"
-          tabIndex={0}
-        >
-          <i className="fa-solid fa-scale-balanced"></i> MLC Grievances
-        </div>
-        <button type="button" className={`ni ni-nav ${activeScreen === 'escalation' ? 'active' : ''}`} onClick={() => nav('escalation')} title="Escalation Hub">
-          <i className="fa-solid fa-arrow-up-right-from-square"></i> Escalation Hub {escalationsCount > 0 ? <span className="nb w" style={{ marginLeft: 'auto' }}>{escalationsCount}</span> : null}
-        </button>
-        <div
-          className={`ni ${activeScreen === 'workflows' ? 'active' : ''}`}
-          onClick={() => nav('workflows')}
-          onKeyDown={(e) => e.key === 'Enter' && nav('workflows')}
-          role="button"
-          tabIndex={0}
-        >
-          <i className="fa-solid fa-diagram-project"></i> Workflows
-        </div>
-        <div
-          className={`ni ${activeScreen === 'escmatrix' ? 'active' : ''}`}
-          onClick={() => nav('escmatrix')}
-          onKeyDown={(e) => e.key === 'Enter' && nav('escmatrix')}
-          role="button"
-          tabIndex={0}
-        >
-          <i className="fa-solid fa-table-cells"></i> Escalation Matrix
-        </div>
-        <div
-          className={`ni ${activeScreen === 'audit-log' ? 'active' : ''}`}
-          onClick={() => nav('audit-log')}
-          onKeyDown={(e) => e.key === 'Enter' && nav('audit-log')}
-          role="button"
-          tabIndex={0}
-        >
-          <i className="fa-solid fa-clock-rotate-left"></i> Audit Log
-        </div>
-        <div
-          className={`ni ${activeScreen === 'settings' ? 'active' : ''}`}
-          onClick={() => nav('settings')}
-          onKeyDown={(e) => e.key === 'Enter' && nav('settings')}
-          role="button"
-          tabIndex={0}
-        >
-          <i className="fa-solid fa-gear"></i> Settings
-        </div>
+          {hasManagement && (
+            <>
+              <div className="sbl">Management</div>
+              {isPermitted('crew-comp') && (
+                <div
+                  className={`ni ${activeScreen === 'crew-comp' ? 'active' : ''}`}
+                  onClick={() => nav('crew-comp')}
+                  onKeyDown={(e) => e.key === 'Enter' && nav('crew-comp')}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <i className="fa-solid fa-user-shield"></i> Crew Competency
+                </div>
+              )}
+              {isPermitted('mgmt-review') && (
+                <div
+                  className={`ni ${activeScreen === 'mgmt-review' ? 'active' : ''}`}
+                  onClick={() => nav('mgmt-review')}
+                  onKeyDown={(e) => e.key === 'Enter' && nav('mgmt-review')}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <i className="fa-solid fa-users-rectangle"></i> Management Review
+                </div>
+              )}
+              {isPermitted('kpi-analytics') && (
+                <div
+                  className={`ni ${activeScreen === 'kpi-analytics' ? 'active' : ''}`}
+                  onClick={() => nav('kpi-analytics')}
+                  onKeyDown={(e) => e.key === 'Enter' && nav('kpi-analytics')}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <i className="fa-solid fa-chart-pie"></i> KPI & Analytics
+                </div>
+              )}
+              {isPermitted('reports') && (
+                <div
+                  className={`ni ${activeScreen === 'reports' ? 'active' : ''}`}
+                  onClick={() => nav('reports')}
+                  onKeyDown={(e) => e.key === 'Enter' && nav('reports')}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <i className="fa-solid fa-file-lines"></i> Reports Center
+                </div>
+              )}
+              {isPermitted('budget') && (
+                <div
+                  className={`ni ${activeScreen === 'budget' ? 'active' : ''}`}
+                  onClick={() => nav('budget')}
+                  onKeyDown={(e) => e.key === 'Enter' && nav('budget')}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <i className="fa-solid fa-sack-dollar"></i> Budget & Costs
+                </div>
+              )}
+              {isPermitted('approvals') && (
+                <div
+                  className={`ni ${activeScreen === 'approvals' ? 'active' : ''}`}
+                  onClick={() => nav('approvals')}
+                  onKeyDown={(e) => e.key === 'Enter' && nav('approvals')}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <i className="fa-solid fa-stamp"></i> Approvals {pendingApprovals.length > 0 ? <span className="nb g" style={{ marginLeft: 'auto' }}>{pendingApprovals.length}</span> : null}
+                </div>
+              )}
+              {isPermitted('grievance-mlc') && (
+                <div
+                  className={`ni ${activeScreen === 'grievance-mlc' ? 'active' : ''}`}
+                  onClick={() => nav('grievance-mlc')}
+                  onKeyDown={(e) => e.key === 'Enter' && nav('grievance-mlc')}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <i className="fa-solid fa-scale-balanced"></i> MLC Grievances
+                </div>
+              )}
+              {isPermitted('escalation') && (
+                <button type="button" className={`ni ni-nav ${activeScreen === 'escalation' ? 'active' : ''}`} onClick={() => nav('escalation')} title="Escalation Hub">
+                  <i className="fa-solid fa-arrow-up-right-from-square"></i> Escalation Hub {escalationsCount > 0 ? <span className="nb w" style={{ marginLeft: 'auto' }}>{escalationsCount}</span> : null}
+                </button>
+              )}
+              {isPermitted('workflows') && (
+                <div
+                  className={`ni ${activeScreen === 'workflows' ? 'active' : ''}`}
+                  onClick={() => nav('workflows')}
+                  onKeyDown={(e) => e.key === 'Enter' && nav('workflows')}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <i className="fa-solid fa-diagram-project"></i> Workflows
+                </div>
+              )}
+              {isPermitted('escmatrix') && (
+                <div
+                  className={`ni ${activeScreen === 'escmatrix' ? 'active' : ''}`}
+                  onClick={() => nav('escmatrix')}
+                  onKeyDown={(e) => e.key === 'Enter' && nav('escmatrix')}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <i className="fa-solid fa-table-cells"></i> Escalation Matrix
+                </div>
+              )}
+              {isPermitted('audit-log') && (
+                <div
+                  className={`ni ${activeScreen === 'audit-log' ? 'active' : ''}`}
+                  onClick={() => nav('audit-log')}
+                  onKeyDown={(e) => e.key === 'Enter' && nav('audit-log')}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <i className="fa-solid fa-clock-rotate-left"></i> Audit Log
+                </div>
+              )}
+              {isPermitted('settings') && (
+                <div
+                  className={`ni ${activeScreen === 'settings' ? 'active' : ''}`}
+                  onClick={() => nav('settings')}
+                  onKeyDown={(e) => e.key === 'Enter' && nav('settings')}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <i className="fa-solid fa-gear"></i> Settings
+                </div>
+              )}
+            </>
+          )}
 
-        <div className="sbl">Budget &amp; Funds</div>
-        <div
-          className={`ni ${activeScreen === 'budget' ? 'active' : ''}`}
-          onClick={() => nav('budget')}
-          onKeyDown={(e) => e.key === 'Enter' && nav('budget')}
-          role="button"
-          tabIndex={0}
-        >
-          <i className="fa-solid fa-landmark"></i> Budget Overview
-        </div>
-        <div
-          className={`ni ${activeScreen === 'allocations' ? 'active' : ''}`}
-          onClick={() => nav('allocations')}
-          onKeyDown={(e) => e.key === 'Enter' && nav('allocations')}
-          role="button"
-          tabIndex={0}
-        >
-          <i className="fa-solid fa-hand-holding-dollar"></i> Allocations
-        </div>
-        <div
-          className={`ni ${activeScreen === 'topups' ? 'active' : ''}`}
-          onClick={() => nav('topups')}
-          onKeyDown={(e) => e.key === 'Enter' && nav('topups')}
-          role="button"
-          tabIndex={0}
-        >
-          <i className="fa-solid fa-right-left"></i> Top-ups &amp; Transfers
-        </div>
-        <div
-          className={`ni ${activeScreen === 'spend' ? 'active' : ''}`}
-          onClick={() => nav('spend')}
-          onKeyDown={(e) => e.key === 'Enter' && nav('spend')}
-          role="button"
-          tabIndex={0}
-        >
-          <i className="fa-solid fa-sack-dollar"></i> Spend Approvals
-        </div>
-        <div
-          className={`ni ${activeScreen === 'releases' ? 'active' : ''}`}
-          onClick={() => nav('releases')}
-          onKeyDown={(e) => e.key === 'Enter' && nav('releases')}
-          role="button"
-          tabIndex={0}
-        >
-          <i className="fa-solid fa-building-columns"></i> Fund Releases
-        </div>
-        <div
-          className={`ni ${activeScreen === 'ledger' ? 'active' : ''}`}
-          onClick={() => nav('ledger')}
-          onKeyDown={(e) => e.key === 'Enter' && nav('ledger')}
-          role="button"
-          tabIndex={0}
-        >
-          <i className="fa-solid fa-book"></i> Budget Ledger
-        </div>
-
-        </div>
+          {hasBudgetFunds && (
+            <>
+              <div className="sbl">Budget & Funds</div>
+              {isPermitted('budget') && (
+                <div
+                  className={`ni ${activeScreen === 'budget' ? 'active' : ''}`}
+                  onClick={() => nav('budget')}
+                  onKeyDown={(e) => e.key === 'Enter' && nav('budget')}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <i className="fa-solid fa-landmark"></i> Budget Overview
+                </div>
+              )}
+              {isPermitted('allocations') && (
+                <div
+                  className={`ni ${activeScreen === 'allocations' ? 'active' : ''}`}
+                  onClick={() => nav('allocations')}
+                  onKeyDown={(e) => e.key === 'Enter' && nav('allocations')}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <i className="fa-solid fa-hand-holding-dollar"></i> Allocations
+                </div>
+              )}
+              {isPermitted('topups') && (
+                <div
+                  className={`ni ${activeScreen === 'topups' ? 'active' : ''}`}
+                  onClick={() => nav('topups')}
+                  onKeyDown={(e) => e.key === 'Enter' && nav('topups')}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <i className="fa-solid fa-right-left"></i> Top-ups & Transfers
+                </div>
+              )}
+              {isPermitted('spend') && (
+                <div
+                  className={`ni ${activeScreen === 'spend' ? 'active' : ''}`}
+                  onClick={() => nav('spend')}
+                  onKeyDown={(e) => e.key === 'Enter' && nav('spend')}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <i className="fa-solid fa-sack-dollar"></i> Spend Approvals
+                </div>
+              )}
+              {isPermitted('releases') && (
+                <div
+                  className={`ni ${activeScreen === 'releases' ? 'active' : ''}`}
+                  onClick={() => nav('releases')}
+                  onKeyDown={(e) => e.key === 'Enter' && nav('releases')}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <i className="fa-solid fa-building-columns"></i> Fund Releases
+                </div>
+              )}
+              {isPermitted('ledger') && (
+                <div
+                  className={`ni ${activeScreen === 'ledger' ? 'active' : ''}`}
+                  onClick={() => nav('ledger')}
+                  onKeyDown={(e) => e.key === 'Enter' && nav('ledger')}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <i className="fa-solid fa-book"></i> Budget Ledger
+                </div>
+              )}
+            </>
+          )}</div>
 
         <div className="user-block">
-          <button type="button" className="user-profile-trigger" onClick={() => nav('profile')} title="Open profile">
-            <div className="user-ava">
-              {profileImageUrl ? (
-                <img src={profileImageUrl} alt="" style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} />
-              ) : (
-                displayInitials
-              )}
-            </div>
-            <div className="user-info">
-              <div className="un">{displayName}</div>
-              <div className="ur">Designated Person Ashore</div>
-            </div>
-          </button>
+          {isPermitted('profile') && (
+            <button type="button" className="user-profile-trigger" onClick={() => nav('profile')} title="Open profile">
+              <div className="user-ava">
+                {profileImageUrl ? (
+                  <img src={profileImageUrl} alt="" style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} />
+                ) : (
+                  displayInitials
+                )}
+              </div>
+              <div className="user-info">
+                <div className="un">{displayName}</div>
+                <div className="ur">Designated Person Ashore</div>
+              </div>
+            </button>
+          )}
           <PortalLogoutButton onClick={handleLogout} />
         </div>
       </nav>
@@ -1524,6 +1668,7 @@ function DPAPortalShell() {
               <i className="fa-solid fa-search" aria-hidden="true"></i>
               <input type="search" placeholder="Search fleet, safety, approvals..." aria-label="Search fleet, safety, approvals" />
             </div>
+            {isPermitted('fleet-vessels') && (
             <button
               type="button"
               className={`tbtn dpa-fleet-db-btn${activeScreen === 'fleet-vessels' ? ' dpa-fleet-db-btn--active' : ''}`}
@@ -1534,21 +1679,22 @@ function DPAPortalShell() {
               Vessels
               <span className="dpa-fleet-db-btn__count">{vesselStats.length || topbarVessels.length}</span>
             </button>
+          )}
           </div>
 
           <div className="dpa-topbar-actions">
-            <button type="button" className="tbtn orange" onClick={() => nav('escalation')} title="Open Escalation Hub">
+            {isPermitted('escalation') && <button type="button" className="tbtn orange" onClick={() => nav('escalation')} title="Open Escalation Hub">
               <i className="fa-solid fa-arrow-up-right-from-square"></i> Escalations <span className="nb" style={{ marginLeft: '4px' }}>{escalationsCount}</span>
-            </button>
-            <button type="button" className="tbtn green" onClick={() => nav('inbox')} title="Waiting on me">
+            </button>}
+            {isPermitted('inbox') && <button type="button" className="tbtn green" onClick={() => nav('inbox')} title="Waiting on me">
               <i className="fa-solid fa-inbox"></i> Waiting on me {waitingOnMeCount > 0 ? <span className="nb" style={{ marginLeft: '4px' }}>{waitingOnMeCount}</span> : null}
-            </button>
-            <button type="button" className="tbtn" onClick={() => nav('workflows')} title="How the workflows run">
+            </button>}
+            {isPermitted('workflows') && <button type="button" className="tbtn" onClick={() => nav('workflows')} title="How the workflows run">
               <i className="fa-solid fa-circle-question"></i>
-            </button>
-            <button type="button" className="tbtn green" onClick={() => { nav('approvals'); switchTab('approvals', 'tp-app-pend'); }} title="Pending approvals">
+            </button>}
+            {isPermitted('approvals') && <button type="button" className="tbtn green" onClick={() => { nav('approvals'); switchTab('approvals', 'tp-app-pend'); }} title="Pending approvals">
               <i className="fa-solid fa-stamp"></i> Pending <span className="nb" style={{ marginLeft: '4px' }}>{pendingApprovals.length}</span>
-            </button>
+            </button>}
             <div className="dpa-notif-wrap" ref={notifBellRef}>
             <button
               type="button"
@@ -1629,6 +1775,24 @@ function DPAPortalShell() {
         </header>
 
         <div id="content">
+          {activeScreen && !isPermitted(activeScreen) && (
+            <div className="screen active" style={{ padding: '3rem 2rem', textAlign: 'center' }}>
+              <div style={{ maxWidth: '480px', margin: '2rem auto', background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.25)', borderRadius: '1rem', padding: '2rem' }}>
+                <i className="fa-solid fa-ban" style={{ fontSize: '2.5rem', color: '#f87171', marginBottom: '1rem', display: 'block' }}></i>
+                <h2 style={{ fontSize: '1.25rem', fontWeight: 'bold', color: '#fff', marginBottom: '0.5rem' }}>Section Disabled / Removed</h2>
+                <p style={{ fontSize: '0.875rem', color: '#94a3b8', lineHeight: 1.5, marginBottom: '1.5rem' }}>
+                  This section has been removed or disabled from DPA Portal in DexCentral Portal Management.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => nav(DEFAULT_PAGE_ID)}
+                  style={{ padding: '0.6rem 1.25rem', background: '#f59e0b', color: '#0f172a', fontWeight: 'bold', borderRadius: '0.5rem', border: 'none', cursor: 'pointer', fontSize: '0.875rem' }}
+                >
+                  Return to Dashboard
+                </button>
+              </div>
+            </div>
+          )}
           {/* ==================== SCREEN 1: DASHBOARD ==================== */}
           {activeScreen === 'dash' && (
             <div className="screen active">

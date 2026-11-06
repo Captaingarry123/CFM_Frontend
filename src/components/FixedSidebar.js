@@ -2,6 +2,7 @@ import React, { memo, useCallback, useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import ProfileAvatarImage from './common/ProfileAvatarImage';
 import { useNotifications } from '../contexts/NotificationContext';
+import { isSectionPermitted, getLivePortalConfig } from '../utils/portalConfigHelper';
 import {
   Home,
   Building,
@@ -17,7 +18,11 @@ import {
   MapPin,
   FileText,
   Users2,
-  Eye
+  Eye,
+  Users,
+  Ship,
+  FileCheck,
+  MessageSquare
 } from 'lucide-react';
 
 const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout }) => {
@@ -25,6 +30,22 @@ const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout }) => {
   const location = useLocation();
   const [isMobile, setIsMobile] = useState(false);
   const [expandedMenus, setExpandedMenus] = useState({});
+  const [, setConfigRev] = useState(0);
+
+  // Real-time listener for Super Admin portal configuration updates
+  useEffect(() => {
+    getLivePortalConfig();
+    const handleUpdate = () => {
+      setConfigRev((prev) => prev + 1);
+    };
+    window.addEventListener('portal_config_updated', handleUpdate);
+    window.addEventListener('storage', handleUpdate);
+    return () => {
+      window.removeEventListener('portal_config_updated', handleUpdate);
+      window.removeEventListener('storage', handleUpdate);
+    };
+  }, []);
+
   let unreadCount = 0;
   try {
     const notifications = useNotifications();
@@ -54,8 +75,12 @@ const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout }) => {
 
   const menuItems = [
     { id: 'dashboard', label: 'Dashboard', icon: Home, path: '/admin/dashboard' },
+    { id: 'crew', label: 'Browse Crew', icon: Users, path: '/admin/crew' },
     { id: 'clients', label: 'Client Management', icon: Building, path: '/admin/clients' },
     { id: 'vessel-locations', label: 'Vessel Locations', icon: MapPin, path: '/admin/vessel-locations' },
+    { id: 'fleet-vessel', label: 'Fleet & Vessels', icon: Ship, path: '/admin/fleet-vessel' },
+    { id: 'assignments', label: 'Crew Assignments', icon: FileCheck, path: '/admin/assignments' },
+    { id: 'requests', label: 'Client Requests', icon: MessageSquare, path: '/admin/requests' },
     { id: 'unlock-requests', label: 'Unlock Requests', icon: Unlock, path: '/admin/unlock-requests' },
     { id: 'flight-requests', label: 'Flight Requests', icon: Plane, path: '/admin/flight-requests', requiresPermission: 'flightView' },
     { id: 'admin-management', label: 'Admin Management', icon: Shield, path: '/admin/admin-management' },
@@ -70,8 +95,12 @@ const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout }) => {
     { id: 'profile', label: 'My Profile', icon: User, path: '/admin/profile' }
   ];
 
-  // Filter menu items based on permissions
+  // Filter menu items based on Super Admin portal configuration AND permissions
   const filteredMenuItems = menuItems.filter(item => {
+    // Real-time check if section was removed by Super Admin
+    if (!isSectionPermitted('admin', item.id, user)) {
+      return false;
+    }
     // Filter out items that require permissions the user doesn't have
     if (item.requiresPermission === 'flightView') {
       return hasFlightPermission();

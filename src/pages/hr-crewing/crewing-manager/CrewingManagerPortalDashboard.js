@@ -5,6 +5,7 @@ import { RankScreenRoutes, useRankScreenNav } from '../../shared/rankPortalRouti
 import { BASE_PATH, DEFAULT_PAGE_ID, SCREEN_IDS } from './portals/routes';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../../contexts/AuthContext';
+import { isSectionPermitted } from '../../../utils/portalConfigHelper';
 import { api } from '../../../utils/api';
 import UnifiedProfileCard from '../../../components/UnifiedProfileCard';
 import { buildRankProfileInfoCards, rankProfileSubtitle } from '../../../components/buildRankProfileInfoCards';
@@ -805,6 +806,32 @@ function CrewingManagerPortalDashboardShell() {
   const [isBannerPickerOpen, setIsBannerPickerOpen] = useState(false);
   const [selectedCrewId, setSelectedCrewId] = useState('');
   const [selectedCrewRow, setSelectedCrewRow] = useState(null);
+  const [portalConfigVersion, setPortalConfigVersion] = useState(0);
+
+  useEffect(() => {
+    const handleConfigUpdate = () => {
+      setPortalConfigVersion((v) => v + 1);
+    };
+    window.addEventListener('portal_config_updated', handleConfigUpdate);
+    return () => window.removeEventListener('portal_config_updated', handleConfigUpdate);
+  }, []);
+
+  const visibleMenu = useMemo(() => {
+    return (menu || [])
+      .map((section) => ({
+        ...section,
+        items: (section.items || []).filter((item) =>
+          isSectionPermitted('crewing-manager', item.id, user)
+        ),
+      }))
+      .filter((section) => section.items.length > 0);
+  }, [user, portalConfigVersion]);
+
+  useEffect(() => {
+    if (activeScreen && !isSectionPermitted('crewing-manager', activeScreen, user)) {
+      setActiveScreen(DEFAULT_PAGE_ID);
+    }
+  }, [activeScreen, user, portalConfigVersion, setActiveScreen]);
 
   const displayName = useMemo(() => resolveDisplayName(user), [user]);
   const displayRole = useMemo(() => resolveDisplayRole(user), [user]);
@@ -1828,7 +1855,7 @@ function CrewingManagerPortalDashboardShell() {
             />
 
             <div className="sb-content">
-              {menu.map((section) => (
+              {visibleMenu.map((section) => (
                 <div key={section.label}>
                   <div className="sbl">{section.label}</div>
                   {section.items.map((item) => (

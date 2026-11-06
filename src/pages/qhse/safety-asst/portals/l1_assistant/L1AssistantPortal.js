@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { STEPFORM } from '../../shared/constants/data';
 import { DataService, useSafetyAssistantDataStore } from '../../shared/services/DataService';
 import { useUiStore } from '../../stores/uiStore';
@@ -13,6 +13,7 @@ import { PagedTable } from '../../components/PagedTable';
 import { CollapsibleNotice } from '../../components/CollapsibleNotice';
 import { useAuth } from '../../../../../contexts/AuthContext';
 import SafetyAssistantProfilePage from '../../pages/ProfilePage';
+import { isSectionPermitted } from '../../../../../utils/portalConfigHelper';
 
 const TITLES = {
   dash: ['fa-gauge-high', 'Dashboard'],
@@ -48,6 +49,15 @@ export function L1AssistantPortal({ onOpenForm, onShowTrail, activeScreen: contr
   const activeScreen = controlledScreen || localScreen;
   const { theme, toggleTheme, sidebarCollapsed, toggleSidebar } = useUiStore();
   const { user } = useAuth();
+  const [, setConfigVersion] = useState(0);
+
+  useEffect(() => {
+    const handleUpdate = () => setConfigVersion((v) => v + 1);
+    window.addEventListener('portal_config_updated', handleUpdate);
+    return () => window.removeEventListener('portal_config_updated', handleUpdate);
+  }, []);
+
+  const isPermitted = (id) => isSectionPermitted('safety-assistant', id, user);
   useSafetyAssistantDataStore((s) => s.revision);
 
   const records = DataService.listRecords();
@@ -91,6 +101,7 @@ export function L1AssistantPortal({ onOpenForm, onShowTrail, activeScreen: contr
   const certAlerts = certs.filter((c) => c.status !== 'Valid');
 
   const Ni = ({ id, icon, label, badge }) => {
+    if (!isPermitted(id)) return null;
     const active = activeScreen === id;
     return (
       <div

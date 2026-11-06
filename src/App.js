@@ -48,6 +48,8 @@ import OperationSidebar from './components/OperationSidebar';
 import { canAccessTechnicalHub } from './pages/technical/TechnicalHubDashboard';
 import { isTechnicalHubUser } from './utils/technicalHubAuth';
 import { RankPortalClientRoutes } from './pages/shared/rankPortalRouting';
+import { useMaintenanceStatus, isSuperAdminUser, usePortalSectionPermission } from './utils/portalConfigHelper';
+const MaintenanceModeScreen = lazy(() => import('./pages/MaintenanceModeScreen'));
 
 // Lazy-loaded pages (code splitting for smaller initial bundle)
 const LandingHome = lazy(() => import('./landing_page/pages/Home'));
@@ -160,11 +162,32 @@ const AdminTeamManagement = lazy(() => import('./pages/AdminTeamManagement'));
 const AdminTeamApprovedDetails = lazy(() => import('./pages/AdminTeamApprovedDetails'));
 const OpsManagerPortal = lazy(() => import('./pages/technical/ops-manager/OpsManagerPortal'));
 const TechnicalHubDashboard = lazy(() => import('./pages/technical/TechnicalHubDashboard'));
+const SuperAdminApp = lazy(() => import('./pages/superadmin/SuperAdminApp'));
 
 // Admin Routes Component
+// Admin Redirect Handler to land on the first permitted active section
+const AdminRedirectHandler = () => {
+  const { user } = useAuth();
+  const isDashboardPermitted = usePortalSectionPermission('admin', 'dashboard', user);
+  const isVesselLocPermitted = usePortalSectionPermission('admin', 'vessel-locations', user);
+  const isFleetPermitted = usePortalSectionPermission('admin', 'fleet-vessel', user);
+  const isCrewPermitted = usePortalSectionPermission('admin', 'crew', user);
+  const isClientsPermitted = usePortalSectionPermission('admin', 'clients', user);
+  const isDocsPermitted = usePortalSectionPermission('admin', 'documents', user);
+
+  if (isDashboardPermitted) return <Navigate to="/admin/dashboard" replace />;
+  if (isVesselLocPermitted) return <Navigate to="/admin/vessel-locations" replace />;
+  if (isFleetPermitted) return <Navigate to="/admin/fleet-vessel" replace />;
+  if (isCrewPermitted) return <Navigate to="/admin/crew" replace />;
+  if (isClientsPermitted) return <Navigate to="/admin/clients" replace />;
+  if (isDocsPermitted) return <Navigate to="/admin/documents" replace />;
+  return <Navigate to="/admin/vessel-locations" replace />;
+};
+
 const AdminRoutes = () => {
   return (
     <Routes>
+      <Route index element={<AdminRedirectHandler />} />
       <Route path="dashboard" element={<AdminDashboard />} />
       <Route path="crew" element={<CrewManagement />} />
       <Route path="clients" element={<ClientManagement />} />
@@ -212,7 +235,7 @@ const AdminRoutes = () => {
       <Route path="payroll/analysis" element={<PayrollAdvancedAnalysis />} />
       <Route path="payroll/employee" element={<EmployeeSelfService />} />
       <Route path="profile" element={<AdminProfile />} />
-      <Route path="*" element={<Navigate to="/admin/dashboard" />} />
+      <Route path="*" element={<AdminRedirectHandler />} />
     </Routes>
   );
 };
@@ -716,7 +739,10 @@ const ProtectedRoute = ({ children, userType }) => {
     return <Navigate to="/admin/login" />;
   }
 
-  if (userType && currentUserType !== userType) {
+  const isSuperAdminUser = (u) =>
+    u && (u.role === 'super_admin' || u.role === 'Super Admin' || u.email === 'superadmin@gmail.com');
+
+  if (userType && currentUserType !== userType && !isSuperAdminUser(user)) {
     return <Navigate to="/" />;
   }
 
@@ -797,7 +823,8 @@ const isPortalPath = (pathname = '') =>
   pathname.startsWith('/client') ||
   pathname.startsWith('/operation') ||
   pathname.startsWith('/technical') ||
-  pathname.startsWith('/vessel');
+  pathname.startsWith('/vessel') ||
+  pathname.startsWith('/superadmin');
 
 const BackToLastPortalTabGuard = () => {
   const { user } = useAuth();
@@ -829,6 +856,30 @@ const BackToLastPortalTabGuard = () => {
   }, [user, location.pathname, navigationType, navigate]);
 
   return null;
+};
+
+
+const GlobalMaintenanceGuard = ({ children }) => {
+  const { user } = useAuth();
+  const location = useLocation();
+  const { isMaintenanceActive, maintenanceMessage } = useMaintenanceStatus(user);
+
+  // 1. Recovery gateway /superadmin is NEVER blocked
+  if (location.pathname.startsWith('/superadmin')) {
+    return children;
+  }
+
+  // 2. Super Admin user is NEVER blocked
+  if (isSuperAdminUser(user)) {
+    return children;
+  }
+
+  // 3. Normal users/visitors see HTTP 503 MaintenanceModeScreen
+  if (isMaintenanceActive) {
+    return <MaintenanceModeScreen customMessage={maintenanceMessage} />;
+  }
+
+  return children;
 };
 
 function App() {
@@ -888,6 +939,7 @@ function App() {
               </div>
             </div>
           }>
+            <GlobalMaintenanceGuard>
             <Routes>
               {/* Public Routes */}
               <Route path="/" element={<LandingHome />} />
@@ -944,6 +996,9 @@ function App() {
                 }
               />
               <Route path="/partner/dashboard" element={<ExternalPartnerDashboard />} />
+
+              {/* Super Admin Control Panel Route - Accessible only at /superadmin */}
+              <Route path="/superadmin/*" element={<SuperAdminApp />} />
 
               {/* Admin Routes */}
               <Route
@@ -1054,6 +1109,7 @@ function App() {
               {/* Catch all route */}
               <Route path="*" element={<Navigate to="/" />} />
             </Routes>
+          </GlobalMaintenanceGuard>
           </Suspense>
         </div>
         </ConfirmProvider>

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import './Sidebar.css';
+import { isSectionPermitted, getLivePortalConfig } from '../utils/portalConfigHelper';
 import {
   Home,
   Users,
@@ -79,6 +80,12 @@ const OperationSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
     },
     { id: 'profile', label: 'My Profile', icon: User, path: `${BASE}/profile` }
   ];
+
+  React.useEffect(() => {
+    getLivePortalConfig();
+  }, []);
+
+  const filteredMenuItems = menuItems.filter((item) => isSectionPermitted('operation', item.id, user));
 
   const isActive = (path, itemId) => {
     if (location.pathname === path) return true;
@@ -161,7 +168,7 @@ const OperationSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
         </div>
 
         <nav className="flex-1 p-4 space-y-2 overflow-y-auto">
-          {menuItems.map((item) => {
+          {filteredMenuItems.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.path, item.id);
             const hasSubmenu = item.submenu && sidebarOpen;

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { isSectionPermitted } from '../../../utils/portalConfigHelper';
 import { useAuth } from '../../../contexts/AuthContext';
 import { RankScreenRoutes, useRankScreenNav } from '../../shared/rankPortalRouting';
 import { BASE_PATH, DEFAULT_PAGE_ID, SCREEN_IDS } from './portals/routes';
@@ -164,6 +165,32 @@ function CrewingOfficerPortalShell() {
   const [crewRefreshKey, setCrewRefreshKey] = useState(0);
   const [liveCrewCount, setLiveCrewCount] = useState(0);
   const [kpiSidebarBadges, setKpiSidebarBadges] = useState({});
+  const [portalConfigVersion, setPortalConfigVersion] = useState(0);
+
+  useEffect(() => {
+    const handleConfigUpdate = () => {
+      setPortalConfigVersion((v) => v + 1);
+    };
+    window.addEventListener('portal_config_updated', handleConfigUpdate);
+    return () => window.removeEventListener('portal_config_updated', handleConfigUpdate);
+  }, []);
+
+  const visibleNavSections = useMemo(() => {
+    return (portalNav.sections || [])
+      .map((section) => ({
+        ...section,
+        items: (section.items || []).filter((item) =>
+          isSectionPermitted('crewing-officer', item.id, user)
+        ),
+      }))
+      .filter((section) => section.items.length > 0);
+  }, [user, portalConfigVersion]);
+
+  useEffect(() => {
+    if (activeScreen && !isSectionPermitted('crewing-officer', activeScreen, user)) {
+      setActiveScreen(DEFAULT_PAGE_ID);
+    }
+  }, [activeScreen, user, portalConfigVersion, setActiveScreen]);
 
   const fetchVesselStats = useCallback(async (options = {}) => {
     const silent = Boolean(options?.silent);
@@ -642,7 +669,7 @@ function CrewingOfficerPortalShell() {
         />
 
         <div className="sb-nav">
-          {portalNav.sections?.map((section) => (
+          {visibleNavSections.map((section) => (
             <React.Fragment key={section.category}>
               <div
                 className="sbl"

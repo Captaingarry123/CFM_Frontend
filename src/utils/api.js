@@ -111,6 +111,20 @@ api.interceptors.response.use(
     async (error) => {
         const originalRequest = error.config;
 
+        // Broadcast global maintenance mode on HTTP 503 (Service Unavailable) or 502/504 (Server Offline/Gateway)
+        if (
+            (error.response?.status === 503) ||
+            (error.response?.status === 502) ||
+            (error.response?.status === 504)
+        ) {
+            if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/superadmin')) {
+                const detail = (error.response?.data && typeof error.response.data === 'object' && error.response.data.message)
+                    ? error.response.data
+                    : { message: 'The DexCentral platform is currently undergoing authorized maintenance and scheduled system upgrades. Normal client and portal operations are temporarily unavailable.' };
+                window.dispatchEvent(new CustomEvent('dexcentral_maintenance_mode', { detail }));
+            }
+        }
+
         // Only handle 401 errors and avoid infinite loops
         if (error.response?.status === 401 && !originalRequest._retry) {
             console.error('Authentication failed:', error.response?.data?.message || 'Unauthorized');

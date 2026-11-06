@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { bindCustomSelectMenuScroll } from '../../../utils/customSelectMenuScroll';
 import { useAuth } from '../../../contexts/AuthContext';
+import { isSectionPermitted } from '../../../utils/portalConfigHelper';
 import { useNavigate } from 'react-router-dom';
 import { RankScreenRoutes, useRankScreenNav } from '../../shared/rankPortalRouting';
 import { BASE_PATH, DEFAULT_PAGE_ID, SCREEN_IDS } from './portals/routes';
@@ -1068,6 +1069,21 @@ function FleetDirectorPortalShell() {
     worldMapHasFitRef.current = false;
   }, []);
 
+  const [configVersion, setConfigVersion] = useState(0);
+  useEffect(() => {
+    const onUp = () => setConfigVersion((v) => v + 1);
+    window.addEventListener('portal_config_updated', onUp);
+    return () => window.removeEventListener('portal_config_updated', onUp);
+  }, []);
+
+  const canShow = useCallback((screen) => isSectionPermitted('fleet-director', screen, user), [user, configVersion]);
+
+  useEffect(() => {
+    if (activeScreen && !canShow(activeScreen)) {
+      nav(DEFAULT_PAGE_ID);
+    }
+  }, [activeScreen, canShow, nav]);
+
   return (
     <div className={`fd-portal-wrapper portal-shell ${isLightMode ? 'light-mode' : ''}`}>
       <div id="fd-portal-modal-root" aria-hidden="true" />
@@ -1091,105 +1107,105 @@ function FleetDirectorPortalShell() {
         />
 
         <div className="sb-content">
-          {!sidebarCollapsed && <div className="sbl">My Portal</div>}
-          <div className={`ni ${activeScreen === 'dashboard' ? 'active' : ''}`} onClick={() => nav('dashboard')} title="Fleet Dashboard">
+          {!sidebarCollapsed && ['dashboard', 'vessel-overview', 'vessel-drilldown', 'crew-changes', 'approvals'].some(canShow) && <div className="sbl">My Portal</div>}
+          {canShow('dashboard') && <div className={`ni ${activeScreen === 'dashboard' ? 'active' : ''}`} onClick={() => nav('dashboard')} title="Fleet Dashboard">
             <i className="fa-solid fa-gauge-high"></i>
             <span className="ni-text">Fleet Dashboard</span>
-          </div>
-          <div className={`ni ${activeScreen === 'vessel-overview' ? 'active' : ''}`} onClick={() => nav('vessel-overview')} title="Vessel Overview">
+          </div>}
+          {canShow('vessel-overview') && <div className={`ni ${activeScreen === 'vessel-overview' ? 'active' : ''}`} onClick={() => nav('vessel-overview')} title="Vessel Overview">
             <i className="fa-solid fa-ship"></i>
             <span className="ni-text">Vessel Overview</span>
-          </div>
-          <div className={`ni ${activeScreen === 'vessel-drilldown' ? 'active' : ''}`} onClick={() => nav('vessel-drilldown')} title="Vessel Drill-Down">
+          </div>}
+          {canShow('vessel-drilldown') && <div className={`ni ${activeScreen === 'vessel-drilldown' ? 'active' : ''}`} onClick={() => nav('vessel-drilldown')} title="Vessel Drill-Down">
             <i className="fa-solid fa-magnifying-glass-chart"></i>
             <span className="ni-text">Vessel Drill-Down</span>
-          </div>
-          <div className={`ni ${activeScreen === 'crew-changes' ? 'active' : ''}`} onClick={() => nav('crew-changes')} title="Crew Changes">
+          </div>}
+          {canShow('crew-changes') && <div className={`ni ${activeScreen === 'crew-changes' ? 'active' : ''}`} onClick={() => nav('crew-changes')} title="Crew Changes">
             <i className="fa-solid fa-people-arrows"></i>
             <span className="ni-text">Crew Changes</span>
-          </div>
-          <div className={`ni ${activeScreen === 'approvals' ? 'active' : ''}`} onClick={() => nav('approvals')} title="Approvals">
+          </div>}
+          {canShow('approvals') && <div className={`ni ${activeScreen === 'approvals' ? 'active' : ''}`} onClick={() => nav('approvals')} title="Approvals">
             <i className="fa-solid fa-stamp"></i>
             <span className="ni-text">Approvals</span>
-          </div>
+          </div>}
 
-          {!sidebarCollapsed && <div className="sbl">My Team</div>}
-          <div className={`ni ${activeScreen === 'direct-reports' ? 'active' : ''}`} onClick={() => nav('direct-reports')} title="Direct Reports">
+          {!sidebarCollapsed && ['direct-reports', 'masters', 'superintendents'].some(canShow) && <div className="sbl">My Team</div>}
+          {canShow('direct-reports') && <div className={`ni ${activeScreen === 'direct-reports' ? 'active' : ''}`} onClick={() => nav('direct-reports')} title="Direct Reports">
             <i className="fa-solid fa-sitemap"></i>
             <span className="ni-text">Direct Reports</span>
-          </div>
-          <div className={`ni ${activeScreen === 'masters' ? 'active' : ''}`} onClick={() => nav('masters')} title="Masters (47)">
+          </div>}
+          {canShow('masters') && <div className={`ni ${activeScreen === 'masters' ? 'active' : ''}`} onClick={() => nav('masters')} title="Masters (47)">
             <i className="fa-solid fa-user-shield"></i>
             <span className="ni-text">Masters (47)</span>
-          </div>
-          <div className={`ni ${activeScreen === 'superintendents' ? 'active' : ''}`} onClick={() => nav('superintendents')} title="Superintendents">
+          </div>}
+          {canShow('superintendents') && <div className={`ni ${activeScreen === 'superintendents' ? 'active' : ''}`} onClick={() => nav('superintendents')} title="Superintendents">
             <i className="fa-solid fa-hard-hat"></i>
             <span className="ni-text">Superintendents</span>
-          </div>
+          </div>}
 
-          {!sidebarCollapsed && <div className="sbl">Operations</div>}
-          <div className={`ni ${activeScreen === 'manning' ? 'active' : ''}`} onClick={() => nav('manning')} title="Manning Status">
+          {!sidebarCollapsed && ['manning', 'rotation', 'dry-dock', 'worldmap'].some(canShow) && <div className="sbl">Operations</div>}
+          {canShow('manning') && <div className={`ni ${activeScreen === 'manning' ? 'active' : ''}`} onClick={() => nav('manning')} title="Manning Status">
             <i className="fa-solid fa-users"></i>
             <span className="ni-text">Manning Status</span>
-          </div>
-          <div className={`ni ${activeScreen === 'rotation' ? 'active' : ''}`} onClick={() => nav('rotation')} title="Crew Rotation Planning">
+          </div>}
+          {canShow('rotation') && <div className={`ni ${activeScreen === 'rotation' ? 'active' : ''}`} onClick={() => nav('rotation')} title="Crew Rotation Planning">
             <i className="fa-solid fa-rotate"></i>
             <span className="ni-text">Crew Rotation Planning</span>
-          </div>
-          <div className={`ni ${activeScreen === 'dry-dock' ? 'active' : ''}`} onClick={() => nav('dry-dock')} title="Dry Dock Schedule">
+          </div>}
+          {canShow('dry-dock') && <div className={`ni ${activeScreen === 'dry-dock' ? 'active' : ''}`} onClick={() => nav('dry-dock')} title="Dry Dock Schedule">
             <i className="fa-solid fa-wrench"></i>
             <span className="ni-text">Dry Dock Schedule</span>
-          </div>
-          <div className={`ni ${activeScreen === 'worldmap' ? 'active' : ''}`} onClick={() => nav('worldmap')} title="Fleet Map">
+          </div>}
+          {canShow('worldmap') && <div className={`ni ${activeScreen === 'worldmap' ? 'active' : ''}`} onClick={() => nav('worldmap')} title="Fleet Map">
             <i className="fa-solid fa-earth-americas"></i>
             <span className="ni-text">Fleet Map</span>
-          </div>
+          </div>}
 
-          {!sidebarCollapsed && <div className="sbl">Performance</div>}
-          <div className={`ni ${activeScreen === 'fleet-cost' ? 'active' : ''}`} onClick={() => nav('fleet-cost')} title="Fleet OPEX">
+          {!sidebarCollapsed && ['fleet-cost', 'kpi', 'cii'].some(canShow) && <div className="sbl">Performance</div>}
+          {canShow('fleet-cost') && <div className={`ni ${activeScreen === 'fleet-cost' ? 'active' : ''}`} onClick={() => nav('fleet-cost')} title="Fleet OPEX">
             <i className="fa-solid fa-chart-pie"></i>
             <span className="ni-text">Fleet OPEX</span>
-          </div>
-          <div className={`ni ${activeScreen === 'kpi' ? 'active' : ''}`} onClick={() => nav('kpi')} title="KPI Dashboard">
+          </div>}
+          {canShow('kpi') && <div className={`ni ${activeScreen === 'kpi' ? 'active' : ''}`} onClick={() => nav('kpi')} title="KPI Dashboard">
             <i className="fa-solid fa-bullseye"></i>
             <span className="ni-text">KPI Dashboard</span>
-          </div>
-          <div className={`ni ${activeScreen === 'cii' ? 'active' : ''}`} onClick={() => nav('cii')} title="CII / EEXI">
+          </div>}
+          {canShow('cii') && <div className={`ni ${activeScreen === 'cii' ? 'active' : ''}`} onClick={() => nav('cii')} title="CII / EEXI">
             <i className="fa-solid fa-leaf"></i>
             <span className="ni-text">CII / EEXI</span>
-          </div>
+          </div>}
 
-          {!sidebarCollapsed && <div className="sbl">Compliance & Safety</div>}
-          <div className={`ni ${activeScreen === 'psc' ? 'active' : ''}`} onClick={() => nav('psc')} title="PSC Readiness">
+          {!sidebarCollapsed && ['psc', 'safety', 'certificates'].some(canShow) && <div className="sbl">Compliance & Safety</div>}
+          {canShow('psc') && <div className={`ni ${activeScreen === 'psc' ? 'active' : ''}`} onClick={() => nav('psc')} title="PSC Readiness">
             <i className="fa-solid fa-anchor"></i>
             <span className="ni-text">PSC Readiness</span>
-          </div>
-          <div className={`ni ${activeScreen === 'safety' ? 'active' : ''}`} onClick={() => nav('safety')} title="Safety & Incidents">
+          </div>}
+          {canShow('safety') && <div className={`ni ${activeScreen === 'safety' ? 'active' : ''}`} onClick={() => nav('safety')} title="Safety & Incidents">
             <i className="fa-solid fa-helmet-safety"></i>
             <span className="ni-text">Safety & Incidents</span>
-          </div>
-          <div className={`ni ${activeScreen === 'certificates' ? 'active' : ''}`} onClick={() => nav('certificates')} title="Certificates">
+          </div>}
+          {canShow('certificates') && <div className={`ni ${activeScreen === 'certificates' ? 'active' : ''}`} onClick={() => nav('certificates')} title="Certificates">
             <i className="fa-solid fa-certificate"></i>
             <span className="ni-text">Certificates</span>
-          </div>
+          </div>}
 
-          {!sidebarCollapsed && <div className="sbl">Admin</div>}
-          <div className={`ni ${activeScreen === 'tasks-delegation' ? 'active' : ''}`} onClick={() => nav('tasks-delegation')} title="Tasks & Delegation">
+          {!sidebarCollapsed && ['tasks-delegation', 'reports', 'audit-log', 'settings'].some(canShow) && <div className="sbl">Admin</div>}
+          {canShow('tasks-delegation') && <div className={`ni ${activeScreen === 'tasks-delegation' ? 'active' : ''}`} onClick={() => nav('tasks-delegation')} title="Tasks & Delegation">
             <i className="fa-solid fa-clipboard-list"></i>
             <span className="ni-text">Tasks & Delegation</span>
-          </div>
-          <div className={`ni ${activeScreen === 'reports' ? 'active' : ''}`} onClick={() => nav('reports')} title="Reports">
+          </div>}
+          {canShow('reports') && <div className={`ni ${activeScreen === 'reports' ? 'active' : ''}`} onClick={() => nav('reports')} title="Reports">
             <i className="fa-solid fa-file-lines"></i>
             <span className="ni-text">Reports</span>
-          </div>
-          <div className={`ni ${activeScreen === 'audit-log' ? 'active' : ''}`} onClick={() => nav('audit-log')} title="Audit Log">
+          </div>}
+          {canShow('audit-log') && <div className={`ni ${activeScreen === 'audit-log' ? 'active' : ''}`} onClick={() => nav('audit-log')} title="Audit Log">
             <i className="fa-solid fa-clock-rotate-left"></i>
             <span className="ni-text">Audit Log</span>
-          </div>
-          <div className={`ni ${activeScreen === 'settings' ? 'active' : ''}`} onClick={() => nav('settings')} title="Settings">
+          </div>}
+          {canShow('settings') && <div className={`ni ${activeScreen === 'settings' ? 'active' : ''}`} onClick={() => nav('settings')} title="Settings">
             <i className="fa-solid fa-gear"></i>
             <span className="ni-text">Settings</span>
-          </div>
+          </div>}
         </div>
 
         <div className="user-block">

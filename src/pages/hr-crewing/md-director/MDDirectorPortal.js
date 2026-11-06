@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { bindCustomSelectMenuScroll } from "../../../utils/customSelectMenuScroll";
 import { useAuth } from "../../../contexts/AuthContext";
+import { isSectionPermitted } from "../../../utils/portalConfigHelper";
 import { useNavigate } from "react-router-dom";
 import { RankScreenRoutes, useRankScreenNav } from "../../shared/rankPortalRouting";
 import { BASE_PATH, DEFAULT_PAGE_ID, SCREEN_IDS } from "./portals/routes";
@@ -1327,6 +1328,21 @@ function MDDirectorPortalShell() {
     ...(staticSidebarScreens.has(screen) ? {} : { onClick: () => nav(screen) })
   });
 
+  const [configVersion, setConfigVersion] = useState(0);
+  useEffect(() => {
+    const onUp = () => setConfigVersion((v) => v + 1);
+    window.addEventListener('portal_config_updated', onUp);
+    return () => window.removeEventListener('portal_config_updated', onUp);
+  }, []);
+
+  const canShow = useCallback((screen) => isSectionPermitted('md-director', screen, user), [user, configVersion]);
+
+  useEffect(() => {
+    if (activeScreen && !canShow(activeScreen)) {
+      nav(DEFAULT_PAGE_ID);
+    }
+  }, [activeScreen, canShow, nav]);
+
   return (
     <div className={`md-portal-wrapper portal-shell ${theme === 'dark' ? 'dark-theme' : 'light-theme'}`}>
 
@@ -1351,33 +1367,33 @@ function MDDirectorPortalShell() {
         />
 
         <div className="sb-content">
-        {!sidebarCollapsed && <div className="sbl">My Portal</div>}
-        <div {...getSidebarItemProps('dashboard')} title="Executive Dashboard"><Gauge size={15} strokeWidth={2.2} /><span className="ni-label">Executive Dashboard</span></div>
-        <div {...getSidebarItemProps('financials')} title="Financial Overview"><PieChart size={15} strokeWidth={2.2} /><span className="ni-label">Financial Overview</span></div>
-        <div {...getSidebarItemProps('approvals')} title="Approvals Center"><ClipboardCheck size={15} strokeWidth={2.2} /><span className="ni-label">Approvals Center</span></div>
-        <div {...getSidebarItemProps('policies-approvals')} title="Policies / Approvals"><FileCheck size={15} strokeWidth={2.2} /><span className="ni-label">Policies / Approvals</span></div>
-        <div {...getSidebarItemProps('direct-reports')} title="Direct Reports"><Network size={15} strokeWidth={2.2} /><span className="ni-label">Direct Reports</span></div>
-        <div {...getSidebarItemProps('board-reports')} title="Board Reports"><FileText size={15} strokeWidth={2.2} /><span className="ni-label">Board Reports</span></div>
+        {!sidebarCollapsed && ['dashboard', 'financials', 'approvals', 'policies-approvals', 'direct-reports', 'board-reports'].some(canShow) && <div className="sbl">My Portal</div>}
+        {canShow('dashboard') && <div {...getSidebarItemProps('dashboard')} title="Executive Dashboard"><Gauge size={15} strokeWidth={2.2} /><span className="ni-label">Executive Dashboard</span></div>}
+        {canShow('financials') && <div {...getSidebarItemProps('financials')} title="Financial Overview"><PieChart size={15} strokeWidth={2.2} /><span className="ni-label">Financial Overview</span></div>}
+        {canShow('approvals') && <div {...getSidebarItemProps('approvals')} title="Approvals Center"><ClipboardCheck size={15} strokeWidth={2.2} /><span className="ni-label">Approvals Center</span></div>}
+        {canShow('policies-approvals') && <div {...getSidebarItemProps('policies-approvals')} title="Policies / Approvals"><FileCheck size={15} strokeWidth={2.2} /><span className="ni-label">Policies / Approvals</span></div>}
+        {canShow('direct-reports') && <div {...getSidebarItemProps('direct-reports')} title="Direct Reports"><Network size={15} strokeWidth={2.2} /><span className="ni-label">Direct Reports</span></div>}
+        {canShow('board-reports') && <div {...getSidebarItemProps('board-reports')} title="Board Reports"><FileText size={15} strokeWidth={2.2} /><span className="ni-label">Board Reports</span></div>}
 
-        {!sidebarCollapsed && <div className="sbl">Fleet Oversight</div>}
-        <div {...getSidebarItemProps('fleet-overview')} title="Fleet Performance"><Ship size={15} strokeWidth={2.2} /><span className="ni-label">Fleet Performance</span></div>
-        <div {...getSidebarItemProps('crew-overview')} title="Crew Summary"><Users size={15} strokeWidth={2.2} /><span className="ni-label">Crew Summary</span></div>
-        <div {...getSidebarItemProps('worldmap')} title="World Map"><Globe size={15} strokeWidth={2.2} /><span className="ni-label">World Map</span></div>
+        {!sidebarCollapsed && ['fleet-overview', 'crew-overview', 'worldmap'].some(canShow) && <div className="sbl">Fleet Oversight</div>}
+        {canShow('fleet-overview') && <div {...getSidebarItemProps('fleet-overview')} title="Fleet Performance"><Ship size={15} strokeWidth={2.2} /><span className="ni-label">Fleet Performance</span></div>}
+        {canShow('crew-overview') && <div {...getSidebarItemProps('crew-overview')} title="Crew Summary"><Users size={15} strokeWidth={2.2} /><span className="ni-label">Crew Summary</span></div>}
+        {canShow('worldmap') && <div {...getSidebarItemProps('worldmap')} title="World Map"><Globe size={15} strokeWidth={2.2} /><span className="ni-label">World Map</span></div>}
 
-        {!sidebarCollapsed && <div className="sbl">Risk & Compliance</div>}
-        <div {...getSidebarItemProps('compliance')} title="Compliance Status"><ShieldCheck size={15} strokeWidth={2.2} /><span className="ni-label">Compliance Status</span></div>
-        <div {...getSidebarItemProps('safety')} title="Safety & Incidents"><HardHat size={15} strokeWidth={2.2} /><span className="ni-label">Safety & Incidents</span></div>
-        <div {...getSidebarItemProps('psc')} title="PSC Readiness"><Anchor size={15} strokeWidth={2.2} /><span className="ni-label">PSC Readiness</span></div>
+        {!sidebarCollapsed && ['compliance', 'safety', 'psc'].some(canShow) && <div className="sbl">Risk & Compliance</div>}
+        {canShow('compliance') && <div {...getSidebarItemProps('compliance')} title="Compliance Status"><ShieldCheck size={15} strokeWidth={2.2} /><span className="ni-label">Compliance Status</span></div>}
+        {canShow('safety') && <div {...getSidebarItemProps('safety')} title="Safety & Incidents"><HardHat size={15} strokeWidth={2.2} /><span className="ni-label">Safety & Incidents</span></div>}
+        {canShow('psc') && <div {...getSidebarItemProps('psc')} title="PSC Readiness"><Anchor size={15} strokeWidth={2.2} /><span className="ni-label">PSC Readiness</span></div>}
 
-        {!sidebarCollapsed && <div className="sbl">Strategic</div>}
-        <div {...getSidebarItemProps('kpi-targets')} title="KPI & Targets"><Target size={15} strokeWidth={2.2} /><span className="ni-label">KPI & Targets</span></div>
-        <div {...getSidebarItemProps('ai-insights')} title="AI Insights"><Bot size={15} strokeWidth={2.2} /><span className="ni-label">AI Insights</span></div>
-        <div {...getSidebarItemProps('strategy')} title="Strategic Planning"><Briefcase size={15} strokeWidth={2.2} /><span className="ni-label">Strategic Planning</span></div>
+        {!sidebarCollapsed && ['kpi-targets', 'ai-insights', 'strategy'].some(canShow) && <div className="sbl">Strategic</div>}
+        {canShow('kpi-targets') && <div {...getSidebarItemProps('kpi-targets')} title="KPI & Targets"><Target size={15} strokeWidth={2.2} /><span className="ni-label">KPI & Targets</span></div>}
+        {canShow('ai-insights') && <div {...getSidebarItemProps('ai-insights')} title="AI Insights"><Bot size={15} strokeWidth={2.2} /><span className="ni-label">AI Insights</span></div>}
+        {canShow('strategy') && <div {...getSidebarItemProps('strategy')} title="Strategic Planning"><Briefcase size={15} strokeWidth={2.2} /><span className="ni-label">Strategic Planning</span></div>}
 
-        {!sidebarCollapsed && <div className="sbl">Admin</div>}
-        <div {...getSidebarItemProps('tasks-delegation')} title="Tasks & Delegation"><ListChecks size={15} strokeWidth={2.2} /><span className="ni-label">Tasks & Delegation</span></div>
-        <div {...getSidebarItemProps('audit-log')} title="Audit Log"><History size={15} strokeWidth={2.2} /><span className="ni-label">Audit Log</span></div>
-        <div {...getSidebarItemProps('settings')} title="Settings"><Settings size={15} strokeWidth={2.2} /><span className="ni-label">Settings</span></div>
+        {!sidebarCollapsed && ['tasks-delegation', 'audit-log', 'settings'].some(canShow) && <div className="sbl">Admin</div>}
+        {canShow('tasks-delegation') && <div {...getSidebarItemProps('tasks-delegation')} title="Tasks & Delegation"><ListChecks size={15} strokeWidth={2.2} /><span className="ni-label">Tasks & Delegation</span></div>}
+        {canShow('audit-log') && <div {...getSidebarItemProps('audit-log')} title="Audit Log"><History size={15} strokeWidth={2.2} /><span className="ni-label">Audit Log</span></div>}
+        {canShow('settings') && <div {...getSidebarItemProps('settings')} title="Settings"><Settings size={15} strokeWidth={2.2} /><span className="ni-label">Settings</span></div>}
         </div>
 
         <div className="user-block">
