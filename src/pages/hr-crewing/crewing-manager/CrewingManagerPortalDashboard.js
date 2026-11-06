@@ -682,6 +682,17 @@ const EMPTY_POLICY_FORM = {
   distribution: 'All Staff + Vessels',
 };
 
+const EMPTY_INSURANCE_FORM = {
+  policyNo: '',
+  provider: '',
+  coverType: 'Crew P&I',
+  validFrom: '',
+  validTo: '',
+  premiumUSD: '',
+  coverage: '',
+  vesselName: '',
+};
+
 const DEFAULT_ACTIVE_TABS = {
   appr: 'all',
   fleetVessels: 'All Fleet',
@@ -971,6 +982,82 @@ function CrewingManagerPortalDashboardShell() {
       refreshPolicies();
     }
   }, [activeScreen, refreshPolicies]);
+
+  const [insurancePolicies, setInsurancePolicies] = useState([]);
+  const [insuranceLoading, setInsuranceLoading] = useState(false);
+  const [insuranceSearch, setInsuranceSearch] = useState('');
+  const [insuranceForm, setInsuranceForm] = useState(EMPTY_INSURANCE_FORM);
+  const [insuranceSaving, setInsuranceSaving] = useState(false);
+
+  const refreshInsurancePolicies = useCallback(async () => {
+    try {
+      setInsuranceLoading(true);
+      const res = await api.get('/insurance');
+      if (res.data?.ok && Array.isArray(res.data.data)) {
+        setInsurancePolicies(res.data.data);
+      }
+    } catch (err) {
+      console.error('Failed to load insurance policies:', err);
+    } finally {
+      setInsuranceLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (activeScreen === 's-insurance') {
+      refreshInsurancePolicies();
+    }
+  }, [activeScreen, refreshInsurancePolicies]);
+
+  const handleInsuranceSave = async (e) => {
+    if (e) e.preventDefault();
+    if (!String(insuranceForm.policyNo || '').trim()) {
+      toast.error('Policy number is required');
+      return;
+    }
+    if (!String(insuranceForm.provider || '').trim()) {
+      toast.error('Provider is required');
+      return;
+    }
+    try {
+      setInsuranceSaving(true);
+      const res = await api.post('/insurance', insuranceForm);
+      if (res.data?.ok) {
+        toast.success(res.data.message || 'Insurance policy created successfully');
+        setOpenModal('');
+        setInsuranceForm(EMPTY_INSURANCE_FORM);
+        refreshInsurancePolicies();
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.error || err.response?.data?.message || 'Failed to save insurance policy');
+    } finally {
+      setInsuranceSaving(false);
+    }
+  };
+
+  const handleVerifyPolicy = async (policyId) => {
+    try {
+      const res = await api.post(`/insurance/${policyId}/verify`, { remarks: 'Verified by Crewing Manager' });
+      if (res.data?.ok) {
+        toast.success('Insurance policy verified successfully');
+        refreshInsurancePolicies();
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.error || err.response?.data?.message || 'Failed to verify policy');
+    }
+  };
+
+  const handleExpirePolicy = async (policyId) => {
+    try {
+      const res = await api.post(`/insurance/${policyId}/expire`, { remarks: 'Marked as expired' });
+      if (res.data?.ok) {
+        toast.success('Insurance policy expired successfully');
+        refreshInsurancePolicies();
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.error || err.response?.data?.message || 'Failed to expire policy');
+    }
+  };
 
   const handlePolicySave = async (e) => {
     if (e) e.preventDefault();
@@ -3061,10 +3148,122 @@ function CrewingManagerPortalDashboardShell() {
                     </div>
                     {activeTabs.insurance === 'policies' && (
                       <div className="card">
-                        <div className="ch"><h3>Active Policies</h3><div className="ca" /></div>
-                        <div className="tw"><CmTableWrap><table><thead><tr><th>Policy No</th><th>Type</th><th>Provider</th><th>Coverage</th><th>Premium</th><th>End</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-                          <tr><td>INS-2026-001</td><td>Crew P&amp;I</td><td>Gard P&amp;I</td><td>$5M/crew</td><td>$248K/yr</td><td>31-Dec-26</td><td><span className="b b-green">Active</span></td><td><button type="button" className="tbtn"><i className="fa-solid fa-eye" /></button></td></tr>
-                        </tbody></table></CmTableWrap></div>
+                        <div className="ch" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+                          <h3>Active Policies</h3>
+                          <div className="ca" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                            <input
+                              type="text"
+                              className="fi"
+                              placeholder="Search policies..."
+                              value={insuranceSearch}
+                              onChange={(e) => setInsuranceSearch(e.target.value)}
+                              style={{ width: 200, padding: '6px 12px', fontSize: '0.85rem' }}
+                            />
+                            <button
+                              type="button"
+                              className="tbtn pri"
+                              onClick={() => {
+                                setInsuranceForm(EMPTY_INSURANCE_FORM);
+                                setOpenModal('m-insurance-policy');
+                              }}
+                            >
+                              <i className="fa-solid fa-plus" /> Add / New
+                            </button>
+                          </div>
+                        </div>
+                        <div className="tw">
+                          <CmTableWrap>
+                            <table>
+                              <thead>
+                                <tr>
+                                  <th>Policy No</th>
+                                  <th>Type</th>
+                                  <th>Provider</th>
+                                  <th>Coverage</th>
+                                  <th>Premium</th>
+                                  <th>Valid From</th>
+                                  <th>Valid To</th>
+                                  <th>Status</th>
+                                  <th>Actions</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {(insurancePolicies.length > 0 ? insurancePolicies : [
+                                  {
+                                    policyNo: 'INS-2026-001',
+                                    policyId: 'INS-2026-001',
+                                    coverType: 'Crew P&I',
+                                    provider: 'Gard P&I',
+                                    coverage: '$5M/crew',
+                                    premiumUSD: 248000,
+                                    validFrom: '2026-01-01',
+                                    validTo: '2026-12-31',
+                                    status: 'active',
+                                  }
+                                ])
+                                  .filter((p) => {
+                                    if (!insuranceSearch.trim()) return true;
+                                    const q = insuranceSearch.toLowerCase();
+                                    return (
+                                      String(p.policyNo || '').toLowerCase().includes(q) ||
+                                      String(p.policyId || '').toLowerCase().includes(q) ||
+                                      String(p.provider || '').toLowerCase().includes(q) ||
+                                      String(p.coverType || '').toLowerCase().includes(q) ||
+                                      String(p.vesselName || '').toLowerCase().includes(q)
+                                    );
+                                  })
+                                  .map((policy) => (
+                                    <tr key={policy._id || policy.policyId || policy.policyNo}>
+                                      <td><strong>{policy.policyNo || policy.policyId}</strong></td>
+                                      <td>{policy.coverType || 'Crew P&I'}</td>
+                                      <td>{policy.provider}</td>
+                                      <td>{policy.coverage || '$5M/crew'}</td>
+                                      <td>{policy.premiumUSD ? `$${Number(policy.premiumUSD).toLocaleString()}` : '$248,000'}</td>
+                                      <td>{policy.validFrom ? new Date(policy.validFrom).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' }) : '01-Jan-26'}</td>
+                                      <td>{policy.validTo ? new Date(policy.validTo).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' }) : '31-Dec-26'}</td>
+                                      <td>
+                                        <span className={`b ${policy.status === 'active' ? 'b-green' : policy.status === 'pending' ? 'b-gold' : 'b-red'}`}>
+                                          {policy.status ? policy.status.charAt(0).toUpperCase() + policy.status.slice(1) : 'Active'}
+                                        </span>
+                                        {policy.verified && (
+                                          <span className="b b-blue" style={{ marginLeft: 4 }} title="Verified by Crewing Manager">
+                                            <i className="fa-solid fa-check" /> Verified
+                                          </span>
+                                        )}
+                                      </td>
+                                      <td>
+                                        <div style={{ display: 'flex', gap: 6 }}>
+                                          {!policy.verified && policy._id && (
+                                            <button
+                                              type="button"
+                                              className="tbtn"
+                                              title="Verify Policy"
+                                              onClick={() => handleVerifyPolicy(policy.policyId || policy._id)}
+                                            >
+                                              <i className="fa-solid fa-check-double" />
+                                            </button>
+                                          )}
+                                          {policy.status === 'active' && policy._id && (
+                                            <button
+                                              type="button"
+                                              className="tbtn"
+                                              title="Expire Policy"
+                                              onClick={() => handleExpirePolicy(policy.policyId || policy._id)}
+                                            >
+                                              <i className="fa-solid fa-ban" />
+                                            </button>
+                                          )}
+                                          <button type="button" className="tbtn" title="View details">
+                                            <i className="fa-solid fa-eye" />
+                                          </button>
+                                        </div>
+                                      </td>
+                                    </tr>
+                                  ))}
+                              </tbody>
+                            </table>
+                          </CmTableWrap>
+                        </div>
                       </div>
                     )}
                     {activeTabs.insurance === 'claims' && (
@@ -3543,6 +3742,140 @@ function CrewingManagerPortalDashboardShell() {
               <div className="fg"><label className="fl">Upload Document</label><input type="file" className="fi" style={{ padding: 8 }} /></div>
               <div className="fg"><label className="fl">Distribution</label><select className="fi" value={policyForm.distribution} onChange={(e) => setPolicyForm((p) => ({ ...p, distribution: e.target.value }))}><option value="">- Select -</option><option>All Junior Staff</option><option>Crewing Superintendents Only</option><option>All Staff + Vessels</option><option>All Staff + Connected Portals</option></select></div>
             </div><div className="mf"><button className="tbtn" onClick={() => { setOpenModal(''); setPolicyForm(EMPTY_POLICY_FORM); }}>Cancel</button><button className="tbtn pri" onClick={handlePolicySave} disabled={policySaving}><i className="fa-solid fa-save" /> {policySaving ? 'Saving…' : 'Save'}</button></div></div></div>
+          )}
+
+          {openModal === 'm-insurance-policy' && (
+            <div className="modal-overlay open">
+              <div className="modal">
+                <div className="mh">
+                  <h2><i className="fa-solid fa-shield-heart" /> Add New Insurance Policy</h2>
+                  <button
+                    type="button"
+                    className="mx"
+                    onClick={() => {
+                      setOpenModal('');
+                      setInsuranceForm(EMPTY_INSURANCE_FORM);
+                    }}
+                  >
+                    <i className="fa-solid fa-xmark" />
+                  </button>
+                </div>
+                <div className="mb">
+                  <div className="form-row">
+                    <div className="fg">
+                      <label className="fl">POLICY NO *</label>
+                      <input
+                        type="text"
+                        className="fi"
+                        placeholder="e.g. POL-2026-088"
+                        value={insuranceForm.policyNo}
+                        onChange={(e) => setInsuranceForm((p) => ({ ...p, policyNo: e.target.value }))}
+                        required
+                      />
+                    </div>
+                    <div className="fg">
+                      <label className="fl">PROVIDER *</label>
+                      <input
+                        type="text"
+                        className="fi"
+                        placeholder="e.g. Gard P&I Club"
+                        value={insuranceForm.provider}
+                        onChange={(e) => setInsuranceForm((p) => ({ ...p, provider: e.target.value }))}
+                        required
+                      />
+                    </div>
+                  </div>
+                  <div className="form-row">
+                    <div className="fg">
+                      <label className="fl">COVER TYPE</label>
+                      <select
+                        className="fi"
+                        value={insuranceForm.coverType}
+                        onChange={(e) => setInsuranceForm((p) => ({ ...p, coverType: e.target.value }))}
+                      >
+                        <option value="Crew P&I">Crew P&I</option>
+                        <option value="Hull & Machinery (H&M)">Hull & Machinery (H&M)</option>
+                        <option value="Medical & Personal Accident">Medical & Personal Accident</option>
+                        <option value="War Risks">War Risks</option>
+                        <option value="Freight Liability">Freight Liability</option>
+                      </select>
+                    </div>
+                    <div className="fg">
+                      <label className="fl">PREMIUM (USD)</label>
+                      <input
+                        type="number"
+                        className="fi"
+                        placeholder="e.g. 248000"
+                        value={insuranceForm.premiumUSD}
+                        onChange={(e) => setInsuranceForm((p) => ({ ...p, premiumUSD: e.target.value }))}
+                      />
+                    </div>
+                  </div>
+                  <div className="form-row">
+                    <div className="fg">
+                      <label className="fl">VALID FROM</label>
+                      <input
+                        type="date"
+                        className="fi"
+                        value={insuranceForm.validFrom}
+                        onChange={(e) => setInsuranceForm((p) => ({ ...p, validFrom: e.target.value }))}
+                      />
+                    </div>
+                    <div className="fg">
+                      <label className="fl">VALID TO</label>
+                      <input
+                        type="date"
+                        className="fi"
+                        value={insuranceForm.validTo}
+                        onChange={(e) => setInsuranceForm((p) => ({ ...p, validTo: e.target.value }))}
+                      />
+                    </div>
+                  </div>
+                  <div className="form-row">
+                    <div className="fg">
+                      <label className="fl">COVERAGE SUMMARY</label>
+                      <input
+                        type="text"
+                        className="fi"
+                        placeholder="e.g. $5M/crew member"
+                        value={insuranceForm.coverage}
+                        onChange={(e) => setInsuranceForm((p) => ({ ...p, coverage: e.target.value }))}
+                      />
+                    </div>
+                    <div className="fg">
+                      <label className="fl">VESSEL NAME (OPTIONAL)</label>
+                      <input
+                        type="text"
+                        className="fi"
+                        placeholder="e.g. MV Oceanic Pride"
+                        value={insuranceForm.vesselName}
+                        onChange={(e) => setInsuranceForm((p) => ({ ...p, vesselName: e.target.value }))}
+                      />
+                    </div>
+                  </div>
+                </div>
+                <div className="mf">
+                  <button
+                    type="button"
+                    className="tbtn"
+                    onClick={() => {
+                      setOpenModal('');
+                      setInsuranceForm(EMPTY_INSURANCE_FORM);
+                    }}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    className="tbtn pri"
+                    onClick={handleInsuranceSave}
+                    disabled={insuranceSaving}
+                  >
+                    <i className="fa-solid fa-save" /> {insuranceSaving ? 'Saving…' : 'Save'}
+                  </button>
+                </div>
+              </div>
+            </div>
           )}
 
           {openModal === 'm-notice' && (
