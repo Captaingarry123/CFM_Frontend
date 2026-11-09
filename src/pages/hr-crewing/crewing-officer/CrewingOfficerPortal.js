@@ -44,6 +44,7 @@ import AssignmentsContractsScreen from '../../../components/assignments/Assignme
 import CrewChangePlanningScreen from '../../../components/crewchanges/CrewChangePlanningScreen';
 import EmergencyResponseScreen from '../../../components/emergency/EmergencyResponseScreen';
 import TechnicalDeptLinkScreen from '../../../components/technical/TechnicalDeptLinkScreen';
+import MedicalProvisionsScreen from '../../../components/medical/MedicalProvisionsScreen';
 /* CrewingOfficerPortal + PortalSidebar CSS loaded once via App.js (fixed order) */
 import '../../../components/shared/hrPortalSpacing.css';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
@@ -114,6 +115,9 @@ const getUserInitials = (name) => {
 const getNavLabel = (item, isSenior = false) => {
   if (item.id === 's-incidents') {
     return isSenior ? 'Accident & Incidents' : 'Incident Reports';
+  }
+  if (item.id === 's-provisions') {
+    return isSenior ? 'Provisions & Medical' : 'Provisions & Medicine';
   }
   return decodeHtml(item.label || portalNav.titles?.[item.id] || '');
 };
@@ -1047,6 +1051,27 @@ function CrewingOfficerPortalShell() {
             <AgentDirectoryScreen title="Vendors" mode="vendors" canWrite={false} tabLabel="Vendor Directory" />
           ) : activeScreen === 's-technical' ? (
             <TechnicalDeptLinkScreen isSeniorOfficer={isSeniorOfficer} />
+          ) : activeScreen === 's-provisions' || activeScreen === 's-premedical' ? (
+            <MedicalProvisionsScreen
+              canWrite={false}
+              portalRole={isSeniorOfficer ? 'senior-crewing-officer' : 'crewing-officer'}
+              title={
+                isSeniorOfficer
+                  ? 'Provisions & Medical'
+                  : activeScreen === 's-premedical'
+                  ? 'Pre-Employment Medical'
+                  : 'Provisions & Medicine'
+              }
+              subtitle={
+                isSeniorOfficer
+                  ? 'Provisions & Medical shared cases (View Only)'
+                  : activeScreen === 's-premedical'
+                  ? 'Pre-employment medical clearance records'
+                  : 'Vessel Overview & medicine inventory — View Only'
+              }
+              defaultTab="overview"
+              isSeniorOfficer={isSeniorOfficer}
+            />
           ) : (
             <CrewingOfficerPortalScreen
               screenId={activeScreen}

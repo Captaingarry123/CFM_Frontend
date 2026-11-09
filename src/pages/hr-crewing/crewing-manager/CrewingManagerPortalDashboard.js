@@ -48,6 +48,7 @@ import CommunicationsInboxScreen from '../../../components/messages/Communicatio
 import AssignmentsContractsScreen from '../../../components/assignments/AssignmentsContractsScreen';
 import WagePayrollScreen from '../../../components/payroll/WagePayrollScreen';
 import BudgetCostExpensesScreen from '../../../components/budget/BudgetCostExpensesScreen';
+import MedicalProvisionsScreen from '../../../components/medical/MedicalProvisionsScreen';
 import GrievancesHubScreen from '../../../components/grievances/GrievancesHubScreen';
 import MeetingsHubScreen from '../../../components/meetings/MeetingsHubScreen';
 import AuditActivityHistoryScreen from '../../../components/audit/AuditActivityHistoryScreen';
@@ -2974,63 +2975,13 @@ function CrewingManagerPortalDashboardShell() {
                 )}
 
                 {activeScreen === 's-medical' && (
-                  <>
-                    <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Medical records managed by Crewing Officers/HR. Crewing Manager monitors fitness status and approves medical repatriation decisions.</CollapsibleNotice>
-                    <div className="row">
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#2ecc71,#27ae60)', color: '#fff' }}><i className="fa-solid fa-check-circle" /></div><div className="sl">Fit</div><div className="sv">2,684</div><div className="ss" /></div></div>
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#f39c12,#e67e22)', color: '#fff' }}><i className="fa-solid fa-clock" /></div><div className="sl">PEME Due</div><div className="sv">34</div><div className="ss" /></div></div>
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#e84545,#c0392b)', color: '#fff' }}><i className="fa-solid fa-triangle-exclamation" /></div><div className="sl">Expired</div><div className="sv">19</div><div className="ss" /></div></div>
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#1a8fe3,#1565c0)', color: '#fff' }}><i className="fa-solid fa-stethoscope" /></div><div className="sl">Active Cases</div><div className="sv">5</div><div className="ss" /></div></div>
-                    </div>
-                    <div className="tabs">
-                      <button type="button" className={`tb ${activeTabs.medical === 'overview' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, medical: 'overview' }))}>Overview</button>
-                      <button type="button" className={`tb ${activeTabs.medical === 'peme' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, medical: 'peme' }))}>PEME</button>
-                      <button type="button" className={`tb ${activeTabs.medical === 'certs' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, medical: 'certs' }))}>Medical Certs</button>
-                      <button type="button" className={`tb ${activeTabs.medical === 'vaccinations' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, medical: 'vaccinations' }))}>Vaccinations</button>
-                      <button type="button" className={`tb ${activeTabs.medical === 'cases' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, medical: 'cases' }))}>Active Cases</button>
-                      <button type="button" className={`tb ${activeTabs.medical === 'repat' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, medical: 'repat' }))}>Repatriation</button>
-                    </div>
-                    {activeTabs.medical === 'overview' && (
-                      <div className="card">
-                        <div className="ch"><h3>Overview</h3><div className="ca" /></div>
-                        <div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>PEME</th><th>Medical Cert</th><th>Fitness</th><th>Managed By</th><th>Actions</th></tr></thead><tbody>
-                          <tr><td>John Smith</td><td>Master</td><td>01-Jun-25</td><td><span className="b b-green">Valid</span></td><td><span className="b b-green">Fit</span></td><td>Anna Kim</td><td><button type="button" className="tbtn"><i className="fa-solid fa-eye" /></button></td></tr>
-                        </tbody></table></CmTableWrap></div>
-                      </div>
-                    )}
-                    {activeTabs.medical === 'peme' && (
-                      <div className="card"><h3>PEME</h3><div className="tw" style={{ marginTop: 10 }}><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>PEME Date</th><th>Provider</th><th>Result</th><th>Valid Until</th><th>Status</th></tr></thead><tbody>
-                        <tr><td>Michael Brown</td><td>Master</td><td>15-Apr-26</td><td>Manila Medical</td><td><span className="b b-green">Fit</span></td><td>15-Apr-28</td><td><span className="b b-green">Valid</span></td></tr>
-                        <tr><td>Li Wei</td><td>2/O</td><td>01-Mar-26</td><td>Shanghai Medical</td><td><span className="b b-green">Fit</span></td><td>01-Mar-28</td><td><span className="b b-green">Valid</span></td></tr>
-                      </tbody></table></CmTableWrap></div></div>
-                    )}
-                    {activeTabs.medical === 'certs' && (
-                      <div className="card"><h3>Medical Certs</h3><div className="tw" style={{ marginTop: 10 }}><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>Cert Type</th><th>Number</th><th>Issue</th><th>Expiry</th><th>Status</th></tr></thead><tbody>
-                        <tr><td>John Smith</td><td>Master</td><td>ENG1</td><td>MED-88231</td><td>01-Dec-25</td><td>01-Jun-27</td><td><span className="b b-green">Valid</span></td></tr>
-                        <tr><td>Pedro Garcia</td><td>AB</td><td>PEME</td><td>MED-91442</td><td>01-Oct-25</td><td>01-Oct-27</td><td><span className="b b-green">Valid</span></td></tr>
-                      </tbody></table></CmTableWrap></div></div>
-                    )}
-                    {activeTabs.medical === 'vaccinations' && (
-                      <div className="card"><h3>Vaccinations</h3><div className="tw" style={{ marginTop: 10 }}><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>Vaccine</th><th>Date</th><th>Expiry</th><th>Required For</th><th>Status</th></tr></thead><tbody>
-                        <tr><td>John Smith</td><td>Master</td><td>Yellow Fever</td><td>01-Jun-22</td><td>Life</td><td>West Africa</td><td><span className="b b-green">Valid</span></td></tr>
-                        <tr><td>Raj Patel</td><td>2/O</td><td>Yellow Fever</td><td>15-Aug-23</td><td>Life</td><td>West Africa</td><td><span className="b b-green">Valid</span></td></tr>
-                      </tbody></table></CmTableWrap></div></div>
-                    )}
-                    {activeTabs.medical === 'cases' && (
-                      <div className="card"><h3>Active Cases</h3><div className="tw cm-table-dense" style={{ marginTop: 10 }}><CmTableWrap><table><thead><tr><th>Case ID</th><th>Crew</th><th>Rank</th><th>Vessel</th><th>Condition</th><th>Reported</th><th>Treatment</th><th>Cost Est</th><th>Doctor</th><th>Status</th></tr></thead><tbody>
-                        <tr><td>MED-0042</td><td>Carlos Rivera</td><td>Bosun</td><td>MV Dragon Bulk</td><td>Lower back injury</td><td>15-Apr-26</td><td>Physiotherapy + rest</td><td>$2,400</td><td>Dr. Santos</td><td><span className="b b-gold">Under Treatment</span></td></tr>
-                        <tr><td>MED-0041</td><td>Hans Mueller</td><td>C/E</td><td>MV Pacific Star</td><td>Hypertension monitoring</td><td>01-Apr-26</td><td>Medication adjustment</td><td>$800</td><td>Dr. Petersen</td><td><span className="b b-blue">Monitoring</span></td></tr>
-                        <tr><td>MED-0040</td><td>Ahmed Hassan</td><td>Oiler</td><td>MV Dragon Bulk</td><td>Dental emergency</td><td>28-Apr-26</td><td>Root canal scheduled</td><td>$1,200</td><td>Port dentist</td><td><span className="b b-gold">Scheduled</span></td></tr>
-                      </tbody></table></CmTableWrap></div></div>
-                    )}
-                    {activeTabs.medical === 'repat' && (
-                      <div className="card"><h3>Repatriation</h3><div className="tw cm-table-dense" style={{ marginTop: 10 }}><CmTableWrap><table><thead><tr><th>Case ID</th><th>Crew</th><th>Rank</th><th>Vessel</th><th>Reason</th><th>Repatriation Date</th><th>Route</th><th>Cost</th><th>Insurance</th><th>Status</th></tr></thead><tbody>
-                        <tr><td>REP-0018</td><td>Horizon Master</td><td>Master</td><td>MV Horizon Trader</td><td>Medical emergency</td><td>01-May-26</td><td>Singapore → London</td><td>$8,200</td><td>P&amp;I covered</td><td><span className="b b-red">In Transit</span></td></tr>
-                        <tr><td>REP-0017</td><td>R. Santos</td><td>Bosun</td><td>MV Dragon Bulk</td><td>Contract end (medical)</td><td>22-Apr-26</td><td>Singapore → Manila</td><td>$1,200</td><td>Company</td><td><span className="b b-green">Completed</span></td></tr>
-                        <tr><td>REP-0016</td><td>K. Ngata</td><td>AB</td><td>MV Atlantic</td><td>Compassionate</td><td>18-Apr-26</td><td>Durban → Auckland</td><td>$3,800</td><td>Company</td><td><span className="b b-green">Completed</span></td></tr>
-                      </tbody></table></CmTableWrap></div></div>
-                    )}
-                  </>
+                  <MedicalProvisionsScreen
+                    portalRole="crewing-manager"
+                    canWrite={false}
+                    title="Medical & Fitness"
+                    subtitle="Medical records & fitness overview (View Only) — Shared live collection"
+                    defaultTab="overview"
+                  />
                 )}
 
                 {activeScreen === 's-provisions' && (

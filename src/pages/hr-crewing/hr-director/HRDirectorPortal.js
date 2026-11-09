@@ -24,6 +24,7 @@ import '../../../components/shared/hrPortalSpacing.css';
 import { CollapsibleNotice } from '../../qhse/dpa/components/DPAPortalModals';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
 import EscalationNotificationsScreen from '../../../components/notifications/EscalationNotificationsScreen';
+import MedicalProvisionsScreen from '../../../components/medical/MedicalProvisionsScreen';
 import PortalSidebarLogo from '../../../components/PortalSidebarLogo';
 import PortalCrewProfileDetail from '../../../components/portal/PortalCrewProfileDetail';
 import { getPortalCrewProfile } from '../../../components/portal/portalCrewProfiles';
@@ -3666,7 +3667,15 @@ function HRDirectorPortalShell() {
       case 'performance': return renderPerformance();
       case 'compliance': return renderCompliance();
       case 'grievances': return renderGrievances();
-      case 'medical': return renderMedical();
+      case 'medical':
+        return (
+          <MedicalProvisionsScreen
+            portalRole="hr-director"
+            canWrite={true}
+            title="Medical & Welfare"
+            subtitle="Crew health records, fitness certificates, welfare programs"
+          />
+        );
       case 'analytics': return <WorkforceAnalyticsLive />;
       case 'reports': return renderReports();
       case 'budget': return renderBudget();
