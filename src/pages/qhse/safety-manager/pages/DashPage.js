@@ -334,7 +334,7 @@ export default function DashPage({ page, navigate, store, actions }) {
               className="tbtn"
               style={{ justifyContent: "center" }}
               onClick={(event) =>
-                actions.openForm("m-drill", event.currentTarget)
+                actions.openForm("f-drill-sched", event.currentTarget)
               }
             >
               <i className="fa-solid fa-person-running"></i>

@@ -9,6 +9,7 @@ import {
   TableBody,
   StaticRow,
 } from "../components/Views";
+import { showRecordDetails } from "../components/RecordDetailsModal";
 
 const DEMO_PENDING = [
   {
@@ -20,6 +21,7 @@ const DEMO_PENDING = [
     requestor: "Safety Supt.",
     amount: "—",
     date: "Apr 28",
+    formId: "m-risk",
   },
   {
     id: "BUD-2026-060",
@@ -30,6 +32,7 @@ const DEMO_PENDING = [
     requestor: "Fleet Safety Off.",
     amount: "$6,800",
     date: "Apr 27",
+    formId: "f-bud",
   },
   {
     id: "SM-2026-059",
@@ -40,6 +43,7 @@ const DEMO_PENDING = [
     requestor: "Vessel Master",
     amount: "—",
     date: "Apr 26",
+    formId: "f-capa-close",
   },
   {
     id: "SM-2026-058",
@@ -50,6 +54,7 @@ const DEMO_PENDING = [
     requestor: "Safety Supt.",
     amount: "$12,400",
     date: "Apr 22",
+    formId: "f-bud",
   },
   {
     id: "SM-2026-057",
@@ -60,6 +65,7 @@ const DEMO_PENDING = [
     requestor: "Fleet Safety Off.",
     amount: "—",
     date: "Apr 20",
+    formId: "f-insp-signoff",
   },
 ];
 
@@ -217,7 +223,7 @@ export default function ApprovalsPage({
                 actions={actions}
               >
                 {DEMO_PENDING.map((record) => (
-                  <tr key={record.id}>
+                  <StaticRow rowKey={"tbl-appr:" + record.id} store={store} key={record.id}>
                     <td>{record.id}</td>
                     <td>
                       <Badge color={record.color}>{record.type}</Badge>
@@ -228,9 +234,38 @@ export default function ApprovalsPage({
                     <td>{record.amount}</td>
                     <td>{record.date}</td>
                     <td>
-                      <Badge>Demo</Badge>
+                      <button
+                        type="button"
+                        className="tbtn pri sm"
+                        onClick={(event) =>
+                          actions.openForm(record.formId, event.currentTarget)
+                        }
+                      >
+                        Review
+                      </button>
+                      {" "}
+                      <button
+                        type="button"
+                        className="tbtn sm"
+                        onClick={(event) =>
+                          showRecordDetails(actions, event, {
+                            id: record.id,
+                            fields: {
+                              Type: record.type,
+                              Description: record.description,
+                              Vessel: record.vessel,
+                              Requestor: record.requestor,
+                              Amount: record.amount,
+                              Date: record.date,
+                              Status: "Pending",
+                            },
+                          })
+                        }
+                      >
+                        View
+                      </button>
                     </td>
-                  </tr>
+                  </StaticRow>
                 ))}
               </TableBody>
             </table>
@@ -255,6 +290,7 @@ export default function ApprovalsPage({
                   <th>{"Forwarded"}</th>
                   <th>{"DPA Ref"}</th>
                   <th>{"Status"}</th>
+                  <th>{"Action"}</th>
                 </tr>
               </thead>
               <tbody>
@@ -267,6 +303,26 @@ export default function ApprovalsPage({
                     <td>{record.dpaRef}</td>
                     <td>
                       <Badge color="gold">Awaiting DPA</Badge>
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        className="tbtn sm"
+                        onClick={(event) =>
+                          showRecordDetails(actions, event, {
+                            id: record.id,
+                            fields: {
+                              Description: record.description,
+                              Amount: record.amount,
+                              Forwarded: record.date,
+                              "DPA Ref": record.dpaRef,
+                              Status: "Awaiting DPA",
+                            },
+                          })
+                        }
+                      >
+                        View
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -292,6 +348,7 @@ export default function ApprovalsPage({
                   <th>{"Decision"}</th>
                   <th>{"Date"}</th>
                   <th>{"Remarks"}</th>
+                  <th>{"Action"}</th>
                 </tr>
               </thead>
               <tbody>
@@ -304,6 +361,25 @@ export default function ApprovalsPage({
                     </td>
                     <td>{record.date}</td>
                     <td>{record.remarks}</td>
+                    <td>
+                      <button
+                        type="button"
+                        className="tbtn sm"
+                        onClick={(event) =>
+                          showRecordDetails(actions, event, {
+                            id: record.id,
+                            fields: {
+                              Description: record.description,
+                              Decision: record.decision,
+                              Date: record.date,
+                              Remarks: record.remarks,
+                            },
+                          })
+                        }
+                      >
+                        View
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>

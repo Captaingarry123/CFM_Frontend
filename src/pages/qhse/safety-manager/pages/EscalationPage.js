@@ -1,13 +1,5 @@
 import React from "react";
-import { TITLES, ROLE, roleAt, isOpen } from "../stores/data";
-import {
-  Workflows,
-  EscalationMatrix,
-  Inbox,
-  Tasks,
-  TableBody,
-  StaticRow,
-} from "../components/Views";
+import { RL, ROLE, roleAt, isOpen } from "../stores/data";
 // Page content extracted from the supplied HTML to preserve its layout.
 export default function EscalationPage({
   page,
@@ -37,17 +29,21 @@ export default function EscalationPage({
           </div>
         </div>
         <div className="sh-actions">
-          <button className="tbtn" onClick={(event) => navigate("escmatrix")}>
+          <button className="tbtn" onClick={() => navigate("escmatrix")}>
             <i className="fa-solid fa-table-cells"></i>
             {" Full Matrix"}
           </button>
+          <button className="tbtn" onClick={() => actions.runSlaCheck()}>
+            <i className="fa-solid fa-stopwatch"></i>
+            {" Run SLA check (demo)"}
+          </button>
           <button
-            className="tbtn pri"
+            className="tbtn orange"
             onClick={(event) =>
               actions.openForm("m-escalate", event.currentTarget)
             }
           >
-            <i className="fa-solid fa-plus"></i>
+            <i className="fa-solid fa-arrow-up"></i>
             {" New Escalation"}
           </button>
         </div>
@@ -107,34 +103,118 @@ export default function EscalationPage({
           </table>
         </div>
       </div>
-      <div className="tw">
-        <table id="tbl-esc">
-          <thead>
-            <tr>
-              <th>{"ESC ID"}</th>
-              <th>{"Direction"}</th>
-              <th>{"From"}</th>
-              <th>{"To"}</th>
-              <th>{"Subject"}</th>
-              <th>{"Priority"}</th>
-              <th>{"Date"}</th>
-              <th>{"Status"}</th>
-              <th>{"Actions"}</th>
-            </tr>
-          </thead>
-          <TableBody
-            tableId="tbl-esc"
-            cols={9}
-            store={store}
-            actions={actions}
-          >
-                <StaticRow rowKey="tbl-esc:ESC-2026-017" store={store}><td><strong>{"ESC-2026-017"}</strong></td><td><span className="b b-teal">{"← Incoming"}</span></td><td>{"DPA"}</td><td>{"Safety Manager"}</td><td>{"Fleet-wide enclosed space campaign — plan by May 10"}</td><td><span className="b b-gold">{"High"}</span></td><td>{"27 Apr"}</td><td><span className="b b-purple">{"Escalated"}</span></td><td><button className="tbtn pri sm">{"Acknowledge"}</button></td></StaticRow>
-                <StaticRow rowKey="tbl-esc:ESC-2026-019" store={store}><td><strong>{"ESC-2026-019"}</strong></td><td><span className="b b-teal">{"← Incoming"}</span></td><td>{"PSC Coordinator"}</td><td>{"Safety Manager"}</td><td>{"MV Crystal Bay Singapore arrival — galley extinguisher detainable"}</td><td><span className="b b-red">{"Critical"}</span></td><td>{"26 Apr"}</td><td><span className="b b-teal">{"Acknowledged"}</span></td><td><button className="tbtn pri sm">{"Resolve"}</button></td></StaticRow>
-                <StaticRow rowKey="tbl-esc:ESC-2026-021" store={store}><td><strong>{"ESC-2026-021"}</strong></td><td><span className="b b-teal">{"← Incoming"}</span></td><td>{"Safety Superintendent"}</td><td>{"Safety Manager"}</td><td>{"Workload — support for Crystal Bay inspection"}</td><td><span className="b b-blue">{"Normal"}</span></td><td>{"25 Apr"}</td><td><span className="b b-purple">{"Escalated"}</span></td><td><button className="tbtn pri sm">{"Acknowledge"}</button></td></StaticRow>
-                <StaticRow rowKey="tbl-esc:ESC-2026-018" store={store}><td><strong>{"ESC-2026-018"}</strong></td><td><span className="b b-brand">{"→ Outgoing"}</span></td><td>{"Safety Manager"}</td><td>{"DPA"}</td><td>{"PSC detention risk — MV Crystal Bay fire extinguishers"}</td><td><span className="b b-red">{"Critical"}</span></td><td>{"26 Apr"}</td><td><span className="b b-purple">{"Escalated"}</span></td><td><button className="tbtn sm">{"View"}</button></td></StaticRow>
-                <StaticRow rowKey="tbl-esc:ESC-2026-016" store={store}><td><strong>{"ESC-2026-016"}</strong></td><td><span className="b b-brand">{"→ Outgoing"}</span></td><td>{"Safety Manager"}</td><td>{"Crewing Superintendent"}</td><td>{"Relief AB for MV Oceanic Pride (INC-041 injury)"}</td><td><span className="b b-gold">{"High"}</span></td><td>{"26 Apr"}</td><td><span className="b b-green">{"Closed"}</span></td><td><button className="tbtn sm">{"View"}</button></td></StaticRow>
-          </TableBody>
-        </table>
+      <h4 className="subh">Escalation register — live</h4>
+      <div className="al al-i">
+        <i className="fa-solid fa-scale-balanced"></i>
+        <div>
+          Every escalation is a record: <strong>Raise → Acknowledge → Resolve → Raiser confirms</strong>. Return, Escalate further, Reopen and Withdraw always need a reason, kept in the audit trail and on the related record. SLA breaches raise <strong>AUTO</strong> escalations to the next level.
+        </div>
+      </div>
+      <EscalationRegister store={store} actions={actions} />
+    </div>
+  );
+}
+
+function escStatus(record) {
+  if (record.data.withdrawn || record.status === "Rejected") return ["Withdrawn", "gray"];
+  if (record.status === "Closed") return ["Closed", "green"];
+  if (record.idx === 0) return ["Returned", "gold"];
+  if (record.idx === 1) return ["Escalated", "purple"];
+  if (record.idx === 2) return record.status === "Returned" ? ["Reopened", "gold"] : ["Acknowledged", "teal"];
+  return ["Resolved · Pending Confirmation", "purple"];
+}
+
+function priorityBadge(priority) {
+  return ["b", priority === "Critical" ? "b-red" : priority === "High" ? "b-gold" : "b-blue"].join(" ");
+}
+
+function EscalationRegister({ store, actions }) {
+  const all = store.recs.filter((record) => record.wf === "WF-ESC");
+  const toMe = all
+    .filter((record) => record.data.esc_to_role === ROLE || (record.data.chain || []).includes(ROLE))
+    .sort((a, b) => Number(isOpen(b)) - Number(isOpen(a)));
+  const byMe = all
+    .filter((record) => (record.data.raiser_role === ROLE || record.by === ROLE) && !toMe.includes(record))
+    .sort((a, b) => Number(isOpen(b)) - Number(isOpen(a)));
+  const count = (test) => all.filter(test).length;
+  const renderRows = (rows, empty) =>
+    rows.length ? rows.map((record) => {
+      const [label, color] = escStatus(record);
+      const mine = isOpen(record) && roleAt(record) === ROLE;
+      const action = { 0: "Resubmit / Withdraw", 1: "Acknowledge", 2: "Resolve", 3: "Confirm" }[record.idx] || "Act";
+      return (
+        <tr key={record.id}>
+          <td style={{ whiteSpace: "nowrap" }}><strong>{record.id}</strong></td>
+          <td>{record.data.auto ? <><span className="b b-red">AUTO</span>{" "}<span className="muted">{RL[record.data.raiser_role] || ""}</span></> : (RL[record.data.raiser_role] || record.by)}</td>
+          <td>{record.title}</td>
+          <td>{record.data.rel || "—"}</td>
+          <td><span className={priorityBadge(record.data.pri)}>{record.data.pri || "Normal"}</span></td>
+          <td>
+            <span className={"b b-" + color}>{label}</span>
+            {record.data.chain?.length ? <span className="muted" style={{ fontSize: 10 }}>{" via " + record.data.chain.map((role) => RL[role] || role).join(" → ")}</span> : null}
+          </td>
+          <td>{isOpen(record) ? (RL[roleAt(record)] || roleAt(record)) : "—"}</td>
+          <td>
+            <button
+              className={"tbtn sm" + (mine ? " pri" : "")}
+              onClick={(event) => mine ? actions.openRec(record.id, event.currentTarget) : actions.showTrail(record.id)}
+            >
+              {mine ? action : "View"}
+            </button>
+          </td>
+        </tr>
+      );
+    }) : (
+      <tr><td colSpan={8} className="muted" style={{ textAlign: "center", padding: 16 }}>{empty}</td></tr>
+    );
+
+  return (
+    <div className="esc-reg">
+      <div className="kpi-row">
+        <div className="kpi"><div className="kl">To acknowledge</div><div className="kv" style={{ color: "var(--brand-light)" }}>{count((record) => isOpen(record) && roleAt(record) === ROLE && record.idx === 1)}</div><div className="kd">Escalated to me</div></div>
+        <div className="kpi"><div className="kl">To resolve</div><div className="kv" style={{ color: "var(--gold)" }}>{count((record) => isOpen(record) && roleAt(record) === ROLE && record.idx === 2)}</div><div className="kd">Acknowledged / Reopened</div></div>
+        <div className="kpi"><div className="kl">Raised by me — open</div><div className="kv">{byMe.filter(isOpen).length}</div><div className="kd">{count((record) => isOpen(record) && roleAt(record) === ROLE && (record.idx === 0 || record.idx === 3))} need my answer</div></div>
+        <div className="kpi"><div className="kl">Auto-escalations (SLA)</div><div className="kv" style={{ color: "var(--danger)" }}>{toMe.filter((record) => record.data.auto && isOpen(record)).length}</div><div className="kd">Open, to me</div></div>
+      </div>
+      <div className="card" style={{ marginBottom: 14 }}>
+        <div className="ch"><h3><i className="fa-solid fa-inbox" style={{ color: "var(--brand)", marginRight: 6 }} />Escalated to me — action required</h3></div>
+        <div className="tw">
+          <table>
+            <thead><tr><th>Ref</th><th>From</th><th>Subject</th><th>Related</th><th>Priority</th><th>Status</th><th>With</th><th>Action</th></tr></thead>
+            <tbody>{renderRows(toMe, "Nothing escalated to you")}</tbody>
+          </table>
+        </div>
+      </div>
+      <div className="card">
+        <div className="ch"><h3><i className="fa-solid fa-arrow-up" style={{ color: "var(--brand)", marginRight: 6 }} />Raised by me</h3></div>
+        <div className="tw">
+          <table>
+            <thead><tr><th>Ref</th><th>Escalated to</th><th>Subject</th><th>Related</th><th>Priority</th><th>Status</th><th>With</th><th>Action</th></tr></thead>
+            <tbody>
+              {byMe.length ? byMe.map((record) => {
+                const [label, color] = escStatus(record);
+                const mine = isOpen(record) && roleAt(record) === ROLE;
+                const action = { 0: "Resubmit / Withdraw", 1: "Acknowledge", 2: "Resolve", 3: "Confirm" }[record.idx] || "Act";
+                return (
+                  <tr key={record.id}>
+                    <td style={{ whiteSpace: "nowrap" }}><strong>{record.id}</strong></td>
+                    <td>{RL[record.data.esc_to_role] || record.data.to}</td>
+                    <td>{record.title}</td>
+                    <td>{record.data.rel || "—"}</td>
+                    <td><span className={priorityBadge(record.data.pri)}>{record.data.pri || "Normal"}</span></td>
+                    <td><span className={"b b-" + color}>{label}</span></td>
+                    <td>{isOpen(record) ? (RL[roleAt(record)] || roleAt(record)) : "—"}</td>
+                    <td>
+                      <button className={"tbtn sm" + (mine ? " pri" : "")} onClick={(event) => mine ? actions.openRec(record.id, event.currentTarget) : actions.showTrail(record.id)}>
+                        {mine ? action : "View"}
+                      </button>
+                    </td>
+                  </tr>
+                );
+              }) : <tr><td colSpan={8} className="muted" style={{ textAlign: "center", padding: 16 }}>You have not raised any escalations</td></tr>}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );

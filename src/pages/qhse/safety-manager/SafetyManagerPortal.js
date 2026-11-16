@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import AppRoutes from "./portals/routes";
 import FormModal from "./components/FormModal";
+import RecordDetailsModal from "./components/RecordDetailsModal";
 import RichText from "./components/RichText";
 import { useAuth } from "../../../contexts/AuthContext";
 import { useTheme } from "../shared/hooks/useTheme";
@@ -29,8 +30,10 @@ function SafetyManagerPortal() {
   useSafetyManagerStore((s) => s.revision);
   const store = getStore();
   const [modal, setModal] = useState(null);
+  const [details, setDetails] = useState(null);
   const [toast, setToast] = useState(null);
   const timer = useRef(null);
+  const detailsTrigger = useRef(null);
 
   useEffect(() => {
     document.title = "DexCentral — Safety Manager Portal";
@@ -81,9 +84,20 @@ function SafetyManagerPortal() {
     setModal({ formId, pre: { ...pre, ...draft }, context });
   };
 
-  const showTrail = (id) => {
+  const showTrail = (id, title) => {
     const r = recById(id);
-    if (r) setModal({ trail: r });
+    if (r) setModal({ trail: r, title });
+  };
+
+  const showDetails = (record, trigger) => {
+    detailsTrigger.current = trigger;
+    setDetails(record);
+  };
+
+  const closeDetails = () => {
+    setDetails(null);
+    if (detailsTrigger.current?.isConnected) detailsTrigger.current.focus();
+    detailsTrigger.current = null;
   };
 
   const openRec = (id, el) => {
@@ -101,6 +115,8 @@ function SafetyManagerPortal() {
     openForm,
     openRec,
     showTrail,
+    showDetails,
+    notify,
     simulate: (id) => notify(simulate(id)),
     runSlaCheck: () =>
       notify(
@@ -120,14 +136,25 @@ function SafetyManagerPortal() {
         <FormModal
           key={modal.formId || modal.trail.id}
           modal={modal}
+          actions={actions}
           onClose={() => setModal(null)}
           notify={notify}
           onSubmit={(...args) => {
+            if (FORMS[args[0]]?.apiRequired) {
+              notify(
+                "Nothing was saved. The QHSE workflow API is not configured.",
+                "err",
+              );
+              return;
+            }
             const message = submitForm(...args);
             setModal(null);
             notify(message, args[1] === "reject" ? "err" : "ok");
           }}
         />
+      )}
+      {details && (
+        <RecordDetailsModal record={details} onClose={closeDetails} />
       )}
       {toast && (
         <div id="toast" className={"show " + toast.kind} role="status">

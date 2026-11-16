@@ -5,17 +5,17 @@ const trimTrailingSlash = (value = '') => value.replace(/\/+$/, '');
 const stripApiSuffix = (value = '') => value.replace(/\/api\/?$/, '');
 
 const getBaseUrl = () => {
+    if (process.env.REACT_APP_API_URL) {
+        const envUrl = trimTrailingSlash(process.env.REACT_APP_API_URL);
+        return stripApiSuffix(envUrl);
+    }
+
     const isBrowserLocalhost =
         typeof window !== 'undefined' &&
         (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
 
     if (process.env.NODE_ENV !== 'production' && isBrowserLocalhost) {
         return 'http://localhost:5000';
-    }
-
-    if (process.env.REACT_APP_API_URL) {
-        const envUrl = trimTrailingSlash(process.env.REACT_APP_API_URL);
-        return stripApiSuffix(envUrl);
     }
 
     return process.env.NODE_ENV === 'production'
@@ -171,6 +171,5 @@ api.interceptors.response.use(
 );
 
 export default api;
-
 
 

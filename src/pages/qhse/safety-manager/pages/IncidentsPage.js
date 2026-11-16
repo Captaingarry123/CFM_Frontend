@@ -9,6 +9,7 @@ import {
   StaticRow,
   InfoDisclosure,
 } from "../components/Views";
+import { showRecordDetails } from "../components/RecordDetailsModal";
 // Page content extracted from the supplied HTML to preserve its layout.
 export default function IncidentsPage({
   page,
@@ -78,7 +79,7 @@ export default function IncidentsPage({
             setTabs((t) => ({ ...t, ["inc-panels"]: "tp-inc-open" }))
           }
         >
-          {"Open"}
+          {"Open (5)"}
         </button>
         <button
           className={
@@ -91,7 +92,7 @@ export default function IncidentsPage({
             setTabs((t) => ({ ...t, ["inc-panels"]: "tp-inc-inv" }))
           }
         >
-          {"Under Investigation"}
+          {"Under Investigation (3)"}
         </button>
         <button
           className={
@@ -104,7 +105,7 @@ export default function IncidentsPage({
             setTabs((t) => ({ ...t, ["inc-panels"]: "tp-inc-rev" }))
           }
         >
-          {"Reports for Approval"}
+          {"Reports for Approval (1)"}
         </button>
         <button
           className={
@@ -117,7 +118,7 @@ export default function IncidentsPage({
             setTabs((t) => ({ ...t, ["inc-panels"]: "tp-inc-closed" }))
           }
         >
-          {"Closed"}
+          {"Closed (42)"}
         </button>
       </div>
       <div className="tab-panels" id="inc-panels">
@@ -153,7 +154,7 @@ export default function IncidentsPage({
               >
                 <StaticRow rowKey="tbl-inc:INC-2026-042" store={store}><td>{"INC-2026-042"}</td><td>{"Apr 27"}</td><td>{"MV Crystal Bay"}</td><td><span className="b b-red">{"Navigation"}</span></td><td><span className="b b-red">{"Serious"}</span></td><td>{"Master"}</td><td>{"Near collision during maneuvering in port"}</td><td>{"DPA (led)"}</td><td><button className="tbtn sm" onClick={() => navigate("workflows")}>{"Track"}</button></td></StaticRow>
                 <StaticRow rowKey="tbl-inc:INC-2026-041" store={store}><td>{"INC-2026-041"}</td><td>{"Apr 26"}</td><td>{"MV Oceanic Pride"}</td><td><span className="b b-gold">{"Injury"}</span></td><td><span className="b b-gold">{"Medium"}</span></td><td>{"C. Officer"}</td><td>{"Hand injury during mooring"}</td><td><span className="b b-red">{"Not assigned"}</span></td><td><button className="tbtn pri" onClick={(event) => actions.openForm("m-investigate", event.currentTarget)}>{"Appoint"}</button></td></StaticRow>
-                <StaticRow rowKey="tbl-inc:INC-2026-040" store={store}><td>{"INC-2026-040"}</td><td>{"Apr 25"}</td><td>{"MT Pacific Star"}</td><td><span className="b b-teal">{"Environmental"}</span></td><td><span className="b b-blue">{"Low"}</span></td><td>{"C. Engineer"}</td><td>{"Minor oil spill during bunkering — contained"}</td><td>{"Env. Compliance Off."}</td><td><button className="tbtn">{"View"}</button></td></StaticRow>
+                <StaticRow rowKey="tbl-inc:INC-2026-040" store={store}><td>{"INC-2026-040"}</td><td>{"Apr 25"}</td><td>{"MT Pacific Star"}</td><td><span className="b b-teal">{"Environmental"}</span></td><td><span className="b b-blue">{"Low"}</span></td><td>{"C. Engineer"}</td><td>{"Minor oil spill during bunkering — contained"}</td><td>{"Env. Compliance Off."}</td><td><button type="button" className="tbtn" onClick={(event) => showRecordDetails(actions, event, { id: "INC-2026-040", fields: { Date: "Apr 25", Vessel: "MT Pacific Star", Type: "Environmental", Severity: "Low", "Reported by": "C. Engineer", Description: "Minor oil spill during bunkering — contained", Investigator: "Env. Compliance Off." } })}>{"View"}</button></td></StaticRow>
                 <StaticRow rowKey="tbl-inc:INC-2026-039" store={store}><td>{"INC-2026-039"}</td><td>{"Apr 23"}</td><td>{"MT Global Horizon"}</td><td><span className="b b-purple">{"Equipment"}</span></td><td><span className="b b-blue">{"Low"}</span></td><td>{"2nd Engineer"}</td><td>{"Lifeboat davit winch motor failure"}</td><td>{"Fleet Safety Off."}</td><td><button className="tbtn" onClick={(event) => actions.openForm("m-escalate", event.currentTarget)}>{"To Technical"}</button></td></StaticRow>
                 <StaticRow rowKey="tbl-inc:INC-2026-038" store={store}><td>{"INC-2026-038"}</td><td>{"Apr 20"}</td><td>{"MV Sea Venture"}</td><td><span className="b b-gold">{"Injury"}</span></td><td><span className="b b-blue">{"Low"}</span></td><td>{"Bosun"}</td><td>{"Slip on wet deck — minor bruising"}</td><td>{"Vessel (Master)"}</td><td><button className="tbtn sm" onClick={(event) => actions.openForm("f-invrep", event.currentTarget)}>{"Review Vessel Report"}</button></td></StaticRow>
               </TableBody>

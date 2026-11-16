@@ -15,20 +15,18 @@ export default function Sidebar({
   setSidebarCollapsed,
   onLogout,
 }) {
-  const { user } = useAuth();
-  const [, setConfigVersion] = useState(0);
-
-  useEffect(() => {
-    const handleUpdate = () => setConfigVersion((v) => v + 1);
-    window.addEventListener("portal_config_updated", handleUpdate);
-    return () => window.removeEventListener("portal_config_updated", handleUpdate);
-  }, []);
-
-  const isPermitted = (id) => isSectionPermitted("safety-manager", id, user);
-
-  const inboxCount = store.recs.filter(
+  const waitingOnMe = store.recs.filter(
     (record) => isOpen(record) && roleAt(record) === ROLE,
-  ).length;
+  );
+  const inboxCount = waitingOnMe.length;
+  const badges = {
+    approvals: ["5", "g"],
+    escalation: [String(waitingOnMe.filter((record) => record.wf === "WF-ESC").length), "w"],
+    inbox: [String(inboxCount), ""],
+    incidents: ["5", ""],
+    risk: ["4", "bl"],
+    "ncr-capa": ["6", "w"],
+  };
 
   return (
     <>
@@ -78,6 +76,31 @@ export default function Sidebar({
             <i className="fa-solid fa-shield-halved"></i>
             {" QHSE Dept · Safety Division · L4"}
           </div>
+          {NAV_SECTIONS.map((group) => (
+            <React.Fragment key={group.section}>
+              <div className="sbl">{group.section}</div>
+              {group.items.map((item) => (
+                <NavLink
+                  key={item.id}
+                  to={pathFor(item.id)}
+                  title={item.label}
+                  aria-label={item.label}
+                  className={({ isActive }) =>
+                    "ni" + (isActive ? " active" : "")
+                  }
+                  onClick={() => setSidebarOpen(false)}
+                >
+                  <i className={"fa-solid " + item.icon} aria-hidden="true"></i>
+                  <span className="ni-label">{item.label}</span>
+                  {badges[item.id] && badges[item.id][0] !== "0" && (
+                    <span className={"nb" + (badges[item.id][1] ? " " + badges[item.id][1] : "")} id={item.id === "inbox" ? "nb-inbox" : undefined}>
+                      {badges[item.id][0]}
+                    </span>
+                  )}
+                </NavLink>
+              ))}
+            </React.Fragment>
+          ))}
           {NAV_SECTIONS.map((group) => {
             const visibleItems = group.items.filter((item) => isPermitted(item.id));
             if (visibleItems.length === 0) return null;
