@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { isSectionPermitted, getLivePortalConfig } from '../utils/portalConfigHelper';
 import './Sidebar.css';
 import {
   ClipboardList,
@@ -12,6 +13,14 @@ const VesselSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const [isMobile, setIsMobile] = useState(false);
+  const [, setTick] = useState(0);
+
+  useEffect(() => {
+    getLivePortalConfig();
+    const handleUpdate = () => setTick((t) => t + 1);
+    window.addEventListener('portal_config_updated', handleUpdate);
+    return () => window.removeEventListener('portal_config_updated', handleUpdate);
+  }, []);
 
   // Detect mobile like client sidebar
   useEffect(() => {
@@ -33,6 +42,10 @@ const VesselSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
   const outboundTabs = [
     { id: 'daily-crew-list', label: 'Daily Crew List', icon: ClipboardList, path: '/vessel/dashboard/daily-crew-list' }
   ];
+
+  const visibleTabs = useMemo(() => {
+    return outboundTabs.filter((tab) => isSectionPermitted('vessel', tab.id, user));
+  }, [outboundTabs, user]);
 
   const isActive = (path) => {
     return location.pathname === path || location.pathname.startsWith(path + '/');
@@ -133,7 +146,7 @@ const VesselSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
         {/* Sidebar Navigation */}
         <nav className={`flex-1 overflow-y-auto text-slate-200 ${sidebarOpen ? 'p-4 space-y-2' : 'py-6 px-2 flex flex-col items-center space-y-4'}`}>
         <div>
-          {outboundTabs.map((item) => {
+          {visibleTabs.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.path);
             return (

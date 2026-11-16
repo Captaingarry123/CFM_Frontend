@@ -17,12 +17,6 @@ const PayrollCountryManagement = () => {
   const { sidebarOpen, setSidebarOpen } = useSidebar();
   const navigate = useNavigate();
   
-  // Only accessible to admins
-  if (userType !== 'admin') {
-    navigate('/admin/dashboard');
-    return null;
-  }
-  
   const [loadingCountries, setLoadingCountries] = useState(true);
   const [payrollCountries, setPayrollCountries] = useState([]);
   const [showCreateCountryModal, setShowCreateCountryModal] = useState(false);
@@ -37,8 +31,16 @@ const PayrollCountryManagement = () => {
   });
 
   useEffect(() => {
-    fetchPayrollCountries();
-  }, []);
+    if (userType !== 'admin') {
+      navigate('/admin/dashboard');
+    }
+  }, [userType, navigate]);
+
+  useEffect(() => {
+    if (userType === 'admin') {
+      fetchPayrollCountries();
+    }
+  }, [userType]);
 
   const fetchPayrollCountries = async () => {
     try {
@@ -86,6 +88,10 @@ const PayrollCountryManagement = () => {
       setCreatingCountry(false);
     }
   };
+
+  if (userType !== 'admin') {
+    return null;
+  }
 
   return (
     <PageLayout

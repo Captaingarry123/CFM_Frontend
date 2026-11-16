@@ -1,4 +1,6 @@
 import { createPmsAuthHandoff } from '../../../../../utils/authStorage';
+import { isSectionPermitted } from '../../../../../utils/portalConfigHelper';
+import toast from 'react-hot-toast';
 
 /** Set to `true` when TechDex PMS launch should be available from crew portals. */
 export const PMS_LAUNCH_ENABLED = true;
@@ -7,6 +9,11 @@ export const PMS_LAUNCH_ENABLED = true;
 export const PMS_LAUNCH_PATH = '/vessel/techdex-pms';
 
 export function openPmsApplication(portalSession) {
+  if (!isSectionPermitted('vessel', 'techdex-pms')) {
+    toast.error('TechDex PMS module has been disabled or removed by Super Administrator.');
+    return;
+  }
+
   if (portalSession) {
     try {
       const serialized = JSON.stringify(portalSession);

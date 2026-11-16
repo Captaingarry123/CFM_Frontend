@@ -5,6 +5,7 @@ import { RankScreenRoutes, useRankScreenNav } from '../../shared/rankPortalRouti
 import { BASE_PATH, DEFAULT_PAGE_ID, SCREEN_IDS } from './portals/routes';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../../contexts/AuthContext';
+import { isSectionPermitted } from '../../../utils/portalConfigHelper';
 import { api } from '../../../utils/api';
 import UnifiedProfileCard from '../../../components/UnifiedProfileCard';
 import { buildRankProfileInfoCards, rankProfileSubtitle } from '../../../components/buildRankProfileInfoCards';
@@ -47,6 +48,7 @@ import CommunicationsInboxScreen from '../../../components/messages/Communicatio
 import AssignmentsContractsScreen from '../../../components/assignments/AssignmentsContractsScreen';
 import WagePayrollScreen from '../../../components/payroll/WagePayrollScreen';
 import BudgetCostExpensesScreen from '../../../components/budget/BudgetCostExpensesScreen';
+import MedicalProvisionsScreen from '../../../components/medical/MedicalProvisionsScreen';
 import GrievancesHubScreen from '../../../components/grievances/GrievancesHubScreen';
 import MeetingsHubScreen from '../../../components/meetings/MeetingsHubScreen';
 import AuditActivityHistoryScreen from '../../../components/audit/AuditActivityHistoryScreen';
@@ -70,7 +72,7 @@ import {
 } from '../../../services/assignmentsWiring';
 import { createAgent, listAgents } from '../../../services/agentsApi';
 import CrewChangeActionModal from '../../../components/CrewChangeActionModal';
-import { subscribeToAgentUpdates, subscribeToPortalLiveRefresh } from '../../../services/socket';
+import { LIVE_EVENTS, subscribeToAgentUpdates, subscribeToLiveEvents, subscribeToPortalLiveRefresh } from '../../../services/socket';
 import {
   computeApprovalStats,
   filterApprovalsByType,
@@ -89,6 +91,11 @@ import {
   leaveStatusLabel,
   leaveStatusClass,
 } from '../../../services/leaveApi';
+import { CmFleetVesselsDatabaseScreen } from '../../CmFleetVesselsDatabaseScreen';
+import { resolvePortalVesselCount } from '../../../utils/staffVesselAccess';
+import { fetchFleetVesselsStats } from '../../../services/fleetVesselsApi';
+import { useStaffVesselLiveSync } from '../../../hooks/useStaffVesselLiveSync';
+import { appConfirm } from '../../../utils/appDialog';
 
 const CM_APPROVAL_TABLE_HEAD = (
   <tr>
@@ -401,11 +408,6 @@ export function CmTableWrap({ children, pageSize = CM_TABLE_PAGE_SIZE }) {
     </div>
   );
 }
-import { CmFleetVesselsDatabaseScreen } from '../../CmFleetVesselsDatabaseScreen';
-import { resolvePortalVesselCount } from '../../../utils/staffVesselAccess';
-import { fetchFleetVesselsStats } from '../../../services/fleetVesselsApi';
-import { useStaffVesselLiveSync } from '../../../hooks/useStaffVesselLiveSync';
-import { appConfirm } from '../../../utils/appDialog';
 
 const portalStyles = `
 *{margin:0;padding:0;box-sizing:border-box}
@@ -682,8 +684,20 @@ const EMPTY_POLICY_FORM = {
   distribution: 'All Staff + Vessels',
 };
 
+const EMPTY_INSURANCE_FORM = {
+  policyNo: '',
+  provider: '',
+  coverType: 'Crew P&I',
+  validFrom: '',
+  validTo: '',
+  premiumUSD: '',
+  coverage: '',
+  vesselName: '',
+};
+
 const DEFAULT_ACTIVE_TABS = {
   appr: 'all',
+  payrollSub: 'wage',
   fleetVessels: 'All Fleet',
   staff: 'all',
   gantt: 'vessel',
@@ -720,6 +734,9 @@ const DEFAULT_ACTIVE_TABS = {
   audit: 'activity',
   settings: 'general',
 };
+
+const CM_SESSION_STORAGE_KEY = 'crewing-manager-nav-session';
+const THEME_STORAGE_KEY = 'crewing-manager-theme';
 
 function loadCmNavigationSession() {
   try {
@@ -791,6 +808,32 @@ function CrewingManagerPortalDashboardShell() {
   const [isBannerPickerOpen, setIsBannerPickerOpen] = useState(false);
   const [selectedCrewId, setSelectedCrewId] = useState('');
   const [selectedCrewRow, setSelectedCrewRow] = useState(null);
+  const [portalConfigVersion, setPortalConfigVersion] = useState(0);
+
+  useEffect(() => {
+    const handleConfigUpdate = () => {
+      setPortalConfigVersion((v) => v + 1);
+    };
+    window.addEventListener('portal_config_updated', handleConfigUpdate);
+    return () => window.removeEventListener('portal_config_updated', handleConfigUpdate);
+  }, []);
+
+  const visibleMenu = useMemo(() => {
+    return (menu || [])
+      .map((section) => ({
+        ...section,
+        items: (section.items || []).filter((item) =>
+          isSectionPermitted('crewing-manager', item.id, user)
+        ),
+      }))
+      .filter((section) => section.items.length > 0);
+  }, [user, portalConfigVersion]);
+
+  useEffect(() => {
+    if (activeScreen && !isSectionPermitted('crewing-manager', activeScreen, user)) {
+      setActiveScreen(DEFAULT_PAGE_ID);
+    }
+  }, [activeScreen, user, portalConfigVersion, setActiveScreen]);
 
   const displayName = useMemo(() => resolveDisplayName(user), [user]);
   const displayRole = useMemo(() => resolveDisplayRole(user), [user]);
@@ -969,6 +1012,82 @@ function CrewingManagerPortalDashboardShell() {
     }
   }, [activeScreen, refreshPolicies]);
 
+  const [insurancePolicies, setInsurancePolicies] = useState([]);
+  const [insuranceLoading, setInsuranceLoading] = useState(false);
+  const [insuranceSearch, setInsuranceSearch] = useState('');
+  const [insuranceForm, setInsuranceForm] = useState(EMPTY_INSURANCE_FORM);
+  const [insuranceSaving, setInsuranceSaving] = useState(false);
+
+  const refreshInsurancePolicies = useCallback(async () => {
+    try {
+      setInsuranceLoading(true);
+      const res = await api.get('/insurance');
+      if (res.data?.ok && Array.isArray(res.data.data)) {
+        setInsurancePolicies(res.data.data);
+      }
+    } catch (err) {
+      console.error('Failed to load insurance policies:', err);
+    } finally {
+      setInsuranceLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (activeScreen === 's-insurance') {
+      refreshInsurancePolicies();
+    }
+  }, [activeScreen, refreshInsurancePolicies]);
+
+  const handleInsuranceSave = async (e) => {
+    if (e) e.preventDefault();
+    if (!String(insuranceForm.policyNo || '').trim()) {
+      toast.error('Policy number is required');
+      return;
+    }
+    if (!String(insuranceForm.provider || '').trim()) {
+      toast.error('Provider is required');
+      return;
+    }
+    try {
+      setInsuranceSaving(true);
+      const res = await api.post('/insurance', insuranceForm);
+      if (res.data?.ok) {
+        toast.success(res.data.message || 'Insurance policy created successfully');
+        setOpenModal('');
+        setInsuranceForm(EMPTY_INSURANCE_FORM);
+        refreshInsurancePolicies();
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.error || err.response?.data?.message || 'Failed to save insurance policy');
+    } finally {
+      setInsuranceSaving(false);
+    }
+  };
+
+  const handleVerifyPolicy = async (policyId) => {
+    try {
+      const res = await api.post(`/insurance/${policyId}/verify`, { remarks: 'Verified by Crewing Manager' });
+      if (res.data?.ok) {
+        toast.success('Insurance policy verified successfully');
+        refreshInsurancePolicies();
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.error || err.response?.data?.message || 'Failed to verify policy');
+    }
+  };
+
+  const handleExpirePolicy = async (policyId) => {
+    try {
+      const res = await api.post(`/insurance/${policyId}/expire`, { remarks: 'Marked as expired' });
+      if (res.data?.ok) {
+        toast.success('Insurance policy expired successfully');
+        refreshInsurancePolicies();
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.error || err.response?.data?.message || 'Failed to expire policy');
+    }
+  };
+
   const handlePolicySave = async (e) => {
     if (e) e.preventDefault();
     if (!policyForm.title.trim()) {
@@ -1088,15 +1207,20 @@ function CrewingManagerPortalDashboardShell() {
       setApprovalStats(computeApprovalStats(inbox, history));
     } catch (err) {
       console.error('[CM] approval inbox failed', err);
-      setApprovalInbox([]);
-      setApprovalHistory([]);
-      setApprovalStats({ urgent: 0, pending: 0, approvedMtd: 0, rejectedMtd: 0 });
     }
   }, []);
 
   const handleQuickApproval = useCallback(async (approvalId, action) => {
     if (action === 'rejected' && !await appConfirm('Reject this approval request?')) return;
-    await decideApproval(approvalId, action);
+    let remarks = '';
+    if (action === 'rejected' || action === 'request_changes') {
+      remarks = window.prompt(action === 'rejected' ? 'Rejection remarks (required):' : 'Change request comments (required):') || '';
+      if (!remarks.trim()) {
+        toast.error(action === 'rejected' ? 'Rejection remarks are required.' : 'Comments are required.');
+        return;
+      }
+    }
+    await decideApproval(approvalId, action, remarks);
     await refreshApprovals();
     await refreshLeave();
   }, [refreshApprovals, refreshLeave]);
@@ -1379,9 +1503,15 @@ function CrewingManagerPortalDashboardShell() {
       ?.trim() || '';
     const remarks = [fieldText(/remarks/i), fieldText(/conditions/i)].filter(Boolean).join('\n');
     const d = String(decision).toLowerCase();
-    const action = d.includes('reject') ? 'rejected' : d.includes('approve') ? 'approved' : '';
+    const action = d.includes('return') || d.includes('revision')
+      ? 'request_changes'
+      : d.includes('reject') ? 'rejected' : d.includes('approve') ? 'approved' : '';
     if (!action) {
-      toast.error('Select Approve or Reject.');
+      toast.error('Select Approve, Reject, or Return for Revision.');
+      return;
+    }
+    if ((action === 'rejected' || action === 'request_changes') && !remarks) {
+      toast.error(action === 'rejected' ? 'Rejection remarks are required.' : 'Comments are required to request changes.');
       return;
     }
     try {
@@ -1436,11 +1566,35 @@ function CrewingManagerPortalDashboardShell() {
       refreshCertificates();
       refreshContracts();
       refreshKpiData();
-    });
+    }, 200);
     return () => {
       if (typeof unsub === 'function') unsub();
     };
   }, [refreshApprovals, refreshLeave, refreshCrewChanges, refreshCrewChangeStats, refreshCertificates, refreshContracts, refreshKpiData]);
+
+  useEffect(() => {
+    return subscribeToLiveEvents([LIVE_EVENTS.APPROVAL], (payload) => {
+      const approval = payload?.approval;
+      if (!approval) return;
+      const id = String(approval._id || approval.id || payload.approvalId || '');
+      if (!id) return;
+      const approver = String(approval.currentApprover || '');
+      const pending = String(approval.status || payload.status || '').toLowerCase() === 'pending';
+      const mine = approver === (cmActorRoleKey || 'crewing_manager');
+      const row = { ...approval };
+      if (!row.vessel?.name && row.payrollView?.vesselName) {
+        row.vessel = { ...(typeof row.vessel === 'object' ? row.vessel : {}), name: row.payrollView.vesselName };
+      }
+      setApprovalInbox((prev) => {
+        const without = prev.filter((item) => String(item._id || item.id) !== id);
+        if (!pending || !mine) return without;
+        return [row, ...without];
+      });
+      if (!pending) {
+        setApprovalHistory((prev) => [row, ...prev.filter((item) => String(item._id || item.id) !== id)]);
+      }
+    });
+  }, [cmActorRoleKey]);
 
   useEffect(() => {
     if (activeScreen === 's-approvals') refreshApprovals();
@@ -1738,7 +1892,7 @@ function CrewingManagerPortalDashboardShell() {
             />
 
             <div className="sb-content">
-              {menu.map((section) => (
+              {visibleMenu.map((section) => (
                 <div key={section.label}>
                   <div className="sbl">{section.label}</div>
                   {section.items.map((item) => (
@@ -1974,6 +2128,7 @@ function CrewingManagerPortalDashboardShell() {
                       <button className={`tb ${activeTabs.appr === 'all' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, appr: 'all' }))}>All Pending</button>
                       <button className={`tb ${activeTabs.appr === 'crew' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, appr: 'crew' }))}>Crew Changes</button>
                       <button className={`tb ${activeTabs.appr === 'budget' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, appr: 'budget' }))}>Budget/Finance</button>
+                      <button className={`tb ${activeTabs.appr === 'payroll' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, appr: 'payroll' }))}>Payroll</button>
                       <button className={`tb ${activeTabs.appr === 'contracts' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, appr: 'contracts' }))}>Contracts</button>
                       <button className={`tb ${activeTabs.appr === 'training' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, appr: 'training' }))}>Training</button>
                       <button className={`tb ${activeTabs.appr === 'esc' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, appr: 'esc' }))}>Escalations</button>
@@ -1997,6 +2152,7 @@ function CrewingManagerPortalDashboardShell() {
                               onView={(item) => openApproveModal(item._id || item.id, item)}
                               onApprove={(id) => openApproveModal(id)}
                               onReject={(id) => handleQuickApproval(id, 'rejected')}
+                              onRequestChanges={(id) => openApproveModal(id)}
                             />
                           </tbody></table></CmTableWrap></div>
                         </div>
@@ -2014,6 +2170,46 @@ function CrewingManagerPortalDashboardShell() {
                           onReject={(id) => handleQuickApproval(id, 'rejected')}
                         />
                       </tbody></table></CmTableWrap></div>
+                    )}
+                    {activeTabs.appr === 'payroll' && (
+                      <>
+                        <div className="tabs" style={{ marginTop: 4 }}>
+                          <button
+                            type="button"
+                            className={`tb ${activeTabs.payrollSub !== 'overtime' ? 'active' : ''}`}
+                            onClick={() => setActiveTabs((p) => ({ ...p, payrollSub: 'wage' }))}
+                          >
+                            Payroll
+                          </button>
+                          <button
+                            type="button"
+                            className={`tb ${activeTabs.payrollSub === 'overtime' ? 'active' : ''}`}
+                            onClick={() => setActiveTabs((p) => ({ ...p, payrollSub: 'overtime' }))}
+                          >
+                            Overtime
+                          </button>
+                        </div>
+                        <div className="card">
+                          <h3>{activeTabs.payrollSub === 'overtime' ? 'Overtime Approvals' : 'Payroll Approvals'}</h3>
+                          <CmTableWrap><table><thead>{CM_APPROVAL_TABLE_HEAD}</thead><tbody>
+                            <PortalLiveApprovalRows
+                              items={filterApprovalsByType(approvalInbox, 'payroll').filter((item) => {
+                                const kind = String(item?.payrollView?.kind || '').toLowerCase();
+                                const code = String(item?.payrollView?.payrollCode || item?.referenceCode || item?.title || '');
+                                const isOt = kind === 'overtime' || /^OT-/i.test(code);
+                                return activeTabs.payrollSub === 'overtime' ? isOt : !isOt;
+                              })}
+                              colSpan={CM_APPROVAL_COL_SPAN}
+                              showAmountColumn
+                              canActOnItem={(item) => canActorActOnApproval(item, cmActorRoleKey)}
+                              onView={(item) => openApproveModal(item._id || item.id, item)}
+                              onApprove={(id) => openApproveModal(id)}
+                              onReject={(id) => handleQuickApproval(id, 'rejected')}
+                              onRequestChanges={(id) => openApproveModal(id)}
+                            />
+                          </tbody></table></CmTableWrap>
+                        </div>
+                      </>
                     )}
                     {activeTabs.appr === 'budget' && (
                       <div className="card"><h3>Budget & Finance Approvals</h3><CmTableWrap><table><thead>{CM_APPROVAL_TABLE_HEAD}</thead><tbody>
@@ -2857,63 +3053,13 @@ function CrewingManagerPortalDashboardShell() {
                 )}
 
                 {activeScreen === 's-medical' && (
-                  <>
-                    <CollapsibleNotice className="info-bar" style={{ background: 'rgba(48,63,159,.08)', borderColor: 'rgba(48,63,159,.25)' }}><i className="fa-solid fa-eye" /> <strong>Strategic Oversight:</strong> Medical records managed by Crewing Officers/HR. Crewing Manager monitors fitness status and approves medical repatriation decisions.</CollapsibleNotice>
-                    <div className="row">
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#2ecc71,#27ae60)', color: '#fff' }}><i className="fa-solid fa-check-circle" /></div><div className="sl">Fit</div><div className="sv">2,684</div><div className="ss" /></div></div>
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#f39c12,#e67e22)', color: '#fff' }}><i className="fa-solid fa-clock" /></div><div className="sl">PEME Due</div><div className="sv">34</div><div className="ss" /></div></div>
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#e84545,#c0392b)', color: '#fff' }}><i className="fa-solid fa-triangle-exclamation" /></div><div className="sl">Expired</div><div className="sv">19</div><div className="ss" /></div></div>
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#1a8fe3,#1565c0)', color: '#fff' }}><i className="fa-solid fa-stethoscope" /></div><div className="sl">Active Cases</div><div className="sv">5</div><div className="ss" /></div></div>
-                    </div>
-                    <div className="tabs">
-                      <button type="button" className={`tb ${activeTabs.medical === 'overview' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, medical: 'overview' }))}>Overview</button>
-                      <button type="button" className={`tb ${activeTabs.medical === 'peme' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, medical: 'peme' }))}>PEME</button>
-                      <button type="button" className={`tb ${activeTabs.medical === 'certs' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, medical: 'certs' }))}>Medical Certs</button>
-                      <button type="button" className={`tb ${activeTabs.medical === 'vaccinations' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, medical: 'vaccinations' }))}>Vaccinations</button>
-                      <button type="button" className={`tb ${activeTabs.medical === 'cases' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, medical: 'cases' }))}>Active Cases</button>
-                      <button type="button" className={`tb ${activeTabs.medical === 'repat' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, medical: 'repat' }))}>Repatriation</button>
-                    </div>
-                    {activeTabs.medical === 'overview' && (
-                      <div className="card">
-                        <div className="ch"><h3>Overview</h3><div className="ca" /></div>
-                        <div className="tw"><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>PEME</th><th>Medical Cert</th><th>Fitness</th><th>Managed By</th><th>Actions</th></tr></thead><tbody>
-                          <tr><td>John Smith</td><td>Master</td><td>01-Jun-25</td><td><span className="b b-green">Valid</span></td><td><span className="b b-green">Fit</span></td><td>Anna Kim</td><td><button type="button" className="tbtn"><i className="fa-solid fa-eye" /></button></td></tr>
-                        </tbody></table></CmTableWrap></div>
-                      </div>
-                    )}
-                    {activeTabs.medical === 'peme' && (
-                      <div className="card"><h3>PEME</h3><div className="tw" style={{ marginTop: 10 }}><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>PEME Date</th><th>Provider</th><th>Result</th><th>Valid Until</th><th>Status</th></tr></thead><tbody>
-                        <tr><td>Michael Brown</td><td>Master</td><td>15-Apr-26</td><td>Manila Medical</td><td><span className="b b-green">Fit</span></td><td>15-Apr-28</td><td><span className="b b-green">Valid</span></td></tr>
-                        <tr><td>Li Wei</td><td>2/O</td><td>01-Mar-26</td><td>Shanghai Medical</td><td><span className="b b-green">Fit</span></td><td>01-Mar-28</td><td><span className="b b-green">Valid</span></td></tr>
-                      </tbody></table></CmTableWrap></div></div>
-                    )}
-                    {activeTabs.medical === 'certs' && (
-                      <div className="card"><h3>Medical Certs</h3><div className="tw" style={{ marginTop: 10 }}><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>Cert Type</th><th>Number</th><th>Issue</th><th>Expiry</th><th>Status</th></tr></thead><tbody>
-                        <tr><td>John Smith</td><td>Master</td><td>ENG1</td><td>MED-88231</td><td>01-Dec-25</td><td>01-Jun-27</td><td><span className="b b-green">Valid</span></td></tr>
-                        <tr><td>Pedro Garcia</td><td>AB</td><td>PEME</td><td>MED-91442</td><td>01-Oct-25</td><td>01-Oct-27</td><td><span className="b b-green">Valid</span></td></tr>
-                      </tbody></table></CmTableWrap></div></div>
-                    )}
-                    {activeTabs.medical === 'vaccinations' && (
-                      <div className="card"><h3>Vaccinations</h3><div className="tw" style={{ marginTop: 10 }}><CmTableWrap><table><thead><tr><th>Crew</th><th>Rank</th><th>Vaccine</th><th>Date</th><th>Expiry</th><th>Required For</th><th>Status</th></tr></thead><tbody>
-                        <tr><td>John Smith</td><td>Master</td><td>Yellow Fever</td><td>01-Jun-22</td><td>Life</td><td>West Africa</td><td><span className="b b-green">Valid</span></td></tr>
-                        <tr><td>Raj Patel</td><td>2/O</td><td>Yellow Fever</td><td>15-Aug-23</td><td>Life</td><td>West Africa</td><td><span className="b b-green">Valid</span></td></tr>
-                      </tbody></table></CmTableWrap></div></div>
-                    )}
-                    {activeTabs.medical === 'cases' && (
-                      <div className="card"><h3>Active Cases</h3><div className="tw cm-table-dense" style={{ marginTop: 10 }}><CmTableWrap><table><thead><tr><th>Case ID</th><th>Crew</th><th>Rank</th><th>Vessel</th><th>Condition</th><th>Reported</th><th>Treatment</th><th>Cost Est</th><th>Doctor</th><th>Status</th></tr></thead><tbody>
-                        <tr><td>MED-0042</td><td>Carlos Rivera</td><td>Bosun</td><td>MV Dragon Bulk</td><td>Lower back injury</td><td>15-Apr-26</td><td>Physiotherapy + rest</td><td>$2,400</td><td>Dr. Santos</td><td><span className="b b-gold">Under Treatment</span></td></tr>
-                        <tr><td>MED-0041</td><td>Hans Mueller</td><td>C/E</td><td>MV Pacific Star</td><td>Hypertension monitoring</td><td>01-Apr-26</td><td>Medication adjustment</td><td>$800</td><td>Dr. Petersen</td><td><span className="b b-blue">Monitoring</span></td></tr>
-                        <tr><td>MED-0040</td><td>Ahmed Hassan</td><td>Oiler</td><td>MV Dragon Bulk</td><td>Dental emergency</td><td>28-Apr-26</td><td>Root canal scheduled</td><td>$1,200</td><td>Port dentist</td><td><span className="b b-gold">Scheduled</span></td></tr>
-                      </tbody></table></CmTableWrap></div></div>
-                    )}
-                    {activeTabs.medical === 'repat' && (
-                      <div className="card"><h3>Repatriation</h3><div className="tw cm-table-dense" style={{ marginTop: 10 }}><CmTableWrap><table><thead><tr><th>Case ID</th><th>Crew</th><th>Rank</th><th>Vessel</th><th>Reason</th><th>Repatriation Date</th><th>Route</th><th>Cost</th><th>Insurance</th><th>Status</th></tr></thead><tbody>
-                        <tr><td>REP-0018</td><td>Horizon Master</td><td>Master</td><td>MV Horizon Trader</td><td>Medical emergency</td><td>01-May-26</td><td>Singapore → London</td><td>$8,200</td><td>P&amp;I covered</td><td><span className="b b-red">In Transit</span></td></tr>
-                        <tr><td>REP-0017</td><td>R. Santos</td><td>Bosun</td><td>MV Dragon Bulk</td><td>Contract end (medical)</td><td>22-Apr-26</td><td>Singapore → Manila</td><td>$1,200</td><td>Company</td><td><span className="b b-green">Completed</span></td></tr>
-                        <tr><td>REP-0016</td><td>K. Ngata</td><td>AB</td><td>MV Atlantic</td><td>Compassionate</td><td>18-Apr-26</td><td>Durban → Auckland</td><td>$3,800</td><td>Company</td><td><span className="b b-green">Completed</span></td></tr>
-                      </tbody></table></CmTableWrap></div></div>
-                    )}
-                  </>
+                  <MedicalProvisionsScreen
+                    portalRole="crewing-manager"
+                    canWrite={false}
+                    title="Medical & Fitness"
+                    subtitle="Medical records & fitness overview (View Only) — Shared live collection"
+                    defaultTab="overview"
+                  />
                 )}
 
                 {activeScreen === 's-provisions' && (
@@ -3058,10 +3204,122 @@ function CrewingManagerPortalDashboardShell() {
                     </div>
                     {activeTabs.insurance === 'policies' && (
                       <div className="card">
-                        <div className="ch"><h3>Active Policies</h3><div className="ca" /></div>
-                        <div className="tw"><CmTableWrap><table><thead><tr><th>Policy No</th><th>Type</th><th>Provider</th><th>Coverage</th><th>Premium</th><th>End</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-                          <tr><td>INS-2026-001</td><td>Crew P&amp;I</td><td>Gard P&amp;I</td><td>$5M/crew</td><td>$248K/yr</td><td>31-Dec-26</td><td><span className="b b-green">Active</span></td><td><button type="button" className="tbtn"><i className="fa-solid fa-eye" /></button></td></tr>
-                        </tbody></table></CmTableWrap></div>
+                        <div className="ch" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+                          <h3>Active Policies</h3>
+                          <div className="ca" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                            <input
+                              type="text"
+                              className="fi"
+                              placeholder="Search policies..."
+                              value={insuranceSearch}
+                              onChange={(e) => setInsuranceSearch(e.target.value)}
+                              style={{ width: 200, padding: '6px 12px', fontSize: '0.85rem' }}
+                            />
+                            <button
+                              type="button"
+                              className="tbtn pri"
+                              onClick={() => {
+                                setInsuranceForm(EMPTY_INSURANCE_FORM);
+                                setOpenModal('m-insurance-policy');
+                              }}
+                            >
+                              <i className="fa-solid fa-plus" /> Add / New
+                            </button>
+                          </div>
+                        </div>
+                        <div className="tw">
+                          <CmTableWrap>
+                            <table>
+                              <thead>
+                                <tr>
+                                  <th>Policy No</th>
+                                  <th>Type</th>
+                                  <th>Provider</th>
+                                  <th>Coverage</th>
+                                  <th>Premium</th>
+                                  <th>Valid From</th>
+                                  <th>Valid To</th>
+                                  <th>Status</th>
+                                  <th>Actions</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {(insurancePolicies.length > 0 ? insurancePolicies : [
+                                  {
+                                    policyNo: 'INS-2026-001',
+                                    policyId: 'INS-2026-001',
+                                    coverType: 'Crew P&I',
+                                    provider: 'Gard P&I',
+                                    coverage: '$5M/crew',
+                                    premiumUSD: 248000,
+                                    validFrom: '2026-01-01',
+                                    validTo: '2026-12-31',
+                                    status: 'active',
+                                  }
+                                ])
+                                  .filter((p) => {
+                                    if (!insuranceSearch.trim()) return true;
+                                    const q = insuranceSearch.toLowerCase();
+                                    return (
+                                      String(p.policyNo || '').toLowerCase().includes(q) ||
+                                      String(p.policyId || '').toLowerCase().includes(q) ||
+                                      String(p.provider || '').toLowerCase().includes(q) ||
+                                      String(p.coverType || '').toLowerCase().includes(q) ||
+                                      String(p.vesselName || '').toLowerCase().includes(q)
+                                    );
+                                  })
+                                  .map((policy) => (
+                                    <tr key={policy._id || policy.policyId || policy.policyNo}>
+                                      <td><strong>{policy.policyNo || policy.policyId}</strong></td>
+                                      <td>{policy.coverType || 'Crew P&I'}</td>
+                                      <td>{policy.provider}</td>
+                                      <td>{policy.coverage || '$5M/crew'}</td>
+                                      <td>{policy.premiumUSD ? `$${Number(policy.premiumUSD).toLocaleString()}` : '$248,000'}</td>
+                                      <td>{policy.validFrom ? new Date(policy.validFrom).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' }) : '01-Jan-26'}</td>
+                                      <td>{policy.validTo ? new Date(policy.validTo).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' }) : '31-Dec-26'}</td>
+                                      <td>
+                                        <span className={`b ${policy.status === 'active' ? 'b-green' : policy.status === 'pending' ? 'b-gold' : 'b-red'}`}>
+                                          {policy.status ? policy.status.charAt(0).toUpperCase() + policy.status.slice(1) : 'Active'}
+                                        </span>
+                                        {policy.verified && (
+                                          <span className="b b-blue" style={{ marginLeft: 4 }} title="Verified by Crewing Manager">
+                                            <i className="fa-solid fa-check" /> Verified
+                                          </span>
+                                        )}
+                                      </td>
+                                      <td>
+                                        <div style={{ display: 'flex', gap: 6 }}>
+                                          {!policy.verified && policy._id && (
+                                            <button
+                                              type="button"
+                                              className="tbtn"
+                                              title="Verify Policy"
+                                              onClick={() => handleVerifyPolicy(policy.policyId || policy._id)}
+                                            >
+                                              <i className="fa-solid fa-check-double" />
+                                            </button>
+                                          )}
+                                          {policy.status === 'active' && policy._id && (
+                                            <button
+                                              type="button"
+                                              className="tbtn"
+                                              title="Expire Policy"
+                                              onClick={() => handleExpirePolicy(policy.policyId || policy._id)}
+                                            >
+                                              <i className="fa-solid fa-ban" />
+                                            </button>
+                                          )}
+                                          <button type="button" className="tbtn" title="View details">
+                                            <i className="fa-solid fa-eye" />
+                                          </button>
+                                        </div>
+                                      </td>
+                                    </tr>
+                                  ))}
+                              </tbody>
+                            </table>
+                          </CmTableWrap>
+                        </div>
                       </div>
                     )}
                     {activeTabs.insurance === 'claims' && (
@@ -3467,6 +3725,20 @@ function CrewingManagerPortalDashboardShell() {
                   <input type="text" className="fi" readOnly value={selectedApprovalItem.title} />
                 </div>
               ) : null}
+              {selectedApprovalItem?.type === 'payroll' && selectedApprovalItem?.payrollView ? (
+                <div className="fg">
+                  <label className="fl">Payroll details</label>
+                  <textarea className="fi" rows="5" readOnly value={[
+                    `Payroll ID: ${selectedApprovalItem.payrollView.payrollId || '—'}`,
+                    `Code: ${selectedApprovalItem.payrollView.payrollCode || '—'}`,
+                    `Crew: ${selectedApprovalItem.payrollView.crewMember || '—'} (${selectedApprovalItem.payrollView.crewRank || '—'})`,
+                    `Vessel: ${selectedApprovalItem.payrollView.vesselName || '—'}`,
+                    `Period: ${selectedApprovalItem.payrollView.period || '—'}`,
+                    `Gross: ${selectedApprovalItem.payrollView.gross}  Deductions: ${selectedApprovalItem.payrollView.deductions}  Allotments: ${selectedApprovalItem.payrollView.allotmentAmount}  Net: ${selectedApprovalItem.payrollView.net}`,
+                    `Submitted by: ${selectedApprovalItem.payrollView.submittedBy || '—'}`,
+                  ].join('\n')} />
+                </div>
+              ) : null}
               <div className="fg"><label className="fl">Decision</label><select className="fi" defaultValue="Approve"><option value="">- Select -</option><option>Approve</option><option>Approve with Conditions</option><option>Reject</option><option>Return for Revision</option><option>Escalate to MD</option></select></div>
               <div className="fg"><label className="fl">Conditions (if any)</label><textarea className="fi" rows="3" placeholder="Specify conditions for approval..." /></div>
               <div className="fg"><label className="fl">Budget Impact Acknowledged</label><select className="fi"><option value="">- Select -</option><option>Yes - Within Budget</option><option>Yes - Over Budget (Approved)</option><option>No - Escalate to MD for Budget Override</option></select></div>
@@ -3540,6 +3812,140 @@ function CrewingManagerPortalDashboardShell() {
               <div className="fg"><label className="fl">Upload Document</label><input type="file" className="fi" style={{ padding: 8 }} /></div>
               <div className="fg"><label className="fl">Distribution</label><select className="fi" value={policyForm.distribution} onChange={(e) => setPolicyForm((p) => ({ ...p, distribution: e.target.value }))}><option value="">- Select -</option><option>All Junior Staff</option><option>Crewing Superintendents Only</option><option>All Staff + Vessels</option><option>All Staff + Connected Portals</option></select></div>
             </div><div className="mf"><button className="tbtn" onClick={() => { setOpenModal(''); setPolicyForm(EMPTY_POLICY_FORM); }}>Cancel</button><button className="tbtn pri" onClick={handlePolicySave} disabled={policySaving}><i className="fa-solid fa-save" /> {policySaving ? 'Saving…' : 'Save'}</button></div></div></div>
+          )}
+
+          {openModal === 'm-insurance-policy' && (
+            <div className="modal-overlay open">
+              <div className="modal">
+                <div className="mh">
+                  <h2><i className="fa-solid fa-shield-heart" /> Add New Insurance Policy</h2>
+                  <button
+                    type="button"
+                    className="mx"
+                    onClick={() => {
+                      setOpenModal('');
+                      setInsuranceForm(EMPTY_INSURANCE_FORM);
+                    }}
+                  >
+                    <i className="fa-solid fa-xmark" />
+                  </button>
+                </div>
+                <div className="mb">
+                  <div className="form-row">
+                    <div className="fg">
+                      <label className="fl">POLICY NO *</label>
+                      <input
+                        type="text"
+                        className="fi"
+                        placeholder="e.g. POL-2026-088"
+                        value={insuranceForm.policyNo}
+                        onChange={(e) => setInsuranceForm((p) => ({ ...p, policyNo: e.target.value }))}
+                        required
+                      />
+                    </div>
+                    <div className="fg">
+                      <label className="fl">PROVIDER *</label>
+                      <input
+                        type="text"
+                        className="fi"
+                        placeholder="e.g. Gard P&I Club"
+                        value={insuranceForm.provider}
+                        onChange={(e) => setInsuranceForm((p) => ({ ...p, provider: e.target.value }))}
+                        required
+                      />
+                    </div>
+                  </div>
+                  <div className="form-row">
+                    <div className="fg">
+                      <label className="fl">COVER TYPE</label>
+                      <select
+                        className="fi"
+                        value={insuranceForm.coverType}
+                        onChange={(e) => setInsuranceForm((p) => ({ ...p, coverType: e.target.value }))}
+                      >
+                        <option value="Crew P&I">Crew P&I</option>
+                        <option value="Hull & Machinery (H&M)">Hull & Machinery (H&M)</option>
+                        <option value="Medical & Personal Accident">Medical & Personal Accident</option>
+                        <option value="War Risks">War Risks</option>
+                        <option value="Freight Liability">Freight Liability</option>
+                      </select>
+                    </div>
+                    <div className="fg">
+                      <label className="fl">PREMIUM (USD)</label>
+                      <input
+                        type="number"
+                        className="fi"
+                        placeholder="e.g. 248000"
+                        value={insuranceForm.premiumUSD}
+                        onChange={(e) => setInsuranceForm((p) => ({ ...p, premiumUSD: e.target.value }))}
+                      />
+                    </div>
+                  </div>
+                  <div className="form-row">
+                    <div className="fg">
+                      <label className="fl">VALID FROM</label>
+                      <input
+                        type="date"
+                        className="fi"
+                        value={insuranceForm.validFrom}
+                        onChange={(e) => setInsuranceForm((p) => ({ ...p, validFrom: e.target.value }))}
+                      />
+                    </div>
+                    <div className="fg">
+                      <label className="fl">VALID TO</label>
+                      <input
+                        type="date"
+                        className="fi"
+                        value={insuranceForm.validTo}
+                        onChange={(e) => setInsuranceForm((p) => ({ ...p, validTo: e.target.value }))}
+                      />
+                    </div>
+                  </div>
+                  <div className="form-row">
+                    <div className="fg">
+                      <label className="fl">COVERAGE SUMMARY</label>
+                      <input
+                        type="text"
+                        className="fi"
+                        placeholder="e.g. $5M/crew member"
+                        value={insuranceForm.coverage}
+                        onChange={(e) => setInsuranceForm((p) => ({ ...p, coverage: e.target.value }))}
+                      />
+                    </div>
+                    <div className="fg">
+                      <label className="fl">VESSEL NAME (OPTIONAL)</label>
+                      <input
+                        type="text"
+                        className="fi"
+                        placeholder="e.g. MV Oceanic Pride"
+                        value={insuranceForm.vesselName}
+                        onChange={(e) => setInsuranceForm((p) => ({ ...p, vesselName: e.target.value }))}
+                      />
+                    </div>
+                  </div>
+                </div>
+                <div className="mf">
+                  <button
+                    type="button"
+                    className="tbtn"
+                    onClick={() => {
+                      setOpenModal('');
+                      setInsuranceForm(EMPTY_INSURANCE_FORM);
+                    }}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    className="tbtn pri"
+                    onClick={handleInsuranceSave}
+                    disabled={insuranceSaving}
+                  >
+                    <i className="fa-solid fa-save" /> {insuranceSaving ? 'Saving…' : 'Save'}
+                  </button>
+                </div>
+              </div>
+            </div>
           )}
 
           {openModal === 'm-notice' && (

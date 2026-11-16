@@ -56,8 +56,6 @@ const ClientProfile = () => {
     }
   };
 
-  if (userType !== 'client' && userType !== 'operation') return null;
-
   const { Sidebar = ClientSidebar, basePath = '/client' } = usePortal();
   const displayName = user?.staffName || user?.contactPerson || user?.fullName || 'Client User';
   const roleLabel = user?.designation || formatRole(userType === 'operation' ? 'operation' : user?.role || 'client');
@@ -81,6 +79,8 @@ const ClientProfile = () => {
     departmentDefault: user?.designation || 'Main Account',
     companyFallback: user?.companyName || 'Client',
   }), [displayName, roleLabel, user, userType]);
+
+  if (userType !== 'client' && userType !== 'operation') return null;
 
   return (
     <PageLayout

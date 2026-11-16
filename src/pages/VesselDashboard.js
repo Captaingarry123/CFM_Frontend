@@ -4,7 +4,8 @@ import { useAuth } from '../contexts/AuthContext';
 import { api } from '../utils/api';
 import { watchDevicePosition } from '../utils/devicePosition';
 import { resolveCityName } from '../utils/reverseGeocode';
-import { LogOut, User, Anchor } from 'lucide-react';
+import { LogOut, User, Anchor, AlertTriangle } from 'lucide-react';
+import { isSectionPermitted, getLivePortalConfig } from '../utils/portalConfigHelper';
 import './vessel/vessel-portal-theme.css';
 
 // Import all vessel pages
@@ -29,19 +30,37 @@ import WorkOrders from './maintenance/WorkOrders';
 import EngineLogs from './maintenance/EngineLogs';
 import IncidentReports from './maintenance/IncidentReports';
 import MaintenanceScheduler from './maintenance/MaintenanceScheduler';
-const SpareParts = lazy(() => import('./maintenance/SpareParts'));
 import ComplianceTracker from './maintenance/ComplianceTracker';
+const SpareParts = lazy(() => import('./maintenance/SpareParts'));
 
 const VesselEquipmentPMS = lazy(() => import('./vessel/VesselEquipmentPMS'));
 const JobManagement = lazy(() => import('./vessel/JobManagement'));
 
 const VESSEL_DISPLAY_NAME = 'MV DexCentral Voyager';
 
+const VesselSectionGuard = ({ sectionId, element }) => {
+  const { user } = useAuth();
+
+  if (!isSectionPermitted('vessel', sectionId, user)) {
+    return <Navigate to="/vessel/dashboard/daily-crew-list" replace />;
+  }
+
+  return element;
+};
+
 const VesselDashboard = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const locationSyncRef = useRef({ timestamp: 0, latitude: null, longitude: null });
+  const [, setTick] = useState(0);
+
+  useEffect(() => {
+    getLivePortalConfig();
+    const handleUpdate = () => setTick((t) => t + 1);
+    window.addEventListener('portal_config_updated', handleUpdate);
+    return () => window.removeEventListener('portal_config_updated', handleUpdate);
+  }, []);
 
   // Debug: Log user on mount
   useEffect(() => {
@@ -217,69 +236,84 @@ const VesselDashboard = () => {
           }}
         >
           <Routes>
-            <Route path="dashboard/daily-crew-list" element={<DailyCrewList />} />
-            <Route path="dashboard/timesheet" element={<Timesheet />} />
-            <Route path="dashboard/crew-reports" element={<CrewReports />} />
-            <Route path="dashboard/provisions" element={<ProvisionsList />} />
-            <Route path="dashboard/my-fleet" element={<VesselMyFleet />} />
-            <Route path="dashboard/vessel-particulars" element={<VesselParticularsPage />} />
-            <Route path="dashboard/crew-list" element={<VesselInboundCrewList />} />
-            <Route path="dashboard/accommodations" element={<VesselAccommodations />} />
-            <Route path="dashboard/relievers" element={<RelieversUpdate />} />
-            <Route path="dashboard/reliever-profile" element={<RelieverCrewProfile />} />
-            <Route path="dashboard/reliever-profile/:crewId" element={<RelieverCrewProfile />} />
-            <Route path="dashboard/onboard-profile" element={<OnboardCrewProfile />} />
-            <Route path="dashboard/onboard-profile/:crewId" element={<OnboardCrewProfile />} />
-            <Route path="dashboard/payslips" element={<VesselPayslips />} />
-            <Route path="dashboard/profile" element={<VesselProfile />} />
+            <Route path="dashboard/daily-crew-list" element={<VesselSectionGuard sectionId="daily-crew-list" element={<DailyCrewList />} />} />
+            <Route path="dashboard/timesheet" element={<VesselSectionGuard sectionId="timesheet" element={<Timesheet />} />} />
+            <Route path="dashboard/crew-reports" element={<VesselSectionGuard sectionId="crew-reports" element={<CrewReports />} />} />
+            <Route path="dashboard/provisions" element={<VesselSectionGuard sectionId="provisions" element={<ProvisionsList />} />} />
+            <Route path="dashboard/my-fleet" element={<VesselSectionGuard sectionId="my-fleet" element={<VesselMyFleet />} />} />
+            <Route path="dashboard/vessel-particulars" element={<VesselSectionGuard sectionId="vessel-particulars" element={<VesselParticularsPage />} />} />
+            <Route path="dashboard/crew-list" element={<VesselSectionGuard sectionId="crew-list" element={<VesselInboundCrewList />} />} />
+            <Route path="dashboard/accommodations" element={<VesselSectionGuard sectionId="accommodations" element={<VesselAccommodations />} />} />
+            <Route path="dashboard/relievers" element={<VesselSectionGuard sectionId="relievers" element={<RelieversUpdate />} />} />
+            <Route path="dashboard/reliever-profile" element={<VesselSectionGuard sectionId="reliever-profile" element={<RelieverCrewProfile />} />} />
+            <Route path="dashboard/reliever-profile/:crewId" element={<VesselSectionGuard sectionId="reliever-profile" element={<RelieverCrewProfile />} />} />
+            <Route path="dashboard/onboard-profile" element={<VesselSectionGuard sectionId="onboard-profile" element={<OnboardCrewProfile />} />} />
+            <Route path="dashboard/onboard-profile/:crewId" element={<VesselSectionGuard sectionId="onboard-profile" element={<OnboardCrewProfile />} />} />
+            <Route path="dashboard/payslips" element={<VesselSectionGuard sectionId="payslips" element={<VesselPayslips />} />} />
+            <Route path="dashboard/profile" element={<VesselSectionGuard sectionId="profile" element={<VesselProfile />} />} />
 
             {/* MOMS Routes */}
-            <Route path="moms/work-orders" element={<WorkOrders />} />
-            <Route path="moms/engine-logs" element={<EngineLogs />} />
-            <Route path="moms/incident-reports" element={<IncidentReports />} />
+            <Route path="moms/work-orders" element={<VesselSectionGuard sectionId="work-orders" element={<WorkOrders />} />} />
+            <Route path="moms/engine-logs" element={<VesselSectionGuard sectionId="engine-logs" element={<EngineLogs />} />} />
+            <Route path="moms/incident-reports" element={<VesselSectionGuard sectionId="incident-reports" element={<IncidentReports />} />} />
 
             {/* PMS Routes */}
             <Route path="pms/equipment" element={<Navigate to="/vessel/pms/equipment-tree" replace />} />
             <Route
               path="pms/equipment-tree"
               element={
-                <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-                  <Suspense
-                    fallback={
-                      <div className="flex flex-1 items-center justify-center p-8 text-center text-sm text-slate-600">
-                        Loading equipment tree…
-                      </div>
-                    }
-                  >
-                    <VesselEquipmentPMS />
-                  </Suspense>
-                </div>
+                <VesselSectionGuard
+                  sectionId="equipment-tree"
+                  element={
+                    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                      <Suspense
+                        fallback={
+                          <div className="flex flex-1 items-center justify-center p-8 text-center text-sm text-slate-600">
+                            Loading equipment tree…
+                          </div>
+                        }
+                      >
+                        <VesselEquipmentPMS />
+                      </Suspense>
+                    </div>
+                  }
+                />
               }
             />
             <Route
               path="pms/job-management"
               element={
-                <Suspense
-                  fallback={
-                    <div className="flex flex-1 items-center justify-center p-8 text-center text-sm text-slate-600">
-                      Loading Job Management Module…
-                    </div>
+                <VesselSectionGuard
+                  sectionId="job-management"
+                  element={
+                    <Suspense
+                      fallback={
+                        <div className="flex flex-1 items-center justify-center p-8 text-center text-sm text-slate-600">
+                          Loading Job Management Module…
+                        </div>
+                      }
+                    >
+                      <JobManagement />
+                    </Suspense>
                   }
-                >
-                  <JobManagement />
-                </Suspense>
+                />
               }
             />
-            <Route path="pms/maintenance-scheduler" element={<MaintenanceScheduler />} />
+            <Route path="pms/maintenance-scheduler" element={<VesselSectionGuard sectionId="maintenance-scheduler" element={<MaintenanceScheduler />} />} />
             <Route 
               path="pms/spare-parts" 
               element={
-                <Suspense fallback={<div className="p-8 text-slate-500">Loading inventory module...</div>}>
-                  <SpareParts />
-                </Suspense>
+                <VesselSectionGuard
+                  sectionId="spare-parts"
+                  element={
+                    <Suspense fallback={<div className="p-8 text-slate-500">Loading inventory module...</div>}>
+                      <SpareParts />
+                    </Suspense>
+                  }
+                />
               } 
             />
-            <Route path="pms/compliance-tracker" element={<ComplianceTracker />} />
+            <Route path="pms/compliance-tracker" element={<VesselSectionGuard sectionId="compliance-tracker" element={<ComplianceTracker />} />} />
             <Route
               path="dashboard"
               element={

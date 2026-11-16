@@ -7,6 +7,7 @@ import CertificatesExpiryScreen from '../../../../components/certificates/Certif
 import CommunicationsInboxScreen from '../../../../components/messages/CommunicationsInboxScreen';
 import ComplianceReadinessScreen from '../../../../components/compliance/ComplianceReadinessScreen';
 import ReportsAnalyticsScreen from '../../../../components/reports/ReportsAnalyticsScreen';
+import AuditScreenComponent from './AuditScreenComponent';
 import {
   Card,
   CardHeader,
@@ -993,7 +994,8 @@ SCREEN_REGISTRY['s-compliance'] = function ComplianceScreen() {
 };
 
 /* ----------- Audit Support ----------- */
-SCREEN_REGISTRY['s-audit'] = function AuditScreen({ getTab, setTab }) {
+SCREEN_REGISTRY['s-audit'] = AuditScreenComponent;
+function _LegacyAuditScreen({ getTab, setTab }) {
   const t = getTab('aud');
   return (
     <Card>

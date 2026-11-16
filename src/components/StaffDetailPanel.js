@@ -51,10 +51,48 @@ const StaffDetailPanel = ({
   const [expandedThreads, setExpandedThreads] = useState(new Set()); // Track expanded threads
   const [escalatingTaskId, setEscalatingTaskId] = useState(null);
   const [filteredActivities, setFilteredActivities] = useState(null);
+  const [selectedActivityType, setSelectedActivityType] = useState('');
   const [activityDateFrom, setActivityDateFrom] = useState('');
   const [activityDateTo, setActivityDateTo] = useState('');
   const [activitySearch, setActivitySearch] = useState('');
   const { user } = useAuth();
+
+  const applyActivityFilters = (filterType, dateFrom, dateTo, search) => {
+    const type = filterType !== null && filterType !== undefined ? filterType : selectedActivityType;
+    if (filterType !== null && filterType !== undefined) {
+      setSelectedActivityType(filterType);
+    }
+    const from = dateFrom !== null && dateFrom !== undefined ? dateFrom : activityDateFrom;
+    const to = dateTo !== null && dateTo !== undefined ? dateTo : activityDateTo;
+    const q = search !== null && search !== undefined ? search : activitySearch;
+
+    if (!staffDetail?.recent_activity) {
+      setFilteredActivities(null);
+      return;
+    }
+
+    let activities = [...staffDetail.recent_activity];
+    if (type) {
+      activities = activities.filter(a => (a.type === type || a.action_type === type || (a.action && a.action.includes(type))));
+    }
+    if (from) {
+      activities = activities.filter(a => new Date(a.created_at || a.timestamp || a.date) >= new Date(from));
+    }
+    if (to) {
+      const toDate = new Date(to);
+      toDate.setHours(23, 59, 59, 999);
+      activities = activities.filter(a => new Date(a.created_at || a.timestamp || a.date) <= toDate);
+    }
+    if (q) {
+      const lower = q.toLowerCase();
+      activities = activities.filter(a =>
+        (a.description && a.description.toLowerCase().includes(lower)) ||
+        (a.title && a.title.toLowerCase().includes(lower)) ||
+        (a.action && a.action.toLowerCase().includes(lower))
+      );
+    }
+    setFilteredActivities(activities);
+  };
 
   const fetchStaffDetail = useCallback(async () => {
     if (!staffId) {
@@ -91,6 +129,7 @@ const StaffDetailPanel = ({
       setStaffDetail(null);
       setLoading(true);
       setFilteredActivities(null);
+      setSelectedActivityType('');
       setActivityDateFrom('');
       setActivityDateTo('');
       setActivitySearch('');

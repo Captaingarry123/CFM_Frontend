@@ -113,6 +113,7 @@ function typeBadge(type = '', label = '') {
       : type === 'travel' ? 'b-blue'
         : type === 'contract' ? 'b-purple'
           : type === 'crew_change' ? 'b-teal'
+            : type === 'payroll' ? 'b-green'
             : 'b-gray';
   return `<span class="b ${cls}">${text}</span>`;
 }
@@ -209,7 +210,12 @@ export function formatApprovalAmount(item) {
   if (!item) return '—';
   if (item.budgetView?.amountLabel) return item.budgetView.amountLabel;
   const related = item.relatedId && typeof item.relatedId === 'object' ? item.relatedId : null;
-  const raw = item.budgetView?.amountUSD ?? related?.amountUSD ?? item.amountUSD;
+  if (item.payrollView?.net != null || item.payrollView?.gross != null) {
+    const currency = item.payrollView.currency || 'USD';
+    const n = Number(item.payrollView.net ?? item.payrollView.gross);
+    if (Number.isFinite(n)) return `${currency} ${n.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+  }
+  const raw = item.budgetView?.amountUSD ?? related?.amountUSD ?? related?.net ?? item.amountUSD;
   const n = Number(raw);
   if (!Number.isFinite(n)) return '—';
   return `$${n.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
@@ -227,6 +233,7 @@ export function approvalTypeBadge(type = '', label = '') {
       : type === 'travel' ? 'b-blue'
         : type === 'contract' ? 'b-purple'
           : type === 'crew_change' ? 'b-teal'
+            : type === 'payroll' ? 'b-green'
             : 'b-gray';
   return `<span class="b ${cls}">${text}</span>`;
 }

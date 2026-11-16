@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { bindCustomSelectMenuScroll } from "../../../utils/customSelectMenuScroll";
 import { useAuth } from "../../../contexts/AuthContext";
+import { isSectionPermitted } from "../../../utils/portalConfigHelper";
 import { useNavigate } from "react-router-dom";
 import { RankScreenRoutes, useRankScreenNav } from "../../shared/rankPortalRouting";
 import { BASE_PATH, DEFAULT_PAGE_ID, SCREEN_IDS } from "./portals/routes";
@@ -15,6 +16,7 @@ import { formatApprovalAmount } from "../../../services/approvalWiring";
 import { listSharedCrew, unwrapCrewList } from "../../../services/sharedCrewApi";
 import { fetchCrewingDashboard } from "../../../services/crewingPhase1Api";
 import ExecutiveKpiTargetsScreen from "../../../components/kpi/ExecutiveKpiTargetsScreen";
+import WagePayrollScreen from "../../../components/payroll/WagePayrollScreen";
 import { loadActiveAssignments } from "../../../services/assignmentsWiring";
 import {
   ResponsiveContainer,
@@ -49,6 +51,7 @@ import {
   Download,
   Gavel,
   DollarSign,
+  Wallet,
   BarChart3,
   ArrowRight,
   Crown,
@@ -90,6 +93,7 @@ import { connectionLabel, useLiveVesselPositions } from "../../../hooks/useLiveV
 const SCREEN_TITLES = {
   dashboard: 'Executive Dashboard',
   financials: 'Financial Overview',
+  payroll: 'Payroll Visibility',
   approvals: 'Approvals Center',
   'policies-approvals': 'Policies / Approvals',
   'direct-reports': 'Direct Reports',
@@ -1326,6 +1330,21 @@ function MDDirectorPortalShell() {
     ...(staticSidebarScreens.has(screen) ? {} : { onClick: () => nav(screen) })
   });
 
+  const [configVersion, setConfigVersion] = useState(0);
+  useEffect(() => {
+    const onUp = () => setConfigVersion((v) => v + 1);
+    window.addEventListener('portal_config_updated', onUp);
+    return () => window.removeEventListener('portal_config_updated', onUp);
+  }, []);
+
+  const canShow = useCallback((screen) => isSectionPermitted('md-director', screen, user), [user, configVersion]);
+
+  useEffect(() => {
+    if (activeScreen && !canShow(activeScreen)) {
+      nav(DEFAULT_PAGE_ID);
+    }
+  }, [activeScreen, canShow, nav]);
+
   return (
     <div className={`md-portal-wrapper portal-shell ${theme === 'dark' ? 'dark-theme' : 'light-theme'}`}>
 
@@ -1350,33 +1369,34 @@ function MDDirectorPortalShell() {
         />
 
         <div className="sb-content">
-        {!sidebarCollapsed && <div className="sbl">My Portal</div>}
-        <div {...getSidebarItemProps('dashboard')} title="Executive Dashboard"><Gauge size={15} strokeWidth={2.2} /><span className="ni-label">Executive Dashboard</span></div>
-        <div {...getSidebarItemProps('financials')} title="Financial Overview"><PieChart size={15} strokeWidth={2.2} /><span className="ni-label">Financial Overview</span></div>
-        <div {...getSidebarItemProps('approvals')} title="Approvals Center"><ClipboardCheck size={15} strokeWidth={2.2} /><span className="ni-label">Approvals Center</span></div>
-        <div {...getSidebarItemProps('policies-approvals')} title="Policies / Approvals"><FileCheck size={15} strokeWidth={2.2} /><span className="ni-label">Policies / Approvals</span></div>
-        <div {...getSidebarItemProps('direct-reports')} title="Direct Reports"><Network size={15} strokeWidth={2.2} /><span className="ni-label">Direct Reports</span></div>
-        <div {...getSidebarItemProps('board-reports')} title="Board Reports"><FileText size={15} strokeWidth={2.2} /><span className="ni-label">Board Reports</span></div>
+        {!sidebarCollapsed && ['dashboard', 'financials', 'approvals', 'policies-approvals', 'direct-reports', 'board-reports'].some(canShow) && <div className="sbl">My Portal</div>}
+        {canShow('dashboard') && <div {...getSidebarItemProps('dashboard')} title="Executive Dashboard"><Gauge size={15} strokeWidth={2.2} /><span className="ni-label">Executive Dashboard</span></div>}
+        {canShow('financials') && <div {...getSidebarItemProps('financials')} title="Financial Overview"><PieChart size={15} strokeWidth={2.2} /><span className="ni-label">Financial Overview</span></div>}
+        {(canShow('payroll') || canShow('financials')) && <div {...getSidebarItemProps('payroll')} title="Payroll Visibility"><Wallet size={15} strokeWidth={2.2} /><span className="ni-label">Payroll Visibility</span></div>}
+        {canShow('approvals') && <div {...getSidebarItemProps('approvals')} title="Approvals Center"><ClipboardCheck size={15} strokeWidth={2.2} /><span className="ni-label">Approvals Center</span></div>}
+        {canShow('policies-approvals') && <div {...getSidebarItemProps('policies-approvals')} title="Policies / Approvals"><FileCheck size={15} strokeWidth={2.2} /><span className="ni-label">Policies / Approvals</span></div>}
+        {canShow('direct-reports') && <div {...getSidebarItemProps('direct-reports')} title="Direct Reports"><Network size={15} strokeWidth={2.2} /><span className="ni-label">Direct Reports</span></div>}
+        {canShow('board-reports') && <div {...getSidebarItemProps('board-reports')} title="Board Reports"><FileText size={15} strokeWidth={2.2} /><span className="ni-label">Board Reports</span></div>}
 
-        {!sidebarCollapsed && <div className="sbl">Fleet Oversight</div>}
-        <div {...getSidebarItemProps('fleet-overview')} title="Fleet Performance"><Ship size={15} strokeWidth={2.2} /><span className="ni-label">Fleet Performance</span></div>
-        <div {...getSidebarItemProps('crew-overview')} title="Crew Summary"><Users size={15} strokeWidth={2.2} /><span className="ni-label">Crew Summary</span></div>
-        <div {...getSidebarItemProps('worldmap')} title="World Map"><Globe size={15} strokeWidth={2.2} /><span className="ni-label">World Map</span></div>
+        {!sidebarCollapsed && ['fleet-overview', 'crew-overview', 'worldmap'].some(canShow) && <div className="sbl">Fleet Oversight</div>}
+        {canShow('fleet-overview') && <div {...getSidebarItemProps('fleet-overview')} title="Fleet Performance"><Ship size={15} strokeWidth={2.2} /><span className="ni-label">Fleet Performance</span></div>}
+        {canShow('crew-overview') && <div {...getSidebarItemProps('crew-overview')} title="Crew Summary"><Users size={15} strokeWidth={2.2} /><span className="ni-label">Crew Summary</span></div>}
+        {canShow('worldmap') && <div {...getSidebarItemProps('worldmap')} title="World Map"><Globe size={15} strokeWidth={2.2} /><span className="ni-label">World Map</span></div>}
 
-        {!sidebarCollapsed && <div className="sbl">Risk & Compliance</div>}
-        <div {...getSidebarItemProps('compliance')} title="Compliance Status"><ShieldCheck size={15} strokeWidth={2.2} /><span className="ni-label">Compliance Status</span></div>
-        <div {...getSidebarItemProps('safety')} title="Safety & Incidents"><HardHat size={15} strokeWidth={2.2} /><span className="ni-label">Safety & Incidents</span></div>
-        <div {...getSidebarItemProps('psc')} title="PSC Readiness"><Anchor size={15} strokeWidth={2.2} /><span className="ni-label">PSC Readiness</span></div>
+        {!sidebarCollapsed && ['compliance', 'safety', 'psc'].some(canShow) && <div className="sbl">Risk & Compliance</div>}
+        {canShow('compliance') && <div {...getSidebarItemProps('compliance')} title="Compliance Status"><ShieldCheck size={15} strokeWidth={2.2} /><span className="ni-label">Compliance Status</span></div>}
+        {canShow('safety') && <div {...getSidebarItemProps('safety')} title="Safety & Incidents"><HardHat size={15} strokeWidth={2.2} /><span className="ni-label">Safety & Incidents</span></div>}
+        {canShow('psc') && <div {...getSidebarItemProps('psc')} title="PSC Readiness"><Anchor size={15} strokeWidth={2.2} /><span className="ni-label">PSC Readiness</span></div>}
 
-        {!sidebarCollapsed && <div className="sbl">Strategic</div>}
-        <div {...getSidebarItemProps('kpi-targets')} title="KPI & Targets"><Target size={15} strokeWidth={2.2} /><span className="ni-label">KPI & Targets</span></div>
-        <div {...getSidebarItemProps('ai-insights')} title="AI Insights"><Bot size={15} strokeWidth={2.2} /><span className="ni-label">AI Insights</span></div>
-        <div {...getSidebarItemProps('strategy')} title="Strategic Planning"><Briefcase size={15} strokeWidth={2.2} /><span className="ni-label">Strategic Planning</span></div>
+        {!sidebarCollapsed && ['kpi-targets', 'ai-insights', 'strategy'].some(canShow) && <div className="sbl">Strategic</div>}
+        {canShow('kpi-targets') && <div {...getSidebarItemProps('kpi-targets')} title="KPI & Targets"><Target size={15} strokeWidth={2.2} /><span className="ni-label">KPI & Targets</span></div>}
+        {canShow('ai-insights') && <div {...getSidebarItemProps('ai-insights')} title="AI Insights"><Bot size={15} strokeWidth={2.2} /><span className="ni-label">AI Insights</span></div>}
+        {canShow('strategy') && <div {...getSidebarItemProps('strategy')} title="Strategic Planning"><Briefcase size={15} strokeWidth={2.2} /><span className="ni-label">Strategic Planning</span></div>}
 
-        {!sidebarCollapsed && <div className="sbl">Admin</div>}
-        <div {...getSidebarItemProps('tasks-delegation')} title="Tasks & Delegation"><ListChecks size={15} strokeWidth={2.2} /><span className="ni-label">Tasks & Delegation</span></div>
-        <div {...getSidebarItemProps('audit-log')} title="Audit Log"><History size={15} strokeWidth={2.2} /><span className="ni-label">Audit Log</span></div>
-        <div {...getSidebarItemProps('settings')} title="Settings"><Settings size={15} strokeWidth={2.2} /><span className="ni-label">Settings</span></div>
+        {!sidebarCollapsed && ['tasks-delegation', 'audit-log', 'settings'].some(canShow) && <div className="sbl">Admin</div>}
+        {canShow('tasks-delegation') && <div {...getSidebarItemProps('tasks-delegation')} title="Tasks & Delegation"><ListChecks size={15} strokeWidth={2.2} /><span className="ni-label">Tasks & Delegation</span></div>}
+        {canShow('audit-log') && <div {...getSidebarItemProps('audit-log')} title="Audit Log"><History size={15} strokeWidth={2.2} /><span className="ni-label">Audit Log</span></div>}
+        {canShow('settings') && <div {...getSidebarItemProps('settings')} title="Settings"><Settings size={15} strokeWidth={2.2} /><span className="ni-label">Settings</span></div>}
         </div>
 
         <div className="user-block">
@@ -1624,6 +1644,17 @@ function MDDirectorPortalShell() {
               canWrite={false}
               title="Financial Overview"
               subtitle="Budget vs actual from live shared expense data. Pending requests are excluded from spent totals."
+            />
+          </div>
+
+          <div className={`screen ${isScreenActive('payroll') ? 'active' : ''}`} id="sc-payroll">
+            <WagePayrollScreen
+              embedded
+              canWrite={false}
+              preset="manager"
+              title="Payroll Visibility"
+              subtitle="Completed and paid payroll records from the shared Payroll collection."
+              initialSection="history"
             />
           </div>
 
@@ -2750,21 +2781,14 @@ function MDDirectorPortalShell() {
 
           {/*  SCREEN 10: SAFETY & INCIDENTS  */}
           <div className={`screen ${isScreenActive('safety') ? 'active' : ''}`} id="sc-safety">
-            <div className="sh"><div><h2>Safety & Incidents</h2><div className="sub">Fleet safety overview — incidents, LTIF, near misses, PSC</div></div></div>
-            <div className="row">
-              <div className="sc c4"><div className="sl">LTIF (YTD)</div><div className="sv" style={{ color: "var(--success)" }}>0.32</div><div className="ss">Target: &lt;0.5</div></div>
-              <div className="sc c4"><div className="sl">TOTAL INCIDENTS (YTD)</div><div className="sv">7</div><div className="ss">2 LTI · 5 near-miss</div></div>
-              <div className="sc c4"><div className="sl">PSC INSPECTIONS (YTD)</div><div className="sv">12</div><div className="ss">0 detentions</div></div>
-              <div className="sc c4"><div className="sl">SAFETY CULTURE SCORE</div><div className="sv" style={{ color: "var(--success)" }}>4.2/5</div><div className="ss">Fleet average (crew survey)</div></div>
-            </div>
-            <div className="card"><div className="ch"><h3>Recent Safety Incidents</h3></div>
-              <div className="tw"><table><thead><tr><th>Date</th><th>Vessel</th><th>Type</th><th>Severity</th><th>Description</th><th>Status</th></tr></thead>
-                <tbody>
-                  <tr><td>12 Apr 2026</td><td>MT Coral Sea</td><td>Slip/Trip</td><td><span className="b b-gold">Medium</span></td><td>AB slipped on wet deck — minor ankle sprain</td><td><span className="b b-green">Closed</span></td></tr>
-                  <tr><td>05 Apr 2026</td><td>MV Atlantic Pioneer</td><td>Near Miss</td><td><span className="b b-blue">Low</span></td><td>Unsecured hatch cover during cargo ops</td><td><span className="b b-green">Closed</span></td></tr>
-                  <tr><td>28 Mar 2026</td><td>MT Gulf Trader</td><td>LTI</td><td><span className="b b-red">High</span></td><td>2/E hand injury during maintenance — 5 days off duty</td><td><span className="b b-gold">Under Investigation</span></td></tr>
-                </tbody></table></div>
-            </div>
+            <div className="sh"><div><h2>Safety & Incidents</h2><div className="sub">Fleet safety overview — incidents, LTIF, near misses, PSC (View Only)</div></div></div>
+            <table>
+              <thead><tr><th>ID</th><th>Date</th><th>Vessel</th><th>Type</th><th>Severity</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr><td>INC-041</td><td>May 02, 2026</td><td>MV Oceanic Pride</td><td>Near miss</td><td><span className="b b-gold">Medium</span></td><td><span className="b b-blue">Open</span></td></tr>
+                <tr><td>INC-040</td><td>Apr 18, 2026</td><td>MT Pacific Star</td><td>Injury</td><td><span className="b b-red">High</span></td><td><span className="b b-green">Closed</span></td></tr>
+              </tbody>
+            </table>
           </div>
 
           {/*  SCREEN 11: PSC READINESS  */}

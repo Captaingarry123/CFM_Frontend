@@ -56,6 +56,7 @@ import {
 } from '../../../../services/approvalWiring';
 import { CmGanttPlannerScreen } from '../../../CmGanttPlannerScreen';
 import { appConfirm } from '../../../../utils/appDialog';
+import { api } from '../../../../utils/api';
 
 const TAB_STATE_STORAGE_KEY = 'supt-portal-tab-state';
 const decodeHtml = (value = '') =>
@@ -426,11 +427,9 @@ const SuptFormModal = ({
 };
 
 const PortalScreen = ({ screenId, structure, onNavigate }) => {
-  if (screenId === 's-retention') {
-    return null;
-  }
   const panelRef = useRef(null);
   const modalBodyRef = useRef(null);
+  const appraisalModalBodyRef = useRef(null);
   const [activeTabIndex, setActiveTabIndex] = useState(() =>
     getStoredTabIndex(screenId, structure?.defaultTabIndex ?? 0)
   );
@@ -2350,6 +2349,199 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
     });
   }, [screenId, activeTabIndex, newAppraisalOpen, newDisciplinaryRecordOpen]);
 
+  /** F35 — Handle Save Draft & Submit Appraisal in Performance Appraisal Modal */
+  useEffect(() => {
+    if (!newAppraisalOpen || screenId !== 's-perf') return undefined;
+    const body = appraisalModalBodyRef.current;
+    if (!body) return undefined;
+
+    populateVesselSelects(body, { force: true });
+
+    const onAppraisalModalClick = async (event) => {
+      const btn = event.target.closest('button.tbtn, button');
+      if (!btn) return;
+      const text = String(btn.textContent || '').toLowerCase().trim();
+
+      if (text.includes('cancel')) {
+        event.preventDefault();
+        setNewAppraisalOpen(false);
+        return;
+      }
+
+      const isSubmit = text.includes('submit appraisal');
+      const isSaveDraft = text.includes('save draft');
+
+      if (isSubmit || isSaveDraft) {
+        event.preventDefault();
+
+        const inputs = Array.from(body.querySelectorAll('input.fi, input'));
+        const selects = Array.from(body.querySelectorAll('select.fi, select'));
+        const textareas = Array.from(body.querySelectorAll('textarea.fi, textarea'));
+
+        const seafarerName = inputs[0]?.value?.trim() || '';
+        const rankVal = inputs[1]?.value?.trim() || '';
+        const vesselVal = selects[0]?.value || selects[0]?.options?.[selects[0]?.selectedIndex]?.text || '';
+        const periodVal = selects[1]?.value || selects[1]?.options?.[selects[1]?.selectedIndex]?.text || 'Q1 2026';
+        const appraisedBy = inputs[2]?.value?.trim() || '';
+        const appraiserRank = selects[2]?.value || 'Master';
+
+        const techScore = Number(selects[3]?.value) || 1;
+        const leaderScore = Number(selects[4]?.value) || 1;
+        const safetyScore = Number(selects[5]?.value) || 1;
+        const teamScore = Number(selects[6]?.value) || 1;
+        const commScore = Number(selects[7]?.value) || 1;
+        const overallScore = Number(selects[8]?.value) || 1;
+
+        const strengths = textareas[0]?.value?.trim() || '';
+        const areasForImprovement = textareas[1]?.value?.trim() || '';
+        const recommendations = textareas[2]?.value?.trim() || '';
+
+        if (!seafarerName) {
+          toast.error('Please enter a seafarer name.');
+          return;
+        }
+
+        btn.disabled = true;
+        const toastId = toast.loading(isSaveDraft ? 'Saving appraisal draft...' : 'Submitting appraisal...');
+
+        try {
+          const payload = {
+            seafarer: seafarerName,
+            rank: rankVal || 'Officer',
+            vessel: vesselVal,
+            period: periodVal,
+            appraisedBy,
+            appraiserRank,
+            scores: {
+              technical: techScore,
+              leadership: leaderScore,
+              safety: safetyScore,
+              teamwork: teamScore,
+              communication: commScore,
+              overallScore,
+            },
+            strengths,
+            areasForImprovement,
+            remarks: recommendations,
+            action: isSubmit ? 'submit' : 'draft',
+            status: isSubmit ? 'submitted' : 'draft',
+          };
+
+          const { data } = await api.post('/appraisals', payload);
+          const refCode = data?.data?.appraisalReference || 'APR-2026';
+
+          toast.success(
+            isSaveDraft
+              ? `Appraisal draft saved for ${seafarerName} (${refCode})`
+              : `Appraisal submitted successfully for ${seafarerName} (${refCode})`,
+            { id: toastId }
+          );
+
+          // Dynamically prepend new row to table
+          const root = panelRef.current;
+          const tableBody = root?.querySelector('#perf-1 table tbody') || root?.querySelector('table tbody');
+          if (tableBody) {
+            const statusBadge = isSubmit
+              ? '<span class="b b-gold">Submitted</span>'
+              : '<span class="b b-gray">Draft</span>';
+            const newRow = document.createElement('tr');
+            newRow.innerHTML = `
+              <td>${seafarerName}</td>
+              <td>${rankVal || 'Officer'}</td>
+              <td>${vesselVal || 'Vessel'}</td>
+              <td>${periodVal}</td>
+              <td>${appraisedBy || 'Master'}</td>
+              <td>${techScore.toFixed(1)}</td>
+              <td>${leaderScore.toFixed(1)}</td>
+              <td>${safetyScore.toFixed(1)}</td>
+              <td>${teamScore.toFixed(1)}</td>
+              <td>${overallScore.toFixed(1)}</td>
+              <td>${statusBadge}</td>
+              <td><button class="tbtn blue"><i class="fa-solid fa-eye"></i> View</button></td>
+            `;
+            tableBody.insertBefore(newRow, tableBody.firstChild);
+          }
+
+          setNewAppraisalOpen(false);
+        } catch (err) {
+          console.error('[Supt Appraisal]', err);
+          toast.error(err?.response?.data?.error || err?.response?.data?.message || 'Failed to save appraisal', { id: toastId });
+        } finally {
+          btn.disabled = false;
+        }
+      }
+    };
+
+    body.addEventListener('click', onAppraisalModalClick);
+    return () => {
+      body.removeEventListener('click', onAppraisalModalClick);
+    };
+  }, [newAppraisalOpen, screenId]);
+
+  /** F35 — Load Live Appraisals into Performance Appraisal Tracker */
+  useEffect(() => {
+    if (screenId !== 's-perf' || activeTabIndex !== 1) return undefined;
+    let cancelled = false;
+
+    const loadLiveAppraisals = async () => {
+      try {
+        const root = panelRef.current;
+        if (!root) return;
+        const { data } = await api.get('/appraisals');
+        if (cancelled || !data?.ok || !Array.isArray(data?.data)) return;
+
+        const tableBody = root.querySelector('#perf-1 table tbody') || root.querySelector('table tbody');
+        if (!tableBody || !data.data.length) return;
+
+        data.data.forEach((item) => {
+          const rowId = `appraisal-row-${item._id}`;
+          if (root.querySelector(`#${rowId}`)) return;
+
+          const row = document.createElement('tr');
+          row.id = rowId;
+          const statusBadge = item.status === 'countersigned'
+            ? '<span class="b b-green">Completed</span>'
+            : item.status === 'submitted'
+            ? '<span class="b b-gold">Submitted</span>'
+            : item.status === 'pending_evaluation'
+            ? '<span class="b b-blue">Assigned</span>'
+            : '<span class="b b-gray">Draft</span>';
+
+          const tech = item.scores?.technical ? Number(item.scores.technical).toFixed(1) : '&mdash;';
+          const leader = item.scores?.leadership ? Number(item.scores.leadership).toFixed(1) : '&mdash;';
+          const safety = item.scores?.safety ? Number(item.scores.safety).toFixed(1) : '&mdash;';
+          const team = item.scores?.teamwork ? Number(item.scores.teamwork).toFixed(1) : '&mdash;';
+          const overall = item.scores?.overallScore
+            ? Number(item.scores.overallScore).toFixed(1)
+            : (item.scores?.technical ? Number(item.scores.technical).toFixed(1) : '&mdash;');
+
+          row.innerHTML = `
+            <td>${item.crewMemberName || item.crew?.fullName || 'Crew'}</td>
+            <td>${item.rank || item.crew?.rank || 'Officer'}</td>
+            <td>${item.vessel?.name || 'Vessel'}</td>
+            <td>${item.period || 'Q1 2026'}</td>
+            <td>${item.appraiserName || 'Master'}</td>
+            <td>${tech}</td>
+            <td>${leader}</td>
+            <td>${safety}</td>
+            <td>${team}</td>
+            <td>${overall}</td>
+            <td>${statusBadge}</td>
+            <td><button class="tbtn blue"><i class="fa-solid fa-eye"></i> View</button></td>
+          `;
+          tableBody.insertBefore(row, tableBody.firstChild);
+        });
+      } catch (err) {
+        // Non-blocking background fetch
+      }
+    };
+
+    loadLiveAppraisals();
+    return () => {
+      cancelled = true;
+    };
+  }, [screenId, activeTabIndex, newAppraisalOpen]);
+
   useEffect(() => {
     if (screenId !== 's-retention') return;
     const root = panelRef.current;
@@ -3088,6 +3280,7 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
     selectedApprovalId,
   ]);
 
+  if (screenId === 's-retention') return null;
   if (!structure) return null;
 
   if (screenId === 's-gantt') {
@@ -3467,6 +3660,7 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
         title="Submit Performance Appraisal"
         iconClass="fa-solid fa-star-half-stroke"
         closeLabel="Close submit performance appraisal form"
+        bodyRef={appraisalModalBodyRef}
       >
         <div dangerouslySetInnerHTML={{ __html: newAppraisalFormHtml }} />
       </SuptFormModal>

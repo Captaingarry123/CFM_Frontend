@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Navigate } from 'react-router-dom';
 import { api } from '../utils/api';
 import FixedSidebar from '../components/FixedSidebar';
 import { useSidebar } from '../contexts/SidebarContext';
 import PageLayout from '../components/PageLayout';
+import { usePortalSectionPermission } from '../utils/portalConfigHelper';
+import { AlertTriangle } from 'lucide-react';
 import './ClientManagement.css';
 // Common Components
 import { Loading, Card, Badge, Table, TableHeader, TableFooter, Button, Dropdown, Modal, ViewModal, EditModal, DeleteModal, AddModal, Input } from '../components/common';
@@ -94,6 +96,7 @@ const ClientManagementContent = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const { sidebarOpen, setSidebarOpen } = useSidebar();
+  const isClientsPermitted = usePortalSectionPermission('admin', 'clients', user);
   const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isApiCallInProgress, setIsApiCallInProgress] = useState(false);
@@ -1684,6 +1687,10 @@ const ClientManagementContent = () => {
       day: 'numeric'
     });
   };
+
+  if (!isClientsPermitted) {
+    return <Navigate to="/admin" replace />;
+  }
 
   return (
     <PageLayout

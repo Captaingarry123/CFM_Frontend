@@ -1,8 +1,10 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { NavLink } from "react-router-dom";
 import { ROLE, roleAt, isOpen } from "../../stores/data";
 import { NAV_SECTIONS, pathFor } from "../../shared/nav";
 import Footer from "./Footer";
+import { useAuth } from "../../../../../contexts/AuthContext";
+import { isSectionPermitted } from "../../../../../utils/portalConfigHelper";
 // Shared navigation remains visible on desktop and opens as a drawer on mobile.
 // Items come from config/nav.js; each one is a real router link.
 export default function Sidebar({
@@ -99,6 +101,35 @@ export default function Sidebar({
               ))}
             </React.Fragment>
           ))}
+          {NAV_SECTIONS.map((group) => {
+            const visibleItems = group.items.filter((item) => isPermitted(item.id));
+            if (visibleItems.length === 0) return null;
+            return (
+              <React.Fragment key={group.section}>
+                <div className="sbl">{group.section}</div>
+                {visibleItems.map((item) => (
+                  <NavLink
+                    key={item.id}
+                    to={pathFor(item.id)}
+                    title={item.label}
+                    aria-label={item.label}
+                    className={({ isActive }) =>
+                      "ni" + (isActive ? " active" : "")
+                    }
+                    onClick={() => setSidebarOpen(false)}
+                  >
+                    <i className={"fa-solid " + item.icon} aria-hidden="true"></i>
+                    <span className="ni-label">{item.label}</span>
+                    {item.id === "inbox" && (
+                      <span className="nb" id="nb-inbox">
+                        {inboxCount}
+                      </span>
+                    )}
+                  </NavLink>
+                ))}
+              </React.Fragment>
+            );
+          })}
         </div>
         <Footer onLogout={onLogout} />
       </nav>

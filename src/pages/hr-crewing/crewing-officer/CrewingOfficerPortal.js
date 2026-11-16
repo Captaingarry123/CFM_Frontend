@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { isSectionPermitted } from '../../../utils/portalConfigHelper';
 import { useAuth } from '../../../contexts/AuthContext';
 import { RankScreenRoutes, useRankScreenNav } from '../../shared/rankPortalRouting';
 import { BASE_PATH, DEFAULT_PAGE_ID, SCREEN_IDS } from './portals/routes';
@@ -42,6 +43,7 @@ import AssignmentsContractsScreen from '../../../components/assignments/Assignme
 import CrewChangePlanningScreen from '../../../components/crewchanges/CrewChangePlanningScreen';
 import EmergencyResponseScreen from '../../../components/emergency/EmergencyResponseScreen';
 import TechnicalDeptLinkScreen from '../../../components/technical/TechnicalDeptLinkScreen';
+import MedicalProvisionsScreen from '../../../components/medical/MedicalProvisionsScreen';
 /* CrewingOfficerPortal + PortalSidebar CSS loaded once via App.js (fixed order) */
 import '../../../components/shared/hrPortalSpacing.css';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
@@ -109,7 +111,15 @@ const getUserInitials = (name) => {
   return (parts[0]?.slice(0, 2) || 'CO').toUpperCase();
 };
 
-const getNavLabel = (item) => decodeHtml(item.label || portalNav.titles?.[item.id] || '');
+const getNavLabel = (item, isSenior = false) => {
+  if (item.id === 's-incidents') {
+    return isSenior ? 'Accident & Incidents' : 'Incident Reports';
+  }
+  if (item.id === 's-provisions') {
+    return isSenior ? 'Provisions & Medical' : 'Provisions & Medicine';
+  }
+  return decodeHtml(item.label || portalNav.titles?.[item.id] || '');
+};
 
 const isSidebarScreenActive = (navId, activeScreen) =>
   activeScreen === navId ||
@@ -158,6 +168,32 @@ function CrewingOfficerPortalShell() {
   const [crewRefreshKey, setCrewRefreshKey] = useState(0);
   const [liveCrewCount, setLiveCrewCount] = useState(0);
   const [kpiSidebarBadges, setKpiSidebarBadges] = useState({});
+  const [portalConfigVersion, setPortalConfigVersion] = useState(0);
+
+  useEffect(() => {
+    const handleConfigUpdate = () => {
+      setPortalConfigVersion((v) => v + 1);
+    };
+    window.addEventListener('portal_config_updated', handleConfigUpdate);
+    return () => window.removeEventListener('portal_config_updated', handleConfigUpdate);
+  }, []);
+
+  const visibleNavSections = useMemo(() => {
+    return (portalNav.sections || [])
+      .map((section) => ({
+        ...section,
+        items: (section.items || []).filter((item) =>
+          isSectionPermitted('crewing-officer', item.id, user)
+        ),
+      }))
+      .filter((section) => section.items.length > 0);
+  }, [user, portalConfigVersion]);
+
+  useEffect(() => {
+    if (activeScreen && !isSectionPermitted('crewing-officer', activeScreen, user)) {
+      setActiveScreen(DEFAULT_PAGE_ID);
+    }
+  }, [activeScreen, user, portalConfigVersion, setActiveScreen]);
 
   const fetchVesselStats = useCallback(async (options = {}) => {
     const silent = Boolean(options?.silent);
@@ -242,7 +278,7 @@ function CrewingOfficerPortalShell() {
       return decodeHtml(portalNav.titles[activeScreen]);
     }
     const item = portalNav.sections?.flatMap((s) => s.items).find((i) => i.id === activeScreen);
-    return item ? getNavLabel(item) : 'Dashboard';
+    return item ? getNavLabel(item, isSeniorOfficer) : 'Dashboard';
   }, [activeScreen, selectedCrewId, selectedCrewRow, showProfile, expandedVesselId, vesselStats, isSeniorOfficer]);
 
   const activeIcon = useMemo(() => {
@@ -636,7 +672,7 @@ function CrewingOfficerPortalShell() {
         />
 
         <div className="sb-nav">
-          {portalNav.sections?.map((section) => (
+          {visibleNavSections.map((section) => (
             <React.Fragment key={section.category}>
               <div
                 className="sbl"
@@ -648,7 +684,7 @@ function CrewingOfficerPortalShell() {
                     ? isSeniorOfficer
                       ? 'Technical Department'
                       : 'Technical Dept Link'
-                    : getNavLabel(item);
+                    : getNavLabel(item, isSeniorOfficer);
                 return (
                   <button
                     key={item.id}
@@ -1003,6 +1039,27 @@ function CrewingOfficerPortalShell() {
             <AgentDirectoryScreen title="Vendors" mode="vendors" canWrite={false} tabLabel="Vendor Directory" />
           ) : activeScreen === 's-technical' ? (
             <TechnicalDeptLinkScreen isSeniorOfficer={isSeniorOfficer} />
+          ) : activeScreen === 's-provisions' || activeScreen === 's-premedical' ? (
+            <MedicalProvisionsScreen
+              canWrite={false}
+              portalRole={isSeniorOfficer ? 'senior-crewing-officer' : 'crewing-officer'}
+              title={
+                isSeniorOfficer
+                  ? 'Provisions & Medical'
+                  : activeScreen === 's-premedical'
+                  ? 'Pre-Employment Medical'
+                  : 'Provisions & Medicine'
+              }
+              subtitle={
+                isSeniorOfficer
+                  ? 'Provisions & Medical shared cases (View Only)'
+                  : activeScreen === 's-premedical'
+                  ? 'Pre-employment medical clearance records'
+                  : 'Vessel Overview & medicine inventory — View Only'
+              }
+              defaultTab="overview"
+              isSeniorOfficer={isSeniorOfficer}
+            />
           ) : (
             <CrewingOfficerPortalScreen
               screenId={activeScreen}

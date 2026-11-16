@@ -1,4 +1,6 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
+import { useAuth } from '../../../../contexts/AuthContext';
+import { isSectionPermitted, getLivePortalConfig } from '../../../../utils/portalConfigHelper';
 import './TechDexPmsScreen.css';
 
 const STATUS_CLASS = {
@@ -18,7 +20,22 @@ const TechDexPmsScreen = ({
   headerIcon = 'fa-solid fa-gears',
   description = 'Access the Planned Maintenance System for jobs assigned to you',
   jobs = [],
-}) => (
+}) => {
+  const { user } = useAuth();
+  const [, setTick] = useState(0);
+
+  useEffect(() => {
+    getLivePortalConfig();
+    const handleUpdate = () => setTick((t) => t + 1);
+    window.addEventListener('portal_config_updated', handleUpdate);
+    return () => window.removeEventListener('portal_config_updated', handleUpdate);
+  }, []);
+
+  if (!isSectionPermitted('vessel', 'techdex-pms', user)) {
+    return null;
+  }
+
+  return (
   <div className="card techdex-pms-screen">
     <div className="ch">
       <h3>
@@ -78,6 +95,7 @@ const TechDexPmsScreen = ({
       </div>
     </div>
   </div>
-);
+  );
+};
 
 export default TechDexPmsScreen;

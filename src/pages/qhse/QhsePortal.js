@@ -36,6 +36,7 @@ import {
   User
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { isSectionPermitted } from '../../utils/portalConfigHelper';
 import {
   QHSE_ROLES_LIST,
   QHSE_FLEET_VESSELS,
@@ -130,10 +131,29 @@ const QhsePortal = ({ defaultRole }) => {
   const portalSlug = QHSE_PLACEHOLDER_SLUGS[activeRole] || activeRole;
   const portalBasePath = `/client/${portalSlug}`;
 
+  const [portalConfigVersion, setPortalConfigVersion] = useState(0);
+
+  useEffect(() => {
+    const handleConfigUpdate = () => {
+      setPortalConfigVersion((v) => v + 1);
+    };
+    window.addEventListener('portal_config_updated', handleConfigUpdate);
+    return () => window.removeEventListener('portal_config_updated', handleConfigUpdate);
+  }, []);
+
+  const isPermitted = useCallback(
+    (secId) => isSectionPermitted(portalSlug, secId, user),
+    [portalSlug, user, portalConfigVersion]
+  );
+
   const modulesWithProfile = useMemo(() => {
     const modules = currentSpec?.modules || [];
     return [...modules, PROFILE_MODULE];
   }, [currentSpec]);
+
+  const permittedModules = useMemo(() => {
+    return modulesWithProfile.filter((m) => isPermitted(m.id));
+  }, [modulesWithProfile, isPermitted]);
 
   const setActiveModuleId = useCallback(
     (id) => {
@@ -144,16 +164,25 @@ const QhsePortal = ({ defaultRole }) => {
   );
 
   const activeModuleId = useMemo(() => {
-    const ids = modulesWithProfile.map((m) => m.id);
+    const ids = permittedModules.map((m) => m.id);
     if (screenId && ids.includes(screenId)) return screenId;
     return ids[0] || '';
-  }, [modulesWithProfile, screenId]);
+  }, [permittedModules, screenId]);
+
+  useEffect(() => {
+    if (screenId && !isPermitted(screenId)) {
+      const fallback = permittedModules[0]?.id;
+      if (fallback) {
+        navigate(`${portalBasePath}/${fallback}`, { replace: true });
+      }
+    }
+  }, [screenId, isPermitted, permittedModules, navigate, portalBasePath]);
 
   // Set default tab whenever the active module changes
   useEffect(() => {
-    const current = modulesWithProfile.find((m) => m.id === activeModuleId) || modulesWithProfile[0];
+    const current = permittedModules.find((m) => m.id === activeModuleId) || permittedModules[0];
     setActiveTab(current?.tabs && current.tabs.length > 0 ? current.tabs[0] : '');
-  }, [activeModuleId, modulesWithProfile]);
+  }, [activeModuleId, permittedModules]);
 
   // Toggle Theme
   const toggleTheme = () => {
@@ -186,9 +215,9 @@ const QhsePortal = ({ defaultRole }) => {
 
   // Find active module
   const currentModule = useMemo(() => {
-    if (!modulesWithProfile.length) return null;
-    return modulesWithProfile.find((m) => m.id === activeModuleId) || modulesWithProfile[0];
-  }, [modulesWithProfile, activeModuleId]);
+    if (!permittedModules.length) return null;
+    return permittedModules.find((m) => m.id === activeModuleId) || permittedModules[0];
+  }, [permittedModules, activeModuleId]);
 
   // Filter Table Data based on Vessel and Search Query
   const filteredTableData = useMemo(() => {
@@ -437,7 +466,7 @@ const QhsePortal = ({ defaultRole }) => {
             <span>Department Modules</span>
           </div>
           <ul className="qhse-module-list">
-            {modulesWithProfile.map((mod) => {
+            {permittedModules.map((mod) => {
               const isModActive = mod.id === activeModuleId;
               return (
                 <li key={mod.id}>

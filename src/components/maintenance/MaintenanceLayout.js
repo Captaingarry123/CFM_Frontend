@@ -12,6 +12,7 @@ import ClientSidebar from '../ClientSidebar';
 const MaintenanceLayout = ({ children, header }) => {
     const { userType, user, logout } = useAuth();
     const { sidebarOpen, setSidebarOpen } = useSidebar();
+    const { Sidebar = ClientSidebar } = usePortal();
 
     // If in Vessel portal, the layout is already provided by VesselDashboard.
     // We just render the content and its header.
@@ -29,7 +30,6 @@ const MaintenanceLayout = ({ children, header }) => {
     }
 
     // If in Client/Operation portal, we use the standard PageLayout with portal Sidebar.
-    const { Sidebar = ClientSidebar } = usePortal();
     return (
         <PageLayout
             sidebarComponent={Sidebar}
