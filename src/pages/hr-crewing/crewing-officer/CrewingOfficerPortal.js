@@ -30,7 +30,6 @@ import ManningPoolScreen from '../../../components/manning/ManningPoolScreen';
 import ReportsAnalyticsScreen from '../../../components/reports/ReportsAnalyticsScreen';
 import TravelLogisticsScreen from '../../../components/travel/TravelLogisticsScreen';
 import ShoreAccommodationScreen from '../../../components/accommodation/ShoreAccommodationScreen';
-import IncidentsHubScreen from '../../../components/incidents/IncidentsHubScreen';
 import BudgetCostExpensesScreen from '../../../components/budget/BudgetCostExpensesScreen';
 import GrievancesHubScreen from '../../../components/grievances/GrievancesHubScreen';
 import { SkyNavScreen, VisaImmigrationScreen, HotelTransferScreen } from '../../../components/travel/OfficerTravelOpsScreens';
@@ -971,17 +970,6 @@ function CrewingOfficerPortalShell() {
               canWrite={false}
               title={isSeniorOfficer ? 'Budget Tracking' : 'Budget & Expenses'}
               subtitle="Shared live budget data (read-only)."
-            />
-          ) : activeScreen === 's-incidents' ? (
-            <IncidentsHubScreen
-              portal={isSeniorOfficer ? 'senior_officer' : 'crewing_officer'}
-              canWrite={false}
-              title={isSeniorOfficer ? 'Accident & Incidents' : 'Incident Reports'}
-              subtitle={
-                isSeniorOfficer
-                  ? 'Received Reports (Vessel-wise) — Read Only oversight'
-                  : 'Received Reports — Shared live collection (View Only)'
-              }
             />
           ) : activeScreen === COMPLAINTS_SCREEN_ID ? (
             <GrievancesHubScreen

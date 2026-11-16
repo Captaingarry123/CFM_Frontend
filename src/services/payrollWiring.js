@@ -2,7 +2,13 @@
  * Phase 4 — Payroll, Wages & Allotments wiring helpers
  * Shared GET/POST /api/payroll payload for every permitted portal.
  */
-import { listPayroll, savePayroll } from './payrollApi';
+import {
+  listPayroll,
+  savePayroll,
+  submitPayroll,
+  processPayroll,
+  markPayrollPaid,
+} from './payrollApi';
 
 export async function loadPayroll(params = {}) {
   const res = await listPayroll(params);
@@ -11,6 +17,21 @@ export async function loadPayroll(params = {}) {
 
 export async function createPayrollRecord(payload) {
   const res = await savePayroll(payload);
+  return res.data?.data || null;
+}
+
+export async function submitPayrollRecord(id) {
+  const res = await submitPayroll(id);
+  return res.data?.data || null;
+}
+
+export async function processPayrollRecord(id, payload = {}) {
+  const res = await processPayroll(id, payload);
+  return res.data?.data || null;
+}
+
+export async function markPayrollPaidRecord(id, payload = {}) {
+  const res = await markPayrollPaid(id, payload);
   return res.data?.data || null;
 }
 
@@ -37,9 +58,9 @@ export function money(value, currency = 'USD') {
 
 export function statusTone(status) {
   const s = String(status || '').toLowerCase();
-  if (s === 'paid' || s === 'processed' || s === 'active') return 'gn';
-  if (s === 'pending' || s === 'draft' || s === 'adjusted') return 'yl';
-  if (s === 'cancelled' || s === 'canceled' || s === 'over') return 'rd';
+  if (s === 'paid' || s === 'processed' || s === 'approved' || s === 'active') return 'gn';
+  if (s === 'pending' || s === 'pending_approval' || s === 'draft' || s === 'adjusted' || s === 'changes_requested') return 'yl';
+  if (s === 'cancelled' || s === 'canceled' || s === 'rejected' || s === 'over') return 'rd';
   return 'bl';
 }
 
@@ -50,7 +71,6 @@ export function statusLabel(status) {
 
 export function varianceTone(pct) {
   const n = Number(pct) || 0;
-  if (n > 0.5) return 'rd';
-  if (n < -0.5) return 'gn';
-  return 'yl';
+  if (n > 0) return 'rd';
+  return 'gn';
 }

@@ -435,13 +435,17 @@ export async function decideApproval(approvalId, action, comments = '') {
     toast.error('No approval selected.');
     return null;
   }
-  const isApprove = action === true || action === 'approved' || action === 'approve';
+  const raw = String(action === true ? 'approved' : action || '').toLowerCase();
+  const isChanges = ['request_changes', 'changes_requested', 'return'].includes(raw);
+  const isApprove = raw === 'approved' || raw === 'approve' || action === true;
+  const decision = isChanges ? 'request_changes' : (isApprove ? 'approved' : 'rejected');
   const res = await actOnApproval(approvalId, {
     approved: isApprove,
-    action: isApprove ? 'approved' : 'rejected',
+    action: decision,
     comments,
+    remarks: comments,
   });
-  toast.success(res?.data?.message || `Approval ${isApprove ? 'approved' : 'rejected'}`);
+  toast.success(res?.data?.message || `Approval ${decision.replace(/_/g, ' ')}`);
   return res?.data;
 }
 

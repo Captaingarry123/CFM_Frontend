@@ -9,13 +9,6 @@ import ComplianceReadinessScreen from '../../../../components/compliance/Complia
 import ReportsAnalyticsScreen from '../../../../components/reports/ReportsAnalyticsScreen';
 import AuditScreenComponent from './AuditScreenComponent';
 import {
-  listInspections,
-  createInspection,
-  unwrapInspectionsList,
-  updateFinding,
-} from '../../../../services/inspectionsApi';
-import { listVessels, unwrapVesselsList } from '../../../../services/vesselsApi';
-import {
   Card,
   CardHeader,
   InfoBar,

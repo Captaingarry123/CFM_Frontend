@@ -6,7 +6,7 @@
   background-color: rgba(0, 0, 0, 0.5);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
-  z-index: 9999 !important;
+  z-index: 120000 !important;
   animation: fadeIn 0.2s ease-out;
   display: flex !important;
   align-items: center;
@@ -422,7 +422,7 @@ div[class*="Navbar"] {
 .app-modal-overlay,
 .modal-container {
   position: fixed !important;
-  z-index: 9999 !important;
+  z-index: 120000 !important;
 }
 
 /* Prevent any transform or positioning from parent containers */

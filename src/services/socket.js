@@ -271,7 +271,13 @@ export function meetingSocketPatchFields(payload) {
   if (Object.keys(patch).length <= 1) return null;
   return patch;
 }
-export const PAYROLL_REFRESH_EVENTS = [LIVE_EVENTS.PAYROLL, LIVE_EVENTS.ASSIGNMENT];
+export const PAYROLL_REFRESH_EVENTS = [
+  LIVE_EVENTS.PAYROLL,
+  LIVE_EVENTS.APPROVAL,
+  LIVE_EVENTS.ASSIGNMENT,
+];
+/** Payroll create / submit / approve should land on screen inside 1 second. */
+export const PAYROLL_LIVE_DEBOUNCE_MS = 200;
 /** Target ~1s live feel for portal tables and KPI screens (socket-triggered sync). */
 export const LIVE_REFRESH_DEBOUNCE_MS = 500;
 export const PRODUCT_PREVIEW_REFRESH_EVENTS = [LIVE_EVENTS.PRODUCT_PREVIEW];

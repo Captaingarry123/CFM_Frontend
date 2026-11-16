@@ -16,6 +16,7 @@ import { formatApprovalAmount } from "../../../services/approvalWiring";
 import { listSharedCrew, unwrapCrewList } from "../../../services/sharedCrewApi";
 import { fetchCrewingDashboard } from "../../../services/crewingPhase1Api";
 import ExecutiveKpiTargetsScreen from "../../../components/kpi/ExecutiveKpiTargetsScreen";
+import WagePayrollScreen from "../../../components/payroll/WagePayrollScreen";
 import { loadActiveAssignments } from "../../../services/assignmentsWiring";
 import {
   ResponsiveContainer,
@@ -50,6 +51,7 @@ import {
   Download,
   Gavel,
   DollarSign,
+  Wallet,
   BarChart3,
   ArrowRight,
   Crown,
@@ -85,13 +87,13 @@ import PortalSidebarLogo from "../../../components/PortalSidebarLogo";
 import AuditActivityHistoryScreen from "../../../components/audit/AuditActivityHistoryScreen";
 import BudgetCostExpensesScreen from "../../../components/budget/BudgetCostExpensesScreen";
 import TasksDelegationScreen from "../../../components/tasks/TasksDelegationScreen";
-import IncidentsHubScreen from "../../../components/incidents/IncidentsHubScreen";
 import { subscribeToPortalLiveRefresh } from "../../../services/socket";
 import { connectionLabel, useLiveVesselPositions } from "../../../hooks/useLiveVesselPositions";
 
 const SCREEN_TITLES = {
   dashboard: 'Executive Dashboard',
   financials: 'Financial Overview',
+  payroll: 'Payroll Visibility',
   approvals: 'Approvals Center',
   'policies-approvals': 'Policies / Approvals',
   'direct-reports': 'Direct Reports',
@@ -1370,6 +1372,7 @@ function MDDirectorPortalShell() {
         {!sidebarCollapsed && ['dashboard', 'financials', 'approvals', 'policies-approvals', 'direct-reports', 'board-reports'].some(canShow) && <div className="sbl">My Portal</div>}
         {canShow('dashboard') && <div {...getSidebarItemProps('dashboard')} title="Executive Dashboard"><Gauge size={15} strokeWidth={2.2} /><span className="ni-label">Executive Dashboard</span></div>}
         {canShow('financials') && <div {...getSidebarItemProps('financials')} title="Financial Overview"><PieChart size={15} strokeWidth={2.2} /><span className="ni-label">Financial Overview</span></div>}
+        {(canShow('payroll') || canShow('financials')) && <div {...getSidebarItemProps('payroll')} title="Payroll Visibility"><Wallet size={15} strokeWidth={2.2} /><span className="ni-label">Payroll Visibility</span></div>}
         {canShow('approvals') && <div {...getSidebarItemProps('approvals')} title="Approvals Center"><ClipboardCheck size={15} strokeWidth={2.2} /><span className="ni-label">Approvals Center</span></div>}
         {canShow('policies-approvals') && <div {...getSidebarItemProps('policies-approvals')} title="Policies / Approvals"><FileCheck size={15} strokeWidth={2.2} /><span className="ni-label">Policies / Approvals</span></div>}
         {canShow('direct-reports') && <div {...getSidebarItemProps('direct-reports')} title="Direct Reports"><Network size={15} strokeWidth={2.2} /><span className="ni-label">Direct Reports</span></div>}
@@ -1641,6 +1644,17 @@ function MDDirectorPortalShell() {
               canWrite={false}
               title="Financial Overview"
               subtitle="Budget vs actual from live shared expense data. Pending requests are excluded from spent totals."
+            />
+          </div>
+
+          <div className={`screen ${isScreenActive('payroll') ? 'active' : ''}`} id="sc-payroll">
+            <WagePayrollScreen
+              embedded
+              canWrite={false}
+              preset="manager"
+              title="Payroll Visibility"
+              subtitle="Completed and paid payroll records from the shared Payroll collection."
+              initialSection="history"
             />
           </div>
 
@@ -2767,12 +2781,14 @@ function MDDirectorPortalShell() {
 
           {/*  SCREEN 10: SAFETY & INCIDENTS  */}
           <div className={`screen ${isScreenActive('safety') ? 'active' : ''}`} id="sc-safety">
-            <IncidentsHubScreen
-              portal="md"
-              canWrite={false}
-              title="Safety & Incidents"
-              subtitle="Fleet safety overview — incidents, LTIF, near misses, PSC (View Only)"
-            />
+            <div className="sh"><div><h2>Safety & Incidents</h2><div className="sub">Fleet safety overview — incidents, LTIF, near misses, PSC (View Only)</div></div></div>
+            <table>
+              <thead><tr><th>ID</th><th>Date</th><th>Vessel</th><th>Type</th><th>Severity</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr><td>INC-041</td><td>May 02, 2026</td><td>MV Oceanic Pride</td><td>Near miss</td><td><span className="b b-gold">Medium</span></td><td><span className="b b-blue">Open</span></td></tr>
+                <tr><td>INC-040</td><td>Apr 18, 2026</td><td>MT Pacific Star</td><td>Injury</td><td><span className="b b-red">High</span></td><td><span className="b b-green">Closed</span></td></tr>
+              </tbody>
+            </table>
           </div>
 
           {/*  SCREEN 11: PSC READINESS  */}

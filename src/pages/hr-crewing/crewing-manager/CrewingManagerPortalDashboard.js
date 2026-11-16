@@ -72,7 +72,7 @@ import {
 } from '../../../services/assignmentsWiring';
 import { createAgent, listAgents } from '../../../services/agentsApi';
 import CrewChangeActionModal from '../../../components/CrewChangeActionModal';
-import { subscribeToAgentUpdates, subscribeToPortalLiveRefresh } from '../../../services/socket';
+import { LIVE_EVENTS, subscribeToAgentUpdates, subscribeToLiveEvents, subscribeToPortalLiveRefresh } from '../../../services/socket';
 import {
   computeApprovalStats,
   filterApprovalsByType,
@@ -697,6 +697,7 @@ const EMPTY_INSURANCE_FORM = {
 
 const DEFAULT_ACTIVE_TABS = {
   appr: 'all',
+  payrollSub: 'wage',
   fleetVessels: 'All Fleet',
   staff: 'all',
   gantt: 'vessel',
@@ -1206,15 +1207,20 @@ function CrewingManagerPortalDashboardShell() {
       setApprovalStats(computeApprovalStats(inbox, history));
     } catch (err) {
       console.error('[CM] approval inbox failed', err);
-      setApprovalInbox([]);
-      setApprovalHistory([]);
-      setApprovalStats({ urgent: 0, pending: 0, approvedMtd: 0, rejectedMtd: 0 });
     }
   }, []);
 
   const handleQuickApproval = useCallback(async (approvalId, action) => {
     if (action === 'rejected' && !await appConfirm('Reject this approval request?')) return;
-    await decideApproval(approvalId, action);
+    let remarks = '';
+    if (action === 'rejected' || action === 'request_changes') {
+      remarks = window.prompt(action === 'rejected' ? 'Rejection remarks (required):' : 'Change request comments (required):') || '';
+      if (!remarks.trim()) {
+        toast.error(action === 'rejected' ? 'Rejection remarks are required.' : 'Comments are required.');
+        return;
+      }
+    }
+    await decideApproval(approvalId, action, remarks);
     await refreshApprovals();
     await refreshLeave();
   }, [refreshApprovals, refreshLeave]);
@@ -1497,9 +1503,15 @@ function CrewingManagerPortalDashboardShell() {
       ?.trim() || '';
     const remarks = [fieldText(/remarks/i), fieldText(/conditions/i)].filter(Boolean).join('\n');
     const d = String(decision).toLowerCase();
-    const action = d.includes('reject') ? 'rejected' : d.includes('approve') ? 'approved' : '';
+    const action = d.includes('return') || d.includes('revision')
+      ? 'request_changes'
+      : d.includes('reject') ? 'rejected' : d.includes('approve') ? 'approved' : '';
     if (!action) {
-      toast.error('Select Approve or Reject.');
+      toast.error('Select Approve, Reject, or Return for Revision.');
+      return;
+    }
+    if ((action === 'rejected' || action === 'request_changes') && !remarks) {
+      toast.error(action === 'rejected' ? 'Rejection remarks are required.' : 'Comments are required to request changes.');
       return;
     }
     try {
@@ -1554,11 +1566,35 @@ function CrewingManagerPortalDashboardShell() {
       refreshCertificates();
       refreshContracts();
       refreshKpiData();
-    });
+    }, 200);
     return () => {
       if (typeof unsub === 'function') unsub();
     };
   }, [refreshApprovals, refreshLeave, refreshCrewChanges, refreshCrewChangeStats, refreshCertificates, refreshContracts, refreshKpiData]);
+
+  useEffect(() => {
+    return subscribeToLiveEvents([LIVE_EVENTS.APPROVAL], (payload) => {
+      const approval = payload?.approval;
+      if (!approval) return;
+      const id = String(approval._id || approval.id || payload.approvalId || '');
+      if (!id) return;
+      const approver = String(approval.currentApprover || '');
+      const pending = String(approval.status || payload.status || '').toLowerCase() === 'pending';
+      const mine = approver === (cmActorRoleKey || 'crewing_manager');
+      const row = { ...approval };
+      if (!row.vessel?.name && row.payrollView?.vesselName) {
+        row.vessel = { ...(typeof row.vessel === 'object' ? row.vessel : {}), name: row.payrollView.vesselName };
+      }
+      setApprovalInbox((prev) => {
+        const without = prev.filter((item) => String(item._id || item.id) !== id);
+        if (!pending || !mine) return without;
+        return [row, ...without];
+      });
+      if (!pending) {
+        setApprovalHistory((prev) => [row, ...prev.filter((item) => String(item._id || item.id) !== id)]);
+      }
+    });
+  }, [cmActorRoleKey]);
 
   useEffect(() => {
     if (activeScreen === 's-approvals') refreshApprovals();
@@ -2092,6 +2128,7 @@ function CrewingManagerPortalDashboardShell() {
                       <button className={`tb ${activeTabs.appr === 'all' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, appr: 'all' }))}>All Pending</button>
                       <button className={`tb ${activeTabs.appr === 'crew' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, appr: 'crew' }))}>Crew Changes</button>
                       <button className={`tb ${activeTabs.appr === 'budget' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, appr: 'budget' }))}>Budget/Finance</button>
+                      <button className={`tb ${activeTabs.appr === 'payroll' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, appr: 'payroll' }))}>Payroll</button>
                       <button className={`tb ${activeTabs.appr === 'contracts' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, appr: 'contracts' }))}>Contracts</button>
                       <button className={`tb ${activeTabs.appr === 'training' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, appr: 'training' }))}>Training</button>
                       <button className={`tb ${activeTabs.appr === 'esc' ? 'active' : ''}`} onClick={() => setActiveTabs((p) => ({ ...p, appr: 'esc' }))}>Escalations</button>
@@ -2115,6 +2152,7 @@ function CrewingManagerPortalDashboardShell() {
                               onView={(item) => openApproveModal(item._id || item.id, item)}
                               onApprove={(id) => openApproveModal(id)}
                               onReject={(id) => handleQuickApproval(id, 'rejected')}
+                              onRequestChanges={(id) => openApproveModal(id)}
                             />
                           </tbody></table></CmTableWrap></div>
                         </div>
@@ -2132,6 +2170,46 @@ function CrewingManagerPortalDashboardShell() {
                           onReject={(id) => handleQuickApproval(id, 'rejected')}
                         />
                       </tbody></table></CmTableWrap></div>
+                    )}
+                    {activeTabs.appr === 'payroll' && (
+                      <>
+                        <div className="tabs" style={{ marginTop: 4 }}>
+                          <button
+                            type="button"
+                            className={`tb ${activeTabs.payrollSub !== 'overtime' ? 'active' : ''}`}
+                            onClick={() => setActiveTabs((p) => ({ ...p, payrollSub: 'wage' }))}
+                          >
+                            Payroll
+                          </button>
+                          <button
+                            type="button"
+                            className={`tb ${activeTabs.payrollSub === 'overtime' ? 'active' : ''}`}
+                            onClick={() => setActiveTabs((p) => ({ ...p, payrollSub: 'overtime' }))}
+                          >
+                            Overtime
+                          </button>
+                        </div>
+                        <div className="card">
+                          <h3>{activeTabs.payrollSub === 'overtime' ? 'Overtime Approvals' : 'Payroll Approvals'}</h3>
+                          <CmTableWrap><table><thead>{CM_APPROVAL_TABLE_HEAD}</thead><tbody>
+                            <PortalLiveApprovalRows
+                              items={filterApprovalsByType(approvalInbox, 'payroll').filter((item) => {
+                                const kind = String(item?.payrollView?.kind || '').toLowerCase();
+                                const code = String(item?.payrollView?.payrollCode || item?.referenceCode || item?.title || '');
+                                const isOt = kind === 'overtime' || /^OT-/i.test(code);
+                                return activeTabs.payrollSub === 'overtime' ? isOt : !isOt;
+                              })}
+                              colSpan={CM_APPROVAL_COL_SPAN}
+                              showAmountColumn
+                              canActOnItem={(item) => canActorActOnApproval(item, cmActorRoleKey)}
+                              onView={(item) => openApproveModal(item._id || item.id, item)}
+                              onApprove={(id) => openApproveModal(id)}
+                              onReject={(id) => handleQuickApproval(id, 'rejected')}
+                              onRequestChanges={(id) => openApproveModal(id)}
+                            />
+                          </tbody></table></CmTableWrap>
+                        </div>
+                      </>
                     )}
                     {activeTabs.appr === 'budget' && (
                       <div className="card"><h3>Budget & Finance Approvals</h3><CmTableWrap><table><thead>{CM_APPROVAL_TABLE_HEAD}</thead><tbody>
@@ -3645,6 +3723,20 @@ function CrewingManagerPortalDashboardShell() {
                 <div className="fg">
                   <label className="fl">Subject</label>
                   <input type="text" className="fi" readOnly value={selectedApprovalItem.title} />
+                </div>
+              ) : null}
+              {selectedApprovalItem?.type === 'payroll' && selectedApprovalItem?.payrollView ? (
+                <div className="fg">
+                  <label className="fl">Payroll details</label>
+                  <textarea className="fi" rows="5" readOnly value={[
+                    `Payroll ID: ${selectedApprovalItem.payrollView.payrollId || '—'}`,
+                    `Code: ${selectedApprovalItem.payrollView.payrollCode || '—'}`,
+                    `Crew: ${selectedApprovalItem.payrollView.crewMember || '—'} (${selectedApprovalItem.payrollView.crewRank || '—'})`,
+                    `Vessel: ${selectedApprovalItem.payrollView.vesselName || '—'}`,
+                    `Period: ${selectedApprovalItem.payrollView.period || '—'}`,
+                    `Gross: ${selectedApprovalItem.payrollView.gross}  Deductions: ${selectedApprovalItem.payrollView.deductions}  Allotments: ${selectedApprovalItem.payrollView.allotmentAmount}  Net: ${selectedApprovalItem.payrollView.net}`,
+                    `Submitted by: ${selectedApprovalItem.payrollView.submittedBy || '—'}`,
+                  ].join('\n')} />
                 </div>
               ) : null}
               <div className="fg"><label className="fl">Decision</label><select className="fi" defaultValue="Approve"><option value="">- Select -</option><option>Approve</option><option>Approve with Conditions</option><option>Reject</option><option>Return for Revision</option><option>Escalate to MD</option></select></div>

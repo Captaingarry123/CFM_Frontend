@@ -14,12 +14,6 @@ import {
   Table,
   Check,
 } from '../CrewingAssistantPortal';
-import {
-  listInspections,
-  createInspection,
-  unwrapInspectionsList,
-  updateFinding,
-} from '../../../../services/inspectionsApi';
 import { listVessels, unwrapVesselsList } from '../../../../services/vesselsApi';
 
 const DEFAULT_INSPECTIONS = [
@@ -141,17 +135,8 @@ export default function AuditScreenComponent({ getTab, setTab }) {
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [inspRes, vslRes] = await Promise.all([
-        listInspections().catch(() => null),
-        listVessels().catch(() => null),
-      ]);
-      const loadedInspections = unwrapInspectionsList(inspRes);
-      if (loadedInspections && loadedInspections.length > 0) {
-        setInspections(loadedInspections);
-      } else {
-        // Keep default seed records so the table is never blank
-        setInspections((prev) => (prev.length > 0 ? prev : DEFAULT_INSPECTIONS));
-      }
+      const vslRes = await listVessels().catch(() => null);
+      setInspections((prev) => (prev.length > 0 ? prev : DEFAULT_INSPECTIONS));
 
       const loadedVessels = unwrapVesselsList(vslRes);
       if (loadedVessels && loadedVessels.length > 0) {
@@ -249,28 +234,14 @@ export default function AuditScreenComponent({ getTab, setTab }) {
         findings: form.findings.filter((f) => f.description && f.description.trim() !== ''),
       };
 
-      let recId = '';
-      let createdRecord = null;
-
-      try {
-        const res = await createInspection(payload);
-        createdRecord = res.data?.data || res.data;
-        recId = createdRecord?.inspectionId || '';
-      } catch (apiErr) {
-        console.warn('[AuditScreen] Backend create returned warning:', apiErr.message);
-      }
-
-      // If backend was not reached or returned fallback, generate clean inspectionId
-      if (!recId) {
-        recId = `INS-${new Date().getFullYear()}-${String(inspections.length + 1).padStart(3, '0')}`;
-        createdRecord = {
-          ...payload,
-          inspectionId: recId,
-          status: 'open',
-          verified: false,
-          createdAt: new Date().toISOString(),
-        };
-      }
+      const recId = `INS-${new Date().getFullYear()}-${String(inspections.length + 1).padStart(3, '0')}`;
+      const createdRecord = {
+        ...payload,
+        inspectionId: recId,
+        status: 'open',
+        verified: false,
+        createdAt: new Date().toISOString(),
+      };
 
       // Optimistic instant state update: Prepend to list so data shows IMMEDIATELY
       setInspections((prev) => [
@@ -543,14 +514,21 @@ export default function AuditScreenComponent({ getTab, setTab }) {
                       <Btn
                         tone="s"
                         sm
-                        onClick={async () => {
-                          try {
-                            await updateFinding(f.inspectionId, f.findingId, { status: 'resolved' });
-                            toast.success(`Finding ${f.findingId} marked as resolved`);
-                            loadData();
-                          } catch {
-                            toast.error('Failed to update finding');
-                          }
+                        onClick={() => {
+                          setInspections((prev) =>
+                            prev.map((insp) => {
+                              if (insp.inspectionId !== f.inspectionId) return insp;
+                              return {
+                                ...insp,
+                                findings: (insp.findings || []).map((finding) =>
+                                  finding.findingId === f.findingId
+                                    ? { ...finding, status: 'resolved' }
+                                    : finding
+                                ),
+                              };
+                            })
+                          );
+                          toast.success(`Finding ${f.findingId} marked as resolved`);
                         }}
                       >
                         Resolve

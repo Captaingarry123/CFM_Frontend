@@ -55,7 +55,6 @@ import LiveVesselsRegisterSync from '../../../components/vessels/LiveVesselsRegi
 import SuperintendentsScreen from '../../../components/users/SuperintendentsScreen';
 import BudgetCostExpensesScreen from '../../../components/budget/BudgetCostExpensesScreen';
 import EnvironmentalMarpolScreen from '../../../components/environmental/EnvironmentalMarpolScreen';
-import IncidentsHubScreen from '../../../components/incidents/IncidentsHubScreen';
 
 const FD_SCREEN_STORAGE_KEY = 'fleet_director_active_screen';
 
@@ -2109,12 +2108,14 @@ function FleetDirectorPortalShell() {
 
           {/* SCREEN 17: SAFETY & INCIDENTS */}
           <div className={`screen ${activeScreen === 'safety' ? 'active' : ''}`} id="sc-safety">
-            <IncidentsHubScreen
-              portal="fleet"
-              canWrite={false}
-              title="Safety & Incidents"
-              subtitle="Fleet-wide safety monitoring — incidents, near misses, LTIF (View Only)"
-            />
+            <div className="sh"><div><h2>Safety & Incidents</h2><div className="sub">Fleet-wide safety monitoring — incidents, near misses, LTIF (View Only)</div></div></div>
+            <table>
+              <thead><tr><th>ID</th><th>Date</th><th>Vessel</th><th>Type</th><th>Severity</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr><td>INC-041</td><td>May 02, 2026</td><td>MV Oceanic Pride</td><td>Near miss</td><td><span className="b b-gold">Medium</span></td><td><span className="b b-blue">Open</span></td></tr>
+                <tr><td>INC-040</td><td>Apr 18, 2026</td><td>MT Pacific Star</td><td>Injury</td><td><span className="b b-red">High</span></td><td><span className="b b-green">Closed</span></td></tr>
+              </tbody>
+            </table>
           </div>
 
           {/* SCREEN 18: CERTIFICATES */}

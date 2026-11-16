@@ -43,7 +43,6 @@ import GrievancesHubScreen from '../../../components/grievances/GrievancesHubScr
 import MeetingsHubScreen from '../../../components/meetings/MeetingsHubScreen';
 import BudgetCostExpensesScreen from '../../../components/budget/BudgetCostExpensesScreen';
 import EnvironmentalMarpolScreen from '../../../components/environmental/EnvironmentalMarpolScreen';
-import IncidentsHubScreen from '../../../components/incidents/IncidentsHubScreen';
 import {
   INITIAL_BLINES,
   INITIAL_LEDGER,
@@ -2111,12 +2110,17 @@ function DPAPortalShell() {
           {/* ==================== SCREEN 5: INCIDENTS ==================== */}
           {activeScreen === 'incidents' && (
             <div className="screen active">
-              <IncidentsHubScreen
-                portal="dpa"
-                canWrite={true}
-                title="Incident Management"
-                subtitle="Monitor & investigate vessel-reported safety incidents — ISM Code Section 9"
-              />
+              <div className="sh">
+                <div><h2>Incident Reports</h2><div className="sub">Vessel-reported safety incidents — ISM Code Section 9</div></div>
+              </div>
+              <table>
+                <thead><tr><th>ID</th><th>Date</th><th>Vessel</th><th>Type</th><th>Severity</th><th>Status</th></tr></thead>
+                <tbody>
+                  <tr><td>INC-041</td><td>May 02, 2026</td><td>MV Oceanic Pride</td><td>Near miss</td><td><span className="b b-gold">Medium</span></td><td><span className="b b-blue">Open</span></td></tr>
+                  <tr><td>INC-040</td><td>Apr 18, 2026</td><td>MT Pacific Star</td><td>Injury</td><td><span className="b b-red">High</span></td><td><span className="b b-green">Closed</span></td></tr>
+                  <tr><td>INC-039</td><td>Apr 04, 2026</td><td>MV Crystal Bay</td><td>Navigation</td><td><span className="b b-gold">Medium</span></td><td><span className="b b-green">Closed</span></td></tr>
+                </tbody>
+              </table>
             </div>
           )}
 

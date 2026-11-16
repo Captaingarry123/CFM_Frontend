@@ -3154,6 +3154,7 @@ function HRDirectorPortalShell() {
         : type === 'crew_change' ? 'b-teal'
           : type === 'contract' ? 'b-purple'
             : type === 'travel' ? 'b-blue'
+              : type === 'payroll' ? 'b-green'
               : 'b-gray';
     return <span className={`b ${cls}`}>{label}</span>;
   };
@@ -3179,7 +3180,7 @@ function HRDirectorPortalShell() {
               className="tbtn success"
               title="Approve"
               onClick={async () => {
-                await decideApproval(item._id, 'approved');
+                await decideApproval(item._id, 'approved', 'Final HR verification completed');
                 await reloadHrApprovals();
               }}
             >
@@ -3190,11 +3191,32 @@ function HRDirectorPortalShell() {
               className="tbtn danger"
               title="Reject"
               onClick={async () => {
-                await decideApproval(item._id, 'rejected');
+                const remarks = window.prompt('Rejection remarks (required):') || '';
+                if (!remarks.trim()) {
+                  showToast('Rejection remarks are required.', 'error');
+                  return;
+                }
+                await decideApproval(item._id, 'rejected', remarks);
                 await reloadHrApprovals();
               }}
             >
               <i className="fa-solid fa-xmark" aria-hidden="true" /> Reject
+            </button>
+            <button
+              type="button"
+              className="tbtn"
+              title="Request Changes"
+              onClick={async () => {
+                const remarks = window.prompt('Change request comments (required):') || '';
+                if (!remarks.trim()) {
+                  showToast('Comments are required to request changes.', 'error');
+                  return;
+                }
+                await decideApproval(item._id, 'request_changes', remarks);
+                await reloadHrApprovals();
+              }}
+            >
+              Request Changes
             </button>
           </>
         ) : null}
@@ -3349,11 +3371,25 @@ function HRDirectorPortalShell() {
             </div>
             <p><strong>Type:</strong> {hrApprovalView.typeLabel || hrApprovalView.type}</p>
             <p><strong>Amount:</strong> {formatApprovalAmount(hrApprovalView)}</p>
-            <p><strong>Scope:</strong> {hrApprovalView.budgetView?.scope || '—'}</p>
-            <p><strong>Category:</strong> {hrApprovalView.budgetView?.category || '—'}</p>
-            <p><strong>Period:</strong> {hrApprovalView.budgetView?.period || '—'}</p>
+            {hrApprovalView.payrollView ? (
+              <>
+                <p><strong>Payroll ID:</strong> {hrApprovalView.payrollView.payrollId || '—'}</p>
+                <p><strong>Code:</strong> {hrApprovalView.payrollView.payrollCode || '—'}</p>
+                <p><strong>Crew:</strong> {hrApprovalView.payrollView.crewMember || '—'} · {hrApprovalView.payrollView.crewRank || '—'}</p>
+                <p><strong>Vessel:</strong> {hrApprovalView.payrollView.vesselName || '—'}</p>
+                <p><strong>Period:</strong> {hrApprovalView.payrollView.period || '—'}</p>
+                <p><strong>Gross / Deductions / Allotments / Net:</strong> {hrApprovalView.payrollView.gross} / {hrApprovalView.payrollView.deductions} / {hrApprovalView.payrollView.allotmentAmount} / {hrApprovalView.payrollView.net}</p>
+              </>
+            ) : (
+              <>
+                <p><strong>Scope:</strong> {hrApprovalView.budgetView?.scope || '—'}</p>
+                <p><strong>Category:</strong> {hrApprovalView.budgetView?.category || '—'}</p>
+                <p><strong>Period:</strong> {hrApprovalView.budgetView?.period || '—'}</p>
+              </>
+            )}
             <p><strong>Description:</strong> {hrApprovalView.budgetView?.description || hrApprovalView.description || '—'}</p>
             <p><strong>Current step:</strong> {hrApprovalView.currentApproverLabel || hrApprovalView.currentApprover || '—'}</p>
+            <p><strong>History:</strong> {(hrApprovalView.steps || []).map((s) => `${s.roleLabel || s.roleKey}: ${s.status}${s.actedByName ? ` (${s.actedByName})` : ''}`).join(' → ') || '—'}</p>
           </div>
         )}
       </div>
