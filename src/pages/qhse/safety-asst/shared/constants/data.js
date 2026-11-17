@@ -78,7 +78,7 @@ export const SUP = {
 export const SEQ_INIT = {
   INC: 43, NM: 90, OBS: 313, RA: 10, JSA: 21, PTWA: 31, DRL: 119,
   INSP: 92, EQ: 57, CAPA: 23, TBT: 65, MTG: 20, PPE: 141, SB: 15,
-  NCRR: 8, BUD: 62, TSK: 88, ESC: 24, INV: 12, TRQ: 9, ERT: 5, RPT: 40,
+  NCRR: 8, BUD: 62, TSK: 88, ESC: 26, INV: 12, TRQ: 9, ERT: 5, RPT: 40,
   CERT: 412, PSCR: 0, NCR: 48, AUD: 25, DOC: 43, MR: 4, VET: 33,
   PSC: 59, EMR: 122, MRB: 64, ALC: 11, BTU: 4, FRL: 3, BGT: 1, PV: 201, CLM: 12
 };
