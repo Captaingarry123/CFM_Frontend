@@ -1,230 +1,90 @@
 import React, { useState } from 'react';
-import { DataService } from '../shared/services/DataService';
+import { DataService, useSafetyAssistantDataStore } from '../shared/services/DataService';
 import { FY, RL } from '../shared/constants/data';
-import { PagedTable } from './PagedTable';
+import { AuditTrailModal } from './AuditTrailModal';
+import { BudgetRecordDetails, budgetMoney as money } from './BudgetRecordDetails';
+import { documentChecklist, recordDocuments, downloadBlob } from '../shared/services/recordDocuments';
+import { ledgerCsv, budgetAuditHtml } from '../shared/services/budgetExports';
 
-/**
- * Safety Budget (view) — HTML `#s-budget` / `renderBudget` scope S
- * SA: VIEW only — empty lines/requests until data exists.
- */
-function money(n) {
-  return '$' + Math.round(+n || 0).toLocaleString('en-US');
+function LedgerHistory({ line, onShowTrail }) {
+  const entries = DataService.getLedger(line.id);
+  return <div className="sa-budget-detail">
+    <h5 className="sa-budget-subheading"><i className="fa-solid fa-book" /> {line.id} — every movement of money ({entries.length})</h5>
+    <div className="overflow-x-auto"><table className="sa-budget-table sa-budget-docs"><thead><tr>{['Date', 'Movement', 'Record', 'Note', 'By', 'Amount', 'Available after', 'Documents'].map((heading) => <th key={heading}>{heading}</th>)}</tr></thead><tbody>
+      {entries.length ? entries.map((entry, index) => {
+        const record = DataService.getRecord(entry.ref);
+        return <tr key={entry.n || index}><td>{entry.date}</td><td><span className="sa-budget-chip sa-budget-chip-gray">{entry.type}</span></td>
+          <td>{record ? <button type="button" className="text-brand-light underline" onClick={() => onShowTrail(entry.ref)}>{entry.ref}</button> : entry.ref}</td>
+          <td>{entry.note}</td><td>{RL[entry.by] || entry.by}</td><td>{money(entry.amt)}</td><td><strong>{money(entry.available)}</strong></td>
+          <td>{record && recordDocuments(record).length ? <button type="button" className="text-brand-light underline" onClick={() => onShowTrail(entry.ref)}>{recordDocuments(record).length} documents</button> : '—'}</td>
+        </tr>;
+      }) : <tr><td colSpan={8}>No ledger movements recorded. Summary balances are stored separately.</td></tr>}
+    </tbody></table></div>
+  </div>;
 }
 
 export function BudgetScreen() {
+  useSafetyAssistantDataStore((state) => state.revision);
   const lines = DataService.getBudgetLines();
-  const [openId, setOpenId] = useState(null);
+  const [expanded, setExpanded] = useState(() => new Set());
+  const [recordId, setRecordId] = useState(null);
+  const toggle = (key) => setExpanded((current) => { const next = new Set(current); if (next.has(key)) next.delete(key); else next.add(key); return next; });
+  const totals = lines.reduce((sum, line) => {
+    const allocated = Number(line.allocated) || 0, committed = Number(line.committed) || 0, spent = Number(line.spent) || 0;
+    return { plan: sum.plan + Number(line.plan ?? allocated), allocated: sum.allocated + allocated, committed: sum.committed + committed, spent: sum.spent + spent, available: sum.available + allocated - committed - spent };
+  }, { plan: 0, allocated: 0, committed: 0, spent: 0, available: 0 });
+  const usedPct = totals.allocated ? Math.round((totals.committed + totals.spent) / totals.allocated * 100) : 0;
+  const spendRecs = DataService.listRecords().filter((record) => ['WF-BUD', 'WF-CLM'].includes(record.wf) && record.status !== 'Draft' && lines.some((line) => line.id === record.data?.line_id))
+    .sort((left, right) => Number(DataService.isOpen(right)) - Number(DataService.isOpen(left)) || Number(left.wf === 'WF-CLM') - Number(right.wf === 'WF-CLM'));
+  const cards = [
+    [`Annual plan FY${FY}`, money(totals.plan), `Safety Division — holder ${lines[0]?.holder || RL.SM}`],
+    ['Allocated by DPA', money(totals.allocated), 'From released funds', 'text-brand-light'],
+    ['Committed (approved, unpaid)', money(totals.committed), 'Approved, not yet paid', 'text-gold'],
+    ['Spent (paid)', money(totals.spent), 'Invoices paid by Finance'],
+    ['Available', money(totals.available), `${usedPct}% of allocation used`, 'text-success'],
+  ];
 
-  const totals = lines.reduce(
-    (a, l) => {
-      const allocated = l.allocated || 0;
-      const committed = l.committed || 0;
-      const spent = l.spent || 0;
-      const plan = l.plan ?? allocated;
-      return {
-        plan: a.plan + plan,
-        allocated: a.allocated + allocated,
-        committed: a.committed + committed,
-        spent: a.spent + spent,
-        available: a.available + (allocated - committed - spent),
-      };
-    },
-    { plan: 0, allocated: 0, committed: 0, spent: 0, available: 0 }
-  );
-
-  const usedPct = totals.allocated
-    ? Math.round(((totals.committed + totals.spent) / totals.allocated) * 100)
-    : 0;
-
-  const open = lines.find((l) => l.id === openId);
-  const spendRecs = DataService.listRecords().filter(
-    (r) => r.wf === 'WF-BUD' || r.wf === 'WF-CLM'
-  );
-
-  return (
-    <div className="block animate-[fadeIn_0.15s_ease-in-out]" id="s-budget">
-      <div className="mb-[18px] flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-extrabold tracking-[-0.2px] text-text-strong">Safety Budget (view)</h2>
-          <div className="mt-0.5 text-[11.5px] text-text2">
-            Safety Division lines — allocated by the DPA, committed, spent and available. Open any row
-            to see its bills, reports and history. You do not raise or approve spend.
-          </div>
-        </div>
-      </div>
-
-      <div className="mb-[18px] flex flex-wrap gap-3.5">
-        <div className="relative min-w-[150px] flex-1 rounded-xl border border-border bg-card px-4 pb-3.5 pl-[22px] pt-4 shadow-[0_4px_14px_rgba(13,27,42,0.12)] before:pointer-events-none before:absolute before:bottom-2.5 before:left-0 before:top-2.5 before:w-1 before:rounded-r-[3px] before:bg-brand">
-          <div className="text-[10px] font-semibold uppercase tracking-[0.5px] text-text2">Annual plan FY{FY}</div>
-          <div className="my-1 text-[26px] font-extrabold leading-[1.15] text-text-strong">{money(totals.plan)}</div>
-          <div className="text-[10.5px] text-text2">Safety Division — holder {RL.SA}</div>
-        </div>
-        <div className="relative min-w-[150px] flex-1 rounded-xl border border-border bg-card px-4 pb-3.5 pl-[22px] pt-4 shadow-[0_4px_14px_rgba(13,27,42,0.12)] before:pointer-events-none before:absolute before:bottom-2.5 before:left-0 before:top-2.5 before:w-1 before:rounded-r-[3px] before:bg-brand">
-          <div className="text-[10px] font-semibold uppercase tracking-[0.5px] text-text2">Allocated by DPA</div>
-          <div className="my-1 text-[26px] font-extrabold leading-[1.15] text-text-strong" style={{ color: 'var(--brand-light)' }}>
-            {money(totals.allocated)}
-          </div>
-          <div className="text-[10.5px] text-text2">From released funds</div>
-        </div>
-        <div className="relative min-w-[150px] flex-1 rounded-xl border border-border bg-card px-4 pb-3.5 pl-[22px] pt-4 shadow-[0_4px_14px_rgba(13,27,42,0.12)] before:pointer-events-none before:absolute before:bottom-2.5 before:left-0 before:top-2.5 before:w-1 before:rounded-r-[3px] before:bg-brand">
-          <div className="text-[10px] font-semibold uppercase tracking-[0.5px] text-text2">Committed (approved, unpaid)</div>
-          <div className="my-1 text-[26px] font-extrabold leading-[1.15] text-text-strong" style={{ color: 'var(--gold)' }}>
-            {money(totals.committed)}
-          </div>
-          <div className="text-[10.5px] text-text2">Approved, not yet paid</div>
-        </div>
-        <div className="relative min-w-[150px] flex-1 rounded-xl border border-border bg-card px-4 pb-3.5 pl-[22px] pt-4 shadow-[0_4px_14px_rgba(13,27,42,0.12)] before:pointer-events-none before:absolute before:bottom-2.5 before:left-0 before:top-2.5 before:w-1 before:rounded-r-[3px] before:bg-brand">
-          <div className="text-[10px] font-semibold uppercase tracking-[0.5px] text-text2">Spent (paid)</div>
-          <div className="my-1 text-[26px] font-extrabold leading-[1.15] text-text-strong">{money(totals.spent)}</div>
-          <div className="text-[10.5px] text-text2">Invoices paid by Finance</div>
-        </div>
-        <div className="relative min-w-[150px] flex-1 rounded-xl border border-border bg-card px-4 pb-3.5 pl-[22px] pt-4 shadow-[0_4px_14px_rgba(13,27,42,0.12)] before:pointer-events-none before:absolute before:bottom-2.5 before:left-0 before:top-2.5 before:w-1 before:rounded-r-[3px] before:bg-brand">
-          <div className="text-[10px] font-semibold uppercase tracking-[0.5px] text-text2">Available</div>
-          <div className="my-1 text-[26px] font-extrabold leading-[1.15] text-text-strong" style={{ color: 'var(--success)' }}>
-            {money(totals.available)}
-          </div>
-          <div className="text-[10.5px] text-text2">{usedPct}% of allocation used</div>
-        </div>
-      </div>
-
-      <div className="rounded-[11px] border border-border bg-card p-[18px] " style={{ marginBottom: 14 }}>
-        <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-[13px] font-bold text-text-strong">
-            <i className="fa-solid fa-layer-group" style={{ color: 'var(--brand)', marginRight: 6 }}></i>{' '}
-            Budget lines — FY{FY}
-          </h3>
-          <span className="text-text2" style={{ fontSize: 11 }}>
-            Available = allocated − committed − spent
-          </span>
-        </div>
-        <PagedTable
-          items={lines}
-          pageSize={8}
-          emptyLabel="No records"
-          emptyColSpan={10}
-          headers={['Line', 'Description', 'Holder', 'Annual plan', 'Allocated', 'Committed', 'Spent', 'Available', 'Used', 'Action']}
-          renderRow={(l) => {
-            const allocated = l.allocated || 0;
-            const committed = l.committed || 0;
-            const spent = l.spent || 0;
-            const avail = allocated - committed - spent;
-            const plan = l.plan ?? allocated;
-            const pc = allocated
-              ? Math.min(100, Math.round(((committed + spent) / allocated) * 100))
-              : 0;
-            return (
-              <tr key={l.id}>
-                <td style={{ whiteSpace: 'nowrap' }}>
-                  <strong>{l.id}</strong>
-                </td>
-                <td>{l.name}</td>
-                <td>{l.holder}</td>
-                <td>{money(plan)}</td>
-                <td>{money(allocated)}</td>
-                <td style={{ color: 'var(--gold)' }}>{money(committed)}</td>
-                <td>{money(spent)}</td>
-                <td>
-                  <strong style={{ color: avail < 5000 ? 'var(--danger)' : 'var(--success)' }}>
-                    {money(avail)}
-                  </strong>
-                </td>
-                <td>{pc}%</td>
-                <td>
-                  <button type="button" className="inline-flex items-center gap-[5px] whitespace-nowrap rounded-[7px] border border-border bg-card2 px-2.5 py-1 text-[10.5px] text-text2 cursor-pointer transition-all hover:border-brand hover:text-brand-light" onClick={() => setOpenId(l.id)}>
-                    Ledger
-                  </button>
-                </td>
-              </tr>
-            );
-          }}
-        />
-      </div>
-
-      <div className="rounded-[11px] border border-border bg-card p-[18px] " style={{ marginBottom: 14 }}>
-        <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-[13px] font-bold text-text-strong">
-            <i className="fa-solid fa-sack-dollar" style={{ color: 'var(--brand)', marginRight: 6 }}></i>{' '}
-            Spend requests &amp; already-paid claims
-          </h3>
-        </div>
-        <PagedTable
-          items={spendRecs}
-          pageSize={8}
-          emptyLabel="No spend requests"
-          emptyColSpan={9}
-          headers={['Ref', 'Item', 'Line', 'Vessel', 'Amount', 'Requested by', 'Status', 'With', 'Action']}
-          renderRow={(r) => (
-            <tr key={r.id}>
-              <td>
-                <strong>{r.id}</strong>
-              </td>
-              <td>
-                {r.wf === 'WF-CLM' && <span className="inline-flex items-center gap-[3px] whitespace-nowrap rounded-[20px] border px-2 py-0.5 text-[10.5px] font-semibold border-[rgba(244,185,66,0.28)] bg-[rgba(244,185,66,0.14)] text-gold">Claim</span>} {r.title}
-              </td>
-              <td>{r.data?.line_id || '—'}</td>
-              <td>{r.vessel}</td>
-              <td>{money(r.data?.amt || 0)}</td>
-              <td>{RL[r.by] || r.by}</td>
-              <td>
-                <span className="inline-flex items-center gap-[3px] whitespace-nowrap rounded-[20px] border px-2 py-0.5 text-[10.5px] font-semibold border-[rgba(26,143,227,0.28)] bg-[rgba(26,143,227,0.14)] text-[#1a8fe3]">{r.status}</span>
-              </td>
-              <td>
-                {DataService.isOpen(r) ? RL[DataService.roleAt(r)] || DataService.roleAt(r) : '—'}
-              </td>
-              <td>
-                <button type="button" className="inline-flex items-center gap-[5px] whitespace-nowrap rounded-[7px] border border-border bg-card2 px-2.5 py-1 text-[10.5px] text-text2 cursor-pointer transition-all hover:border-brand hover:text-brand-light" onClick={() => setOpenId(null)}>
-                  View
-                </button>
-              </td>
-            </tr>
-          )}
-        />
-      </div>
-
-      {open && (
-        <div className="fixed inset-0 z-[1000] flex animate-[fadeIn_0.15s_ease-out] items-center justify-center bg-black/65" onClick={() => setOpenId(null)}>
-          <div className="flex max-h-[85vh] w-[90%] max-w-[680px] flex-col rounded-[14px] border border-border bg-navy2 shadow-[0_20px_50px_rgba(0,0,0,0.4)]" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between border-b border-border px-5 py-4">
-              <h3 className="text-[13px] font-bold text-text-strong">
-                <i className="fa-solid fa-sack-dollar" style={{ color: 'var(--brand)' }}></i>{' '}
-                {open.id} — Ledger
-              </h3>
-              <button className="inline-flex items-center gap-[5px] whitespace-nowrap rounded-[7px] border border-border bg-card2 px-3 py-1.5 text-[11px] text-text2 cursor-pointer transition-all hover:border-brand hover:text-brand-light" onClick={() => setOpenId(null)} aria-label="Close">
-                <i className="fa-solid fa-times"></i>
-              </button>
-            </div>
-            <div className="flex-1 overflow-y-auto p-5">
-              <div className="text-text2" style={{ marginBottom: 10 }}>
-                {open.name} · Holder: {open.holder}
-              </div>
-              <PagedTable
-                items={[
-                  { k: 'a', type: 'ALLOCATE / TOPUP', amt: open.allocated, note: 'DPA allocation' },
-                  { k: 'c', type: 'COMMIT', amt: open.committed, note: 'Approved spend, unpaid' },
-                  { k: 'p', type: 'PAY', amt: open.spent, note: 'Paid invoices' },
-                  {
-                    k: 'v',
-                    type: 'Available',
-                    amt: open.allocated - open.committed - open.spent,
-                    note: 'Read-only for Safety Assistant',
-                    strong: true,
-                  },
-                ]}
-                pageSize={8}
-                emptyColSpan={3}
-                headers={['Type', 'Amount', 'Note']}
-                renderRow={(row) => (
-                  <tr key={row.k}>
-                    <td>{row.strong ? <strong>{row.type}</strong> : row.type}</td>
-                    <td>{row.strong ? <strong>{money(row.amt)}</strong> : money(row.amt)}</td>
-                    <td>{row.note}</td>
-                  </tr>
-                )}
-              />
-            </div>
-          </div>
-        </div>
-      )}
+  return <div id="s-budget" className="sa-budget block animate-[fadeIn_0.15s_ease-in-out]">
+    <div className="mb-[18px]"><h2 className="text-lg font-extrabold text-text-strong">Safety Budget (view)</h2><p className="mt-0.5 text-[11.5px] text-text2">Safety Division lines — allocated by the DPA, committed, spent and available. Open any row to see its bills, reports and history. You do not raise or approve spend.</p></div>
+    <div className="mb-[18px] flex flex-wrap gap-3.5">{cards.map(([label, value, note, color]) => <div className="relative min-w-[150px] flex-1 rounded-xl border border-border bg-card px-4 py-4 pl-[22px] before:absolute before:bottom-2.5 before:left-0 before:top-2.5 before:w-1 before:rounded-r before:bg-brand" key={label}>
+      <div className="text-[10px] font-semibold uppercase tracking-[0.5px] text-text2">{label}</div><div className={`my-1 text-[26px] font-extrabold leading-[1.15] ${color || 'text-text-strong'}`}>{value}</div><div className="text-[10.5px] text-text2">{note}</div>
+    </div>)}</div>
+    <section className="sa-budget-card">
+      <div className="sa-budget-card-heading"><h3><i className="fa-solid fa-layer-group text-brand" /> Budget lines — FY{FY}</h3><span>Available = allocated − committed − spent</span></div>
+      <div className="overflow-x-auto"><table className="sa-budget-table"><thead><tr>{['Line', 'Description', 'Holder', 'Annual plan', 'Allocated', 'Committed', 'Spent', 'Available', 'Used', 'Action'].map((heading) => <th key={heading}>{heading}</th>)}</tr></thead><tbody>
+        {lines.map((line) => {
+          const allocated = line.allocated || 0, committed = line.committed || 0, spent = line.spent || 0;
+          const available = allocated - committed - spent, percent = allocated ? Math.min(100, Math.round((committed + spent) / allocated * 100)) : 0;
+          const key = 'line:' + line.id, open = expanded.has(key);
+          return <React.Fragment key={line.id}><tr>
+            <td className="whitespace-nowrap"><strong>{line.id}</strong></td><td>{line.name}</td><td>{line.holder}</td><td>{money(line.plan ?? allocated)}</td><td>{money(allocated)}</td><td className="text-gold">{money(committed)}</td><td>{money(spent)}</td><td><strong className={available < 5000 ? 'text-danger' : 'text-success'}>{money(available)}</strong></td>
+            <td><div className="h-[5px] w-[90px] overflow-hidden rounded bg-border"><div className={percent > 85 ? 'h-full bg-danger' : percent > 60 ? 'h-full bg-gold' : 'h-full bg-success'} style={{ width: percent + '%' }} /></div><div className="mt-0.5 text-[10px] text-text2">{percent}%</div></td>
+            <td><button type="button" className="sa-budget-button" aria-label={`History for ${line.id}`} aria-expanded={open} onClick={() => toggle(key)}><i className={`fa-solid fa-chevron-${open ? 'up' : 'down'}`} /> History</button></td>
+          </tr>{open && <tr className="sa-budget-expanded-row"><td colSpan={10}><LedgerHistory line={line} onShowTrail={setRecordId} /></td></tr>}</React.Fragment>;
+        })}
+      </tbody></table></div>
+    </section>
+    <section className="sa-budget-card">
+      <div className="sa-budget-card-heading"><h3><i className="fa-solid fa-sack-dollar text-brand" /> Spend requests &amp; already-paid claims</h3></div>
+      <div className="overflow-x-auto"><table className="sa-budget-table"><thead><tr>{['Ref', 'Item', 'Line', 'Vessel', 'Amount', 'Requested by', 'Status', 'With', 'Action'].map((heading) => <th key={heading}>{heading}</th>)}</tr></thead><tbody>
+        {spendRecs.map((record) => {
+          const open = expanded.has(record.id), docs = recordDocuments(record);
+          const missing = documentChecklist(record).filter((item) => item.required && item.due && !item.present && !item.notApplicable).length;
+          const status = !DataService.isOpen(record) ? record.status : record.status === 'Returned' ? 'Returned' : DataService.stepAt(record)[1].split(' — ')[0].split(' (')[0];
+          return <React.Fragment key={record.id}><tr>
+            <td className="whitespace-nowrap"><strong>{record.id}</strong></td><td>{record.wf === 'WF-CLM' && <span className="sa-budget-chip sa-budget-chip-gold mr-1">Claim</span>}{record.title.length > 38 ? record.title.slice(0, 37) + '…' : record.title}</td><td>{record.data?.line_id || '—'}</td><td>{record.vessel}</td><td className="whitespace-nowrap">{money(record.data?.amt)}</td><td>{RL[record.by] || record.by}</td>
+            <td><span className={`sa-budget-chip ${record.status === 'Closed' ? 'sa-budget-chip-green' : record.status === 'Rejected' ? 'sa-budget-chip-red' : record.status === 'Returned' ? 'sa-budget-chip-gold' : 'sa-budget-chip-blue'}`}>{status}</span>{record.data?.po && <span className="ml-1 text-[10px] text-text2">{record.data.po}</span>}{record.data?.pv_no && <span className="ml-1 text-[10px] text-text2">{record.data.pv_no}</span>}</td>
+            <td>{DataService.isOpen(record) ? RL[DataService.roleAt(record)] || DataService.roleAt(record) : '—'}</td>
+            <td><button type="button" className={`sa-budget-button ${open ? 'sa-budget-button-open' : ''}`} aria-label={`Details for ${record.id}`} aria-expanded={open} title="Show details, documents and history in this row" onClick={() => toggle(record.id)}><i className={`fa-solid fa-chevron-${open ? 'up' : 'down'}`} /><i className="fa-solid fa-paperclip" /> {docs.length > 0 ? docs.length : ''}{missing > 0 && <i className="fa-solid fa-triangle-exclamation text-danger" title={missing + ' required documents missing'} />}</button></td>
+          </tr>{open && <tr className="sa-budget-expanded-row"><td colSpan={9}><BudgetRecordDetails record={record} /></td></tr>}</React.Fragment>;
+        })}
+        {!spendRecs.length && <tr><td colSpan={9} className="text-center text-text2">No spend requests</td></tr>}
+      </tbody></table></div>
+    </section>
+    <div className="mb-4 flex flex-wrap gap-2">
+      <button type="button" className="sa-budget-button" onClick={() => downloadBlob(new Blob([ledgerCsv(lines, (id) => DataService.getLedger(id))], { type: 'text/csv;charset=utf-8' }), 'safety-budget-ledger.csv')}>Export ledger CSV</button>
+      <button type="button" className="sa-budget-button" onClick={() => downloadBlob(new Blob([budgetAuditHtml(lines, spendRecs, (id) => DataService.getLedger(id))], { type: 'text/html' }), 'safety-budget-audit-pack.html')}>Download audit pack</button>
     </div>
-  );
+    {recordId && <AuditTrailModal recordId={recordId} onClose={() => setRecordId(null)} />}
+  </div>;
 }

@@ -212,6 +212,11 @@ export function isSectionPermitted(portalId, sectionId, user) {
   });
 
   if (!sec) {
+    // Older Safety Assistant configurations predate this read-only reference page.
+    // An explicit hierarchy entry still controls visibility via the checks below.
+    if (sid === 'hierarchy' && ['safety-assistant', 'safety-asst'].includes(portalId)) {
+      return true;
+    }
     if (sections.length > 0) {
       return false;
     }

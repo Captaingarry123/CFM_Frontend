@@ -234,7 +234,7 @@ export const L1_FORMS = {
       f: [
         { l: 'Bulletin', k: 'ref', t: 'ro' },
         { l: 'Title', k: 'title', t: 'ro' },
-        { l: 'Acknowledgements', k: 'acknowledgements', t: 'check', o: VS },
+        { l: 'Acknowledgements', k: 'acknowledgements', t: 'checklist', o: VS },
         {
           l: 'Reminder sent to',
           k: 'reminder_sent_to',
@@ -553,7 +553,9 @@ export const L1_FORMS = {
       f: [
         { l: 'Drill record', k: 'ref', t: 'ro' },
         { l: 'Drill', k: 'drill', t: 'ro' },
+        { l: 'Date conducted', k: 'date_done', t: 'ro' },
         { l: 'Shore rating', k: 'shore_rating', t: 'ro' },
+        { l: 'Photos on file', k: 'photos', t: 'chips' },
         { l: 'Next due date', k: 'next_due', t: 'date', req: 1 },
         {
           l: 'Attendance sheet filed',
@@ -703,13 +705,14 @@ export const L1_FORMS = {
           {
             l: 'Decision',
             k: 'decision',
+            reqOn: ['approve'],
             t: 'select',
             o: [
               'Approved as requested', 'Approved with changes', 'Action taken directly',
               'Not approved — alternative given', 'Referred to another department',
             ],
           },
-          { l: 'Action taken / instructions', k: 'resolution', t: 'textarea' },
+          { l: 'Action taken / instructions', k: 'resolution', t: 'textarea', reqOn: ['approve'] },
           { l: 'Follow-up record created', k: 'follow_ref', p: 'TSK-, CAPA-, BUD-, DRL-…' },
           { l: 'Evidence', k: 'evidence', t: 'file' },
         ],
@@ -761,7 +764,7 @@ export const L1_FORMS = {
       },
       {
         h: 'Your answer',
-        f: [{ l: 'Additional information', k: 'more', t: 'textarea' }],
+        f: [{ l: 'Additional information', k: 'more', t: 'textarea', reqOn: ['send'] }],
       },
     ],
   },
@@ -792,6 +795,17 @@ export const L1_FORMS = {
     }],
   },
 };
+
+Object.entries(L1_FORMS).forEach(([id, form]) => { form.id = id; });
+
+// Vessel reports originate in rank portals. Existing assigned records can still
+// be opened for review; the Safety Assistant cannot start these forms.
+[
+  'f-inc', 'f-nm', 'f-obs', 'f-ra', 'f-jsa', 'f-eq', 'f-ppe',
+  'f-drill-report', 'f-tbt-report', 'f-mtg-report', 'f-emr-data',
+].forEach((id) => {
+  if (L1_FORMS[id]) L1_FORMS[id].blocked = true;
+});
 
 /* Legacy aliases used in earlier drafts */
 L1_FORMS['f-drill'] = L1_FORMS['f-drill-report'];
