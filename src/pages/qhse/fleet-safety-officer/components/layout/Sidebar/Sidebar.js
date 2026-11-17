@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { NavLink } from 'react-router-dom'
+import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import navigation, { portalPath } from '../../../shared/config/nav/fleetSafetyOfficer'
 import { useAuth } from '../../../../../../contexts/AuthContext'
 import { resolveProfileMediaUrl } from '../../../../../../utils/profileImage'
@@ -23,6 +23,9 @@ function Sidebar({ onLogout }) {
   const initials = getInitials(displayName)
   const photo = resolveProfileMediaUrl(user?.profileImageUrl || user?.photoUrl || '')
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSE_KEY) === '1')
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const onProfile = pathname === portalPath('profile')
 
   useEffect(() => {
     localStorage.setItem(COLLAPSE_KEY, collapsed ? '1' : '0')
@@ -84,10 +87,12 @@ function Sidebar({ onLogout }) {
       </div>
 
       <div className="sidebar__user">
-        <NavLink
-          to={portalPath('profile')}
-          className={({ isActive }) => `sidebar__user-link${isActive ? ' sidebar__user-link--active' : ''}`}
-          title="Open profile"
+        <button
+          type="button"
+          className={`sidebar__user-link user-profile-trigger${onProfile ? ' sidebar__user-link--active' : ''}`}
+          title={`${displayName} — open profile`}
+          aria-label={`${displayName}, open profile`}
+          onClick={() => navigate(portalPath('profile'))}
         >
           <div className="sidebar__avatar">
             {photo ? <img src={photo} alt="" /> : initials}
@@ -96,7 +101,7 @@ function Sidebar({ onLogout }) {
             <div className="sidebar__user-name">{displayName}</div>
             <div className="sidebar__user-role">{displayRole}</div>
           </div>
-        </NavLink>
+        </button>
         <button
           type="button"
           className="sidebar__logout"

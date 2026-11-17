@@ -1,13 +1,9 @@
-import { useState } from 'react'
 import PageHeader from '../../components/PageHeader/PageHeader'
 import KpiCard from '../../components/KpiCard/KpiCard'
 import Card from '../../components/Card/Card'
 import DataTable from '../../components/DataTable/DataTable'
-import SearchBox from '../../components/SearchBox/SearchBox'
 import { demoData } from '../../shared/data/demoData'
-import { cellText } from '../../shared/data/cellText'
 
-// Column definitions only; rows will come from the API later.
 const waitingCols = [
   { key: 'ref', label: 'Ref' },
   { key: 'record', label: 'Record' },
@@ -52,15 +48,7 @@ const completedCols = [
 
 // Records routed to the Fleet Safety Officer, plus everything the FSO has
 // already acted on and where it is now.
-const match = (rows, query) => {
-  const q = query.trim().toLowerCase()
-  if (!q) return rows
-  return rows.filter((row) => cellText(Object.values(row)).toLowerCase().includes(q))
-}
-
 function InboxPage() {
-  const [inProgressQuery, setInProgressQuery] = useState('')
-  const [doneQuery, setDoneQuery] = useState('')
   const [waiting, inProgress, otherPortals, noPortal, done] = demoData.tables['s-inbox']
 
   return (
@@ -84,12 +72,8 @@ function InboxPage() {
         <DataTable columns={waitingCols} rows={waiting} emptyText="Nothing waiting on you" />
       </Card>
 
-      <Card
-        title="Submitted / acted on by me — in progress"
-        icon="fa-paper-plane"
-        action={<SearchBox onChange={setInProgressQuery} />}
-      >
-        <DataTable columns={inProgressCols} rows={match(inProgress, inProgressQuery)} emptyText="Nothing submitted by you is in progress" />
+      <Card title="Submitted / acted on by me — in progress" icon="fa-paper-plane">
+        <DataTable columns={inProgressCols} rows={inProgress} emptyText="Nothing submitted by you is in progress" />
       </Card>
 
       <div className="card-row">
@@ -101,8 +85,8 @@ function InboxPage() {
         </Card>
       </div>
 
-      <Card title="Completed — I took part" icon="fa-box-archive" action={<SearchBox onChange={setDoneQuery} />}>
-        <DataTable columns={completedCols} rows={match(done, doneQuery)} emptyText="None yet" />
+      <Card title="Completed — I took part" icon="fa-box-archive">
+        <DataTable columns={completedCols} rows={done} emptyText="None yet" />
       </Card>
     </>
   )

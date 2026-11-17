@@ -1,0 +1,84 @@
+.fso-portal {
+.portal-select-shell {
+  --portal-accent: var(--brand);
+  --portal-accent-glow: var(--brand-glow);
+  position: relative;
+  display: inline-block;
+  user-select: none;
+  vertical-align: middle;
+}
+.portal-select-shell.compact { min-width: 148px; }
+.portal-select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 12px;
+  min-height: 36px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+.portal-select-trigger:hover { border-color: var(--brand); }
+.portal-select-shell.open .portal-select-trigger {
+  border-color: var(--portal-accent);
+  box-shadow: 0 0 0 3px var(--portal-accent-glow);
+}
+.portal-select-trigger-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.portal-select-trigger-icon {
+  font-size: 10px;
+  color: var(--text2);
+  transition: transform 0.2s ease;
+}
+.portal-select-shell.open .portal-select-trigger-icon {
+  transform: rotate(180deg);
+  color: var(--portal-accent);
+}
+.portal-select-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 30;
+  min-width: 100%;
+  max-height: 240px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+  background: var(--navy2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+}
+.portal-select-option {
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+  color: var(--text);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.portal-select-option:hover { background: var(--navy3); color: var(--portal-accent); }
+.portal-select-option.selected {
+  background: var(--brand-glow);
+  color: var(--portal-accent);
+  font-weight: 700;
+}
+}

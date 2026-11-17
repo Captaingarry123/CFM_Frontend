@@ -11,15 +11,51 @@
   border-bottom: 1px solid var(--border);
 }
 .header__title {
-  flex: 1;
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
   font-size: 15px;
   font-weight: 700;
   color: var(--heading);
 }
+.header .sb2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 220px;
+  min-width: 160px;
+  max-width: 380px;
+  margin-left: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--card2);
+  border: 1px solid var(--border);
+}
+.header .sb2:focus-within {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px var(--brand-glow);
+}
+.header .sb2 i { font-size: 12px; color: var(--text2); }
+.header .sb2 input {
+  width: 100%;
+  border: none;
+  outline: none;
+  font: inherit;
+  font-size: 12px;
+  color: var(--text);
+  background: transparent;
+}
+.header .sb2 input::placeholder { color: var(--text2); }
 .header__title i { font-size: 16px; color: var(--brand); }
+
+.header__actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+  margin-left: auto;
+}
 
 .header__status {
   padding: 3px 10px;
@@ -42,8 +78,6 @@
   background: var(--card2);
   border: 1px solid var(--border);
 }
-
-.header__theme { margin-left: 4px; }
 
 .header__bell { position: relative; }
 .header__count {

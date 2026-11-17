@@ -164,9 +164,14 @@
   flex: 1;
   margin: -6px;
   padding: 6px;
+  border: 0;
   border-radius: 10px;
+  background: transparent;
+  font: inherit;
+  text-align: left;
   text-decoration: none;
   color: inherit;
+  cursor: pointer;
 }
 .sidebar__user-link:hover,
 .sidebar__user-link--active {

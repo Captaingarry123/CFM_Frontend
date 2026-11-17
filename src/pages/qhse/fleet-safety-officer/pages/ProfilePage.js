@@ -7,7 +7,7 @@ export default function ProfilePage() {
       portalName="Fleet Safety Officer"
       loginRole="fleet-safety-officer"
       accessLevel="L2 · Safety Division"
-      chips={['QHSE · Safety', 'L2']}
+      chips={['QHSE - Safety', 'L2']}
       stats={[
         { value: '—', label: 'Waiting on me', icon: 'fa-solid fa-inbox' },
         { value: '—', label: 'My records', icon: 'fa-solid fa-folder-open' },

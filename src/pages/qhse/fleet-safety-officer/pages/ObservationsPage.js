@@ -1,6 +1,5 @@
 import PageHeader from '../components/PageHeader/PageHeader'
 import DataTable from '../components/DataTable/DataTable'
-import { useForms } from '../stores/FormContext'
 import { demoData } from '../shared/data/demoData'
 
 const columns = [
@@ -15,15 +14,9 @@ const columns = [
 ]
 
 function ObservationsPage() {
-  const { openForm } = useForms()
   return (
     <>
-      <PageHeader title="Safety Observations" subtitle="Behaviour-based safety register">
-        <button type="button" className="btn btn--primary"
-          onClick={() => openForm('f-obs')}>
-          <i className="fa-solid fa-plus" /> Observation
-        </button>
-      </PageHeader>
+      <PageHeader title="Safety Observations" subtitle="Behaviour-based safety register" />
       <DataTable columns={columns} rows={demoData.tables['s-observations'][0]} emptyText="No observations recorded" />
     </>
   )
