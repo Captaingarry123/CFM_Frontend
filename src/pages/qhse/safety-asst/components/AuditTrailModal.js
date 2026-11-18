@@ -1,8 +1,6 @@
-import React from 'react';
-import { WF, RL, SUP } from '../shared/constants/data';
-import { DataService, useSafetyAssistantDataStore } from '../shared/services/DataService';
-import { RecordDetails } from './RecordDetails';
-import { useUiStore } from '../stores/uiStore';
+import React, { useState } from 'react';
+import { WF, RL } from '../shared/constants/data';
+import { DataService } from '../shared/services/DataService';
 
 /**
  * AuditTrailModal - Shared Component
@@ -11,8 +9,6 @@ import { useUiStore } from '../stores/uiStore';
  * 2. Reverse-chronological history list with user/system action details and timestamps.
  */
 export function AuditTrailModal({ recordId, onClose }) {
-  useSafetyAssistantDataStore((state) => state.revision);
-  const openForm = useUiStore((state) => state.openForm);
   if (!recordId) return null;
   const rec = DataService.getRecord(recordId);
   if (!rec) return null;
@@ -23,11 +19,11 @@ export function AuditTrailModal({ recordId, onClose }) {
 
   return (
     <div className="fixed inset-0 z-[1000] flex animate-[fadeIn_0.15s_ease-out] items-center justify-center bg-black/65" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={`${rec.id} Audit Trail`} className="flex max-h-[85vh] w-[90%] max-w-[960px] flex-col rounded-[14px] border border-border bg-navy2 shadow-[0_20px_50px_rgba(0,0,0,0.4)]" onClick={(e) => e.stopPropagation()}>
+      <div className="flex max-h-[85vh] w-[90%] max-w-[960px] flex-col rounded-[14px] border border-border bg-navy2 shadow-[0_20px_50px_rgba(0,0,0,0.4)]" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between border-b border-border px-5 py-4">
           <h3 className="flex items-center gap-2 text-[15px] font-bold text-text-strong">
             <i className="fa-solid fa-clock-rotate-left" style={{ color: 'var(--brand)' }}></i>{' '}
-            {rec.id} — {rec.historical ? 'Record Details' : 'Audit Trail'}
+            {rec.id} — Audit Trail
           </h3>
           <button className="inline-flex items-center gap-[5px] whitespace-nowrap rounded-[7px] border border-border bg-card2 px-3 py-1.5 text-[11px] text-text2 cursor-pointer transition-all hover:border-brand hover:text-brand-light" onClick={onClose} aria-label="Close modal">
             <i className="fa-solid fa-times"></i>
@@ -47,7 +43,7 @@ export function AuditTrailModal({ recordId, onClose }) {
             <div className="flex items-stretch gap-0 overflow-x-auto py-1 pb-1.5" style={{ marginBottom: 16 }}>
               {wf.steps.map((s, idx) => {
                 const isCurrent = idx === rec.idx && isOpen;
-                const isPast = rec.status !== 'Draft' && (idx < rec.idx || rec.status === 'Closed');
+                const isPast = idx < rec.idx || !isOpen;
                 const roleDisplay = RL[DataService.resolveRole(rec, s[0])] || s[0];
 
                 return (
@@ -71,14 +67,11 @@ export function AuditTrailModal({ recordId, onClose }) {
             </div>
           )}
 
-          <RecordDetails record={rec} />
-          {rec.historical && <p className="mt-4 text-xs text-text2">Historical register entry — no workflow history is stored for this record.</p>}
-
           {/* History Event Feed */}
           <div style={{ marginTop: 16 }}>
             <h4 className="mb-2 mt-3.5 text-[10.5px] uppercase tracking-[0.6px] text-text2">Event History (Newest First)</h4>
             <div style={{ display: 'flex', flexDirection: 'column' }}>
-              {(rec.hist || [])
+              {rec.hist
                 .slice()
                 .reverse()
                 .map((entry, idx) => {
@@ -109,17 +102,9 @@ export function AuditTrailModal({ recordId, onClose }) {
 
         <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border px-5 py-3.5">
           <div className="mr-auto flex max-w-[400px] items-start gap-1.5 text-[10.5px] leading-snug text-text2">
-            <i className="fa-solid fa-circle-info"></i> Status: {DataService.recordStatus(rec)}
+            <i className="fa-solid fa-circle-info"></i> Status: {rec.status}
             {isOpen && currentRole ? ` · now with ${RL[currentRole] || currentRole}` : ''}
           </div>
-          {isOpen && rec.status !== 'Draft' && rec.wf !== 'WF-ESC' && (
-            <button type="button" className="inline-flex cursor-pointer items-center gap-[5px] rounded-[7px] border border-[rgba(230,81,0,0.4)] bg-[rgba(230,81,0,0.15)] px-3 py-1.5 text-[11px] text-[#EF6C00]" onClick={() => {
-              onClose();
-              openForm('m-escalate', null, { rel: rec.id, vessel: rec.vessel, subj: `${rec.id}: ${rec.title}`, to: RL[SUP.SA] });
-            }}>
-              <i className="fa-solid fa-arrow-up" aria-hidden="true" /> Escalate
-            </button>
-          )}
           <button className="inline-flex items-center gap-[5px] whitespace-nowrap rounded-[7px] border border-border bg-card2 px-3 py-1.5 text-[11px] text-text2 cursor-pointer transition-all hover:border-brand hover:text-brand-light" onClick={onClose}>
             Close
           </button>

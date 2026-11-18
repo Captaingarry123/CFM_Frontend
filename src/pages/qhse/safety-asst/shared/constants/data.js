@@ -11,7 +11,6 @@
  */
 
 export const VS = [
-  'MV Pacific Voyager',
   'MV Oceanic Pride',
   'MT Pacific Star',
   'MV Crystal Bay',
@@ -20,17 +19,6 @@ export const VS = [
 ];
 
 export const RL = {
-  XVESSEL: 'Another vessel',
-  CO: 'Chief Officer',
-  '2O': '2nd Officer',
-  '3O': '3rd Officer (Safety Officer)',
-  BSN: 'Bosun',
-  ABOS: 'AB / OS',
-  '2E': '2nd Engineer',
-  '3E': '3rd Engineer',
-  ETO: 'Electro-Technical Officer',
-  OW: 'Oiler / Wiper',
-  CCK: 'Chief Cook',
   CREW: 'Crew Member',
   VSO: 'Vessel Safety Officer',
   MASTER: 'Master',
@@ -66,8 +54,6 @@ export const RL = {
 
 /* Supervisor Escalation Tree (Doc 00 Section 11.2) */
 export const SUP = {
-  CO: 'MASTER', '2O': 'MASTER', '3O': 'MASTER', BSN: 'CO', ABOS: 'BSN',
-  '2E': 'CE', '3E': '2E', ETO: 'CE', OW: '2E', CCK: 'MASTER',
   CREW: 'MASTER',
   VSO: 'MASTER',
   MASTER: 'SUPT',
@@ -87,11 +73,6 @@ export const SUP = {
   CE: 'MASTER',
   NCROWNER: 'QM'
 };
-
-export const PORTAL_ROLES = [
-  'SA', 'FSO', 'SUPT', 'SM', 'QM', 'VC', 'PSC', 'ENV', 'DPA', 'VSO', 'CREW',
-  'MASTER', 'CO', '2O', '3O', 'BSN', 'ABOS', 'CE', '2E', '3E', 'ETO', 'OW', 'CCK',
-];
 
 /* Standard Sequence counters */
 export const SEQ_INIT = {

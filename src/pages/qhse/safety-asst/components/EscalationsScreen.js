@@ -1,34 +1,37 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { RL } from '../shared/constants/data';
-import { DataService, useSafetyAssistantDataStore } from '../shared/services/DataService';
+import { DataService } from '../shared/services/DataService';
+import { STEPFORM } from '../shared/constants/data';
 import { PagedTable } from './PagedTable';
 
 /**
  * Escalations — Doc 04 §5.10 / HTML s-escalations
  * Raise → Acknowledge → Resolve → Raiser confirms.
  */
-export function EscalationsScreen({ currentRole = 'SA', onOpenForm, onShowTrail, onNavMatrix, onToast }) {
-  useSafetyAssistantDataStore((state) => state.revision);
-  const all = DataService.listRecords({ wf: 'WF-ESC' }).filter((r) => r.status !== 'Draft' || r.by === currentRole);
-  const assignedToMe = all.filter((r) => r.status !== 'Draft' && DataService.isOpen(r) && DataService.roleAt(r) === currentRole);
-  const toMe = all.filter((r) => r.status !== 'Draft' && (r.data?.esc_to_role === currentRole || r.data?.chain?.includes(currentRole)))
-    .sort((a, b) => Number(DataService.isOpen(b)) - Number(DataService.isOpen(a)));
-  const byMe = all.filter((r) => (r.by === currentRole || r.data?.raiser_role === currentRole) && !toMe.includes(r));
+export function EscalationsScreen({ currentRole = 'SA', onOpenForm, onShowTrail, onNavMatrix }) {
+  const [, bump] = useState(0);
+  const all = DataService.listRecords({ wf: 'WF-ESC' });
+  const toMe = all.filter((r) => DataService.isOpen(r) && DataService.roleAt(r) === currentRole);
+  const byMe = all.filter((r) => r.by === currentRole || r.data?.raiser_role === currentRole);
 
-  const ackCount = assignedToMe.filter((r) => r.idx === 1).length;
-  const resolveCount = assignedToMe.filter((r) => r.idx === 2).length;
+  const ackCount = toMe.filter((r) => r.idx === 1).length;
+  const resolveCount = toMe.filter((r) => r.idx === 2).length;
   const needAnswer = byMe.filter(
-    (r) => r.status !== 'Draft' && DataService.isOpen(r) && DataService.roleAt(r) === currentRole && (r.idx === 0 || r.idx === 3)
+    (r) => DataService.isOpen(r) && DataService.roleAt(r) === currentRole && (r.idx === 0 || r.idx === 3)
   ).length;
   const autoCount = toMe.filter((r) => r.data?.auto && DataService.isOpen(r)).length;
 
-  const formFor = (r) => DataService.formForRecord(r);
+  const formFor = (r) => {
+    const map = STEPFORM['WF-ESC'] || [];
+    return map[r.idx] || 'm-escalate';
+  };
 
-  const statusBadge = (r) => (
-    <span className="inline-flex items-center rounded-full border border-border bg-card2 px-2 py-0.5 text-[10.5px] font-semibold text-text">
-      {DataService.recordStatus(r)}
-    </span>
-  );
+  const statusBadge = (r) => {
+    if (!DataService.isOpen(r)) return <span className="inline-flex items-center gap-[3px] whitespace-nowrap rounded-[20px] border px-2 py-0.5 text-[10.5px] font-semibold border-[rgba(46,204,113,0.28)] bg-[rgba(46,204,113,0.14)] text-[#2ecc71]">Closed</span>;
+    if (r.status === 'Returned') return <span className="inline-flex items-center gap-[3px] whitespace-nowrap rounded-[20px] border px-2 py-0.5 text-[10.5px] font-semibold border-[rgba(244,185,66,0.28)] bg-[rgba(244,185,66,0.14)] text-gold">Returned</span>;
+    if (r.data?.auto) return <span className="inline-flex items-center gap-[3px] whitespace-nowrap rounded-[20px] border px-2 py-0.5 text-[10.5px] font-semibold border-[rgba(232,69,69,0.28)] bg-[rgba(232,69,69,0.14)] text-[#e84545]">AUTO</span>;
+    return <span className="inline-flex items-center gap-[3px] whitespace-nowrap rounded-[20px] border px-2 py-0.5 text-[10.5px] font-semibold border-[rgba(26,143,227,0.28)] bg-[rgba(26,143,227,0.14)] text-[#1a8fe3]">In Progress</span>;
+  };
 
   const pri = (p) => {
     if (p === 'Critical') return <span className="inline-flex items-center gap-[3px] whitespace-nowrap rounded-[20px] border px-2 py-0.5 text-[10.5px] font-semibold border-[rgba(232,69,69,0.28)] bg-[rgba(232,69,69,0.14)] text-[#e84545]">Critical</span>;
@@ -37,8 +40,8 @@ export function EscalationsScreen({ currentRole = 'SA', onOpenForm, onShowTrail,
   };
 
   const runSlaDemo = () => {
-    const count = DataService.checkSla();
-    onToast?.(count ? count + ' SLA breach(es) auto-escalated' : 'No new SLA breaches');
+    DataService.simulateStep && bump((n) => n + 1);
+    alert('SLA check (demo): no new breaches in seed data. Auto-escalations appear when a step overdue.');
   };
 
   const fromCell = (r) => {
@@ -66,16 +69,14 @@ export function EscalationsScreen({ currentRole = 'SA', onOpenForm, onShowTrail,
           : RL[r.data?.esc_to_role] || r.data?.to || '—'}
       </td>
       <td>{r.title}</td>
-      <td>{r.data?.rel && DataService.getRecord(r.data.rel)
-        ? <button type="button" className="text-brand-light underline" onClick={() => onShowTrail?.(r.data.rel)}>{r.data.rel}</button>
-        : r.data?.rel || '—'}</td>
+      <td>{r.data?.rel || '—'}</td>
       <td>{pri(r.data?.pri)}</td>
-      <td>{statusBadge(r)}{r.data?.chain?.length > 0 && <div className="mt-1 text-[10px] text-text2">via {r.data.chain.map((role) => RL[role] || role).join(' → ')}</div>}</td>
+      <td>{statusBadge(r)}</td>
       <td>{DataService.isOpen(r) ? RL[DataService.roleAt(r)] || DataService.roleAt(r) : '—'}</td>
       <td>
         {DataService.isOpen(r) && DataService.roleAt(r) === currentRole ? (
           <button type="button" className="inline-flex items-center gap-[5px] whitespace-nowrap rounded-[7px] border border-brand bg-brand px-2.5 py-1 text-[10.5px] text-white cursor-pointer transition-all hover:bg-brand-dark hover:text-white" onClick={() => onOpenForm(formFor(r), r.id)}>
-            {r.status === 'Draft' ? 'Resume draft' : ['Resubmit / Withdraw', 'Acknowledge', 'Resolve', 'Confirm'][r.idx] || 'Act'}
+            Act
           </button>
         ) : (
           <button type="button" className="inline-flex items-center gap-[5px] whitespace-nowrap rounded-[7px] border border-border bg-card2 px-2.5 py-1 text-[10.5px] text-text2 cursor-pointer transition-all hover:border-brand hover:text-brand-light" onClick={() => onShowTrail?.(r.id)}>
@@ -135,7 +136,7 @@ export function EscalationsScreen({ currentRole = 'SA', onOpenForm, onShowTrail,
         </div>
         <div className="relative min-w-[150px] flex-1 rounded-xl border border-border bg-card px-4 pb-3.5 pl-[22px] pt-4 shadow-[0_4px_14px_rgba(13,27,42,0.12)] before:pointer-events-none before:absolute before:bottom-2.5 before:left-0 before:top-2.5 before:w-1 before:rounded-r-[3px] before:bg-brand">
           <div className="text-[10px] font-semibold uppercase tracking-[0.5px] text-text2">Raised by me — open</div>
-          <div className="my-1 text-[26px] font-extrabold leading-[1.15] text-text-strong">{byMe.filter((r) => r.status !== 'Draft' && DataService.isOpen(r)).length}</div>
+          <div className="my-1 text-[26px] font-extrabold leading-[1.15] text-text-strong">{byMe.filter(DataService.isOpen.bind(DataService)).length}</div>
           <div className="text-[10.5px] text-text2">{needAnswer} need my answer</div>
         </div>
         <div className="relative min-w-[150px] flex-1 rounded-xl border border-border bg-card px-4 pb-3.5 pl-[22px] pt-4 shadow-[0_4px_14px_rgba(13,27,42,0.12)] before:pointer-events-none before:absolute before:bottom-2.5 before:left-0 before:top-2.5 before:w-1 before:rounded-r-[3px] before:bg-brand">

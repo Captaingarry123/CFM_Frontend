@@ -3,8 +3,7 @@
  * Mirrors official HTML static rows + SA-relevant workflow records.
  */
 
-import { SEQ_INIT, BLINES, RL, WF } from '../constants/data';
-import { buildReferencePortal } from './referencePortal';
+import { SEQ_INIT, BLINES, RL } from '../constants/data';
 
 const T = '28 Apr, 08:10';
 
@@ -56,6 +55,14 @@ export const PPE_SEED = [
   { id: 'PPE-2026-140', vessel: 'MV Sea Venture', crew: 'R. Dela Cruz', rank: 'AB', item: 'Full-body harness', qty: 1, date: 'Apr 21', status: 'Issued' },
 ];
 
+export const PAPER_QUEUE_SEED = [
+  { from: 'MV Sea Venture', document: 'Toolbox talk sheet — mooring', received: 'Apr 27', form: 'f-tbt-report' },
+  { from: 'MT Pacific Star', document: 'PPE issue log (4 crew)', received: 'Apr 26', form: 'f-ppe' },
+  { from: 'MV Oceanic Pride', document: 'Safety committee minutes', received: 'Apr 25', form: 'f-mtg-report' },
+  { from: 'MT Global Horizon', document: 'Liferaft service certificate', received: 'Apr 24', form: 'f-cert' },
+  { from: 'MV Sea Venture', document: 'Fire drill record', received: 'Apr 24', form: 'f-drill-report' },
+];
+
 export function buildDemoRecords() {
   const recs = [];
 
@@ -69,8 +76,6 @@ export function buildDemoRecords() {
         'Enclosed space — atmosphere testing is mandatory (3/5 acknowledged)',
         {
           title: 'Enclosed space — atmosphere testing',
-          issued: 'Apr 23',
-          issued_on: '2026-04-23',
           missing: ['MV Crystal Bay', 'MT Global Horizon'],
           acknowledgements: ['MV Oceanic Pride', 'MT Pacific Star', 'MV Sea Venture'],
           day: 5,
@@ -95,8 +100,6 @@ export function buildDemoRecords() {
         'Mooring snap-back — INC-2026-036',
         {
           title: 'Mooring snap-back — INC-2026-036',
-          issued: 'Apr 20',
-          issued_on: '2026-04-20',
           missing: [],
           acknowledgements: [
             'MV Oceanic Pride',
@@ -142,6 +145,8 @@ export function buildDemoRecords() {
           shore_rating: 'Good',
           notes: 'Combined drill; all stations manned.',
           lessons: 'Absentee (watchkeeper) to be briefed separately.',
+          via: 'Email',
+          entered_by: 'SA',
         },
         'FSO'
       ),
@@ -192,6 +197,8 @@ export function buildDemoRecords() {
           dur: '45',
           crew_part: '28/28',
           rating: 'Good',
+          via: 'DexCentral vessel app',
+          entered_by: 'SA',
         },
         'FSO'
       ),
@@ -384,7 +391,7 @@ export function buildDemoRecords() {
           to: RL.FSO,
           esc_to_role: 'FSO',
           raiser_role: 'SA',
-          raiser: 'Maria Santos',
+          raiser: 'Priya Sharma',
           why: 'Equipment defect not actioned',
           pri: 'High',
           rel: 'CERT-0412',
@@ -426,72 +433,20 @@ export function buildDemoRecords() {
 
 /** Seeded portal store — load once when localStorage is empty/invalid. */
 export function seedInitialStore() {
-  const reference = buildReferencePortal();
-  const seq = { ...SEQ_INIT, ...reference.seq };
-  const recs = [...reference.recs];
-  buildDemoRecords().forEach((record) => {
-    const existing = recs.find((item) => item.id === record.id);
-    if (!existing) recs.push(record);
-    else if (!['WF-TBT', 'WF-MTG'].includes(record.wf)) existing.data = { ...record.data, ...existing.data };
-  });
-  // Static workflow examples also need a record behind their audit links.
-  Object.entries(WF).forEach(([wf, workflow]) => (workflow.inst || []).forEach(([id, vessel, title, idx]) => {
-    if (!recs.some((record) => record.id === id)) {
-      recs.push({ id, wf, vessel, title, idx, status: 'In Progress', by: workflow.steps[0][0],
-        created: '28 Apr', data: { desc: title }, hist: [['SYS', 'Historical workflow example from HTML reference', '28 Apr']] });
-    }
-  }));
-  recs.forEach((record) => {
-    if (record.data.raiser === 'Priya Sharma') record.data.raiser = 'Maria Santos';
-    if (['WF-DRILL', 'WF-TBT', 'WF-MTG'].includes(record.wf)) {
-      delete record.data.entered_by;
-      delete record.data.via;
-    }
-  });
-  CERTS_SEED.forEach((cert) => recs.push({
-    id: cert.id, title: `${cert.cert} — ${cert.item}`, vessel: cert.vessel,
-    idx: 0, status: 'Closed', by: 'SA', created: cert.done,
-    data: { ...cert }, hist: [['SA', 'Certificate entered in tracker', cert.done]],
-  }));
-  const overdue = mk('DRL-2026-115', 'WF-DRILL', 3, 'MT Global Horizon', 'Enclosed Space Rescue drill', { drill: 'Enclosed Space Rescue', plan_date: '2026-02-22', esc_idx: 3 }, 'FSO');
-  overdue.hist.push(['SYS', 'SLA breached — ESC-2026-023 raised to Safety Superintendent', '28 Apr, 06:00']);
-  if (!recs.some((record) => record.id === overdue.id)) recs.push(overdue);
-  recs.forEach((record) => {
-    const match = record.id.match(/^([A-Z]+)-(?:2026-)?(\d+)$/);
-    if (match) seq[match[1]] = Math.max(seq[match[1]] || 0, Number(match[2]));
-  });
+  const seq = { ...SEQ_INIT };
   return {
-    schemaVersion: 5,
     seq,
-    recs,
-    ledger: reference.ledger,
-    notes: reference.notes.map((note, index) => ({ id: `reference-note-${index}`, ...note })),
+    recs: buildDemoRecords(),
     budgetLines: BUDGET_LINES_SEED.map((l) => ({ ...l })),
-    certs: CERTS_SEED.map((c) => ({ ...c, expires: c.exp })),
+    certs: CERTS_SEED.map((c) => ({ ...c })),
     ppe: PPE_SEED.map((p) => ({ ...p })),
-    paperQueue: [],
+    paperQueue: PAPER_QUEUE_SEED.map((p) => ({ ...p })),
     profile: {
-      name: 'Maria Santos',
+      name: 'Priya Sharma',
       initials: 'MS',
       role: 'Safety Assistant · L1',
       roleCode: 'SA',
       level: 1,
     },
   };
-}
-
-// Earlier demo versions used different training subjects/stages for the same IDs.
-// Refresh only records still matching that untouched demo; user work takes priority.
-export function upgradeLegacyTraining(store) {
-  const reference = buildReferencePortal();
-  buildDemoRecords().filter((record) => ['WF-TBT', 'WF-MTG'].includes(record.wf)).forEach((legacy) => {
-    const saved = store.recs.find((record) => record.id === legacy.id);
-    const current = reference.recs.find((record) => record.id === legacy.id);
-    if (!saved || !current || saved.docs?.length || saved.subs?.length) return;
-    const same = (left, right) => JSON.stringify(left) === JSON.stringify(right);
-    if (!['title', 'vessel', 'idx', 'by', 'status', 'hist'].every((key) => same(saved[key], legacy[key]))) return;
-    if (!Object.entries(legacy.data).every(([key, value]) => same(saved.data?.[key], value))) return;
-    if (Object.keys(saved.data || {}).some((key) => !(key in legacy.data) && !(key in current.data))) return;
-    Object.assign(saved, current);
-  });
 }

@@ -4,7 +4,6 @@ import { L1AssistantPortal } from './portals/l1_assistant/L1AssistantPortal'
 import { FormModal } from './components/FormModal'
 import { AuditTrailModal } from './components/AuditTrailModal'
 import { L1_FORMS } from './portals/l1_assistant/forms'
-import { DataService } from './shared/services/DataService'
 import { useUiStore } from './stores/uiStore'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useLockViewport } from '../shared/hooks/useLockViewport'
@@ -12,7 +11,7 @@ import { isSectionPermitted } from '../../../utils/portalConfigHelper'
 import './SafetyAssistantPortal.css'
 
 const SCREENS = [
-  'dash', 'inbox', 'create', 'workflows', 'escmatrix', 'hierarchy',
+  'dash', 'inbox', 'create', 'workflows', 'escmatrix',
   'acks', 'dreg', 'certs', 'escalations', 'tasks', 'training', 'ppe',
   'budget', 'reports', 'settings', 'profile',
 ]
@@ -26,7 +25,6 @@ function PortalShell() {
   const setToast = useUiStore((s) => s.setToast)
   const formId = useUiStore((s) => s.formId)
   const formRecordId = useUiStore((s) => s.formRecordId)
-  const formInitialValues = useUiStore((s) => s.formInitialValues)
   const openForm = useUiStore((s) => s.openForm)
   const closeForm = useUiStore((s) => s.closeForm)
   const trailId = useUiStore((s) => s.trailId)
@@ -66,28 +64,8 @@ function PortalShell() {
   }, [toast, setToast])
 
   const onOpenForm = (id, recordId) => {
-    const form = L1_FORMS[id]
-    if (!form) {
+    if (!L1_FORMS[id]) {
       setToast(`Form not available: ${id}`)
-      return
-    }
-    if (recordId) {
-      const record = DataService.getRecord(recordId)
-      if (!record) {
-        setToast(`Record not available: ${recordId}`)
-        return
-      }
-      if (!DataService.isOpen(record) || DataService.roleAt(record) !== 'SA') {
-        openTrail(recordId)
-        return
-      }
-      const assignedFormId = DataService.formForRecord(record)
-      if (!assignedFormId || L1_FORMS[assignedFormId] !== form) {
-        setToast('Open the assigned action for this record from Live Inbox.')
-        return
-      }
-    } else if (form.blocked) {
-      setToast(`${form.title} is submitted from the vessel by the responsible rank. Review assigned records in Live Inbox.`)
       return
     }
     openForm(id, recordId || null)
@@ -112,7 +90,6 @@ function PortalShell() {
         <FormModal
           formConfig={L1_FORMS[formId]}
           recordId={formRecordId}
-          initialValues={formInitialValues}
           onClose={closeForm}
           onToast={(msg) => setToast(msg)}
         />

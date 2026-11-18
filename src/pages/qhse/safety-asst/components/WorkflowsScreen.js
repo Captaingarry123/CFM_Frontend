@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { WF, RL } from '../shared/constants/data';
-import { DataService, useSafetyAssistantDataStore } from '../shared/services/DataService';
+import { DataService } from '../shared/services/DataService';
 import { L1_FORMS } from '../portals/l1_assistant/forms';
 import { PagedTable } from './PagedTable';
 
@@ -14,14 +14,27 @@ import { PagedTable } from './PagedTable';
 export function WorkflowsScreen({ currentRole, onStartWorkflow, onShowTrail }) {
   const [segment, setSegment] = useState('mine');
   const [chosen, setChosen] = useState('');
-  useSafetyAssistantDataStore((state) => state.revision);
   const allRecords = DataService.listRecords();
   const workflowEntries = useMemo(() => Object.entries(WF), []);
 
-  const isMyRole = (role) => role === currentRole || ['ASSIGNEE', 'REQUESTER', 'RAISER'].includes(role)
-    || (role === 'ASSIGNER' && currentRole !== 'SA')
-    || (role === 'SCHED' && ['FSO', 'SUPT', 'SM'].includes(currentRole));
-  const isRoleInWorkflow = (steps) => steps.some((step) => isMyRole(step[0]));
+  const isRoleInWorkflow = (steps, wfId) => {
+    // SA acts on drill/TBT/MTG close steps, bulletin chase, tasks as assignee, and escalations as raiser.
+    if (['WF-DRILL', 'WF-TBT', 'WF-MTG', 'WF-BUL', 'WF-TSK', 'WF-ESC'].includes(wfId)) {
+      return steps.some(
+        (s) =>
+          s[0] === currentRole ||
+          s[0] === 'ASSIGNEE' ||
+          s[0] === 'RAISER' ||
+          (wfId === 'WF-BUL' && s[0] === 'SA')
+      );
+    }
+    return steps.some(
+      (s) =>
+        s[0] === currentRole ||
+        (s[0] === 'ASSIGNER' && currentRole !== 'SA') ||
+        s[0] === 'ASSIGNEE'
+    );
+  };
 
   const setSegmentMode = (next) => {
     setSegment(next);
@@ -104,11 +117,7 @@ export function WorkflowsScreen({ currentRole, onStartWorkflow, onShowTrail }) {
           </div>
         ) : (
           visibleEntries.map(([id, w]) => {
-            const liveRecords = (w.live || !w.inst?.length)
-              ? allRecords.filter((r) => r.wf === id && r.status !== 'Draft' && DataService.isOpen(r))
-              : (w.inst || []).map(([ref, vessel, title, idx, sla, role]) => ({
-                id: ref, wf: id, vessel, title, idx, status: 'In Progress', data: {}, exampleSla: sla, exampleRole: role,
-              }));
+            const liveRecords = allRecords.filter((r) => r.wf === id && DataService.isOpen(r));
 
             return (
               <div className="rounded-[11px] border border-border bg-card p-[18px] " key={id} style={{ marginBottom: 14 }}>
@@ -128,17 +137,24 @@ export function WorkflowsScreen({ currentRole, onStartWorkflow, onShowTrail }) {
                       Trigger: {w.trigger}
                     </div>
                   </div>
-                  {w.form && L1_FORMS[w.form] && !L1_FORMS[w.form].blocked && (
+                  {w.form && L1_FORMS[w.form] && (
                     <button className="inline-flex items-center gap-[5px] whitespace-nowrap rounded-[7px] border border-brand bg-brand px-3 py-1.5 text-[11px] text-white cursor-pointer transition-all hover:bg-brand-dark hover:text-white" onClick={() => onStartWorkflow(w.form)}>
                       <i className="fa-solid fa-plus"></i> Start
                     </button>
                   )}
-                  {w.form && L1_FORMS[w.form]?.blocked && <span className="text-[11px] text-text2">Started by the vessel</span>}
                 </div>
 
                 <div className="flex items-stretch gap-0 overflow-x-auto py-1 pb-1.5">
                   {w.steps.map((s, idx) => {
-                    const isMyStep = isMyRole(s[0]);
+                    const isMyStep =
+                      s[0] === currentRole ||
+                      (s[0] === 'ASSIGNER' && currentRole !== 'SA') ||
+                      s[0] === 'ASSIGNEE' ||
+                      (s[0] === 'RAISER' && currentRole === 'SA') ||
+                      (id === 'WF-DRILL' && s[0] === 'SA') ||
+                      (id === 'WF-TBT' && s[0] === 'SA') ||
+                      (id === 'WF-MTG' && s[0] === 'SA') ||
+                      (id === 'WF-BUL' && s[0] === 'SA');
 
                     return (
                       <React.Fragment key={idx}>
@@ -179,9 +195,9 @@ export function WorkflowsScreen({ currentRole, onStartWorkflow, onShowTrail }) {
                   headers={['Ref', 'Vessel', 'Subject', 'Current Step', 'Waiting On', 'SLA', 'Progress']}
                   renderRow={(r) => {
                     const step = DataService.stepAt(r);
-                    const waitingRole = r.exampleRole || DataService.roleAt(r);
+                    const waitingRole = DataService.roleAt(r);
                     const isWaitingOnMe = waitingRole === currentRole;
-                    const progressPct = Math.round((r.idx / Math.max(1, w.steps.length - 1)) * 100);
+                    const progressPct = Math.round((r.idx / (w.steps.length - 1)) * 100);
                     return (
                       <tr key={r.id}>
                         <td>
@@ -201,7 +217,7 @@ export function WorkflowsScreen({ currentRole, onStartWorkflow, onShowTrail }) {
                           {isWaitingOnMe && <span className="inline-flex items-center gap-[3px] whitespace-nowrap rounded-[20px] border px-2 py-0.5 text-[10.5px] font-semibold border-white/20 bg-brand-glow text-brand-light">You</span>}
                         </td>
                         <td>
-                          <span className="inline-flex items-center gap-[3px] whitespace-nowrap rounded-[20px] border px-2 py-0.5 text-[10.5px] font-semibold border-[rgba(152,175,199,0.18)] bg-[rgba(152,175,199,0.1)] text-text2">{r.exampleSla || step[2]}</span>
+                          <span className="inline-flex items-center gap-[3px] whitespace-nowrap rounded-[20px] border px-2 py-0.5 text-[10.5px] font-semibold border-[rgba(152,175,199,0.18)] bg-[rgba(152,175,199,0.1)] text-text2">{step[2]}</span>
                         </td>
                         <td>
                           <div className="mt-1 h-[5px] overflow-hidden rounded-[3px] bg-border" style={{ width: 110 }}>
