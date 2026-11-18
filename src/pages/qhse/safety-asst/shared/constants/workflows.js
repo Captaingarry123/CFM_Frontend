@@ -3,6 +3,8 @@
  * JavaScript stand-in for Doc 00 mocks/engine workflow table.
  */
 
+import { REFERENCE_WORKFLOWS } from './referenceWorkflows';
+
 const RALVL = (s) => (/Extreme/.test(s) ? 4 : /High/.test(s) ? 3 : /Medium/.test(s) ? 2 : 1);
 
 export const WF = {
@@ -434,6 +436,12 @@ export const WF = {
     ],
   },
 };
+
+Object.entries(REFERENCE_WORKFLOWS).forEach(([id, reference]) => {
+  WF[id] = { ...WF[id], ...reference };
+  // The HTML's final CN-09 rule supersedes this older explanatory sentence.
+  if (WF[id].note) WF[id].note = WF[id].note.replace(" When the vessel emails the report instead of using the vessel app, the Safety Assistant enters it on the Master's behalf (Data Entry).", '');
+});
 
 export const STEPFORM = {
   'WF-INC': ['f-inc', 'f-inc-classify', 'm-investigate', 'f-invrep-sub', 'f-invrep', null, 'f-capa-verify', 'f-act'],
