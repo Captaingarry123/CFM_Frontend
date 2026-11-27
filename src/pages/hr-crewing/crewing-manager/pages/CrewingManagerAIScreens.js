@@ -33,7 +33,7 @@ const CustomSelect = ({ options, value, placeholder = '— Select —' }) => {
   );
 };
 
-export const renderAiScreen = ({ activeScreen, setOpenModal }) => {
+export const RenderAiScreen = ({ activeScreen, setOpenModal }) => {
   const [showAi, setShowAi] = React.useState(false);
 
   // Helper to render the toggle button
@@ -464,3 +464,5 @@ export const renderAiScreen = ({ activeScreen, setOpenModal }) => {
 
   return null;
 };
+
+export const renderAiScreen = (props) => <RenderAiScreen {...props} />;

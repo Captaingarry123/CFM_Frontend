@@ -1,6 +1,8 @@
-import React from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import PortalSidebarLogo from '../../../../components/PortalSidebarLogo';
 import PortalLogoutButton from '../../../../components/PortalLogoutButton';
+import { useAuth } from '../../../../contexts/AuthContext';
+import { isSectionPermitted, getLivePortalConfig } from '../../../../utils/portalConfigHelper';
 import './PortalShellSidebar.css';
 
 export function PortalSidebarSection({ label, children }) {
@@ -52,15 +54,37 @@ export function MasterSidebarLabel({ label }) {
 }
 
 export function PortalSidebarNav({
-  sections,
+  sections = [],
   activeScreen,
   onNav,
   variant = 'default'
 }) {
+  const { user } = useAuth();
+  const [, setTick] = useState(0);
+
+  useEffect(() => {
+    getLivePortalConfig();
+    const handleUpdate = () => setTick((t) => t + 1);
+    window.addEventListener('portal_config_updated', handleUpdate);
+    return () => window.removeEventListener('portal_config_updated', handleUpdate);
+  }, []);
+
+  const permittedSections = useMemo(() => {
+    if (!sections || !Array.isArray(sections)) return [];
+    return sections
+      .map((section) => ({
+        ...section,
+        items: (section.items || []).filter((item) =>
+          isSectionPermitted('vessel', item.id, user)
+        ),
+      }))
+      .filter((section) => section.items && section.items.length > 0);
+  }, [sections, user]);
+
   if (variant === 'master') {
     return (
       <>
-        {sections.map((section) => (
+        {permittedSections.map((section) => (
           <React.Fragment key={section.label || section.items[0]?.id}>
             {section.label && <MasterSidebarLabel label={section.label} />}
             {section.items.map((item) => (
@@ -83,7 +107,7 @@ export function PortalSidebarNav({
 
   return (
     <>
-      {sections.map((section) => (
+      {permittedSections.map((section) => (
         <PortalSidebarSection key={section.label} label={section.label}>
           {section.items.map((item) => (
             <PortalNavigationItem

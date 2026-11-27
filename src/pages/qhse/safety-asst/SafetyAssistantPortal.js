@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react'
+import React, { useEffect, useState, useCallback } from 'react'
 import { Routes, Route, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { L1AssistantPortal } from './portals/l1_assistant/L1AssistantPortal'
 import { FormModal } from './components/FormModal'
@@ -7,6 +7,7 @@ import { L1_FORMS } from './portals/l1_assistant/forms'
 import { useUiStore } from './stores/uiStore'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useLockViewport } from '../shared/hooks/useLockViewport'
+import { isSectionPermitted } from '../../../utils/portalConfigHelper'
 import './SafetyAssistantPortal.css'
 
 const SCREENS = [
@@ -18,7 +19,7 @@ const SCREENS = [
 function PortalShell() {
   const navigate = useNavigate()
   const { screenId } = useParams()
-  const { logout } = useAuth()
+  const { user, logout } = useAuth()
   const activeScreen = SCREENS.includes(screenId) ? screenId : 'dash'
   const toast = useUiStore((s) => s.toast)
   const setToast = useUiStore((s) => s.setToast)
@@ -31,6 +32,26 @@ function PortalShell() {
   const closeTrail = useUiStore((s) => s.closeTrail)
   const theme = useUiStore((s) => s.theme)
   useLockViewport()
+
+  const [, setConfigVersion] = useState(0)
+
+  useEffect(() => {
+    const handleUpdate = () => setConfigVersion((v) => v + 1)
+    window.addEventListener('portal_config_updated', handleUpdate)
+    return () => window.removeEventListener('portal_config_updated', handleUpdate)
+  }, [])
+
+  const isPermitted = useCallback(
+    (id) => isSectionPermitted('safety-assistant', id, user),
+    [user]
+  )
+
+  useEffect(() => {
+    if (activeScreen && !isPermitted(activeScreen)) {
+      const fallback = SCREENS.find((id) => isPermitted(id)) || 'dash'
+      navigate(`/client/safety-assistant/${fallback}`, { replace: true })
+    }
+  }, [activeScreen, isPermitted, navigate])
 
   useEffect(() => {
     document.title = 'DexCentral — Safety Assistant Portal'

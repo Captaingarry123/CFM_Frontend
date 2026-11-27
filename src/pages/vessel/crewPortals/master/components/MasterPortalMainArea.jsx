@@ -4,6 +4,7 @@ import PortalVesselChip from '../../shared/PortalVesselChip';
 import { PortalScreen } from '../../shared';
 import MasterPortalModals from './MasterPortalModals';
 import FamiliarizationScreen from '../../shared/VesselTrainingScreen';
+import MedicalProvisionsScreen from '../../../../../components/medical/MedicalProvisionsScreen';
 import {
   DashboardScreen,
   CrewOnBoardScreen,
@@ -51,6 +52,16 @@ import {
   PmsLoginHistoryScreen,
 } from '../pages';
 
+const MasterMedicalScreen = () => (
+  <MedicalProvisionsScreen
+    portalRole="master"
+    canWrite={true}
+    title="Onboard Medical & Crew Execution"
+    subtitle="Own vessel records (server-side scoped) — Execute completion with automatic cascade"
+    defaultTab="overview"
+  />
+);
+
 const SCREEN_MAP = {
   's-dashboard': DashboardScreen,
   's-crewonboard': CrewOnBoardScreen,
@@ -79,7 +90,7 @@ const SCREEN_MAP = {
   's-officiallog': OfficialLogScreen,
   's-orders': OrdersScreen,
   's-marpol': MarpolScreen,
-  's-medical': MedicalScreen,
+  's-medical': MasterMedicalScreen,
   's-welfare': WelfareScreen,
   's-grievance': GrievanceScreen,
   's-shorecomm': ShoreCommScreen,

@@ -5,6 +5,7 @@ export const DEFAULT_PAGE_ID = "dashboard";
 export const SCREEN_IDS = [
   "dashboard",
   "financials",
+  "payroll",
   "approvals",
   "policies-approvals",
   "direct-reports",

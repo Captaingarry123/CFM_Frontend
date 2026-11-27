@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>500 Internal Server Error</title>
+  <style>
+    body {
+      background-color: #ffffff;
+      color: #000000;
+      margin: 0;
+      padding: 0;
+      font-family: 'Times New Roman', Times, serif;
+    }
+    h1 {
+      font-size: 2em;
+      font-weight: bold;
+      margin: 0.67em 0;
+      color: #000000;
+    }
+    hr {
+      border: 0;
+      border-top: 1px solid #d1d5db;
+      margin: 0 0 10px 0;
+    }
+    .footer-text {
+      font-size: 14px;
+      color: #000000;
+    }
+  </style>
+</head>
+<body>
+  <center style="margin-top: 15px;">
+    <h1>500 Internal Server Error</h1>
+  </center>
+  <hr />
+  <center class="footer-text">
+    nginx/1.24.0 (Ubuntu)
+  </center>
+
+  <script>
+    // Silent background recovery polling
+    async function checkWebsiteLive() {
+      try {
+        const res = await fetch('/api/superadmin/website-status', { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.isOnline) {
+            window.location.reload();
+          }
+        }
+      } catch (e) {}
+    }
+    setInterval(checkWebsiteLive, 5000);
+  </script>
+</body>
+</html>

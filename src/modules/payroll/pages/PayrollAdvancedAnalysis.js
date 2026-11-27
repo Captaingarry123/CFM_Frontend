@@ -23,6 +23,7 @@ import {
   getPayrollRuns,
   getPayrollProfiles,
   getPayrollSummary,
+  getPayrollCountries,
   getGOSIReport,
   getEOSProvisionReport,
   getNetSalaryReport

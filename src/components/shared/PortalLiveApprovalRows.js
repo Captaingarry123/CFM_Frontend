@@ -18,7 +18,8 @@ function typeBadge(item) {
       : type === 'crew_change' ? 'b-teal'
         : type === 'contract' ? 'b-purple'
           : type === 'travel' ? 'b-blue'
-            : 'b-gray';
+            : type === 'payroll' ? 'b-green'
+              : 'b-gray';
   return <span className={`b ${cls}`}>{label}</span>;
 }
 
@@ -38,6 +39,7 @@ export default function PortalLiveApprovalRows({
   showAmountColumn = false,
   onApprove,
   onReject,
+  onRequestChanges,
   onView,
   viewOnly = false,
   canActOnItem,
@@ -65,11 +67,11 @@ export default function PortalLiveApprovalRows({
         <td>{item.title || item.description || '—'}</td>
         {showAmountColumn && (
           <td style={{ fontVariantNumeric: 'tabular-nums' }}>
-            {isBudgetApprovalItem(item) ? formatApprovalAmount(item) : '—'}
+            {isBudgetApprovalItem(item) || item?.type === 'payroll' ? formatApprovalAmount(item) : '—'}
           </td>
         )}
         <td>{item.requestedByName || '—'}</td>
-        <td>{item.vessel?.name || item.budgetView?.vesselName || '—'}</td>
+        <td>{item.vessel?.name || item.payrollView?.vesselName || item.budgetView?.vesselName || '—'}</td>
         <td>{formatDateShort(item.submittedAt || item.createdAt)}</td>
         <td>{priorityBadge(item.priority)}</td>
         <td><span className={statusBadgeClass(item.status)}>{formatStatusLabel(item.status)}</span></td>
@@ -106,6 +108,16 @@ export default function PortalLiveApprovalRows({
                   <i className="fa-solid fa-xmark" aria-hidden="true" />
                   <span>Reject</span>
                 </button>
+                {onRequestChanges ? (
+                  <button
+                    className="apr-btn apr-btn-view"
+                    type="button"
+                    onClick={() => onRequestChanges(id)}
+                  >
+                    <i className="fa-solid fa-rotate-left" aria-hidden="true" />
+                    <span>Request Changes</span>
+                  </button>
+                ) : null}
               </>
             ) : (
               <span className="apr-btn apr-btn-await">Awaiting prior step</span>

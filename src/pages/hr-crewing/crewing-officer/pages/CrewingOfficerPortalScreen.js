@@ -13,6 +13,7 @@ import {
   fetchCrewChangesForTab,
   fetchCrewChangeHistory,
   fetchLiveCrewChangesForPlanning,
+  formatStatusLabel,
   paintApprovalTable,
   resolveActorRoleKey,
   paintCrewChangeTable,
@@ -971,7 +972,7 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
               paintScreeningCandidateSelect(formPanel, candidates);
               const candSelect = Array.from(formPanel.querySelectorAll('select')).find((el) => {
                 const block = el.closest('.fi, .fg');
-                const label = async (block?.querySelector('label, .fl')?.textContent || '').toLowerCase();
+                const label = (block?.querySelector('label, .fl')?.textContent || '').toLowerCase();
                 return label.includes('candidate');
               });
               if (candSelect && candId) candSelect.value = candId;

@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation, Navigate } from 'react-router-dom';
 import { api } from '../utils/api';
 import FixedSidebar from '../components/FixedSidebar';
 import { useSidebar } from '../contexts/SidebarContext';
 import PageLayout from '../components/PageLayout';
+import { usePortalSectionPermission } from '../utils/portalConfigHelper';
 import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, LineChart, Line } from 'recharts';
 // Common Components
 import { Loading, Card, Badge, Table, TableHeader, TableFooter, Button, Dropdown, Modal, ViewModal, EditModal, DeleteModal, Input } from '../components/common';
@@ -54,6 +55,7 @@ const AdminDashboardContent = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { sidebarOpen, setSidebarOpen } = useSidebar();
+  const isDashboardPermitted = usePortalSectionPermission('admin', 'dashboard', user);
   const [dashboardData, setDashboardData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [reminders, setReminders] = useState([]);
@@ -407,6 +409,10 @@ const AdminDashboardContent = () => {
     fetchDashboardData();
     fetchReminders();
   };
+
+  if (!isDashboardPermitted) {
+    return <Navigate to="/admin" replace />;
+  }
 
   if (loading) {
     return (

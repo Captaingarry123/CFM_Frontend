@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../../contexts/AuthContext';
+import { isSectionPermitted } from '../../../utils/portalConfigHelper';
 import { RankScreenRoutes, useRankScreenNav } from '../../shared/rankPortalRouting';
 import { BASE_PATH, DEFAULT_PAGE_ID, SCREEN_IDS } from './portals/routes';
 import { api } from '../../../utils/api';
@@ -154,6 +155,32 @@ function CrewSuperintendentPortalShell() {
   const [expandedVesselId, setExpandedVesselId] = useState(null);
   const [activeTabs, setActiveTabs] = useState({ fleetVessels: 'All Fleet' });
   const [kpiSidebarBadges, setKpiSidebarBadges] = useState({});
+  const [portalConfigVersion, setPortalConfigVersion] = useState(0);
+
+  useEffect(() => {
+    const handleConfigUpdate = () => {
+      setPortalConfigVersion((v) => v + 1);
+    };
+    window.addEventListener('portal_config_updated', handleConfigUpdate);
+    return () => window.removeEventListener('portal_config_updated', handleConfigUpdate);
+  }, []);
+
+  const visibleNavSections = useMemo(() => {
+    return (portalNav.sections || [])
+      .map((section) => ({
+        ...section,
+        items: (section.items || []).filter((item) =>
+          isSectionPermitted('crew-supt', item.id, user)
+        ),
+      }))
+      .filter((section) => section.items.length > 0);
+  }, [user, portalConfigVersion]);
+
+  useEffect(() => {
+    if (activeScreen && !isSectionPermitted('crew-supt', activeScreen, user)) {
+      setActiveScreen(DEFAULT_PAGE_ID);
+    }
+  }, [activeScreen, user, portalConfigVersion, setActiveScreen]);
 
   const handleKpisLoaded = useCallback((sidebar) => {
     if (sidebar) setKpiSidebarBadges(sidebar);
@@ -330,7 +357,7 @@ function CrewSuperintendentPortalShell() {
         </div>
 
         <div className="sb-nav">
-        {portalNav.sections?.map((section) => (
+        {visibleNavSections.map((section) => (
           <React.Fragment key={section.category}>
             <div
               className="sbl"

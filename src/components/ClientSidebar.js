@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import './Sidebar.css';
+import { isSectionPermitted, getLivePortalConfig } from '../utils/portalConfigHelper';
 import { useNotifications } from '../contexts/NotificationContext';
 import { getPortalLabel } from '../constants/clientLoginPortals';
 import { getStaffValue } from '../utils/authStorage';
@@ -51,6 +52,10 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
   }
 
   // Check if mobile
+  useEffect(() => {
+    getLivePortalConfig();
+  }, []);
+
   useEffect(() => {
     const checkMobile = () => {
       setIsMobile(window.innerWidth < 1024);
@@ -658,6 +663,8 @@ const ClientSidebar = ({ sidebarOpen, setSidebarOpen, user, logout }) => {
 
     navigate(path);
   };
+
+  menuItems = (menuItems || []).filter(item => isSectionPermitted('client', item.id, user));
 
   return (
     <>

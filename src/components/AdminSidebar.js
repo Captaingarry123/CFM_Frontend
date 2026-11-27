@@ -1,6 +1,7 @@
 import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import './Sidebar.css';
+import { isSectionPermitted, getLivePortalConfig } from '../utils/portalConfigHelper';
 import {
   Home,
   Users,
@@ -91,8 +92,25 @@ const AdminSidebar = ({ sidebarOpen, setSidebarOpen, user, logout, reminders = [
     { id: 'settings', label: 'Settings', icon: Settings, path: '/admin/settings' }
   ];
 
-  // Filter menu items based on permissions
+  const [, setConfigRev] = React.useState(0);
+
+  // Fetch live portal configuration on mount and subscribe to updates
+  React.useEffect(() => {
+    getLivePortalConfig();
+    const handleUpdate = () => setConfigRev((prev) => prev + 1);
+    window.addEventListener('portal_config_updated', handleUpdate);
+    window.addEventListener('storage', handleUpdate);
+    return () => {
+      window.removeEventListener('portal_config_updated', handleUpdate);
+      window.removeEventListener('storage', handleUpdate);
+    };
+  }, []);
+
+  // Filter menu items based on permissions and Super Admin portal configuration
   const filteredMenuItems = menuItems.filter(item => {
+    if (!isSectionPermitted('admin', item.id, user)) {
+      return false;
+    }
     // Filter out items that require permissions the user doesn't have
     if (item.requiresPermission === 'flightView') {
       return hasFlightPermission();

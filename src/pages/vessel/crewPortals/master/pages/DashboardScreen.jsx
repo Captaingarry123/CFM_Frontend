@@ -1,4 +1,5 @@
 import React from 'react';
+import toast from 'react-hot-toast';
 
 const DashboardScreen = ({ portalHandlers }) => {
   const { activeTabs, activeScreen, activeModal, onTab, onOpenModal, onCloseModal, onNav } = portalHandlers;
@@ -857,7 +858,7 @@ const DashboardScreen = ({ portalHandlers }) => {
                           type="button"
                           className="tbtn tbtn-p"
                           style={{ padding: '16px', flexDirection: 'column', display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}
-                          onClick={() => contentRef.current?.querySelector('#mp-quick-noon-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                          onClick={() => document.getElementById('mp-quick-noon-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
                         >
                           <i className="fa-solid fa-sun" style={{ fontSize: '20px' }}></i>
                           Submit Noon Report
