@@ -1,4 +1,5 @@
 import { useFormModal } from "../stores/FormModalContext";
+import { useState } from "react";
 import ScreenHeader from "../../shared/components/ScreenHeader";
 
 
@@ -28,28 +29,10 @@ const tiles = [
     desc: "Safety items PSC checks most",
   },
   {
-    form: "f-inc",
-    icon: "fa-triangle-exclamation",
-    name: "Incident Report",
-    desc: "Received from vessel",
-  },
-  {
-    form: "f-ra",
-    icon: "fa-scale-balanced",
-    name: "Risk Assessment",
-    desc: "Received from vessel",
-  },
-  {
     form: "m-capa",
     icon: "fa-rotate",
     name: "CAPA",
     desc: "From your findings",
-  },
-  {
-    form: "f-eq",
-    icon: "fa-fire-extinguisher",
-    name: "Equipment Defect",
-    desc: "Routes to Technical",
   },
   {
     form: "f-claim",
@@ -73,12 +56,19 @@ const tiles = [
 
 export default function CreatePage() {
   const { openForm } = useFormModal();
+  const [showMoreInfo, setShowMoreInfo] = useState(false);
   return (
     <div className="screen active">
       <ScreenHeader
         title="Create Record"
         sub="Records you can raise directly"
       />
+      <div className="flex justify-end more-info-toggle">
+        <button type="button" className="tbtn" aria-label={showMoreInfo ? "Hide more information" : "Show more information"} title={showMoreInfo ? "Hide more information" : "Show more information"} aria-expanded={showMoreInfo} onClick={() => setShowMoreInfo((visible) => !visible)}>
+          <i className={`fa-solid ${showMoreInfo ? "fa-chevron-up" : "fa-chevron-down"}`} aria-hidden="true" />
+        </button>
+      </div>
+      {showMoreInfo && <div className="al al-i mb-4"><i className="fa-solid fa-ship" aria-hidden="true" /><div>Incidents, near misses, observations, risk assessments / JSAs, defects, PPE issues and reports are submitted from the vessel by the responsible rank and reach the office for review in the Live Inbox. The office does not enter vessel reports.</div></div>}
       <div className="tiles">
         {tiles.map(({ form, icon, name, desc }) => (
           <button
