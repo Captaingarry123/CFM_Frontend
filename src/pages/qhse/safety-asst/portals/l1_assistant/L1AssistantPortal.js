@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { STEPFORM } from '../../shared/constants/data';
+import { L1_FORMS } from './forms';
 import { DataService, useSafetyAssistantDataStore } from '../../shared/services/DataService';
 import { useUiStore } from '../../stores/uiStore';
 import { LiveInboxScreen } from '../../components/LiveInboxScreen';
@@ -18,7 +19,7 @@ import { isSectionPermitted } from '../../../../../utils/portalConfigHelper';
 const TITLES = {
   dash: ['fa-gauge-high', 'Dashboard'],
   inbox: ['fa-inbox', 'Live Inbox'],
-  create: ['fa-keyboard', 'Data Entry'],
+  create: ['fa-plus', 'Create Record'],
   workflows: ['fa-diagram-project', 'Workflows'],
   escmatrix: ['fa-table-cells', 'Escalation Matrix'],
   acks: ['fa-envelope-circle-check', 'Bulletin Acknowledgements'],
@@ -33,6 +34,14 @@ const TITLES = {
   settings: ['fa-gear', 'Settings & Access'],
   profile: ['fa-id-card', 'My Profile'],
 };
+
+// Dashboard "Vessel reports to file" — filing steps that reach the SA through the Live Inbox (V3 ref)
+const VESSEL_REPORT_STEPS = [
+  { step: 'Update PPE register — stock & re-order', from: 'PPE issue recorded by the 3rd Officer / Master' },
+  { step: 'Update drill register & next due date', from: 'Drill report evaluated by the Fleet Safety Officer' },
+  { step: 'File minutes & track actions', from: 'Safety meeting minutes reviewed by the Fleet Safety Officer' },
+  { step: 'Update crew training records', from: 'Toolbox talk / training report reviewed' },
+];
 
 function EmptyRow({ cols, label = 'No records' }) {
   return (
@@ -84,7 +93,9 @@ export function L1AssistantPortal({ onOpenForm, onShowTrail, activeScreen: contr
     const rec = DataService.getRecord(id);
     if (!rec) return null;
     const map = STEPFORM[rec.wf] || [];
-    return map[rec.idx] || null;
+    const fid = map[rec.idx];
+    // Steps without a dedicated form use the generic "Complete Step" form (reference openRec)
+    return fid && L1_FORMS[fid] ? fid : 'f-act';
   };
 
   const inboxCount = records.filter(
@@ -96,7 +107,6 @@ export function L1AssistantPortal({ onOpenForm, onShowTrail, activeScreen: contr
   const waitingSA = records.filter((r) => DataService.isOpen(r) && DataService.roleAt(r) === 'SA');
   const certsView = certs;
   const ppeView = ppeRows;
-  const paperView = paperQueue;
   const chaseBul = bulletins.find((r) => DataService.isOpen(r) && DataService.roleAt(r) === 'SA');
   const certAlerts = certs.filter((c) => c.status !== 'Valid');
 
@@ -173,7 +183,7 @@ export function L1AssistantPortal({ onOpenForm, onShowTrail, activeScreen: contr
           )}
           <Ni id="dash" icon="fa-gauge-high" label="Dashboard" />
           <Ni id="inbox" icon="fa-inbox" label="Live Inbox" badge={inboxCount} />
-          <Ni id="create" icon="fa-keyboard" label="Data Entry" />
+          <Ni id="create" icon="fa-plus" label="Create Record" />
           <Ni id="workflows" icon="fa-diagram-project" label="Workflows" />
           <Ni id="escmatrix" icon="fa-table-cells" label="Escalation Matrix" />
 
@@ -260,9 +270,9 @@ export function L1AssistantPortal({ onOpenForm, onShowTrail, activeScreen: contr
           <button
             type="button"
             className="inline-flex cursor-pointer items-center gap-[5px] whitespace-nowrap rounded-[7px] border border-brand bg-brand px-3 py-1.5 text-[11px] text-white transition-all hover:bg-brand-dark"
-            onClick={() => nav('create')}
+            onClick={() => nav('inbox')}
           >
-            <i className="fa-solid fa-keyboard"></i> Data Entry
+            <i className="fa-solid fa-inbox"></i> Live Inbox
           </button>
           <button
             type="button"
@@ -399,25 +409,25 @@ export function L1AssistantPortal({ onOpenForm, onShowTrail, activeScreen: contr
 
                 <div className="min-w-0 flex-[1_1_calc(50%-7px)] rounded-[11px] border border-border bg-card p-[18px] ">
                   <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-[13px] font-bold text-text-strong">Paper records received</h3>
-                    <button className="inline-flex items-center gap-[5px] whitespace-nowrap rounded-[7px] border border-border bg-card2 px-3 py-1.5 text-[11px] text-text2 cursor-pointer transition-all hover:border-brand hover:text-brand-light" onClick={() => nav('create')}>Enter</button>
+                    <h3 className="text-[13px] font-bold text-text-strong">Vessel reports to file</h3>
+                    <button className="inline-flex items-center gap-[5px] whitespace-nowrap rounded-[7px] border border-border bg-card2 px-3 py-1.5 text-[11px] text-text2 cursor-pointer transition-all hover:border-brand hover:text-brand-light" onClick={() => nav('inbox')}>Live Inbox</button>
+                  </div>
+                  <div className="mb-2.5 flex items-start gap-2.5 rounded-lg border border-[rgba(26,143,227,0.28)] bg-[rgba(26,143,227,0.1)] px-3 py-2.5 text-[11.5px] leading-[1.45] text-text">
+                    <i className="fa-solid fa-ship mt-0.5 text-[#1a8fe3]"></i>
+                    <div>
+                      Vessels submit their own reports from the rank portals (Master, officers, engineers, crew). After the Fleet Safety Officer reviews them, the filing step comes to you in the Live Inbox — PPE register, drill register, meeting minutes, training records. <strong>The office does not enter vessel reports.</strong>
+                    </div>
                   </div>
                   <PagedTable
-                    items={paperView}
+                    items={VESSEL_REPORT_STEPS}
                     pageSize={5}
-                    emptyLabel="No paper records received"
-                    emptyColSpan={4}
-                    headers={['From', 'Document', 'Received', '']}
+                    emptyLabel="No vessel reports to file"
+                    emptyColSpan={2}
+                    headers={['Step', 'Comes from']}
                     renderRow={(row) => (
-                      <tr key={row.document + row.received}>
+                      <tr key={row.step}>
+                        <td>{row.step}</td>
                         <td>{row.from}</td>
-                        <td>{row.document}</td>
-                        <td>{row.received}</td>
-                        <td>
-                          <button type="button" className="inline-flex items-center gap-[5px] whitespace-nowrap rounded-[7px] border border-border bg-card2 px-2.5 py-1 text-[10.5px] text-text2 cursor-pointer transition-all hover:border-brand hover:text-brand-light" onClick={() => onOpenForm(row.form)}>
-                            Enter
-                          </button>
-                        </td>
                       </tr>
                     )}
                   />
@@ -481,53 +491,18 @@ export function L1AssistantPortal({ onOpenForm, onShowTrail, activeScreen: contr
             <div className="block animate-[fadeIn_0.15s_ease-in-out]" id="s-create">
               <div className="mb-[18px] flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <h2 className="text-lg font-extrabold tracking-[-0.2px] text-text-strong">Data Entry</h2>
+                  <h2 className="text-lg font-extrabold tracking-[-0.2px] text-text-strong">Create Record</h2>
                   <div className="mt-0.5 text-[11.5px] text-text2">
-                    Enter reports the vessel sent by email or on paper. They are recorded as the Master&apos;s report, entered on his behalf — link each one to the drill or toolbox talk the office scheduled.
+                    Records the Safety Assistant raises. Vessel reports are submitted by the vessel and reach you for filing in the Live Inbox.
                   </div>
                 </div>
               </div>
               <div className="grid grid-cols-[repeat(auto-fill,minmax(215px,1fr))] gap-3">
-                <div className="flex cursor-pointer items-start gap-3 rounded-[11px] border border-border bg-card p-3.5 transition-all hover:border-brand" onClick={() => onOpenForm('f-drill-report')}>
-                  <div className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[9px] bg-brand-glow text-[15px] text-brand-light"><i className="fa-solid fa-person-running"></i></div>
-                  <div>
-                    <div className="text-[12.5px] font-bold text-text-strong">Drill Report from Vessel</div>
-                    <div className="mt-0.5 text-[10.5px] leading-[1.35] text-text2">Photos, notes, observations, lessons → FSO evaluates</div>
-                  </div>
-                </div>
-                <div className="flex cursor-pointer items-start gap-3 rounded-[11px] border border-border bg-card p-3.5 transition-all hover:border-brand" onClick={() => onOpenForm('f-tbt-report')}>
-                  <div className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[9px] bg-brand-glow text-[15px] text-brand-light"><i className="fa-solid fa-chalkboard-user"></i></div>
-                  <div>
-                    <div className="text-[12.5px] font-bold text-text-strong">Toolbox Talk / Training Report</div>
-                    <div className="mt-0.5 text-[10.5px] leading-[1.35] text-text2">Attendance, photos, notes → FSO reviews</div>
-                  </div>
-                </div>
-                <div className="flex cursor-pointer items-start gap-3 rounded-[11px] border border-border bg-card p-3.5 transition-all hover:border-brand" onClick={() => onOpenForm('f-mtg-report')}>
-                  <div className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[9px] bg-brand-glow text-[15px] text-brand-light"><i className="fa-solid fa-people-group"></i></div>
-                  <div>
-                    <div className="text-[12.5px] font-bold text-text-strong">Safety Meeting Minutes</div>
-                    <div className="mt-0.5 text-[10.5px] leading-[1.35] text-text2">Actions, photos → FSO reviews</div>
-                  </div>
-                </div>
-                <div className="flex cursor-pointer items-start gap-3 rounded-[11px] border border-border bg-card p-3.5 transition-all hover:border-brand" onClick={() => onOpenForm('f-ppe')}>
-                  <div className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[9px] bg-brand-glow text-[15px] text-brand-light"><i className="fa-solid fa-helmet-safety"></i></div>
-                  <div>
-                    <div className="text-[12.5px] font-bold text-text-strong">PPE Issue</div>
-                    <div className="mt-0.5 text-[10.5px] leading-[1.35] text-text2">Per crew member</div>
-                  </div>
-                </div>
                 <div className="flex cursor-pointer items-start gap-3 rounded-[11px] border border-border bg-card p-3.5 transition-all hover:border-brand" onClick={() => onOpenForm('f-cert')}>
                   <div className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[9px] bg-brand-glow text-[15px] text-brand-light"><i className="fa-solid fa-certificate"></i></div>
                   <div>
                     <div className="text-[12.5px] font-bold text-text-strong">Certificate / Service</div>
                     <div className="mt-0.5 text-[10.5px] leading-[1.35] text-text2">Expiry alerts 60/30/7 days</div>
-                  </div>
-                </div>
-                <div className="flex cursor-pointer items-start gap-3 rounded-[11px] border border-border bg-card p-3.5 transition-all hover:border-brand" onClick={() => onOpenForm('f-obs')}>
-                  <div className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[9px] bg-brand-glow text-[15px] text-brand-light"><i className="fa-solid fa-clipboard-check"></i></div>
-                  <div>
-                    <div className="text-[12.5px] font-bold text-text-strong">Safety Observation</div>
-                    <div className="mt-0.5 text-[10.5px] leading-[1.35] text-text2">From vessel observation cards</div>
                   </div>
                 </div>
               </div>
@@ -551,8 +526,11 @@ export function L1AssistantPortal({ onOpenForm, onShowTrail, activeScreen: contr
                 emptyColSpan={7}
                 headers={['Bulletin', 'Title', 'Issued', 'Acknowledged', 'Missing', 'Day', 'Action']}
                 renderRow={(r) => {
-                  const missing = (r.data?.missing || []).join(', ') || '—';
-                  const ack = r.data?.acknowledgements || [];
+                  const rows = r.data?.acknowledgements || [];
+                  const fromChecklist = rows.length > 0 && Array.isArray(rows[0]);
+                  const ack = fromChecklist ? rows.filter((x) => x[1] !== 'No').map((x) => x[0]) : rows;
+                  const missingList = fromChecklist ? rows.filter((x) => x[1] === 'No').map((x) => x[0]) : r.data?.missing || [];
+                  const missing = missingList.join(', ') || '—';
                   const day = r.data?.day;
                   const open = DataService.isOpen(r);
                   return (
@@ -567,7 +545,10 @@ export function L1AssistantPortal({ onOpenForm, onShowTrail, activeScreen: contr
                         {open && DataService.roleAt(r) === 'SA' ? (
                           <button type="button" className="inline-flex items-center gap-[5px] whitespace-nowrap rounded-[7px] border border-brand bg-brand px-2.5 py-1 text-[10.5px] text-white cursor-pointer transition-all hover:bg-brand-dark hover:text-white" onClick={() => onOpenForm('f-ack-chase', r.id)}>Chase</button>
                         ) : (
-                          <span className="inline-flex items-center gap-[3px] whitespace-nowrap rounded-[20px] border px-2 py-0.5 text-[10.5px] font-semibold border-[rgba(46,204,113,0.28)] bg-[rgba(46,204,113,0.14)] text-[#2ecc71]">Closed</span>
+                          <>
+                            <span className="inline-flex items-center gap-[3px] whitespace-nowrap rounded-[20px] border px-2 py-0.5 text-[10.5px] font-semibold border-[rgba(46,204,113,0.28)] bg-[rgba(46,204,113,0.14)] text-[#2ecc71]">Closed</span>{' '}
+                            <button type="button" className="inline-flex items-center gap-[5px] whitespace-nowrap rounded-[7px] border border-border bg-card2 px-2.5 py-1 text-[10.5px] text-text2 cursor-pointer transition-all hover:border-brand hover:text-brand-light" onClick={() => onShowTrail(r.id)}>View</button>
+                          </>
                         )}
                       </td>
                     </tr>
@@ -606,10 +587,11 @@ export function L1AssistantPortal({ onOpenForm, onShowTrail, activeScreen: contr
                 items={drills}
                 pageSize={8}
                 emptyLabel="No records"
-                emptyColSpan={8}
-                headers={['Ref', 'Vessel', 'Drill', 'Date', 'Duration', 'Participation', 'Rating', 'Status']}
+                emptyColSpan={9}
+                headers={['Ref', 'Vessel', 'Drill', 'Date', 'Duration', 'Participation', 'Rating', 'Status', 'Action']}
                 renderRow={(r) => {
                   const openReg = DataService.isOpen(r) && DataService.roleAt(r) === 'SA' && r.idx === 6;
+                  const openMine = DataService.isOpen(r) && DataService.roleAt(r) === 'SA';
                   return (
                     <tr key={r.id}>
                       <td><strong className="cursor-pointer text-brand-light underline decoration-dotted underline-offset-[3px]" onClick={() => onShowTrail(r.id)}>{r.id}</strong></td>
@@ -626,6 +608,13 @@ export function L1AssistantPortal({ onOpenForm, onShowTrail, activeScreen: contr
                           <span className="inline-flex items-center gap-[3px] whitespace-nowrap rounded-[20px] border px-2 py-0.5 text-[10.5px] font-semibold border-[rgba(46,204,113,0.28)] bg-[rgba(46,204,113,0.14)] text-[#2ecc71]">Closed</span>
                         ) : (
                           <span className="text-text2">{DataService.stepAt(r)[1]}</span>
+                        )}
+                      </td>
+                      <td>
+                        {openMine && formForRecord(r.id) ? (
+                          <button type="button" className="inline-flex items-center gap-[5px] whitespace-nowrap rounded-[7px] border border-brand bg-brand px-2.5 py-1 text-[10.5px] text-white cursor-pointer transition-all hover:bg-brand-dark hover:text-white" onClick={() => onOpenForm(formForRecord(r.id), r.id)}>Act</button>
+                        ) : (
+                          <button type="button" className="inline-flex items-center gap-[5px] whitespace-nowrap rounded-[7px] border border-border bg-card2 px-2.5 py-1 text-[10.5px] text-text2 cursor-pointer transition-all hover:border-brand hover:text-brand-light" onClick={() => onShowTrail(r.id)}>View</button>
                         )}
                       </td>
                     </tr>
@@ -654,8 +643,8 @@ export function L1AssistantPortal({ onOpenForm, onShowTrail, activeScreen: contr
                 items={certsView}
                 pageSize={8}
                 emptyLabel="No records"
-                emptyColSpan={7}
-                headers={['Ref', 'Vessel', 'Certificate', 'Item', 'Done', 'Expires', 'Status']}
+                emptyColSpan={8}
+                headers={['Ref', 'Vessel', 'Certificate', 'Item', 'Done', 'Expires', 'Status', 'Action']}
                 renderRow={(c) => {
                   const badge = c.status === 'Valid' ? 'inline-flex items-center gap-[3px] whitespace-nowrap rounded-[20px] border px-2 py-0.5 text-[10.5px] font-semibold border-[rgba(46,204,113,0.28)] bg-[rgba(46,204,113,0.14)] text-[#2ecc71]' : c.status === 'Expired' || c.status === 'Condemned' ? 'inline-flex items-center gap-[3px] whitespace-nowrap rounded-[20px] border px-2 py-0.5 text-[10.5px] font-semibold border-[rgba(232,69,69,0.28)] bg-[rgba(232,69,69,0.14)] text-[#e84545]' : 'inline-flex items-center gap-[3px] whitespace-nowrap rounded-[20px] border px-2 py-0.5 text-[10.5px] font-semibold border-[rgba(244,185,66,0.28)] bg-[rgba(244,185,66,0.14)] text-gold';
                   return (
@@ -665,8 +654,23 @@ export function L1AssistantPortal({ onOpenForm, onShowTrail, activeScreen: contr
                       <td>{c.cert}</td>
                       <td>{c.item}</td>
                       <td>{c.done}</td>
-                      <td>{c.expires}</td>
+                      <td>{c.expires ?? c.exp}</td>
                       <td><span className={`b${badge}`}>{c.status}</span></td>
+                      <td>
+                        <button type="button" className="inline-flex items-center gap-[5px] whitespace-nowrap rounded-[7px] border border-border bg-card2 px-2.5 py-1 text-[10.5px] text-text2 cursor-pointer transition-all hover:border-brand hover:text-brand-light" onClick={() =>
+                            setDetail({
+                              id: c.id,
+                              rows: [
+                                ['Vessel', c.vessel],
+                                ['Certificate', c.cert],
+                                ['Item', c.item],
+                                ['Done', c.done],
+                                ['Expires', c.exp ?? c.expires ?? '—'],
+                                ['Status', <span key="st" className={badge}>{c.status}</span>],
+                              ],
+                            })
+                          }>View</button>
+                      </td>
                     </tr>
                   );
                 }}
@@ -900,6 +904,8 @@ export function L1AssistantPortal({ onOpenForm, onShowTrail, activeScreen: contr
           )}
         </div>
       </div>
+
+      {detail && <RecordDetailsModal id={detail.id} rows={detail.rows} onClose={() => setDetail(null)} />}
     </div>
   );
 }

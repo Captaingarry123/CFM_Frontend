@@ -145,6 +145,7 @@ export function buildDemoRecords() {
           shore_rating: 'Good',
           notes: 'Combined drill; all stations manned.',
           lessons: 'Absentee (watchkeeper) to be briefed separately.',
+          photos: ['muster.jpg', 'boat_deck.jpg', 'debrief.jpg'],
           via: 'Email',
           entered_by: 'SA',
         },
@@ -278,6 +279,12 @@ export function buildDemoRecords() {
           plan_date: '2026-04-18',
           date_done: '2026-04-18',
           attendees: '12',
+          att: [
+            ['A. Dela Cruz', 'Cook', 'Yes'],
+            ['R. Mendoza', 'Bosun', 'Yes'],
+            ['K. Singh', 'AB', 'Yes'],
+            ['L. Tan', 'OS', 'Yes'],
+          ],
         },
         'FSO'
       ),
@@ -302,6 +309,7 @@ export function buildDemoRecords() {
           date_held: '2026-04-15',
           attendees: 'Master, C/O, bosun, AB×4',
           actions: 'Paint snap-back zones; order harnesses',
+          items: [['MOB drill result', 'Rated Fair', 'Monthly rescue-boat practice', 'Chief Officer', '2026-05-20']],
         },
         'MASTER'
       ),
@@ -309,6 +317,22 @@ export function buildDemoRecords() {
         ['MASTER', 'Hold meeting & submit minutes', '16 Apr, 10:00'],
         ['FSO', 'Review minutes', '18 Apr, 14:00'],
       ]
+    )
+  );
+
+  // PPE issue recorded on board — the Safety Assistant keeps the PPE register (WF-PPE step 2)
+  recs.push(
+    withHist(
+      mk(
+        'PPE-2026-141',
+        'WF-PPE',
+        1,
+        'MV Sea Venture',
+        'Full-body harness — R. Dela Cruz',
+        { vessel: 'MV Sea Venture', crew: 'R. Dela Cruz', rank: 'AB', item: 'Full-body harness', size: 'L', qty: '1', date: '2026-04-21', reason: 'Replacement — worn' },
+        'MASTER'
+      ),
+      [['MASTER', 'Record PPE issued to crew', '21 Apr, 10:00']]
     )
   );
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { NavLink } from 'react-router-dom'
+import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import navigation, { portalPath } from '../../../shared/config/nav/fleetSafetyOfficer'
 import { useAuth } from '../../../../../../contexts/AuthContext'
 import { resolveProfileMediaUrl } from '../../../../../../utils/profileImage'
