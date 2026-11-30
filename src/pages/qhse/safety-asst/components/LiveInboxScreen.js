@@ -1,379 +1,203 @@
-import React, { useMemo, useState } from 'react';
-import { WF, RL } from '../shared/constants/data';
+import React, { useState } from 'react';
+import { RL, WF } from '../shared/constants/data';
 import { DataService } from '../shared/services/DataService';
-import { usePagination, PaginationBar } from './PaginationBar';
-import { CollapsibleNotice } from './CollapsibleNotice';
+import { PagedTable } from './PagedTable';
 
-/** Roles that have a DexCentral portal (HTML PORTALS). */
-const PORTALS = ['SA', 'FSO', 'SUPT', 'SM', 'QM', 'VC', 'PSC', 'ENV', 'DPA'];
+const PORTALS = new Set([
+  'SA', 'FSO', 'SUPT', 'SM', 'QM', 'VC', 'PSC', 'ENV', 'DPA',
+  'VSO', 'CREW', 'MASTER', 'CO', '2O', '3O', 'BSN', 'ABOS', 'CE', '2E', '3E', 'ETO', 'OW', 'CCK',
+]);
 
-const FILTERS = {
-  waiting: 'waiting',
-  all: 'all',
-  portals: 'portals',
-  noPortal: 'noPortal',
-  closed: 'closed',
-};
+const buttonClass = 'rounded-[7px] border border-border bg-card2 px-2.5 py-1 text-[11px] text-text2 hover:border-brand hover:text-brand-light';
 
-/**
- * Live Inbox — DPA-style segregation:
- * summary badges + filter pills switch one paginated table (no .tw scrollbars).
- */
-export function LiveInboxScreen({ currentRole, onAct, onShowTrail, onToast }) {
-  const [filterQ, setFilterQ] = useState('');
-  const [bucket, setBucket] = useState(FILTERS.waiting);
-  const records = DataService.listRecords();
-  const openRecords = records.filter((r) => DataService.isOpen(r));
-
-  const waitingOnMe = openRecords.filter((r) => DataService.roleAt(r) === currentRole);
-  const withOtherPortals = openRecords.filter(
-    (r) => DataService.roleAt(r) !== currentRole && PORTALS.includes(DataService.roleAt(r))
+function InboxSection({ title, actions, items, headers, emptyLabel, renderRow }) {
+  return (
+    <section className="min-w-0 rounded-[11px] border border-border bg-card p-[18px]">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-[13px] font-bold text-text-strong">{title}</h3>
+        {actions}
+      </div>
+      <PagedTable
+        className="overflow-x-auto rounded-lg border border-border"
+        items={items}
+        headers={headers}
+        emptyLabel={emptyLabel}
+        renderRow={renderRow}
+      />
+    </section>
   );
-  const noPortal = openRecords.filter((r) => !PORTALS.includes(DataService.roleAt(r)));
-  const myPart = (r) => (r.hist || []).some((h) => h[0] === currentRole);
-  const completed = records.filter((r) => !DataService.isOpen(r) && myPart(r));
-  const closedAll = records.filter((r) => !DataService.isOpen(r));
+}
 
-  const matchRow = (r) => {
-    if (!filterQ.trim()) return true;
-    const q = filterQ.trim().toLowerCase();
-    return [r.id, r.title, r.vessel, WF[r.wf]?.short, RL[DataService.roleAt(r)]]
-      .join(' ')
-      .toLowerCase()
-      .includes(q);
-  };
+function InboxSearch({ label, query, onChange }) {
+  return (
+    <input
+      type="search"
+      aria-label={label}
+      placeholder="Search ref, record, vessel…"
+      className="rounded-lg border border-border bg-card2 px-3 py-1.5 text-xs text-text"
+      value={query}
+      onChange={(event) => onChange(event.target.value)}
+    />
+  );
+}
 
-  const handleSimulate = (id) => {
-    DataService.simulateStep(id);
-    const rec = DataService.getRecord(id);
-    const roleNow = DataService.isOpen(rec) ? RL[DataService.roleAt(rec)] : 'Closed';
-    onToast?.(`Simulated response for ${id} → now with ${roleNow}`);
-  };
+export function LiveInboxScreen({ currentRole, onAct, onShowTrail, onToast }) {
+  const [submittedQuery, setSubmittedQuery] = useState('');
+  const [completedQuery, setCompletedQuery] = useState('');
+  const records = DataService.listRecords();
+  const open = records.filter((record) => DataService.isOpen(record));
+  const closed = records.filter((record) => ['Closed', 'Rejected'].includes(record.status));
+  const roleAt = (record) => DataService.roleAt(record);
+  const roleName = (role) => RL[role] || role || '—';
+  const participated = (record) => record.by === currentRole || record.hist?.some(([role]) => role === currentRole);
+  const waiting = open.filter((record) => roleAt(record) === currentRole);
+  const submitted = open.filter((record) => roleAt(record) !== currentRole && participated(record));
+  const otherPortals = open.filter((record) => roleAt(record) !== currentRole && PORTALS.has(roleAt(record)));
+  const external = open.filter((record) => !PORTALS.has(roleAt(record)));
+  const completed = closed.filter(participated);
 
-  const handleReset = () => {
-    DataService.resetDemo();
-    onToast?.('Demo data reset for all portals');
-  };
+  const workflow = (record) => WF[record.wf]?.short || '—';
+  const latestAction = (record, matches) => record.hist?.slice().reverse().find(([role]) => matches(role));
+  const myLastAction = (record) => latestAction(record, (role) => role === currentRole);
+  const lastSender = (record) => latestAction(record, (role) => role !== 'SYS') || record.hist?.[0];
+  const outcome = (record) => record.status === 'Rejected' && record.wf === 'WF-ESC' ? 'Withdrawn' : record.status;
+  const search = (items, query) => items.filter((record) => [
+    record.id, record.title, record.vessel, workflow(record), outcome(record),
+    ...(myLastAction(record)?.slice(1) || []), roleName(roleAt(record)), DataService.stepAt(record)[1],
+  ].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
 
-  const lastActor = (r) => {
-    const h = (r.hist || []).filter((x) => x[0] !== 'SYS').pop() || r.hist?.[0];
-    if (!h) return '—';
-    return (
-      <>
-        {RL[h[0]] || h[0]}
-        <div className="text-text2" style={{ fontSize: 10 }}>
-          {h[2]}
-        </div>
-      </>
-    );
-  };
-
-  const myLast = (r) => {
-    const h = [...(r.hist || [])].reverse().find((x) => x[0] === currentRole);
-    return h ? `${h[1]} (${h[2]})` : '—';
-  };
-
-  const liveStatus = (r) => {
-    if (r.status === 'Returned') return <span className="inline-flex items-center gap-[3px] whitespace-nowrap rounded-[20px] border px-2 py-0.5 text-[10.5px] font-semibold border-[rgba(244,185,66,0.28)] bg-[rgba(244,185,66,0.14)] text-gold">Returned</span>;
-    return (
-      <span className="inline-flex items-center gap-[3px] whitespace-nowrap rounded-[20px] border px-2 py-0.5 text-[10.5px] font-semibold border-[rgba(26,143,227,0.28)] bg-[rgba(26,143,227,0.14)] text-[#1a8fe3]">
-        Step {r.idx + 1}/{WF[r.wf]?.steps?.length || '?'}
-      </span>
-    );
-  };
-
-  const viewBtn = (id) => (
-    <button type="button" className="inline-flex items-center gap-[5px] whitespace-nowrap rounded-[7px] border border-border bg-card2 px-2.5 py-1 text-[10.5px] text-text2 cursor-pointer transition-all hover:border-brand hover:text-brand-light" onClick={() => onShowTrail(id)}>
-      <i className="fa-solid fa-folder-open"></i> View
+  const reference = (record) => (
+    <button type="button" className="font-semibold text-brand-light underline decoration-dotted" onClick={() => onShowTrail(record.id)}>
+      {record.id}
     </button>
   );
+  const view = (record) => (
+    <button type="button" className={buttonClass} onClick={() => onShowTrail(record.id)}>View</button>
+  );
+  const stamp = (entry, label) => entry ? (
+    <>{label}<div className="text-[10px] text-text2">{entry[2]}</div></>
+  ) : '—';
+  const progress = (record) => (
+    <div className="text-xs">
+      {record.status === 'Returned' && <span className="mr-2 text-gold">Returned</span>}
+      <span className="text-[#1a8fe3]">Step {record.idx + 1}/{WF[record.wf]?.steps.length || '?'}</span>
+    </div>
+  );
 
-  const filtered = useMemo(() => {
-    let base;
-    switch (bucket) {
-      case FILTERS.waiting:
-        base = waitingOnMe;
-        break;
-      case FILTERS.portals:
-        base = withOtherPortals;
-        break;
-      case FILTERS.noPortal:
-        base = noPortal;
-        break;
-      case FILTERS.closed:
-        base = completed;
-        break;
-      case FILTERS.all:
-      default:
-        base = [...waitingOnMe, ...withOtherPortals, ...noPortal];
-        break;
-    }
-    return base.filter(matchRow);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bucket, filterQ, records, currentRole]);
-
-  const { slice, ...pag } = usePagination(filtered, 8);
-
-  const pills = [
-    { key: FILTERS.waiting, label: 'Waiting on me', count: waitingOnMe.length },
-    { key: FILTERS.all, label: 'All', count: openRecords.length },
-    { key: FILTERS.portals, label: 'Other portals', count: withOtherPortals.length },
-    { key: FILTERS.noPortal, label: 'No portal', count: noPortal.length },
-    { key: FILTERS.closed, label: 'Closed', count: closedAll.length },
-  ];
-
-  const renderRow = (r) => {
-    if (bucket === FILTERS.closed) {
-      return (
-        <tr key={r.id}>
-          <td>
-            <strong className="cursor-pointer text-brand-light underline decoration-dotted underline-offset-[3px]" onClick={() => onShowTrail(r.id)}>
-              {r.id}
-            </strong>
-          </td>
-          <td>{r.vessel}</td>
-          <td>
-            <div style={{ fontWeight: 600 }}>{r.title}</div>
-            <div className="text-text2" style={{ fontSize: 10 }}>
-              {WF[r.wf]?.short || r.wf}
-            </div>
-          </td>
-          <td>
-            <span className={`${r.status === 'Closed' ? 'inline-flex items-center gap-[3px] whitespace-nowrap rounded-[20px] border px-2 py-0.5 text-[10.5px] font-semibold border-[rgba(46,204,113,0.28)] bg-[rgba(46,204,113,0.14)] text-[#2ecc71]' : 'inline-flex items-center gap-[3px] whitespace-nowrap rounded-[20px] border px-2 py-0.5 text-[10.5px] font-semibold border-[rgba(232,69,69,0.28)] bg-[rgba(232,69,69,0.14)] text-[#e84545]'}`}>{r.status}</span>
-          </td>
-          <td>{myLast(r)}</td>
-          <td>{viewBtn(r.id)}</td>
-        </tr>
-      );
-    }
-
-    if (bucket === FILTERS.portals) {
-      return (
-        <tr key={r.id}>
-          <td>
-            <strong className="cursor-pointer text-brand-light underline decoration-dotted underline-offset-[3px]" onClick={() => onShowTrail(r.id)}>
-              {r.id}
-            </strong>
-          </td>
-          <td>{r.vessel}</td>
-          <td>
-            <div style={{ fontWeight: 600 }}>{r.title}</div>
-            <div className="text-text2" style={{ fontSize: 10 }}>
-              {WF[r.wf]?.short || r.wf}
-            </div>
-          </td>
-          <td>
-            <span className="inline-flex items-center gap-[3px] whitespace-nowrap rounded-[20px] border px-2 py-0.5 text-[10.5px] font-semibold border-[rgba(142,68,173,0.28)] bg-[rgba(142,68,173,0.14)] text-[#a855f7]">{RL[DataService.roleAt(r)]}</span>
-          </td>
-          <td>{liveStatus(r)}</td>
-          <td>{viewBtn(r.id)}</td>
-        </tr>
-      );
-    }
-
-    if (bucket === FILTERS.noPortal) {
-      return (
-        <tr key={r.id}>
-          <td>
-            <strong className="cursor-pointer text-brand-light underline decoration-dotted underline-offset-[3px]" onClick={() => onShowTrail(r.id)}>
-              {r.id}
-            </strong>
-          </td>
-          <td>{r.vessel}</td>
-          <td>
-            <div style={{ fontWeight: 600 }}>{r.title}</div>
-          </td>
-          <td>
-            <span className="inline-flex items-center gap-[3px] whitespace-nowrap rounded-[20px] border px-2 py-0.5 text-[10.5px] font-semibold border-[rgba(152,175,199,0.18)] bg-[rgba(152,175,199,0.1)] text-text2">{RL[DataService.roleAt(r)] || 'Outside'}</span>
-            <div className="text-text2" style={{ fontSize: 10 }}>
-              {DataService.stepAt(r)[1]}
-            </div>
-          </td>
-          <td style={{ whiteSpace: 'nowrap' }}>
-            <button type="button" className="inline-flex items-center gap-[5px] whitespace-nowrap rounded-[7px] border border-border bg-card2 px-2.5 py-1 text-[10.5px] text-text2 cursor-pointer transition-all hover:border-brand hover:text-brand-light" onClick={() => handleSimulate(r.id)}>
-              <i className="fa-solid fa-forward"></i> Simulate
-            </button>{' '}
-            {viewBtn(r.id)}
-          </td>
-        </tr>
-      );
-    }
-
-    // waiting + all
-    const step = DataService.stepAt(r);
-    const mine = DataService.roleAt(r) === currentRole && DataService.isOpen(r);
-    return (
-      <tr key={r.id} className={mine ? '[&>td:first-child]:shadow-[inset_3px_0_0_var(--brand)]' : undefined}>
-        <td>
-          <strong className="cursor-pointer text-brand-light underline decoration-dotted underline-offset-[3px]" onClick={() => onShowTrail(r.id)}>
-            {r.id}
-          </strong>
-        </td>
-        <td>
-          <i className="fa-solid fa-ship" style={{ marginRight: 6, opacity: 0.55 }}></i>
-          {r.vessel}
-        </td>
-        <td>
-          <div style={{ fontWeight: 600 }}>{r.title}</div>
-          <div className="text-text2" style={{ fontSize: 10 }}>
-            {WF[r.wf]?.short || r.wf}
-          </div>
-        </td>
-        <td>
-          {mine ? (
-            <>
-              <span className="inline-flex items-center gap-[3px] whitespace-nowrap rounded-[20px] border px-2 py-0.5 text-[10.5px] font-semibold border-white/20 bg-brand-glow text-brand-light">{step[1]}</span>{' '}
-              {r.status === 'Returned' && <span className="inline-flex items-center gap-[3px] whitespace-nowrap rounded-[20px] border px-2 py-0.5 text-[10.5px] font-semibold border-[rgba(244,185,66,0.28)] bg-[rgba(244,185,66,0.14)] text-gold">Returned</span>}
-              <div className="text-text2" style={{ fontSize: 10, marginTop: 2 }}>
-                Waiting on: <strong>{RL[currentRole]} YOU</strong>
-              </div>
-            </>
-          ) : (
-            <>
-              <span className="inline-flex items-center gap-[3px] whitespace-nowrap rounded-[20px] border px-2 py-0.5 text-[10.5px] font-semibold border-[rgba(142,68,173,0.28)] bg-[rgba(142,68,173,0.14)] text-[#a855f7]">{RL[DataService.roleAt(r)]}</span>
-              <div className="text-text2" style={{ fontSize: 10, marginTop: 2 }}>
-                {step[1]}
-              </div>
-            </>
-          )}
-        </td>
-        <td>
-          <span className="inline-flex items-center gap-[3px] whitespace-nowrap rounded-[20px] border px-2 py-0.5 text-[10.5px] font-semibold border-[rgba(152,175,199,0.18)] bg-[rgba(152,175,199,0.1)] text-text2">{step[2]}</span>
-        </td>
-        <td>{lastActor(r)}</td>
-        <td style={{ whiteSpace: 'nowrap' }}>
-          {mine ? (
-            <button type="button" className="inline-flex items-center gap-[5px] whitespace-nowrap rounded-[7px] border border-brand bg-brand px-2.5 py-1 text-[10.5px] text-white cursor-pointer transition-all hover:bg-brand-dark hover:text-white" onClick={() => onAct(r.id)}>
-              Act
-            </button>
-          ) : null}{' '}
-          {viewBtn(r.id)}
-        </td>
-      </tr>
-    );
+  const simulate = (record) => {
+    const owner = roleAt(record);
+    if (!DataService.isOpen(record) || PORTALS.has(owner)) return;
+    DataService.simulateStep(record.id);
+    const updated = DataService.getRecord(record.id);
+    const next = DataService.isOpen(updated) ? roleName(roleAt(updated)) : 'closed';
+    onToast(`${record.id} — ${roleName(owner)} response simulated. Now ${next}.`);
   };
 
-  const headersFor = () => {
-    if (bucket === FILTERS.closed) {
-      return ['Reference', 'Vessel', 'Subject', 'Outcome', 'My last action', 'Actions'];
-    }
-    if (bucket === FILTERS.portals) {
-      return ['Reference', 'Vessel', 'Subject', 'Now with', 'Status', 'Actions'];
-    }
-    if (bucket === FILTERS.noPortal) {
-      return ['Reference', 'Vessel', 'Subject', 'Waiting on', 'Actions'];
-    }
-    return ['Reference', 'Vessel', 'Subject', 'Current step', 'SLA', 'From', 'Actions'];
+  const reset = () => {
+    if (!window.confirm('Reset the Safety Assistant demo data? This replaces records saved in this browser.')) return;
+    DataService.resetDemo();
+    setSubmittedQuery('');
+    setCompletedQuery('');
+    onToast('Safety Assistant demo data reset');
   };
 
   return (
-    <div className="block animate-[fadeIn_0.15s_ease-in-out]" id="s-inbox">
-      <div className="mb-[18px] flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-extrabold tracking-[-0.2px] text-text-strong">Live Inbox</h2>
-          <div className="mt-0.5 text-[11.5px] text-text2">
-            Steps routed to you by the workflows. Use the KPI cards to switch the table.
-          </div>
-        </div>
-      </div>
+    <div id="s-inbox" className="space-y-3.5">
+      <header>
+        <h2 className="text-lg font-extrabold text-text-strong">Live Inbox</h2>
+        <p className="text-xs text-text2">Steps routed to you by the workflows. Click a reference for its audit trail.</p>
+      </header>
 
-      <CollapsibleNotice
-        variant="alert"
-        title={
-          waitingOnMe.length
-            ? `Action required: ${waitingOnMe.length} item(s) waiting for your decision (${RL[currentRole]}).`
-            : 'No items waiting on you right now.'
-        }
-        count={waitingOnMe.length}
-        defaultOpen={waitingOnMe.length > 0}
-      >
-        <div className="text-text2" style={{ fontSize: 12 }}>
-          Items requiring your action are highlighted. Switch filters to see work with other portals,
-          simulated roles, or closed flows.
-        </div>
-      </CollapsibleNotice>
-
-      <div className="mb-[18px] flex flex-wrap gap-3.5" aria-label="Inbox summary">
+      <div className="flex flex-wrap gap-3.5" aria-label="Inbox summary">
         {[
-          { key: FILTERS.waiting, label: 'Waiting on me', value: waitingOnMe.length, note: RL[currentRole], color: 'var(--brand-light)' },
-          { key: FILTERS.portals, label: 'Other portals', value: withOtherPortals.length, note: 'Routed onwards', color: 'var(--text-strong)' },
-          { key: FILTERS.noPortal, label: 'No portal', value: noPortal.length, note: 'Vessel / unassigned', color: 'var(--text-strong)' },
-          { key: FILTERS.closed, label: 'Closed', value: closedAll.length, note: 'This period', color: 'var(--success)' },
-        ].map((card) => (
-          <button
-            type="button"
-            key={card.key}
-            className={`sa-kpi relative min-w-[150px] flex-1 rounded-xl border bg-card px-4 pb-3.5 pl-[22px] pt-4 text-left shadow-[0_4px_14px_rgba(13,27,42,0.12)] before:pointer-events-none before:absolute before:bottom-2.5 before:left-0 before:top-2.5 before:w-1 before:rounded-r-[3px] before:bg-brand ${
-              bucket === card.key ? 'border-brand' : 'border-border'
-            }`}
-            onClick={() => setBucket(card.key)}
-            aria-pressed={bucket === card.key}
-          >
-            <div className="text-[10px] font-semibold uppercase tracking-[0.5px] text-text2">{card.label}</div>
-            <div className="sa-kpi-num my-1 text-[26px] font-extrabold leading-[1.15]" style={{ color: card.color }}>
-              {card.value}
-            </div>
-            <div className="text-[10.5px] text-text2">{card.note}</div>
-          </button>
+          ['Waiting on me', waiting.length, roleName(currentRole), 'var(--brand-light)'],
+          ['With other QHSE portals', otherPortals.length, 'Safety & QHSE Division roles'],
+          ['No portal (simulated)', external.length, 'Finance, MD, Technical, external'],
+          ['Closed by flow', closed.length, 'All portals', 'var(--success)'],
+        ].map(([label, count, note, color]) => (
+          <div key={label} className="min-w-[150px] flex-1 rounded-[11px] border border-border bg-card px-4 py-3.5">
+            <div className="text-[10px] font-semibold uppercase tracking-[0.5px] text-text2">{label}</div>
+            <div className="my-0.5 text-[26px] font-extrabold leading-tight text-text-strong" style={{ color }}>{count}</div>
+            <div className="text-[10.5px] text-text2">{note}</div>
+          </div>
         ))}
       </div>
 
-      {/* Filter bar: search + pills */}
-      <div className="mb-3 flex flex-wrap items-center gap-2.5">
-        <div className="flex max-w-[280px] min-w-[180px] flex-[1_1_200px] items-center gap-[7px] rounded-[7px] border border-border bg-card px-3 py-[7px]">
-          <i className="fa-solid fa-search"></i>
-          <input
-            className="w-full border-none bg-transparent text-xs text-text outline-none placeholder:text-text2"
-            placeholder="Search reference, vessel, subject…"
-            value={filterQ}
-            onChange={(e) => setFilterQ(e.target.value)}
-            aria-label="Filter inbox rows"
-          />
-        </div>
-        <div className="flex flex-[1_1_auto] flex-wrap gap-1.5" role="tablist" aria-label="Inbox filters">
-          {pills.map((p) => (
-            <button
-              type="button"
-              key={p.key}
-              role="tab"
-              aria-selected={bucket === p.key}
-              className={bucket === p.key ? 'inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-brand bg-brand px-3 py-1.5 text-xs font-semibold text-white' : 'inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-semibold text-text2 hover:border-brand hover:text-text'}
-              onClick={() => setBucket(p.key)}
-            >
-              {p.label} <span className={`text-[10.5px] font-extrabold opacity-90${bucket === p.key ? ' rounded-lg bg-white/22 px-1.5 py-px' : ''}`}>{p.count}</span>
-            </button>
-          ))}
-        </div>
-        <button type="button" className="inline-flex items-center gap-[5px] whitespace-nowrap rounded-[7px] border border-border bg-card2 px-2.5 py-1 text-[10.5px] text-text2 cursor-pointer transition-all hover:border-brand hover:text-brand-light" onClick={handleReset} title="Reset demo data">
-          <i className="fa-solid fa-rotate-left"></i> Reset demo
-        </button>
+      <InboxSection title="Waiting on me" items={waiting} emptyLabel="Nothing waiting on you"
+        actions={<span className="text-[11px] text-text2">Updates live when another portal acts</span>}
+        headers={['Ref', 'Record', 'Vessel', 'Workflow', 'My step', 'From', 'SLA', 'Action']}
+        renderRow={(record) => {
+          const [, step, sla] = DataService.stepAt(record);
+          const sender = lastSender(record);
+          return (
+            <tr key={record.id}>
+              <td>{reference(record)}</td><td>{record.title}</td><td>{record.vessel}</td><td>{workflow(record)}</td>
+              <td><span className="text-brand-light">{step}</span>{record.status === 'Returned' && <div className="text-gold">Returned</div>}</td>
+              <td>{stamp(sender, roleName(sender?.[0]))}</td><td>{sla}</td>
+              <td><button type="button" className="rounded-[7px] bg-brand px-2.5 py-1 text-[11px] text-white" onClick={() => onAct(record.id)}>Act</button></td>
+            </tr>
+          );
+        }}
+      />
+
+      <InboxSection title={`Submitted / acted on by me — in progress (${submitted.length})`}
+        actions={<InboxSearch label="Search submitted records" query={submittedQuery} onChange={setSubmittedQuery} />}
+        items={search(submitted, submittedQuery)} emptyLabel="Nothing submitted by you is in progress"
+        headers={['Ref', 'Record', 'Vessel', 'Workflow', 'My last action', 'Now', 'Action']}
+        renderRow={(record) => {
+          const action = myLastAction(record);
+          return (
+            <tr key={record.id}>
+              <td>{reference(record)}</td><td>{record.title}</td><td>{record.vessel}</td><td>{workflow(record)}</td>
+              <td>{stamp(action, action?.[1])}</td>
+              <td>{progress(record)}<div className="text-[10px] text-text2">{DataService.stepAt(record)[1]} · {roleName(roleAt(record))}</div></td>
+              <td>{view(record)}</td>
+            </tr>
+          );
+        }}
+      />
+
+      <div className="grid gap-3.5 xl:grid-cols-2">
+        <InboxSection title="With other QHSE portals" items={otherPortals} emptyLabel="None"
+          headers={['Ref', 'Record', 'Now with', 'Status', 'Action']}
+          renderRow={(record) => (
+            <tr key={record.id}>
+              <td>{reference(record)}</td><td>{record.title}</td><td>{roleName(roleAt(record))}</td>
+              <td>{progress(record)}</td><td>{view(record)}</td>
+            </tr>
+          )}
+        />
+        <InboxSection title="With roles that have no portal" items={external} emptyLabel="None"
+          actions={<span className="text-[11px] text-text2">Demo: simulate their response</span>}
+          headers={['Ref', 'Record', 'Waiting on', 'Action']}
+          renderRow={(record) => (
+            <tr key={record.id}>
+              <td>{reference(record)}</td><td>{record.title}</td>
+              <td>{roleName(roleAt(record))}<div className="text-[10px] text-text2">{DataService.stepAt(record)[1]}</div></td>
+              <td className="whitespace-nowrap"><button type="button" className={buttonClass} onClick={() => simulate(record)}>Simulate</button>{' '}{view(record)}</td>
+            </tr>
+          )}
+        />
       </div>
 
-      <div className="rounded-[11px] border border-border bg-card p-[18px] overflow-hidden rounded-[11px] border border-border bg-card p-0">
-        <div className="overflow-visible rounded-lg border border-border bg-card">
-          <table className="w-full border-collapse">
-            <thead>
-              <tr>
-                {headersFor().map((h) => (
-                  <th key={h} className="border-b border-border bg-card2 px-3 py-2.5 text-left text-[10.5px] font-bold uppercase tracking-[0.4px] text-text2 whitespace-nowrap">{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="[&_tr]:border-b [&_tr]:border-[rgba(30,58,88,0.45)] [&_td]:px-3 [&_td]:py-2.5 [&_td]:align-middle">
-              {filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={headersFor().length} className="text-text2" style={{ textAlign: 'center', padding: 18 }}>
-                    {bucket === FILTERS.waiting ? 'Nothing waiting on you' : 'No matching items'}
-                  </td>
-                </tr>
-              ) : (
-                slice.map(renderRow)
-              )}
-            </tbody>
-          </table>
-          <PaginationBar {...pag} label="items" />
-        </div>
-      </div>
+      <InboxSection title={`Completed — I took part (${completed.length})`}
+        actions={<div className="flex flex-wrap gap-2">
+          <InboxSearch label="Search completed records" query={completedQuery} onChange={setCompletedQuery} />
+          <button type="button" className={buttonClass} onClick={reset}>Reset demo data</button>
+        </div>}
+        items={search(completed, completedQuery)} emptyLabel="None yet"
+        headers={['Ref', 'Record', 'Vessel', 'Workflow', 'Outcome', 'My last action', 'Action']}
+        renderRow={(record) => {
+          const action = myLastAction(record);
+          return (
+            <tr key={record.id}>
+              <td>{reference(record)}</td><td>{record.title}</td><td>{record.vessel}</td><td>{workflow(record)}</td>
+              <td className={record.status === 'Closed' ? 'text-success' : 'text-danger'}>{outcome(record)}</td>
+              <td>{stamp(action, action?.[1])}</td><td>{view(record)}</td>
+            </tr>
+          );
+        }}
+      />
     </div>
   );
 }

@@ -22,6 +22,16 @@ export const RL = {
   CREW: 'Crew Member',
   VSO: 'Vessel Safety Officer',
   MASTER: 'Master',
+  CO: 'Chief Officer',
+  '2O': '2nd Officer',
+  '3O': '3rd Officer (Safety Officer)',
+  BSN: 'Bosun',
+  ABOS: 'AB / OS',
+  '2E': '2nd Engineer',
+  '3E': '3rd Engineer',
+  ETO: 'Electro-Technical Officer',
+  OW: 'Oiler / Wiper',
+  CCK: 'Chief Cook',
   SA: 'Safety Assistant',
   FSO: 'Fleet Safety Officer',
   SUPT: 'Safety Superintendent',
@@ -48,8 +58,8 @@ export const RL = {
   RAISER: 'Raiser',
   ESCTO: 'Escalated to',
   SCHED: 'Scheduler',
-  INVESTIGATOR: 'Investigator',
-  INSPECTOR: 'Inspector'
+  INVESTIGATOR: 'Lead investigator (appointed)',
+  INSPECTOR: 'Inspector (appointed)'
 };
 
 /* Supervisor Escalation Tree (Doc 00 Section 11.2) */
@@ -57,6 +67,16 @@ export const SUP = {
   CREW: 'MASTER',
   VSO: 'MASTER',
   MASTER: 'SUPT',
+  CO: 'MASTER',
+  '2O': 'MASTER',
+  '3O': 'MASTER',
+  BSN: 'CO',
+  ABOS: 'BSN',
+  '2E': 'CE',
+  '3E': '2E',
+  ETO: 'CE',
+  OW: '2E',
+  CCK: 'MASTER',
   SA: 'FSO',
   FSO: 'SUPT',
   SUPT: 'SM',
@@ -71,6 +91,8 @@ export const SUP = {
   ASSIGNEE: 'ASSIGNER',
   VC: 'QM',
   CE: 'MASTER',
+  INVESTIGATOR: 'SM',
+  INSPECTOR: 'SM',
   NCROWNER: 'QM'
 };
 
@@ -89,19 +111,25 @@ export { WF, STEPFORM, BLINES, BUDGET_TOTAL, FY, DEMO_TODAY } from './workflows.
 /* Escalation Matrix Data (Doc 00 Section 11) */
 export const ESC = {
   events: [
-    ['Fatality / person missing', 'Sev 5', 'Master → DPA + Safety Manager by phone, immediately', 'DPA activates shore ERT within 1h; MD informed', 'MD Director within 1h; P&I Club', 'Flag State, Class, P&I, next of kin (via Crewing) within 24h'],
-    ['Fire, explosion, collision, grounding', 'Sev 4–5', 'Master → DPA immediately; Safety Manager copied', 'Safety Manager convenes ERT within 1h', 'MD Director within 2h', 'Flag State, Class, coastal state within 24h'],
-    ['Serious injury / LTI', 'Sev 4', 'Master → Fleet Safety Officer + Safety Manager within 2h', 'DPA within 4h', 'MD Director if > 3 days lost (24h)', 'P&I Club and Flag State if reportable (24h)'],
-    ['Oil spill / pollution', 'Sev 3–5', 'Master → Env. Compliance Officer + DPA immediately; SOPEP contacts', 'Safety Manager within 2h', 'MD Director within 4h', 'Coastal state (Master, immediately) and Flag within 24h'],
-    ['PSC detention / detainable deficiency', 'Sev 4', 'PSC Coordinator → Safety Manager + DPA within 1h', 'QHSE Manager within 4h', 'MD Director within 24h', 'Flag State and Class within 24h'],
-    ['High-potential near miss', 'Sev 3', 'Fleet Safety Officer → Safety Manager within 24h', 'DPA if not investigated in 48h', '—', '—'],
-    ['Risk assessment score ≥ 20', 'Sev 3', 'Safety Superintendent → Safety Manager within 24h', 'DPA within 48h — work held', '—', '—'],
-    ['LSA / FFA defect', 'Sev 2–4', 'Fleet Safety Officer → Technical Superintendent within 24h', 'Safety Manager if no work order in 72h', 'DPA after 7 days', 'PSC Coordinator if detainable'],
-    ['CAPA overdue', 'Sev 2', 'Reminder to owner 3 days before due; Fleet Safety Officer on due date', 'Safety Manager at due + 7 days', 'DPA at due + 30 days', '—'],
-    ['Drill overdue', 'Sev 2', 'Fleet Safety Officer → Master on due date', 'Safety Manager at + 7 days', 'DPA at + 30 days', '—'],
-    ['Bulletin not acknowledged', 'Sev 1', 'Safety Assistant → Master at day 5', 'Safety Manager at day 10', 'DPA at day 14', '—'],
-    ['Security threat / piracy', 'Sev 5', 'Master → CSO / DPA immediately', 'ERT activated; MD Director', '—', 'UKMTO / MSCHOA, Flag State'],
-    ['Medical emergency on board', 'Sev 3–4', 'Master → Radio Medical Advice + Fleet Safety Officer', 'Safety Manager and Crewing Superintendent (relief, repatriation)', 'DPA if MEDEVAC', 'P&I Club']
+    ["Fatality / person missing", "Sev 5", "Master → DPA + Safety Manager by phone, immediately", "DPA activates shore ERT within 1h; MD informed", "MD Director within 1h; P&I Club", "Flag State, Class, P&I, next of kin (via Crewing) within 24h"],
+    ["Fire, explosion, collision, grounding", "Sev 4–5", "Master → DPA immediately; Safety Manager copied", "Safety Manager convenes ERT within 1h", "MD Director within 2h", "Flag State, Class, coastal state within 24h"],
+    ["Serious injury / LTI", "Sev 4", "Master → Fleet Safety Officer + Safety Manager within 2h", "DPA within 4h", "MD Director if > 3 days lost (24h)", "P&I Club and Flag State if reportable (24h)"],
+    ["Oil spill / pollution", "Sev 3–5", "Master → Env. Compliance Officer + DPA immediately; SOPEP contacts", "Safety Manager within 2h", "MD Director within 4h", "Coastal state (Master, immediately) and Flag within 24h"],
+    ["PSC detention / detainable deficiency", "Sev 4", "PSC Coordinator → Safety Manager + DPA within 1h", "QHSE Manager within 4h", "MD Director within 24h", "Flag State and Class within 24h"],
+    ["High-potential near miss", "Sev 3", "Fleet Safety Officer → Safety Manager within 24h", "DPA if not investigated in 48h", "—", "—"],
+    ["Risk assessment score ≥ 20", "Sev 3", "Safety Superintendent → Safety Manager within 24h", "DPA within 48h — work held", "—", "—"],
+    ["LSA / FFA defect", "Sev 2–4", "Fleet Safety Officer → Technical Superintendent within 24h", "Safety Manager if no work order in 72h", "DPA after 7 days", "PSC Coordinator if detainable"],
+    ["CAPA overdue", "Sev 2", "Reminder to owner 3 days before due; Fleet Safety Officer on due date", "Safety Manager at due + 7 days", "DPA at due + 30 days", "—"],
+    ["Drill overdue", "Sev 2", "Fleet Safety Officer → Master on due date", "Safety Manager at + 7 days", "DPA at + 30 days", "—"],
+    ["Bulletin not acknowledged", "Sev 1", "Safety Assistant → Master at day 5", "Safety Manager at day 10", "DPA at day 14", "—"],
+    ["Security threat / piracy", "Sev 5", "Master → CSO / DPA immediately", "ERT activated; MD Director", "—", "UKMTO / MSCHOA, Flag State"],
+    ["Medical emergency on board", "Sev 3–4", "Master → Radio Medical Advice + Fleet Safety Officer", "Safety Manager and Crewing Superintendent (relief, repatriation)", "DPA if MEDEVAC", "P&I Club"],
+    ["NCR overdue (plan or evidence)", "Sev 2", "Reminder to NCR owner 3 days before due; QHSE Manager on due date", "DPA at due + 14 days", "—", "Flag / Class if the NCR came from an external audit"],
+    ["Vetting operator response not submitted", "Sev 3", "Vetting Coordinator at day 10 of 14", "QHSE Manager at day 12", "DPA at day 14 — oil major approval at risk", "Charterer if the report is rejected"],
+    ["Vetting — high-risk observation or oil major rejection", "Sev 4", "Vetting Coordinator → QHSE Manager within 24h", "DPA within 48h", "MD Director (commercial impact)", "Charterer"],
+    ["Projected CII rating D or E / EU ETS deficit", "Sev 3", "Env. Compliance Officer → QHSE Manager within 5 days", "DPA (SEEMP Part III corrective plan)", "MD Director (commercial / ETS cost)", "Flag State (CII corrective action plan if rated E, or D three years running)"],
+    ["MARPOL record book irregularity", "Sev 3", "Env. Compliance Officer → Master immediately", "QHSE Manager if repeated (NCR request)", "DPA", "Flag / coastal state if reportable"],
+    ["Internal audit overdue (> 12 months since last)", "Sev 3", "QHSE Manager → DPA", "MD Director", "—", "Flag / Class (ISM DOC / SMC at risk)"]
   ],
   severity: [
     ['1 Negligible', 'First aid only', 'Contained on deck, no discharge', '< $5,000', 'Internal only', 'Monthly report', 'green'],
@@ -111,15 +139,22 @@ export const ESC = {
     ['5 Catastrophic', 'Fatality or multiple serious injuries', 'Discharge > 10 m³', '> $1M or loss of vessel', 'International media, detention', 'Immediately', 'red']
   ],
   authority: [
-    ['Safety spend per item', '—', '≤ $1,000', '≤ $5,000', '≤ $15,000', '≤ $50,000', 'Unlimited'],
-    ['Risk assessment approval', '—', 'Completeness check', 'Score < 12', 'Score 12–19', 'Score ≥ 20', '—'],
-    ['Incident investigation report', '—', 'Sev 1–2 (vessel report)', 'Recommend', 'Sev 1–3 approve', 'Sev 4–5 approve', 'Sev 5 informed'],
-    ['CAPA closure', '—', 'Verify evidence', 'Verify (Major)', 'Close', 'Close (DPA-raised)', '—'],
-    ['Inspection report approval', '—', 'Prepare', 'Prepare', 'Approve', 'Joint visits', '—'],
-    ['Safety bulletin issue', 'Chase acks', 'Draft', 'Draft', 'Approve & issue', 'Fleet directives', '—'],
-    ['SMS procedure change', '—', 'Propose', 'Propose', 'Recommend', 'Approve', 'Policy only'],
-    ['Stop-work / hold vessel', '—', 'Recommend', 'Recommend', 'Order stop-work', 'Hold vessel', 'Informed'],
-    ['User & role admin', '—', '—', '—', '—', 'Full', '—']
+    ["Spend per item (one approver, never own request)", "Request", "Request", "≤ $5,000 (Safety lines)", "≤ $15,000 (budget holder)", "≤ $50,000", "> $50,000"],
+    ["Budget allocation & top-ups", "—", "—", "—", "Request top-up / transfer", "Allocate; approve top-ups & transfers", "Approve annual budget"],
+    ["Payment voucher (before any payment)", "Prepare", "Prepare", "Authorise if you approved the spend", "Authorise if you approved the spend", "Authorise / co-sign > $15,000", "Authorise if you approved the spend"],
+    ["Already-paid claim (retrospective)", "Submit", "Submit", "≤ $5,000 (Safety lines)", "≤ $15,000", "≤ $50,000; co-sign > $15,000 or over balance", "> $50,000"],
+    ["Risk assessment approval", "—", "Completeness check", "Score < 12", "Score 12–19", "Score ≥ 20", "—"],
+    ["Incident investigation report", "—", "Sev 1–2 (vessel report)", "Recommend", "Sev 1–3 approve", "Sev 4–5 approve", "Sev 5 informed"],
+    ["CAPA closure", "—", "Verify evidence", "Verify (Major)", "Close", "Close (DPA-raised)", "—"],
+    ["Inspection report approval", "—", "Prepare", "Prepare", "Approve", "Joint visits", "—"],
+    ["Safety bulletin issue", "Chase acks", "Draft", "Draft", "Approve & issue", "Fleet directives", "—"],
+    ["SMS procedure change", "—", "Propose", "Propose", "Recommend", "Approve", "Policy only"],
+    ["Stop-work / hold vessel", "—", "Recommend", "Recommend", "Order stop-work", "Hold vessel", "Informed"],
+    ["User & role admin", "—", "—", "—", "—", "Full", "—"],
+    ["NCR raise & close", "—", "Request", "Request", "QHSE Mgr raises & closes", "Informed of Major NCR; approves extensions", "—"],
+    ["Vetting operator responses", "—", "—", "Vetting Coord. prepares & submits", "QHSE Mgr reviews result", "High-risk observations", "—"],
+    ["Emissions submission (DCS / MRV)", "—", "—", "Env. Officer validates & submits", "QHSE Mgr reviews flagged vessels", "Signs SEEMP Part III plan", "—"],
+    ["Internal audit programme", "—", "—", "—", "QHSE Mgr plans & audits", "Approves annual programme", "—"]
   ]
 };
 

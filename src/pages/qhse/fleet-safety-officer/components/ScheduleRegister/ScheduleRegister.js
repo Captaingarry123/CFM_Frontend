@@ -17,7 +17,7 @@ const columns = [
 // Why: drills, toolbox talks and safety meetings share the same
 // "office schedules, vessel performs" register, so they share one component.
 // kpis and rows come from the UI-reference demo for that activity.
-function ScheduleRegister({ kpis = [], rows = [] }) {
+function ScheduleRegister({ kpis = [], rows = [], columnRenderers = {}, paginate = true, renderKpi }) {
   return (
     <>
       <div className="kpi-row">
@@ -26,11 +26,13 @@ function ScheduleRegister({ kpis = [], rows = [] }) {
           { label: 'Waiting on me', value: '—', note: 'Fleet Safety Officer' },
           { label: 'In office review', value: '—', note: 'Evaluate / repeat / register' },
           { label: 'Closed', value: '—', note: 'This period' },
-        ]).map((kpi) => (
+        ]).map((kpi) => renderKpi ? renderKpi(kpi) : (
           <KpiCard key={kpi.label} label={kpi.label} value={kpi.value} note={kpi.note} />
         ))}
       </div>
-      <DataTable columns={columns} rows={rows} emptyText="No records" />
+      <DataTable columns={columns.map((column) => columnRenderers[column.key]
+        ? { ...column, render: columnRenderers[column.key] } : column)}
+        rows={rows} paginate={paginate} emptyText="No records" />
     </>
   )
 }

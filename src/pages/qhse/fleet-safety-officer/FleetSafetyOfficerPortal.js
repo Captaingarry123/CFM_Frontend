@@ -1,4 +1,4 @@
-import AppRoutes from './portals/router'
+import AppRoutes from './portals/l2_fleet_safety_officer/router'
 import './FleetSafetyOfficerPortal.css'
 
 function FleetSafetyOfficerPortal() {

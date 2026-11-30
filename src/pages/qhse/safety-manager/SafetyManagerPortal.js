@@ -19,6 +19,7 @@ import {
   submitForm,
   simulate,
   resetDemo,
+  runSlaCheck,
   setCurrentUser,
 } from "./stores/data";
 import "./SafetyManagerPortal.css";
@@ -67,11 +68,17 @@ function SafetyManagerPortal() {
       return;
     }
     const row = el?.closest("tr");
-    const cells = row ? Array.from(row.cells).map((c) => c.innerText.trim()) : [];
-    const found = recordId ? recById(recordId) : recById(cells[0]?.split("\n")[0]);
+    if (f.vesselOnly && !recordId && !row) {
+      notify(f.title + " is submitted from the vessel. Review it in your Live Inbox.", "err");
+      return;
+    }
+    const cells = row ? Array.from(row.cells, (cell) => (cell.innerText ?? cell.textContent).trim()) : [];
+    const rowId = cells[0]?.split("\n")[0];
+    const found = recordId ? recById(recordId) : recById(rowId) ||
+      (formId === "m-risk" && /^RA-\d{3}$/.test(rowId) ? recById(rowId.replace("RA-", "RA-2026-")) : null);
     const record = found && isOpen(found) && roleAt(found) === ROLE ? found : null;
     let pre = {};
-    if (recordId && record) pre = recPre(record);
+    if (recordId && record && !(formId === "m-risk" && cells.length)) pre = recPre(record);
     else if (f.pre && cells.length) {
       try {
         pre = f.pre(cells) || {};
@@ -116,13 +123,17 @@ function SafetyManagerPortal() {
     openRec,
     showTrail,
     showDetails,
+    openRecordEscalation: (record) => setModal({
+      formId: "m-escalate",
+      pre: { rel: record.id, vessel: record.vessel, subj: record.id + ": " + record.title, to: "DPA" },
+      context: {},
+    }),
     notify,
     simulate: (id) => notify(simulate(id)),
-    runSlaCheck: () =>
-      notify(
-        "Automated SLA deadline checks are not connected. Current workflow targets are shown in the SLA status column.",
-        "err",
-      ),
+    runSlaCheck: () => {
+      const count = runSlaCheck();
+      notify(count ? `${count} SLA breach(es) auto-escalated` : "No new SLA breaches");
+    },
     resetDemo: () => {
       resetDemo();
       notify("Local data cleared");

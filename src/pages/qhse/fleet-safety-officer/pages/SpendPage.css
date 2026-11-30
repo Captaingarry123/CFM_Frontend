@@ -1,0 +1,111 @@
+.fso-portal .spend-screen .table th {
+  background: var(--card2);
+}
+
+.fso-portal .spend-screen .table__detail-row > td {
+  padding: 0;
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.fso-portal .spend-actions {
+  display: flex;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.fso-portal .spend-detail {
+  padding: 12px 14px;
+  border-left: 3px solid var(--brand);
+  font-size: 11px;
+}
+
+.fso-portal .spend-detail h4,
+.fso-portal .spend-detail dt {
+  color: var(--text2);
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.fso-portal .spend-detail h4 {
+  margin: 6px 0;
+  font-weight: 700;
+}
+
+.fso-portal .spend-detail__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.fso-portal .spend-detail__facts > div {
+  min-width: 120px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--card2);
+}
+
+.fso-portal .spend-detail dd {
+  color: var(--heading);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.fso-portal .spend-detail__columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 14px;
+}
+
+.fso-portal .spend-detail__columns ol {
+  max-height: 220px;
+  overflow-y: auto;
+  padding-left: 18px;
+  list-style: decimal;
+}
+
+.fso-portal .spend-detail summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--brand-light);
+}
+
+.fso-portal .spend-detail__table th,
+.fso-portal .spend-detail__table td {
+  padding: 6px 8px;
+}
+
+@media (max-width: 1100px) {
+  .fso-portal .spend-detail__columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.fso-portal .spend-kpi {
+  flex: 1;
+  min-width: 150px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--card);
+  color: var(--text2);
+}
+
+.fso-portal .spend-kpi > div {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.fso-portal .spend-kpi strong {
+  display: block;
+  margin: 2px 0;
+  color: var(--heading);
+  font-size: 26px;
+  font-weight: 800;
+}
+
+.fso-portal .spend-kpi small {
+  font-size: 10.5px;
+}

@@ -1,4 +1,5 @@
-import DemoCell from '../../shared/data/DemoCell'
+import { Fragment } from 'react'
+import DemoCell from '../DemoCell'
 import Pagination from '../Pagination/Pagination'
 import { usePagedRows } from '../../shared/hooks/usePagedRows'
 import './DataTable.css'
@@ -6,13 +7,13 @@ import './DataTable.css'
 // Why: one table for all pages. columns = [{ key, label }], rows = array of
 // objects. A cell may be text or a demo-data part list (badge, note, bar).
 // Long lists are paged so the screen does not grow with every record.
-function DataTable({ columns, rows = [], emptyText = 'No records' }) {
+function DataTable({ columns, rows = [], emptyText = 'No records', paginate = true, tableId, renderDetails }) {
   const { page, pageCount, slice, setPage, total, from, to } = usePagedRows(rows)
 
   return (
     <div className="table-panel">
       <div className="table-wrap">
-        <table className="table">
+        <table id={tableId} className="table">
           <thead>
             <tr>
               {columns.map((col) => (
@@ -28,20 +29,24 @@ function DataTable({ columns, rows = [], emptyText = 'No records' }) {
                 </td>
               </tr>
             ) : (
-              slice.map((row, i) => (
-                <tr key={typeof row.id === 'string' ? `${row.id}-${i}` : i}>
+              (paginate ? slice : rows).map((row, i) => {
+                const details = renderDetails?.(row)
+                return <Fragment key={typeof row.id === 'string' ? `${row.id}-${i}` : i}>
+                <tr>
                   {columns.map((col) => (
                     <td key={col.key}>
-                      <DemoCell value={row[col.key]} />
+                      {col.render ? col.render(row) : <DemoCell value={row[col.key]} />}
                     </td>
                   ))}
                 </tr>
-              ))
+                {details && <tr className="table__detail-row"><td colSpan={columns.length}>{details}</td></tr>}
+                </Fragment>
+              })
             )}
           </tbody>
         </table>
       </div>
-      <Pagination page={page} pageCount={pageCount} total={total} from={from} to={to} onPage={setPage} />
+      {paginate && <Pagination page={page} pageCount={pageCount} total={total} from={from} to={to} onPage={setPage} />}
     </div>
   )
 }

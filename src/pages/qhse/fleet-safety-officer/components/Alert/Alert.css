@@ -13,4 +13,14 @@
   border: 1px solid var(--info-line);
 }
 .alert i { margin-top: 3px; }
+.alert--danger {
+  color: var(--danger);
+  background: rgba(232, 69, 69, 0.10);
+  border-color: rgba(232, 69, 69, 0.28);
+}
+.alert--warning {
+  color: var(--gold);
+  background: var(--gold-bg);
+  border-color: var(--gold-line);
+}
 }

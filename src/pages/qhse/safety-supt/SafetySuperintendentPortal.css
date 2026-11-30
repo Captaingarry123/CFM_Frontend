@@ -16,3 +16,520 @@
   --accent2: #2563eb;
   --brand-glow: rgba(21, 88, 176, 0.12);
 }
+/* Match the report dialog in the Superintendent reference. */
+.ssupt-portal .report-overlay.open {
+  padding: 0;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: none;
+}
+
+.ssupt-portal .modal.show.report-modal {
+  display: block;
+  width: 90%;
+  max-width: 680px;
+  max-height: 85vh;
+  overflow-y: auto;
+  border: 0;
+  border-radius: 14px;
+  background: var(--navy2);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+}
+.ssupt-portal .report-modal:focus { outline: none; }
+
+.ssupt-portal .report-modal .mhdr,
+.ssupt-portal .report-modal .mbody,
+.ssupt-portal .modal.report-modal .mfoot {
+  background: transparent;
+  border-color: color-mix(in srgb, var(--text) 12%, transparent);
+}
+
+.ssupt-portal .report-modal .mhdr { padding: 16px 20px; }
+.ssupt-portal .report-modal .mhdr h3 > i { color: var(--brand); }
+.ssupt-portal .report-modal .mbody { padding: 20px; }
+.ssupt-portal .report-modal .mfoot { padding: 14px 20px; gap: 8px; }
+.ssupt-portal .report-modal .fsec { margin: 0 0 18px; padding: 0; border: 0; background: transparent; box-shadow: none; }
+.ssupt-portal .report-modal .fgrid { grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 14px; }
+.ssupt-portal .report-modal .fgroup,
+.ssupt-portal .report-modal .fgroup:focus-within {
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.ssupt-portal .report-modal .fgroup > label,
+.ssupt-portal .report-modal .fgroup:focus-within > label {
+  margin-bottom: 0;
+  color: var(--text2);
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+.ssupt-portal .report-modal .fc {
+  min-height: 0;
+  padding: 8px 11px;
+  border: 0;
+  border-radius: 7px;
+  background-color: var(--card2);
+  box-shadow: none;
+  font-size: 12px;
+}
+.ssupt-portal .report-modal .fc:hover:not(:focus),
+.ssupt-portal .report-modal .fc:focus {
+  background-color: var(--card2);
+  box-shadow: none;
+  transform: none;
+}
+.ssupt-portal .report-modal .fc:focus-visible {
+  outline: 2px solid var(--brand-light);
+  outline-offset: 2px;
+}
+.ssupt-portal .report-modal .mfoot .route {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-right: auto;
+  max-width: 360px;
+  color: var(--text2);
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+.ssupt-portal .report-modal .route i { margin-top: 2px; color: var(--brand); }
+.ssupt-portal .report-modal .mfoot .tbtn { padding: 6px 12px; border-radius: 7px; font-size: 11px; box-shadow: none; }
+.ssupt-portal .report-modal .mfoot .tbtn:hover { box-shadow: none; transform: none; }
+
+.ssupt-portal .equipment-defects .tbtn.danger.sm {
+  padding: 4px 9px;
+  border-radius: 7px;
+  border-color: rgba(232, 69, 69, .4);
+  background: rgba(232, 69, 69, .15);
+  color: var(--danger);
+  box-shadow: none;
+  font-size: 10.5px;
+}
+
+.ssupt-portal .modal.show.escalation-reference-modal {
+  display: block;
+  width: 90%;
+  max-width: 680px;
+  max-height: 85vh;
+  overflow-y: auto;
+  background: var(--navy2);
+  border-radius: 14px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, .4);
+}
+.ssupt-portal .escalation-reference-modal .mhdr { padding: 16px 20px; }
+.ssupt-portal .escalation-reference-modal .mhdr h3 > i,
+.ssupt-portal .escalation-reference-modal .wf-tag > i { color: var(--brand); }
+.ssupt-portal .escalation-reference-modal .mbody { padding: 20px; overflow: visible; }
+.ssupt-portal .escalation-reference-modal .wf-tag {
+  margin-bottom: 12px;
+  padding: 7px 11px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--card2);
+  color: var(--text2);
+  font-size: 11px;
+}
+.ssupt-portal .escalation-reference-modal .fsec h4 {
+  margin-bottom: 12px;
+  padding-bottom: 6px;
+  border-color: var(--border);
+  color: var(--brand-light);
+  font-size: 11px;
+  letter-spacing: .6px;
+}
+.ssupt-portal .escalation-reference-modal .hint { color: var(--text2); font-size: 10px; }
+.ssupt-portal .modal.show.escalation-reference-modal .fc {
+  font-family: inherit;
+  font-size: 12px;
+  color: var(--text);
+  border: 1px solid var(--border);
+  background: var(--card2);
+}
+.ssupt-portal .modal.show.escalation-reference-modal .fc:focus { border-color: var(--brand); }
+.ssupt-portal .modal.show.escalation-reference-modal textarea.fc { min-height: 80px; resize: vertical; }
+.ssupt-portal .modal.show.acknowledge-escalation-modal .fc[readonly] { opacity: .75; }
+.ssupt-portal .modal.show.acknowledge-escalation-modal textarea.fc[readonly] { min-height: 54px; opacity: .8; }
+.ssupt-portal .modal.show.acknowledge-escalation-modal .tbtn {
+  box-shadow: none;
+  transform: none;
+  transition: background-color .12s, border-color .12s, color .12s;
+}
+.ssupt-portal .modal.show.acknowledge-escalation-modal .tbtn:hover {
+  border-color: var(--brand);
+  color: var(--brand-light);
+  box-shadow: none;
+  transform: none;
+}
+.ssupt-portal .modal.show.acknowledge-escalation-modal .tbtn:not(.pri, .gold, .orange):hover { background: var(--card2); }
+.ssupt-portal .modal.show.acknowledge-escalation-modal .tbtn.gold:hover { background: rgba(244, 185, 66, .15); }
+.ssupt-portal .modal.show.acknowledge-escalation-modal .tbtn.orange:hover { background: rgba(230, 81, 0, .15); }
+.ssupt-portal .modal.show.acknowledge-escalation-modal .tbtn.pri { background: var(--accent); border-color: var(--accent); color: #fff; }
+.ssupt-portal .modal.show.acknowledge-escalation-modal .tbtn.pri:hover { background: var(--brand-dark); border-color: var(--brand); }
+.ssupt-portal .escalation-reference-modal .mfoot { padding: 14px 20px; gap: 8px; }
+
+.ssupt-portal .modal.show.investigation-report-modal { max-width: 960px; }
+.ssupt-portal .investigation-report-modal .fgrid {
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+  gap: 14px;
+}
+.ssupt-portal .investigation-report-modal .fgroup legend {
+  color: var(--text2);
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .4px;
+  margin-bottom: 6px;
+}
+.ssupt-portal .modal.show.investigation-report-modal .fc.sm,
+.ssupt-portal .modal.show.investigation-report-modal .fc.sm:is(:hover, :focus) {
+  min-height: 0;
+  padding: 5px 7px;
+  font-size: 11.5px;
+}
+.ssupt-portal .modal.show.investigation-report-modal .chk label,
+.ssupt-portal .modal.show.investigation-report-modal .chk label:is(:hover, :has(input:checked)) {
+  background: var(--card2);
+  border-color: var(--border);
+  color: var(--text);
+  box-shadow: none;
+  transform: none;
+  transition: none;
+}
+.ssupt-portal .modal.show.investigation-report-modal .tbtn:hover {
+  transform: none;
+  box-shadow: none;
+}
+.ssupt-portal .investigation-report-modal table.rt { margin: 0; }
+.ssupt-portal .investigation-report-modal .investigation-add-row { margin-top: 6px; }
+.ssupt-portal .task-workflow-modal .fgrid {
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+  gap: 14px;
+}
+.ssupt-portal .task-workflow-modal .fc[readonly] { opacity: .75; }
+
+.ssupt-portal .modal.show.psc-reference-modal {
+  display: block;
+  width: 90%;
+  max-width: 680px;
+  max-height: 85vh;
+  overflow-y: auto;
+  background: var(--navy2);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, .4);
+}
+.ssupt-portal .modal.show.psc-check-modal.wide { max-width: 960px; }
+.ssupt-portal .psc-reference-modal :is(.mhdr, .mbody, .mfoot) {
+  background: transparent;
+  border-color: var(--border);
+}
+.ssupt-portal .psc-reference-modal .mhdr { padding: 16px 20px; }
+.ssupt-portal .psc-reference-modal .mhdr h3 { margin: 0; font-size: 15px; }
+.ssupt-portal .psc-reference-modal .mhdr h3 i { color: var(--brand); }
+.ssupt-portal .psc-reference-modal .mbody { padding: 20px; overflow: visible; }
+.ssupt-portal .psc-reference-modal .mfoot { padding: 14px 20px; gap: 8px; flex-wrap: wrap; }
+.ssupt-portal .psc-reference-modal .tbtn,
+.ssupt-portal .psc-readiness > .sh .tbtn {
+  box-shadow: none;
+  transform: none;
+}
+.ssupt-portal .modal.show.psc-reference-modal .tbtn.pri,
+.ssupt-portal .psc-readiness > .sh .tbtn.pri {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.ssupt-portal .modal.show.psc-reference-modal .tbtn.pri:hover,
+.ssupt-portal .psc-readiness > .sh .tbtn.pri:hover { background: var(--brand-dark); }
+.ssupt-portal .psc-details-table { margin: 0; }
+.ssupt-portal .psc-details-table th[scope="row"] {
+  width: 170px;
+  padding: 10px 12px;
+  color: var(--text2);
+  font-weight: 400;
+  text-align: left;
+}
+.ssupt-portal .psc-history-note { margin: 12px 0 0; }
+.ssupt-portal .psc-check-modal .fsec {
+  margin: 0 0 18px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.ssupt-portal .psc-check-modal .fsec h4 {
+  margin: 0 0 12px;
+  padding-bottom: 6px;
+  border-color: var(--border);
+  color: var(--brand-light);
+}
+.ssupt-portal .psc-check-modal .fgrid {
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+  gap: 14px;
+}
+.ssupt-portal .modal.show.psc-check-modal .fc,
+.ssupt-portal .modal.show.psc-check-modal .fc:hover:not(:focus) {
+  min-height: 0;
+  padding: 8px 11px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--card2);
+  color: var(--text);
+  box-shadow: none;
+  font: inherit;
+  font-size: 12px;
+}
+.ssupt-portal .modal.show.psc-check-modal .fc:focus {
+  border-color: var(--brand);
+  background: var(--card2);
+  box-shadow: none;
+}
+.ssupt-portal .modal.show.psc-check-modal textarea.fc { min-height: 80px; resize: vertical; }
+.ssupt-portal .modal.show.psc-check-modal .fc.sm {
+  padding: 5px 7px;
+  min-width: 60px;
+  font-size: 11.5px;
+}
+.ssupt-portal .modal.show.psc-check-modal table.ct { margin: 0; border-color: var(--border); }
+.ssupt-portal .modal.show.psc-check-modal table.ct th { color: var(--text2); }
+.ssupt-portal .modal.show.psc-check-modal table.ct td { background: transparent; }
+.ssupt-portal .psc-check-modal table.ct th:nth-child(2) { width: 96px; }
+
+.ssupt-portal .spend-entry-overlay.open {
+  padding: 0;
+  background: rgba(0, 0, 0, .65);
+  backdrop-filter: none;
+}
+.ssupt-portal .modal.show.spend-entry-modal .fsec { background: transparent; }
+.ssupt-portal .modal.show:is(.spend-entry-modal, .ra-review-modal, .raise-escalation-modal, .investigation-report-modal, .acknowledge-escalation-modal) .fc {
+  background-color: var(--card2);
+  border: 1px solid var(--border);
+  outline: none;
+  box-shadow: none;
+  transform: none;
+  transition: none;
+}
+.ssupt-portal .modal.show:is(.spend-entry-modal, .ra-review-modal, .raise-escalation-modal, .investigation-report-modal, .acknowledge-escalation-modal) .fc:hover:not(:focus) {
+  border-color: var(--border);
+  background-color: var(--card2);
+  box-shadow: none;
+}
+.ssupt-portal .modal.show:is(.spend-entry-modal, .ra-review-modal, .raise-escalation-modal, .investigation-report-modal, .acknowledge-escalation-modal) .fc:focus {
+  border-color: var(--brand);
+  background-color: var(--card2);
+  outline: none;
+  box-shadow: none;
+  transform: none;
+}
+.ssupt-portal .modal.show:is(.spend-entry-modal, .ra-review-modal, .raise-escalation-modal, .investigation-report-modal, .acknowledge-escalation-modal) .fgroup,
+.ssupt-portal .modal.show:is(.spend-entry-modal, .ra-review-modal, .raise-escalation-modal, .investigation-report-modal, .acknowledge-escalation-modal) .fgroup:hover,
+.ssupt-portal .modal.show:is(.spend-entry-modal, .ra-review-modal, .raise-escalation-modal, .investigation-report-modal, .acknowledge-escalation-modal) .fgroup:focus-within {
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  transition: none;
+}
+.ssupt-portal .modal.show:is(.spend-entry-modal, .ra-review-modal, .raise-escalation-modal, .investigation-report-modal) table.ct tbody tr:hover,
+.ssupt-portal .modal.show:is(.spend-entry-modal, .ra-review-modal, .raise-escalation-modal, .investigation-report-modal) table.ct tbody td {
+  background: transparent;
+}
+.ssupt-portal .modal.show:is(.spend-entry-modal, .ra-review-modal, .raise-escalation-modal, .investigation-report-modal) table.ct tbody tr {
+  transition: none;
+}
+.ssupt-portal .modal.show:is(.ra-review-modal, .raise-escalation-modal, .investigation-report-modal, .acknowledge-escalation-modal) select.fc {
+  appearance: auto;
+  background-image: none !important;
+}
+.ssupt-portal .modal.show:is(.spend-entry-modal, .ra-review-modal, .raise-escalation-modal, .investigation-report-modal, .acknowledge-escalation-modal) .fgroup > label,
+.ssupt-portal .modal.show:is(.spend-entry-modal, .ra-review-modal, .raise-escalation-modal, .investigation-report-modal, .acknowledge-escalation-modal) .fgroup:focus-within > label {
+  margin-bottom: 0;
+  color: var(--text2);
+}
+.ssupt-portal .modal.show.spend-entry-modal select.fc {
+  appearance: auto;
+  background-image: none;
+}
+.ssupt-portal .modal.show.spend-entry-modal select.fc option {
+  background: var(--card2);
+  color: var(--text);
+}
+.ssupt-portal .modal.show.spend-entry-modal input[type="file"]::file-selector-button,
+.ssupt-portal .modal.show.spend-entry-modal input[type="file"]::file-selector-button:hover { all: revert; }
+.ssupt-portal .modal.show.spend-entry-modal .tbtn {
+  box-shadow: none;
+  transform: none;
+  transition: all .12s;
+}
+.ssupt-portal .modal.show.spend-entry-modal .tbtn:not(.pri):hover {
+  background: var(--card2);
+  border-color: var(--brand);
+  color: var(--brand-light);
+  box-shadow: none;
+  transform: none;
+}
+.ssupt-portal .modal.show.spend-entry-modal .tbtn.pri:hover {
+  background: var(--brand-dark);
+  border-color: var(--brand);
+  color: #fff;
+  box-shadow: none;
+  transform: none;
+}
+.ssupt-portal .modal.show.spend-entry-modal .rt-wrap { overflow-x: auto !important; }
+.ssupt-portal .modal.show.spend-entry-modal table.rt { table-layout: auto; }
+.ssupt-portal .modal.show.inspection-report-modal .fc:is(select, textarea),
+.ssupt-portal .modal.show.inspection-report-modal .fc:is(select, textarea):is(:hover, :active, :focus) {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 11px;
+  background-color: var(--card2);
+  box-shadow: none;
+  transform: none;
+  transition: none;
+}
+.ssupt-portal .modal.show.inspection-report-modal select.fc {
+  appearance: auto;
+  background-image: none !important;
+}
+.ssupt-portal .modal.show.inspection-report-modal select.fc.sm,
+.ssupt-portal .modal.show.inspection-report-modal select.fc.sm:is(:hover, :active, :focus) {
+  padding: 5px 7px;
+}
+.ssupt-portal .modal.show.inspection-report-modal textarea.fc { min-height: 80px; resize: vertical; }
+
+.qhse-rank-portal.ssupt-portal .team-tasks > .kpi-row > .kpi,
+.qhse-rank-portal.ssupt-portal .team-tasks > .task-table-card,
+.qhse-rank-portal.ssupt-portal .activity-register > .kpi-row > .kpi,
+.qhse-rank-portal.ssupt-portal .spend-approvals > .kpi-row > .kpi,
+.qhse-rank-portal.ssupt-portal .spend-approvals > .spend-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  box-shadow: none;
+}
+.ssupt-portal .activity-register .escalation-table-wrap { overflow-x: auto; }
+.ssupt-portal .investigations-register #tbl-inv { table-layout: auto; min-width: 740px; }
+.ssupt-portal .investigations-register #tbl-inv tbody td:first-child { white-space: nowrap; }
+.ssupt-portal .activity-register #tbl-activities { min-width: 950px; table-layout: auto; }
+.ssupt-portal #tbl-activities th:nth-child(7) { min-width: 180px; }
+.ssupt-portal .activity-stage { display: flex; flex-wrap: wrap; gap: 3px; }
+.ssupt-portal .activity-stage .b { white-space: normal; }
+.qhse-rank-portal.ssupt-portal .activity-register .escalation-trail .tbtn.orange {
+  background: rgba(230, 81, 0, .15);
+  border-color: rgba(230, 81, 0, .4);
+  color: #ef6c00;
+  box-shadow: none;
+  transform: none;
+}
+.qhse-rank-portal.ssupt-portal .activity-register .escalation-trail .tbtn.orange:hover {
+  border-color: var(--brand);
+  color: var(--brand-light);
+}
+.ssupt-portal .modal.show.activity-form .chk label,
+.ssupt-portal .modal.show.activity-form .chk label:hover,
+.ssupt-portal .modal.show.activity-form .chk label:has(input:checked) {
+  color: var(--text);
+  background: var(--card2);
+  border-color: var(--border);
+  box-shadow: none;
+  transform: none;
+}
+.ssupt-portal .spend-card { margin-bottom: 14px; }
+.ssupt-portal .spend-card > .ch h3 { margin: 0; }
+.ssupt-portal .spend-card > .ch i { color: var(--brand); margin-right: 6px; }
+.ssupt-portal .spend-card table { margin: 0; }
+.ssupt-portal .spend-card > .tw { overflow-x: auto !important; }
+.ssupt-portal .spend-card > .tw > table:not(.portal-table) { table-layout: auto; }
+.ssupt-portal #tbl-bud { min-width: 860px; }
+.ssupt-portal #tbl-bud-lines { min-width: 850px; }
+.ssupt-portal .spend-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 120px;
+  max-width: 195px;
+}
+.ssupt-portal .spend-status .b { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.ssupt-portal .spend-status-ref { font-size: 10px; overflow-wrap: anywhere; }
+.ssupt-portal .spend-card > .tw > table > tbody > tr > td:first-child { white-space: nowrap; }
+.ssupt-portal .spend-actions { display: flex; align-items: center; gap: 6px; }
+.ssupt-portal .spend-card table tr.spend-detail-row > td {
+  background: rgba(0, 0, 0, .18);
+  padding: 0;
+}
+.ssupt-portal .spend-details { padding: 12px 14px; border-left: 3px solid var(--brand); }
+.ssupt-portal .spend-details h4 {
+  margin: 6px 0;
+  color: var(--text2);
+  font-size: 11px;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+}
+.ssupt-portal .spend-details table.ct th { color: var(--text2); }
+.ssupt-portal .spend-details table.ct td { font-size: 11px; }
+.ssupt-portal #tbl-bud-lines .spend-details table :is(th, td):is(:nth-child(6), :nth-child(7)) { text-align: right; }
+.ssupt-portal .spend-ledger-link { background: transparent; border: 0; padding: 0; }
+.ssupt-portal .spend-detail-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 14px;
+}
+@media (max-width: 1100px) {
+  .ssupt-portal .spend-detail-columns { grid-template-columns: 1fr; }
+}
+.ssupt-portal .spend-document-checks { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+.ssupt-portal .spend-trail {
+  margin: 0;
+  padding-left: 18px;
+  list-style: decimal;
+  font-size: 11px;
+  line-height: 1.55;
+  max-height: 220px;
+  overflow: auto;
+}
+.ssupt-portal .spend-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.ssupt-portal .spend-facts > div {
+  min-width: 120px;
+  padding: 6px 10px;
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+}
+.ssupt-portal .spend-facts > div > span { display: block; font-size: 9.5px; letter-spacing: .4px; text-transform: uppercase; }
+.ssupt-portal .spend-facts > div > strong { font-size: 12px; }
+.ssupt-portal .team-tasks > .kpi-row > .kpi:last-child .kv { color: var(--text); }
+.ssupt-portal .team-tasks > .task-table-card { padding: 18px; }
+.ssupt-portal .team-tasks > .task-table-card + .task-table-card { margin-top: 14px; }
+.ssupt-portal .task-table-card > .ch { margin: 0 0 14px; padding: 0; }
+.ssupt-portal .task-table-card > .ch h3 { margin: 0; }
+.ssupt-portal .task-table-card > .tw > table { margin: 0; }
+.ssupt-portal .task-table-card > .tw tbody td { background: transparent; }
+.ssupt-portal .task-table-card > .tw tbody tr:hover { background: var(--card2); }
+.ssupt-portal .task-table-card .lnk {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  white-space: nowrap;
+}
+.ssupt-portal .team-tasks > .sh .tbtn.pri,
+.ssupt-portal .task-table-card .tbtn.pri {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.ssupt-portal .team-tasks > .sh .tbtn.pri:hover,
+.ssupt-portal .task-table-card .tbtn.pri:hover {
+  background: var(--brand-dark);
+  box-shadow: none;
+  transform: none;
+}

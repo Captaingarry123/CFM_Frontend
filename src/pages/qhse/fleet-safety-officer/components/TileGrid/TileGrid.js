@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { useForms } from '../../stores/FormContext'
-import { portalPath } from '../../shared/config/nav/fleetSafetyOfficer'
+import { portalPath } from '../../shared/constants/navigation'
 import './TileGrid.css'
 
 // Why: clickable tiles used by Create Record and the Dashboard quick-create card.

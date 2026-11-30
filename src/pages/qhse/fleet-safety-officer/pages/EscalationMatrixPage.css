@@ -1,0 +1,17 @@
+.fso-portal {
+.hl {
+  padding: 1px 4px;
+  border-radius: 4px;
+  font-weight: 600;
+  color: var(--brand-light);
+  background: var(--brand-glow);
+}
+.table tr.row--mine td:first-child { box-shadow: inset 3px 0 0 var(--brand); }
+.table td.col--mine { font-weight: 700; color: var(--brand-light); }
+.dim { color: var(--text2); }
+.escalation-matrix .table tr.row--mine td { background: rgba(255, 255, 255, 0.025); }
+.escalation-matrix .table td.col--mine { background: var(--brand-glow); }
+.escalation-matrix__glossary .table td:first-child { width: 150px; }
+.escalation-matrix__glossary.card-row .card:nth-child(2) .table td:first-child { width: 200px; }
+.escalation-matrix__glossary:not(.card-row) .card:first-child .table td:first-child { width: 220px; }
+}

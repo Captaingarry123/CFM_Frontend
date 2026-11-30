@@ -3,7 +3,8 @@
  * Mirrors official HTML static rows + SA-relevant workflow records.
  */
 
-import { SEQ_INIT, BLINES, RL } from '../constants/data';
+import { SEQ_INIT, BLINES, RL, WF } from '../constants/data';
+import { SAFETY_LEDGER_SEED, SAFETY_SPEND_SEED } from './budgetSeed';
 
 const T = '28 Apr, 08:10';
 
@@ -28,21 +29,22 @@ function withHist(rec, hist) {
 }
 
 /** Safety Division budget lines (HTML BLINES scope S) with H1 allocations. */
-export const BUDGET_LINES_SEED = BLINES.filter((l) => l[1] === 'S').map(([id, div, holder, name, plan]) => {
-  const allocated = Math.round(plan * 0.53);
-  const spent = id === 'S-LSA' ? 12400 : id === 'S-PPE' ? 8200 : id === 'S-TRN' ? 5100 : 0;
-  const committed = id === 'S-LSA' ? 4800 : id === 'S-INS' ? 2200 : 0;
-  return {
-    id,
-    div,
-    holder: RL[holder] || holder,
-    name,
-    plan,
-    allocated,
-    committed,
-    spent,
-  };
-});
+export const BUDGET_LINES_SEED = BLINES.filter((line) => line[1] === 'S')
+  .map(([id, div, holder, name, plan]) => ({ id, div, holder: RL[holder] || holder, name, plan }));
+
+export function buildBudgetReferenceRecords() {
+  const spend = SAFETY_SPEND_SEED.map(({ id, wf, idx, vessel, title, data, lineId, amt, by, hist, status }) =>
+    withHist(mk(id, wf, idx, vessel, title, { ...data, line_id: lineId, amt, holder_role: 'SM', div: 'S' }, by, status), hist.map((event) => [...event])),
+  );
+  const funding = SAFETY_LEDGER_SEED.filter(({ type }) => ['ALLOCATE', 'TOPUP'].includes(type))
+    .map(({ ref, type, line, amt, by, note, date }) => {
+      const wf = type === 'ALLOCATE' ? 'WF-ALC' : 'WF-BTU';
+      const title = `${type === 'ALLOCATE' ? 'Allocation' : 'Top-up'} for ${line}`;
+      const rec = mk(ref, wf, WF[wf].steps.length, 'All', title, { line_id: line, amt, holder_role: 'SM' }, by, 'Closed');
+      return withHist(rec, [[by, note, date]]);
+    });
+  return [...spend, ...funding];
+}
 
 export const CERTS_SEED = [
   { id: 'CERT-0412', vessel: 'MV Crystal Bay', cert: 'Fire extinguisher service', item: 'Galley × 2', done: 'Apr 2025', exp: 'Apr 2026', status: 'Expired' },
@@ -54,6 +56,17 @@ export const CERTS_SEED = [
 export const PPE_SEED = [
   { id: 'PPE-2026-140', vessel: 'MV Sea Venture', crew: 'R. Dela Cruz', rank: 'AB', item: 'Full-body harness', qty: 1, date: 'Apr 21', status: 'Issued' },
 ];
+
+export function seedBulletinNotification() {
+  return {
+    id: 0,
+    to: ['SA'],
+    ref: 'SB-2026-014',
+    text: 'Bulletin SB-2026-014: 2 vessels have not acknowledged (day 5)',
+    time: '28 Apr, 08:00',
+    read: [],
+  };
+}
 
 export const PAPER_QUEUE_SEED = [
   { from: 'MV Sea Venture', document: 'Toolbox talk sheet — mooring', received: 'Apr 27', form: 'f-tbt-report' },
@@ -76,6 +89,8 @@ export function buildDemoRecords() {
         'Enclosed space — atmosphere testing is mandatory (3/5 acknowledged)',
         {
           title: 'Enclosed space — atmosphere testing',
+          issued_on: 'Apr 23',
+          target_vessels: ['MV Oceanic Pride', 'MT Pacific Star', 'MV Sea Venture', 'MV Crystal Bay', 'MT Global Horizon'],
           missing: ['MV Crystal Bay', 'MT Global Horizon'],
           acknowledgements: ['MV Oceanic Pride', 'MT Pacific Star', 'MV Sea Venture'],
           day: 5,
@@ -100,6 +115,8 @@ export function buildDemoRecords() {
         'Mooring snap-back — INC-2026-036',
         {
           title: 'Mooring snap-back — INC-2026-036',
+          issued_on: 'Apr 20',
+          target_vessels: ['MV Oceanic Pride', 'MT Pacific Star', 'MV Crystal Bay', 'MT Global Horizon', 'MV Sea Venture'],
           missing: [],
           acknowledgements: [
             'MV Oceanic Pride',
@@ -136,17 +153,18 @@ export function buildDemoRecords() {
         'MV Sea Venture',
         'Fire & Abandon Ship drill',
         {
-          drill: 'Fire & Abandon Ship',
-          plan_date: '2026-04-24',
-          date_done: '2026-04-24',
-          dur: '40',
-          crew_part: '22/23',
-          rating: 'Good',
-          shore_rating: 'Good',
-          notes: 'Combined drill; all stations manned.',
-          lessons: 'Absentee (watchkeeper) to be briefed separately.',
-          via: 'Email',
-          entered_by: 'SA',
+          drill: "Fire & Abandon Ship",
+          plan_date: "2026-04-24",
+          date_done: "2026-04-24",
+          dur: "40",
+          crew_total: "23",
+          crew_part: "22",
+          cond_by: "Master",
+          rating: "Good",
+          shore_rating: "Good",
+          photos: ["muster.jpg","boat_deck.jpg","debrief.jpg"],
+          notes: "Combined drill; all stations manned.",
+          lessons: "Absentee (watchkeeper) to be briefed separately.",
         },
         'FSO'
       ),
@@ -169,10 +187,10 @@ export function buildDemoRecords() {
         'MV Crystal Bay',
         'Man Overboard drill',
         {
-          drill: 'Man Overboard',
-          plan_date: '2026-04-30',
-          drill_reason: 'Monthly plan (SOLAS III/19)',
-          scenario: 'MOB from poop deck at night; rescue boat recovery with dummy.',
+          drill: "Man Overboard",
+          plan_date: "2026-04-30",
+          drill_reason: "Monthly plan (SOLAS III/19)",
+          scenario: "MOB from poop deck at night; rescue boat recovery with dummy.",
         },
         'FSO'
       ),
@@ -191,14 +209,20 @@ export function buildDemoRecords() {
         'MT Pacific Star',
         'Fire & Abandon Ship drill',
         {
-          drill: 'Fire & Abandon Ship',
-          plan_date: '2026-04-25',
-          date_done: '2026-04-25',
-          dur: '45',
-          crew_part: '28/28',
-          rating: 'Good',
-          via: 'DexCentral vessel app',
-          entered_by: 'SA',
+          drill: "Fire & Abandon Ship",
+          plan_date: "2026-04-25",
+          drill_reason: "Monthly plan (SOLAS III/19)",
+          date_done: "2026-04-25",
+          dur: "45",
+          crew_total: "28",
+          crew_part: "28",
+          cond_by: "Master",
+          rating: "Good",
+          photos: ["muster_boat_deck.jpg","lifeboat_lowered.jpg","fire_party_scba.jpg","debrief_mess.jpg"],
+          notes: "Fire in engine-room workshop, followed by abandon ship. Alarm 14:00; muster complete 14:04; lifeboat No.1 lowered to water and manoeuvred.",
+          obs: [["Muster complete in 4 min","Muster","Good practice","—"],["Portable radio battery flat on fire party","Equipment","Equipment defect","Spare charged; charging log started"]],
+          lessons: "Add radio battery check to the weekly fire-party equipment round.",
+          debrief: "Yes",
         },
         'FSO'
       ),
@@ -210,6 +234,52 @@ export function buildDemoRecords() {
       ]
     )
   );
+  recs.push(mk(
+    'DRL-2026-120', 'WF-DRILL', 2, 'MV Pacific Voyager', 'Fire drill',
+    {
+      drill: "Fire",
+      plan_date: "2026-05-02",
+      scenario: "Engine room fire — purifier room",
+      drill_reason: "Monthly SOLAS drill",
+    }, 'FSO'
+  ));
+  recs.push(mk(
+    'DRL-2026-118', 'WF-DRILL', 3, 'MV Oceanic Pride', 'Fire drill',
+    {
+      drill: "Fire",
+      plan_date: "2026-04-29",
+      drill_reason: "Monthly plan (SOLAS III/19)",
+      scenario: "Galley fire; boundary cooling; SCBA entry.",
+    }, 'FSO'
+  ));
+  recs.push(mk(
+    'DRL-2026-115', 'WF-DRILL', 3, 'MT Global Horizon', 'Enclosed Space Rescue drill',
+    {
+      drill: "Enclosed Space Rescue",
+      plan_date: "2026-02-22",
+      drill_reason: "Company drill matrix",
+      scenario: "Casualty in cargo tank; tripod rescue; EEBD.",
+    }, 'SUPT'
+  ));
+  recs.push(mk(
+    'DRL-2026-117', 'WF-DRILL', 5, 'MV Oceanic Pride', 'Man Overboard drill — rated Fair',
+    {
+      drill: "Man Overboard",
+      plan_date: "2026-04-22",
+      date_done: "2026-04-22",
+      dur: "30",
+      crew_total: "24",
+      crew_part: "24",
+      cond_by: "Chief Officer",
+      rating: "Satisfactory",
+      shore_rating: "Fair",
+      photos: ["mob_rescue_boat.jpg","mob_lookouts.jpg"],
+      notes: "MOB starboard side; Williamson turn; rescue boat launched in 9 min.",
+      obs: [["Rescue boat launch took 9 min (target 5)","Equipment","Deficiency","Davit brake adjusted"]],
+      lessons: "Practise rescue-boat launch monthly with the duty crew.",
+      feedback: "Launch time too long and lookout posting late — repeat within 7 days.",
+    }, 'FSO'
+  ));
   recs.push(
     withHist(
       mk(
@@ -243,74 +313,67 @@ export function buildDemoRecords() {
     )
   );
 
-  recs.push(
-    withHist(
-      mk(
-        'TBT-2026-065',
-        'WF-TBT',
-        2,
-        'MT Global Horizon',
-        'Enclosed space — atmosphere testing',
-        {
-          type: 'Campaign briefing',
-          topic: 'Enclosed space — atmosphere testing',
-          rel: 'SB-2026-014',
-          plan_date: '2026-04-30',
-        },
-        'FSO'
-      ),
-      [
-        ['FSO', 'Schedule topic & issue material', '20 Apr, 09:00'],
-        ['SYS', 'Issue to vessel', '20 Apr, 09:01'],
-      ]
-    )
-  );
-  recs.push(
-    withHist(
-      mk(
-        'TBT-2026-064',
-        'WF-TBT',
-        5,
-        'MV Sea Venture',
-        'Mooring snap-back zones',
-        {
-          topic: 'Mooring snap-back zones',
-          plan_date: '2026-04-18',
-          date_done: '2026-04-18',
-          attendees: '12',
-        },
-        'FSO'
-      ),
-      [
-        ['FSO', 'Schedule', '10 Apr, 09:00'],
-        ['SYS', 'Issue', '10 Apr, 09:01'],
-        ['MASTER', 'Acknowledge', '11 Apr, 08:00'],
-        ['MASTER', 'Conduct & submit report', '18 Apr, 16:00'],
-        ['FSO', 'Review report — OK', '20 Apr, 11:00'],
-      ]
-    )
-  );
-  recs.push(
-    withHist(
-      mk(
-        'MTG-2026-019',
-        'WF-MTG',
-        2,
-        'MV Oceanic Pride',
-        'April safety committee minutes',
-        {
-          date_held: '2026-04-15',
-          attendees: 'Master, C/O, bosun, AB×4',
-          actions: 'Paint snap-back zones; order harnesses',
-        },
-        'MASTER'
-      ),
-      [
-        ['MASTER', 'Hold meeting & submit minutes', '16 Apr, 10:00'],
-        ['FSO', 'Review minutes', '18 Apr, 14:00'],
-      ]
-    )
-  );
+  const trainingRecords = [
+    mk("TBT-2026-065", "WF-TBT", 2, "MT Global Horizon", "Enclosed space — atmosphere testing", {
+      type: "Campaign briefing",
+      topic: "Enclosed space — atmosphere testing",
+      rel: "SB-2026-014",
+      plan_date: "2026-04-30",
+      points: "Test before entry and every 30 min; record in gas log; never enter on a single reading.",
+    }, "FSO"),
+    mk("TBT-2026-064", "WF-TBT", 4, "MV Crystal Bay", "Galley fire extinguishers — use & checks", {
+      type: "Toolbox talk",
+      topic: "Galley fire extinguishers — use & checks",
+      rel: "PSC-2026-057",
+      plan_date: "2026-04-26",
+      date_done: "2026-04-26",
+      cond_by: "Chief Officer",
+      dur: "20",
+      att: [["A. Dela Cruz","Cook","Yes"],["R. Mendoza","Bosun","Yes"],["K. Singh","AB","Yes"],["L. Tan","OS","Yes"]],
+      photos: ["galley_tbt.jpg","extinguisher_demo.jpg","sign_sheet.jpg"],
+      notes: "Demonstrated wet-chemical extinguisher; checked service tags.",
+      obs: [["Two extinguishers past service date found","Concern"]],
+      lessons: "Monthly tag check added to the galley checklist.",
+    }, "SUPT"),
+    mk("TBT-2026-063", "WF-TBT", 5, "MV Sea Venture", "Mooring snap-back zones", {
+      type: "Toolbox talk",
+      topic: "Mooring snap-back zones",
+      rel: "CAPA-2026-019",
+      plan_date: "2026-04-22",
+      date_done: "2026-04-22",
+      cond_by: "Chief Officer",
+      dur: "15",
+      att: [["J. Ramos","Bosun","Yes"],["P. Garcia","AB","Yes"],["E. Cruz","AB","Yes"]],
+      photos: ["snapback_zone_paint.jpg"],
+      notes: "Walked the mooring stations; showed new painted zones.",
+      lessons: "Crew want zones repainted after every dry-dock.",
+      follow: "None",
+    }, "FSO"),
+    mk("MTG-2026-020", "WF-MTG", 1, "MV Crystal Bay", "Safety committee — April", {
+      date_done: "2026-04-25",
+      chair: "Master",
+      n: "14",
+      items: [["Galley extinguishers","Two past service date","Order replacements","Chief Officer","2026-04-30"],["Pre-PSC readiness","Singapore 01 May","Readiness check with PSC Coordinator","Master","2026-04-29"]],
+      photos: ["meeting_mess_room.jpg"],
+      notes: "All departments present; previous actions reviewed.",
+      concerns: "Crew asked for more rest after cargo ops.",
+    }, "MASTER"),
+    mk("MTG-2026-019", "WF-MTG", 2, "MV Oceanic Pride", "Safety committee — April", {
+      date_done: "2026-04-20",
+      chair: "Master",
+      n: "12",
+      items: [["MOB drill result","Rated Fair","Monthly rescue-boat practice","Chief Officer","2026-05-20"]],
+      photos: ["meeting.jpg"],
+      notes: "4 actions raised; 2 still open.",
+      capa_need: "None",
+    }, "MASTER"),
+  ];
+  trainingRecords.forEach((record) => {
+    record.hist = WF[record.wf].steps.slice(0, record.idx).map(([role, action], index) => [
+      role === 'SCHED' ? record.by : role, action.split(' — ')[0], `${21 + index} Apr, 09:00`,
+    ]);
+    recs.push(record);
+  });
 
   const tk = (id, by, to, task, rel, due, pri, idx, vessel, extra = {}) => {
     const r = mk(
@@ -335,23 +398,19 @@ export function buildDemoRecords() {
   );
   const t87 = tk(
     'TSK-2026-087',
-    'FSO',
+    'SM',
     'SA',
     'Upload April drill records to register',
-    'DRL-2026-113',
-    '2026-04-28',
+    'April 2026',
+    '2026-05-03',
     'Normal',
     3,
     'All',
     { closeout: "All 5 vessels' April drill records uploaded and cross-checked." }
   );
-  t87.status = 'Closed';
-  t87.idx = 4;
-  t87.hist.push(['FSO', 'Verify Close-Out — Closed', '28 Apr, 17:10']);
-  t87.hist.push(['SYS', 'Workflow complete — record closed', '28 Apr, 17:10']);
   recs.push(t87);
   recs.push(
-    tk('TSK-2026-088', 'SM', 'SA', 'Enter PPE issue logs from vessels', 'PPE register', '2026-05-02', 'Normal', 1, 'All')
+    tk('TSK-2026-088', 'FSO', 'SA', 'File April PPE issue logs from MT Pacific Star', 'PPE log', '2026-05-05', 'Normal', 1, 'MT Pacific Star')
   );
 
   recs.push(
@@ -436,7 +495,12 @@ export function seedInitialStore() {
   const seq = { ...SEQ_INIT };
   return {
     seq,
-    recs: buildDemoRecords(),
+    drillReferenceLoaded: true,
+    trainingReferenceLoaded: true,
+    recs: [...buildDemoRecords(), ...buildBudgetReferenceRecords()],
+    ledger: SAFETY_LEDGER_SEED.map((entry) => ({ ...entry })),
+    notes: [seedBulletinNotification()],
+    budgetReferenceLoaded: true,
     budgetLines: BUDGET_LINES_SEED.map((l) => ({ ...l })),
     certs: CERTS_SEED.map((c) => ({ ...c })),
     ppe: PPE_SEED.map((p) => ({ ...p })),

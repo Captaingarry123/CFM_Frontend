@@ -7,6 +7,14 @@ const RALVL = (s) => (/Extreme/.test(s) ? 4 : /High/.test(s) ? 3 : /Medium/.test
 
 export const WF = {
   'WF-INC': {
+    note: "Severity 4–5: the DPA is notified automatically at Step 1 and may take over as investigator. Step 4 goes to the investigator the Safety Manager appoints at Step 3 (Safety Superintendent, Fleet Safety Officer or the Safety Manager).",
+    examples: [
+      ["INC-2026-042","MV Crystal Bay","Near collision in port",3,"26d"],
+      ["INC-2026-041","MV Oceanic Pride","Hand injury during mooring",2,"-4h"],
+      ["INC-2026-039","MT Global Horizon","Davit winch motor failure",1,"2h"],
+      ["INC-2026-036","MV Sea Venture","Mooring snap-back",4,"3d"],
+      ["INC-2026-033","MT Pacific Star","Engine room flooding (minor)",6,"5d"],
+    ],
     short: 'Incident',
     icon: 'fa-triangle-exclamation',
     name: 'Incident Reporting & Investigation',
@@ -24,6 +32,12 @@ export const WF = {
     ],
   },
   'WF-NM': {
+    note: "High-potential near misses (potential severity 4–5) are treated like incidents and enter WF-INC at Step 3.",
+    examples: [
+      ["NM-2026-089","MV Oceanic Pride","Unsecured scaffolding",3,"1d"],
+      ["NM-2026-088","MT Pacific Star","Enclosed space entry without gas test",3,"-6h"],
+      ["NM-2026-090","MV Sea Venture","Pilot ladder securing",2,"1d"],
+    ],
     short: 'Near Miss',
     icon: 'fa-eye',
     name: 'Near Miss Reporting',
@@ -40,6 +54,13 @@ export const WF = {
     ],
   },
   'WF-RA': {
+    note: "Score < 12 is approved at Step 4 by the Superintendent and skips Steps 5–6. Score ≥ 20: work may not start until the DPA signs off.",
+    examples: [
+      ["RA-006","MV Crystal Bay","Working at height — painting",4,"1d"],
+      ["RA-007","MT Pacific Star","Cargo tank entry",4,"2d"],
+      ["RA-010","MV Sea Venture","Anchor windlass overhaul",2,"-2h"],
+      ["RA-008","MT Global Horizon","Hot work — pump room",4,"2d"],
+    ],
     short: 'Risk Assessment',
     icon: 'fa-scale-balanced',
     name: 'Risk Assessment & JSA Approval',
@@ -59,6 +80,12 @@ export const WF = {
       (i === 5 && RALVL(r.data?.score || '') < 4),
   },
   'WF-INSP': {
+    note: "The Fleet Safety Officer can be the inspector at Steps 2–3 for Quarterly Safety and Enclosed Space inspections.",
+    examples: [
+      ["INSP-091","MV Crystal Bay","Pre-PSC safety readiness",1,"3d"],
+      ["INSP-086","MT Global Horizon","Quarterly safety",4,"-8d"],
+      ["INSP-088","MV Oceanic Pride","DPA visit (joint)",3,"6d"],
+    ],
     short: 'Inspection',
     icon: 'fa-magnifying-glass',
     name: 'Shore Safety Inspection',
@@ -74,6 +101,13 @@ export const WF = {
     ],
   },
   'WF-CAPA': {
+    note: "Major CAPAs go to the QHSE Manager for an effectiveness review 90 days after closure.",
+    examples: [
+      ["CAPA-2026-021","MV Crystal Bay","Bridge fatigue — rest hours",1,"22d"],
+      ["CAPA-2026-020","MV Crystal Bay","Monthly equipment checklist",2,"-0d"],
+      ["CAPA-2026-019","MV Sea Venture","Snap-back zone marking",3,"5d"],
+      ["CAPA-2026-017","MT Pacific Star","Gas detector calibration",4,"2d"],
+    ],
     short: 'CAPA',
     icon: 'fa-rotate',
     name: 'Corrective & Preventive Action',
@@ -90,6 +124,11 @@ export const WF = {
     skip: (r, i) => i === 5 && !/Major/.test(r.data?.severity || ''),
   },
   'WF-PTW': {
+    examples: [
+      ["PTW-CB-0412","MV Crystal Bay","Enclosed space — No.3 DB tank",2,"-1h"],
+      ["PTW-OP-0341","MV Oceanic Pride","Work aloft — foremast",3,"-4h"],
+      ["PTW-GH-0197","MT Global Horizon","Hot work — pump room",4,"2d"],
+    ],
     short: 'Permit to Work',
     icon: 'fa-file-signature',
     name: 'High-Risk Permit to Work',
@@ -105,6 +144,7 @@ export const WF = {
     ],
   },
   'WF-DRILL': {
+    note: "Office schedules, vessel performs. Steps 3–4 are on board (Master or the person he appoints). A report without photos, notes, observations and lessons learned is returned to the Master. When the vessel emails the report instead of using the vessel app, the Safety Assistant enters it on the Master's behalf (Data Entry). Unscheduled drills (e.g. after a crew change) start at step 5.",
     short: 'Drill',
     icon: 'fa-person-running',
     name: 'Drill — Schedule, Conduct & Evaluate',
@@ -112,7 +152,7 @@ export const WF = {
     trigger: 'Office drill plan (SOLAS III/19 and company plan), Safety Manager directive, repeat after a Fair / Poor rating, or crew change > 25%',
     steps: [
       ['SCHED', 'Schedule drill & issue to vessel (office)', '30d before'],
-      ['SYS', 'Issue to vessel; notify Master, Fleet Safety Officer, Safety Superintendent & Safety Manager', 'immediate'],
+      ['SYS', 'Issue to vessel; notify Master, Fleet Safety Officer, Safety Superintendent & Safety Manager', 'immediate', ['MASTER', 'FSO', 'SUPT', 'SM']],
       ['MASTER', 'Acknowledge drill schedule', '48h'],
       ['MASTER', 'Conduct drill & submit report — photos, brief notes, observations, lessons learned', '48h after drill'],
       ['FSO', 'Evaluate drill report', '5d'],
@@ -122,6 +162,7 @@ export const WF = {
     skip: (r, i) => i === 5 && !/Fair|Poor/.test(r.data?.shore_rating || ''),
   },
   'WF-TBT': {
+    note: "Toolbox talks the vessel holds on its own (before a job) are reported straight in and start at step 5. Attendance updates each crew member's training history.",
     short: 'Toolbox Talk',
     icon: 'fa-chalkboard-user',
     name: 'Toolbox Talk & Onboard Training — Schedule, Conduct & Review',
@@ -137,6 +178,7 @@ export const WF = {
     ],
   },
   'WF-MTG': {
+    note: "Vessel-initiated. Emailed minutes are entered by the Safety Assistant on the Master's behalf and start at step 2.",
     short: 'Safety Meeting',
     icon: 'fa-people-group',
     name: 'Shipboard Safety Committee Meeting',
@@ -149,6 +191,12 @@ export const WF = {
     ],
   },
   'WF-EQ': {
+    note: "If the defect is PSC-detainable, Step 2 notifies the PSC Coordinator and Safety Manager immediately.",
+    examples: [
+      ["EQ-2026-057","MV Crystal Bay","Galley extinguishers expired",3,"-1d"],
+      ["EQ-2026-056","MT Global Horizon","Davit winch motor",2,"1d"],
+      ["EQ-2026-055","MV Crystal Bay","Liferaft condemned (stbd)",2,"budget with DPA"],
+    ],
     short: 'Equipment Defect',
     icon: 'fa-fire-extinguisher',
     name: 'LSA / FFA Defect',
@@ -163,6 +211,7 @@ export const WF = {
     ],
   },
   'WF-BUD': {
+    note: "Exactly one approval: the first level above the requester whose limit covers the amount (nobody approves their own request; Safety Superintendent only for Safety Division lines). A request above the line's available balance cannot be raised — the budget holder requests a top-up first. Approval commits the amount; Finance releases the PO. After delivery the requester uploads the bill and prepares the payment voucher (payee, method, account, amount ≤ invoice); the person who approved the spend authorises it, the DPA co-signs above $15,000, and Finance pays only against an authorised voucher.",
     short: 'Spend',
     icon: 'fa-sack-dollar',
     name: 'Spend Request — Approve, Commit, Receive & Pay',
@@ -183,6 +232,7 @@ export const WF = {
     ],
   },
   'WF-CLM': {
+    note: "Retrospective approval with evidence. One approver by amount, as for spend; the DPA also co-signs above $15,000 and whenever the claim takes a line below zero. Every claim is flagged in the audit pack.",
     short: 'Claim',
     icon: 'fa-receipt',
     name: 'Already Paid — Claim / Settlement (retrospective)',
@@ -212,6 +262,7 @@ export const WF = {
     ],
   },
   'WF-FRL': {
+    note: "Released funds enter the unallocated pool. Only released funds can be allocated.",
     short: 'Fund Release',
     icon: 'fa-building-columns',
     name: 'Fund Release (Finance → QHSE cost centre)',
@@ -224,6 +275,7 @@ export const WF = {
     ],
   },
   'WF-ALC': {
+    note: "The amount moves from the unallocated pool to the line when the DPA allocates; the holder acknowledges receipt (audit evidence). Allocation above the unallocated pool is refused.",
     short: 'Allocation',
     icon: 'fa-hand-holding-dollar',
     name: 'Budget Allocation (DPA → budget holder)',
@@ -236,6 +288,7 @@ export const WF = {
     ],
   },
   'WF-BTU': {
+    note: "A top-up comes from the unallocated pool; a transfer moves available money between two lines of the same division. Both need the DPA.",
     short: 'Top-up / Transfer',
     icon: 'fa-right-left',
     name: 'Budget Top-up or Transfer',
@@ -248,6 +301,10 @@ export const WF = {
     ],
   },
   'WF-BUL': {
+    examples: [
+      ["SB-2026-015","All","Pilot ladder securing",1,"2d"],
+      ["SB-2026-014","All","Enclosed space atmosphere testing",3,"6d"],
+    ],
     short: 'Bulletin',
     icon: 'fa-bullhorn',
     name: 'Safety Bulletin / Lessons Learned',
@@ -263,6 +320,7 @@ export const WF = {
     ],
   },
   'WF-TSK': {
+    note: "Only the assigner can Close a task. The assignee Closes Out; if the assigner is not satisfied the task is Reopened and returns to the assignee.",
     short: 'Task',
     icon: 'fa-list-check',
     name: 'Task Assignment & Close-Out',
@@ -277,6 +335,10 @@ export const WF = {
     ],
   },
   'WF-TRN': {
+    examples: [
+      ["TRQ-2026-008","MV Oceanic Pride","Enclosed space refresher — 8 crew",1,"1d"],
+      ["TRQ-2026-007","MV Oceanic Pride","C/O BST renewal",2,"10d"],
+    ],
     short: 'Training Gap',
     icon: 'fa-graduation-cap',
     name: 'Safety Training Gap',
@@ -291,6 +353,7 @@ export const WF = {
     ],
   },
   'WF-ESC': {
+    note: "Every Return, Escalate further, Reopen and Withdraw needs a reason, kept in the audit trail. The related record gets an audit entry when the escalation is raised and when it is resolved. Auto-escalations (SLA breach) are raised by DexCentral against the role that missed the SLA; Return asks that role for an explanation, and step 4 is skipped.",
     short: 'Escalation',
     icon: 'fa-arrow-up-right-from-square',
     name: 'Escalation — Raise, Acknowledge, Resolve & Confirm',
@@ -304,8 +367,10 @@ export const WF = {
       ['ESCTO', 'Resolve — decision & action taken', 'Critical 24h · other 3d'],
       ['RAISER', 'Confirm resolution', '2d'],
     ],
+    skip: (record, index) => index === 3 && Boolean(record.data?.auto),
   },
   'WF-NCRR': {
+    note: "Raise NCR closes the request and opens a new NCR (WF-NCR) at step 2 with the same evidence. Requests can also come from the PSC Coordinator, Vetting Coordinator and Env. Compliance Officer.",
     short: 'NCR Request',
     icon: 'fa-circle-question',
     name: 'NCR Request',
@@ -317,6 +382,7 @@ export const WF = {
     ],
   },
   'WF-NCR': {
+    note: "Major NCRs are copied to the DPA at step 1 and need the effectiveness review at step 6. The QHSE Manager owns the NCR register; Safety Division CAPAs (WF-CAPA) are separate.",
     short: 'NCR',
     icon: 'fa-file-circle-exclamation',
     name: 'Non-Conformity (NCR)',
@@ -374,6 +440,7 @@ export const WF = {
     ],
   },
   'WF-VET': {
+    note: "Responses not submitted within 14 days of the report escalate to the QHSE Manager. Hardware or process observations should also get a CAPA or NCR.",
     short: 'Vetting',
     icon: 'fa-ship',
     name: 'Vetting Inspection (SIRE 2.0 / CDI / Oil Major)',
@@ -391,6 +458,7 @@ export const WF = {
     ],
   },
   'WF-PSC': {
+    note: "No deficiencies → closes at step 5. Detention → DPA, QHSE Manager and Safety Manager alerted at step 5 (Escalation Matrix). QHSE Manager review only for a detention or 3+ deficiencies.",
     short: 'PSC',
     icon: 'fa-anchor',
     name: 'Port State Control',
@@ -408,6 +476,7 @@ export const WF = {
     ],
   },
   'WF-EMR': {
+    note: "Step 3 only runs when the Env. Compliance Officer flags the vessel.",
     short: 'Emissions',
     icon: 'fa-smog',
     name: 'Monthly Emissions & Regulatory Reporting (IMO DCS / CII / EU MRV & ETS)',
@@ -421,6 +490,7 @@ export const WF = {
     ],
   },
   'WF-MRB': {
+    note: "No findings → closed at step 2.",
     short: 'Record Books',
     icon: 'fa-book-open',
     name: 'MARPOL Record Book Review',
@@ -435,7 +505,35 @@ export const WF = {
   },
 };
 
+WF['WF-OBS'] = {
+  note: "Submitted from the vessel portal; the Fleet Safety Officer reviews and trends.",
+  short: 'Observation',
+  icon: 'fa-clipboard-check',
+  name: 'Safety Observation (vessel)',
+  form: 'f-obs',
+  trigger: 'Unsafe act, unsafe condition, or good practice seen on board',
+  steps: [
+    ['VSO', 'Report safety observation', 'same day'],
+    ['FSO', 'Review, trend, close, or raise action', '3d'],
+  ],
+};
+
+WF['WF-PPE'] = {
+  note: "Submitted from the vessel portal; the Safety Assistant keeps the PPE register.",
+  short: 'PPE Issue',
+  icon: 'fa-helmet-safety',
+  name: 'PPE Issue (vessel)',
+  form: 'f-ppe',
+  trigger: 'PPE issued to crew on board',
+  steps: [
+    ['MASTER', 'Record PPE issued to crew', 'on issue'],
+    ['SA', 'Update PPE register, stock and re-order', '7d'],
+  ],
+};
+
 export const STEPFORM = {
+  'WF-OBS': ['f-obs', null],
+  'WF-PPE': ['f-ppe', null],
   'WF-INC': ['f-inc', 'f-inc-classify', 'm-investigate', 'f-invrep-sub', 'f-invrep', null, 'f-capa-verify', 'f-act'],
   'WF-NM': ['f-nm', null, 'f-nm-classify', 'f-nm-decide', 'f-bul-draft', 'f-bul-approve', null],
   'WF-RA': ['f-ra', null, 'f-ra-check', 'f-ra-review', 'm-risk', null, 'f-act'],
@@ -450,8 +548,8 @@ export const STEPFORM = {
   'WF-CLM': ['f-claim', 'f-clm', 'f-clm', null, null, null, null],
   'WF-BUL': ['f-bul-draft', 'f-bul-approve', null, null, 'f-ack-chase', 'f-bul-esc'],
   'WF-TRN': [null, 'f-train-req', null, null, 'f-act'],
-  'WF-TSK': ['m-assign', 'f-task-ack', 'f-task-close', 'f-task-verify'],
-  'WF-ESC': ['m-escalate', 'f-esc-ack', 'f-esc-resolve', 'f-esc-confirm'],
+  'WF-TSK': ['f-task-reissue', 'f-task-ack', 'f-task-close', 'f-task-verify'],
+  'WF-ESC': ['f-esc-resubmit', 'f-esc-ack', 'f-esc-resolve', 'f-esc-confirm'],
 };
 
 export const BLINES = [

@@ -237,36 +237,37 @@ export const workflows = [
   },
   {
     id: "WF-DRILL",
-    name: "Drill Record & Evaluation",
+    name: "Drill — Schedule, Conduct & Evaluate",
     steps: [
       {
-        role: "Master",
-        action: "Schedule per SOLAS / company plan",
-        sla: "monthly",
+        role: "Scheduler",
+        action: "Schedule drill & issue to vessel (office)",
+        sla: "30d before",
+      },
+      {
+        role: "DexCentral (auto)",
+        action: "Issue to vessel; notify Master, Fleet Safety Officer, Safety Superintendent & Safety Manager",
+        sla: "immediate",
       },
       {
         role: "Master",
-        action: "Conduct drill",
-        sla: "on date",
-      },
-      {
-        role: "Vessel Safety Officer",
-        action: "Upload drill record",
+        action: "Acknowledge drill schedule",
         sla: "48h",
       },
+      { role: "Master", action: "Conduct drill & submit report — photos, brief notes, observations, lessons learned", sla: "48h after drill" },
       {
         role: "Fleet Safety Officer",
-        action: "Evaluate drill",
+        action: "Evaluate drill report",
         sla: "5d",
       },
       {
         role: "Safety Manager",
-        action: "Order repeat drill if Fair / Poor",
+        action: "Order repeat drill (Fair / Poor only)",
         sla: "3d",
       },
       {
         role: "Safety Assistant",
-        action: "Update drill register",
+        action: "Update drill register & next due date",
         sla: "2d",
       },
     ],
@@ -434,28 +435,30 @@ export const workflows = [
 
   {
     id: "WF-TBT",
-    name: "Toolbox Talk & Onboard Training",
+    name: "Toolbox Talk & Onboard Training — Schedule, Conduct & Review",
     steps: [
       {
-        role: "Safety Superintendent",
-        action: "Schedule topic and issue material to vessel",
+        role: "Scheduler",
+        action: "Schedule topic & issue material to vessel (office)",
         sla: "14d before",
       },
       {
-        role: "Master",
-        action: "Conduct talk / training and record attendance",
-        sla: "on date",
+        role: "DexCentral (auto)",
+        action: "Issue to vessel; notify Master, Fleet Safety Officer, Safety Superintendent & Safety Manager",
+        sla: "immediate",
       },
       {
-        role: "Vessel Safety Officer",
-        action: "Upload attendance and evidence",
+        role: "Master",
+        action: "Acknowledge schedule",
         sla: "48h",
       },
+      { role: "Master", action: "Conduct & submit report — attendance, photos, brief notes, observations, lessons learned", sla: "48h after session" },
       {
         role: "Fleet Safety Officer",
-        action: "Review completion and identify gaps",
+        action: "Review report",
         sla: "5d",
       },
+      { role: "Safety Assistant", action: "Update crew training records", sla: "2d" },
     ],
   },
   {
@@ -606,5 +609,6 @@ const MY_STEP_ROLES = new Set([
   "Assigner",
   "Assignee",
   "Raiser",
+  "Scheduler",
 ]);
 export const isMyStep = (step) => MY_STEP_ROLES.has(step.role);

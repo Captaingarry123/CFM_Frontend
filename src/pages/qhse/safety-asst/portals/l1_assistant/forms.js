@@ -48,7 +48,68 @@ const ESCSUM = {
   ],
 };
 
+const ESC_ACTION_REASON = {
+  h: 'Action reason',
+  f: [{
+    l: 'Reason for return, escalation, reopening, or withdrawal',
+    k: 'reason',
+    t: 'textarea',
+    full: 1,
+  }],
+};
+
 export const L1_FORMS = {
+  'f-doc-cr': {
+    title: 'Propose SMS Document Change',
+    icon: 'fa-file-pen',
+    prefix: 'DOC',
+    wf: 'WF-DOC',
+    step: 1,
+    next: 'QHSE Manager review (10d)',
+    route: 'The QHSE Manager reviews and drafts the revision. The DPA approves it before publication.',
+    sections: [{
+      f: [
+        {
+          l: 'Document',
+          k: 'docno',
+          t: 'select',
+          req: 1,
+          o: [
+            'SMS-001 Safety & Environmental Policy', 'SMS-010 Emergency Muster & Abandon Ship',
+            'SMS-024 Enclosed Space Entry', 'SMS-035 Hot Work Permit',
+            'SMS-042 Navigation in Restricted Waters', 'FORM-PTW-01 Permit to Work',
+            'CHK-028 Bridge Departure Checklist', 'Other (state below)',
+          ],
+        },
+        {
+          l: 'Type of change',
+          k: 'change_type',
+          t: 'select',
+          o: ['Correction', 'Improvement', 'New requirement (regulation)', 'Lessons learned (incident / near miss)', 'Delete document'],
+        },
+        { l: 'Related record', k: 'rel', p: 'INC-, NM-, NCR-, AUD-' },
+        { l: 'Proposed change', k: 'title', req: 1, full: 1 },
+        { l: 'Reason', k: 'desc', t: 'textarea', req: 1 },
+        { l: 'Marked-up draft', k: 'draft_file', t: 'file' },
+      ],
+    }],
+  },
+  'f-act': {
+    title: 'Complete Step',
+    genericStep: true,
+    icon: 'fa-circle-check',
+    btns: [{ l: 'Complete step', a: 'submit', c: 'pri' }],
+    sections: [{
+      f: [
+        { l: 'Record', k: 'ref', t: 'ro' },
+        { l: 'Title', k: 'title', t: 'ro' },
+        { l: 'Step', k: 'step', t: 'ro' },
+        { l: 'Previous action', k: 'prev', t: 'ro' },
+        { l: 'Remarks', k: 'remarks', t: 'textarea' },
+        { l: 'Attachment', k: 'attachment', t: 'file' },
+      ],
+    }],
+  },
   /* —— Workflow Start forms (WF.form / Start button) —— */
   'f-drill-sched': {
     title: 'Schedule Drill',
@@ -246,13 +307,33 @@ export const L1_FORMS = {
     }],
   },
 
+  'f-bul-esc': {
+    title: 'Bulletin Not Acknowledged — Decide',
+    icon: 'fa-bullhorn',
+    wf: 'WF-BUL',
+    step: 6,
+    role: 'SM',
+    next: 'Closed, or escalation raised to the DPA',
+    route: 'Escalate to DPA raises a linked escalation and closes the bulletin.',
+    btns: [
+      { l: 'Escalate to DPA', a: 'escalate', c: 'orange', i: 'fa-arrow-up' },
+      { l: 'Close — acknowledged after chase', a: 'close', c: 'success', i: 'fa-check' },
+    ],
+    sections: [{
+      f: [
+        { l: 'Bulletin', k: 'ref', t: 'ro' },
+        { l: 'Title', k: 'title', t: 'ro' },
+        { l: 'Vessels still not acknowledged', k: 'missing', t: 'check', o: VS },
+      ],
+    }],
+  },
   'f-cert': {
     title: 'Safety Certificate / Service Entry',
     icon: 'fa-certificate',
     prefix: 'CERT',
     role: 'SA',
     next: 'Certificate tracker updated',
-    route: 'Alerts are sent automatically 60 / 30 / 7 days before expiry.',
+    route: 'The Certificate Tracker displays the expiry status.',
     sections: [{
       f: [
         { l: 'Vessel', k: 'vessel', t: 'select', o: VS, req: 1 },
@@ -282,6 +363,7 @@ export const L1_FORMS = {
     wide: 1,
     prefix: 'DRL',
     wf: 'WF-DRILL',
+    linkSchedule: true,
     step: 4,
     role: 'SA',
     next: 'Fleet Safety Officer evaluates (5d)',
@@ -323,8 +405,15 @@ export const L1_FORMS = {
             o: ['Good', 'Satisfactory', 'Fair', 'Poor'],
             req: 1,
           },
-          { l: 'Photos / attendance', k: 'photos', t: 'file' },
-          { l: 'Received via', k: 'via', t: 'select', o: ['Email', 'DexCentral vessel app', 'Scanned report'], req: 1 },
+          { l: 'Observations', k: 'obs', t: 'rows', full: 1, columns: [
+            { label: 'Observation' },
+            { label: 'Area', options: ['Muster', 'Communication', 'Equipment', 'PPE', 'Leadership', 'Procedure'] },
+            { label: 'Type', options: ['Good practice', 'Deficiency', 'Equipment defect', 'Training need'] },
+            { label: 'Action on board' },
+          ] },
+          { l: 'Photos', k: 'photos', t: 'file', req: 1, multiple: true, accept: 'image/*', h: 'At least 2 — muster, equipment in use, debrief' },
+          { l: 'Attendance sheet', k: 'att_sheet', t: 'file' },
+          { l: 'Debrief held', k: 'debrief', t: 'select', o: ['Yes', 'No'] },
         ],
       },
     ],
@@ -336,6 +425,7 @@ export const L1_FORMS = {
     wide: 1,
     prefix: 'TBT',
     wf: 'WF-TBT',
+    linkSchedule: true,
     step: 4,
     role: 'SA',
     next: 'Fleet Safety Officer reviews (5d)',
@@ -421,6 +511,7 @@ export const L1_FORMS = {
       f: [
         { l: 'Record', k: 'ref', t: 'ro' },
         { l: 'Topic', k: 'topic', t: 'ro' },
+        { l: 'Attendance', k: 'att', t: 'table-ro', columns: ['Name', 'Rank', 'Signed'] },
         {
           l: 'Crew records updated',
           k: 'crew_records_updated',
@@ -453,6 +544,7 @@ export const L1_FORMS = {
     sections: [{
       f: [
         { l: 'Record', k: 'ref', t: 'ro' },
+        { l: 'Agenda & actions', k: 'items', t: 'table-ro', columns: ['Agenda item', 'Discussion', 'Action', 'Owner', 'Due'] },
         {
           l: 'Minutes filed',
           k: 'minutes_filed',
@@ -468,6 +560,7 @@ export const L1_FORMS = {
     title: 'Safety Observation',
     icon: 'fa-clipboard-check',
     prefix: 'OBS',
+    wf: 'WF-OBS',
     role: 'SA',
     next: 'Logged — trended monthly',
     route: 'Recorded in the observation register. Unsafe items with stop-work are copied to the Safety Manager.',
@@ -504,9 +597,10 @@ export const L1_FORMS = {
     title: 'PPE Issue Record',
     icon: 'fa-helmet-safety',
     prefix: 'PPE',
+    wf: 'WF-PPE',
     role: 'SA',
-    next: 'PPE register updated',
-    route: 'Stock below minimum automatically raises a spend request.',
+    next: 'Safety Assistant updates the PPE register',
+    route: 'The issue is queued for a PPE register update.',
     sections: [{
       f: [
         { l: 'Vessel', k: 'vessel', t: 'select', o: VS, req: 1 },
@@ -553,7 +647,9 @@ export const L1_FORMS = {
       f: [
         { l: 'Drill record', k: 'ref', t: 'ro' },
         { l: 'Drill', k: 'drill', t: 'ro' },
+        { l: 'Date conducted', k: 'date_done', t: 'ro' },
         { l: 'Shore rating', k: 'shore_rating', t: 'ro' },
+        { l: 'Photos on file', k: 'photos', t: 'ro' },
         { l: 'Next due date', k: 'next_due', t: 'date', req: 1 },
         {
           l: 'Attendance sheet filed',
@@ -587,7 +683,7 @@ export const L1_FORMS = {
         { l: 'Related record', k: 'rel', t: 'ro' },
         { l: 'Instructions', k: 'instr', t: 'ro', full: 1 },
         { l: 'Planned completion', k: 'plan', t: 'date' },
-        { l: 'Comment / question to assigner', k: 'comment_question_to_assigner', t: 'textarea' },
+        { l: 'Comment / question to assigner', k: 'comment_question_to_assigner', t: 'textarea', h: 'Required when requesting clarification.' },
       ],
     }],
   },
@@ -629,6 +725,51 @@ export const L1_FORMS = {
     ],
   },
 
+  'f-task-reissue': {
+    title: 'Clarify & Re-issue Task',
+    icon: 'fa-circle-question',
+    wf: 'WF-TSK',
+    step: 1,
+    next: 'Assignee must acknowledge',
+    btns: [{ l: 'Clarify & Re-issue', a: 'send', c: 'pri' }],
+    sections: [{
+      f: [
+        { l: 'Task', k: 'ref', t: 'ro' },
+        { l: 'Assignee', k: 'assignee', t: 'ro' },
+        { l: 'Question', k: 'last_reason', t: 'ro' },
+        { l: 'Due date', k: 'due', t: 'date', req: 1 },
+        { l: 'Clarified instructions', k: 'instr', t: 'textarea', req: 1 },
+      ],
+    }],
+  },
+  'f-task-verify': {
+    title: 'Verify Close-Out',
+    icon: 'fa-clipboard-check',
+    wf: 'WF-TSK',
+    step: 4,
+    next: 'Closed',
+    btns: [
+      { l: 'Reopen', a: 'return', c: 'gold', i: 'fa-rotate-left' },
+      { l: 'Verify & Close', a: 'close', c: 'success', i: 'fa-check' },
+    ],
+    sections: [
+      { h: 'Close-out received', f: [
+        { l: 'Task', k: 'ref', t: 'ro' },
+        { l: 'Title', k: 'task', t: 'ro' },
+        { l: 'Assignee', k: 'assignee', t: 'ro' },
+        { l: 'Due date', k: 'due', t: 'ro' },
+        { l: 'What was done', k: 'closeout', t: 'ro', full: 1 },
+        { l: 'Records created / updated', k: 'recs', t: 'ro' },
+      ] },
+      { h: 'Verification', f: [
+        { l: 'Checks', k: 'checks', t: 'check', o: [
+          'Task done as instructed', 'Evidence attached and readable',
+          'Related records updated in DexCentral', 'Completed by due date',
+        ] },
+        { l: 'Reason', k: 'reason', t: 'textarea', h: 'Required when reopening.' },
+      ] },
+    ],
+  },
   'm-escalate': {
     title: 'Raise Escalation',
     icon: 'fa-arrow-up-right-from-square',
@@ -672,6 +813,7 @@ export const L1_FORMS = {
     ],
     sections: [
       ESCSUM,
+      ESC_ACTION_REASON,
       {
         h: 'Acknowledgement',
         f: [
@@ -697,6 +839,7 @@ export const L1_FORMS = {
     ],
     sections: [
       ESCSUM,
+      ESC_ACTION_REASON,
       {
         h: 'Decision',
         f: [
@@ -730,6 +873,7 @@ export const L1_FORMS = {
     ],
     sections: [
       ESCSUM,
+      ESC_ACTION_REASON,
       {
         h: 'Resolution received',
         f: [
@@ -755,6 +899,7 @@ export const L1_FORMS = {
     ],
     sections: [
       ESCSUM,
+      ESC_ACTION_REASON,
       {
         h: 'Why it was returned',
         f: [{ l: 'Returned with', k: 'last_reason', t: 'ro' }],
@@ -772,7 +917,7 @@ export const L1_FORMS = {
     prefix: 'RPT',
     role: 'SA',
     btns: [{ l: 'Generate', a: 'submit', c: 'pri', i: 'fa-file-export' }],
-    route: 'Report is generated and saved to Reports.',
+    route: 'The selected register is downloaded as a CSV.',
     sections: [{
       f: [
         {
@@ -781,13 +926,14 @@ export const L1_FORMS = {
           t: 'select',
           o: [
             'Monthly Fleet Safety Report', 'Drill Compliance', 'CAPA Status',
-            'Certificate Tracker Export', 'PPE Issues Summary',
+            'Certificate Tracker Export', 'PPE Issues Summary', 'Bulletin Acknowledgements',
+            'Training Records Export',
           ],
           req: 1,
         },
         { l: 'Period', k: 'period', t: 'select', o: ['April 2026', 'Q1 2026', 'YTD 2026'] },
         { l: 'Vessels', k: 'vessels', t: 'select', o: ['All Vessels', ...VS] },
-        { l: 'Format', k: 'format', t: 'select', o: ['PDF', 'Excel', 'Word'] },
+        { l: 'Format', k: 'format', t: 'select', o: ['CSV'] },
       ],
     }],
   },

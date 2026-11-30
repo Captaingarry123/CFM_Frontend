@@ -1,28 +1,23 @@
 import React from "react";
-import { TITLES, ROLE, roleAt, isOpen } from "../stores/data";
-import {
-  Workflows,
-  EscalationMatrix,
-  Inbox,
-  Tasks,
-  TableBody,
-  StaticRow,
-} from "../components/Views";
+import { Badge, TableBody, StaticRow } from "../components/Views";
 import { showRecordDetails } from "../components/RecordDetailsModal";
-// Page content extracted from the supplied HTML to preserve its layout.
-export default function ObservationsPage({
-  page,
-  navigate,
-  tabs,
-  setTabs,
-  toggles,
-  setToggles,
-  store,
-  actions,
-  contentRef,
-  sidebarOpen,
-  setSidebarOpen,
-}) {
+import { RL, WF, isOpen, roleAt, stepAt } from "../stores/data";
+
+const OBSERVATIONS = [
+  ["OBS-312", "Apr 27", "MV Oceanic Pride", "PPE", false, "Vessel Safety Officer", "No hard hat in cargo area", "Corrected on spot, toolbox talk"],
+  ["OBS-311", "Apr 26", "MT Pacific Star", "Housekeeping", true, "C. Officer", "Excellent engine room cleanliness", "Positive feedback"],
+  ["OBS-310", "Apr 25", "MV Crystal Bay", "Lifting", false, "Bosun", "Sling not inspected before use", "Corrected, crew briefed"],
+  ["OBS-309", "Apr 24", "MV Sea Venture", "Navigation", true, "Master", "Bridge team communication excellent on arrival", "Commendation logged"],
+];
+
+function ObservationType({ safe }) {
+  return <Badge color={safe ? "green" : "red"}>{safe ? "Safe" : "Unsafe"}</Badge>;
+}
+
+export default function ObservationsPage({ page, store, actions }) {
+  const savedRows = new Set((store.ui.rows["tbl-obs"] || []).map((row) => row.id));
+  const live = store.recs.filter((record) => record.wf === "WF-OBS" && !savedRows.has(record.id));
+
   return (
     <div
       className={"screen" + (page === "observations" ? " active" : "")}
@@ -36,15 +31,6 @@ export default function ObservationsPage({
               "Behavior-based safety — safe vs unsafe acts logged by vessel crew"
             }
           </div>
-        </div>
-        <div className="sh-actions">
-          <button
-            className="tbtn pri"
-            onClick={(event) => actions.openForm("f-obs", event.currentTarget)}
-          >
-            <i className="fa-solid fa-plus"></i>
-            {" New Observation"}
-          </button>
         </div>
       </div>
       <div className="kpi-row">
@@ -86,14 +72,54 @@ export default function ObservationsPage({
           <TableBody
             tableId="tbl-obs"
             cols={9}
+            paginated={false}
             store={store}
             actions={actions}
           >
-                <StaticRow rowKey="tbl-obs:OBS-312" store={store}><td>{"OBS-312"}</td><td>{"Apr 27"}</td><td>{"MV Oceanic Pride"}</td><td>{"PPE"}</td><td><span className="b b-red">{"Unsafe"}</span></td><td>{"Vessel Safety Officer"}</td><td>{"No hard hat in cargo area"}</td><td>{"Corrected on spot, toolbox talk"}</td><td><button type="button" className="tbtn sm" onClick={(event) => showRecordDetails(actions, event, { id: "OBS-312", fields: { Date: "Apr 27", Vessel: "MV Oceanic Pride", Category: "PPE", Type: "Unsafe", Observer: "Vessel Safety Officer", Description: "No hard hat in cargo area", "Action taken": "Corrected on spot, toolbox talk" } })}>{"View"}</button></td></StaticRow>
-                <StaticRow rowKey="tbl-obs:OBS-311" store={store}><td>{"OBS-311"}</td><td>{"Apr 26"}</td><td>{"MT Pacific Star"}</td><td>{"Housekeeping"}</td><td><span className="b b-green">{"Safe"}</span></td><td>{"C. Officer"}</td><td>{"Excellent engine room cleanliness"}</td><td>{"Positive feedback"}</td><td><button type="button" className="tbtn sm" onClick={(event) => showRecordDetails(actions, event, { id: "OBS-311", fields: { Date: "Apr 26", Vessel: "MT Pacific Star", Category: "Housekeeping", Type: "Safe", Observer: "C. Officer", Description: "Excellent engine room cleanliness", "Action taken": "Positive feedback" } })}>{"View"}</button></td></StaticRow>
-                <StaticRow rowKey="tbl-obs:OBS-310" store={store}><td>{"OBS-310"}</td><td>{"Apr 25"}</td><td>{"MV Crystal Bay"}</td><td>{"Lifting"}</td><td><span className="b b-red">{"Unsafe"}</span></td><td>{"Bosun"}</td><td>{"Sling not inspected before use"}</td><td>{"Corrected, crew briefed"}</td><td><button type="button" className="tbtn sm" onClick={(event) => showRecordDetails(actions, event, { id: "OBS-310", fields: { Date: "Apr 25", Vessel: "MV Crystal Bay", Category: "Lifting", Type: "Unsafe", Observer: "Bosun", Description: "Sling not inspected before use", "Action taken": "Corrected, crew briefed" } })}>{"View"}</button></td></StaticRow>
-                <StaticRow rowKey="tbl-obs:OBS-309" store={store}><td>{"OBS-309"}</td><td>{"Apr 24"}</td><td>{"MV Sea Venture"}</td><td>{"Navigation"}</td><td><span className="b b-green">{"Safe"}</span></td><td>{"Master"}</td><td>{"Bridge team communication excellent on arrival"}</td><td>{"Commendation logged"}</td><td><button type="button" className="tbtn sm" onClick={(event) => showRecordDetails(actions, event, { id: "OBS-309", fields: { Date: "Apr 24", Vessel: "MV Sea Venture", Category: "Navigation", Type: "Safe", Observer: "Master", Description: "Bridge team communication excellent on arrival", "Action taken": "Commendation logged" } })}>{"View"}</button></td></StaticRow>
-              </TableBody>
+            {live.map((record) => (
+              <tr key={record.id}>
+                <td>
+                  <strong>{record.id}</strong>
+                  <div className="observation-step">
+                    <Badge color={isOpen(record) ? "blue" : "green"}>
+                      {isOpen(record) ? "Step " + (record.idx + 1) + "/" + WF[record.wf].steps.length : record.status}
+                    </Badge>
+                    {isOpen(record) && <div className="muted">{stepAt(record)[1]} · {RL[roleAt(record)]}</div>}
+                  </div>
+                </td>
+                <td>{record.data.date || record.created?.split(",")[0].replace(/^(\d{2}) ([A-Za-z]{3})$/, "$2 $1") || "—"}</td>
+                <td>{record.vessel}</td>
+                <td>{record.data.cat || "—"}</td>
+                <td><ObservationType safe={record.data.type === "Safe act"} /></td>
+                <td>{record.data.obs || RL[record.by] || record.by}</td>
+                <td>{record.data.desc || record.title}</td>
+                <td>{record.data.act || "—"}</td>
+                <td><button type="button" className="tbtn sm" onClick={() => actions.showTrail(record.id)}>View</button></td>
+              </tr>
+            ))}
+            {OBSERVATIONS.map(([id, date, vessel, category, safe, observer, description, actionTaken]) => {
+              const fields = {
+                ID: id,
+                Date: date,
+                Vessel: vessel,
+                Category: category,
+                Type: <ObservationType safe={safe} />,
+                Observer: observer,
+                Description: description,
+                "Action Taken": actionTaken,
+              };
+              return (
+                <StaticRow key={id} rowKey={"tbl-obs:" + id} store={store}>
+                  {Object.entries(fields).map(([label, value]) => <td key={label}>{value}</td>)}
+                  <td>
+                    <button type="button" className="tbtn sm" onClick={(event) =>
+                      showRecordDetails(actions, event, { id, historicalTable: true, fields })
+                    }>View</button>
+                  </td>
+                </StaticRow>
+              );
+            })}
+          </TableBody>
         </table>
       </div>
     </div>

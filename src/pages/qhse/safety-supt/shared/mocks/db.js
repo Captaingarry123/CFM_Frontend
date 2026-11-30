@@ -8,8 +8,8 @@ const records = {
     { CAPA:"CAPA-2026-017", Source:"INC-2026-039", Vessel:"MT Global Horizon", "Root Cause":"Calibration checks were not completed", "Corrective action":"Add monthly gas detector calibration check", Owner:"Chief Officer", Due:"08 May 2026", Status:"Verification", Action:"Open" },
   ],
   "tbl-eq": [
-    { Equipment:"Lifeboat davit winch motor", Type:"LSA", Vessel:"MT Global Horizon", Qty:"1", "Last Service":"12 Feb 2026", "Next Service":"12 Aug 2026", Status:"Defect open", Action:"Review" },
-    { Equipment:"Portable gas detector", Type:"FFA / safety equipment", Vessel:"MV Sea Venture", Qty:"2", "Last Service":"18 Mar 2026", "Next Service":"18 Sep 2026", Status:"Calibration due", Action:"Open" },
+    { Equipment:"Fire Extinguisher (Galley)", Type:"FFA", Vessel:"MV Crystal Bay", Qty:"2", "Last Service":"Apr 2025", "Next Service":"Apr 2026", Status:"Overdue", Action:"Escalate" },
+    { Equipment:"Lifeboat davit winch", Type:"LSA", Vessel:"MT Global Horizon", Qty:"1", "Last Service":"Jan 2026", "Next Service":"Jan 2027", Status:"Defect", Action:"With Technical" },
   ],
   "tbl-insp": [
     { ID:"INSP-091", Vessel:"MV Crystal Bay", Type:"Pre-PSC readiness", Inspector:"Safety Superintendent", Date:"01 May 2026", Port:"Singapore", Findings:"4", Major:"1", Status:"Planned", Action:"Open" },

@@ -1,7 +1,7 @@
 import PageHeader from '../components/PageHeader/PageHeader'
 import Card from '../components/Card/Card'
 import Badge from '../components/Badge/Badge'
-import { accessRows } from '../shared/config/staticContent'
+import { accessRows } from '../shared/constants/staticContent'
 
 // access class from the reference -> badge colour
 const accessColor = { full: 'green', appr: 'blue', view: 'gray', hid: 'red' }

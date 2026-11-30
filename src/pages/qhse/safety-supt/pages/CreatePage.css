@@ -1,0 +1,20 @@
+.ssupt-portal .create-record .tiles {
+  grid-template-columns: repeat(auto-fill, minmax(min(215px, 100%), 1fr));
+  gap: 12px;
+}
+
+.qhse-rank-portal.ssupt-portal .create-record .tile {
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  box-shadow: none;
+  transition: border-color .12s, transform .12s;
+}
+
+.qhse-rank-portal.ssupt-portal .create-record .tile:hover {
+  border-color: var(--brand);
+  transform: translateY(-1px);
+}

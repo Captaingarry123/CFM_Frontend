@@ -1,4 +1,5 @@
 .fso-portal {
+.create-inbox-link { color: var(--brand-light); text-decoration: underline dotted; text-underline-offset: 3px; }
 .create-group { margin-bottom: 18px; }
 .create-group h4 {
   margin-bottom: 8px;

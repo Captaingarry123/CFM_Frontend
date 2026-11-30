@@ -1,7 +1,5 @@
-import React, { useState } from "react";
-import { WF, ROLE, roleAt, stepAt, isOpen } from "../stores/data";
-// Dashboard summary values and vessel status are carried over from the supplied portal reference.
-// "Needs My Action" and "Team Workload" are computed from the workflow store.
+import React from "react";
+
 const KPIS = [
   ["Fleet Safety Score", "87.4%", "var(--brand-light)", "", 87.4],
   ["Open Incidents", "5", "var(--danger)", "3 under investigation"],
@@ -18,12 +16,18 @@ const INC_TYPES = [
   ["Equip", "var(--purple)", 2, 15],
 ];
 const TEAM_ROWS = [
-  ["SUPT", "David Chen · Safety Supt. (L3)", "r"],
-  ["FSO", "Ahmad Hassan · Fleet Safety Off. (L2)", "o"],
-  ["SA", "Maria Santos · Safety Asst. (L1)", "g"],
+  ["David Chen · Safety Supt. (L3)", 9, 90, "r"],
+  ["Ahmad Hassan · Fleet Safety Off. (L2)", 6, 60, "o"],
+  ["Maria Santos · Safety Asst. (L1)", 4, 40, "g"],
 ];
-export default function DashPage({ page, navigate, store, actions }) {
-  const [escalationAlertOpen, setEscalationAlertOpen] = useState(false);
+const ACTIONS = [
+  ["incidents", "fa-magnifying-glass", "var(--danger)", "rgba(232,69,69,.1)", "Appoint investigator — INC-2026-041 hand injury, MV Oceanic Pride", "Assigned by DPA · Due today"],
+  ["risk", "fa-scale-balanced", "var(--gold)", "rgba(244,185,66,.1)", "Approve RA-006 working at height (High 12) — MV Crystal Bay", "Submitted by Vessel Safety Officer · Reviewed by Safety Supt."],
+  ["ncr-capa", "fa-rotate", "#1a8fe3", "rgba(26,143,227,.1)", "Close CAPA-2026-021 — bridge team fatigue (rest hour review)", "Owner: you · Due May 20"],
+  ["approvals", "fa-sack-dollar", "var(--success)", "rgba(46,204,113,.1)", "Approve PPE replenishment $6,800 — MV Sea Venture", "Within your ≤ $15,000 limit"],
+];
+
+export default function DashPage({ page, navigate, actions }) {
   const fleet = [
     ["MV Oceanic Pride", "82%", 3, "Apr 22", "Jun 12", "Attention", "gold"],
     ["MT Pacific Star", "94%", 0, "Apr 25", "Jul 03", "Compliant", "green"],
@@ -31,17 +35,6 @@ export default function DashPage({ page, navigate, store, actions }) {
     ["MT Global Horizon", "91%", 1, "Apr 26", "May 28", "Compliant", "green"],
     ["MV Sea Venture", "88%", 0, "Apr 24", "Jun 20", "Compliant", "green"],
   ];
-  const mine = store.recs
-    .filter((r) => isOpen(r) && roleAt(r) === ROLE)
-    .slice(0, 5);
-  const load = TEAM_ROWS.map(([role, label, color]) => [
-    label,
-    color,
-    store.recs.filter(
-      (r) => r.wf === "WF-TSK" && isOpen(r) && r.data.assignee_role === role,
-    ).length,
-  ]);
-  const max = Math.max(1, ...load.map((x) => x[2]));
   return (
     <div className={"screen" + (page === "dash" ? " active" : "")} id="s-dash">
       <div className="sh">
@@ -72,77 +65,22 @@ export default function DashPage({ page, navigate, store, actions }) {
           </button>
         </div>
       </div>
-      <div className="dashboard-insight-area">
-        <div className="ai-panel">
-          <div className="ai-label">
-            <i className="fa-solid fa-robot"></i>
-            {" DexCentral AI Safety Insight"}
-          </div>
-          {"MV Crystal Bay is your highest-risk vessel: 4 open NCRs, overdue galley extinguisher (PSC-detainable), and a serious near-collision (INC-2026-042) — pre-PSC inspection on May 01 should be treated as critical. Enclosed-space near misses rose 2 in 30 days (MT Pacific Star, MT Global Horizon) — recommend a fleet-wide enclosed space campaign. Near-miss reporting is 7.2/vessel/month vs target 10."}
+      <div className="ai-panel">
+        <div className="ai-label">
+          <i className="fa-solid fa-robot"></i>
+          {" DexCentral AI Safety Insight"}
         </div>
-        <div
-          className={
-            "dashboard-escalation-alert" +
-            (escalationAlertOpen ? " is-open" : "")
-          }
-        >
-          <button
-            className="dashboard-alert-toggle"
-            type="button"
-            aria-label="Open escalation summary"
-            aria-expanded={escalationAlertOpen}
-            aria-controls="dashboard-escalation-summary"
-            onClick={() => setEscalationAlertOpen(true)}
-            tabIndex={escalationAlertOpen ? -1 : 0}
-          >
-            <i className="fa-solid fa-chevron-left" aria-hidden="true" />
-            <i
-              className="fa-solid fa-triangle-exclamation"
-              aria-hidden="true"
-            />
-            <span className="dashboard-alert-count">0</span>
-          </button>
-          <div
-            className="dashboard-escalation-panel"
-            id="dashboard-escalation-summary"
-            aria-hidden={!escalationAlertOpen}
-            inert={escalationAlertOpen ? undefined : ''}
-          >
-            <div className="dashboard-escalation-panel-inner">
-              <div className="esc-banner">
-              <span className="ei">
-                <i className="fa-solid fa-triangle-exclamation" />
-              </span>
-              <button
-                className="esc-banner-content"
-                type="button"
-                onClick={() => navigate("escalation")}
-              >
-                <span className="et">
-                  3 Escalations Pending — 1 from Safety Portal, 1 from QHSE, 1
-                  from Technical
-                </span>
-                <span className="es">
-                  PSC detention risk MV Crystal Bay, NCR escalation from QHSE
-                  audit, Main engine safety system alert from Technical
-                </span>
-              </button>
-              <button
-                className="dashboard-alert-close"
-                type="button"
-                aria-label="Close escalation summary"
-                aria-expanded="true"
-                aria-controls="dashboard-escalation-summary"
-                onClick={() => setEscalationAlertOpen(false)}
-              >
-                <i className="fa-solid fa-chevron-right" aria-hidden="true" />
-              </button>
-              </div>
-            </div>
-          </div>
-        </div>
+        {"MV Crystal Bay is your highest-risk vessel: 4 open NCRs, overdue galley extinguisher (PSC-detainable), and a serious near-collision (INC-2026-042) — pre-PSC inspection on May 01 should be treated as critical. Enclosed-space near misses rose 2 in 30 days (MT Pacific Star, MT Global Horizon) — recommend a fleet-wide enclosed space campaign. Near-miss reporting is 7.2/vessel/month vs target 10."}
       </div>
-      <div className="kpi-row dashboard-kpis">
+      <button type="button" className="esc-banner" onClick={() => navigate("escalation")}>
+        <span className="ei"><i className="fa-solid fa-triangle-exclamation" aria-hidden="true" /></span>
+        <span>
+          <span className="et">3 items need your decision — 1 from DPA, 1 from Safety Superintendent, 1 from PSC Coordinator</span>
+          <span className="es">DPA directive on enclosed space · Liferaft replacement above your limit (sent to DPA) · Crystal Bay detention risk</span>
+        </span>
+        <i className="fa-solid fa-chevron-right" aria-hidden="true" />
+      </button>
+      <div className="kpi-row">
         {KPIS.map(([label, value, color, detail, progress], i) => (
           <div className="kpi" key={label}>
             <div className="kl">{label}</div>
@@ -159,7 +97,7 @@ export default function DashPage({ page, navigate, store, actions }) {
           </div>
         ))}
       </div>
-      <div className="row dashboard-grid dashboard-grid-two">
+      <div className="row">
         <div className="c2 card">
           <div className="ch">
             <h3>
@@ -188,7 +126,7 @@ export default function DashPage({ page, navigate, store, actions }) {
               <tbody>
                 {fleet.map(([vessel, score, ncrs, lastDrill, nextInspection, status, tone]) => (
                   <tr key={vessel}><td style={{ fontWeight: 600 }}>{vessel}</td><td>{score}</td>
-                    <td style={ncrs ? { color: "var(--gold)" } : undefined}>{ncrs}</td><td>{lastDrill}</td><td>{nextInspection}</td>
+                    <td className={tone === "red" ? "dashboard-ncr-critical" : tone === "gold" ? "dashboard-ncr-attention" : undefined}>{ncrs}</td><td>{lastDrill}</td><td>{nextInspection}</td>
                     <td><span className={`b b-${tone}`}>{status}</span></td></tr>
                 ))}
               </tbody>
@@ -208,42 +146,18 @@ export default function DashPage({ page, navigate, store, actions }) {
               {"All Approvals"}
             </button>
           </div>
-          {mine.length ? (
-            mine.map((r) => (
-              <div
-                className="tl-item click"
-                key={r.id}
-                onClick={() => navigate("inbox")}
-              >
-                <div
-                  className="tl-dot"
-                  style={{
-                    borderColor: "var(--brand)",
-                    color: "var(--brand)",
-                    background: "rgba(229,57,53,.1)",
-                  }}
-                >
-                  <i className={"fa-solid " + WF[r.wf].icon}></i>
-                </div>
-                <div className="tl-body">
-                  <div className="tt">{r.id + " — " + r.title}</div>
-                  <div className="tm">
-                    {WF[r.wf].short +
-                      " · " +
-                      stepAt(r)[1] +
-                      (r.vessel && r.vessel !== "All" ? " · " + r.vessel : "")}
-                  </div>
-                </div>
-              </div>
-            ))
-          ) : (
-            <div className="muted" style={{ textAlign: "center", padding: 18 }}>
-              {"Nothing needs your action"}
-            </div>
-          )}
+          {ACTIONS.map(([destination, icon, color, background, title, detail]) => (
+            <button type="button" className="tl-item click dashboard-action" key={destination}
+              onClick={() => navigate(destination)}>
+              <span className="tl-dot" style={{ borderColor: color, color, background }}>
+                <i className={"fa-solid " + icon} aria-hidden="true" />
+              </span>
+              <span className="tl-body"><span className="tt">{title}</span><span className="tm">{detail}</span></span>
+            </button>
+          ))}
         </div>
       </div>
-      <div className="row dashboard-grid dashboard-grid-three">
+      <div className="row">
         <div className="c3 card">
           <div className="ch">
             <h3>{"Incidents by Type (YTD)"}</h3>
@@ -271,7 +185,7 @@ export default function DashPage({ page, navigate, store, actions }) {
           <div
             style={{ display: "flex", flexDirection: "column", gap: "10px" }}
           >
-            {load.map(([label, color, n]) => (
+            {TEAM_ROWS.map(([label, count, percent, color]) => (
               <div key={label}>
                 <div
                   style={{
@@ -282,17 +196,21 @@ export default function DashPage({ page, navigate, store, actions }) {
                 >
                   <span>{label}</span>
                   <span className="muted">
-                    {n + (n === 1 ? " open task" : " open tasks")}
+                    {count} tasks
                   </span>
                 </div>
                 <div className="pb">
                   <div
                     className={"pf " + color}
-                    style={{ width: Math.round((n / max) * 100) + "%" }}
+                    style={{ width: percent + "%" }}
                   ></div>
                 </div>
               </div>
             ))}
+          </div>
+          <div className="al al-w dashboard-workload-warning">
+            <i className="fa-solid fa-circle-info" aria-hidden="true" />
+            Safety Supt. at 90% capacity — consider reassigning INSP-091.
           </div>
         </div>
         <div className="c3 card">
@@ -338,7 +256,7 @@ export default function DashPage({ page, navigate, store, actions }) {
               }
             >
               <i className="fa-solid fa-person-running"></i>
-              {" Request Additional Drill"}
+              {" Schedule Drill"}
             </button>
             <button
               className="tbtn orange"

@@ -130,6 +130,14 @@ function priorityBadge(priority) {
 
 function EscalationRegister({ store, actions }) {
   const all = store.recs.filter((record) => record.wf === "WF-ESC");
+  const ids = new Set(store.recs.map((record) => record.id));
+  const related = (ref) => {
+    if (!ref) return "—";
+    const alternate = ref.replace(/^(RA|INSP)-(\d{3})$/, "$1-2026-$2");
+    const id = ids.has(ref) ? ref : ids.has(alternate) ? alternate : null;
+    return id ? <button type="button" className="lnk escalation-record-link" onClick={() => actions.showTrail(id)}>{ref}</button> : ref;
+  };
+  const subject = (title) => title.length > 46 ? title.slice(0, 45) + "…" : title;
   const toMe = all
     .filter((record) => record.data.esc_to_role === ROLE || (record.data.chain || []).includes(ROLE))
     .sort((a, b) => Number(isOpen(b)) - Number(isOpen(a)));
@@ -146,8 +154,8 @@ function EscalationRegister({ store, actions }) {
         <tr key={record.id}>
           <td style={{ whiteSpace: "nowrap" }}><strong>{record.id}</strong></td>
           <td>{record.data.auto ? <><span className="b b-red">AUTO</span>{" "}<span className="muted">{RL[record.data.raiser_role] || ""}</span></> : (RL[record.data.raiser_role] || record.by)}</td>
-          <td>{record.title}</td>
-          <td>{record.data.rel || "—"}</td>
+          <td title={record.title}>{subject(record.title)}</td>
+          <td>{related(record.data.rel)}</td>
           <td><span className={priorityBadge(record.data.pri)}>{record.data.pri || "Normal"}</span></td>
           <td>
             <span className={"b b-" + color}>{label}</span>
@@ -199,8 +207,8 @@ function EscalationRegister({ store, actions }) {
                   <tr key={record.id}>
                     <td style={{ whiteSpace: "nowrap" }}><strong>{record.id}</strong></td>
                     <td>{RL[record.data.esc_to_role] || record.data.to}</td>
-                    <td>{record.title}</td>
-                    <td>{record.data.rel || "—"}</td>
+                    <td title={record.title}>{subject(record.title)}</td>
+                    <td>{related(record.data.rel)}</td>
                     <td><span className={priorityBadge(record.data.pri)}>{record.data.pri || "Normal"}</span></td>
                     <td><span className={"b b-" + color}>{label}</span></td>
                     <td>{isOpen(record) ? (RL[roleAt(record)] || roleAt(record)) : "—"}</td>

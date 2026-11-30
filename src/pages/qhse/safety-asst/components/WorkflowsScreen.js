@@ -1,60 +1,32 @@
-import React, { useMemo, useState } from 'react';
-import { WF, RL } from '../shared/constants/data';
+import React, { useState } from 'react';
+import { DEMO_TODAY, WF, RL } from '../shared/constants/data';
 import { DataService } from '../shared/services/DataService';
 import { L1_FORMS } from '../portals/l1_assistant/forms';
 import { PagedTable } from './PagedTable';
 
-/**
- * WorkflowsScreen - Safety workflows (core + TBT/MTG/ESC)
- * Reference: Doc 00 Section 9.4 · Doc 04 SA-relevant set
- *
- * UX: segmented control (Where I act | All workflows) + Choose workflow dropdown.
- * Selection drives the middle detail (steps + live records). No chip wall / tall list.
- */
+const vesselForms = new Set([
+  'f-inc', 'f-nm', 'f-obs', 'f-ra', 'f-jsa', 'f-eq', 'f-ppe',
+  'f-drill-report', 'f-tbt-report', 'f-mtg-report', 'f-emr-data',
+]);
+
+function getSla(record) {
+  const due = record.data?.due || record.data?.plan_date;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(due)) return '';
+  const days = Math.round((Date.parse(due) - Date.parse(DEMO_TODAY)) / 86400000);
+  if (!Number.isFinite(days)) return '';
+  return days === 0 ? 'Due today' : days < 0 ? `-${Math.abs(days)}d` : `${days}d`;
+}
+
 export function WorkflowsScreen({ currentRole, onStartWorkflow, onShowTrail }) {
-  const [segment, setSegment] = useState('mine');
-  const [chosen, setChosen] = useState('');
-  const allRecords = DataService.listRecords();
-  const workflowEntries = useMemo(() => Object.entries(WF), []);
-
-  const isRoleInWorkflow = (steps, wfId) => {
-    // SA acts on drill/TBT/MTG close steps, bulletin chase, tasks as assignee, and escalations as raiser.
-    if (['WF-DRILL', 'WF-TBT', 'WF-MTG', 'WF-BUL', 'WF-TSK', 'WF-ESC'].includes(wfId)) {
-      return steps.some(
-        (s) =>
-          s[0] === currentRole ||
-          s[0] === 'ASSIGNEE' ||
-          s[0] === 'RAISER' ||
-          (wfId === 'WF-BUL' && s[0] === 'SA')
-      );
-    }
-    return steps.some(
-      (s) =>
-        s[0] === currentRole ||
-        (s[0] === 'ASSIGNER' && currentRole !== 'SA') ||
-        s[0] === 'ASSIGNEE'
-    );
-  };
-
-  const setSegmentMode = (next) => {
-    setSegment(next);
-    setChosen('');
-  };
-
-  const onChooseWorkflow = (e) => {
-    const id = e.target.value;
-    setChosen(id);
-  };
-
-  const visibleEntries = useMemo(() => {
-    if (chosen) {
-      return workflowEntries.filter(([id]) => id === chosen);
-    }
-    if (segment === 'mine') {
-      return workflowEntries.filter(([id, w]) => isRoleInWorkflow(w.steps, id));
-    }
-    return workflowEntries;
-  }, [chosen, segment, workflowEntries, currentRole]);
+  const [filter, setFilter] = useState('mine');
+  const records = DataService.listRecords();
+  const recordIds = new Set(records.map((record) => record.id));
+  const workflows = Object.entries(WF);
+  const isMyStep = (role) => role === currentRole || ['ASSIGNEE', 'REQUESTER'].includes(role)
+    || (role === 'SCHED' && ['FSO', 'SUPT', 'SM'].includes(currentRole));
+  const visibleEntries = workflows.filter(([id, workflow]) =>
+    filter === 'all' || filter === id || (filter === 'mine' && workflow.steps.some(([role]) => isMyStep(role))),
+  );
 
   return (
     <div className="block animate-[fadeIn_0.15s_ease-in-out]">
@@ -65,49 +37,22 @@ export function WorkflowsScreen({ currentRole, onStartWorkflow, onShowTrail }) {
         </div>
       </div>
 
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
-        <div
-          className="inline-flex items-stretch gap-0.5 rounded-[10px] border border-border bg-card p-[3px]"
-          role="group"
-          aria-label="Workflow view"
-        >
+      <div className="mb-4 flex flex-wrap gap-1.5" role="group" aria-label="Workflow filters">
+        {[
+          ['mine', 'Where I act'],
+          ['all', 'All workflows'],
+          ...workflows.map(([id, workflow]) => [id, workflow.short]),
+        ].map(([id, label]) => (
           <button
+            key={id}
             type="button"
-            className={segment === 'mine' ? 'cursor-pointer whitespace-nowrap rounded-lg border-none bg-brand px-3.5 py-2 text-xs font-bold leading-tight text-white' : 'cursor-pointer whitespace-nowrap rounded-lg border-none bg-transparent px-3.5 py-2 text-xs font-bold leading-tight text-text2 transition-[background,color] hover:bg-navy3/70 hover:text-text'}
-            onClick={() => setSegmentMode('mine')}
-            aria-pressed={segment === 'mine'}
+            aria-pressed={filter === id}
+            onClick={() => setFilter(id)}
+            className={`rounded-full border px-3 py-1.5 text-xs ${filter === id ? 'border-brand bg-brand text-white' : 'border-border bg-card2 text-text2 hover:border-brand hover:text-brand-light'}`}
           >
-            Where I act
+            {label}
           </button>
-          <button
-            type="button"
-            className={segment === 'all' ? 'cursor-pointer whitespace-nowrap rounded-lg border-none bg-brand px-3.5 py-2 text-xs font-bold leading-tight text-white' : 'cursor-pointer whitespace-nowrap rounded-lg border-none bg-transparent px-3.5 py-2 text-xs font-bold leading-tight text-text2 transition-[background,color] hover:bg-navy3/70 hover:text-text'}
-            onClick={() => setSegmentMode('all')}
-            aria-pressed={segment === 'all'}
-          >
-            All workflows
-          </button>
-        </div>
-
-        <div className="flex min-w-[min(100%,320px)] flex-[1_1_260px] items-center justify-end gap-2.5">
-          <label className="whitespace-nowrap text-[11px] font-bold tracking-[0.2px] text-text2" htmlFor="wf-choose-select">
-            Choose workflow
-          </label>
-          <select
-            id="wf-choose-select"
-            className="min-w-[220px] max-w-[360px] flex-[1_1_220px] cursor-pointer rounded-[7px] border border-border bg-card2 px-[11px] py-2 font-[inherit] text-xs text-text outline-none focus:border-brand"
-            value={chosen}
-            onChange={onChooseWorkflow}
-            aria-label="Select a workflow"
-          >
-            <option value="">Select a workflow</option>
-            {workflowEntries.map(([id, w]) => (
-              <option key={id} value={id}>
-                {w.short} · {w.name}
-              </option>
-            ))}
-          </select>
-        </div>
+        ))}
       </div>
 
       <div className="min-w-0">
@@ -117,7 +62,12 @@ export function WorkflowsScreen({ currentRole, onStartWorkflow, onShowTrail }) {
           </div>
         ) : (
           visibleEntries.map(([id, w]) => {
-            const liveRecords = allRecords.filter((r) => r.wf === id && DataService.isOpen(r));
+            const liveRecords = records.filter((record) => record.wf === id && DataService.isOpen(record));
+            const examples = (w.examples || []).filter(([ref]) => !recordIds.has(ref))
+              .map(([ref, vessel, title, idx, sla, owner]) => ({
+                id: ref, wf: id, vessel, title, idx, sla, owner, example: true,
+              }));
+            const vesselStarted = vesselForms.has(w.form);
 
             return (
               <div className="rounded-[11px] border border-border bg-card p-[18px] " key={id} style={{ marginBottom: 14 }}>
@@ -137,8 +87,13 @@ export function WorkflowsScreen({ currentRole, onStartWorkflow, onShowTrail }) {
                       Trigger: {w.trigger}
                     </div>
                   </div>
-                  {w.form && L1_FORMS[w.form] && (
-                    <button className="inline-flex items-center gap-[5px] whitespace-nowrap rounded-[7px] border border-brand bg-brand px-3 py-1.5 text-[11px] text-white cursor-pointer transition-all hover:bg-brand-dark hover:text-white" onClick={() => onStartWorkflow(w.form)}>
+                  {vesselStarted && (
+                    <span className="rounded-full border border-border bg-card2 px-2 py-0.5 text-[11px] text-text2">
+                      <i className="fa-solid fa-ship" aria-hidden="true"></i> Started by the vessel
+                    </span>
+                  )}
+                  {!vesselStarted && L1_FORMS[w.form] && (
+                    <button type="button" className="inline-flex items-center gap-[5px] whitespace-nowrap rounded-[7px] border border-brand bg-brand px-3 py-1.5 text-[11px] text-white cursor-pointer transition-all hover:bg-brand-dark hover:text-white" onClick={() => onStartWorkflow(w.form)}>
                       <i className="fa-solid fa-plus"></i> Start
                     </button>
                   )}
@@ -146,23 +101,14 @@ export function WorkflowsScreen({ currentRole, onStartWorkflow, onShowTrail }) {
 
                 <div className="flex items-stretch gap-0 overflow-x-auto py-1 pb-1.5">
                   {w.steps.map((s, idx) => {
-                    const isMyStep =
-                      s[0] === currentRole ||
-                      (s[0] === 'ASSIGNER' && currentRole !== 'SA') ||
-                      s[0] === 'ASSIGNEE' ||
-                      (s[0] === 'RAISER' && currentRole === 'SA') ||
-                      (id === 'WF-DRILL' && s[0] === 'SA') ||
-                      (id === 'WF-TBT' && s[0] === 'SA') ||
-                      (id === 'WF-MTG' && s[0] === 'SA') ||
-                      (id === 'WF-BUL' && s[0] === 'SA');
-
+                    const mine = isMyStep(s[0]);
                     return (
                       <React.Fragment key={idx}>
-                        <div className={isMyStep ? 'relative flex-[1_0_128px] rounded-[9px] border border-brand bg-brand-glow px-2.5 py-2.5' : 'relative flex-[1_0_128px] rounded-[9px] border border-border bg-card2 px-2.5 py-2.5'}>
-                          <div className={isMyStep ? 'mb-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-brand bg-brand text-[10px] font-extrabold text-white' : 'mb-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-border bg-navy3 text-[10px] font-extrabold'}>{idx + 1}</div>
+                        <div className={mine ? 'relative flex-[1_0_128px] rounded-[9px] border border-brand bg-brand-glow px-2.5 py-2.5' : 'relative flex-[1_0_128px] rounded-[9px] border border-border bg-card2 px-2.5 py-2.5'}>
+                          <div className={mine ? 'mb-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-brand bg-brand text-[10px] font-extrabold text-white' : 'mb-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-border bg-navy3 text-[10px] font-extrabold'}>{idx + 1}</div>
                           <div className="text-[10.5px] font-bold text-text-strong">
                             {RL[s[0]] || s[0]}
-                            {isMyStep && <span className="ml-[3px] rounded bg-brand px-[5px] py-px text-[8.5px] text-white">YOU</span>}
+                            {mine && <span className="ml-[3px] rounded bg-brand px-[5px] py-px text-[8.5px] text-white">YOU</span>}
                           </div>
                           <div className="mt-[3px] text-[10.5px] leading-[1.35] text-text2">{s[1]}</div>
                           <div className="mt-[5px] text-[9.5px] text-gold">
@@ -188,28 +134,34 @@ export function WorkflowsScreen({ currentRole, onStartWorkflow, onShowTrail }) {
 
                 <h4 className="mb-2 mt-3.5 text-[10.5px] uppercase tracking-[0.6px] text-text2">Live records in this workflow</h4>
                 <PagedTable
-                  items={liveRecords}
+                  className="overflow-x-auto rounded-lg border border-border"
+                  items={[...liveRecords, ...examples]}
                   pageSize={8}
                   emptyLabel="No open records"
                   emptyColSpan={7}
                   headers={['Ref', 'Vessel', 'Subject', 'Current Step', 'Waiting On', 'SLA', 'Progress']}
                   renderRow={(r) => {
-                    const step = DataService.stepAt(r);
-                    const waitingRole = DataService.roleAt(r);
+                    const step = w.steps[r.idx] || DataService.stepAt(r);
+                    const waitingRole = r.example ? r.owner || step[0] : DataService.roleAt(r);
                     const isWaitingOnMe = waitingRole === currentRole;
-                    const progressPct = Math.round((r.idx / (w.steps.length - 1)) * 100);
+                    const progressPct = Math.min(100, Math.round((r.idx / Math.max(1, w.steps.length - 1)) * 100));
+                    const sla = r.example ? r.sla : getSla(r) || w.examples?.find(([ref, , , idx]) => ref === r.id && idx === r.idx)?.[4];
+                    const overdue = /^-\d/.test(sla);
+                    const remaining = /^\d+d$/.test(sla);
                     return (
                       <tr key={r.id}>
                         <td>
-                          <strong className="cursor-pointer text-brand-light underline decoration-dotted underline-offset-[3px]" onClick={() => onShowTrail(r.id)}>
-                            {r.id}
-                          </strong>
+                          {r.example ? <strong>{r.id}</strong> : (
+                            <button type="button" className="font-semibold text-brand-light underline decoration-dotted underline-offset-[3px]" onClick={() => onShowTrail(r.id)}>
+                              {r.id}
+                            </button>
+                          )}
                         </td>
                         <td>{r.vessel}</td>
                         <td>{r.title}</td>
                         <td>
                           <span className={`${isWaitingOnMe ? 'inline-flex items-center gap-[3px] whitespace-nowrap rounded-[20px] border px-2 py-0.5 text-[10.5px] font-semibold border-white/20 bg-brand-glow text-brand-light' : 'inline-flex items-center gap-[3px] whitespace-nowrap rounded-[20px] border px-2 py-0.5 text-[10.5px] font-semibold border-[rgba(26,143,227,0.28)] bg-[rgba(26,143,227,0.14)] text-[#1a8fe3]'}`}>
-                            Step {r.idx + 1} · {step[1].split(' — ')[0]}
+                            Step {r.idx + 1} · {step[1].split(/[—(,;]/)[0].trim()}
                           </span>
                         </td>
                         <td>
@@ -217,13 +169,15 @@ export function WorkflowsScreen({ currentRole, onStartWorkflow, onShowTrail }) {
                           {isWaitingOnMe && <span className="inline-flex items-center gap-[3px] whitespace-nowrap rounded-[20px] border px-2 py-0.5 text-[10.5px] font-semibold border-white/20 bg-brand-glow text-brand-light">You</span>}
                         </td>
                         <td>
-                          <span className="inline-flex items-center gap-[3px] whitespace-nowrap rounded-[20px] border px-2 py-0.5 text-[10.5px] font-semibold border-[rgba(152,175,199,0.18)] bg-[rgba(152,175,199,0.1)] text-text2">{step[2]}</span>
+                          <span className={overdue ? 'text-danger' : remaining ? 'text-success' : 'text-text2'}>
+                            {overdue ? `${sla.slice(1)} overdue` : remaining ? `${sla} left` : sla || '—'}
+                          </span>
                         </td>
                         <td>
                           <div className="mt-1 h-[5px] overflow-hidden rounded-[3px] bg-border" style={{ width: 110 }}>
                             <div
-                              className="h-full rounded-[3px] bg-success"
-                              style={{ width: `${Math.min(100, progressPct)}%` }}
+                              className={`h-full rounded-[3px] ${overdue ? 'bg-danger' : 'bg-success'}`}
+                              style={{ width: `${progressPct}%` }}
                             ></div>
                           </div>
                         </td>

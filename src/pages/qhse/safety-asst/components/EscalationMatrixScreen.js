@@ -15,6 +15,16 @@ import { PagedTable } from './PagedTable';
  */
 export function EscalationMatrixScreen({ currentRole, myLevel }) {
   const [activeTab, setActiveTab] = useState('events');
+  const roleLabel = RL[currentRole] || currentRole;
+  const highlightRole = (text) => {
+    if (!roleLabel || !text.includes(roleLabel)) return text;
+    return text.split(roleLabel).map((part, index) => (
+      <React.Fragment key={index}>
+        {index > 0 && <mark className="rounded bg-brand-glow px-1 font-semibold text-brand-light">{roleLabel}</mark>}
+        {part}
+      </React.Fragment>
+    ));
+  };
 
   // Build SLA escalation list dynamically from Workflows
   const slaList = [];
@@ -106,10 +116,7 @@ export function EscalationMatrixScreen({ currentRole, myLevel }) {
                       {r[1]}
                     </span>
                   </td>
-                  <td>{r[2]}</td>
-                  <td>{r[3]}</td>
-                  <td>{r[4]}</td>
-                  <td>{r[5]}</td>
+                  {r.slice(2).map((text, index) => <td key={index}>{highlightRole(text)}</td>)}
                 </tr>
               );
             }}
@@ -141,7 +148,7 @@ export function EscalationMatrixScreen({ currentRole, myLevel }) {
                   </td>
                   <td>{RL[item.ownerRole] || item.ownerRole}</td>
                   <td>{item.sla}</td>
-                  <td>At 75% of SLA → {RL[item.ownerRole]}</td>
+                  <td>At 75% of SLA → {RL[item.ownerRole] || item.ownerRole}</td>
                   <td>
                     <span className="inline-flex items-center gap-[3px] whitespace-nowrap rounded-[20px] border px-2 py-0.5 text-[10.5px] font-semibold border-[rgba(244,185,66,0.28)] bg-[rgba(244,185,66,0.14)] text-gold">→ {RL[item.escalateTo] || item.escalateTo}</span>
                   </td>

@@ -1,5 +1,5 @@
 import QhseRankProfilePage from '../../shared/components/QhseRankProfilePage'
-import { portalPath } from '../shared/config/nav/fleetSafetyOfficer'
+import { portalPath } from '../shared/constants/navigation'
 
 export default function ProfilePage() {
   return (

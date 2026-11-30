@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom'
-import { portalPath, DEFAULT_SCREEN } from '../shared/config/nav/fleetSafetyOfficer'
+import { portalPath, DEFAULT_SCREEN } from '../shared/constants/navigation'
 import './NotFoundPage.css'
 
 // Why: fallback for any unknown URL under the portal base path. It renders

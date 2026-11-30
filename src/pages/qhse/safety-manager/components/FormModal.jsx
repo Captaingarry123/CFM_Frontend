@@ -10,7 +10,51 @@ import {
 } from "../stores/data";
 import RichText from "./RichText";
 import { Badge } from "./Views";
+import { downloadBudgetDocument, getBudgetDocuments, viewBudgetDocument } from "../pages/BudgetPage";
 const keyOf = (f) => f.k || slug(f.l);
+function SpendTrailDocuments({ record, notify }) {
+  const { data } = record;
+  const names = (data.quotes || []).map((quote) => {
+    const supplier = Array.isArray(quote) ? quote[0] : quote;
+    return "Quotation — " + supplier + ".pdf";
+  });
+  if (data.po) names.push(data.po + ".pdf");
+  if (data.inv_no) names.push("Invoice " + data.inv_no + ".pdf", "Completion report.pdf");
+  if (data.pv_no) names.push(data.pv_no + " — Payment voucher.pdf");
+  const source = { id: record.id, item: record.title, amount: Number(data.amt), vessel: record.vessel,
+    requester: RL[record.by] || record.by, date: record.created, documents: names, record };
+  const documents = getBudgetDocuments(source);
+  if (!documents.length) return null;
+  return (
+    <>
+      <h4 className="record-section-heading"><i className="fa-solid fa-paperclip" /> Documents ({documents.length})</h4>
+      <div className="tw">
+        <table className="record-data-table spend-history-docs">
+          <thead><tr><th>Document</th><th>Type</th><th>Attached at step</th><th>By</th><th>Date</th><th>Open</th></tr></thead>
+          <tbody>{documents.map((doc) => (
+            <tr key={doc.n}>
+              <td>{doc.name} {doc.gen && <Badge color="gray">demo</Badge>}</td>
+              <td>{doc.field}</td><td>{doc.step}</td><td>{RL[doc.by] || doc.by}</td><td>{doc.date}</td>
+              <td className="spend-history-doc-actions">
+                <button type="button" className="tbtn sm" onClick={() => viewBudgetDocument(source, doc, notify)}>
+                  <i className="fa-solid fa-eye" aria-hidden="true" /> View
+                </button>{" "}
+                <button type="button" className="tbtn sm" aria-label={"Download " + doc.name}
+                  onClick={() => downloadBudgetDocument(source, doc, notify)}>
+                  <i className="fa-solid fa-download" aria-hidden="true" />
+                </button>
+              </td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
+const spendAmount = (amount) => Number.isFinite(Number(amount)) && amount !== "" && amount != null
+  ? Number(amount).toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 })
+  : "";
 function recordRole(record, role, stepIndex) {
   const inspectorRole =
     record.wf === "WF-INSP" &&
@@ -58,7 +102,7 @@ function Field({ f, value, setValue, error, required, tableRow = false }) {
     type = f.t || "text",
     isRequired = !!(required ?? f.req),
     conditionallyRequired = !!f.reqOn?.length,
-    wide = f.full || ["textarea", "checklist", "rows", "check"].includes(type);
+    wide = f.full || ["textarea", "rotext", "checklist", "rows", "check"].includes(type);
   const props = {
     id,
     className: "fc" + (error ? " err" : ""),
@@ -99,6 +143,8 @@ function Field({ f, value, setValue, error, required, tableRow = false }) {
     );
   else if (type === "ro" || type === "user")
     control = <input {...props} readOnly style={{ opacity: 0.75 }} />;
+  else if (type === "rotext")
+    control = <textarea {...props} readOnly style={{ opacity: 0.8, minHeight: 54 }} />;
   else if (type === "file")
     control = (
       <>
@@ -279,7 +325,9 @@ function Field({ f, value, setValue, error, required, tableRow = false }) {
   const label = (
     <label htmlFor={id}>
       {f.l}
-      {(isRequired || conditionallyRequired) && <span className="rq"> *</span>}
+      {conditionallyRequired && f.conditionalMarker ? (
+        <span className="rq" title="Required for some actions"> †</span>
+      ) : (isRequired || conditionallyRequired) && <span className="rq"> *</span>}
     </label>
   );
   const help = f.h && (
@@ -432,15 +480,95 @@ export default function FormModal({
   };
   const r = modal.trail,
     w = r ? WF[r.wf] : null,
-    inspectionFields =
-      r?.wf === "WF-INSP"
+    ncrHistory = r?.wf === "WF-NCR",
+    inspectionHistory = r?.wf === "WF-INSP",
+    activityHistory = ["WF-DRILL", "WF-TBT", "WF-MTG"].includes(r?.wf),
+    observationHistory = r?.wf === "WF-OBS",
+    nearMissHistory = r?.wf === "WF-NM",
+    incidentHistory = r?.wf === "WF-INC",
+    escalationHistory = r?.wf === "WF-ESC",
+    spendHistory = r?.wf === "WF-BUD",
+    detailedHistory = ncrHistory || inspectionHistory || activityHistory || observationHistory || nearMissHistory || incidentHistory || escalationHistory || spendHistory,
+    recordFields =
+      inspectionHistory
         ? [
             ["Type", r.data.type],
             ["Inspector", r.data.insp],
             ["Date", r.data.date],
             ["Port", r.data.port],
+            ["Rating", r.data.rating],
           ].filter(([, value]) => value)
-        : [],
+        : ncrHistory
+          ? [
+              ["Description", r.data.desc || r.title],
+              ["ISM clause", r.data.ism],
+              ["Source", r.data.src],
+              ["Severity", r.data.ncr_sev],
+              ["Owner", r.data.owner],
+              ["Due date", r.data.due],
+              ["Root cause", r.data.rc],
+              ["Corrective action plan", r.data.cap],
+              ["Evidence", r.data.evid],
+            ].filter(([, value]) => value)
+          : activityHistory
+            ? [
+                ["Drill", r.data.drill],
+                ["Topic", r.data.topic],
+                ["Planned date", r.data.plan_date],
+                ["Date held", r.data.date_done],
+                ["Scenario", r.data.scenario],
+                ["Rating", r.data.rating],
+                ["Shore rating", r.data.shore_rating],
+                ["Photos", Array.isArray(r.data.photos) ? r.data.photos.join(", ") : r.data.photos],
+                ["Notes", r.data.notes],
+                ["Lessons learned", r.data.lessons],
+                ["FSO feedback", r.data.feedback],
+              ].filter(([, value]) => value)
+            : observationHistory || nearMissHistory || incidentHistory
+              ? [
+                  ["Type", r.data.type],
+                  ["Potential", r.data.pot],
+                  ["Severity", r.data.sev],
+                  ["Category", r.data.cat],
+                  ["Location", r.data.loc],
+                  ["Description", r.data.desc || r.title],
+                  ["Action taken", r.data.act],
+                  ["Investigator", r.data.lead_investigator],
+                  ["Root cause", r.data.rc],
+                  ["Proposed CAPA", r.data.capa],
+                ].filter(([, value]) => value)
+              : escalationHistory
+                ? [
+                    ["Raised by", RL[r.data.raiser_role] || r.data.raiser_role],
+                    ["Escalated to", RL[r.data.esc_to_role] || r.data.to],
+                    ["Priority", r.data.pri],
+                    ["Reason", r.data.why],
+                    ["Related record", r.data.rel],
+                    ["Details & decision needed", r.data.details],
+                    ["Planned decision by", r.data.plan_by],
+                    ["Note to raiser", r.data.ack_note],
+                    ["Decision", r.data.decision],
+                    ["Action taken", r.data.resolution],
+                    ["Follow-up record", r.data.follow_ref],
+                    ["Last reason", r.data.last_reason],
+                  ].filter(([, value]) => value)
+                : spendHistory
+                  ? [
+                      ["Item / service", r.data.item || r.title],
+                      ["Budget line", r.data.line_id],
+                      ["Amount", spendAmount(r.data.amt)],
+                      ["Supplier", r.data.supplier],
+                      ["Justification", r.data.just],
+                      ["Quotes", Array.isArray(r.data.quotes) && r.data.quotes.map((quote) => Array.isArray(quote) ? quote.join(" · ") : quote).join(" / ")],
+                      ["Purchase order", r.data.po],
+                      ["Invoice number", r.data.inv_no],
+                      ["Invoice amount", spendAmount(r.data.inv_amt)],
+                      ["Payment voucher", r.data.pv_no],
+                      ["Payee", r.data.payee],
+                      ["Payment amount", spendAmount(r.data.pay_amt)],
+                      ["Conditions / remarks", r.data.remarks],
+                    ].filter(([, value]) => value)
+                  : [],
     currentRole =
       r && w && r.idx < w.steps.length
         ? recordRole(r, w.steps[r.idx][0], r.idx)
@@ -461,13 +589,22 @@ export default function FormModal({
         className={
           "modal show" +
           (r || f?.wide ? " wide" : "") +
-          (r?.wf === "WF-INSP" ? " record-history" : "") +
-          (modal.formId === "f-esc-ack" ? " esc-ack" : "") +
-          (modal.formId === "f-esc-resolve" ? " esc-resolve" : "") +
-          (modal.formId === "f-doc-cr" ? " doc-change" : "") +
+          (detailedHistory ? " record-history" : "") +
+          (["m-inspection", "f-insp-signoff"].includes(modal.formId) ? " inspection-form" : "") +
+          (modal.formId === "m-escalate" || modal.formId?.startsWith("f-esc-") ? " escalation-form" : "") +
+          (["f-doc-cr", "m-capa", "f-capa-close"].includes(modal.formId) ? " ncr-capa-form" : "") +
           (modal.formId === "f-claim" ? " claim-settlement" : "") +
           (modal.formId === "f-bud-voucher" ? " voucher-auth" : "") +
           (modal.formId === "f-bud" ? " budget-approval" : "") +
+          (modal.formId === "f-appr-spend" ? " approvals-spend-form" : "") +
+          (["m-bulletin", "f-bul-approve"].includes(modal.formId) ? " bulletin-form" : "") +
+          (modal.formId === "f-train-req" ? " training-form" : "") +
+          (modal.formId === "f-ert" ? " ert-form" : "") +
+          (modal.formId === "f-ptw-review" ? " ptw-review-form" : "") +
+          (modal.formId === "m-risk" ? " risk-review-form" : "") +
+          (modal.formId === "f-nm-decide" ? " near-miss-form" : "") +
+          (["m-investigate", "f-invrep"].includes(modal.formId) ? " incident-form" : "") +
+          (["f-drill-sched", "f-tbt-sched", "f-drill-repeat"].includes(modal.formId) ? " drill-form" : "") +
           (f?.apiRequired ? " api-required" : "")
         }
         id="m-form"
@@ -480,11 +617,11 @@ export default function FormModal({
             <i
               className={
                 "fa-solid " +
-                (r ? "fa-clock-rotate-left" : f.icon || "fa-file-pen")
+                (r ? (detailedHistory ? "fa-folder-open" : "fa-clock-rotate-left") : f.icon || "fa-file-pen")
               }
             />{" "}
             {r
-              ? modal.title || r.id + " — Audit Trail"
+              ? modal.title || r.id + (detailedHistory ? " — Record, Submissions & History" : " — Audit Trail")
               : f.title === "Complete Step" && modal.pre.step
                 ? modal.pre.step
                 : f.title}
@@ -523,7 +660,7 @@ export default function FormModal({
                   </React.Fragment>
                 ))}
               </div>
-              {r.wf === "WF-INSP" && (
+              {detailedHistory && (
                 <>
                   <div className="record-summary">
                     {[
@@ -531,7 +668,7 @@ export default function FormModal({
                       ["NOW WITH", currentRole],
                       ["RAISED BY", RL[r.by] || r.by],
                       ["CREATED", r.created],
-                      ["STEPS DONE", `${r.idx} / ${w.steps.length}`],
+                      ["STEPS DONE", `${!isOpen(r) ? w.steps.length : r.idx} / ${w.steps.length}`],
                     ].map(([label, value]) => (
                       <div className="record-stat" key={label}>
                         <span>{label}</span>
@@ -545,7 +682,7 @@ export default function FormModal({
                   </h4>
                   <table className="record-data-table">
                     <tbody>
-                      {inspectionFields.map(([label, value]) => (
+                      {recordFields.map(([label, value]) => (
                         <tr key={label}>
                           <td>{label}</td>
                           <td>{value}</td>
@@ -557,11 +694,23 @@ export default function FormModal({
                     <i className="fa-solid fa-list-ol" /> What Each Person
                     Entered, Step by Step
                   </h4>
-                  <p className="record-history-help">
+                  {r.subs?.length ? r.subs.map((entry, index) => (
+                    <details key={index} open={index === r.subs.length - 1}>
+                      <summary>{RL[entry.by] || entry.by} — {entry.action} · {entry.step} · {entry.date}</summary>
+                      {entry.vals?.length ? (
+                        <table className="record-data-table">
+                          <tbody>{entry.vals.map(([label, value], fieldIndex) => (
+                            <tr key={fieldIndex}><td>{label}</td><td>{Array.isArray(value) ? value.join(", ") : String(value ?? "—")}</td></tr>
+                          ))}</tbody>
+                        </table>
+                      ) : <p className="record-history-help">No fields entered (decision only).</p>}
+                    </details>
+                  )) : <p className="record-history-help">
                     Step-by-step entries are recorded for actions taken in
                     DexCentral; this record&apos;s earlier steps are in the
                     history below.
-                  </p>
+                  </p>}
+                  {spendHistory && <SpendTrailDocuments record={r} notify={notify} />}
                   <h4 className="record-section-heading">
                     <i className="fa-solid fa-clock-rotate-left" /> History (
                     {r.hist.length})
@@ -672,10 +821,10 @@ export default function FormModal({
           )}
         </div>
         <div className="mfoot">
-          {r?.wf === "WF-INSP" ? (
+          {inspectionHistory ? (
             <div className="record-footer-status">
               <i className="fa-solid fa-circle-exclamation" />
-              Status: {r.status} · now with {currentRole}
+              Status: {r.status}{isOpen(r) && " · now with " + currentRole}
             </div>
           ) : (
             <div className="route">
@@ -687,15 +836,11 @@ export default function FormModal({
                     : "fa-route")
                 }
               />{" "}
-              {r ? "Status: " + r.status : f.route || ""}
+              {r ? "Status: " + r.status + (detailedHistory && isOpen(r) ? " · now with " + currentRole : "") : f.route || ""}
             </div>
           )}
-          {r?.wf === "WF-INSP" && (
-            <button
-              type="button"
-              className="tbtn orange"
-              onClick={() => actions?.openForm("m-escalate", null, r.id)}
-            >
+          {detailedHistory && !escalationHistory && isOpen(r) && (
+            <button type="button" className="tbtn orange" onClick={() => actions.openRecordEscalation(r)}>
               <i className="fa-solid fa-arrow-up" /> Escalate
             </button>
           )}

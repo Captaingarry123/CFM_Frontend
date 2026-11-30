@@ -1,0 +1,116 @@
+.fso-portal .request-audit .modal__body {
+  overflow-y: auto;
+  padding: 20px;
+}
+
+.fso-portal .request-audit__steps {
+  display: flex;
+  gap: 20px;
+  overflow-x: auto;
+  margin: 12px 0 14px;
+}
+
+.fso-portal .request-audit__steps li {
+  position: relative;
+  flex: 1 0 120px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card2);
+  font-size: 11px;
+}
+
+.fso-portal .request-audit__arrow {
+  position: absolute;
+  top: 50%;
+  left: -15px;
+  transform: translateY(-50%);
+  color: var(--text2);
+  font-size: 10px;
+}
+
+.fso-portal .request-audit__steps li[aria-current='step'] {
+  border-color: var(--brand);
+  background: var(--brand-glow);
+}
+
+.fso-portal .request-audit__step--done {
+  opacity: 0.55;
+}
+
+.fso-portal .request-audit__step-number {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--brand-light);
+  font-weight: 800;
+}
+
+.fso-portal .request-audit__summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.fso-portal .request-audit__submission {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px;
+}
+
+.fso-portal .request-audit__submission summary {
+  cursor: pointer;
+  margin-bottom: 6px;
+}
+
+.fso-portal .request-audit__muted {
+  color: var(--text2);
+  font-size: 11px;
+}
+
+.fso-portal .request-audit__summary > div {
+  min-width: 120px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--card2);
+}
+
+.fso-portal .request-audit__summary dt,
+.fso-portal .request-audit__label {
+  color: var(--text2);
+  font-size: 10.5px;
+  text-transform: uppercase;
+}
+
+.fso-portal .request-audit__summary dd {
+  font-weight: 700;
+}
+
+.fso-portal .request-audit__label {
+  margin: 12px 0 6px;
+  font-weight: 700;
+}
+
+.fso-portal .request-audit__history li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--row-line);
+}
+
+.fso-portal .request-audit__history li > i {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--brand);
+}
+
+.fso-portal .request-audit__history li strong + div {
+  color: var(--text2);
+  font-size: 10.5px;
+}

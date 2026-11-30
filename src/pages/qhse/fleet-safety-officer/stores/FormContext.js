@@ -2,17 +2,21 @@ import React, { useRef } from 'react';
 import { create } from 'zustand';
 import FormModal from '../components/FormModal/FormModal';
 import Toast from '../components/Toast/Toast';
+import RequestAuditModal from '../components/RequestAuditModal';
 
 export const useFormsStore = create((set) => ({
   formId: null,
+  formRecordId: null,
   toast: null,
-  openForm: (id) => set({ formId: id }),
-  closeForm: () => set({ formId: null }),
+  openForm: (id, recordId = null) => set({ formId: id, formRecordId: recordId }),
+  closeForm: () => set({ formId: null, formRecordId: null }),
   setToast: (toast) => set({ toast }),
 }));
 
 export function FormProvider({ children }) {
   const formId = useFormsStore((s) => s.formId);
+  const formRecordId = useFormsStore((s) => s.formRecordId);
+  const openForm = useFormsStore((s) => s.openForm);
   const toast = useFormsStore((s) => s.toast);
   const closeForm = useFormsStore((s) => s.closeForm);
   const setToast = useFormsStore((s) => s.setToast);
@@ -27,7 +31,8 @@ export function FormProvider({ children }) {
   return (
     <>
       {children}
-      {formId && <FormModal key={formId} formId={formId} onClose={closeForm} onResult={showToast} />}
+      {formId && <FormModal key={`${formId}:${formRecordId || ''}`} formId={formId} recordId={formRecordId} onClose={closeForm} onResult={showToast} />}
+      <RequestAuditModal onEdit={openForm} />
       {toast && <Toast message={toast.message} kind={toast.kind} />}
     </>
   );

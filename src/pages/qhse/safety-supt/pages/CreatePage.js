@@ -1,6 +1,9 @@
+import { Link } from "react-router-dom";
 import { useFormModal } from "../stores/FormModalContext";
 import ScreenHeader from "../../shared/components/ScreenHeader";
-
+import Alert from "../../shared/components/Alert";
+import { pagePath } from "../shared/navigation";
+import "./CreatePage.css";
 
 const tiles = [
   {
@@ -28,28 +31,10 @@ const tiles = [
     desc: "Safety items PSC checks most",
   },
   {
-    form: "f-inc",
-    icon: "fa-triangle-exclamation",
-    name: "Incident Report",
-    desc: "Received from vessel",
-  },
-  {
-    form: "f-ra",
-    icon: "fa-scale-balanced",
-    name: "Risk Assessment",
-    desc: "Received from vessel",
-  },
-  {
     form: "m-capa",
     icon: "fa-rotate",
     name: "CAPA",
     desc: "From your findings",
-  },
-  {
-    form: "f-eq",
-    icon: "fa-fire-extinguisher",
-    name: "Equipment Defect",
-    desc: "Routes to Technical",
   },
   {
     form: "f-claim",
@@ -74,11 +59,17 @@ const tiles = [
 export default function CreatePage() {
   const { openForm } = useFormModal();
   return (
-    <div className="screen active">
+    <div className="screen active create-record">
       <ScreenHeader
         title="Create Record"
         sub="Records you can raise directly"
       />
+      <Alert icon="fa-ship">
+        Incidents, near misses, observations, risk assessments / JSAs, defects, PPE issues, drill / toolbox-talk /
+        meeting reports and fuel data are <strong>submitted from the vessel</strong> by the responsible rank
+        (Master, officers, engineers, crew) in their own portals and reach you in your{" "}
+        <Link className="lnk" to={pagePath("inbox")}>Live Inbox</Link> for review. The office does not enter vessel reports.
+      </Alert>
       <div className="tiles">
         {tiles.map(({ form, icon, name, desc }) => (
           <button

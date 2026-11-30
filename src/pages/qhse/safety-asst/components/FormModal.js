@@ -1,14 +1,21 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { DataService } from '../shared/services/DataService';
 import { WF, RL } from '../shared/constants/data';
 
+const EMPTY_VALUES = {};
+
 /**
  * FormModal — declarative form engine with React Hook Form (Doc 00 §8).
  */
-export function FormModal({ formConfig, recordId, initialValues = {}, onClose, onToast }) {
+export function FormModal({ formConfig, recordId, initialValues = EMPTY_VALUES, onClose, onToast }) {
   const targetRecord = recordId ? DataService.getRecord(recordId) : null;
+  const attachments = useRef({});
+  const submitting = useRef(false);
   const wf = formConfig?.wf && WF[formConfig.wf];
+  const bulletinTargets = targetRecord?.wf === 'WF-BUL'
+    ? DataService.getBulletinAcknowledgements(targetRecord).targets
+    : null;
 
   const defaultValues = React.useMemo(() => {
     const base = Object.assign({}, initialValues);
@@ -17,7 +24,7 @@ export function FormModal({ formConfig, recordId, initialValues = {}, onClose, o
         ref: `${targetRecord.id} — ${targetRecord.vessel}`,
         vessel: targetRecord.vessel,
         desc: targetRecord.data?.desc || targetRecord.title,
-        title: targetRecord.title,
+        title: targetRecord.data?.title || targetRecord.title,
         task: targetRecord.data?.task || targetRecord.title,
         act: targetRecord.data?.act || targetRecord.title,
         item: targetRecord.data?.item || targetRecord.title,
@@ -38,8 +45,24 @@ export function FormModal({ formConfig, recordId, initialValues = {}, onClose, o
         follow_ref: targetRecord.data?.follow_ref,
       });
     }
+    if (targetRecord?.wf === 'WF-BUL' && (targetRecord.idx === 4 || targetRecord.idx === 5)) {
+      const acknowledgement = DataService.getBulletinAcknowledgements(targetRecord);
+      base.acknowledgements = acknowledgement.acknowledged;
+      base.missing = acknowledgement.missing;
+    }
+    if (targetRecord && formConfig?.genericStep) {
+      base.step = DataService.stepAt(targetRecord)[1];
+      base.prev = targetRecord.hist?.at(-1)?.[1] || '—';
+    }
+    if (targetRecord?.wf === 'WF-ESC') base.reason = '';
+    if (targetRecord?.wf === 'WF-TSK') {
+      base.ref = targetRecord.id;
+      base.req = RL[targetRecord.by] || targetRecord.by;
+      base.assignee = RL[targetRecord.data?.assignee_role] || targetRecord.data?.assignee_role;
+      base.reason = '';
+    }
     return base;
-  }, [recordId, initialValues, targetRecord]);
+  }, [recordId, initialValues, targetRecord, formConfig?.genericStep]);
 
   const {
     register,
@@ -68,7 +91,20 @@ export function FormModal({ formConfig, recordId, initialValues = {}, onClose, o
     setValue(key, updated);
   };
 
+  const observationRows = (value) => Array.isArray(value) ? value
+    : value ? [[value], []] : [[], []];
+
   const runAction = async (btn) => {
+    if (submitting.current) return;
+    submitting.current = true;
+    try {
+      await submitAction(btn);
+    } finally {
+      submitting.current = false;
+    }
+  };
+
+  const submitAction = async (btn) => {
     const actionCode = btn.a;
     const isValidationRequired = [
       'submit',
@@ -106,15 +142,71 @@ export function FormModal({ formConfig, recordId, initialValues = {}, onClose, o
     }
 
     const values = watch();
+    if (targetRecord?.wf === 'WF-TSK' && actionCode === 'return' &&
+      !(targetRecord.idx === 1 ? values.comment_question_to_assigner : values.reason)?.trim()) {
+      onToast(targetRecord.idx === 1 ? 'Enter a question for the assigner.' : 'Enter a reason to reopen the task.');
+      return;
+    }
+    if (targetRecord?.wf === 'WF-ESC' && ['return', 'escalate', 'reject'].includes(actionCode) && !values.reason?.trim()) {
+      onToast(`Enter a reason to ${btn.l.toLowerCase()}.`);
+      return;
+    }
+    const scheduleId = formConfig.linkSchedule && !targetRecord && values.link !== 'Unscheduled' && values.link;
+    const linkedRecord = scheduleId && DataService.getRecord(scheduleId);
+    if (scheduleId && (
+      !linkedRecord || linkedRecord.wf !== formConfig.wf || !DataService.isOpen(linkedRecord)
+      || DataService.roleAt(linkedRecord) !== 'MASTER' || linkedRecord.vessel !== values.vessel
+    )) {
+      onToast('Choose an open schedule for the selected vessel.');
+      return;
+    }
+    const activeRecord = targetRecord || linkedRecord;
+    const savingTaskProgress = activeRecord?.wf === 'WF-TSK' && actionCode === 'draft';
+    const fields = formConfig.sections?.flatMap((section) => section.f || []) || [];
+    const submission = {
+      title: formConfig.title,
+      action: btn.l,
+      role: formConfig.role || 'SA',
+      date: new Date().toISOString(),
+      fields: fields.map((field) => [field.l, values[field.k || field.l.toLowerCase().replace(/[^a-z0-9]+/g, '_')]]),
+      attachments: [],
+    };
+    try {
+      const files = Object.values(attachments.current).flat();
+      if (savingTaskProgress || (actionCode !== 'draft' && (activeRecord || (formConfig.prefix && formConfig.prefix !== 'RPT')))) {
+        submission.attachments = await Promise.all(files.map((file) => DataService.saveAttachment(file)));
+      }
+    } catch {
+      onToast('Attachments could not be saved. Please try again.');
+      return;
+    }
 
-    if (targetRecord) {
-      DataService.act(targetRecord.id, actionCode, btn.l, values, formConfig.role || 'SA');
+    if (activeRecord && (actionCode !== 'draft' || savingTaskProgress)) {
+      const updates = formConfig.genericStep ? { remarks: values.remarks, attachment: values.attachment } : values;
+      const result = DataService.act(activeRecord.id, actionCode, btn.l, updates, formConfig.role || 'SA', submission, linkedRecord ? formConfig.step : undefined);
+      if (!result) {
+        const message = activeRecord.wf === 'WF-BUL' && actionCode === 'close'
+          ? 'Confirm acknowledgement from all target vessels before closing.'
+          : 'This action is unavailable for the current record. Check its status and acknowledgement selections.';
+        onToast(message);
+        return;
+      }
+      const next = savingTaskProgress ? 'Progress saved'
+        : result.data?.escalation_ref && actionCode === 'escalate'
+        ? `DPA escalation ${result.data.escalation_ref} raised`
+        : result.status === 'Closed' ? 'Closed'
+          : result.wf === 'WF-ESC' && result.data?.withdrawn ? 'Withdrawn'
+            : result.wf === 'WF-ESC' ? `With ${RL[DataService.roleAt(result)] || DataService.roleAt(result)}`
+              : formConfig.next || 'Recorded';
       onToast(
-        `${targetRecord.id} — ${btn.l} → ${formConfig.next || 'Recorded'}`,
+        `${activeRecord.id} — ${btn.l} → ${next}`,
         actionCode === 'reject' ? 'err' : 'ok'
       );
+    } else if (formConfig.prefix === 'RPT') {
+      DataService.generateReport(values);
+      onToast('Report downloaded');
     } else if (formConfig.prefix && actionCode !== 'draft') {
-      const newRec = DataService.createRecord(formConfig, values, formConfig.role || 'SA');
+      const newRec = DataService.createRecord(formConfig, values, formConfig.role || 'SA', submission);
       onToast(`Created ${newRec.id} — ${btn.l} → ${formConfig.next || 'Recorded'}`);
     } else {
       onToast(
@@ -178,7 +270,7 @@ export function FormModal({ formConfig, recordId, initialValues = {}, onClose, o
 
                   const k = field.k || field.l.toLowerCase().replace(/[^a-z0-9]+/g, '_');
                   const isWide =
-                    field.full || ['textarea', 'checklist', 'rows', 'check', 'rotext'].includes(field.t);
+                    field.full || ['textarea', 'checklist', 'rows', 'check', 'rotext', 'table-ro'].includes(field.t);
                   const hasErr = !!errors[k];
                   const val = formData[k] !== undefined ? formData[k] : '';
 
@@ -192,7 +284,16 @@ export function FormModal({ formConfig, recordId, initialValues = {}, onClose, o
                       {field.t === 'select' && (
                         <select
                           className={`w-full rounded-[7px] border bg-card2 px-[11px] py-2 font-[inherit] text-xs text-text outline-none transition-[border-color] focus:border-brand ${hasErr ? 'border-danger shadow-[0_0_0_2px_rgba(232,69,69,0.2)]' : 'border-border'}`}
-                          {...register(k, { required: !!field.req })}
+                          {...register(k, {
+                            required: !!field.req,
+                            onChange: k === 'link' ? (event) => {
+                              const schedule = DataService.getRecord(event.target.value);
+                              if (!schedule) return;
+                              setValue('vessel', schedule.vessel);
+                              if (schedule.data.drill) setValue('drill', schedule.data.drill);
+                              if (schedule.data.topic) setValue('topic', schedule.data.topic);
+                            } : undefined,
+                          })}
                         >
                           <option value="">— Select —</option>
                           {field.o?.map((opt, oIdx) => (
@@ -209,6 +310,25 @@ export function FormModal({ formConfig, recordId, initialValues = {}, onClose, o
                           placeholder={field.p || ''}
                           {...register(k, { required: !!field.req })}
                         />
+                      )}
+
+                      {field.t === 'table-ro' && (
+                        Array.isArray(val) && val.length > 0 ? (
+                          <div className="overflow-x-auto rounded-lg border border-border">
+                            <table aria-label={field.l} className="w-full border-collapse text-left text-xs">
+                              <thead className="bg-card2 text-text2">
+                                <tr>{field.columns.map((column) => <th key={column} scope="col" className="px-3 py-2">{column}</th>)}</tr>
+                              </thead>
+                              <tbody>
+                                {val.map((row, index) => (
+                                  <tr key={index} className="border-t border-border">
+                                    {field.columns.map((column, cellIndex) => <td key={column} className="px-3 py-2">{row?.[cellIndex] || '—'}</td>)}
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        ) : <span className="text-xs text-text2">No rows submitted</span>
                       )}
 
                       {(field.t === 'ro' || field.t === 'rotext') && (
@@ -241,17 +361,56 @@ export function FormModal({ formConfig, recordId, initialValues = {}, onClose, o
                       {field.t === 'file' && (
                         <input
                           type="file"
+                          multiple={field.multiple}
+                          accept={field.accept}
                           className="w-full rounded-[7px] border border-border bg-card2 px-[11px] py-2 font-[inherit] text-xs text-text outline-none transition-[border-color] focus:border-brand"
                           onChange={(e) => {
-                            const files = Array.from(e.target.files).map((f) => f.name);
-                            setValue(k, files.join(', '));
+                            const files = Array.from(e.target.files);
+                            attachments.current[k] = files;
+                            setValue(k, files.map((file) => file.name).join(', '));
                           }}
                         />
                       )}
 
+                      {field.t === 'rows' && (
+                        <div className="space-y-2">
+                          {observationRows(val).map((row, rowIndex) => (
+                            <fieldset key={rowIndex} className="grid gap-2 rounded-lg border border-border p-2 sm:grid-cols-2">
+                              <legend className="px-1 text-xs text-text2">Observation {rowIndex + 1}</legend>
+                              {field.columns.map(({ label, options }, colIndex) => {
+                                const change = (event) => {
+                                  const rows = observationRows(val).map((entry) => [...entry]);
+                                  rows[rowIndex][colIndex] = event.target.value;
+                                  setValue(k, rows);
+                                };
+                                const props = {
+                                  className: 'w-full rounded border border-border bg-card2 px-2 py-1 text-xs text-text',
+                                  value: row[colIndex] ?? '',
+                                  onChange: change,
+                                };
+                                return (
+                                  <label key={label} className="text-xs text-text2">
+                                    {label}
+                                    {options ? (
+                                      <select {...props}>
+                                        <option value="">Select</option>
+                                        {options.map((option) => <option key={option}>{option}</option>)}
+                                      </select>
+                                    ) : <input {...props} />}
+                                  </label>
+                                );
+                              })}
+                            </fieldset>
+                          ))}
+                          <button type="button" className="text-xs text-brand-light underline" onClick={() => setValue(k, [...observationRows(val), []])}>
+                            Add observation
+                          </button>
+                        </div>
+                      )}
+
                       {field.t === 'check' && (
                         <div className="flex flex-wrap gap-[7px]">
-                          {field.o?.map((opt, optIdx) => (
+                          {(bulletinTargets && ['acknowledgements', 'missing'].includes(k) ? bulletinTargets : field.o)?.map((opt, optIdx) => (
                             <label key={optIdx} className="flex cursor-pointer items-center gap-1.5 rounded-md border border-border bg-card2 px-2.5 py-1 text-[11.5px] font-medium normal-case tracking-normal text-text">
                               <input
                                 type="checkbox"

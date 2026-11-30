@@ -1,33 +1,61 @@
 import { Link } from 'react-router-dom'
 import PageHeader from '../components/PageHeader/PageHeader'
-import KpiCard from '../components/KpiCard/KpiCard'
 import Card from '../components/Card/Card'
 import DataTable from '../components/DataTable/DataTable'
 import TileGrid from '../components/TileGrid/TileGrid'
-import { quickCreate } from '../shared/config/createTiles'
-import { portalPath } from '../shared/config/nav/fleetSafetyOfficer'
-import { demoData } from '../shared/data/demoData'
+import { quickCreate } from '../shared/constants/createTiles'
+import { portalPath } from '../shared/constants/navigation'
+import { demoData } from '../shared/mocks/demoData'
+import { inboxSections, useInboxRecords } from '../shared/services/inboxService'
 import './DashboardPage.css'
 
+const queueDestinations = {
+  'PTW-CB-0412': 'ptw',
+  'RA-010': 'risk',
+  'INC-2026-039': 'incidents',
+  'NM-2026-090': 'near-miss',
+  'CAPA-2026-019': 'capa',
+  'DRL-2026-116': 'drills',
+}
+const kpiColors = ['var(--brand-light)', undefined, 'var(--danger)', 'var(--gold)', undefined, 'var(--gold)']
+
 const queueCols = [
-  { key: 'record', label: 'Record' },
+  { key: 'record', label: 'Record', render: ({ record }) => <strong className="whitespace-nowrap">{record}</strong> },
   { key: 'action', label: 'Action' },
   { key: 'vessel', label: 'Vessel' },
   { key: 'sla', label: 'SLA' },
-  { key: 'open', label: '' },
+  { key: 'open', label: '', render: ({ id }) => (
+    <Link to={portalPath(queueDestinations[id])} className="btn btn--primary btn--sm" aria-label={`Open ${id}`}>Open</Link>
+  ) },
 ]
 
 function DashboardPage() {
+  const inboxCount = inboxSections(useInboxRecords()).waiting.length
   return (
     <>
       <PageHeader
         title="Fleet Safety Officer Dashboard"
-        subtitle="Your records, verifications and deadlines — Safety Division, QHSE Department"
+        subtitle="Your records, verifications and deadlines — Safety Division, QHSE Department — April 2026"
       />
 
-      <div className="kpi-row">
-        {demoData.kpis['s-dash'].map((kpi) => (
-          <KpiCard key={kpi.label} label={kpi.label} value={kpi.value} note={kpi.note} />
+      <aside className="dashboard-ai" aria-labelledby="fso-dashboard-ai">
+        <h3 id="fso-dashboard-ai"><i className="fa-solid fa-robot" aria-hidden="true" /> DexCentral AI</h3>
+        <p>
+          2 items are past SLA and will auto-escalate to the Safety Superintendent within 2 hours:{' '}
+          <strong>PTW-CB-0412</strong> (gas log missing, enclosed space in progress) and <strong>RA-010</strong> completeness check.
+          MT Global Horizon&apos;s enclosed space drill is 65 days overdue — log a drill directive request or escalate.
+        </p>
+      </aside>
+
+      <div className="dashboard-kpis">
+        {demoData.kpis['s-dash'].map((kpi, index) => (
+          <div className="dashboard-kpi" key={kpi.label}>
+            <div className="dashboard-kpi__label">{kpi.label}</div>
+            <div className="dashboard-kpi__value" style={{ color: kpiColors[index] }}>
+              {kpi.label === 'My Action Queue' ? inboxCount : kpi.value}
+            </div>
+            <div className="dashboard-kpi__note">{kpi.note}</div>
+          </div>
         ))}
       </div>
 
@@ -41,7 +69,8 @@ function DashboardPage() {
             </Link>
           }
         >
-          <DataTable columns={queueCols} rows={demoData.tables['s-dash'][0]} emptyText="Your action queue is empty" />
+          <DataTable tableId="tbl-queue" columns={queueCols} rows={demoData.tables['s-dash'][0]}
+            paginate={false} emptyText="Your action queue is empty" />
         </Card>
 
         <Card

@@ -1,6 +1,5 @@
 import { useFormModal } from "../stores/FormModalContext";
 import ScreenHeader from "../../shared/components/ScreenHeader";
-import EmptyTable from "../components/common/EmptyTable";
 
 export default function ReportsPage() {
   const { openForm } = useFormModal();
@@ -15,17 +14,6 @@ export default function ReportsPage() {
           <i className="fa-solid fa-file-export" aria-hidden="true" /> Generate
         </button>
       </ScreenHeader>
-      <EmptyTable
-        id="tbl-reports"
-        columns={[
-          "Report",
-          "Type",
-          "Period",
-          "Generated on",
-          "Status",
-          "Action",
-        ]}
-      />
     </div>
   );
 }

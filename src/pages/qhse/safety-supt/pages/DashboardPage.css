@@ -1,0 +1,19 @@
+.qhse-rank-portal.ssupt-portal .superintendent-dashboard :is(.card, .kpi) {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  box-shadow: none;
+}
+.ssupt-portal .superintendent-dashboard .dashboard-panels { margin-inline: 0; }
+.ssupt-portal .superintendent-dashboard .ch h3 { margin: 0; }
+.ssupt-portal .superintendent-dashboard .dashboard-shortcut {
+  border-radius: 8px;
+  color: var(--text);
+  text-decoration: none;
+}
+.ssupt-portal .superintendent-dashboard .dashboard-shortcut:hover { background: var(--card2); }
+.ssupt-portal .superintendent-dashboard .dashboard-team-member + .dashboard-team-member { margin-top: 10px; }
+.ssupt-portal .superintendent-dashboard .dashboard-load { width: min(200px, 100%); }
+.ssupt-portal .superintendent-dashboard > .sh .tbtn.pri { background: var(--accent); border-color: var(--accent); }
+.ssupt-portal .superintendent-dashboard > .sh .tbtn.pri:hover { background: var(--brand-dark); border-color: var(--brand); }
+.ssupt-portal .superintendent-dashboard .tbtn:hover { box-shadow: none; transform: none; }

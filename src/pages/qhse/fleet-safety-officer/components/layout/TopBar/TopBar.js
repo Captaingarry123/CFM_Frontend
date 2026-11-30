@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useForms } from '../../../stores/FormContext'
-import { PORTAL_BASE, findNavItem, portalPath } from '../../../shared/config/nav/fleetSafetyOfficer'
-import { demoData } from '../../../shared/data/demoData'
+import { PORTAL_BASE, findNavItem, portalPath } from '../../../shared/constants/navigation'
+import { demoData } from '../../../shared/mocks/demoData'
 import './TopBar.css'
 
 // Why: top bar shared by every page. Left: page title and build status.

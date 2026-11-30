@@ -1,0 +1,83 @@
+.fso-portal {
+.workflow-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.workflow-chip {
+  padding: 5px 12px;
+  border-radius: 20px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text2);
+  background: var(--card);
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+.workflow-chip[aria-pressed='true'] {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
+
+.wf-card {
+  margin-bottom: 14px;
+  padding: 18px;
+  border-radius: 11px;
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+.wf-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.wf-card__head h3 { font-size: 13px; font-weight: 700; }
+.wf-card__head h3 i { margin-right: 6px; color: var(--brand); }
+.wf-card__head h3 span { font-weight: 500; color: var(--text2); }
+.wf-card__head p { margin: 3px 0 0; font-size: 11px; color: var(--text2); }
+
+.wf-flow { display: flex; align-items: stretch; padding: 4px 0 6px; overflow-x: auto; }
+.wf-arrow { display: flex; align-items: center; padding: 0 4px; color: var(--text2); font-size: 10px; }
+.workflow-note { margin-top: 12px; }
+.workflow-note .alert { margin-bottom: 0; }
+.wf-step {
+  flex: 1 0 128px;
+  padding: 9px 10px;
+  border-radius: 9px;
+  background: var(--card2);
+  border: 1px solid var(--border);
+}
+.wf-step--mine { background: var(--brand-glow); border-color: var(--brand); }
+.wf-step__no {
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 6px;
+  border-radius: 50%;
+  font-size: 10px;
+  font-weight: 800;
+  background: var(--navy3);
+  border: 1px solid var(--border);
+}
+.wf-step--mine .wf-step__no { color: #fff; background: var(--brand); border-color: var(--brand); }
+.wf-step__role { font-size: 10.5px; font-weight: 700; color: var(--heading); }
+.wf-step__role em {
+  margin-left: 4px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 8.5px;
+  font-style: normal;
+  color: #fff;
+  background: var(--brand);
+}
+.wf-step__action { margin-top: 3px; font-size: 10.5px; line-height: 1.35; color: var(--text2); }
+.wf-step__sla { margin-top: 5px; font-size: 9.5px; color: var(--gold); }
+}
