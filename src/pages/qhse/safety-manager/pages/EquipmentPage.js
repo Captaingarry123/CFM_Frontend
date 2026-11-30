@@ -1,26 +1,10 @@
 import React from "react";
-import { TITLES, ROLE, roleAt, isOpen } from "../stores/data";
-import {
-  Workflows,
-  EscalationMatrix,
-  Inbox,
-  Tasks,
-  TableBody,
-  StaticRow,
-} from "../components/Views";
+import { TableBody, StaticRow } from "../components/Views";
 // Page content extracted from the supplied HTML to preserve its layout.
 export default function EquipmentPage({
   page,
-  navigate,
-  tabs,
-  setTabs,
-  toggles,
-  setToggles,
   store,
   actions,
-  contentRef,
-  sidebarOpen,
-  setSidebarOpen,
 }) {
   return (
     <div
@@ -35,15 +19,6 @@ export default function EquipmentPage({
               "Life-saving and fire-fighting appliance service status — repairs routed to Technical Dept"
             }
           </div>
-        </div>
-        <div className="sh-actions">
-          <button
-            className="tbtn pri"
-            onClick={(event) => actions.openForm("f-eq", event.currentTarget)}
-          >
-            <i className="fa-solid fa-plus"></i>
-            {" Record / Defect"}
-          </button>
         </div>
       </div>
       <div className="kpi-row">
@@ -84,6 +59,7 @@ export default function EquipmentPage({
           <TableBody
             tableId="tbl-eq"
             cols={8}
+            paginated={false}
             store={store}
             actions={actions}
           >

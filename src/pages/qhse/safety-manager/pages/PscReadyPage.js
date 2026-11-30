@@ -1,27 +1,9 @@
 import React from "react";
-import { TITLES, ROLE, roleAt, isOpen } from "../stores/data";
-import {
-  Workflows,
-  EscalationMatrix,
-  Inbox,
-  Tasks,
-  TableBody,
-  StaticRow,
-  InfoDisclosure,
-} from "../components/Views";
+import { StaticRow } from "../components/Views";
 // Page content extracted from the supplied HTML to preserve its layout.
 export default function PscReadyPage({
   page,
-  navigate,
-  tabs,
-  setTabs,
-  toggles,
-  setToggles,
   store,
-  actions,
-  contentRef,
-  sidebarOpen,
-  setSidebarOpen,
 }) {
   return (
     <div
@@ -38,12 +20,13 @@ export default function PscReadyPage({
           </div>
         </div>
       </div>
-      <InfoDisclosure>
-          <strong>{"Owned by PSC Coordinator (QHSE Division)."}</strong>
-          {
-            " This view shows only safety-related items routed to you. You have view access to the full PSC record."
-          }
-      </InfoDisclosure>
+      <div className="al al-i">
+        <i className="fa-solid fa-link" aria-hidden="true" />
+        <div>
+          <strong>Owned by PSC Coordinator (QHSE Division).</strong>{" "}
+          This view shows only safety-related items routed to you. You have view access to the full PSC record.
+        </div>
+      </div>
       <div className="tw">
         <table>
           <thead>

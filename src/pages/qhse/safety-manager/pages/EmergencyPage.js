@@ -1,26 +1,10 @@
 import React from "react";
-import { TITLES, ROLE, roleAt, isOpen } from "../stores/data";
-import {
-  Workflows,
-  EscalationMatrix,
-  Inbox,
-  Tasks,
-  TableBody,
-  StaticRow,
-} from "../components/Views";
+import { TableBody, StaticRow } from "../components/Views";
 // Page content extracted from the supplied HTML to preserve its layout.
 export default function EmergencyPage({
   page,
-  navigate,
-  tabs,
-  setTabs,
-  toggles,
-  setToggles,
   store,
   actions,
-  contentRef,
-  sidebarOpen,
-  setSidebarOpen,
 }) {
   return (
     <div
@@ -92,6 +76,8 @@ export default function EmergencyPage({
               <TableBody
                 tableId="tbl-ert"
                 cols={4}
+                paginated={false}
+                prependAdded
                 store={store}
                 actions={actions}
               >

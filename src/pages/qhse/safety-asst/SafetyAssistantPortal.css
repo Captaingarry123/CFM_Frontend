@@ -151,3 +151,187 @@
   from { transform: translateY(100%); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }
 }
+.sa-portal #s-dash .sa-dashboard-ai {
+  background: linear-gradient(135deg, rgba(142, 68, 173, 0.06), rgba(186, 104, 200, 0.03));
+  border-color: rgba(142, 68, 173, 0.2);
+}
+
+.sa-portal #s-dash .sa-dashboard-filing {
+  background: rgba(26, 143, 227, 0.08);
+  border-color: rgba(26, 143, 227, 0.25);
+  color: #7cc0f5;
+}
+
+.sa-portal[data-theme='light'] #s-dash .sa-dashboard-filing {
+  color: #165784;
+}
+
+.sa-portal[data-theme='light'] #s-dash .sa-dashboard-filing :is(p, strong) {
+  color: inherit;
+}
+
+.sa-portal #s-dash .sa-dashboard-task-icon {
+  border-color: currentColor;
+  color: var(--brand-light);
+}
+
+.sa-portal #s-dash :is([data-workflow='WF-BUL'], [data-workflow='WF-TSK']) .sa-dashboard-task-icon {
+  color: var(--gold);
+}
+
+.sa-portal #s-dash [data-workflow='WF-DRILL'] .sa-dashboard-task-icon {
+  color: #1a8fe3;
+}
+.sa-portal .sa-record-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border: 1px solid rgba(244, 185, 66, 0.28);
+  border-radius: 20px;
+  background: rgba(244, 185, 66, 0.14);
+  color: var(--gold);
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.sa-portal .sa-record-status:is([data-status='Valid'], [data-status='Issued']) {
+  border-color: rgba(46, 204, 113, 0.28);
+  background: rgba(46, 204, 113, 0.14);
+  color: #2ecc71;
+}
+
+.sa-portal .sa-record-status:is([data-status='Expired'], [data-status='Condemned']) {
+  border-color: rgba(232, 69, 69, 0.28);
+  background: rgba(232, 69, 69, 0.14);
+  color: #e84545;
+}
+
+.sa-portal .sa-record-info {
+  border-color: rgba(26, 143, 227, 0.25);
+  background: rgba(26, 143, 227, 0.08);
+  color: #7cc0f5;
+}
+
+.sa-portal[data-theme='light'] .sa-record-info {
+  color: #165784;
+}
+.sa-portal #s-budget .sa-budget-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--card2);
+  color: var(--text2);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.sa-portal #s-budget .sa-budget-button:hover {
+  border-color: var(--brand);
+  color: var(--brand-light);
+}
+
+.sa-portal #s-budget .sa-budget-button[aria-expanded='true'] {
+  border-color: rgba(244, 185, 66, 0.4);
+  background: rgba(244, 185, 66, 0.15);
+  color: var(--gold);
+}
+
+.sa-portal #s-budget .sa-budget-expanded-row > td {
+  padding: 0;
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.sa-portal #s-budget .sa-budget-details {
+  padding: 12px 14px;
+  border-left: 3px solid var(--brand);
+}
+
+.sa-portal #s-budget .sa-budget-details h4 {
+  margin: 6px 0;
+  color: var(--text2);
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.sa-portal #s-budget .sa-budget-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.sa-portal #s-budget .sa-budget-facts > div {
+  min-width: 120px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--card2);
+}
+
+.sa-portal #s-budget .sa-budget-facts dt {
+  color: var(--text2);
+  font-size: 9.5px;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+.sa-portal #s-budget .sa-budget-facts dd {
+  color: var(--text-strong);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.sa-portal #s-budget .sa-budget-document-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 8px;
+}
+
+.sa-portal #s-budget .sa-budget-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 14px;
+}
+
+.sa-portal #s-budget .sa-budget-trail {
+  max-height: 220px;
+  overflow: auto;
+  padding-left: 18px;
+  font-size: 11px;
+  line-height: 1.55;
+  list-style: decimal;
+}
+
+.sa-portal #s-budget .sa-budget-trail li {
+  margin-bottom: 2px;
+}
+
+.sa-portal #s-budget .sa-budget-detail-table table {
+  border: 1px solid var(--border);
+  font-size: 11px;
+}
+
+.sa-portal #s-budget .sa-budget-detail-table th {
+  padding: 7px 8px;
+  background: var(--card2);
+  color: var(--text2);
+  text-align: left;
+  font-size: 9.5px;
+}
+
+.sa-portal #s-budget .sa-budget-detail-table td {
+  padding: 5px 6px;
+}
+
+@media (max-width: 1100px) {
+  .sa-portal #s-budget .sa-budget-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

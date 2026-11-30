@@ -53,6 +53,23 @@
 .modal__head, .modal__foot { flex-shrink: 0; }
 /* One step is on screen at a time, so the form body does not scroll. */
 .modal__body { overflow: hidden; padding: 10px 16px; }
+.modal__body--scroll { overflow-y: auto; padding: 20px; }
+.modal--spend-entry { max-height: 85vh; }
+.modal--spend-entry .form-section + .form-section { margin-top: 18px; }
+.modal--spend-entry .form-grid { gap: 14px; }
+.modal--spend-entry .form-field { gap: 5px; }
+.modal--spend-entry .form-file-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.modal--spend-entry .form-file-names span {
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  color: var(--text2);
+  font-size: 10.5px;
+}
 .modal textarea.form-input { min-height: 48px; }
 
 .form-pager {

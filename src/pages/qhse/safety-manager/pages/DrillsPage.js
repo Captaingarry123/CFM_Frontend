@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from "react";
-import { ROLE, roleAt, isOpen } from "../stores/data";
+import React from "react";
+import { ROLE, RL, WF, isOpen, roleAt, stepAt } from "../stores/data";
 import { StaticRow } from "../components/Views";
 
 const VESSEL_COMPLIANCE = [
@@ -10,49 +10,45 @@ const VESSEL_COMPLIANCE = [
   ["MV Sea Venture", "Apr 24", "Apr 24", "Apr 02", "Apr 02", "N/A", "Due May 05", "95%"],
 ];
 
-const dateLabel = (record) => record.data.plan_date || record.data.date_done || "—";
-const activityType = (record) =>
-  record.wf === "WF-DRILL" ? "Drill" : record.data.type || "Toolbox talk";
-const activityStatus = (record) => {
-  if (!isOpen(record)) return record.status;
-  if (record.wf === "WF-DRILL") {
-    if (record.data.shore_rating && /Fair|Poor/.test(record.data.shore_rating))
-      return "Repeat decision";
-    if (record.idx >= 3) return "Report submitted";
-    return "Scheduled";
-  }
-  if (record.idx >= 3) return "Report submitted";
-  return "Scheduled";
-};
+const ACTIVITY_WORKFLOWS = ["WF-DRILL", "WF-TBT", "WF-MTG"];
+const VESSEL_ROLES = ["MASTER", "VSO", "CREW", "CO", "CE"];
+const DEMO_DATE = "2026-04-28";
+
+const withVessel = (record) => isOpen(record) && VESSEL_ROLES.includes(roleAt(record));
+const waitingOnMe = (record) => isOpen(record) && roleAt(record) === ROLE;
+
+function activityLabel(record) {
+  const name = record.wf === "WF-DRILL"
+    ? (record.data.drill || "") + " drill"
+    : record.wf === "WF-TBT" ? record.data.topic || record.title : record.title;
+  return name.length > 40 ? name.slice(0, 39) + "…" : name;
+}
+
+function ActivityStep({ record }) {
+  if (!isOpen(record)) return <span className="b b-green">Closed</span>;
+  if (record.status === "Returned") return <span className="b b-gold">Returned</span>;
+  const vessel = withVessel(record);
+  const label = stepAt(record)[1].split(" — ")[0];
+  const color = vessel ? "gold" : waitingOnMe(record) ? "brand" : "blue";
+  return (
+    <>
+      <span className={"b b-" + color}>{vessel ? label : label.split(" (")[0]}</span>
+      {vessel && record.data.plan_date && record.data.plan_date < DEMO_DATE && (
+        <> <span className="b b-red">Overdue</span></>
+      )}
+    </>
+  );
+}
 
 export default function DrillsPage({ page, store, actions }) {
-  const [filter, setFilter] = useState("All activities");
-  const activities = useMemo(
-    () =>
-      store.recs
-        .filter((record) => record.wf === "WF-DRILL" || record.wf === "WF-TBT")
-        .filter((record) =>
-          filter === "Drills"
-            ? record.wf === "WF-DRILL"
-            : filter === "Toolbox talks"
-              ? record.wf === "WF-TBT"
-              : true,
-        )
-        .sort((a, b) => dateLabel(a).localeCompare(dateLabel(b))),
-    [store.recs, filter],
-  );
-  const scheduled = store.recs.filter(
-    (record) =>
-      (record.wf === "WF-DRILL" || record.wf === "WF-TBT") &&
-      isOpen(record) &&
-      record.idx < 3,
-  ).length;
-  const awaitingReview = store.recs.filter(
-    (record) =>
-      (record.wf === "WF-DRILL" || record.wf === "WF-TBT") &&
-      isOpen(record) &&
-      record.idx >= 3,
-  ).length;
+  const activities = store.recs.filter((record) => ACTIVITY_WORKFLOWS.includes(record.wf))
+    .sort((a, b) => Number(isOpen(b)) - Number(isOpen(a)));
+  const kpis = [
+    ["With vessel", activities.filter(withVessel).length, "Acknowledge / conduct & report", "var(--gold)"],
+    ["Waiting on me", activities.filter(waitingOnMe).length, RL[ROLE], "var(--brand-light)"],
+    ["In office review", activities.filter((record) => isOpen(record) && !withVessel(record) && !waitingOnMe(record)).length, "Evaluate / repeat / register"],
+    ["Closed", activities.filter((record) => !isOpen(record)).length, "This period", "var(--success)"],
+  ];
 
   return (
     <div className={"screen" + (page === "drills" ? " active" : "")} id="s-drills">
@@ -99,75 +95,47 @@ export default function DrillsPage({ page, store, actions }) {
       </div>
 
       <div className="kpi-row">
-        <div className="kpi">
-          <div className="kl">Vessels in register</div>
-          <div className="kv">{VESSEL_COMPLIANCE.length}</div>
-          <div className="kd">Safety Division fleet</div>
-        </div>
-        <div className="kpi">
-          <div className="kl">Scheduled / awaiting vessel</div>
-          <div className="kv" style={{ color: "var(--brand-light)" }}>{scheduled}</div>
-          <div className="kd">Drills and toolbox talks</div>
-        </div>
-        <div className="kpi">
-          <div className="kl">Reports awaiting office review</div>
-          <div className="kv" style={{ color: "var(--gold)" }}>{awaitingReview}</div>
-          <div className="kd">FSO review or register update</div>
-        </div>
-      </div>
-
-      <div className="card" style={{ marginBottom: 14 }}>
-        <div className="ch">
-          <h3><i className="fa-solid fa-calendar-check" style={{ color: "var(--brand)", marginRight: 6 }} />Vessel activity register</h3>
-          <div className="sh-actions" role="group" aria-label="Filter vessel activities">
-            {["All activities", "Drills", "Toolbox talks"].map((item) => (
-              <button
-                key={item}
-                className={"tbtn sm" + (filter === item ? " pri" : "")}
-                aria-pressed={filter === item}
-                onClick={() => setFilter(item)}
-              >
-                {item}
-              </button>
-            ))}
+        {kpis.map(([label, value, detail, color]) => (
+          <div className="kpi" key={label}>
+            <div className="kl">{label}</div>
+            <div className="kv" style={{ color }}>{value}</div>
+            <div className="kd">{detail}</div>
           </div>
-        </div>
-        <div className="tw">
-          <table>
-            <thead>
-              <tr><th>Reference</th><th>Activity</th><th>Type</th><th>Vessel</th><th>Planned / completed</th><th>Status</th><th>With</th><th>Action</th></tr>
-            </thead>
-            <tbody>
-              {activities.map((record) => {
-                const actionable = isOpen(record) && roleAt(record) === ROLE;
-                const status = activityStatus(record);
-                const color = /overdue|repeat/i.test(status) ? "b-gold" : /submitted/i.test(status) ? "b-green" : "b-blue";
-                return (
-                  <tr key={record.id}>
-                    <td><strong>{record.id}</strong></td>
-                    <td>{record.title}</td>
-                    <td>{activityType(record)}</td>
-                    <td>{record.vessel}</td>
-                    <td>{dateLabel(record)}</td>
-                    <td><span className={"b " + color}>{status}</span></td>
-                    <td>{actionable ? roleAt(record) : isOpen(record) ? "Vessel / office" : "—"}</td>
-                    <td>
-                      <button
-                        className={"tbtn sm" + (actionable ? " pri" : "")}
-                        onClick={(event) => actionable ? actions.openRec(record.id, event.currentTarget) : actions.showTrail(record.id)}
-                      >
-                        {actionable ? "Act" : "View"}
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-              {!activities.length && <tr><td colSpan={8} className="muted">No matching activities.</td></tr>}
-            </tbody>
-          </table>
-        </div>
+        ))}
       </div>
-
+      <div className="tw">
+        <table>
+          <thead>
+            <tr><th>Ref</th><th>Type</th><th>Vessel</th><th>Activity</th><th>Planned / held</th><th>Scheduled by</th><th>Current step</th><th>With</th><th>Photos</th><th>Action</th></tr>
+          </thead>
+          <tbody>
+            {activities.map((record) => {
+              const canAct = waitingOnMe(record);
+              const photos = record.data.photos?.length || 0;
+              return (
+                <tr key={record.id}>
+                  <td style={{ whiteSpace: "nowrap" }}><strong>{record.id}</strong></td>
+                  <td>{WF[record.wf].short}</td>
+                  <td>{record.vessel}</td>
+                  <td>{activityLabel(record)}</td>
+                  <td>{record.data.date_done || record.data.plan_date || "—"}</td>
+                  <td>{record.data.unsched || record.wf === "WF-MTG" ? <span className="muted">Vessel-initiated</span> : RL[record.by] || record.by}</td>
+                  <td><ActivityStep record={record} /></td>
+                  <td>{isOpen(record) ? RL[roleAt(record)] : "—"}</td>
+                  <td>{photos ? <><i className="fa-solid fa-image" aria-hidden="true" /> {photos}</> : <span className="muted">—</span>}</td>
+                  <td>
+                    <button type="button" className={"tbtn sm" + (canAct ? " pri" : "")}
+                      onClick={(event) => canAct ? actions.openRec(record.id, event.currentTarget) : actions.showTrail(record.id)}>
+                      {canAct ? "Act" : "View"}
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
+            {!activities.length && <tr><td colSpan={10} className="muted" style={{ textAlign: "center", padding: 16 }}>No records</td></tr>}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

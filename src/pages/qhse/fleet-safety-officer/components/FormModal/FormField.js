@@ -15,7 +15,7 @@ function riskBadge(row, [a, b]) {
 }
 
 // Renders one field of a form. `value` / `onChange` are controlled by FormModal.
-function FormField({ field: f, value, onChange, invalid, required }) {
+function FormField({ field: f, value, onChange, onFiles, invalid, required }) {
   if (f.t === 'info') {
     return (
       <div className="form-field form-field--full">
@@ -60,7 +60,9 @@ function FormField({ field: f, value, onChange, invalid, required }) {
       break
 
     case 'chips':
-      input = <Badge color="red">None received</Badge>
+      input = Array.isArray(value) && value.length
+        ? <div className="form-file-names">{value.map((name, index) => <span key={index}>{name}</span>)}</div>
+        : <Badge color="red">None received</Badge>
       break
 
     case 'table-ro':
@@ -75,11 +77,13 @@ function FormField({ field: f, value, onChange, invalid, required }) {
               </tr>
             </thead>
             <tbody>
-              <tr>
+              {Array.isArray(value) && value.length ? value.map((row, index) => (
+                <tr key={index}>{f.cols.map((column, col) => <td key={column}>{row[col]}</td>)}</tr>
+              )) : <tr>
                 <td className="table__empty" colSpan={f.cols.length}>
                   None reported
                 </td>
-              </tr>
+              </tr>}
             </tbody>
           </table>
         </div>
@@ -94,7 +98,11 @@ function FormField({ field: f, value, onChange, invalid, required }) {
           type="file"
           multiple
           accept={f.t === 'photo' ? 'image/*' : undefined}
-          onChange={(e) => onChange([...e.target.files].map((file) => file.name))}
+          onChange={(e) => {
+            const files = [...e.target.files]
+            onChange(files.map((file) => file.name))
+            onFiles?.(files)
+          }}
         />
       )
       break
@@ -257,6 +265,11 @@ function FormField({ field: f, value, onChange, invalid, required }) {
         {required && <span className="form-req"> *</span>}
       </label>
       {input}
+      {onFiles && Array.isArray(value) && value.length > 0 && (
+        <div className="form-file-names">{value.map((name, index) => (
+          <span key={index}><i className="fa-solid fa-file" aria-hidden="true" /> {name}</span>
+        ))}</div>
+      )}
       {hint && <div className="form-hint">{hint}</div>}
     </div>
   )

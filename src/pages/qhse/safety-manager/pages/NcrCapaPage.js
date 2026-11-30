@@ -1,209 +1,169 @@
 import React from "react";
-import { TITLES, ROLE, roleAt, isOpen } from "../stores/data";
-import {
-  Workflows,
-  EscalationMatrix,
-  Inbox,
-  Tasks,
-  TableBody,
-  StaticRow,
-} from "../components/Views";
+import { ROLE, RL, WF, isOpen, roleAt, stepAt } from "../stores/data";
 import { showRecordDetails } from "../components/RecordDetailsModal";
-// Page content extracted from the supplied HTML to preserve its layout.
-export default function NcrCapaPage({
-  page,
-  navigate,
-  tabs,
-  setTabs,
-  toggles,
-  setToggles,
-  store,
-  actions,
-  contentRef,
-  sidebarOpen,
-  setSidebarOpen,
-}) {
+import RichText from "../components/RichText";
+
+const CAPA_HEADERS = ["CAPA", "Source", "Vessel", "Root Cause", "Corrective action", "Owner", "Due", "Status", "Action"];
+const NCR_HEADERS = ["NCR", "Vessel", "ISM", "Source", "Description", "Severity", "Due", "Status", "Action"];
+const CAPAS = [
+  ["CAPA-2026-021", "INC-042", "MV Crystal Bay", "Bridge team fatigue", "Rest hour review, additional watch officer", "Safety Mgr (you)", "May 20", "In Progress", "teal"],
+  ["CAPA-2026-020", "NCR-046", "MV Crystal Bay", "Inspection schedule gap", "Monthly safety equipment checklist", "C. Officer", "Apr 28", "Overdue", "red"],
+  ["CAPA-2026-019", "INC-036", "MV Sea Venture", "Snap-back zones unmarked", "Paint zones, mooring toolbox talk", "Master", "Apr 30", "In Progress", "blue"],
+  ["CAPA-2026-018", "INC-030", "MV Sea Venture", "Training gap", "PPE awareness training", "Vessel Safety Officer", "Apr 15", "Closed", "green"],
+];
+const NCRS = [
+  ["NCR-2026-047", "MV Oceanic Pride", "§6", "QHSE Audit", "Safety training records incomplete — 3 crew", "Minor", "May 22", "In Progress", "blue"],
+  ["NCR-2026-046", "MV Crystal Bay", "§8", "PSC", "Galley fire extinguisher expired", "Major", "Apr 28", "Overdue", "red"],
+  ["NCR-2026-039", "MT Global Horizon", "§7", "Incident investigation", "Bridge watch-keeping — fatigue (rest hours breached)", "Major", "Apr 28", "Verified", "green"],
+];
+
+function Badge({ color, children }) {
+  return <span className={"b b-" + color}>{children}</span>;
+}
+
+function Status({ record, children }) {
+  if (!record) return children;
+  if (!isOpen(record)) return <Badge color={record.status === "Closed" ? "green" : "red"}>{record.status}</Badge>;
+  const role = roleAt(record);
   return (
-    <div
-      className={"screen" + (page === "ncr-capa" ? " active" : "")}
-      id="s-ncr-capa"
-    >
+    <>
+      {record.status === "Returned" && <Badge color="gold">Returned</Badge>}{" "}
+      <Badge color="blue">Step {record.idx + 1}/{WF[record.wf].steps.length}</Badge>
+      <div className="muted ncr-capa-step">{stepAt(record)[1].split(" — ")[0]} · {RL[role] || role}</div>
+    </>
+  );
+}
+
+export default function NcrCapaPage({ page, tabs, setTabs, store, actions }) {
+  const activeTab = tabs["nc-panels"] || "tp-nc-capa";
+  const records = new Map(store.recs.map((record) => [record.id, record]));
+  const extraCapa = records.get("CAPA-2026-017");
+  const addedNcrs = store.recs.filter((record) => record.wf === "WF-NCR" && !NCRS.some(([id]) => id === record.id));
+  const ncrRows = [
+    ...addedNcrs.map(({ id, vessel, title, data }) => [
+      id, vessel, data.ism || "—", data.src || "—", title, data.ncr_sev || "—", data.due || "—",
+    ]),
+    ...NCRS,
+  ];
+  const rowAction = (record, id, headers, values) => {
+    const canAct = record && isOpen(record) && roleAt(record) === ROLE;
+    return (
+      <button type="button" className={"tbtn sm" + (canAct ? " pri" : "")}
+        onClick={(event) => {
+          if (canAct) actions.openRec(id, event.currentTarget);
+          else if (record) actions.showTrail(id);
+          else showRecordDetails(actions, event, {
+            id,
+            historicalTable: headers === NCR_HEADERS,
+            fields: Object.fromEntries(headers.slice(0, -1).map((header, index) => [
+              header,
+              headers === NCR_HEADERS && header === "Severity" ? <Badge color="red">{values[index]}</Badge>
+                : headers === NCR_HEADERS && header === "Status" ? <Badge color={values[8]}>{values[index]}</Badge>
+                  : values[index],
+            ])),
+          });
+        }}>
+        {canAct ? "Act" : "View"}
+      </button>
+    );
+  };
+
+  return (
+    <div className={"screen" + (page === "ncr-capa" ? " active" : "")} id="s-ncr-capa">
       <div className="sh">
         <div>
-          <h2>{"Safety NCRs & CAPA"}</h2>
-          <div className="sub">
-            {
-              "Safety-related non-conformities — NCR register owned by QHSE Manager; you own safety CAPAs"
-            }
-          </div>
+          <h2>Safety NCRs &amp; CAPA</h2>
+          <div className="sub">Safety-related non-conformities — NCR register owned by QHSE Manager; you own safety CAPAs</div>
         </div>
         <div className="sh-actions">
-          <button
-            className="tbtn"
-            onClick={(event) => actions.openForm("f-doc-cr", event.currentTarget)}
-          >
-            <i className="fa-solid fa-file-pen"></i>
-            {" SMS Change Request"}
+          <button type="button" className="tbtn" onClick={() => actions.openForm("f-doc-cr")}>
+            <i className="fa-solid fa-file-pen" aria-hidden="true" /> SMS Change Request
           </button>
-          <button
-            className="tbtn pri"
-            onClick={(event) => actions.openForm("m-capa", event.currentTarget)}
-          >
-            <i className="fa-solid fa-plus"></i>
-            {" New CAPA"}
+          <button type="button" className="tbtn pri" onClick={() => actions.openForm("m-capa")}>
+            <i className="fa-solid fa-plus" aria-hidden="true" /> New CAPA
           </button>
         </div>
       </div>
       <div className="tabs">
-        <button
-          className={
-            "tb" +
-            ((tabs["nc-panels"] || "tp-nc-capa") === "tp-nc-capa"
-              ? " active"
-              : "")
-          }
-          onClick={(event) =>
-            setTabs((t) => ({ ...t, ["nc-panels"]: "tp-nc-capa" }))
-          }
-        >
-          {"CAPA (4)"}
-        </button>
-        <button
-          className={
-            "tb" +
-            ((tabs["nc-panels"] || "tp-nc-capa") === "tp-nc-ncr"
-              ? " active"
-              : "")
-          }
-          onClick={(event) =>
-            setTabs((t) => ({ ...t, ["nc-panels"]: "tp-nc-ncr" }))
-          }
-        >
-          {"Safety NCRs (3)"}
-        </button>
+        {[["tp-nc-capa", "CAPA (4)"], ["tp-nc-ncr", "Safety NCRs (3)"]].map(([id, label]) => (
+          <button type="button" key={id} className={"tb" + (activeTab === id ? " active" : "")}
+            onClick={() => setTabs((previous) => ({ ...previous, "nc-panels": id }))}>{label}</button>
+        ))}
       </div>
       <div className="tab-panels" id="nc-panels">
-        <div
-          className={
-            "tp" +
-            ((tabs["nc-panels"] || "tp-nc-capa") === "tp-nc-capa"
-              ? " active"
-              : "")
-          }
-          id="tp-nc-capa"
-        >
+        <div className={"tp" + (activeTab === "tp-nc-capa" ? " active" : "")} id="tp-nc-capa">
           <div className="tw">
             <table id="tbl-capa">
-              <thead>
-                <tr>
-                  <th>{"CAPA"}</th>
-                  <th>{"Source"}</th>
-                  <th>{"Vessel"}</th>
-                  <th>{"Root Cause"}</th>
-                  <th>{"Corrective action"}</th>
-                  <th>{"Owner"}</th>
-                  <th>{"Due"}</th>
-                  <th>{"Status"}</th>
-                  <th>{"Action"}</th>
-                </tr>
-              </thead>
-              <TableBody
-                tableId="tbl-capa"
-                cols={9}
-                store={store}
-                actions={actions}
-              >
-                {(() => {
-                  const record = store.recs.find(
-                    (item) => item.id === "CAPA-2026-017",
-                  );
-                  const actionable =
-                    record && isOpen(record) && roleAt(record) === ROLE;
+              <thead><tr>{CAPA_HEADERS.map((header) => <th key={header}>{header}</th>)}</tr></thead>
+              <tbody>
+                {(store.ui.rows["tbl-capa"] || []).map(({ id, cells }) => {
+                  const record = records.get(id);
                   return (
-                    <StaticRow rowKey="tbl-capa:CAPA-2026-017" store={store}>
-                      <td>{"CAPA-2026-017"}</td>
-                      <td>{record?.data.source || "—"}</td>
-                      <td>{record?.vessel || "MT Pacific Star"}</td>
-                      <td>{"Gas detector calibration routine"}</td>
+                    <tr key={id} className="newrow" data-row-key={"tbl-capa:added:" + id}>
+                      {cells.slice(0, 7).map((cell, index) => <td key={index}><RichText html={cell} actions={actions} /></td>)}
+                      <td><Status record={record}><RichText html={cells[7]} actions={actions} /></Status></td>
+                      <td>{record && rowAction(record, id)}</td>
+                    </tr>
+                  );
+                })}
+                {extraCapa && (
+                  <tr data-row-key="tbl-capa:CAPA-2026-017">
+                    <td><strong>{extraCapa.id}</strong></td>
+                    <td>{extraCapa.data.src || extraCapa.data.source || "—"}</td>
+                    <td>{extraCapa.vessel}</td>
+                    <td>{extraCapa.title}</td>
+                    <td>{extraCapa.data.act || "—"}</td>
+                    <td>{extraCapa.data.owner || "—"}</td>
+                    <td>{extraCapa.data.due || "—"}</td>
+                    <td><Status record={extraCapa} /></td>
+                    <td>{rowAction(extraCapa, extraCapa.id)}</td>
+                  </tr>
+                )}
+                {CAPAS.map((row) => {
+                  const [id, , , , , , , status, color] = row;
+                  const record = records.get(id);
+                  const rowKey = "tbl-capa:" + id;
+                  const decision = store.ui.decisions[rowKey];
+                  const canClose = id === "CAPA-2026-019" && !decision && (!record || isOpen(record));
+                  return (
+                    <tr key={id} data-row-key={rowKey}>
+                      {row.slice(0, 7).map((value, index) => <td key={index}>{value}</td>)}
                       <td>
-                        {record?.data.act ||
-                          "Monthly gas detector calibration check"}
-                      </td>
-                      <td>{record?.data.owner || "Chief Officer"}</td>
-                      <td>{"—"}</td>
-                      <td>
-                        <span className="b b-blue">
-                          {record
-                            ? `Step ${record.idx + 1}/${6}`
-                            : "Record unavailable"}
-                        </span>
-                        {actionable && (
-                          <div className="muted" style={{ fontSize: 10 }}>
-                            Close CAPA · Safety Manager
-                          </div>
+                        {canClose ? (
+                          <button type="button" className="tbtn pri sm"
+                            onClick={(event) => actions.openForm("f-capa-close", event.currentTarget)}>Close</button>
+                        ) : decision ? (
+                          <Badge color={decision[1]}>{decision[0]}</Badge>
+                        ) : (
+                          <Status record={record}><Badge color={color}>{status}</Badge></Status>
                         )}
                       </td>
-                      <td>
-                        <button
-                          type="button"
-                          className={"tbtn sm" + (actionable ? " pri" : "")}
-                          disabled={!record}
-                          onClick={(event) => {
-                            if (actionable) actions.openRec(record.id, event.currentTarget);
-                            else if (record) actions.showTrail(record.id);
-                          }}
-                        >
-                          {actionable ? "Act" : record ? "View" : "Unavailable"}
-                        </button>
-                      </td>
-                    </StaticRow>
+                      <td>{!canClose && rowAction(record, id, CAPA_HEADERS, row)}</td>
+                    </tr>
                   );
-                })()}
-                <StaticRow rowKey="tbl-capa:CAPA-2026-021" store={store}><td>{"CAPA-2026-021"}</td><td>{"INC-042"}</td><td>{"MV Crystal Bay"}</td><td>{"Bridge team fatigue"}</td><td>{"Rest hour review, additional watch officer"}</td><td>{"Safety Mgr (you)"}</td><td>{"May 20"}</td><td><span className="b b-teal">{"In Progress"}</span></td><td><button type="button" className="tbtn sm" onClick={(event) => actions.showDetails({ title: "CAPA-2026-021 — Record Details", fields: [{ label: "CAPA", value: "CAPA-2026-021" }, { label: "SOURCE", value: "INC-042" }, { label: "VESSEL", value: "MV Crystal Bay" }, { label: "ROOT CAUSE", value: "Bridge team fatigue" }, { label: "CORRECTIVE ACTION", value: "Rest hour review, additional watch officer" }, { label: "OWNER", value: "Safety Mgr (you)" }, { label: "DUE", value: "May 20" }, { label: "STATUS", value: "In Progress" }] }, event.currentTarget)}>{"View"}</button></td></StaticRow>
-                <StaticRow rowKey="tbl-capa:CAPA-2026-020" store={store}><td>{"CAPA-2026-020"}</td><td>{"NCR-046"}</td><td>{"MV Crystal Bay"}</td><td>{"Inspection schedule gap"}</td><td>{"Monthly safety equipment checklist"}</td><td>{"C. Officer"}</td><td>{"Apr 28"}</td><td><span className="b b-red">{"Overdue"}</span></td><td><button type="button" className="tbtn sm" onClick={(event) => actions.showDetails({ title: "CAPA-2026-020 — Record Details", fields: [{ label: "CAPA", value: "CAPA-2026-020" }, { label: "SOURCE", value: "NCR-046" }, { label: "VESSEL", value: "MV Crystal Bay" }, { label: "ROOT CAUSE", value: "Inspection schedule gap" }, { label: "CORRECTIVE ACTION", value: "Monthly safety equipment checklist" }, { label: "OWNER", value: "C. Officer" }, { label: "DUE", value: "Apr 28" }, { label: "STATUS", value: "Overdue" }] }, event.currentTarget)}>{"View"}</button></td></StaticRow>
-                <StaticRow rowKey="tbl-capa:CAPA-2026-019" store={store}><td>{"CAPA-2026-019"}</td><td>{"INC-036"}</td><td>{"MV Sea Venture"}</td><td>{"Snap-back zones unmarked"}</td><td>{"Paint zones, mooring toolbox talk"}</td><td>{"Master"}</td><td>{"Apr 30"}</td><td><span className="b b-blue">{"In Progress"}</span></td><td><button type="button" className="tbtn sm" onClick={(event) => actions.showDetails({ title: "CAPA-2026-019 — Record Details", fields: [{ label: "CAPA", value: "CAPA-2026-019" }, { label: "SOURCE", value: "INC-036" }, { label: "VESSEL", value: "MV Sea Venture" }, { label: "ROOT CAUSE", value: "Snap-back zones unmarked" }, { label: "CORRECTIVE ACTION", value: "Paint zones, mooring toolbox talk" }, { label: "OWNER", value: "Master" }, { label: "DUE", value: "Apr 30" }, { label: "STATUS", value: "In Progress" }] }, event.currentTarget)}>{"View"}</button></td></StaticRow>
-                <StaticRow rowKey="tbl-capa:CAPA-2026-018" store={store}><td>{"CAPA-2026-018"}</td><td>{"INC-030"}</td><td>{"MV Sea Venture"}</td><td>{"Training gap"}</td><td>{"PPE awareness training"}</td><td>{"Vessel Safety Officer"}</td><td>{"Apr 15"}</td><td><span className="b b-green">{"Closed"}</span></td><td><button type="button" className="tbtn sm" onClick={(event) => actions.showDetails({ title: "CAPA-2026-018 — Record Details", fields: [{ label: "CAPA", value: "CAPA-2026-018" }, { label: "SOURCE", value: "INC-030" }, { label: "VESSEL", value: "MV Sea Venture" }, { label: "ROOT CAUSE", value: "Training gap" }, { label: "CORRECTIVE ACTION", value: "PPE awareness training" }, { label: "OWNER", value: "Vessel Safety Officer" }, { label: "DUE", value: "Apr 15" }, { label: "STATUS", value: "Closed" }] }, event.currentTarget)}>{"View"}</button></td></StaticRow>
-              </TableBody>
+                })}
+              </tbody>
             </table>
           </div>
         </div>
-        <div
-          className={
-            "tp" +
-            ((tabs["nc-panels"] || "tp-nc-capa") === "tp-nc-ncr"
-              ? " active"
-              : "")
-          }
-          id="tp-nc-ncr"
-        >
+        <div className={"tp" + (activeTab === "tp-nc-ncr" ? " active" : "")} id="tp-nc-ncr">
           <div className="tw">
             <table>
-              <thead>
-                <tr>
-                  <th>{"NCR"}</th>
-                  <th>{"Vessel"}</th>
-                  <th>{"ISM"}</th>
-                  <th>{"Source"}</th>
-                  <th>{"Description"}</th>
-                  <th>{"Severity"}</th>
-                  <th>{"Due"}</th>
-                  <th>{"Status"}</th>
-                  <th>{"Action"}</th>
-                </tr>
-              </thead>
+              <thead><tr>{NCR_HEADERS.map((header) => <th key={header}>{header}</th>)}</tr></thead>
               <tbody>
-                <StaticRow rowKey="tbl-ncr-capa-1:NCR-2026-047" store={store}>
-                  <td>{"NCR-2026-047"}</td><td>{"MV Oceanic Pride"}</td><td>{"§6"}</td><td>{"QHSE Audit"}</td><td>{"Safety training records incomplete — 3 crew"}</td><td><span className="b b-gold">{"Minor"}</span></td><td>{"May 22"}</td><td><span className="b b-blue">{"In Progress"}</span></td>
-                  <td><button type="button" className="tbtn sm" onClick={(event) => showRecordDetails(actions, event, { id: "NCR-2026-047", fields: { Vessel: "MV Oceanic Pride", ISM: "§6", Source: "QHSE Audit", Description: "Safety training records incomplete — 3 crew", Severity: "Minor", Due: "May 22", Status: "In Progress" } })}>{"View"}</button></td>
-                </StaticRow>
-                <StaticRow rowKey="tbl-ncr-capa-1:NCR-2026-046" store={store}>
-                  <td>{"NCR-2026-046"}</td><td>{"MV Crystal Bay"}</td><td>{"§8"}</td><td>{"PSC"}</td><td>{"Galley fire extinguisher expired"}</td><td><span className="b b-red">{"Major"}</span></td><td>{"Apr 28"}</td><td><span className="b b-red">{"Overdue"}</span></td>
-                  <td><button type="button" className="tbtn sm" onClick={(event) => showRecordDetails(actions, event, { id: "NCR-2026-046", fields: { Vessel: "MV Crystal Bay", ISM: "§8", Source: "PSC", Description: "Galley fire extinguisher expired", Severity: "Major", Due: "Apr 28", Status: "Overdue" } })}>{"View"}</button></td>
-                </StaticRow>
-                <StaticRow rowKey="tbl-ncr-capa-1:NCR-2026-039" store={store}>
-                  <td>{"NCR-2026-039"}</td><td>{"MT Global Horizon"}</td><td>{"§7"}</td><td>{"Incident investigation"}</td><td>{"Bridge watch-keeping — fatigue (rest hours breached)"}</td><td><span className="b b-red">{"Major"}</span></td><td>{"Apr 28"}</td><td><span className="b b-green">{"Verified"}</span></td>
-                  <td><button type="button" className="tbtn sm" onClick={(event) => showRecordDetails(actions, event, { id: "NCR-2026-039", fields: { Vessel: "MT Global Horizon", ISM: "§7", Source: "Incident investigation", Description: "Bridge watch-keeping — fatigue (rest hours breached)", Severity: "Major", Due: "Apr 28", Status: "Verified" } })}>{"View"}</button></td>
-                </StaticRow>
+                {ncrRows.map((row) => {
+                  const [id, vessel, ism, source, description, severity, due, status, color] = row;
+                  const record = records.get(id);
+                  return (
+                    <tr key={id}>
+                      <td>{id}</td><td>{vessel}</td><td>{ism}</td><td>{source}</td><td>{description}</td>
+                      <td><Badge color={severity.startsWith("Major") ? "red" : "gold"}>{severity}</Badge></td>
+                      <td>{due}</td>
+                      <td><Status record={record}><Badge color={color}>{status}</Badge></Status></td>
+                      <td>{rowAction(record, id, NCR_HEADERS, row)}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

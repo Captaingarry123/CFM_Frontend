@@ -1,56 +1,19 @@
-import React, { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { TITLES, ROLE, roleAt, isOpen } from "../stores/data";
-import {
-  Workflows,
-  EscalationMatrix,
-  Inbox,
-  Tasks,
-  TableBody,
-  StaticRow,
-  InfoDisclosure,
-} from "../components/Views";
+import React from "react";
+import { TableBody, StaticRow } from "../components/Views";
 import { showRecordDetails } from "../components/RecordDetailsModal";
-// Page content extracted from the supplied HTML to preserve its layout.
-export default function RiskPage({
-  page,
-  navigate,
-  tabs,
-  setTabs,
-  toggles,
-  setToggles,
-  store,
-  actions,
-  contentRef,
-  sidebarOpen,
-  setSidebarOpen,
-}) {
-  const [viewRisk, setViewRisk] = useState(null);
-  const closeButtonRef = useRef(null);
-  const viewButtonRef = useRef(null);
-  useEffect(() => {
-    if (!viewRisk) {
-      viewButtonRef.current?.focus();
-      return undefined;
-    }
-    closeButtonRef.current?.focus();
-    const handleKeyDown = (event) => {
-      if (event.key === "Escape") setViewRisk(null);
-    };
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [viewRisk]);
+
+function riskBadge(score) {
+  const high = score >= 12;
+  return <span className={"b " + (high ? "b-red" : "b-gold")}>{high ? "High" : "Medium"} ({score})</span>;
+}
+
+export default function RiskPage({ page, tabs, setTabs, store, actions }) {
   const riskRegister = [
     { id: "RA-001", hazard: "Enclosed space entry", category: "Operational", likelihood: 3, severity: 5, score: 15, controls: "Permit, atmosphere test, standby man", vessel: "All", review: "Jun 2026" },
     { id: "RA-002", hazard: "Mooring operations", category: "Operational", likelihood: 3, severity: 4, score: 12, controls: "Snap-back zones, PPE, briefing", vessel: "All", review: "Jun 2026" },
     { id: "RA-003", hazard: "Hot work on deck", category: "Fire", likelihood: 2, severity: 5, score: 10, controls: "Hot work permit, fire watch", vessel: "All", review: "Jul 2026" },
     { id: "RA-004", hazard: "Heavy weather navigation", category: "Navigation", likelihood: 3, severity: 3, score: 9, controls: "Weather routing, speed reduction", vessel: "All", review: "May 2026" },
   ];
-  const portalRoot =
-    typeof document !== "undefined"
-      ? document.querySelector(".sm-portal")
-      : null;
-
   return (
     <div className={"screen" + (page === "risk" ? " active" : "")} id="s-risk">
       <div className="sh">
@@ -62,24 +25,15 @@ export default function RiskPage({
             }
           </div>
         </div>
-        <div className="sh-actions">
-          <button
-            className="tbtn pri"
-            onClick={(event) => actions.openForm("f-ra", event.currentTarget)}
-          >
-            <i className="fa-solid fa-plus"></i>
-            {" New Risk Assessment"}
-          </button>
-        </div>
       </div>
-      <InfoDisclosure>
+      <div className="al al-i"><i className="fa-solid fa-route" aria-hidden="true" /><div>
         <strong>{"Approval route:"}</strong>
         {
           " Vessel Safety Officer prepares → Master signs → Safety Superintendent reviews → "
         }
         <strong>{"Safety Manager approves"}</strong>
         {" (High ≥ 12). Scores ≥ 20 also require DPA sign-off."}
-      </InfoDisclosure>
+      </div></div>
       <div className="tabs">
         <button
           className={
@@ -134,35 +88,32 @@ export default function RiskPage({
               <TableBody
                 tableId="tbl-ra"
                 cols={7}
+                paginated={false}
                 store={store}
                 actions={actions}
               >
                 <StaticRow rowKey="tbl-ra:RA-006" store={store}>
                   <td>{"RA-006"}</td><td>{"MV Crystal Bay"}</td><td>{"Working at height — painting"}</td><td>{"3 × 4"}</td><td><span className="b b-red">{"High 12"}</span></td><td><span className="b b-green">{"Recommended"}</span></td>
                   <td>
-                    <button className="tbtn pri" onClick={(event) => actions.openForm("m-risk", event.currentTarget)}>{"Review"}</button>{" "}
-                    <button type="button" className="tbtn sm" onClick={(event) => showRecordDetails(actions, event, { id: "RA-006", fields: { Vessel: "MV Crystal Bay", Hazard: "Working at height — painting", Likelihood: "3", Severity: "4", Risk: "High 12", "Supt. Review": "Recommended" } })}>{"View"}</button>
+                    <button className="tbtn pri" onClick={(event) => actions.openForm("m-risk", event.currentTarget)}>{"Review"}</button>
                   </td>
                 </StaticRow>
                 <StaticRow rowKey="tbl-ra:RA-007" store={store}>
                   <td>{"RA-007"}</td><td>{"MT Pacific Star"}</td><td>{"Cargo tank entry — inspection"}</td><td>{"3 × 5"}</td><td><span className="b b-red">{"High 15"}</span></td><td><span className="b b-gold">{"Add controls"}</span></td>
                   <td>
-                    <button className="tbtn pri" onClick={(event) => actions.openForm("m-risk", event.currentTarget)}>{"Review"}</button>{" "}
-                    <button type="button" className="tbtn sm" onClick={(event) => showRecordDetails(actions, event, { id: "RA-007", fields: { Vessel: "MT Pacific Star", Hazard: "Cargo tank entry — inspection", Likelihood: "3", Severity: "5", Risk: "High 15", "Supt. Review": "Add controls" } })}>{"View"}</button>
+                    <button className="tbtn pri" onClick={(event) => actions.openForm("m-risk", event.currentTarget)}>{"Review"}</button>
                   </td>
                 </StaticRow>
                 <StaticRow rowKey="tbl-ra:RA-008" store={store}>
                   <td>{"RA-008"}</td><td>{"MT Global Horizon"}</td><td>{"Hot work — cargo pump room"}</td><td>{"2 × 5"}</td><td><span className="b b-gold">{"Medium 10"}</span></td><td><span className="b b-green">{"Recommended"}</span></td>
                   <td>
-                    <button className="tbtn pri" onClick={(event) => actions.openForm("m-risk", event.currentTarget)}>{"Review"}</button>{" "}
-                    <button type="button" className="tbtn sm" onClick={(event) => showRecordDetails(actions, event, { id: "RA-008", fields: { Vessel: "MT Global Horizon", Hazard: "Hot work — cargo pump room", Likelihood: "2", Severity: "5", Risk: "Medium 10", "Supt. Review": "Recommended" } })}>{"View"}</button>
+                    <button className="tbtn pri" onClick={(event) => actions.openForm("m-risk", event.currentTarget)}>{"Review"}</button>
                   </td>
                 </StaticRow>
                 <StaticRow rowKey="tbl-ra:RA-009" store={store}>
                   <td>{"RA-009"}</td><td>{"MV Oceanic Pride"}</td><td>{"Crane ops — heavy lift 35t"}</td><td>{"2 × 4"}</td><td><span className="b b-gold">{"Medium 8"}</span></td><td><span className="b b-green">{"Recommended"}</span></td>
                   <td>
-                    <button className="tbtn pri" onClick={(event) => actions.openForm("m-risk", event.currentTarget)}>{"Review"}</button>{" "}
-                    <button type="button" className="tbtn sm" onClick={(event) => showRecordDetails(actions, event, { id: "RA-009", fields: { Vessel: "MV Oceanic Pride", Hazard: "Crane ops — heavy lift 35t", Likelihood: "2", Severity: "4", Risk: "Medium 8", "Supt. Review": "Recommended" } })}>{"View"}</button>
+                    <button className="tbtn pri" onClick={(event) => actions.openForm("m-risk", event.currentTarget)}>{"Review"}</button>
                   </td>
                 </StaticRow>
               </TableBody>
@@ -203,7 +154,7 @@ export default function RiskPage({
                       <td>{risk.category}</td>
                       <td>{risk.likelihood}</td>
                       <td>{risk.severity}</td>
-                      <td><span className={"b " + (risk.score >= 12 ? "b-red" : "b-gold")}>{risk.score >= 12 ? "High" : "Medium"} ({risk.score})</span></td>
+                      <td>{riskBadge(risk.score)}</td>
                       <td>{risk.controls}</td>
                       <td>{risk.vessel}</td>
                       <td>{risk.review}</td>
@@ -211,10 +162,21 @@ export default function RiskPage({
                         <button
                           type="button"
                           className="tbtn sm"
-                          onClick={(event) => {
-                            viewButtonRef.current = event.currentTarget;
-                            setViewRisk(risk);
-                          }}
+                          onClick={(event) => showRecordDetails(actions, event, {
+                            id: risk.id,
+                            historicalTable: true,
+                            fields: {
+                              ID: risk.id,
+                              Hazard: risk.hazard,
+                              Category: risk.category,
+                              L: risk.likelihood,
+                              S: risk.severity,
+                              Risk: riskBadge(risk.score),
+                              Controls: risk.controls,
+                              Vessel: risk.vessel,
+                              Review: risk.review,
+                            },
+                          })}
                         >
                           View
                         </button>
@@ -227,62 +189,6 @@ export default function RiskPage({
           </div>
         </div>
       </div>
-      {viewRisk && portalRoot &&
-        createPortal(
-          <div
-            className="modal-overlay open"
-            onClick={(event) => {
-              if (event.target === event.currentTarget) setViewRisk(null);
-            }}
-          >
-            <div
-              className="modal show risk-record-modal"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="risk-record-title"
-            >
-              <div className="mhdr">
-                <h3 id="risk-record-title">{viewRisk.id} — Record Details</h3>
-                <button
-                  ref={closeButtonRef}
-                  type="button"
-                  className="tbtn"
-                  aria-label="Close record details"
-                  onClick={() => setViewRisk(null)}
-                >
-                  <i className="fa-solid fa-times" />
-                </button>
-              </div>
-              <div className="mbody risk-record-body">
-                {[
-                  ["ID", viewRisk.id],
-                  ["HAZARD", viewRisk.hazard],
-                  ["CATEGORY", viewRisk.category],
-                  ["L", viewRisk.likelihood],
-                  ["S", viewRisk.severity],
-                  ["RISK", <span className={"b " + (viewRisk.score >= 12 ? "b-red" : "b-gold")}>{viewRisk.score >= 12 ? "High" : "Medium"} ({viewRisk.score})</span>],
-                  ["CONTROLS", viewRisk.controls],
-                  ["VESSEL", viewRisk.vessel],
-                  ["REVIEW", viewRisk.review],
-                ].map(([label, value]) => (
-                  <div className="risk-record-field" key={label}>
-                    <span>{label}</span>
-                    <strong>{value}</strong>
-                  </div>
-                ))}
-                <div className="al al-i risk-record-notice">
-                  <i className="fa-solid fa-circle-info" />
-                  <div>Historical record — it is not in a live workflow, so there is no audit trail to show. In production this opens the full record.</div>
-                </div>
-              </div>
-              <div className="mfoot">
-                <span className="risk-record-readonly">Read only</span>
-                <button type="button" className="tbtn" onClick={() => setViewRisk(null)}>Close</button>
-              </div>
-            </div>
-          </div>,
-          portalRoot,
-        )}
     </div>
   );
 }

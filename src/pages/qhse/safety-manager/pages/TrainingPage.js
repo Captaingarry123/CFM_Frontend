@@ -1,27 +1,10 @@
 import React from "react";
-import { TITLES, ROLE, roleAt, isOpen } from "../stores/data";
-import {
-  Workflows,
-  EscalationMatrix,
-  Inbox,
-  Tasks,
-  TableBody,
-  StaticRow,
-  InfoDisclosure,
-} from "../components/Views";
+import { StaticRow } from "../components/Views";
 // Page content extracted from the supplied HTML to preserve its layout.
 export default function TrainingPage({
   page,
-  navigate,
-  tabs,
-  setTabs,
-  toggles,
-  setToggles,
   store,
   actions,
-  contentRef,
-  sidebarOpen,
-  setSidebarOpen,
 }) {
   return (
     <div
@@ -38,11 +21,10 @@ export default function TrainingPage({
           </div>
         </div>
       </div>
-      <InfoDisclosure>
-        {
-          " Certificates are synced from the Crewing portals. You set safety training requirements; Crewing books courses."
-        }
-      </InfoDisclosure>
+      <div className="al al-i">
+        <i className="fa-solid fa-link" aria-hidden="true" />
+        <span>Certificates are synced from the Crewing portals. You set safety training requirements; Crewing books courses.</span>
+      </div>
       <div className="tw">
         <table>
           <thead>

@@ -1,5 +1,5 @@
 import PageHeader from '../components/PageHeader/PageHeader'
-import { reportCards } from '../shared/config/staticContent'
+import { reportCards } from '../shared/constants/staticContent'
 import { useForms } from '../stores/FormContext'
 import './ReportsPage.css'
 

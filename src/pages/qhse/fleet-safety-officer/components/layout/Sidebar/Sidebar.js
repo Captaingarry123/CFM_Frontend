@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NavLink } from 'react-router-dom'
-import navigation, { portalPath } from '../../../shared/config/nav/fleetSafetyOfficer'
+import navigation, { portalPath } from '../../../shared/constants/navigation'
+import { inboxSections, useInboxRecords } from '../../../shared/services/inboxService'
 import { useAuth } from '../../../../../../contexts/AuthContext'
 import { resolveProfileMediaUrl } from '../../../../../../utils/profileImage'
 import { isSectionPermitted } from '../../../../../../utils/portalConfigHelper'
@@ -19,6 +20,7 @@ const getInitials = (name) => {
 // from the URL — there is no selected-item state here.
 function Sidebar({ onLogout }) {
   const { user } = useAuth()
+  const inboxCount = inboxSections(useInboxRecords()).waiting.length
   const displayName = user?.staffName || user?.fullName || user?.contactPerson || user?.email || 'Fleet Safety Officer'
   const displayRole = user?.staffDesignation || user?.designation || 'Fleet Safety Officer · L2'
   const initials = getInitials(displayName)
@@ -87,7 +89,7 @@ function Sidebar({ onLogout }) {
                 <span className="sidebar__label">{item.label}</span>
                 {item.badge && (
                   <span className={`sidebar__badge sidebar__badge--${item.badge.tone || 'danger'}`}>
-                    {item.badge.text}
+                    {item.id === 'inbox' ? inboxCount : item.badge.text}
                   </span>
                 )}
               </NavLink>

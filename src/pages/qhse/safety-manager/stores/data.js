@@ -65,7 +65,7 @@ const SEQ = {
   DRL: 0,
   INSP: 0,
   EQ: 0,
-  CAPA: 0,
+  CAPA: 21,
   TBT: 0,
   MTG: 0,
   PPE: 0,
@@ -118,6 +118,19 @@ const CURRENT_USER = {
 }; /* set from your auth / profile API */
 const RL = {
   CREW: "Crew Member",
+  BSN: "Bosun",
+  ABOS: "AB Seaman",
+  CCK: "Cook",
+  EXT: "External investigator",
+  CO: "Chief Officer",
+  "2O": "2nd Officer",
+  "3O": "3rd Officer (Safety Officer)",
+  "2E": "2nd Engineer",
+  "3E": "3rd Engineer",
+  ETO: "Electro-Technical Officer",
+  OW: "Oiler / Wiper",
+  INVESTIGATOR: "Lead investigator (appointed)",
+  INSPECTOR: "Inspector (appointed)",
   VSO: "Vessel Safety Officer",
   MASTER: "Master",
   SA: "Safety Assistant",
@@ -152,6 +165,17 @@ const SUP = {
   CREW: "MASTER",
   VSO: "MASTER",
   MASTER: "SUPT",
+  CO: "MASTER",
+  "2O": "MASTER",
+  "3O": "MASTER",
+  BSN: "CO",
+  ABOS: "BSN",
+  CE: "MASTER",
+  "2E": "CE",
+  "3E": "2E",
+  ETO: "CE",
+  OW: "2E",
+  CCK: "MASTER",
   SA: "FSO",
   FSO: "SUPT",
   SUPT: "SM",
@@ -164,6 +188,8 @@ const SUP = {
   OWNER: "FSO",
   DPA: "MD",
   ASSIGNEE: "ASSIGNER",
+  INVESTIGATOR: "SM",
+  INSPECTOR: "SM",
 };
 
 /* steps: [role, action, SLA] */
@@ -179,7 +205,7 @@ const WF = {
       ["MASTER", "Report incident (initial report)", "2h Serious / 24h"],
       ["FSO", "Verify & classify severity", "4h"],
       ["SM", "Confirm class, appoint investigator", "24h"],
-      ["SUPT", "Investigate — RCA, witnesses, evidence", "14d (Serious 30d)"],
+      ["INVESTIGATOR", "Investigate — RCA, witnesses, evidence", "14d (Serious 30d)"],
       ["SM", "Approve investigation report", "5d"],
       ["OWNER", "Implement CAPA on board", "per CAPA due"],
       ["FSO", "Verify CAPA evidence", "7d"],
@@ -225,12 +251,12 @@ const WF = {
     short: "Inspection",
     icon: "fa-magnifying-glass",
     name: "Shore Safety Inspection",
-    form: "f-insp",
+    form: "m-inspection",
     trigger: "Quarterly plan, pre-PSC, post-incident or DPA request",
     steps: [
       ["SM", "Plan & assign inspector", "30d before"],
-      ["SUPT", "Conduct on-board inspection", "on date"],
-      ["SUPT", "Submit report & findings", "7d"],
+      ["INSPECTOR", "Conduct on-board inspection", "on date"],
+      ["INSPECTOR", "Submit report & findings", "7d"],
       ["MASTER", "Respond to findings", "14d"],
       ["SM", "Approve inspection report", "5d"],
       ["FSO", "Raise CAPA for each finding", "2d"],
@@ -271,30 +297,32 @@ const WF = {
   "WF-DRILL": {
     short: "Drill",
     icon: "fa-person-running",
-    name: "Drill Record & Evaluation",
-    form: "f-drill",
+    name: "Drill — Schedule, Conduct & Evaluate",
+    form: "f-drill-sched",
     trigger: "SOLAS III/19 schedule, directive, or crew change > 25%",
     steps: [
-      ["MASTER", "Schedule per SOLAS / company plan", "monthly"],
-      ["MASTER", "Conduct drill", "on date"],
-      ["VSO", "Upload drill record", "48h"],
-      ["FSO", "Evaluate drill", "5d"],
-      ["SM", "Order repeat drill if Fair / Poor", "3d"],
-      ["SA", "Update drill register", "2d"],
+      ["SCHED", "Schedule drill & issue to vessel (office)", "30d before"],
+      ["SYS", "Issue to vessel; notify Master, Fleet Safety Officer, Safety Superintendent & Safety Manager", "immediate", ["MASTER", "FSO", "SUPT", "SM"]],
+      ["MASTER", "Acknowledge drill schedule", "48h"],
+      ["MASTER", "Conduct drill & submit report — photos, brief notes, observations, lessons learned", "48h after drill"],
+      ["FSO", "Evaluate drill report", "5d"],
+      ["SM", "Order repeat drill (Fair / Poor only)", "3d"],
+      ["SA", "Update drill register & next due date", "2d"],
     ],
   },
   "WF-TBT": {
     short: "Toolbox Talk",
     icon: "fa-people-group",
-    name: "Toolbox Talk & Training",
+    name: "Toolbox Talk & Onboard Training — Schedule, Conduct & Review",
     form: "f-tbt-sched",
     trigger: "A safety campaign, procedure change, or onboard training need",
     steps: [
-      ["FSO", "Schedule and issue topic", "—"],
-      ["MASTER", "Acknowledge briefing", "48h"],
-      ["MASTER", "Conduct talk and submit evidence", "on date"],
+      ["SCHED", "Schedule topic & issue material to vessel (office)", "14d before"],
+      ["SYS", "Issue to vessel; notify Master, Fleet Safety Officer, Safety Superintendent & Safety Manager", "immediate", ["MASTER", "FSO", "SUPT", "SM"]],
+      ["MASTER", "Acknowledge schedule", "48h"],
+      ["MASTER", "Conduct & submit report — attendance, photos, brief notes, observations, lessons learned", "48h after session"],
       ["FSO", "Review report", "5d"],
-      ["SA", "Update training register", "2d"],
+      ["SA", "Update crew training records", "2d"],
     ],
   },
   "WF-MTG": {
@@ -304,7 +332,7 @@ const WF = {
     form: "f-mtg-report",
     trigger: "Monthly shipboard safety committee meeting (SMS requirement)",
     steps: [
-      ["MASTER", "Hold meeting & submit minutes", "3d after meeting"],
+      ["MASTER", "Hold meeting & submit minutes — attendance, photos, actions, crew concerns", "3d after meeting"],
       ["FSO", "Review minutes; raise CAPA for safety actions", "5d"],
       ["SA", "File minutes & track actions", "2d"],
     ],
@@ -339,6 +367,10 @@ const WF = {
       ["DPA", "Approve ≤ $50,000", "3d"],
       ["MD", "Approve > $50,000", "5d"],
       ["FIN", "Release PO", "3d"],
+      ["REQUESTER", "Confirm receipt, upload invoice & prepare payment voucher", "on delivery"],
+      ["APPROVER", "Authorise payment voucher", "2d"],
+      ["DPA", "Co-sign payment voucher > $15,000", "2d"],
+      ["FIN", "Pay against the authorised voucher", "by terms"],
     ],
     note: "A request stops at the first level whose limit covers the amount. The Fleet Safety Officer can approve up to $1,000 directly.",
   },
@@ -797,79 +829,18 @@ const ESC = {
     ],
   ],
   authority: [
-    [
-      "Safety spend per item",
-      "—",
-      "≤ $1,000",
-      "≤ $5,000",
-      "≤ $15,000",
-      "≤ $50,000",
-      "Unlimited",
-    ],
-    [
-      "Risk assessment approval",
-      "—",
-      "Completeness check",
-      "Score < 12",
-      "Score 12–19",
-      "Score ≥ 20",
-      "—",
-    ],
-    [
-      "Incident investigation report",
-      "—",
-      "Sev 1–2 (vessel report)",
-      "Recommend",
-      "Sev 1–3 approve",
-      "Sev 4–5 approve",
-      "Sev 5 informed",
-    ],
-    [
-      "CAPA closure",
-      "—",
-      "Verify evidence",
-      "Verify (Major)",
-      "Close",
-      "Close (DPA-raised)",
-      "—",
-    ],
-    [
-      "Inspection report approval",
-      "—",
-      "Prepare",
-      "Prepare",
-      "Approve",
-      "Joint visits",
-      "—",
-    ],
-    [
-      "Safety bulletin issue",
-      "Chase acks",
-      "Draft",
-      "Draft",
-      "Approve & issue",
-      "Fleet directives",
-      "—",
-    ],
-    [
-      "SMS procedure change",
-      "—",
-      "Propose",
-      "Propose",
-      "Recommend",
-      "Approve",
-      "Policy only",
-    ],
-    [
-      "Stop-work / hold vessel",
-      "—",
-      "Recommend",
-      "Recommend",
-      "Order stop-work",
-      "Hold vessel",
-      "Informed",
-    ],
-    ["User & role admin", "—", "—", "—", "—", "Full", "—"],
+    ["Spend per item (one approver, never own request)","Request","Request","≤ $5,000 (Safety lines)","≤ $15,000 (budget holder)","≤ $50,000","> $50,000"],
+    ["Budget allocation & top-ups","—","—","—","Request top-up / transfer","Allocate; approve top-ups & transfers","Approve annual budget"],
+    ["Payment voucher (before any payment)","Prepare","Prepare","Authorise if you approved the spend","Authorise if you approved the spend","Authorise / co-sign > $15,000","Authorise if you approved the spend"],
+    ["Already-paid claim (retrospective)","Submit","Submit","≤ $5,000 (Safety lines)","≤ $15,000","≤ $50,000; co-sign > $15,000 or over balance","> $50,000"],
+    ["Risk assessment approval","—","Completeness check","Score < 12","Score 12–19","Score ≥ 20","—"],
+    ["Incident investigation report","—","Sev 1–2 (vessel report)","Recommend","Sev 1–3 approve","Sev 4–5 approve","Sev 5 informed"],
+    ["CAPA closure","—","Verify evidence","Verify (Major)","Close","Close (DPA-raised)","—"],
+    ["Inspection report approval","—","Prepare","Prepare","Approve","Joint visits","—"],
+    ["Safety bulletin issue","Chase acks","Draft","Draft","Approve & issue","Fleet directives","—"],
+    ["SMS procedure change","—","Propose","Propose","Recommend","Approve","Policy only"],
+    ["Stop-work / hold vessel","—","Recommend","Recommend","Order stop-work","Hold vessel","Informed"],
+    ["User & role admin","—","—","—","—","Full","—"],
   ],
 };
 
@@ -909,6 +880,7 @@ const typeB = (t) =>
 
 Object.assign(FORMS, {
   "f-inc": {
+    vesselOnly: true,
     title: "Incident Report",
     icon: "fa-triangle-exclamation",
     wide: 1,
@@ -1101,6 +1073,7 @@ Object.assign(FORMS, {
   },
 
   "f-nm": {
+    vesselOnly: true,
     title: "Near Miss Report",
     icon: "fa-eye",
     prefix: "NM",
@@ -1183,6 +1156,7 @@ Object.assign(FORMS, {
   },
 
   "f-obs": {
+    vesselOnly: true,
     title: "Safety Observation",
     icon: "fa-clipboard-check",
     prefix: "OBS",
@@ -1258,6 +1232,7 @@ Object.assign(FORMS, {
   },
 
   "f-ra": {
+    vesselOnly: true,
     title: "Risk Assessment",
     icon: "fa-scale-balanced",
     wide: 1,
@@ -1384,6 +1359,7 @@ Object.assign(FORMS, {
     prefix: "CAPA",
     wf: "WF-CAPA",
     step: 1,
+    draftRow: true,
     next: "Owner action → evidence → FSO verification",
     route:
       "Owner is notified. Reminder 3 days before due; escalates to Safety Manager at due + 7 days.",
@@ -1441,7 +1417,7 @@ Object.assign(FORMS, {
         short(v.act, 36),
         v.owner,
         v.due || "—",
-        B("Open", "brand"),
+        B("In Progress", "blue"),
       ],
     },
   },
@@ -1452,9 +1428,20 @@ Object.assign(FORMS, {
     prefix: "EQ",
     wf: "WF-EQ",
     step: 2,
+    vesselOnly: true,
     next: "Technical Superintendent — work order (48h)",
     route:
       "Defects go to Technical. Detainable items also alert the PSC Coordinator and Safety Manager at once.",
+    prep: (v) => {
+      if (v.det !== "Yes") return;
+      STORE.notes.unshift({
+        to: ["PSC", "SM"],
+        ref: "EQ",
+        text: `Detainable defect reported — ${v.item} on ${v.vessel}`,
+        time: nowStr(),
+        read: [],
+      });
+    },
     sections: [
       {
         h: "Equipment",
@@ -1676,7 +1663,7 @@ Object.assign(FORMS, {
     step: 2,
     next: "Acknowledged — resolve within the SLA",
     route:
-      "Acknowledge to accept it. Return it to the raiser if it is not an escalation matter or information is missing.",
+      "Acknowledge to accept it. Return it to the raiser if it is not an escalation matter or information is missing (reason required).",
     btns: [
       { l: "Return to raiser", a: "return", c: "gold", i: "fa-rotate-left" },
       { l: "Escalate further", a: "escalate", c: "orange", i: "fa-arrow-up" },
@@ -1692,7 +1679,7 @@ Object.assign(FORMS, {
           { l: "Reason", k: "why", t: "ro" },
           { l: "Related record", k: "rel", t: "ro" },
           { l: "Subject", k: "subj", t: "ro" },
-          { l: "Details & decision needed", k: "details", t: "ro" },
+          { l: "Details & decision needed", k: "details", t: "rotext" },
         ],
       },
       {
@@ -1710,9 +1697,10 @@ Object.assign(FORMS, {
     icon: "fa-gavel",
     wf: "WF-ESC",
     step: 3,
+    wide: 1,
     next: "Raiser confirms the resolution",
     route:
-      "Record the decision and the action taken. The raiser then confirms or reopens. Escalate further sends it one level up.",
+      "Record the decision and the action taken. The raiser then confirms or reopens. Escalate further sends it one level up (reason required).",
     btns: [
       { l: "Return to raiser", a: "return", c: "gold", i: "fa-rotate-left" },
       { l: "Escalate further", a: "escalate", c: "orange", i: "fa-arrow-up" },
@@ -1721,7 +1709,6 @@ Object.assign(FORMS, {
     sections: [
       {
         h: "Escalation",
-        layout: "table",
         f: [
           { l: "Escalation", k: "ref", t: "ro" },
           { l: "Raised by", k: "raiser", t: "ro" },
@@ -1732,14 +1719,12 @@ Object.assign(FORMS, {
           {
             l: "Details & decision needed",
             k: "details",
-            t: "textarea",
-            readOnly: true,
+            t: "rotext",
           },
         ],
       },
       {
         h: "Decision",
-        layout: "table",
         f: [
           {
             l: "Decision",
@@ -1752,14 +1737,16 @@ Object.assign(FORMS, {
               "Not approved — alternative given",
               "Referred to another department",
             ],
-            req: 1,
+            reqOn: ["approve"],
+            conditionalMarker: true,
             h: "Required to Resolve — kept in the audit trail",
           },
           {
             l: "Action taken / instructions",
             k: "resolution",
             t: "textarea",
-            req: 1,
+            reqOn: ["approve"],
+            conditionalMarker: true,
             h: "Required to Resolve — kept in the audit trail",
           },
           { l: "Follow-up record created", k: "follow_ref", p: "TSK-, CAPA-, BUD-, DRL-…" },
@@ -1800,7 +1787,7 @@ Object.assign(FORMS, {
     wf: "WF-DOC",
     step: 1,
     prefix: "DOC",
-    mine: false,
+    draftRow: true,
     next: "QHSE Manager review (10d)",
     route:
       "The QHSE Manager reviews and drafts the revision; the DPA approves before it is published.",
@@ -1891,6 +1878,15 @@ Object.assign(FORMS, {
 
 /* ---------- standard terminology (used on every portal) ---------- */
 const TERMS = {
+  esc: [
+    ["Escalated","purple","Raised and sent to the person above; waiting for them to acknowledge."],
+    ["Acknowledged","teal","The person escalated to has accepted it and is working on a decision."],
+    ["Returned","gold","Sent back to the raiser with a reason — more information needed or not an escalation matter."],
+    ["Resolved · Pending Confirmation","purple","Decision and action recorded; waiting for the raiser to confirm."],
+    ["Reopened","gold","The raiser did not accept the resolution (reason required); back with the person escalated to."],
+    ["Closed","green","Raiser confirmed the resolution (or an auto-escalation was resolved)."],
+    ["Withdrawn","gray","The raiser withdrew a returned escalation (reason required)."],
+  ],
   status: [
     ["Draft", "gray", "Saved but not sent. Only the creator can see it."],
     ["Submitted", "blue", "Sent into its workflow; the first reviewer has it."],
@@ -1973,6 +1969,16 @@ Object.assign(FORMS, {
     icon: "fa-magnifying-glass",
     wf: "WF-INC",
     step: 3,
+    prep: (values) => {
+      const investigatorRole = {
+        "David Chen — Safety Superintendent": "SUPT",
+        "Ahmad Hassan — Fleet Safety Officer": "FSO",
+        "Capt. James Wilson — myself": "SM",
+        "Vessel Master (on-board)": "MASTER",
+        "External investigator": "EXT",
+      }[values.lead_investigator];
+      if (investigatorRole) values.investigator_role = investigatorRole;
+    },
     next: "Investigator notified — report due per SLA",
     route:
       "Investigator gets the case file. Severity 4–5 automatically copies the DPA.",
@@ -2075,9 +2081,8 @@ Object.assign(FORMS, {
       c.length >= 9
         ? {
             ref: c[0] + " — " + c[2],
-            investigator: c[7] || "—",
             rc: "Vessel report: " + c[6],
-            capa: "",
+            capa: "Toolbox talk on board; housekeeping check",
           }
         : {
             ref: c[0] + " — " + c[1],
@@ -2094,7 +2099,7 @@ Object.assign(FORMS, {
         h: "Report",
         f: [
           { l: "Incident", k: "ref", t: "ro" },
-          { l: "Investigator", k: "investigator", t: "ro" },
+          { l: "Investigator", k: "investigator", t: "ro", v: "Ahmad Hassan — Fleet Safety Officer" },
           { l: "Root cause (from report)", k: "rc", t: "ro", full: 1 },
           { l: "Proposed CAPA", k: "capa", t: "ro", full: 1 },
         ],
@@ -2138,11 +2143,14 @@ Object.assign(FORMS, {
     wide: 1,
     wf: "WF-RA",
     step: 5,
-    apiRequired: true,
     next: "Published to fleet risk register (or DPA if ≥ 20)",
     route:
       "Score ≥ 20 goes on to the DPA after your approval; the task cannot start until then.",
-    pre: (c) => ({ ref: c[0], vessel: c[1], task: c[2], score: c[4] }),
+    pre: (c) => {
+      if (!c[0].startsWith("SM-")) return { ref: c[0], vessel: c[1], task: c[2], score: c[4] };
+      const [, ref, task, score] = c[2].match(/^(RA-\d+)\s+(.+?)\s+\(([^)]+)\)$/) || [];
+      return { ref: ref || c[0], vessel: c[3], task: task || c[2], score: score || "—" };
+    },
     btns: DEC3,
     sections: [
       {
@@ -2152,8 +2160,8 @@ Object.assign(FORMS, {
           { l: "Vessel", k: "vessel", t: "ro" },
           { l: "Task", k: "task", t: "ro" },
           { l: "Initial score", k: "score", t: "ro" },
-          { l: "Prepared by", t: "ro", v: "—" },
-          { l: "Superintendent review", t: "ro", v: "—" },
+          { l: "Prepared by", t: "ro", v: "Vessel Safety Officer (C/O) — signed by Master" },
+          { l: "Superintendent review", t: "ro", v: "David Chen — Recommended" },
         ],
       },
       {
@@ -2190,7 +2198,19 @@ Object.assign(FORMS, {
           },
         ],
       },
-      AUDIT_REASON,
+      {
+        h: "Reason (audit)",
+        f: [
+          {
+            l: "Reason / note",
+            k: "audit_reason",
+            t: "textarea",
+            reqOn: ["reject", "return"],
+            conditionalMarker: true,
+            p: AUDIT_REASON.f[0].p,
+          },
+        ],
+      },
     ],
   },
 
@@ -2214,7 +2234,7 @@ Object.assign(FORMS, {
           { l: "Near miss", k: "ref", t: "ro" },
           { l: "Potential", k: "pot", t: "ro" },
           { l: "Description", k: "desc", t: "ro", full: 1 },
-          { l: "FSO classification", t: "ro", v: "—" },
+          { l: "FSO classification", t: "ro", v: "Recurring — 3rd in 60 days (fleet)" },
           { l: "Decision notes", t: "textarea" },
         ],
       },
@@ -2515,10 +2535,9 @@ Object.assign(FORMS, {
     stepTotal: 7,
     wfTitle: "Drill — Schedule, Conduct & Evaluate",
     mine: false,
-    apiRequired: true,
-    next: "Master acknowledgement and vessel report",
+    next: "Issued to vessel — Master acknowledges (48h)",
     route:
-      "Issuing sends the drill to the Master and notifies the Fleet Safety Officer and Safety Manager.",
+      "Issuing sends the drill to the Master and notifies the Fleet Safety Officer, Safety Superintendent and Safety Manager. The vessel reports back with photos, notes, observations and lessons learned.",
     btns: [
       { l: "Save Draft", a: "draft" },
       { l: "Issue to vessel", a: "issue", c: "pri", i: "fa-paper-plane" },
@@ -2527,19 +2546,21 @@ Object.assign(FORMS, {
       {
         h: "Drill",
         f: [
-          { l: "Vessel", k: "vessel", t: "select", o: VS_ALLS, req: 1 },
-          { l: "Drill type", k: "drill", t: "select", o: ["Fire", "Abandon Ship", "Fire & Abandon Ship", "Man Overboard", "Enclosed Space Rescue", "SOPEP", "ISPS"], req: 1 },
+          { ...V, o: ["MV Pacific Voyager", ...VS] },
+          { l: "Drill type", k: "drill", t: "select", o: ["Fire", "Abandon Ship", "Fire & Abandon Ship", "Man Overboard", "Enclosed Space Rescue", "SOPEP / Oil Spill", "Security (ISPS)", "Steering Gear Failure", "Medical Emergency", "Collision / Flooding", "Combined"], req: 1 },
           { l: "Planned date", k: "plan_date", t: "date", req: 1 },
-          { l: "Window", k: "window", t: "select", o: ["On the date", "± 1 day", "± 3 days", "Within 7 days"], v: "On the date" },
-          { l: "Reason", k: "drill_reason", t: "select", o: ["Monthly plan (SOLAS III/19)", "Company drill matrix", "Safety Manager directive", "Repeat — previous drill Fair / Poor", "Post-incident", "PSC / vetting preparation"], req: 1 },
+          { l: "Window", k: "window", t: "select", o: ["On the date", "Within 3 days", "Within 7 days", "Within the month"] },
+          { l: "Reason", k: "drill_reason", t: "select", o: ["Monthly plan (SOLAS III/19)", "Company drill matrix", "Safety Manager directive", "Repeat — previous drill Fair / Poor", "Crew change > 25%", "Post-incident", "PSC / vetting preparation"], req: 1 },
         ],
       },
       {
         h: "Scenario & evidence",
         f: [
-          { l: "Scenario & objectives", k: "scenario", t: "textarea", req: 1 },
+          { l: "Scenario & objectives", k: "scenario", t: "textarea", req: 1, p: "e.g. Fire in engine-room purifier room; muster, boundary cooling, SCBA team entry" },
           { l: "Equipment to be operated", k: "equip", t: "check", o: ["Lifeboat lowered", "Rescue boat launched", "Fire pumps / hydrants", "SCBA", "EEBD", "Emergency generator", "Steering gear (local)", "Gas detector", "Stretcher / rescue tripod", "Oil spill kit"] },
-          { t: "info", l: "Vessel must send the drill report and supporting evidence after completion." },
+          { t: "info", l: "Vessel must send" },
+          { l: "Evidence", k: "evidence", t: "check", o: ["Photos (minimum 2)", "Attendance list", "Brief notes", "Observations", "Lessons learned", "Debrief record"] },
+          { l: "Scenario card / attachments", t: "file" },
         ],
       },
     ],
@@ -2553,8 +2574,8 @@ Object.assign(FORMS, {
     stepTotal: 6,
     wfTitle: "Toolbox Talk & Onboard Training — Schedule, Conduct & Review",
     mine: false,
-    apiRequired: true,
-    next: "Master acknowledgement and onboard report",
+    next: "Issued to vessel — Master acknowledges (48h)",
+    route: "Issuing sends the topic and material to the Master and notifies the Fleet Safety Officer, Safety Superintendent and Safety Manager.",
     btns: [
       { l: "Save Draft", a: "draft" },
       { l: "Issue to vessel", a: "issue", c: "pri", i: "fa-paper-plane" },
@@ -2562,14 +2583,14 @@ Object.assign(FORMS, {
     sections: [
       {
         f: [
-          { l: "Vessel", k: "vessel", t: "select", o: VS_ALLS, req: 1 },
+          { ...V, o: ["MV Pacific Voyager", ...VS] },
           { l: "Type", k: "type", t: "select", o: ["Toolbox talk", "Onboard training", "Familiarisation", "Campaign briefing"], req: 1 },
-          { l: "Topic", k: "topic", req: 1 },
-          { l: "Related record", k: "rel" },
+          { l: "Topic", k: "topic", req: 1, p: "e.g. Enclosed space — atmosphere testing" },
+          { l: "Related record", k: "rel", p: "SB-, CAPA-, INC-" },
           { l: "Planned date", k: "plan_date", t: "date", req: 1 },
           { l: "Target group", k: "group", t: "check", o: ["All crew", "Deck", "Engine", "Catering", "Officers"] },
           { l: "Key points to cover", k: "points", t: "textarea", req: 1 },
-          { l: "Training material", k: "material", t: "file", accept: ".pdf,.jpg,.jpeg,.png" },
+          { l: "Training material", k: "material", t: "file" },
         ],
       },
     ],
@@ -2624,11 +2645,9 @@ Object.assign(FORMS, {
     step: 6,
     stepTotal: 7,
     wfTitle: "Drill — Schedule, Conduct & Evaluate",
-    endOn: ["approve"],
-    apiRequired: true,
-    next: "Drill register updated",
+    next: "Drill register (and a new scheduled drill if ordered)",
     btns: [
-      { l: "No repeat — accept", a: "approve", c: "success" },
+      { l: "No repeat — accept", a: "approve", i: "fa-check" },
       { l: "Order repeat drill", a: "escalate", c: "pri", i: "fa-rotate" },
     ],
     route:
@@ -2639,8 +2658,8 @@ Object.assign(FORMS, {
           { l: "Drill record", k: "ref", t: "ro" },
           { l: "Drill", k: "drill", t: "ro" },
           { l: "Shore rating", k: "shore_rating", t: "ro" },
-          { l: "FSO feedback", k: "feedback", t: "ro" },
-          { l: "Repeat within", k: "repeat_within", t: "select", o: ["7 days", "14 days", "30 days"], v: "7 days" },
+          { l: "FSO feedback", k: "feedback", t: "rotext" },
+          { l: "Repeat within", k: "repeat_in", t: "select", o: ["7 days", "14 days", "30 days"] },
           { l: "Instructions to Master", k: "scenario", t: "textarea" },
         ],
       },
@@ -2648,16 +2667,19 @@ Object.assign(FORMS, {
     flow: {
       escalate: (record, _form, _action, values) => {
         const id = nextId("DRL");
-        const title = (record.data.drill || record.title) + " — repeat";
+        const title = "Repeat " + (record.data.drill || record.title) + " drill";
         const repeated = {
           id,
           wf: "WF-DRILL",
-          idx: 1,
+          idx: 0,
           vessel: record.vessel,
           title,
           data: {
-            ...record.data,
-            repeat_within: values.repeat_within || "7 days",
+            drill: record.data.drill,
+            drill_reason: "Repeat — previous drill Fair / Poor",
+            repeat_in: values.repeat_in || "7 days",
+            rel: record.id,
+            plan_date: "",
             scenario: values.scenario || record.data.scenario || "",
           },
           status: "In Progress",
@@ -2665,8 +2687,10 @@ Object.assign(FORMS, {
           by: ROLE,
           hist: [[ROLE, "Repeat drill issued to vessel", nowStr()]],
         };
+        moveTo(repeated, 1);
         STORE.recs.unshift(repeated);
-        record.status = "Closed";
+        record.status = "In Progress";
+        moveTo(record, record.idx + 1);
         record.hist.push(["SYS", "Repeat drill scheduled as " + id, nowStr()]);
       },
     },
@@ -2781,7 +2805,6 @@ Object.assign(FORMS, {
     icon: "fa-circle-check",
     wf: "WF-CAPA",
     step: 5,
-    apiRequired: true,
     next: "Closed (Major → QHSE Manager 90-day review)",
     route:
       "Major CAPAs go to the QHSE Manager for an effectiveness review after 90 days.",
@@ -2798,8 +2821,8 @@ Object.assign(FORMS, {
         f: [
           { l: "CAPA", k: "ref", t: "ro" },
           { l: "Action", k: "act", t: "ro" },
-          { l: "Verified by", k: "verified_by", t: "user", v: "—" },
-          { l: "Evidence", k: "evidence", t: "ro", v: "—" },
+          { l: "Verified by", k: "verified_by", t: "ro", v: "Ahmad Hassan — Fleet Safety Officer" },
+          { l: "Evidence", k: "evidence", t: "ro", v: "4 photos, toolbox talk record" },
           {
             l: "Effective?",
             t: "select",
@@ -2818,13 +2841,12 @@ Object.assign(FORMS, {
     icon: "fa-signature",
     wf: "WF-INSP",
     step: 5,
-    apiRequired: true,
     next: "FSO raises CAPA per finding",
     route:
       "On sign-off the Fleet Safety Officer creates a CAPA for each open finding.",
     pre: (c) =>
       c[0].startsWith("SM-")
-        ? { ref: c[2] + " — " + c[3], type: "", f: "" }
+        ? { ref: c[2] + " — " + c[3], type: "Quarterly Safety", f: "2 findings, 0 critical" }
         : {
             ref: c[0] + " — " + c[1],
             type: c[2],
@@ -2840,7 +2862,7 @@ Object.assign(FORMS, {
           { l: "Inspection", k: "ref", t: "ro" },
           { l: "Type", k: "type", t: "ro" },
           { l: "Findings", k: "f", t: "ro" },
-          { l: "Master response", k: "master_response", t: "ro", v: "—" },
+          { l: "Master response", k: "master_response", t: "ro", v: "Received — 2 closed on board" },
           {
             l: "Overall rating",
             t: "select",
@@ -2855,7 +2877,19 @@ Object.assign(FORMS, {
           { l: "Remarks", t: "textarea" },
         ],
       },
-      AUDIT_REASON,
+      {
+        h: "Reason (audit)",
+        f: [
+          {
+            l: "Reason / note",
+            k: "audit_reason",
+            t: "textarea",
+            reqOn: ["return"],
+            conditionalMarker: true,
+            p: AUDIT_REASON.f[0].p,
+          },
+        ],
+      },
     ],
   },
 
@@ -2865,9 +2899,20 @@ Object.assign(FORMS, {
     prefix: "INSP",
     wf: "WF-INSP",
     step: 1,
+    draftRow: true,
     next: "Inspector notified",
     route:
       "The inspector and Master are notified; the PSC Coordinator is copied for pre-PSC inspections.",
+    prep: (v) => {
+      v.inspector_role = {
+        "David Chen": "SUPT",
+        "Ahmad Hassan": "FSO",
+        "Capt. James Wilson": "SM",
+        "Safety Superintendent": "SUPT",
+        "Fleet Safety Officer": "FSO",
+        "Safety Manager": "SM",
+      }[v.insp];
+    },
     sections: [
       {
         f: [
@@ -2889,11 +2934,7 @@ Object.assign(FORMS, {
             l: "Inspector",
             k: "insp",
             t: "select",
-            o: [
-              "Safety Superintendent",
-              "Fleet Safety Officer",
-              "Safety Manager",
-            ],
+            o: ["David Chen", "Ahmad Hassan", "Capt. James Wilson"],
             req: 1,
           },
           { l: "Date", k: "date", t: "date", req: 1 },
@@ -2971,6 +3012,7 @@ Object.assign(FORMS, {
     prefix: "SB",
     wf: "WF-BUL",
     step: 2,
+    draftRow: true,
     next: "Vessels must acknowledge in 7 days",
     route: "Safety Assistant chases at day 5; escalates to DPA at day 14.",
     btns: [
@@ -3012,7 +3054,7 @@ Object.assign(FORMS, {
         `<strong>${id}</strong>`,
         B(v.type, v.type === "Safety Alert" ? "red" : "blue"),
         v.title,
-        a === "draft" ? "—" : today(),
+        a === "draft" ? "—" : "Apr 28",
         v.ves,
         a === "draft" ? "—" : "0 / " + VS.length,
         a === "draft" ? B("Draft", "gray") : B("Awaiting " + VS.length, "gold"),
@@ -3025,7 +3067,7 @@ Object.assign(FORMS, {
     icon: "fa-bullhorn",
     wf: "WF-BUL",
     step: 2,
-    apiRequired: true,
+    decide: false,
     next: "Issued to fleet",
     route: "Issuing distributes to all selected vessels.",
     pre: (c) => ({ ref: c[0], title: c[2] }),
@@ -3038,7 +3080,7 @@ Object.assign(FORMS, {
         f: [
           { l: "Draft", k: "ref", t: "ro" },
           { l: "Title", k: "title", t: "ro" },
-          { l: "Drafted by", t: "ro", v: "—" },
+          { l: "Drafted by", t: "ro", v: "Ahmad Hassan — Fleet Safety Officer" },
           {
             l: "Acknowledge within",
             t: "select",
@@ -3047,7 +3089,16 @@ Object.assign(FORMS, {
           { l: "Edits / comments", t: "textarea" },
         ],
       },
-      AUDIT_REASON,
+      {
+        ...AUDIT_REASON,
+        f: [{
+          l: "Reason / note",
+          k: "audit_reason",
+          t: "textarea",
+          reqOn: ["return"],
+          p: AUDIT_REASON.f[0].p,
+        }],
+      },
     ],
   },
 
@@ -3115,7 +3166,7 @@ Object.assign(FORMS, {
       {
         f: [
           { l: "Week", t: "week", req: 1 },
-          { l: "Permits reviewed", t: "number" },
+          { l: "Permits reviewed", t: "number", v: "23" },
           {
             l: "Non-compliances",
             k: "nc",
@@ -3123,7 +3174,7 @@ Object.assign(FORMS, {
             n: 2,
             cols: [
               { l: "Permit" },
-              { l: "Vessel", t: "select", o: VS },
+              { l: "Vessel", t: "select", o: ["MV Pacific Voyager", ...VS] },
               {
                 l: "Issue",
                 t: "select",
@@ -3194,6 +3245,25 @@ Object.assign(FORMS, {
     },
   },
 
+  "f-alloc-ack": {
+    title: "Acknowledge Allocation",
+    icon: "fa-handshake",
+    wf: "WF-ALC",
+    step: 2,
+    route: "Confirm receipt of the allocation. Return it with a reason if the amount or line is wrong.",
+    btns: [
+      { l: "Return to DPA", a: "return", c: "gold" },
+      { l: "Acknowledge", a: "acknowledge", c: "pri" },
+    ],
+    sections: [{ f: [
+      { l: "Allocation", k: "ref", t: "ro" },
+      { l: "Budget line", k: "line_id", t: "ro" },
+      { l: "Amount", k: "amt", t: "ro" },
+      { l: "Period", k: "period", t: "ro" },
+      { l: "Purpose / conditions", k: "purpose", t: "rotext" },
+      { l: "Reason / note", k: "audit_reason", t: "textarea", reqOn: ["return"] },
+    ] }],
+  },
   "f-deleg": {
     title: "Delegate Approvals",
     icon: "fa-user-clock",
@@ -3206,7 +3276,7 @@ Object.assign(FORMS, {
           {
             l: "Delegate to",
             t: "select",
-            o: ["Safety Superintendent", "DPA"],
+            o: ["David Chen — Safety Superintendent", "Suresh Menon — DPA"],
             req: 1,
           },
           { l: "From", t: "date", req: 1 },
@@ -3234,6 +3304,8 @@ const PORTALS = [
   "FSO",
   "SUPT",
   "SM",
+  "QM", "VC", "PSC", "ENV", "DPA", "VSO", "CREW",
+  "MASTER", "CO", "2O", "3O", "BSN", "ABOS", "CE", "2E", "3E", "ETO", "OW", "CCK",
 ]; /* roles that have a portal in this build */
 const LSKEY = "dexcentral_qhse_v4";
 const STEPFORM = {
@@ -3268,17 +3340,19 @@ const STEPFORM = {
   "WF-CAPA": ["m-capa", null, null, "f-capa-verify", "f-capa-close", null],
   "WF-PTW": [null, null, null, null, "f-ptw-audit", "f-ptw-review"],
   "WF-DRILL": [
+    "f-drill-sched",
     null,
-    "f-drill-report",
+    null,
     "f-drill-report",
     "f-drill-eval",
     "f-drill-repeat",
     "f-act",
   ],
   "WF-EQ": [null, "f-act", null, null, "f-act"],
-  "WF-BUD": ["f-bud-req", "f-bud", "f-bud", null, null, null],
-  "WF-TBT": [null, "f-tbt-report", "f-tbt-report", "f-tbt-review", "f-act"],
+  "WF-BUD": ["f-bud-req", "f-bud", "f-bud", null, null, null, null, "f-bud-voucher", null, null],
+  "WF-TBT": ["f-tbt-sched", null, null, "f-tbt-report", "f-tbt-review", "f-act"],
   "WF-BTU": [null, "f-btu-decide", null],
+  "WF-ALC": [null, "f-alloc-ack"],
   "WF-CLM": [null, "f-claim-review", "f-claim-settle", null],
   "WF-BUL": [
     "f-bul-draft",
@@ -3304,7 +3378,7 @@ WF["WF-BUD"].skip = (r, i) => {
 };
 WF["WF-CAPA"].skip = (r, i) => i === 5 && !/Major/.test(r.data.severity || "");
 WF["WF-DRILL"].skip = (r, i) =>
-  i === 4 && !/Fair|Poor/.test(r.data.shore_rating || "");
+  i === 5 && !/Fair|Poor/.test(r.data.shore_rating || "");
 
 let STORE = null;
 function nowStr() {
@@ -3327,8 +3401,27 @@ function seedStore() {
     store.recs.push({ id, wf, idx, vessel, title, data: { desc: title, title, ...data }, status: "In Progress", created: "28 Apr", by, hist });
   };
   // Fictional sample records mirrored from the supplied Safety Manager Portal.
+  const observationTitle = "Gangway safety net missing — port side";
+  add("OBS-2026-314", "WF-OBS", 0, "MV Pacific Voyager", observationTitle, {
+    type: "Unsafe condition",
+    loc: "Main deck, port gangway",
+  }, "BSN");
+  store.recs.at(-1).hist = [["BSN", "Reported from the vessel (MV Pacific Voyager) — waiting for the Vessel Safety Officer on board: Report safety observation", "28 Apr, 07:15"]];
+  add("INC-2026-044", "WF-INC", 0, "MV Pacific Voyager", "Burn to hand from steam kettle in galley", {
+    type: "Injury",
+    sev: "2 Minor",
+    loc: "Galley",
+    desc: "Steam kettle lid lifted while the pressure was still up; scald to the back of the right hand. First aid given, cold water 20 min.",
+  }, "CCK");
+  store.recs.at(-1).hist = [["CCK", "Reported from the vessel (MV Pacific Voyager) — waiting for the Master on board: Report incident", "28 Apr, 05:50"]];
   add("INC-2026-043", "WF-INC", 1, "MV Sea Venture", "Finger caught in hatch cover cleat", { type: "Injury", sev: "2 Minor", desc: "AB sustained a finger injury while securing the hatch cover." });
   add("INC-2026-039", "WF-INC", 3, "MT Global Horizon", "Lifeboat davit winch motor failure", { type: "Equipment", sev: "2 Minor", investigator_role: "SUPT" });
+  add("NM-2026-091", "WF-NM", 1, "MV Pacific Voyager", "Crew member stood in the bight of a mooring line", {
+    pot: "4 Major",
+    loc: "Poop deck",
+    desc: "During let-go aft an OS stepped into the bight of the spring line as the line came under tension. Bosun stopped the winch.",
+  }, "ABOS");
+  store.recs.at(-1).hist = [["ABOS", "Report near miss — submitted from the vessel (MV Pacific Voyager)", "28 Apr, 06:40"]];
   add("NM-2026-090", "WF-NM", 2, "MV Sea Venture", "Pilot ladder secured to stanchion only", { pot: "3 Moderate" }, "CREW");
   add("NM-2026-089", "WF-NM", 3, "MV Oceanic Pride", "Unsecured scaffolding during painting", { pot: "4 Major" }, "CREW");
   add("RA-2026-010", "WF-RA", 2, "MV Sea Venture", "Anchor windlass overhaul", { task: "Anchor windlass overhaul", score: "High (12–19)" }, "VSO");
@@ -3339,13 +3432,54 @@ function seedStore() {
   add("INSP-2026-086", "WF-INSP", 4, "MT Global Horizon", "Quarterly safety inspection — Fujairah", { type: "Quarterly Safety", insp: "Ahmad Hassan", inspector_role: "FSO", date: "2026-03-30", port: "Fujairah", rating: "Satisfactory" }, "SM");
   add("CAPA-2026-019", "WF-CAPA", 3, "MV Sea Venture", "Paint snap-back zones, mooring toolbox talk", { act: "Paint snap-back zones, mooring toolbox talk", owner: "Master", severity: "Minor" }, "FSO");
   add("CAPA-2026-017", "WF-CAPA", 4, "MT Pacific Star", "Gas detector calibration routine", { act: "Monthly gas detector calibration check", owner: "Chief Officer", severity: "Major" }, "FSO");
-  add("DRL-2026-119", "WF-DRILL", 2, "MV Crystal Bay", "Man Overboard drill", { drill: "Man Overboard", plan_date: "2026-04-30", drill_reason: "Monthly plan (SOLAS III/19)", scenario: "MOB from poop deck at night; rescue boat recovery with dummy." }, "FSO");
-  add("DRL-2026-118", "WF-DRILL", 3, "MV Oceanic Pride", "Fire drill", { drill: "Fire", plan_date: "2026-04-29", drill_reason: "Monthly plan (SOLAS III/19)", scenario: "Galley fire; boundary cooling; SCBA entry." }, "FSO");
-  add("DRL-2026-115", "WF-DRILL", 3, "MT Global Horizon", "Enclosed Space Rescue drill", { drill: "Enclosed Space Rescue", plan_date: "2026-02-22", drill_reason: "Company drill matrix", scenario: "Casualty in cargo tank; tripod rescue; EEBD." }, "SUPT");
-  add("DRL-2026-116", "WF-DRILL", 4, "MT Pacific Star", "Fire & Abandon Ship drill", { drill: "Fire & Abandon Ship", plan_date: "2026-04-25", date_done: "2026-04-25", rating: "Good", shore_rating: "Good", notes: "Combined drill; all stations manned." }, "FSO");
-  add("DRL-2026-117", "WF-DRILL", 5, "MV Oceanic Pride", "Man Overboard drill — rated Fair", { drill: "Man Overboard", plan_date: "2026-04-22", date_done: "2026-04-22", rating: "Satisfactory", shore_rating: "Fair", feedback: "Launch time too long and lookout posting late — repeat within 7 days." }, "FSO");
-  add("TBT-2026-064", "WF-TBT", 3, "MV Crystal Bay", "Galley fire extinguishers — use & checks", { type: "Toolbox talk", topic: "Galley fire extinguishers — use & checks", plan_date: "2026-04-26", date_done: "2026-04-26", notes: "Demonstrated wet-chemical extinguisher; checked service tags.", lessons: "Monthly tag check added to the galley checklist." }, "SUPT");
-  add("TBT-2026-065", "WF-TBT", 2, "MT Global Horizon", "Enclosed space — atmosphere testing", { type: "Campaign briefing", topic: "Enclosed space — atmosphere testing", plan_date: "2026-04-30", points: "Test before entry and every 30 minutes; record in the gas log." }, "FSO");
+  add("NCR-2026-048", "WF-NCR", 1, "MV Crystal Bay", "PMS overdue items > 30 days on main engine", { ism: "§10 Maintenance", src: "Internal audit", ncr_sev: "Major NC", owner: "Technical Superintendent", due: "2026-05-25" }, "QM");
+  add("NCR-2026-047", "WF-NCR", 2, "MV Oceanic Pride", "Safety training records incomplete — 3 crew", { ism: "§6 Resources & personnel", src: "Internal audit", ncr_sev: "Minor NC", owner: "Master", rc: "Training matrix not updated after crew change at Manila; no cross-check at sign-on.", cap: "Crewing to update matrix within 48h of crew change; Master to verify at sign-on; FSO monthly check." }, "QM");
+  add("NCR-2026-044", "WF-NCR", 4, "MT Global Horizon", "SMS document revision out of date on board", { ism: "§11 Documentation", src: "External audit", ncr_sev: "Minor NC", owner: "Master", cap: "Replace with current revisions; document control checklist added to monthly master review.", evid: "Photos of updated SMS binders, signed checklist" }, "QM");
+  add("NCR-2026-039", "WF-NCR", 5, "MT Global Horizon", "Bridge watch-keeping — fatigue (rest hours breached)", { ism: "§7 Shipboard operations", src: "Incident investigation", ncr_sev: "Major NC", owner: "Master", cap: "Additional watch officer; rest-hour software alerts", evid: "Rest-hour records Jan–Apr" }, "QM");
+  add('AUD-2026-024','WF-AUD',2,'MV Crystal Bay','Full ISM internal audit — Singapore',{type:'Internal ISM audit',auditor:'Robert Chen — QHSE Manager',date:'2026-05-15',port:'Singapore'},'QM');
+  add('AUD-2026-025','WF-AUD',1,'MV Sea Venture','ISM + ISPS + MLC internal audit — Mumbai',{type:'ISM + ISPS + MLC',auditor:'External auditor (contract)',date:'2026-06-10',port:'Mumbai'},'QM');
+  add('DOC-2026-043','WF-DOC',1,'All','SMS-035 Hot Work Procedure — add gas-free certificate step',{docno:'SMS-035 Hot Work Permit',title:'Add gas-free certificate step before hot work in pump rooms',desc:'Lessons learned from RA-008 review'},'SM');
+  add('MR-2026-004','WF-MR',1,'All','Management Review Q2 2026 — 20 May',{period:'Q2 2026',date:'2026-05-20'},'QM');
+  add('VET-2026-031','WF-VET',2,'MT Pacific Star','SIRE 2.0 — Shell, Singapore 06 May',{itype:'SIRE 2.0',major:'Shell',port:'Singapore',date:'2026-05-06'},'VC');
+  add('VET-2026-029','WF-VET',4,'MT Global Horizon','CDI inspection — Jebel Ali',{itype:'CDI',major:'Charterer',port:'Jebel Ali',date:'2026-04-27'},'VC');
+  add('VET-2026-027','WF-VET',6,'MT Pacific Star','BP vetting — 5 observations, responses due 02 May',{itype:'Oil major own',major:'BP',port:'Rotterdam',obs_count:'5',high_count:'0'},'VC');
+  add('VET-2026-025','WF-VET',7,'MT Global Horizon','SIRE 2.0 ExxonMobil — 3 observations, responses submitted',{itype:'SIRE 2.0',major:'ExxonMobil',port:'Fujairah',obs_count:'3',high_count:'0'},'VC');
+  add('EMR-2026-121','WF-EMR',1,'MT Pacific Star','April 2026 fuel & voyage data',{month:'2026-04',total:'1,284 t'},'CE');
+  add('EMR-2026-122','WF-EMR',1,'MV Crystal Bay','April 2026 fuel & voyage data',{month:'2026-04',total:'742 t'},'CE');
+  add('EMR-2026-118','WF-EMR',2,'MV Crystal Bay','March 2026 — CII projected D',{month:'2026-03',rating:'D',flag:'Yes — projected D/E or ETS over budget'},'CE');
+  add('EMR-2026-115','WF-EMR',3,'MT Global Horizon','Q1 2026 — EU MRV submission',{month:'2026-03',rating:'B',flag:'No'},'CE');
+  add('MRB-2026-064','WF-MRB',1,'MT Global Horizon','April ORB Part I & Garbage Record Book',{books:'ORB I, GRB'},'MASTER');
+  add('MRB-2026-061','WF-MRB',3,'MV Oceanic Pride','March ORB Part I — corrections returned by Master',{books:'ORB I'},'MASTER');
+  add("PSC-2026-057", "WF-PSC", 2, "MV Crystal Bay", "Singapore arrival 01 May — High Risk Ship", { port: "Singapore", mou: "Tokyo MOU", eta: "2026-05-01", srp: "High Risk Ship" }, "PSC");
+  add("PSC-2026-056", "WF-PSC", 4, "MV Oceanic Pride", "Shanghai — inspected 02 May", { port: "Shanghai", mou: "Tokyo MOU", eta: "2026-05-02", srp: "Standard" }, "PSC");
+  add("PSC-2026-054", "WF-PSC", 6, "MV Crystal Bay", "Singapore 18 Apr — 3 deficiencies", { port: "Singapore", mou: "Tokyo MOU", result: "Deficiencies — no detention", def_count: "3" }, "PSC");
+  add("PSC-2026-050", "WF-PSC", 7, "MV Sea Venture", "Mumbai 02 Mar — 3 deficiencies (ISM-related)", { port: "Mumbai", mou: "Indian Ocean MOU", result: "Deficiencies — no detention", def_count: "3" }, "PSC");
+  add('DRL-2026-120','WF-DRILL',2,'MV Pacific Voyager','Fire drill',{drill:'Fire',plan_date:'2026-05-02',scenario:'Engine room fire — purifier room',drill_reason:'Monthly SOLAS drill'},'FSO');
+  add('DRL-2026-119','WF-DRILL',2,'MV Crystal Bay','Man Overboard drill',{drill:'Man Overboard',plan_date:'2026-04-30',drill_reason:'Monthly plan (SOLAS III/19)',scenario:'MOB from poop deck at night; rescue boat recovery with dummy.'},'FSO');
+  add('DRL-2026-118','WF-DRILL',3,'MV Oceanic Pride','Fire drill',{drill:'Fire',plan_date:'2026-04-29',drill_reason:'Monthly plan (SOLAS III/19)',scenario:'Galley fire; boundary cooling; SCBA entry.'},'FSO');
+  add('DRL-2026-115','WF-DRILL',3,'MT Global Horizon','Enclosed Space Rescue drill',{drill:'Enclosed Space Rescue',plan_date:'2026-02-22',drill_reason:'Company drill matrix',scenario:'Casualty in cargo tank; tripod rescue; EEBD.'},'SUPT');
+  add('DRL-2026-116','WF-DRILL',4,'MT Pacific Star','Fire & Abandon Ship drill',{drill:'Fire & Abandon Ship',plan_date:'2026-04-25',drill_reason:'Monthly plan (SOLAS III/19)',date_done:'2026-04-25',dur:'45',crew_total:'28',crew_part:'28',cond_by:'Master',rating:'Good',photos:['muster_boat_deck.jpg','lifeboat_lowered.jpg','fire_party_scba.jpg','debrief_mess.jpg'],notes:'Fire in engine-room workshop, followed by abandon ship. Alarm 14:00; muster complete 14:04; lifeboat No.1 lowered to water and manoeuvred.',obs:[['Muster complete in 4 min','Muster','Good practice','—'],['Portable radio battery flat on fire party','Equipment','Equipment defect','Spare charged; charging log started']],lessons:'Add radio battery check to the weekly fire-party equipment round.',debrief:'Yes'},'FSO');
+  add('DRL-2026-117','WF-DRILL',5,'MV Oceanic Pride','Man Overboard drill — rated Fair',{drill:'Man Overboard',plan_date:'2026-04-22',date_done:'2026-04-22',dur:'30',crew_total:'24',crew_part:'24',cond_by:'Chief Officer',rating:'Satisfactory',shore_rating:'Fair',photos:['mob_rescue_boat.jpg','mob_lookouts.jpg'],notes:'MOB starboard side; Williamson turn; rescue boat launched in 9 min.',obs:[['Rescue boat launch took 9 min (target 5)','Equipment','Deficiency','Davit brake adjusted']],lessons:'Practise rescue-boat launch monthly with the duty crew.',feedback:'Launch time too long and lookout posting late — repeat within 7 days.'},'FSO');
+  add('DRL-2026-113','WF-DRILL',6,'MV Sea Venture','Fire & Abandon Ship drill',{drill:'Fire & Abandon Ship',plan_date:'2026-04-24',date_done:'2026-04-24',dur:'40',crew_total:'23',crew_part:'22',cond_by:'Master',rating:'Good',shore_rating:'Good',photos:['muster.jpg','boat_deck.jpg','debrief.jpg'],notes:'Combined drill; all stations manned.',lessons:'Absentee (watchkeeper) to be briefed separately.'},'FSO');
+  add('TBT-2026-065','WF-TBT',2,'MT Global Horizon','Enclosed space — atmosphere testing',{type:'Campaign briefing',topic:'Enclosed space — atmosphere testing',rel:'SB-2026-014',plan_date:'2026-04-30',points:'Test before entry and every 30 min; record in gas log; never enter on a single reading.'},'FSO');
+  add('TBT-2026-064','WF-TBT',4,'MV Crystal Bay','Galley fire extinguishers — use & checks',{type:'Toolbox talk',topic:'Galley fire extinguishers — use & checks',rel:'PSC-2026-057',plan_date:'2026-04-26',date_done:'2026-04-26',cond_by:'Chief Officer',dur:'20',att:[['A. Dela Cruz','Cook','Yes'],['R. Mendoza','Bosun','Yes'],['K. Singh','AB','Yes'],['L. Tan','OS','Yes']],photos:['galley_tbt.jpg','extinguisher_demo.jpg','sign_sheet.jpg'],notes:'Demonstrated wet-chemical extinguisher; checked service tags.',obs:[['Two extinguishers past service date found','Concern']],lessons:'Monthly tag check added to the galley checklist.'},'SUPT');
+  add('TBT-2026-063','WF-TBT',5,'MV Sea Venture','Mooring snap-back zones',{type:'Toolbox talk',topic:'Mooring snap-back zones',rel:'CAPA-2026-019',plan_date:'2026-04-22',date_done:'2026-04-22',cond_by:'Chief Officer',dur:'15',att:[['J. Ramos','Bosun','Yes'],['P. Garcia','AB','Yes'],['E. Cruz','AB','Yes']],photos:['snapback_zone_paint.jpg'],notes:'Walked the mooring stations; showed new painted zones.',lessons:'Crew want zones repainted after every dry-dock.',follow:'None'},'FSO');
+  add('MTG-2026-020','WF-MTG',1,'MV Crystal Bay','Safety committee — April',{date_done:'2026-04-25',chair:'Master',n:'14',items:[['Galley extinguishers','Two past service date','Order replacements','Chief Officer','2026-04-30'],['Pre-PSC readiness','Singapore 01 May','Readiness check with PSC Coordinator','Master','2026-04-29']],photos:['meeting_mess_room.jpg'],notes:'All departments present; previous actions reviewed.',concerns:'Crew asked for more rest after cargo ops.'},'MASTER');
+  add('MTG-2026-019','WF-MTG',2,'MV Oceanic Pride','Safety committee — April',{date_done:'2026-04-20',chair:'Master',n:'12',items:[['MOB drill result','Rated Fair','Monthly rescue-boat practice','Chief Officer','2026-05-20']],photos:['meeting.jpg'],notes:'4 actions raised; 2 still open.',capa_need:'None'},'MASTER');
+  add("BUD-2026-055", "WF-BUD", 6, "MV Crystal Bay", "Liferaft 25p × 2 — replacement", {"item":"Liferaft 25p × 2 — replacement","line_id":"S-LSA","amt":"28000","po":"PO-2026-455","supplier":"Northstar Life-Saving","just":"Two liferafts condemned at annual service (EQ-2026-051).","quotes":[["Northstar Life-Saving","28000","10 days"],["Harbour Survival Systems","29400","14 days"]],"approver_role":"DPA","committed":28000}, "FSO");
+  store.recs.at(-1).hist = [["FSO","Raise spend request — $28,000","06 Apr, 09:00"],["DPA","Approve ≤ $50,000 — Approve","07 Apr, 16:10"],["FIN","Release purchase order — PO-2026-455","09 Apr, 10:00"]];
+  add("BUD-2026-057", "WF-BUD", 6, "All", "Fire extinguisher annual service — fleet", {"item":"Fire extinguisher annual service — fleet","line_id":"S-LSA","amt":"9000","po":"PO-2026-457","supplier":"Marine Fire Services","just":"Annual service due; 2 vessels flagged by PSC readiness.","approver_role":"SM","committed":9000}, "FSO");
+  store.recs.at(-1).hist = [["FSO","Raise spend request — $9,000","14 Apr, 10:20"],["SM","Approve ≤ $15,000 (budget holder) — Approve","15 Apr, 09:30"],["FIN","Release purchase order — PO-2026-457","16 Apr, 11:00"]];
+  add("BUD-2026-058", "WF-BUD", 6, "MT Pacific Star", "Coveralls & chemical gloves", {"item":"Coveralls & chemical gloves","line_id":"S-PPE","amt":"4000","po":"PO-2026-458","supplier":"Seaguard PPE","just":"Replacement after PPE audit.","approver_role":"SUPT","committed":4000}, "FSO");
+  store.recs.at(-1).hist = [["FSO","Raise spend request — $4,000","18 Apr, 08:40"],["SUPT","Approve ≤ $5,000 (Safety Division lines) — Approve","18 Apr, 15:00"],["FIN","Release purchase order — PO-2026-458","19 Apr, 10:00"]];
+  add("BUD-2026-059", "WF-BUD", 7, "All", "Enclosed space rescue training — Manila (6 officers)", {"item":"Enclosed space rescue training — Manila (6 officers)","line_id":"S-TRN","amt":"6000","po":"PO-2026-459","supplier":"Bayside Maritime Training","recv_on":"2026-04-24","recv_ok":"Service completed","inv_no":"BMT-2231","inv_amt":"5850","pv_no":"PV-2026-201","payee":"Bayside Maritime Training","pay_method":"Bank transfer to supplier","pay_amt":"5850","pay_by":"2026-05-05","recv_notes":"6 officers completed; certificates issued.","just":"CAPA from NM-2026-088.","approver_role":"SM","committed":6000}, "SUPT");
+  store.recs.at(-1).hist = [["SUPT","Raise spend request — $6,000","02 Apr, 11:00"],["SM","Approve ≤ $15,000 (budget holder) — Approve","03 Apr, 09:10"],["FIN","Release purchase order — PO-2026-459","04 Apr, 10:00"],["SUPT","Confirm receipt, upload invoice & prepare payment voucher — BMT-2231 $5,850 · PV-2026-201","25 Apr, 16:30"]];
+  add("BUD-2026-056", "WF-BUD", 6, "MV Crystal Bay", "Internal audit travel — Singapore", {"item":"Internal audit travel — Singapore","line_id":"Q-AUD","amt":"5000","po":"PO-2026-456","supplier":"Corporate travel desk","just":"AUD-2026-024 on board MV Crystal Bay.","approver_role":"DPA","committed":5000}, "QM");
+  store.recs.at(-1).hist = [["QM","Raise spend request — $5,000","20 Apr, 10:00"],["DPA","Approve ≤ $50,000 — Approve","20 Apr, 17:45"],["FIN","Release purchase order — PO-2026-456","21 Apr, 09:00"]];
+  add("BUD-2026-054", "WF-BUD", 6, "All", "EU MRV / IMO DCS verification fee — accredited verifier", {"item":"EU MRV / IMO DCS verification fee — accredited verifier","line_id":"Q-ENV","amt":"8000","po":"PO-2026-454","supplier":"Accredited emissions verifier (demo)","just":"Annual verification of 2025 emissions reports.","approver_role":"QM","committed":8000}, "ENV");
+  store.recs.at(-1).hist = [["ENV","Raise spend request — $8,000","10 Apr, 09:00"],["QM","Approve ≤ $15,000 (budget holder) — Approve","11 Apr, 10:30"],["FIN","Release purchase order — PO-2026-454","12 Apr, 09:00"]];
+  add("BUD-2026-061", "WF-BUD", 1, "MV Oceanic Pride", "Portable gas detectors × 3", {"item":"Portable gas detectors × 3","line_id":"S-LSA","amt":"3900","supplier":"Gasline Instruments","just":"Two detectors failed calibration (CAPA-2026-017).","quotes":[["Gasline Instruments","3900","5 days"],["Detecta Safety","4150","7 days"]]}, "FSO");
+  store.recs.at(-1).hist = [["FSO","Raise spend request — $3,900","27 Apr, 10:00"]];
   add("BUD-2026-060", "WF-BUD", 2, "MV Sea Venture", "PPE replenishment — fleet", { item: "PPE replenishment — fleet", line_id: "S-PPE", amt: "6800", supplier: "Seaguard PPE", just: "Stock below minimum on 3 vessels.", quotes: [["Seaguard PPE", "6800", "7 days"]] }, "FSO");
   add("SB-2026-015", "WF-BUL", 1, "All", "Pilot ladder securing — lessons learned", { title: "Pilot ladder securing — lessons learned" }, "FSO");
   add("SB-2026-014", "WF-BUL", 4, "All", "Enclosed space — atmosphere testing is mandatory", { title: "Enclosed space — atmosphere testing", ack: "3/5 acknowledged" }, "SM");
@@ -3353,13 +3487,14 @@ function seedStore() {
     const data = { task: title, rel, due, pri: priority, assignee_role: assignee, instr: "See related record " + rel, closeout: idx >= 3 ? "All vessels’ April drill records uploaded and cross-checked." : "" };
     add(id, "WF-TSK", idx, vessel, title, data, by);
   };
-  task("TSK-2026-084", "SM", "SUPT", "Pre-PSC safety inspection — MV Crystal Bay", "INSP-2026-091", "2026-05-01", "Critical", 2, "MV Crystal Bay");
+  task("TSK-2026-084", "SM", "SUPT", "Pre-PSC safety inspection — MV Crystal Bay", "INSP-091", "2026-05-01", "Critical", 2, "MV Crystal Bay");
   task("TSK-2026-085", "SUPT", "FSO", "Enclosed space focus inspection — MT Global Horizon", "INSP-2026-090", "2026-05-28", "High", 1, "MT Global Horizon");
   task("TSK-2026-086", "SM", "SA", "Chase SB-2026-014 acknowledgements (2 vessels)", "SB-2026-014", "2026-04-30", "Normal", 2, "All");
   task("TSK-2026-087", "SM", "SA", "Upload April drill records to register", "April 2026", "2026-05-03", "Normal", 3, "All");
   task("TSK-2026-088", "FSO", "SA", "File April PPE issue logs from MT Pacific Star", "PPE log", "2026-05-05", "Normal", 1, "MT Pacific Star");
   const addEsc = (id, by, to, idx, title, extra, status) => {
     add(id, "WF-ESC", status === "Closed" ? 4 : idx, extra.vessel || "All", title, {
+      ...extra,
       subj: title,
       to: RL[to] || to,
       esc_to_role: to,
@@ -3381,7 +3516,11 @@ function seedStore() {
   addEsc("ESC-2026-018", "SM", "DPA", 1, "PSC detention risk — MV Crystal Bay fire extinguishers", { pri: "Critical", why: "Detention risk", rel: "PSC-2026-057", vessel: "MV Crystal Bay", details: "Galley extinguishers past service date; vessel is a High Risk Ship arriving Singapore 01 May." });
   addEsc("ESC-2026-019", "PSC", "SM", 2, "MV Crystal Bay Singapore arrival — galley extinguisher detainable", { pri: "Critical", why: "Detention risk", rel: "PSC-2026-057", vessel: "MV Crystal Bay", details: "Readiness check found two expired extinguishers. Need a decision on service before ETA 01 May.", plan_by: "2026-04-29" });
   addEsc("ESC-2026-021", "SUPT", "SM", 1, "Workload — support for Crystal Bay inspection", { pri: "Normal", why: "Decision above my authority", rel: "INSP-091", vessel: "MV Crystal Bay", details: "Pre-PSC inspection 01 May clashes with the INC-2026-039 investigation deadline." });
-  store.seq = Object.assign(store.seq, { INC: 43, NM: 90, RA: 10, INSP: 91, CAPA: 19, DRL: 119, TBT: 65, BUD: 60, SB: 15, TSK: 88, ESC: 21, DOC: 43 });
+  addEsc("ESC-2026-020", "FSO", "TECH", 1, "Davit winch motor — no work order after 48h", { pri: "High", why: "Equipment defect not actioned", rel: "INC-2026-039", vessel: "MT Global Horizon", details: "Lifeboat davit winch motor failed (INC-2026-039). No work order raised after 48h; LSA is detainable." });
+  addEsc("ESC-2026-022", "SYS", "SUPT", 1, "SLA breached — RA-010: Completeness check (24h)", { auto: true, raiser: "FSO", pri: "High", why: "SLA breached — no response", rel: "RA-010", vessel: "MV Sea Venture", details: 'Fleet Safety Officer has not completed "Completeness check" within 24h.' });
+  addEsc("ESC-2026-023", "SYS", "SUPT", 1, "SLA breached — DRL-2026-115: drill not reported (due 22 Feb)", { auto: true, raiser: "MASTER", pri: "High", why: "SLA breached — no response", rel: "DRL-2026-115", vessel: "MT Global Horizon", details: "Master has not reported the Enclosed Space Rescue drill due 2026-02-22." });
+  addEsc("ESC-2026-024", "VC", "QM", 1, "BP responses at risk — Master root causes late", { pri: "High", why: "Regulatory / vetting risk", rel: "VET-2026-027", vessel: "MT Pacific Star", details: "2 of 5 observations still without root cause; responses due 02 May. Need QHSE Manager to push the Master / Technical." });
+  store.seq = Object.assign(store.seq, { INC: 43, NM: 90, RA: 10, INSP: 91, DRL: 119, TBT: 65, BUD: 60, SB: 15, TSK: 88, ESC: 21, DOC: 43 });
   store.notes = [
     { to: ["FSO", "SUPT", "SM"], ref: "DRL-2026-115", text: "Overdue: MT Global Horizon has not reported the Enclosed Space Rescue drill due 22 Feb", time: "28 Apr, 07:00", read: [] },
     { to: ["PSC", "SM", "QM"], ref: "INSP-2026-091", text: "MV Crystal Bay arrives in Singapore 01 May as a High Risk Ship — readiness inspection required", time: "28 Apr, 07:30", read: [] },
@@ -3390,6 +3529,9 @@ function seedStore() {
     { to: ["SM"], ref: "ESC-2026-017", text: "Escalation from DPA: Fleet-wide enclosed space campaign — plan by May 10", time: "27 Apr, 11:20", read: [] },
     { to: ["SM"], ref: "ESC-2026-019", text: "Escalation from PSC Coordinator: MV Crystal Bay galley extinguisher is detainable", time: "26 Apr, 09:40", read: [] },
     { to: ["SM"], ref: "ESC-2026-021", text: "Escalation from Safety Superintendent: support for Crystal Bay inspection", time: "25 Apr, 17:20", read: [] },
+    { to: ["SUPT"], ref: "ESC-2026-022", text: "AUTO-ESCALATION from Fleet Safety Officer: SLA breached — RA-010", time: "28 Apr, 06:00", read: [] },
+    { to: ["SUPT"], ref: "ESC-2026-023", text: "AUTO-ESCALATION: DRL-2026-115 drill not reported (due 22 Feb)", time: "28 Apr, 06:00", read: [] },
+    { to: ["QM"], ref: "ESC-2026-024", text: "Escalation from Vetting Coordinator: BP responses at risk", time: "28 Apr, 08:45", read: [] },
   ];
   return store;
 }
@@ -3409,7 +3551,9 @@ const resolveRole = (r, x) =>
               ? r.data.investigator_role || "SUPT"
               : x === "INSPECTOR"
                 ? r.data.inspector_role || "SUPT"
-                : x;
+                : x === "APPROVER" && r.wf === "WF-BUD"
+                  ? r.data.approver_role || x
+                  : x;
 const roleAt = (r) => {
   const w = WF[r.wf];
   return r.idx < w.steps.length ? resolveRole(r, w.steps[r.idx][0]) : null;
@@ -3426,12 +3570,22 @@ function moveTo(r, i) {
     r.idx < w.steps.length &&
     (w.steps[r.idx][0] === "SYS" || (w.skip && w.skip(r, r.idx)))
   ) {
+    const [role, label, , recipients] = w.steps[r.idx];
+    const time = nowStr();
+    if (role === "SYS" && recipients) {
+      const to = recipients.filter((recipient) => recipient !== r.by);
+      STORE.notes.unshift({
+        to,
+        ref: r.id,
+        text: `${w.short} scheduled for ${r.vessel}: ${r.title}${r.data.plan_date ? " — due " + r.data.plan_date : ""}`,
+        time,
+        read: [],
+      });
+    }
     r.hist.push([
       "SYS",
-      w.steps[r.idx][0] === "SYS"
-        ? w.steps[r.idx][1]
-        : "Step skipped — " + w.steps[r.idx][1],
-      nowStr(),
+      role === "SYS" ? label : "Step skipped — " + label,
+      time,
     ]);
     r.idx++;
   }
@@ -3444,7 +3598,7 @@ function applyAct(r, f, a, label, v) {
   const readOnly = new Set(
     (f.sections || [])
       .flatMap((section) => section.f)
-      .filter((field) => field.t === "ro")
+      .filter((field) => ["ro", "rotext"].includes(field.t))
       .map((field) => field.k || slug(field.l)),
   );
   Object.entries(v || {}).forEach(([k, x]) => {
@@ -3531,6 +3685,31 @@ FORMS["f-act"] = {
 (function () {
   const S = (id, o) => {
     if (FORMS[id]) Object.assign(FORMS[id], o);
+  };
+  const spend = FORMS["f-bud"];
+  const [request, quotes, justification, approval] = spend.sections;
+  FORMS["f-appr-spend"] = {
+    ...spend,
+    apiRequired: false,
+    route: "You are the one approver for this amount. Approving commits the money on the budget line at once. Finance then releases the PO.",
+    next: "Amount committed now — Finance releases the PO",
+    sections: [
+      { ...request, f: [
+        ...request.f,
+        { ...quotes.f[0], l: "Quotes" },
+        { ...justification.f[0], t: "rotext" },
+      ] },
+      approval,
+      AUDIT_REASON,
+    ],
+    flow: {
+      approve: (record) => {
+        record.data.committed = Number(record.data.amt);
+        record.data.approver_role = ROLE;
+        record.status = "In Progress";
+        moveTo(record, 5);
+      },
+    },
   };
   S("f-nm-classify", { endOn: ["close"] });
   S("f-ack-chase", { endOn: ["close"] });
@@ -3822,17 +4001,77 @@ export function loadStore() {
   const seeded = seedStore();
   if (!STORE || !Array.isArray(STORE.recs)) STORE = seeded;
   else {
+    const activities = seeded.recs.filter((record) => ["WF-DRILL", "WF-TBT", "WF-MTG"].includes(record.wf));
+    for (const activity of activities) {
+      const existing = STORE.recs.find((record) => record.id === activity.id);
+      if (!existing) {
+        STORE.recs.push(activity);
+        continue;
+      }
+      existing.data = { ...activity.data, ...existing.data };
+      if (activity.id === "TBT-2026-064" && existing.idx === 3 && existing.hist.length === 1) {
+        existing.idx = activity.idx;
+      }
+    }
+    const inspectionTask = STORE.recs.find((record) => record.id === "TSK-2026-084");
+    if (inspectionTask?.data?.rel === "INSP-2026-091") {
+      inspectionTask.data.rel = "INSP-091";
+    }
     for (const id of [
-      "TBT-2026-064",
-      "TBT-2026-065",
+      "AUD-2026-024",
+      "AUD-2026-025",
+      "DOC-2026-043",
+      "MR-2026-004",
+      "VET-2026-031",
+      "VET-2026-029",
+      "VET-2026-027",
+      "VET-2026-025",
+      "EMR-2026-121",
+      "EMR-2026-122",
+      "EMR-2026-118",
+      "EMR-2026-115",
+      "MRB-2026-064",
+      "MRB-2026-061",
+      "INC-2026-044",
+      "INC-2026-043",
+      "NM-2026-091",
+      "NM-2026-090",
+      "NM-2026-089",
+      "OBS-2026-314",
+      "INSP-2026-091",
+      "INSP-2026-090",
+      "INSP-2026-086",
+      "PSC-2026-057",
+      "PSC-2026-056",
+      "PSC-2026-054",
+      "PSC-2026-050",
+      "NCR-2026-048",
+      "NCR-2026-047",
+      "NCR-2026-044",
+      "NCR-2026-039",
+      "BUD-2026-055",
+      "BUD-2026-057",
+      "BUD-2026-058",
+      "BUD-2026-059",
+      "BUD-2026-056",
+      "BUD-2026-054",
+      "BUD-2026-061",
       "BUD-2026-060",
       "ESC-2026-016",
       "ESC-2026-017",
       "ESC-2026-018",
       "ESC-2026-019",
+      "ESC-2026-020",
       "ESC-2026-021",
+      "ESC-2026-022",
+      "ESC-2026-023",
+      "ESC-2026-024",
     ]) {
       if (!STORE.recs.some((record) => record.id === id)) {
+        const legacy = id.startsWith("INSP-2026-") && STORE.recs.find(
+          (record) => record.wf === "WF-INSP" && record.id === id.replace("INSP-2026-", "INSP-"),
+        );
+        if (legacy) continue;
         const record = seeded.recs.find((item) => item.id === id);
         if (record) STORE.recs.push(record);
       }
@@ -3911,6 +4150,12 @@ export function recPre(r) {
     p.assignee = RL[r.data.assignee_role];
     p.ref = r.id;
   }
+  if (r.wf === "WF-INSP") {
+    if (/^INSP-2026-(086|090|091)$/.test(r.id)) {
+      p.ref = r.id.replace("INSP-2026-", "INSP-") + " — " + r.vessel;
+    }
+    p.f = r.data.f || (/^INSP-(2026-)?086$/.test(r.id) ? "2 findings, 0 critical" : "—");
+  }
   if (r.wf === "WF-ESC") {
     p.ref = r.id;
     p.raiser = RL[r.data.raiser_role] || r.data.raiser_role || RL[r.by] || r.by;
@@ -3923,6 +4168,38 @@ export function resetDemo() {
   STORE = seedStore();
   STORE.ui = { rows: {}, decisions: {}, drafts: {} };
   saveStore();
+}
+export function runSlaCheck() {
+  const demoDate = "2026-04-28";
+  const vesselRoles = ["VSO", "CREW", "MASTER", "CO", "2O", "3O", "BSN", "ABOS", "CE", "2E", "3E", "ETO", "OW", "CCK"];
+  let count = 0;
+  for (const record of STORE.recs.filter((item) => item.wf !== "WF-ESC" && isOpen(item))) {
+    const owner = roleAt(record);
+    const recipient = SUP[owner];
+    const due = record.data.due || (vesselRoles.includes(owner) ? record.data.plan_date : "");
+    if (!recipient || recipient === "ASSIGNER" || !/^\d{4}-\d{2}-\d{2}$/.test(due) || due >= demoDate || record.data.esc_idx === record.idx) continue;
+    if (record.id === "DRL-2026-115" && record.idx === 3 && recById("ESC-2026-023")) continue;
+    const id = nextId("ESC");
+    const step = stepAt(record)[1];
+    const title = `SLA breached — ${record.id}: ${step.split(" — ")[0]} (due ${due})`;
+    const time = nowStr();
+    STORE.recs.unshift({
+      id, wf: "WF-ESC", idx: 1, vessel: record.vessel, title, by: "SYS",
+      created: time, status: "In Progress",
+      data: {
+        auto: true, raiser_role: owner, esc_to_role: recipient, to: RL[recipient] || recipient,
+        pri: "High", why: "SLA breached — no response", rel: record.id, subj: title,
+        details: `${RL[owner] || owner} has not completed "${step}" by ${due}.`,
+      },
+      hist: [["SYS", "SLA breached — raised automatically", time]],
+    });
+    record.data.esc_idx = record.idx;
+    record.hist.push(["SYS", `SLA breached — auto-escalated to ${RL[recipient] || recipient} (${id})`, time]);
+    STORE.notes.unshift({ to: [recipient], ref: id, text: title, time, read: [] });
+    count++;
+  }
+  if (count) saveStore();
+  return count;
 }
 export function simulate(id) {
   const r = recById(id);
@@ -3943,18 +4220,43 @@ export function submitForm(formId, a, label, v, context) {
     r = context?.recordId ? recById(context.recordId) : null;
   if (f.apiRequired)
     return "Nothing was saved. The QHSE workflow API is not configured.";
+  if (formId === "f-appr-spend" && context?.recordId &&
+      (!r || r.wf !== "WF-BUD" || !isOpen(r) || roleAt(r) !== ROLE || r.idx !== 2 || r.by === ROLE)) {
+    return "This spend request is no longer awaiting your approval.";
+  }
+  if (formId === "f-appr-spend" && a === "approve" && r &&
+      (!(Number(r.data.amt) > 0) || Number(r.data.amt) > 15000 || !r.data.line_id)) {
+    return "This spend request is outside your approval authority or has no budget line.";
+  }
+  if (formId === "f-bul-approve" && (!r || r.wf !== f.wf || !isOpen(r) || roleAt(r) !== ROLE || r.idx !== f.step - 1))
+    return "This bulletin is no longer awaiting your approval.";
   const draftKey =
     formId + ":" + (context?.recordId || context?.rowKey || "new");
-  if (a === "draft") {
+  const isDraft = a === "draft";
+  if (isDraft) {
     STORE.ui.drafts[draftKey] = v;
-    saveStore();
-    return "Saved as draft";
+    if (!f.draftRow) {
+      saveStore();
+      return "Saved as draft";
+    }
+  } else {
+    delete STORE.ui.drafts[draftKey];
+    if (f.prep) f.prep(v);
   }
-  delete STORE.ui.drafts[draftKey];
-  if (f.prep) f.prep(v);
   let id = r?.id || (f.prefix ? nextId(f.prefix) : null);
-  if (r) applyAct(r, f, a, label, v);
-  if (f.wf && f.prefix && id && (!r || r.wf !== f.wf)) createRec(f, id, v);
+  const submittedStep = r ? stepAt(r)[1] : "Raise escalation";
+  if (!isDraft && r) applyAct(r, f, a, label, v);
+  const created = !isDraft && f.wf && f.prefix && id && (!r || r.wf !== f.wf) ? createRec(f, id, v) : null;
+  if (!isDraft && (f.wf === "WF-ESC" || formId === "f-appr-spend")) {
+    const submitted = created || r;
+    if (submitted?.wf === f.wf) {
+      const vals = f.sections.flatMap((section) => section.f)
+        .filter((field) => !field.readOnly && !["ro", "rotext", "info"].includes(field.t))
+        .map((field) => [field.l, v[field.k || slug(field.l)]])
+        .filter(([, value]) => Array.isArray(value) ? value.length > 0 : value != null && value !== "");
+      (submitted.subs ||= []).push({ step: submittedStep, by: ROLE, date: nowStr(), action: label, vals });
+    }
+  }
   if (f.target) {
     for (const tg of Array.isArray(f.target) ? f.target : [f.target]) {
       const rows = STORE.ui.rows[tg.table] || (STORE.ui.rows[tg.table] = []);
@@ -3985,8 +4287,8 @@ export function submitForm(formId, a, label, v, context) {
         esc(f.title),
         esc(v.vessel || "—"),
         today(),
-        B("Submitted", "blue"),
-        esc(f.next || "—"),
+        isDraft ? B("Draft", "gray") : B("Submitted", "blue"),
+        isDraft ? "Not sent" : esc(f.next || "—"),
         `<button class="tbtn sm" onclick="openForm('${formId}')">Open</button>`,
       ],
     });
@@ -4005,7 +4307,7 @@ export function submitForm(formId, a, label, v, context) {
     };
     STORE.ui.decisions[context.rowKey] = statuses[a] || [label, "blue"];
   }
-  const message = f.toast
+  const message = isDraft ? `${id} saved as draft` : f.toast
     ? f.toast(v, id, a, label)
     : `${id || ""} ${label} → ${r ? r._note || (isOpen(r) ? RL[roleAt(r)] : r.status) : f.next || "recorded"}`;
   if (r) delete r._note;

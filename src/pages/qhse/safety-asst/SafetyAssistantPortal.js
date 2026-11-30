@@ -11,10 +11,11 @@ import { isSectionPermitted } from '../../../utils/portalConfigHelper'
 import './SafetyAssistantPortal.css'
 
 const SCREENS = [
-  'dash', 'inbox', 'create', 'workflows', 'escmatrix',
+  'dash', 'inbox', 'create', 'workflows', 'escmatrix', 'hierarchy',
   'acks', 'dreg', 'certs', 'escalations', 'tasks', 'training', 'ppe',
   'budget', 'reports', 'settings', 'profile',
 ]
+const VESSEL_REPORT_FORMS = new Set(['f-drill-report', 'f-tbt-report', 'f-mtg-report', 'f-ppe'])
 
 function PortalShell() {
   const navigate = useNavigate()
@@ -64,6 +65,10 @@ function PortalShell() {
   }, [toast, setToast])
 
   const onOpenForm = (id, recordId) => {
+    if (VESSEL_REPORT_FORMS.has(id) && !recordId) {
+      setToast('Vessel reports are submitted from the vessel and reach you in Live Inbox for filing.')
+      return
+    }
     if (!L1_FORMS[id]) {
       setToast(`Form not available: ${id}`)
       return
@@ -76,6 +81,23 @@ function PortalShell() {
     navigate('/client/login', { replace: true })
   }
 
+  const selectedForm = L1_FORMS[formId]
+  const formConfig = selectedForm?.linkSchedule && !formRecordId
+    ? {
+        ...selectedForm,
+        sections: selectedForm.sections.map((section, index) => index === 0 ? {
+          ...section,
+          f: [{
+            l: 'Answers schedule',
+            k: 'link',
+            t: 'select',
+            o: ['Unscheduled', ...DataService.listRecords({ wf: selectedForm.wf, withRole: 'MASTER' }).map((record) => record.id)],
+            req: 1,
+          }, ...section.f],
+        } : section),
+      }
+    : selectedForm
+
   return (
     <div className="sa-portal h-full w-full overflow-hidden" data-portal="L1" data-theme={theme}>
       <L1AssistantPortal
@@ -86,9 +108,10 @@ function PortalShell() {
         onLogout={handleLogout}
       />
 
-      {formId && L1_FORMS[formId] && (
+      {formConfig && (
         <FormModal
-          formConfig={L1_FORMS[formId]}
+          key={`${formId}:${formRecordId || ''}`}
+          formConfig={formConfig}
           recordId={formRecordId}
           onClose={closeForm}
           onToast={(msg) => setToast(msg)}

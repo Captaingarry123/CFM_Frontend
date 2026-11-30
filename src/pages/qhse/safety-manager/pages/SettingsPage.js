@@ -1,27 +1,11 @@
 import React from "react";
-import { TITLES, ROLE, roleAt, isOpen } from "../stores/data";
-import {
-  Workflows,
-  EscalationMatrix,
-  Inbox,
-  Tasks,
-  TableBody,
-  StaticRow,
-  InfoDisclosure,
-} from "../components/Views";
-// Page content extracted from the supplied HTML to preserve its layout.
 export default function SettingsPage({
   page,
-  navigate,
   tabs,
   setTabs,
   toggles,
   setToggles,
-  store,
   actions,
-  contentRef,
-  sidebarOpen,
-  setSidebarOpen,
 }) {
   return (
     <div
@@ -87,7 +71,7 @@ export default function SettingsPage({
           }
           id="tp-set-acc"
         >
-          <div className="card">
+          <div className="card sm-access-matrix">
             <div className="ch">
               <h3>{"Safety Manager (L4) — Access Matrix"}</h3>
               <span className="b b-gray">{"Managed by DPA · read only"}</span>
@@ -96,9 +80,9 @@ export default function SettingsPage({
               <table>
                 <thead>
                   <tr>
-                    <th>{"Module"}</th>
-                    <th>{"Access"}</th>
-                    <th>{"Notes"}</th>
+                    <th scope="col">Module</th>
+                    <th scope="col">Access</th>
+                    <th scope="col">Notes</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -276,11 +260,10 @@ export default function SettingsPage({
           id="tp-set-deleg"
         >
           <div className="card">
-            <InfoDisclosure>
-              {
-                " When on leave, approvals up to $5,000 can be delegated to the Safety Superintendent. Items above that go to the DPA."
-              }
-            </InfoDisclosure>
+            <div className="al al-i">
+              <i className="fa-solid fa-circle-info" aria-hidden="true" />{" "}
+              When on leave, approvals up to $5,000 can be delegated to the Safety Superintendent. Items above that go to the DPA.
+            </div>
             <div className="fg">
               <div className="fgroup">
                 <label>{"Delegate To"}</label>

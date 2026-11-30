@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { STEPFORM } from '../../shared/constants/data';
+import { RL, STEPFORM } from '../../shared/constants/data';
 import { DataService, useSafetyAssistantDataStore } from '../../shared/services/DataService';
 import { useUiStore } from '../../stores/uiStore';
+import { L1_FORMS } from './forms';
 import { LiveInboxScreen } from '../../components/LiveInboxScreen';
 import { WorkflowsScreen } from '../../components/WorkflowsScreen';
 import { EscalationMatrixScreen } from '../../components/EscalationMatrixScreen';
@@ -18,7 +19,8 @@ import { isSectionPermitted } from '../../../../../utils/portalConfigHelper';
 const TITLES = {
   dash: ['fa-gauge-high', 'Dashboard'],
   inbox: ['fa-inbox', 'Live Inbox'],
-  create: ['fa-keyboard', 'Data Entry'],
+  create: ['fa-keyboard', 'Create Record'],
+  hierarchy: ['fa-sitemap', 'Hierarchy'],
   workflows: ['fa-diagram-project', 'Workflows'],
   escmatrix: ['fa-table-cells', 'Escalation Matrix'],
   acks: ['fa-envelope-circle-check', 'Bulletin Acknowledgements'],
@@ -46,8 +48,9 @@ function EmptyRow({ cols, label = 'No records' }) {
 
 export function L1AssistantPortal({ onOpenForm, onShowTrail, activeScreen: controlledScreen, onNavigate, onLogout }) {
   const [localScreen, setLocalScreen] = useState('dash');
+  const [openedUnread, setOpenedUnread] = useState(null);
   const activeScreen = controlledScreen || localScreen;
-  const { theme, toggleTheme, sidebarCollapsed, toggleSidebar } = useUiStore();
+  const { theme, toggleTheme, sidebarCollapsed, toggleSidebar, setToast } = useUiStore();
   const { user } = useAuth();
   const [, setConfigVersion] = useState(0);
 
@@ -61,6 +64,13 @@ export function L1AssistantPortal({ onOpenForm, onShowTrail, activeScreen: contr
   useSafetyAssistantDataStore((s) => s.revision);
 
   const records = DataService.listRecords();
+  const notifications = DataService.getNotifications('SA');
+  const unread = notifications.filter((note) => !note.read.includes('SA'));
+  const closeNotifications = () => setOpenedUnread(null);
+
+  useEffect(() => {
+    DataService.checkOverdue();
+  }, []);
   const certs = DataService.getCerts();
   const ppeRows = DataService.getPpe();
   const paperQueue = DataService.getPaperQueue();
@@ -96,8 +106,11 @@ export function L1AssistantPortal({ onOpenForm, onShowTrail, activeScreen: contr
   const waitingSA = records.filter((r) => DataService.isOpen(r) && DataService.roleAt(r) === 'SA');
   const certsView = certs;
   const ppeView = ppeRows;
-  const paperView = paperQueue;
-  const chaseBul = bulletins.find((r) => DataService.isOpen(r) && DataService.roleAt(r) === 'SA');
+  const chaseBulletins = bulletins.filter((r) => DataService.isOpen(r) && DataService.roleAt(r) === 'SA');
+  const chaseBul = chaseBulletins[0];
+  const missingAcknowledgements = chaseBulletins.reduce(
+    (count, record) => count + DataService.getBulletinAcknowledgements(record).missing.length, 0
+  );
   const certAlerts = certs.filter((c) => c.status !== 'Valid');
 
   const Ni = ({ id, icon, label, badge }) => {
@@ -173,7 +186,8 @@ export function L1AssistantPortal({ onOpenForm, onShowTrail, activeScreen: contr
           )}
           <Ni id="dash" icon="fa-gauge-high" label="Dashboard" />
           <Ni id="inbox" icon="fa-inbox" label="Live Inbox" badge={inboxCount} />
-          <Ni id="create" icon="fa-keyboard" label="Data Entry" />
+          <Ni id="create" icon="fa-keyboard" label="Create Record" />
+          <Ni id="hierarchy" icon="fa-sitemap" label="Hierarchy" />
           <Ni id="workflows" icon="fa-diagram-project" label="Workflows" />
           <Ni id="escmatrix" icon="fa-table-cells" label="Escalation Matrix" />
 
@@ -243,27 +257,27 @@ export function L1AssistantPortal({ onOpenForm, onShowTrail, activeScreen: contr
           id="topbar"
           className="relative flex h-[58px] shrink-0 items-center gap-3 border-b border-border bg-navy2 px-5"
         >
-          <div id="pg-title" className="flex flex-1 items-center gap-2 text-[15px] font-bold text-text">
+          <div id="pg-title" className="flex min-w-0 flex-1 items-center gap-2 text-[15px] font-bold text-text-strong">
             <i className={`fa-solid ${TITLES[activeScreen]?.[0] || 'fa-gauge-high'} text-base text-brand`}></i>
-            <span>{TITLES[activeScreen]?.[1] || 'Dashboard'}</span>
+            <span className="truncate">{TITLES[activeScreen]?.[1] || 'Dashboard'}</span>
           </div>
           <button
             type="button"
-            className="inline-flex cursor-pointer items-center gap-[5px] whitespace-nowrap rounded-[7px] border border-border bg-card2 px-3 py-1.5 text-[11px] text-text2 transition-all hover:border-brand hover:bg-navy3 hover:text-brand-light"
+            className="inline-flex shrink-0 items-center gap-[5px] rounded-[7px] border border-border bg-card2 px-3 py-1.5 text-[11px] text-text2 hover:border-brand hover:text-brand-light"
             onClick={toggleTheme}
             title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-            aria-label="Toggle light and dark theme"
+            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
           >
-            <i className={`fa-solid ${theme === 'dark' ? 'fa-sun' : 'fa-moon'}`}></i>
-            {theme === 'dark' ? 'Light' : 'Dark'}
+            <i className={`fa-solid ${theme === 'dark' ? 'fa-sun' : 'fa-moon'}`} aria-hidden="true"></i>
+            <span className="hidden sm:inline">{theme === 'dark' ? 'Light' : 'Dark'}</span>
           </button>
-          <button
+          {isPermitted('inbox') && <button
             type="button"
             className="inline-flex cursor-pointer items-center gap-[5px] whitespace-nowrap rounded-[7px] border border-brand bg-brand px-3 py-1.5 text-[11px] text-white transition-all hover:bg-brand-dark"
-            onClick={() => nav('create')}
+            onClick={() => nav('inbox')}
           >
-            <i className="fa-solid fa-keyboard"></i> Data Entry
-          </button>
+            <i className="fa-solid fa-inbox" aria-hidden="true"></i> Live Inbox
+          </button>}
           <button
             type="button"
             className="inline-flex cursor-pointer items-center gap-[5px] whitespace-nowrap rounded-[7px] border border-[rgba(230,81,0,0.4)] bg-[rgba(230,81,0,0.15)] px-3 py-1.5 text-[11px] text-[#EF6C00] transition-all"
@@ -275,15 +289,59 @@ export function L1AssistantPortal({ onOpenForm, onShowTrail, activeScreen: contr
             type="button"
             className="relative inline-flex cursor-pointer items-center gap-[5px] whitespace-nowrap rounded-[7px] border border-border bg-card2 px-3 py-1.5 text-[11px] text-text2 transition-all hover:border-brand hover:text-brand-light"
             title="Notifications"
+            aria-label={unread.length ? `Notifications, ${unread.length} unread` : 'Notifications'}
+            aria-haspopup="dialog"
+            aria-expanded={openedUnread !== null}
+            onClick={() => {
+              setOpenedUnread(new Set(unread.map(({ id }) => id)));
+              DataService.readNotifications('SA');
+            }}
           >
-            <i className="fa-solid fa-bell"></i>
-            {inboxCount > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 rounded-lg bg-danger px-1.5 py-px text-[9px] font-bold text-white">
-                {inboxCount}
+            <i className="fa-solid fa-bell" aria-hidden="true"></i>
+            {unread.length > 0 && (
+              <span className="rounded-lg bg-danger px-[5px] py-px text-[9px] font-bold text-white">
+                {unread.length}
               </span>
             )}
           </button>
         </header>
+
+        {openedUnread !== null && (
+          <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/65" onClick={closeNotifications}>
+            <section role="dialog" aria-modal="true" aria-labelledby="sa-notifications-title" className="flex max-h-[85vh] w-[90%] max-w-[680px] flex-col rounded-[14px] border border-border bg-navy2 shadow-[0_20px_50px_rgba(0,0,0,0.4)]" onClick={(event) => event.stopPropagation()} onKeyDown={(event) => {
+              if (event.key === 'Escape') closeNotifications();
+            }}>
+              <div className="flex items-center justify-between border-b border-border px-5 py-4">
+                <h2 className="flex items-center gap-2 text-[15px] font-bold" id="sa-notifications-title"><i className="fa-solid fa-bell text-brand" aria-hidden="true"></i>Notifications</h2>
+                <button type="button" className="rounded-[7px] border border-border bg-card2 px-3 py-1.5 text-[11px] text-text2" onClick={closeNotifications} aria-label="Close notifications" autoFocus><i className="fa-solid fa-times" aria-hidden="true"></i></button>
+              </div>
+              <div className="overflow-y-auto p-5">
+                {notifications.length === 0 && <p className="p-[18px] text-center text-xs text-text2">No notifications</p>}
+                {notifications.map((note) => (
+                  <div key={note.id} className={`flex gap-2.5 border-b border-border px-1 py-2.5 ${openedUnread.has(note.id) ? 'bg-[rgba(142,68,173,0.06)]' : ''}`}>
+                    <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full bg-card2 text-brand-light">
+                      <i className={`fa-solid ${/detention|detainable/i.test(note.text) ? 'fa-triangle-exclamation' : 'fa-bell'}`} aria-hidden="true"></i>
+                    </span>
+                    <div className="text-xs">
+                      {DataService.getRecord(note.ref) && (
+                        <><button type="button" className="font-semibold text-brand-light underline" onClick={() => {
+                          closeNotifications();
+                          onShowTrail(note.ref);
+                        }}>{note.ref}</button>{' — '}</>
+                      )}
+                      {note.text}
+                      <div className="mt-0.5 text-[10px] text-text2">{note.time}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border px-5 py-3.5">
+                <p className="mr-auto flex gap-1.5 text-[10.5px] text-text2"><i className="fa-solid fa-circle-info mt-0.5 text-brand" aria-hidden="true"></i>Notifications are for information. Actions arrive in your Live Inbox.</p>
+                <button type="button" className="rounded-[7px] border border-border bg-card2 px-3 py-1.5 text-[11px] text-text2" onClick={closeNotifications}>Close</button>
+              </div>
+            </section>
+          </div>
+        )}
 
         {/* Scrolling Content */}
         <div
@@ -304,6 +362,7 @@ export function L1AssistantPortal({ onOpenForm, onShowTrail, activeScreen: contr
               <CollapsibleNotice
                 variant="ai"
                 title="DexCentral AI Safety Insight"
+                className="sa-dashboard-ai"
                 icon="fa-robot"
                 count={waitingSA.length + certAlerts.length}
                 defaultOpen
@@ -346,28 +405,28 @@ export function L1AssistantPortal({ onOpenForm, onShowTrail, activeScreen: contr
 
               {/* KPI Tiles — shells always visible */}
               <div className="mb-[18px] flex flex-wrap gap-3.5">
-                <div className="relative min-w-[150px] flex-1 rounded-xl border border-border bg-card px-4 pb-3.5 pl-[22px] pt-4 shadow-[0_4px_14px_rgba(13,27,42,0.12)] before:pointer-events-none before:absolute before:bottom-2.5 before:left-0 before:top-2.5 before:w-1 before:rounded-r-[3px] before:bg-brand">
+                <div className="min-w-[150px] flex-1 rounded-[11px] border border-border bg-card px-4 py-3.5">
                   <div className="text-[10px] font-semibold uppercase tracking-[0.5px] text-text2">Acknowledgements to chase</div>
                   <div className="sa-kpi-num my-1 text-[26px] font-extrabold leading-[1.15] text-text-strong" style={{ color: 'var(--gold)' }}>
-                    {records.filter((r) => r.wf === 'WF-BUL' && DataService.isOpen(r) && DataService.roleAt(r) === 'SA').length}
+                    {missingAcknowledgements}
                   </div>
                   <div className="text-[10.5px] text-text2">{chaseBul ? chaseBul.id : 'Bulletins pending'}</div>
                 </div>
-                <div className="relative min-w-[150px] flex-1 rounded-xl border border-border bg-card px-4 pb-3.5 pl-[22px] pt-4 shadow-[0_4px_14px_rgba(13,27,42,0.12)] before:pointer-events-none before:absolute before:bottom-2.5 before:left-0 before:top-2.5 before:w-1 before:rounded-r-[3px] before:bg-brand">
+                <div className="min-w-[150px] flex-1 rounded-[11px] border border-border bg-card px-4 py-3.5">
                   <div className="text-[10px] font-semibold uppercase tracking-[0.5px] text-text2">Drill register updates</div>
                   <div className="sa-kpi-num my-1 text-[26px] font-extrabold leading-[1.15] text-text-strong">
                     {records.filter((r) => r.wf === 'WF-DRILL' && DataService.isOpen(r) && DataService.roleAt(r) === 'SA').length}
                   </div>
                   <div className="text-[10.5px] text-text2">Evaluated, not filed</div>
                 </div>
-                <div className="relative min-w-[150px] flex-1 rounded-xl border border-border bg-card px-4 pb-3.5 pl-[22px] pt-4 shadow-[0_4px_14px_rgba(13,27,42,0.12)] before:pointer-events-none before:absolute before:bottom-2.5 before:left-0 before:top-2.5 before:w-1 before:rounded-r-[3px] before:bg-brand">
+                <div className="min-w-[150px] flex-1 rounded-[11px] border border-border bg-card px-4 py-3.5">
                   <div className="text-[10px] font-semibold uppercase tracking-[0.5px] text-text2">Certificates ≤ 30 days</div>
                   <div className="sa-kpi-num my-1 text-[26px] font-extrabold leading-[1.15] text-text-strong" style={{ color: 'var(--danger)' }}>
                     {certs.filter((c) => c.status !== 'Valid').length}
                   </div>
                   <div className="text-[10.5px] text-text2">{certAlerts.some((c) => c.status === 'Expired') ? '1 already expired' : 'Expiring or expired'}</div>
                 </div>
-                <div className="relative min-w-[150px] flex-1 rounded-xl border border-border bg-card px-4 pb-3.5 pl-[22px] pt-4 shadow-[0_4px_14px_rgba(13,27,42,0.12)] before:pointer-events-none before:absolute before:bottom-2.5 before:left-0 before:top-2.5 before:w-1 before:rounded-r-[3px] before:bg-brand">
+                <div className="min-w-[150px] flex-1 rounded-[11px] border border-border bg-card px-4 py-3.5">
                   <div className="text-[10px] font-semibold uppercase tracking-[0.5px] text-text2">Paper records to enter</div>
                   <div className="sa-kpi-num my-1 text-[26px] font-extrabold leading-[1.15] text-text-strong">{paperQueue.length}</div>
                   <div className="text-[10.5px] text-text2">From vessel mail</div>
@@ -384,8 +443,8 @@ export function L1AssistantPortal({ onOpenForm, onShowTrail, activeScreen: contr
                     <div className="px-4 py-[18px] text-center text-xs text-text2">Nothing scheduled for today</div>
                   ) : (
                     waitingSA.slice(0, 5).map((r) => (
-                      <div className="flex cursor-pointer gap-3 rounded-lg border-b border-[rgba(30,58,88,0.3)] p-2.5 last:border-b-0 hover:bg-card2" key={r.id} onClick={() => nav('inbox')}>
-                        <div className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-lg border border-border text-[13px]" style={{ borderColor: 'var(--brand)', color: 'var(--brand)' }}>
+                      <div className="flex cursor-pointer gap-3 rounded-lg border-b border-[rgba(30,58,88,0.3)] p-2.5 last:border-b-0 hover:bg-card2" key={r.id} data-workflow={r.wf} onClick={() => nav('inbox')}>
+                        <div className="sa-dashboard-task-icon flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-lg border text-[13px]">
                           <i className="fa-solid fa-inbox"></i>
                         </div>
                         <div className="min-w-0">
@@ -399,25 +458,30 @@ export function L1AssistantPortal({ onOpenForm, onShowTrail, activeScreen: contr
 
                 <div className="min-w-0 flex-[1_1_calc(50%-7px)] rounded-[11px] border border-border bg-card p-[18px] ">
                   <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-[13px] font-bold text-text-strong">Paper records received</h3>
-                    <button className="inline-flex items-center gap-[5px] whitespace-nowrap rounded-[7px] border border-border bg-card2 px-3 py-1.5 text-[11px] text-text2 cursor-pointer transition-all hover:border-brand hover:text-brand-light" onClick={() => nav('create')}>Enter</button>
+                    <h3 className="text-[13px] font-bold text-text-strong">Vessel reports to file</h3>
+                    <button type="button" className="inline-flex items-center gap-[5px] whitespace-nowrap rounded-[7px] border border-border bg-card2 px-3 py-1.5 text-[11px] text-text2 cursor-pointer transition-all hover:border-brand hover:text-brand-light" onClick={() => nav('inbox')}>Live Inbox</button>
+                  </div>
+                  <div className="mb-2.5 sa-dashboard-filing flex items-start gap-2.5 rounded-[9px] border px-3.5 py-2.5 text-xs leading-normal">
+                    <i className="fa-solid fa-ship mt-0.5" aria-hidden="true"></i>
+                    <p>
+                      Vessels submit their own reports from the rank portals (Master, officers, engineers, crew).
+                      After the Fleet Safety Officer reviews them, the filing step comes to you in the Live Inbox for PPE,
+                      drills, meeting minutes, and training records. <strong>The office does not enter vessel reports.</strong>
+                    </p>
                   </div>
                   <PagedTable
-                    items={paperView}
+                    items={[
+                      ['Update PPE register — stock & re-order', 'PPE issue recorded by the 3rd Officer / Master'],
+                      ['Update drill register & next due date', 'Drill report evaluated by the Fleet Safety Officer'],
+                      ['File minutes & track actions', 'Safety meeting minutes reviewed by the Fleet Safety Officer'],
+                      ['Update crew training records', 'Toolbox talk / training report reviewed'],
+                    ]}
                     pageSize={5}
-                    emptyLabel="No paper records received"
-                    emptyColSpan={4}
-                    headers={['From', 'Document', 'Received', '']}
-                    renderRow={(row) => (
-                      <tr key={row.document + row.received}>
-                        <td>{row.from}</td>
-                        <td>{row.document}</td>
-                        <td>{row.received}</td>
-                        <td>
-                          <button type="button" className="inline-flex items-center gap-[5px] whitespace-nowrap rounded-[7px] border border-border bg-card2 px-2.5 py-1 text-[10.5px] text-text2 cursor-pointer transition-all hover:border-brand hover:text-brand-light" onClick={() => onOpenForm(row.form)}>
-                            Enter
-                          </button>
-                        </td>
+                    headers={['Step', 'Comes from']}
+                    renderRow={([step, source]) => (
+                      <tr key={step}>
+                        <td>{step}</td>
+                        <td>{source}</td>
                       </tr>
                     )}
                   />
@@ -431,11 +495,16 @@ export function L1AssistantPortal({ onOpenForm, onShowTrail, activeScreen: contr
             <LiveInboxScreen
               currentRole="SA"
               onAct={(id) => {
+                const record = DataService.getRecord(id);
+                if (!record || !DataService.isOpen(record) || DataService.roleAt(record) !== 'SA') {
+                  onShowTrail(id);
+                  return;
+                }
                 const fid = formForRecord(id);
-                if (fid) onOpenForm(fid, id);
+                onOpenForm(L1_FORMS[fid] ? fid : 'f-act', id);
               }}
               onShowTrail={onShowTrail}
-              onToast={(msg) => console.log(msg)}
+              onToast={setToast}
             />
           )}
 
@@ -460,11 +529,12 @@ export function L1AssistantPortal({ onOpenForm, onShowTrail, activeScreen: contr
               onOpenForm={onOpenForm}
               onShowTrail={onShowTrail}
               onNavMatrix={() => nav('escmatrix')}
+              onToast={setToast}
             />
           )}
 
           {/* SCREEN: SAFETY BUDGET (VIEW) */}
-          {activeScreen === 'budget' && <BudgetScreen />}
+          {activeScreen === 'budget' && <BudgetScreen onShowTrail={onShowTrail} />}
 
           {/* SCREEN: MY TASKS */}
           {activeScreen === 'tasks' && (
@@ -481,53 +551,18 @@ export function L1AssistantPortal({ onOpenForm, onShowTrail, activeScreen: contr
             <div className="block animate-[fadeIn_0.15s_ease-in-out]" id="s-create">
               <div className="mb-[18px] flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <h2 className="text-lg font-extrabold tracking-[-0.2px] text-text-strong">Data Entry</h2>
+                  <h2 className="text-lg font-extrabold tracking-[-0.2px] text-text-strong">Create Record</h2>
                   <div className="mt-0.5 text-[11.5px] text-text2">
-                    Enter reports the vessel sent by email or on paper. They are recorded as the Master&apos;s report, entered on his behalf — link each one to the drill or toolbox talk the office scheduled.
+                    Records the Safety Assistant raises. Vessel reports are submitted by the vessel and reach you for filing in the Live Inbox.
                   </div>
                 </div>
               </div>
               <div className="grid grid-cols-[repeat(auto-fill,minmax(215px,1fr))] gap-3">
-                <div className="flex cursor-pointer items-start gap-3 rounded-[11px] border border-border bg-card p-3.5 transition-all hover:border-brand" onClick={() => onOpenForm('f-drill-report')}>
-                  <div className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[9px] bg-brand-glow text-[15px] text-brand-light"><i className="fa-solid fa-person-running"></i></div>
-                  <div>
-                    <div className="text-[12.5px] font-bold text-text-strong">Drill Report from Vessel</div>
-                    <div className="mt-0.5 text-[10.5px] leading-[1.35] text-text2">Photos, notes, observations, lessons → FSO evaluates</div>
-                  </div>
-                </div>
-                <div className="flex cursor-pointer items-start gap-3 rounded-[11px] border border-border bg-card p-3.5 transition-all hover:border-brand" onClick={() => onOpenForm('f-tbt-report')}>
-                  <div className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[9px] bg-brand-glow text-[15px] text-brand-light"><i className="fa-solid fa-chalkboard-user"></i></div>
-                  <div>
-                    <div className="text-[12.5px] font-bold text-text-strong">Toolbox Talk / Training Report</div>
-                    <div className="mt-0.5 text-[10.5px] leading-[1.35] text-text2">Attendance, photos, notes → FSO reviews</div>
-                  </div>
-                </div>
-                <div className="flex cursor-pointer items-start gap-3 rounded-[11px] border border-border bg-card p-3.5 transition-all hover:border-brand" onClick={() => onOpenForm('f-mtg-report')}>
-                  <div className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[9px] bg-brand-glow text-[15px] text-brand-light"><i className="fa-solid fa-people-group"></i></div>
-                  <div>
-                    <div className="text-[12.5px] font-bold text-text-strong">Safety Meeting Minutes</div>
-                    <div className="mt-0.5 text-[10.5px] leading-[1.35] text-text2">Actions, photos → FSO reviews</div>
-                  </div>
-                </div>
-                <div className="flex cursor-pointer items-start gap-3 rounded-[11px] border border-border bg-card p-3.5 transition-all hover:border-brand" onClick={() => onOpenForm('f-ppe')}>
-                  <div className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[9px] bg-brand-glow text-[15px] text-brand-light"><i className="fa-solid fa-helmet-safety"></i></div>
-                  <div>
-                    <div className="text-[12.5px] font-bold text-text-strong">PPE Issue</div>
-                    <div className="mt-0.5 text-[10.5px] leading-[1.35] text-text2">Per crew member</div>
-                  </div>
-                </div>
                 <div className="flex cursor-pointer items-start gap-3 rounded-[11px] border border-border bg-card p-3.5 transition-all hover:border-brand" onClick={() => onOpenForm('f-cert')}>
                   <div className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[9px] bg-brand-glow text-[15px] text-brand-light"><i className="fa-solid fa-certificate"></i></div>
                   <div>
                     <div className="text-[12.5px] font-bold text-text-strong">Certificate / Service</div>
-                    <div className="mt-0.5 text-[10.5px] leading-[1.35] text-text2">Expiry alerts 60/30/7 days</div>
-                  </div>
-                </div>
-                <div className="flex cursor-pointer items-start gap-3 rounded-[11px] border border-border bg-card p-3.5 transition-all hover:border-brand" onClick={() => onOpenForm('f-obs')}>
-                  <div className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[9px] bg-brand-glow text-[15px] text-brand-light"><i className="fa-solid fa-clipboard-check"></i></div>
-                  <div>
-                    <div className="text-[12.5px] font-bold text-text-strong">Safety Observation</div>
-                    <div className="mt-0.5 text-[10.5px] leading-[1.35] text-text2">From vessel observation cards</div>
+                    <div className="mt-0.5 text-[10.5px] leading-[1.35] text-text2">Track service and expiry dates</div>
                   </div>
                 </div>
               </div>
@@ -545,29 +580,31 @@ export function L1AssistantPortal({ onOpenForm, onShowTrail, activeScreen: contr
               </div>
               <PagedTable
                 tableId="tbl-ack"
-                items={bulletins}
+                items={bulletins.filter((record) => record.idx >= 3 || DataService.getBulletinIssueDate(record) !== '—')}
                 pageSize={8}
                 emptyLabel="No records"
                 emptyColSpan={7}
                 headers={['Bulletin', 'Title', 'Issued', 'Acknowledged', 'Missing', 'Day', 'Action']}
                 renderRow={(r) => {
-                  const missing = (r.data?.missing || []).join(', ') || '—';
-                  const ack = r.data?.acknowledgements || [];
-                  const day = r.data?.day;
                   const open = DataService.isOpen(r);
+                  const owner = DataService.roleAt(r);
+                  const { targets, acknowledged, missing } = DataService.getBulletinAcknowledgements(r);
+                  const day = open && r.data?.day;
                   return (
                     <tr key={r.id}>
                       <td><strong className="cursor-pointer text-brand-light underline decoration-dotted underline-offset-[3px]" onClick={() => onShowTrail(r.id)}>{r.id}</strong></td>
                       <td>{r.data?.title || r.title}</td>
-                      <td>{r.created?.split(',')[0] || '—'}</td>
-                      <td>{ack.length} / 5</td>
-                      <td>{missing}</td>
+                      <td>{DataService.getBulletinIssueDate(r)}</td>
+                      <td>{acknowledged.length} / {targets.length}</td>
+                      <td>{missing.join(', ') || '—'}</td>
                       <td>{day ? <span className="inline-flex items-center gap-[3px] whitespace-nowrap rounded-[20px] border px-2 py-0.5 text-[10.5px] font-semibold border-[rgba(244,185,66,0.28)] bg-[rgba(244,185,66,0.14)] text-gold">Day {day}</span> : '—'}</td>
                       <td>
-                        {open && DataService.roleAt(r) === 'SA' ? (
+                        {open && owner === 'SA' ? (
                           <button type="button" className="inline-flex items-center gap-[5px] whitespace-nowrap rounded-[7px] border border-brand bg-brand px-2.5 py-1 text-[10.5px] text-white cursor-pointer transition-all hover:bg-brand-dark hover:text-white" onClick={() => onOpenForm('f-ack-chase', r.id)}>Chase</button>
-                        ) : (
+                        ) : r.status === 'Closed' ? (
                           <span className="inline-flex items-center gap-[3px] whitespace-nowrap rounded-[20px] border px-2 py-0.5 text-[10.5px] font-semibold border-[rgba(46,204,113,0.28)] bg-[rgba(46,204,113,0.14)] text-[#2ecc71]">Closed</span>
+                        ) : (
+                          <span className="text-[11px] font-semibold text-text2">{open && owner ? `With ${RL[owner] || owner}` : r.status}</span>
                         )}
                       </td>
                     </tr>
@@ -585,11 +622,6 @@ export function L1AssistantPortal({ onOpenForm, onShowTrail, activeScreen: contr
                   <h2 className="text-lg font-extrabold tracking-[-0.2px] text-text-strong">Drill Register</h2>
                   <div className="mt-0.5 text-[11.5px] text-text2">SOLAS III/19 register — you close each drill after the Fleet Safety Officer&apos;s evaluation</div>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  <button className="inline-flex items-center gap-[5px] whitespace-nowrap rounded-[7px] border border-brand bg-brand px-3 py-1.5 text-[11px] text-white cursor-pointer transition-all hover:bg-brand-dark hover:text-white" onClick={() => onOpenForm('f-drill-report')}>
-                    <i className="fa-solid fa-plus"></i> Enter Drill Report from Vessel
-                  </button>
-                </div>
               </div>
               <SchedRoot
                 kinds={['WF-DRILL']}
@@ -603,13 +635,15 @@ export function L1AssistantPortal({ onOpenForm, onShowTrail, activeScreen: contr
               <h4 className="mb-2 mt-3.5 text-[10.5px] uppercase tracking-[0.6px] text-text2">Register — earlier drills</h4>
               <PagedTable
                 tableId="tbl-drill"
-                items={drills}
+                items={drills.filter((record) => record.status === 'Closed' || record.data?.register === 'Filed')}
                 pageSize={8}
                 emptyLabel="No records"
                 emptyColSpan={8}
                 headers={['Ref', 'Vessel', 'Drill', 'Date', 'Duration', 'Participation', 'Rating', 'Status']}
                 renderRow={(r) => {
-                  const openReg = DataService.isOpen(r) && DataService.roleAt(r) === 'SA' && r.idx === 6;
+                  const { crew_part: participated, crew_total: crewTotal } = r.data || {};
+                  const participation = participated && crewTotal && !String(participated).includes('/')
+                    ? `${participated}/${crewTotal}` : participated || '—';
                   return (
                     <tr key={r.id}>
                       <td><strong className="cursor-pointer text-brand-light underline decoration-dotted underline-offset-[3px]" onClick={() => onShowTrail(r.id)}>{r.id}</strong></td>
@@ -617,16 +651,10 @@ export function L1AssistantPortal({ onOpenForm, onShowTrail, activeScreen: contr
                       <td>{r.data?.drill || r.title}</td>
                       <td>{r.data?.date_done || '—'}</td>
                       <td>{r.data?.dur ? `${r.data.dur} min` : '—'}</td>
-                      <td>{r.data?.crew_part || '—'}</td>
+                      <td>{participation}</td>
                       <td>{r.data?.shore_rating ? <span className="inline-flex items-center gap-[3px] whitespace-nowrap rounded-[20px] border px-2 py-0.5 text-[10.5px] font-semibold border-[rgba(46,204,113,0.28)] bg-[rgba(46,204,113,0.14)] text-[#2ecc71]">{r.data.shore_rating}</span> : <span className="text-text2">—</span>}</td>
                       <td>
-                        {openReg ? (
-                          <button type="button" className="inline-flex items-center gap-[5px] whitespace-nowrap rounded-[7px] border border-brand bg-brand px-2.5 py-1 text-[10.5px] text-white cursor-pointer transition-all hover:bg-brand-dark hover:text-white" onClick={() => onOpenForm('f-reg-update', r.id)}>Update register</button>
-                        ) : r.status === 'Closed' || r.data?.register === 'Filed' ? (
-                          <span className="inline-flex items-center gap-[3px] whitespace-nowrap rounded-[20px] border px-2 py-0.5 text-[10.5px] font-semibold border-[rgba(46,204,113,0.28)] bg-[rgba(46,204,113,0.14)] text-[#2ecc71]">Closed</span>
-                        ) : (
-                          <span className="text-text2">{DataService.stepAt(r)[1]}</span>
-                        )}
+                        <span className="inline-flex items-center gap-[3px] whitespace-nowrap rounded-[20px] border px-2 py-0.5 text-[10.5px] font-semibold border-[rgba(46,204,113,0.28)] bg-[rgba(46,204,113,0.14)] text-[#2ecc71]">Closed</span>
                       </td>
                     </tr>
                   );
@@ -654,19 +682,23 @@ export function L1AssistantPortal({ onOpenForm, onShowTrail, activeScreen: contr
                 items={certsView}
                 pageSize={8}
                 emptyLabel="No records"
-                emptyColSpan={7}
-                headers={['Ref', 'Vessel', 'Certificate', 'Item', 'Done', 'Expires', 'Status']}
+                emptyColSpan={8}
+                headers={['Ref', 'Vessel', 'Certificate', 'Item', 'Done', 'Expires', 'Status', 'Action']}
                 renderRow={(c) => {
-                  const badge = c.status === 'Valid' ? 'inline-flex items-center gap-[3px] whitespace-nowrap rounded-[20px] border px-2 py-0.5 text-[10.5px] font-semibold border-[rgba(46,204,113,0.28)] bg-[rgba(46,204,113,0.14)] text-[#2ecc71]' : c.status === 'Expired' || c.status === 'Condemned' ? 'inline-flex items-center gap-[3px] whitespace-nowrap rounded-[20px] border px-2 py-0.5 text-[10.5px] font-semibold border-[rgba(232,69,69,0.28)] bg-[rgba(232,69,69,0.14)] text-[#e84545]' : 'inline-flex items-center gap-[3px] whitespace-nowrap rounded-[20px] border px-2 py-0.5 text-[10.5px] font-semibold border-[rgba(244,185,66,0.28)] bg-[rgba(244,185,66,0.14)] text-gold';
                   return (
                     <tr key={c.id}>
                       <td><strong>{c.id}</strong></td>
                       <td>{c.vessel}</td>
                       <td>{c.cert}</td>
-                      <td>{c.item}</td>
+                      <td>{c.item || '—'}</td>
                       <td>{c.done}</td>
-                      <td>{c.expires}</td>
-                      <td><span className={`b${badge}`}>{c.status}</span></td>
+                      <td>{c.exp || c.expires || '—'}</td>
+                      <td><span className="sa-record-status" data-status={c.status}>{c.status}</span></td>
+                      <td>
+                        <button type="button" className="rounded-[7px] border border-border bg-card2 px-2.5 py-1 text-[11px] text-text2 hover:border-brand hover:text-brand-light" aria-label={`View certificate ${c.id}`} onClick={() => onShowTrail(c.id)}>
+                          View
+                        </button>
+                      </td>
                     </tr>
                   );
                 }}
@@ -681,14 +713,6 @@ export function L1AssistantPortal({ onOpenForm, onShowTrail, activeScreen: contr
                 <div>
                   <h2 className="text-lg font-extrabold tracking-[-0.2px] text-text-strong">Training Records &amp; Meetings</h2>
                   <div className="mt-0.5 text-[11.5px] text-text2">Toolbox talks, onboard training and safety meeting minutes from vessels</div>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <button className="inline-flex items-center gap-[5px] whitespace-nowrap rounded-[7px] border border-border bg-card2 px-3 py-1.5 text-[11px] text-text2 cursor-pointer transition-all hover:border-brand hover:text-brand-light" onClick={() => onOpenForm('f-mtg-report')}>
-                    <i className="fa-solid fa-people-group"></i> Enter Meeting Minutes
-                  </button>
-                  <button className="inline-flex items-center gap-[5px] whitespace-nowrap rounded-[7px] border border-brand bg-brand px-3 py-1.5 text-[11px] text-white cursor-pointer transition-all hover:bg-brand-dark hover:text-white" onClick={() => onOpenForm('f-tbt-report')}>
-                    <i className="fa-solid fa-plus"></i> Enter Toolbox Talk Report
-                  </button>
                 </div>
               </div>
               <SchedRoot
@@ -711,19 +735,14 @@ export function L1AssistantPortal({ onOpenForm, onShowTrail, activeScreen: contr
                   <h2 className="text-lg font-extrabold tracking-[-0.2px] text-text-strong">PPE Register</h2>
                   <div className="mt-0.5 text-[11.5px] text-text2">PPE issued per crew member</div>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  <button className="inline-flex items-center gap-[5px] whitespace-nowrap rounded-[7px] border border-brand bg-brand px-3 py-1.5 text-[11px] text-white cursor-pointer transition-all hover:bg-brand-dark hover:text-white" onClick={() => onOpenForm('f-ppe')}>
-                    <i className="fa-solid fa-plus"></i> PPE Issue
-                  </button>
-                </div>
               </div>
               <PagedTable
                 tableId="tbl-ppe"
                 items={ppeView}
                 pageSize={8}
                 emptyLabel="No records yet"
-                emptyColSpan={8}
-                headers={['Ref', 'Vessel', 'Crew', 'Rank', 'Item', 'Qty', 'Date', 'Status']}
+                emptyColSpan={9}
+                headers={['Ref', 'Vessel', 'Crew', 'Rank', 'Item', 'Qty', 'Date', 'Status', 'Action']}
                 renderRow={(row) => (
                   <tr key={row.id}>
                     <td><strong>{row.id}</strong></td>
@@ -733,96 +752,50 @@ export function L1AssistantPortal({ onOpenForm, onShowTrail, activeScreen: contr
                     <td>{row.item}</td>
                     <td>{row.qty}</td>
                     <td>{row.date}</td>
-                    <td><span className="inline-flex items-center gap-[3px] whitespace-nowrap rounded-[20px] border px-2 py-0.5 text-[10.5px] font-semibold border-[rgba(46,204,113,0.28)] bg-[rgba(46,204,113,0.14)] text-[#2ecc71]">{row.status}</span></td>
+                    <td><span className="sa-record-status" data-status={row.status}>{row.status}</span></td>
+                    <td>
+                      <button type="button" className="rounded-[7px] border border-border bg-card2 px-2.5 py-1 text-[11px] text-text2 hover:border-brand hover:text-brand-light" aria-label={`View PPE record ${row.id}`} onClick={() => onShowTrail(row.id)}>
+                        View
+                      </button>
+                    </td>
                   </tr>
                 )}
               />
             </div>
           )}
 
-          {/* SCREEN: REPORTS */}
           {activeScreen === 'reports' && (
-            <div className="block animate-[fadeIn_0.15s_ease-in-out]" id="s-reports">
-              <div className="mb-[18px] flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <h2 className="text-lg font-extrabold tracking-[-0.2px] text-text-strong">Reports</h2>
-                  <div className="mt-0.5 text-[11.5px] text-text2">Register exports you can generate from Safety Assistant records</div>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <button className="inline-flex items-center gap-[5px] whitespace-nowrap rounded-[7px] border border-brand bg-brand px-3 py-1.5 text-[11px] text-white cursor-pointer transition-all hover:bg-brand-dark hover:text-white" onClick={() => onOpenForm('m-report')}>
-                    <i className="fa-solid fa-file-export"></i> Generate
-                  </button>
-                </div>
+            <section id="s-reports" className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-extrabold text-text-strong">Reports</h2>
+                <p className="text-xs text-text2">Register exports</p>
               </div>
-
-              <div className="mb-[18px] grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-3.5">
-                {[
-                  { name: 'Drill Compliance', desc: 'Scheduled vs completed drills by vessel this period', icon: 'fa-person-running' },
-                  { name: 'Certificate Tracker Export', desc: 'Expiry, condemned and due-within-30-days items', icon: 'fa-certificate' },
-                  { name: 'PPE Issues Summary', desc: 'PPE issued per crew member and vessel', icon: 'fa-helmet-safety' },
-                  { name: 'Bulletin Acknowledgements', desc: 'Chase list — outstanding vessel acknowledgements', icon: 'fa-envelope-circle-check' },
-                  { name: 'Training Records Export', desc: 'Toolbox talks and onboard training register', icon: 'fa-chalkboard-user' },
-                  { name: 'Monthly Fleet Safety Report', desc: 'Pack for the Safety Manager monthly report', icon: 'fa-file-lines' },
-                ].map((card) => (
-                  <div key={card.name} className="rounded-[11px] border border-border bg-card p-4">
-                    <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-lg bg-brand-glow text-brand">
-                      <i className={`fa-solid ${card.icon}`}></i>
-                    </div>
-                    <div className="text-[13px] font-bold text-text-strong">{card.name}</div>
-                    <div className="mb-3 mt-1 text-[11px] text-text2">{card.desc}</div>
-                    <button
-                      type="button"
-                      className="inline-flex cursor-pointer items-center gap-[5px] whitespace-nowrap rounded-[7px] border border-border bg-card2 px-3 py-1.5 text-[11px] text-text"
-                      onClick={() => onOpenForm('m-report')}
-                    >
-                      <i className="fa-solid fa-file-export"></i> Generate
-                    </button>
-                  </div>
-                ))}
-              </div>
-
-              <div className="rounded-[11px] border border-border bg-card p-[18px]">
-                <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-[13px] font-bold text-text-strong">Recently generated</h3>
-                </div>
-                <PagedTable
-                  items={[
-                    { id: 'RPT-2026-041', name: 'Drill Compliance', period: 'April 2026', vessels: 'All vessels', format: 'PDF', on: '28 Apr 2026', status: 'Ready' },
-                    { id: 'RPT-2026-038', name: 'Certificate Tracker Export', period: 'YTD 2026', vessels: 'All vessels', format: 'Excel', on: '21 Apr 2026', status: 'Ready' },
-                    { id: 'RPT-2026-033', name: 'PPE Issues Summary', period: 'Q1 2026', vessels: 'MV Sea Venture', format: 'PDF', on: '12 Apr 2026', status: 'Ready' },
-                  ]}
-                  pageSize={8}
-                  emptyLabel="No reports generated yet"
-                  headers={['Ref', 'Report', 'Period', 'Vessels', 'Format', 'Generated on', 'Status', 'Action']}
-                  renderRow={(row) => (
-                    <tr key={row.id}>
-                      <td><strong>{row.id}</strong></td>
-                      <td>{row.name}</td>
-                      <td>{row.period}</td>
-                      <td>{row.vessels}</td>
-                      <td>{row.format}</td>
-                      <td>{row.on}</td>
-                      <td>
-                        <span className="inline-flex items-center gap-[3px] whitespace-nowrap rounded-[20px] border border-[rgba(46,204,113,0.28)] bg-[rgba(46,204,113,0.14)] px-2 py-0.5 text-[10.5px] font-semibold text-[#2ecc71]">
-                          {row.status}
-                        </span>
-                      </td>
-                      <td>
-                        <button type="button" className="inline-flex cursor-pointer items-center gap-[5px] whitespace-nowrap rounded-[7px] border border-border bg-card2 px-2.5 py-1 text-[10.5px] text-text">
-                          <i className="fa-solid fa-download"></i> Download
-                        </button>
-                      </td>
-                    </tr>
-                  )}
-                />
-              </div>
-            </div>
+              <button type="button" className="rounded-lg bg-brand px-3 py-1.5 text-sm text-white" onClick={() => onOpenForm('m-report')}>
+                <i className="fa-solid fa-file-export"></i> Generate
+              </button>
+            </section>
           )}
 
           {activeScreen === 'profile' && (
             <div className="block animate-[fadeIn_0.15s_ease-in-out]" id="s-profile">
               <SafetyAssistantProfilePage />
             </div>
+          )}
+
+          {activeScreen === 'hierarchy' && (
+            <section id="s-hierarchy">
+              <h2 className="text-lg font-extrabold text-text-strong">Hierarchy</h2>
+              <p className="mb-4 text-xs text-text2">You report to the Fleet Safety Officer and receive tasks from the Safety Superintendent and Safety Manager.</p>
+              <ol className="grid max-w-xl gap-2">
+                {['Safety Manager', 'Safety Superintendent', 'Fleet Safety Officer', 'Safety Assistant'].map((role, index) => (
+                  <li key={role} className="rounded-lg border border-border bg-card p-4">
+                    <span className="mr-3 font-bold text-brand-light">L{4 - index}</span>
+                    <strong>{role}</strong>
+                    {index === 3 && <span className="ml-2 text-text2">{profile.name}</span>}
+                  </li>
+                ))}
+              </ol>
+            </section>
           )}
 
           {/* SCREEN: SETTINGS & ACCESS */}

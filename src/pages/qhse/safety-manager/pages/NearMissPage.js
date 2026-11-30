@@ -1,28 +1,33 @@
 import React from "react";
-import { TITLES, ROLE, roleAt, isOpen } from "../stores/data";
-import {
-  Workflows,
-  EscalationMatrix,
-  Inbox,
-  Tasks,
-  TableBody,
-  StaticRow,
-} from "../components/Views";
+import { Badge, TableBody } from "../components/Views";
 import { showRecordDetails } from "../components/RecordDetailsModal";
-// Page content extracted from the supplied HTML to preserve its layout.
-export default function NearMissPage({
-  page,
-  navigate,
-  tabs,
-  setTabs,
-  toggles,
-  setToggles,
-  store,
-  actions,
-  contentRef,
-  sidebarOpen,
-  setSidebarOpen,
-}) {
+import { ROLE, RL, WF, isOpen, roleAt, stepAt } from "../stores/data";
+
+const REPORTS = [
+  ["NM-2026-089", "Apr 27", "MV Oceanic Pride", "Fall from Height", true, "AB Seaman", "Unsecured scaffolding during painting"],
+  ["NM-2026-088", "Apr 26", "MT Pacific Star", "Enclosed Space", true, "3rd Officer", "Entry without atmosphere testing"],
+  ["NM-2026-087", "Apr 25", "MV Crystal Bay", "Lifting Ops", false, "Bosun", "Crane wire showing wear — near snap"],
+  ["NM-2026-086", "Apr 24", "MV Sea Venture", "Mooring", false, "C. Officer", "Snap-back zone violation during mooring"],
+  ["NM-2026-084", "Apr 21", "MT Global Horizon", "Enclosed Space", false, "Pumpman", "Gas detector calibration overdue before entry"],
+];
+
+function NearMissStatus({ record, high }) {
+  if (!record) return <Badge color={high ? "blue" : "green"}>{high ? "In Progress" : "Addressed"}</Badge>;
+  if (!isOpen(record)) return <Badge color={record.status === "Closed" ? "green" : "red"}>{record.status}</Badge>;
+  const role = roleAt(record);
+  return (
+    <>
+      {record.status === "Returned" && <Badge color="gold">Returned</Badge>}{" "}
+      <Badge color="blue">Step {record.idx + 1}/{WF[record.wf].steps.length}</Badge>
+      <div className="muted near-miss-step">{stepAt(record)[1].split(" — ")[0]} · {RL[role] || role}</div>
+    </>
+  );
+}
+
+export default function NearMissPage({ page, store, actions }) {
+  const records = new Map(store.recs.filter((record) => record.wf === "WF-NM").map((record) => [record.id, record]));
+  const knownIds = new Set([...REPORTS.map(([id]) => id), ...(store.ui.rows["tbl-nm"] || []).map((row) => row.id)]);
+  const live = [...records.values()].filter((record) => !knownIds.has(record.id)).sort((a, b) => b.id.localeCompare(a.id));
   return (
     <div
       className={"screen" + (page === "near-miss" ? " active" : "")}
@@ -38,13 +43,6 @@ export default function NearMissPage({
           </div>
         </div>
         <div className="sh-actions">
-          <button
-            className="tbtn pri"
-            onClick={(event) => actions.openForm("f-nm", event.currentTarget)}
-          >
-            <i className="fa-solid fa-plus"></i>
-            {" Log Near Miss"}
-          </button>
           <button
             className="tbtn"
             onClick={(event) =>
@@ -102,15 +100,65 @@ export default function NearMissPage({
           <TableBody
             tableId="tbl-nm"
             cols={9}
+            paginated={false}
             store={store}
             actions={actions}
           >
-                <StaticRow rowKey="tbl-nm:NM-2026-089" store={store}><td>{"NM-2026-089"}</td><td>{"Apr 27"}</td><td>{"MV Oceanic Pride"}</td><td>{"Fall from Height"}</td><td><span className="b b-red">{"High"}</span></td><td>{"AB Seaman"}</td><td>{"Unsecured scaffolding during painting"}</td><td><span className="b b-blue">{"In Progress"}</span></td><td><button className="tbtn pri" onClick={(event) => actions.openForm("f-nm-decide", event.currentTarget)}>{"Decide"}</button></td></StaticRow>
-                <StaticRow rowKey="tbl-nm:NM-2026-088" store={store}><td>{"NM-2026-088"}</td><td>{"Apr 26"}</td><td>{"MT Pacific Star"}</td><td>{"Enclosed Space"}</td><td><span className="b b-red">{"High"}</span></td><td>{"3rd Officer"}</td><td>{"Entry without atmosphere testing"}</td><td><span className="b b-blue">{"In Progress"}</span></td><td><button className="tbtn pri" onClick={(event) => actions.openForm("f-nm-decide", event.currentTarget)}>{"Decide"}</button></td></StaticRow>
-                <StaticRow rowKey="tbl-nm:NM-2026-087" store={store}><td>{"NM-2026-087"}</td><td>{"Apr 25"}</td><td>{"MV Crystal Bay"}</td><td>{"Lifting Ops"}</td><td><span className="b b-gold">{"Medium"}</span></td><td>{"Bosun"}</td><td>{"Crane wire showing wear — near snap"}</td><td><span className="b b-green">{"Addressed"}</span></td><td><button type="button" className="tbtn" onClick={(event) => showRecordDetails(actions, event, { id: "NM-2026-087", fields: { Date: "Apr 25", Vessel: "MV Crystal Bay", Category: "Lifting Ops", Potential: "Medium", "Reported by": "Bosun", Description: "Crane wire showing wear — near snap", Status: "Addressed" } })}>{"View"}</button></td></StaticRow>
-                <StaticRow rowKey="tbl-nm:NM-2026-086" store={store}><td>{"NM-2026-086"}</td><td>{"Apr 24"}</td><td>{"MV Sea Venture"}</td><td>{"Mooring"}</td><td><span className="b b-gold">{"Medium"}</span></td><td>{"C. Officer"}</td><td>{"Snap-back zone violation during mooring"}</td><td><span className="b b-green">{"Addressed"}</span></td><td><button type="button" className="tbtn" onClick={(event) => showRecordDetails(actions, event, { id: "NM-2026-086", fields: { Date: "Apr 24", Vessel: "MV Sea Venture", Category: "Mooring", Potential: "Medium", "Reported by": "C. Officer", Description: "Snap-back zone violation during mooring", Status: "Addressed" } })}>{"View"}</button></td></StaticRow>
-                <StaticRow rowKey="tbl-nm:NM-2026-084" store={store}><td>{"NM-2026-084"}</td><td>{"Apr 21"}</td><td>{"MT Global Horizon"}</td><td>{"Enclosed Space"}</td><td><span className="b b-gold">{"Medium"}</span></td><td>{"Pumpman"}</td><td>{"Gas detector calibration overdue before entry"}</td><td><span className="b b-green">{"Addressed"}</span></td><td><button type="button" className="tbtn" onClick={(event) => showRecordDetails(actions, event, { id: "NM-2026-084", fields: { Date: "Apr 21", Vessel: "MT Global Horizon", Category: "Enclosed Space", Potential: "Medium", "Reported by": "Pumpman", Description: "Gas detector calibration overdue before entry", Status: "Addressed" } })}>{"View"}</button></td></StaticRow>
-              </TableBody>
+            {live.map((record) => {
+              const canAct = isOpen(record) && roleAt(record) === ROLE;
+              return (
+              <tr key={record.id}>
+                <td><strong>{record.id}</strong></td>
+                <td>{record.created?.replace(/^(\d{2}) ([A-Za-z]{3})$/, "$2 $1") || "—"}</td>
+                <td>{record.vessel}</td>
+                <td>{record.data.cat || "—"}</td>
+                <td><Badge color={/High|Major|Critical/i.test(record.data.pot) ? "red" : "gold"}>{record.data.pot || "—"}</Badge></td>
+                <td>{record.data.rep || RL[record.by] || record.by}</td>
+                <td>{record.data.desc || record.title}</td>
+                <td><NearMissStatus record={record} /></td>
+                <td>
+                  <button type="button" className={"tbtn sm" + (canAct ? " pri" : "")}
+                    onClick={(event) => canAct ? actions.openRec(record.id, event.currentTarget) : actions.showTrail(record.id)}>
+                    {canAct ? "Act" : "View"}
+                  </button>
+                </td>
+              </tr>
+              );
+            })}
+            {REPORTS.map(([id, date, vessel, category, high, reporter, description]) => {
+              const record = records.get(id);
+              const rowKey = "tbl-nm:" + id;
+              const decision = store.ui.decisions[rowKey];
+              const fields = {
+                ID: id,
+                Date: date,
+                Vessel: vessel,
+                Category: category,
+                Potential: <Badge color={high ? "red" : "gold"}>{high ? "High" : "Medium"}</Badge>,
+                "Reported By": reporter,
+                Description: description,
+                Status: <NearMissStatus record={record} high={high} />,
+              };
+              const canDecide = high && !decision && (!record || (isOpen(record) && roleAt(record) === ROLE));
+              return (
+                <tr key={id} data-row-key={rowKey}>
+                  {Object.entries(fields).map(([label, value]) => <td key={label}>{value}</td>)}
+                  <td>
+                    {canDecide ? (
+                      <button type="button" className="tbtn pri" onClick={(event) => actions.openForm("f-nm-decide", event.currentTarget)}>Decide</button>
+                    ) : (
+                      <>
+                        {decision && <Badge color={decision[1]}>{decision[0]}</Badge>}{" "}
+                        <button type="button" className="tbtn" onClick={(event) =>
+                          record ? actions.showTrail(id) : showRecordDetails(actions, event, { id, historicalTable: true, fields })
+                        }>View</button>
+                      </>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </TableBody>
         </table>
       </div>
     </div>

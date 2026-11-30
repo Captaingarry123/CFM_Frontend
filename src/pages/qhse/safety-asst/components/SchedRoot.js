@@ -3,7 +3,7 @@ import { WF, RL, DEMO_TODAY } from '../shared/constants/data';
 import { DataService } from '../shared/services/DataService';
 import { PagedTable } from './PagedTable';
 
-const VESSEL_ROLES = ['MASTER', 'VSO', 'CREW', 'CE'];
+const VESSEL_ROLES = ['VSO', 'CREW', 'MASTER', 'CO', '2O', '3O', 'BSN', 'ABOS', 'CE', '2E', '3E', 'ETO', 'OW', 'CCK'];
 
 /**
  * SchedRoot — HTML `.sched-root` schedule / live activity block
@@ -48,7 +48,8 @@ export function SchedRoot({ kinds, currentRole = 'SA', onAct, onShowTrail }) {
     ) : null;
 
   const photos = (r) => {
-    const n = (r.data?.photos || []).length;
+    const photos = r.data?.photos;
+    const n = Array.isArray(photos) ? photos.length : photos?.split(', ').filter(Boolean).length;
     if (!n) return <span className="text-text2">—</span>;
     return (
       <>
@@ -62,28 +63,28 @@ export function SchedRoot({ kinds, currentRole = 'SA', onAct, onShowTrail }) {
   return (
     <div className="mb-3">
       <div className="mb-[18px] flex flex-wrap gap-3.5">
-        <div className="sa-kpi relative min-w-[150px] flex-1 rounded-xl border border-border bg-card px-4 pb-3.5 pl-[22px] pt-4 shadow-[0_4px_14px_rgba(13,27,42,0.12)] before:pointer-events-none before:absolute before:bottom-2.5 before:left-0 before:top-2.5 before:w-1 before:rounded-r-[3px] before:bg-brand">
+        <div className="min-w-[150px] flex-1 rounded-[11px] border border-border bg-card px-4 py-3.5">
           <div className="text-[10px] font-semibold uppercase tracking-[0.5px] text-text2">With vessel</div>
           <div className="sa-kpi-num my-1 text-[26px] font-extrabold leading-[1.15] text-text-strong" style={{ color: 'var(--gold)' }}>
             {cnt(isVessel)}
           </div>
           <div className="text-[10.5px] text-text2">Acknowledge / conduct &amp; report</div>
         </div>
-        <div className="sa-kpi relative min-w-[150px] flex-1 rounded-xl border border-border bg-card px-4 pb-3.5 pl-[22px] pt-4 shadow-[0_4px_14px_rgba(13,27,42,0.12)] before:pointer-events-none before:absolute before:bottom-2.5 before:left-0 before:top-2.5 before:w-1 before:rounded-r-[3px] before:bg-brand">
+        <div className="min-w-[150px] flex-1 rounded-[11px] border border-border bg-card px-4 py-3.5">
           <div className="text-[10px] font-semibold uppercase tracking-[0.5px] text-text2">Waiting on me</div>
           <div className="sa-kpi-num my-1 text-[26px] font-extrabold leading-[1.15] text-text-strong" style={{ color: 'var(--brand-light)' }}>
             {cnt((r) => DataService.isOpen(r) && DataService.roleAt(r) === currentRole)}
           </div>
           <div className="text-[10.5px] text-text2">{RL[currentRole]}</div>
         </div>
-        <div className="sa-kpi relative min-w-[150px] flex-1 rounded-xl border border-border bg-card px-4 pb-3.5 pl-[22px] pt-4 shadow-[0_4px_14px_rgba(13,27,42,0.12)] before:pointer-events-none before:absolute before:bottom-2.5 before:left-0 before:top-2.5 before:w-1 before:rounded-r-[3px] before:bg-brand">
+        <div className="min-w-[150px] flex-1 rounded-[11px] border border-border bg-card px-4 py-3.5">
           <div className="text-[10px] font-semibold uppercase tracking-[0.5px] text-text2">In office review</div>
           <div className="sa-kpi-num my-1 text-[26px] font-extrabold leading-[1.15] text-text-strong">
             {cnt((r) => DataService.isOpen(r) && !isVessel(r) && DataService.roleAt(r) !== currentRole)}
           </div>
           <div className="text-[10.5px] text-text2">Evaluate / repeat / register</div>
         </div>
-        <div className="sa-kpi relative min-w-[150px] flex-1 rounded-xl border border-border bg-card px-4 pb-3.5 pl-[22px] pt-4 shadow-[0_4px_14px_rgba(13,27,42,0.12)] before:pointer-events-none before:absolute before:bottom-2.5 before:left-0 before:top-2.5 before:w-1 before:rounded-r-[3px] before:bg-brand">
+        <div className="min-w-[150px] flex-1 rounded-[11px] border border-border bg-card px-4 py-3.5">
           <div className="text-[10px] font-semibold uppercase tracking-[0.5px] text-text2">Closed</div>
           <div className="sa-kpi-num my-1 text-[26px] font-extrabold leading-[1.15] text-text-strong" style={{ color: 'var(--success)' }}>
             {cnt((r) => !DataService.isOpen(r))}

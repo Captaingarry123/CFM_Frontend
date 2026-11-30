@@ -1,0 +1,22 @@
+.fso-portal .fso-register-screen :is(.table-panel, .table-wrap, .table, .table td) {
+  background: transparent;
+}
+
+.fso-portal .fso-register-screen .table-panel {
+  border: 0;
+  border-radius: 0;
+}
+
+.fso-portal .fso-register-screen .table th,
+.fso-portal .fso-register-screen .table tbody tr:hover td {
+  background: var(--card2);
+}
+
+.fso-portal .fso-register-screen .table td .badge {
+  margin: 0;
+}
+
+.fso-portal .fso-register-screen .table td:first-child,
+.fso-portal .fso-register-screen .table td:last-child {
+  white-space: nowrap;
+}

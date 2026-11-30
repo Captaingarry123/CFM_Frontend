@@ -1,0 +1,59 @@
+.ssupt-portal #topbar.superintendent-topbar {
+  padding: 0 20px;
+  gap: 12px;
+  background: var(--navy2);
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  box-shadow: none;
+}
+.ssupt-portal #topbar.superintendent-topbar #pg-title { gap: 8px; font-size: 15px; }
+.ssupt-portal #topbar.superintendent-topbar #pg-title .ic { color: var(--brand); font-size: 16px; }
+.ssupt-portal #topbar.superintendent-topbar .header-actions { display: flex; align-items: center; gap: 12px; }
+.ssupt-portal #topbar.superintendent-topbar .tbtn {
+  min-height: 0;
+  padding: 6px 12px;
+  gap: 5px;
+  border-radius: 7px;
+  font-size: 11px;
+  box-shadow: none;
+  transform: none;
+}
+.ssupt-portal #topbar.superintendent-topbar .tbtn.pri { background: var(--accent); border-color: var(--accent); }
+.ssupt-portal #topbar.superintendent-topbar .tbtn.pri:hover { background: var(--brand-dark); }
+.ssupt-portal #topbar.superintendent-topbar .tbtn.orange {
+  background: rgba(230, 81, 0, .15);
+  border-color: rgba(230, 81, 0, .4);
+  color: #ef6c00;
+}
+.ssupt-portal #topbar.superintendent-topbar .tbtn.orange:hover { border-color: var(--brand); color: var(--brand-light); }
+.ssupt-portal #topbar.superintendent-topbar .superintendent-bell .nb {
+  margin: 0;
+  padding: 1px 5px;
+  border-radius: 8px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+}
+.ssupt-portal .topbar-notification-overlay.open { padding: 0; background: rgba(0, 0, 0, .65); backdrop-filter: none; }
+.ssupt-portal .topbar-note { display: flex; gap: 10px; padding: 10px 4px; border-bottom: 1px solid var(--border); }
+.ssupt-portal .topbar-note.unread { background: rgba(30, 136, 229, .06); }
+.ssupt-portal .topbar-note-icon {
+  display: flex;
+  flex: 0 0 30px;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--card2);
+  color: var(--brand-light);
+}
+.ssupt-portal .topbar-note-text { font-size: 12px; }
+.ssupt-portal .topbar-note-time { margin-top: 2px; color: var(--text2); font-size: 10px; }
+.ssupt-portal .topbar-note-ref { padding: 0; border: 0; background: none; }
+.ssupt-portal .topbar-note-empty { margin: 0; padding: 18px; text-align: center; }
+@media (max-width: 767px) {
+  .ssupt-portal #topbar.superintendent-topbar { padding: 10px 12px; gap: 8px; }
+  .ssupt-portal #topbar.superintendent-topbar .header-actions { flex-wrap: wrap; gap: 6px; }
+}

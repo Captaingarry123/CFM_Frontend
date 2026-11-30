@@ -519,6 +519,8 @@ export const forms = {
   },
   "m-capa": {
     title: "Create CAPA",
+    icon: "fa-rotate",
+    route: "Owner is notified. Reminder 3 days before due; escalates to Safety Manager at due + 7 days.",
     sections: [
       {
         heading: "Corrective / preventive action",
@@ -526,10 +528,12 @@ export const forms = {
           {
             l: "Source reference",
             k: "src",
+            p: "INC-, NM-, INSP-, NCR-",
             req: 1,
           },
           {
             l: "Type",
+            k: "type",
             t: "select",
             o: ["Corrective", "Preventive", "Both"],
           },
@@ -537,7 +541,7 @@ export const forms = {
             l: "Vessel",
             k: "vessel",
             t: "select",
-            o: [],
+            o: ["MV Pacific Voyager", "MV Oceanic Pride", "MT Pacific Star", "MV Crystal Bay", "MT Global Horizon", "MV Sea Venture"],
             req: 1,
           },
           {
@@ -563,6 +567,7 @@ export const forms = {
           },
           {
             l: "Severity",
+            k: "severity",
             t: "select",
             o: ["Minor", "Major"],
           },
@@ -580,6 +585,7 @@ export const forms = {
           },
           {
             l: "Verification method",
+            k: "verification_method",
             t: "select",
             o: [
               "Document review",
@@ -686,6 +692,8 @@ export const forms = {
   },
   "m-escalate": {
     title: "Raise Escalation",
+    icon: "fa-arrow-up-right-from-square",
+    route: "The person you escalate to must acknowledge, then resolve, return it with a reason, or escalate further. You confirm the resolution.",
     sections: [
       {
         heading: "Escalation",
@@ -701,9 +709,11 @@ export const forms = {
               "QHSE Manager",
               "PSC Coordinator",
               "Env. Compliance Officer",
+              "Vetting Coordinator",
+              "Fleet Safety Officer",
               "Technical Superintendent",
               "Crewing Superintendent",
-              "HR Director",
+              "MD Director",
             ],
             req: 1,
           },
@@ -715,10 +725,12 @@ export const forms = {
               "Serious incident",
               "Detention risk",
               "Budget above my limit",
-              "Equipment defect",
+              "Equipment defect not actioned",
               "Crew competency gap",
               "SLA breached — no response",
               "Safety concern",
+              "Decision above my authority",
+              "Regulatory / vetting risk",
             ],
             req: 1,
           },
@@ -727,29 +739,35 @@ export const forms = {
             k: "pri",
             t: "select",
             o: ["Normal", "High", "Critical"],
+            req: 1,
           },
           {
             l: "Related record",
-            k: "ref",
+            k: "rel",
+            p: "INC-, EQ-, RA-, DRL-…",
           },
           {
             l: "Vessel",
             k: "vessel",
             t: "select",
-            o: [],
+            o: ["All", "MV Pacific Voyager", "MV Oceanic Pride", "MT Pacific Star", "MV Crystal Bay", "MT Global Horizon", "MV Sea Venture"],
           },
+          { l: "Decision needed by", k: "need_by", t: "date" },
           {
             l: "Subject",
             k: "subj",
             req: 1,
           },
           {
-            l: "Details & recommendation",
+            l: "Details & decision needed",
+            k: "details",
             t: "textarea",
             req: 1,
+            p: "What happened, what you tried, and what you need the other person to decide",
           },
           {
             l: "Attachments",
+            k: "attachments",
             t: "file",
           },
         ],
@@ -758,6 +776,9 @@ export const forms = {
   },
   "m-report": {
     title: "Generate Report",
+    icon: "fa-file-lines",
+    route: "Report is generated and saved to Reports.",
+    submitLabel: "Generate",
     sections: [
       {
         heading: "",
@@ -786,7 +807,7 @@ export const forms = {
           {
             l: "Vessels",
             t: "select",
-            o: [],
+            o: ["All Vessels", "MV Pacific Voyager", "MV Oceanic Pride", "MT Pacific Star", "MV Crystal Bay", "MT Global Horizon", "MV Sea Venture"],
           },
           {
             l: "Format",
@@ -1564,9 +1585,12 @@ export const forms = {
           },
           {
             l: "Investigation team",
+            k: "team",
+            p: "Names",
           },
           {
             l: "Date of site visit / interview",
+            k: "visit",
             t: "date",
           },
         ],
@@ -1652,6 +1676,7 @@ export const forms = {
           },
           {
             l: "Root cause categories",
+            k: "categories",
             t: "check",
             o: [
               "Procedure inadequate",
@@ -1711,10 +1736,12 @@ export const forms = {
           },
           {
             l: "Lessons learned for fleet",
+            k: "lessons",
             t: "textarea",
           },
           {
             l: "Evidence pack",
+            k: "evidence",
             t: "file",
           },
         ],
@@ -1914,6 +1941,9 @@ export const forms = {
   },
   "f-ra-review": {
     title: "RA Technical Review",
+    icon: "fa-scale-balanced",
+    route: "Below 12 your approval is final and the RA is published. 12 or above goes to the Safety Manager.",
+    buttons: [["Return to vessel", "return", "gold", "fa-rotate-left"], ["Approve", "approve", "success", "fa-check"]],
     sections: [
       {
         heading: "Risk assessment",
@@ -1935,6 +1965,7 @@ export const forms = {
           },
           {
             l: "FSO completeness check",
+            k: "fsoCheck",
             t: "ro",
           },
         ],
@@ -1944,6 +1975,7 @@ export const forms = {
         fields: [
           {
             l: "Review",
+            k: "checks",
             t: "checklist",
             o: [
               "Hazards match the actual equipment and location",
@@ -1956,16 +1988,19 @@ export const forms = {
           },
           {
             l: "Residual risk agreed",
+            k: "residual",
             t: "select",
             o: ["Low", "Medium", "High"],
             req: 1,
           },
           {
             l: "Additional technical controls",
+            k: "controls",
             t: "textarea",
           },
         ],
       },
+      { heading: "Reason (audit)", fields: [{ l: "Reason / note", k: "reason", t: "textarea", reqOn: ["return"] }] },
     ],
   },
   "f-bud": {
@@ -2075,6 +2110,8 @@ export const forms = {
   },
   "f-pscprep": {
     title: "Pre-PSC Safety Readiness Check",
+    icon: "fa-anchor",
+    route: "Record detainable risks and actions before arrival for the PSC Coordinator.",
     sections: [
       {
         heading: "Port call",
@@ -2083,15 +2120,17 @@ export const forms = {
             l: "Vessel",
             k: "vessel",
             t: "select",
-            o: [],
+            o: ["MV Pacific Voyager", "MV Oceanic Pride", "MT Pacific Star", "MV Crystal Bay", "MT Global Horizon", "MV Sea Venture"],
             req: 1,
           },
           {
             l: "Port",
+            k: "port",
             req: 1,
           },
           {
             l: "MOU",
+            k: "mou",
             t: "select",
             o: [
               "Tokyo MOU",
@@ -2103,11 +2142,13 @@ export const forms = {
           },
           {
             l: "ETA",
+            k: "eta",
             t: "date",
             req: 1,
           },
           {
             l: "Ship risk profile",
+            k: "profile",
             t: "select",
             o: ["Low Risk Ship", "Standard", "High Risk Ship"],
           },
@@ -2118,6 +2159,7 @@ export const forms = {
         fields: [
           {
             l: "Checks",
+            k: "checks",
             t: "checklist",
             o: [
               "Fire doors & dampers operate",
@@ -2140,6 +2182,7 @@ export const forms = {
           },
           {
             l: "Actions before arrival",
+            k: "actions",
             t: "textarea",
           },
         ],
@@ -2596,9 +2639,9 @@ export const forms = {
               "SOPEP / Oil Spill",
               "Security (ISPS)",
               "Steering Gear Failure",
-              "Collision",
-              "Grounding",
-              "Other",
+              "Medical Emergency",
+              "Collision / Flooding",
+              "Combined",
             ],
             req: 1,
           },
@@ -2648,8 +2691,8 @@ export const forms = {
               "Emergency generator",
               "Steering gear (local)",
               "Gas detector",
-              "Alarm system",
-              "Other",
+              "Stretcher / rescue tripod",
+              "Oil spill kit",
             ],
           },
           {
@@ -2699,8 +2742,12 @@ export const forms = {
         fields: [
           { l: "Planned decision by", k: "plan_by", t: "date" },
           { l: "Note to raiser", k: "ack_note", t: "textarea" },
-          { l: "Reason / note", k: "reason", t: "textarea" },
         ],
+      },
+      {
+        heading: "Reason (audit)",
+        fields: [{ l: "Reason / note", k: "reason", t: "textarea", reqOn: ["return", "escalate"],
+          p: "Why you are returning, rejecting or escalating — the other person and the auditor will read this" }],
       },
     ],
   },

@@ -1,0 +1,64 @@
+.ssupt-portal .safety-workflows .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.ssupt-portal .safety-workflows .chip {
+  padding: 5px 12px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--card);
+  color: var(--text2);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ssupt-portal .safety-workflows .chip.active { background: var(--brand); border-color: var(--brand); color: #fff; }
+.qhse-rank-portal.ssupt-portal .safety-workflows .wf-card {
+  margin-bottom: 14px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--card);
+  box-shadow: none;
+}
+.ssupt-portal .safety-workflows .ch { margin: 0 0 14px; padding: 0; }
+.ssupt-portal .safety-workflows .ch h3 { margin: 0; font-size: 13px; font-weight: 700; }
+.ssupt-portal .safety-workflows .ch h3 > i { color: var(--brand); margin-right: 6px; }
+.ssupt-portal .safety-workflows .ch h3 > span { font-weight: 500; }
+.ssupt-portal .safety-workflows .workflow-trigger { margin-top: 3px; font-size: 11px; }
+.ssupt-portal .safety-workflows .wf-flow {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  margin: 0;
+  overflow-x: auto;
+  padding: 4px 0 6px;
+}
+.ssupt-portal .safety-workflows .wf-step {
+  flex: 1 0 128px;
+  padding: 9px 10px;
+  border-radius: 9px;
+  box-shadow: none;
+}
+.ssupt-portal .safety-workflows .wf-step .wn {
+  display: flex;
+  width: 20px;
+  height: 20px;
+  margin-bottom: 6px;
+  font-size: 10px;
+  color: var(--text);
+}
+.ssupt-portal .safety-workflows .wf-step.you .wn { color: #fff; }
+.ssupt-portal .safety-workflows .wf-step .wr { font-size: 10.5px; font-weight: 700; }
+.ssupt-portal .safety-workflows .wf-step .wa { font-size: 10.5px; margin-top: 3px; line-height: 1.35; }
+.ssupt-portal .safety-workflows .wf-step .ws { font-size: 9.5px; margin-top: 5px; font-weight: 400; }
+.ssupt-portal .safety-workflows .wf-arr { display: flex; flex: 0 0 auto; align-items: center; padding: 0 4px; color: var(--text2); font-size: 10px; }
+.ssupt-portal .safety-workflows .wf-step:hover,
+.ssupt-portal .safety-workflows .ch .tbtn:hover { transform: none; box-shadow: none; }
+.ssupt-portal .safety-workflows .ch .tbtn.pri { background: var(--accent); border-color: var(--accent); }
+.ssupt-portal .safety-workflows .ch .tbtn.pri:hover { background: var(--brand-dark); border-color: var(--brand); }
+.ssupt-portal .safety-workflows .workflow-note { margin: 12px 0 0; }
+.ssupt-portal .safety-workflows .subh { margin: 14px 0 8px; font-size: 10.5px; letter-spacing: .6px; }
+.ssupt-portal .workflow-table-wrap { overflow-x: auto; }
+.ssupt-portal .safety-workflows .workflow-table-wrap table { margin: 0; table-layout: auto; min-width: 680px; }
+.ssupt-portal .workflow-table-wrap .b { white-space: normal; }
+.ssupt-portal .workflow-table-wrap tbody td:first-child { white-space: nowrap; }
+.ssupt-portal .workflow-table-wrap .workflow-empty { padding: 14px; text-align: center; }
+.ssupt-portal .workflow-progress { width: 110px; }

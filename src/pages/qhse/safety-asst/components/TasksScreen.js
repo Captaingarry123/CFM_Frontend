@@ -1,6 +1,6 @@
 import React from 'react';
 import { DataService } from '../shared/services/DataService';
-import { RL, TEAM_MEMBERS } from '../shared/constants/data';
+import { RL, STEPFORM } from '../shared/constants/data';
 import { PagedTable } from './PagedTable';
 
 /**
@@ -17,12 +17,18 @@ import { PagedTable } from './PagedTable';
  */
 export function TasksScreen({ currentRole, myLevel, onOpenForm, onShowTrail }) {
   const allTasks = DataService.listRecords({ wf: 'WF-TSK' });
+  const openFirst = (a, b) => Number(DataService.isOpen(b)) - Number(DataService.isOpen(a));
+  const formatDue = (value) => {
+    if (!value) return '—';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+    return new Date(`${value}T00:00:00Z`).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', timeZone: 'UTC' });
+  };
 
   // Tasks assigned to this role
-  const toMe = allTasks.filter((r) => r.data?.assignee_role === currentRole);
+  const toMe = allTasks.filter((r) => r.data?.assignee_role === currentRole).sort(openFirst);
 
   // Tasks this role assigned to subordinates
-  const byMe = allTasks.filter((r) => r.by === currentRole);
+  const byMe = allTasks.filter((r) => r.by === currentRole).sort(openFirst);
 
   const getTaskStatusBadge = (r) => {
     if (r.status === 'Closed') return <span className="inline-flex items-center gap-[3px] whitespace-nowrap rounded-[20px] border px-2 py-0.5 text-[10.5px] font-semibold border-[rgba(46,204,113,0.28)] bg-[rgba(46,204,113,0.14)] text-[#2ecc71]">Closed</span>;
@@ -54,16 +60,10 @@ export function TasksScreen({ currentRole, myLevel, onOpenForm, onShowTrail }) {
       2: 'Close Out',
       3: 'Verify Close-Out'
     };
-    const formMap = {
-      0: 'm-assign',
-      1: 'f-task-ack',
-      2: 'f-task-close',
-      3: 'f-task-verify'
-    };
     return (
       <button
         className="inline-flex items-center gap-[5px] whitespace-nowrap rounded-[7px] border border-brand bg-brand px-2.5 py-1 text-[10.5px] text-white cursor-pointer transition-all hover:bg-brand-dark hover:text-white"
-        onClick={() => onOpenForm(formMap[r.idx] || 'f-task-ack', r.id)}
+        onClick={() => onOpenForm(STEPFORM['WF-TSK'][r.idx], r.id)}
       >
         {labelMap[r.idx]}
       </button>
@@ -92,12 +92,12 @@ export function TasksScreen({ currentRole, myLevel, onOpenForm, onShowTrail }) {
 
       {/* KPI Tiles */}
       <div className="mb-[18px] flex flex-wrap gap-3.5">
-        <div className="relative min-w-[150px] flex-1 rounded-xl border border-border bg-card px-4 pb-3.5 pl-[22px] pt-4 shadow-[0_4px_14px_rgba(13,27,42,0.12)] before:pointer-events-none before:absolute before:bottom-2.5 before:left-0 before:top-2.5 before:w-1 before:rounded-r-[3px] before:bg-brand">
+        <div className="min-w-[150px] flex-1 rounded-[11px] border border-border bg-card px-4 py-3.5">
           <div className="text-[10px] font-semibold uppercase tracking-[0.5px] text-text2">To Acknowledge</div>
           <div className="my-1 text-[26px] font-extrabold leading-[1.15] text-text-strong">{toMe.filter((r) => DataService.isOpen(r) && r.idx === 1).length}</div>
           <div className="text-[10.5px] text-text2">Within 24h</div>
         </div>
-        <div className="relative min-w-[150px] flex-1 rounded-xl border border-border bg-card px-4 pb-3.5 pl-[22px] pt-4 shadow-[0_4px_14px_rgba(13,27,42,0.12)] before:pointer-events-none before:absolute before:bottom-2.5 before:left-0 before:top-2.5 before:w-1 before:rounded-r-[3px] before:bg-brand">
+        <div className="min-w-[150px] flex-1 rounded-[11px] border border-border bg-card px-4 py-3.5">
           <div className="text-[10px] font-semibold uppercase tracking-[0.5px] text-text2">To Close Out</div>
           <div className="my-1 text-[26px] font-extrabold leading-[1.15] text-text-strong" style={{ color: 'var(--gold)' }}>
             {toMe.filter((r) => DataService.isOpen(r) && r.idx === 2).length}
@@ -106,14 +106,14 @@ export function TasksScreen({ currentRole, myLevel, onOpenForm, onShowTrail }) {
         </div>
         {canAssign && (
           <>
-            <div className="relative min-w-[150px] flex-1 rounded-xl border border-border bg-card px-4 pb-3.5 pl-[22px] pt-4 shadow-[0_4px_14px_rgba(13,27,42,0.12)] before:pointer-events-none before:absolute before:bottom-2.5 before:left-0 before:top-2.5 before:w-1 before:rounded-r-[3px] before:bg-brand">
+            <div className="min-w-[150px] flex-1 rounded-[11px] border border-border bg-card px-4 py-3.5">
               <div className="text-[10px] font-semibold uppercase tracking-[0.5px] text-text2">To Verify &amp; Close</div>
               <div className="my-1 text-[26px] font-extrabold leading-[1.15] text-text-strong" style={{ color: 'var(--brand-light)' }}>
                 {byMe.filter((r) => DataService.isOpen(r) && r.idx === 3).length}
               </div>
               <div className="text-[10.5px] text-text2">Closed Out by team</div>
             </div>
-            <div className="relative min-w-[150px] flex-1 rounded-xl border border-border bg-card px-4 pb-3.5 pl-[22px] pt-4 shadow-[0_4px_14px_rgba(13,27,42,0.12)] before:pointer-events-none before:absolute before:bottom-2.5 before:left-0 before:top-2.5 before:w-1 before:rounded-r-[3px] before:bg-brand">
+            <div className="min-w-[150px] flex-1 rounded-[11px] border border-border bg-card px-4 py-3.5">
               <div className="text-[10px] font-semibold uppercase tracking-[0.5px] text-text2">Assigned by me — open</div>
               <div className="my-1 text-[26px] font-extrabold leading-[1.15] text-text-strong">{byMe.filter((r) => DataService.isOpen(r)).length}</div>
               <div className="text-[10.5px] text-text2">Pending completion</div>
@@ -146,7 +146,7 @@ export function TasksScreen({ currentRole, myLevel, onOpenForm, onShowTrail }) {
               <td>{r.title}</td>
               <td>{r.data?.rel || '—'}</td>
               <td>{RL[r.by] || r.by}</td>
-              <td>{r.data?.due || '—'}</td>
+              <td>{formatDue(r.data?.due)}</td>
               <td>{getPriorityBadge(r.data?.pri)}</td>
               <td>{getTaskStatusBadge(r)}</td>
               <td>{getNextActionBtn(r)}</td>
@@ -182,7 +182,7 @@ export function TasksScreen({ currentRole, myLevel, onOpenForm, onShowTrail }) {
                 </td>
                 <td>{r.title}</td>
                 <td>{RL[r.data?.assignee_role] || r.data?.assignee_role}</td>
-                <td>{r.data?.due || '—'}</td>
+                <td>{formatDue(r.data?.due)}</td>
                 <td>{getPriorityBadge(r.data?.pri)}</td>
                 <td>{getTaskStatusBadge(r)}</td>
                 <td>{getNextActionBtn(r)}</td>

@@ -1,14 +1,6 @@
 import React from "react";
-import { TITLES, ROLE, roleAt, isOpen } from "../stores/data";
-import {
-  Badge,
-  Workflows,
-  EscalationMatrix,
-  Inbox,
-  Tasks,
-  TableBody,
-  StaticRow,
-} from "../components/Views";
+import { RL, ROLE, WF, roleAt, stepAt, isOpen } from "../stores/data";
+import { Badge, TableBody } from "../components/Views";
 import { showRecordDetails } from "../components/RecordDetailsModal";
 
 const DEMO_PENDING = [
@@ -22,6 +14,7 @@ const DEMO_PENDING = [
     amount: "—",
     date: "Apr 28",
     formId: "m-risk",
+    relatedId: "RA-2026-006",
   },
   {
     id: "BUD-2026-060",
@@ -32,7 +25,7 @@ const DEMO_PENDING = [
     requestor: "Fleet Safety Off.",
     amount: "$6,800",
     date: "Apr 27",
-    formId: "f-bud",
+    formId: "f-appr-spend",
   },
   {
     id: "SM-2026-059",
@@ -54,7 +47,7 @@ const DEMO_PENDING = [
     requestor: "Safety Supt.",
     amount: "$12,400",
     date: "Apr 22",
-    formId: "f-bud",
+    formId: "f-appr-spend",
   },
   {
     id: "SM-2026-057",
@@ -66,6 +59,7 @@ const DEMO_PENDING = [
     amount: "—",
     date: "Apr 20",
     formId: "f-insp-signoff",
+    relatedId: "INSP-2026-086",
   },
 ];
 
@@ -115,19 +109,25 @@ const DEMO_DECIDED = [
 ];
 
 // Page content extracted from the supplied HTML to preserve its layout.
-export default function ApprovalsPage({
-  page,
-  navigate,
-  tabs,
-  setTabs,
-  toggles,
-  setToggles,
-  store,
-  actions,
-  contentRef,
-  sidebarOpen,
-  setSidebarOpen,
-}) {
+export default function ApprovalsPage({ page, tabs, setTabs, store, actions }) {
+  const records = new Map(store.recs.map((record) => [record.id, record]));
+  const pendingIds = new Set(DEMO_PENDING.map((record) => record.id));
+  const budgetRecords = store.recs.filter((record) => record.wf === "WF-BUD" && !pendingIds.has(record.id));
+  const reviewId = (entry) => {
+    const id = entry.relatedId || entry.id;
+    const short = id.replace(/^(RA|INSP)-2026-/, "$1-");
+    return records.has(id) ? id : records.has(short) ? short : undefined;
+  };
+  const budgetStatus = (record) => {
+    const open = isOpen(record);
+    const color = !open ? record.status === "Closed" ? "green" : "red" : record.status === "Returned" ? "gold" : "blue";
+    return (
+      <div className="approval-step">
+        <Badge color={color}>{open && record.status !== "Returned" ? "Step " + (record.idx + 1) + "/" + WF[record.wf].steps.length : record.status}</Badge>
+        {open && <div className="muted">{stepAt(record)[1]} · {RL[roleAt(record)] || roleAt(record)}</div>}
+      </div>
+    );
+  };
   return (
     <div
       className={"screen" + (page === "approvals" ? " active" : "")}
@@ -219,12 +219,42 @@ export default function ApprovalsPage({
               <TableBody
                 tableId="tbl-appr"
                 cols={8}
+                paginated={false}
                 store={store}
                 actions={actions}
               >
-                {DEMO_PENDING.map((record) => (
-                  <StaticRow rowKey={"tbl-appr:" + record.id} store={store} key={record.id}>
-                    <td>{record.id}</td>
+                {budgetRecords.map((record) => {
+                  const canAct = isOpen(record) && roleAt(record) === ROLE;
+                  return (
+                    <tr key={record.id}>
+                      <td><strong>{record.id}</strong>{budgetStatus(record)}</td>
+                      <td><Badge color="brand">Budget</Badge></td>
+                      <td>{record.title}</td>
+                      <td>{record.vessel}</td>
+                      <td>{RL[record.by] || record.by}</td>
+                      <td>{Number(record.data.amt || 0).toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 })}</td>
+                      <td>{record.created}</td>
+                      <td>
+                        <button type="button" className={"tbtn sm" + (canAct ? " pri" : "")}
+                          onClick={(event) => canAct
+                            ? record.idx === 2
+                              ? actions.openForm("f-appr-spend", event.currentTarget, record.id)
+                              : actions.openRec(record.id, event.currentTarget)
+                            : actions.showTrail(record.id)}
+                        >{canAct ? "Act" : "View"}</button>
+                      </td>
+                    </tr>
+                  );
+                })}
+                {DEMO_PENDING.map((record) => {
+                  const rowKey = "tbl-appr:" + record.id;
+                  const decision = store.ui.decisions[rowKey];
+                  const linkedId = reviewId(record);
+                  const linked = records.get(linkedId);
+                  const showView = decision || (linked?.wf === "WF-BUD" && (!isOpen(linked) || roleAt(linked) !== ROLE));
+                  return (
+                  <tr data-row-key={rowKey} key={record.id}>
+                    <td>{record.id}{record.id.startsWith("BUD-") && records.has(record.id) && budgetStatus(records.get(record.id))}</td>
                     <td>
                       <Badge color={record.color}>{record.type}</Badge>
                     </td>
@@ -234,39 +264,37 @@ export default function ApprovalsPage({
                     <td>{record.amount}</td>
                     <td>{record.date}</td>
                     <td>
-                      <button
-                        type="button"
-                        className="tbtn pri sm"
-                        onClick={(event) =>
-                          actions.openForm(record.formId, event.currentTarget)
-                        }
-                      >
-                        Review
-                      </button>
-                      {" "}
-                      <button
-                        type="button"
-                        className="tbtn sm"
-                        onClick={(event) =>
-                          showRecordDetails(actions, event, {
+                      {decision && <><Badge color={decision[1]}>{decision[0]}</Badge>{" "}</>}
+                      {showView ? (
+                        <button type="button" className="tbtn sm" onClick={(event) => {
+                          if (linkedId) actions.showTrail(linkedId);
+                          else showRecordDetails(actions, event, {
                             id: record.id,
+                            historicalTable: true,
                             fields: {
-                              Type: record.type,
+                              ID: record.id,
+                              Type: <Badge color={record.color}>{record.type}</Badge>,
                               Description: record.description,
                               Vessel: record.vessel,
                               Requestor: record.requestor,
                               Amount: record.amount,
                               Date: record.date,
-                              Status: "Pending",
                             },
-                          })
+                          });
+                        }}>View</button>
+                      ) : <button
+                        type="button"
+                        className={record.formId === "m-risk" ? "tbtn" : "tbtn pri sm"}
+                        onClick={(event) =>
+                          actions.openForm(record.formId, event.currentTarget, reviewId(record))
                         }
                       >
-                        View
-                      </button>
+                        Review
+                      </button>}
                     </td>
-                  </StaticRow>
-                ))}
+                  </tr>
+                  );
+                })}
               </TableBody>
             </table>
           </div>
@@ -311,12 +339,14 @@ export default function ApprovalsPage({
                         onClick={(event) =>
                           showRecordDetails(actions, event, {
                             id: record.id,
+                            historicalTable: true,
                             fields: {
+                              ID: record.id,
                               Description: record.description,
                               Amount: record.amount,
                               Forwarded: record.date,
                               "DPA Ref": record.dpaRef,
-                              Status: "Awaiting DPA",
+                              Status: <Badge color="gold">Awaiting DPA</Badge>,
                             },
                           })
                         }
@@ -368,9 +398,11 @@ export default function ApprovalsPage({
                         onClick={(event) =>
                           showRecordDetails(actions, event, {
                             id: record.id,
+                            historicalTable: true,
                             fields: {
+                              ID: record.id,
                               Description: record.description,
-                              Decision: record.decision,
+                              Decision: <Badge color={record.color}>{record.decision}</Badge>,
                               Date: record.date,
                               Remarks: record.remarks,
                             },

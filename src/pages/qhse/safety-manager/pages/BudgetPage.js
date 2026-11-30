@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { ROLE, roleAt, isOpen } from "../stores/data";
+import { RL, ROLE, roleAt, isOpen, stepAt, STEPFORM } from "../stores/data";
 
 const BUDGET_LINES = [
   {
@@ -454,7 +454,7 @@ const escapeDocumentText = (value) =>
     })[character],
   );
 
-function getBudgetDocuments(record) {
+export function getBudgetDocuments(record) {
   const uploaded = record.record?.docs;
   if (Array.isArray(uploaded) && uploaded.length) {
     return uploaded.map((document, index) =>
@@ -512,7 +512,7 @@ function getBudgetDocuments(record) {
   return (record.documents || []).map((name, index) => ({
     n: index + 1,
     name,
-    field: /quote/i.test(name)
+    field: /quot/i.test(name)
       ? "Quotation"
       : /purchase order|^PO-/i.test(name)
         ? "Purchase order"
@@ -600,7 +600,7 @@ async function loadBudgetDocument(record, document) {
   };
 }
 
-async function viewBudgetDocument(record, document, notify) {
+export async function viewBudgetDocument(record, document, notify) {
   const tab = window.open("", "_blank");
   if (!tab) {
     notify("Allow pop-ups to view the document.", "err");
@@ -618,7 +618,7 @@ async function viewBudgetDocument(record, document, notify) {
   }
 }
 
-async function downloadBudgetDocument(record, document, notify) {
+export async function downloadBudgetDocument(record, document, notify) {
   try {
     const { blob, filename } = await loadBudgetDocument(record, document);
     const url = URL.createObjectURL(blob);
@@ -655,112 +655,102 @@ function requestStages(status, claim) {
   ];
 }
 
-function downloadAuditPack(records) {
-  const rows = [
-    [
-      "Type",
-      "Reference",
-      "Budget line",
-      "Date",
-      "Amount (USD)",
-      "Status",
-      "Description",
-    ],
-    ...BUDGET_LINES.map((line) => [
-      "Budget line",
-      line.id,
-      line.name,
-      "FY2026",
-      line.allocated,
-      "Available " + money(line.allocated - line.committed - line.spent),
-      "Annual plan " + money(line.plan),
-    ]),
-    ...Object.entries(LINE_HISTORY).flatMap(([line, entries]) =>
-      entries.map((entry) => [
-        entry.type,
-        entry.ref,
-        line,
-        entry.date,
-        entry.amount,
-        "Posted",
-        entry.note,
-      ]),
-    ),
-    ...[...SPEND_EXAMPLES, ...CLAIM_EXAMPLES].map((record) => [
-      record.id.startsWith("CLM-") ? "Claim" : "Spend request",
-      record.id,
-      record.line,
-      record.date,
-      record.amount,
-      record.status,
-      record.item,
-    ]),
-    ...ALLOCATIONS.map((entry) => [
-      "Allocation",
-      entry.id,
-      entry.line,
-      "08 Jan",
-      entry.amount,
-      "Acknowledged",
-      entry.purpose,
-    ]),
-    ...TOP_UPS.map((entry) => [
-      "Top-up",
-      entry.id,
-      entry.line,
-      "FY2026",
-      entry.amount,
-      entry.status,
-      entry.purpose,
-    ]),
-    ...records.map((record) => [
-      record.wf === "WF-CLM" ? "Claim" : "Spend request",
-      record.id,
-      record.data.line_id || "",
-      record.created || "",
-      record.data.amt || "",
-      record.status,
-      record.title,
-    ]),
-  ];
-  const csv = rows
-    .map((row) =>
-      row
-        .map((cell) => `"${String(cell ?? "").replaceAll('"', '""')}"`)
-        .join(","),
-    )
-    .join("\r\n");
-  const url = URL.createObjectURL(
-    new Blob([csv], { type: "text/csv;charset=utf-8" }),
-  );
-  const link = window.document.createElement("a");
-  link.href = url;
-  link.download = "safety-budget-audit-pack-fy2026.csv";
-  window.document.body.appendChild(link);
-  link.click();
-  link.remove();
+function openAuditPack(lines, spends, funding, records) {
+  const cells = (row, tag) => row.map((value) => "<" + tag + ">" + escapeDocumentText(value ?? "") + "</" + tag + ">").join("");
+  const table = (headers, rows) => "<table><thead><tr>" + cells(headers, "th") + "</tr></thead><tbody>"
+    + rows.map((row) => "<tr>" + cells(row, "td") + "</tr>").join("") + "</tbody></table>";
+  const html = '<!doctype html><meta charset="utf-8"><title>Safety Division Budget Audit Pack FY2026</title>'
+    + '<style>body{font:14px system-ui;margin:2rem;color:#172334}table{border-collapse:collapse;width:100%}td,th{border:1px solid #cbd5e1;padding:.45rem;text-align:left}th{background:#eef2f6}h2{margin-top:2rem}tr{break-inside:avoid}</style>'
+    + '<h1>Safety Division Budget Audit Pack FY2026</h1><h2>Budget lines</h2>'
+    + table(["Line","Plan","Allocated","Committed","Spent","Available"], lines.map(({id,plan,allocated,committed,spent}) =>
+      [id,...[plan,allocated,committed,spent,allocated-committed-spent].map(money)]))
+    + '<h2>Spend requests and claims</h2>'
+    + table(["Ref","Item","Line","Amount","Status"], spends.map((record) => [record.id,record.item,record.line,money(record.amount),record.status]))
+    + '<h2>Allocations, top-ups and transfers</h2>'
+    + table(["Ref","Line","Amount","Purpose","Status"], funding.map((entry) =>
+      [entry.id,entry.line,money(entry.amount),entry.purpose,entry.status || "Acknowledged"]))
+    + '<h2>Workflow history and documents</h2>'
+    + records.map((record) => "<h3>" + escapeDocumentText(record.id + " - " + record.title) + "</h3>"
+      + table(["Role","Action","Date"], (record.hist || []).map(([role, action, date]) => [RL[role] || role,action,date]))
+      + "<p>Documents: " + escapeDocumentText((record.docs || []).map(({name}) => name).filter(Boolean).join(", ") || "None recorded") + "</p>").join("")
+    + '<h2>Ledger</h2>'
+    + table(["Line","Date","Movement","Ref","Amount","Note"], lines.flatMap(({id,history}) =>
+      history.map((entry) => [id,entry.date,entry.type,entry.ref,money(entry.amount),entry.note])));
+  const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
+  window.open(url, "_blank", "noopener");
   window.setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
+const safetyLines = new Set(BUDGET_LINES.map(({ id }) => id));
+const statusOf = (record) => !isOpen(record) || record.status === "Returned" ? record.status : stepAt(record)[1];
+const openFirst = (a, b) => Number(b.open) - Number(a.open);
+const movementLabels = { ALLOCATE: "Allocated", TOPUP: "Top-up", TRANSFER_IN: "Transfer in",
+  TRANSFER_OUT: "Transfer out", UNALLOCATE: "Unallocated", COMMIT: "Committed", PAY: "Paid" };
+
+function projectBudget(ledger, records) {
+  return BUDGET_LINES.map((line) => {
+    const movements = ledger?.filter((entry) => entry.line === line.id && movementLabels[entry.type]) || [];
+    const history = movements.length ? movements.map((entry) => {
+      const amount = Number(entry.amt) || 0;
+      const release = entry.type === "PAY" ? Number(entry.release) || 0 : 0;
+      const incoming = ["ALLOCATE", "TOPUP", "TRANSFER_IN"].includes(entry.type);
+      return { ...entry, type: movementLabels[entry.type], by: RL[entry.by] || entry.by, amount, release,
+        change: incoming ? amount : release - amount };
+    }) : [...LINE_HISTORY[line.id]];
+    for (const record of records) {
+      const { data, id, wf, title } = record;
+      if (data.line_id !== line.id || record.status === "Rejected") continue;
+      const [by, , date] = record.hist?.at(-1) || [record.by, "", record.created];
+      const addMovement = (type, amount, release = 0) => {
+        if (!(amount > 0) || history.some((entry) => entry.ref === id && entry.type === type)) return;
+        history.push({ date, type, ref: id, by: RL[by] || by, amount, release, note: title,
+          change: type === "Allocated" ? amount : release - amount });
+      };
+      if (wf === "WF-ALC" && Number(data.allocated) > 0) addMovement("Allocated", Number(data.allocated));
+      if (wf === "WF-BUD" || wf === "WF-CLM") {
+        const committed = Number(data.committed) || 0;
+        const paid = Number(data.paid) || 0;
+        const hasPayment = history.some((entry) => entry.ref === id && entry.type === "Paid");
+        if (!hasPayment) addMovement("Committed", committed);
+        addMovement("Paid", paid, committed);
+      }
+    }
+    return history.reduce((balance, entry) => {
+      if (entry.type === "Committed") balance.committed += entry.amount;
+      else if (entry.type === "Paid") {
+        balance.spent += entry.amount;
+        balance.committed -= entry.release || 0;
+      } else balance.allocated += entry.change;
+      return balance;
+    }, { ...line, history, allocated: 0, committed: 0, spent: 0 });
+  });
+}
+
+function fundingRows(records, workflow, examples) {
+  const live = records.filter((record) => record.wf === workflow && safetyLines.has(record.data.line_id));
+  const ids = new Set(live.map(({ id }) => id));
+  return [...examples.filter(({ id }) => !ids.has(id)), ...live.map((record) => ({
+    id: record.id, line: record.data.line_id, holder: RL[record.data.holder_role],
+    amount: Number(record.data.amt) || 0, period: record.data.period || "—",
+    purpose: record.data.purpose || record.data.just || record.title,
+    requester: RL[record.by] || record.by, kind: /Transfer/i.test(record.data.kind) ? "Transfer" : "Top-up",
+    status: workflow === "WF-ALC" && record.status === "Closed" ? "Acknowledged" : statusOf(record),
+    open: isOpen(record), record,
+  }))].sort(openFirst);
+}
+
 export default function BudgetPage({ page, store, actions }) {
-  const [expandedLines, setExpandedLines] = useState(
-    BUDGET_LINES.map((line) => line.id),
-  );
-  const [expandedRows, setExpandedRows] = useState([
-    "BUD-2026-055",
-    "BUD-2026-058",
-    "BUD-2026-059",
-    "BUD-2026-061",
-    "CLM-2026-012",
-  ]);
-  const [expandedAllocations, setExpandedAllocations] = useState(
-    ALLOCATIONS.map((entry) => entry.id),
-  );
-  const [expandedTopUps, setExpandedTopUps] = useState(["BTU-2026-004"]);
+  const [expandedLines, setExpandedLines] = useState([]);
+  const [expandedRows, setExpandedRows] = useState([]);
+  const [expandedAllocations, setExpandedAllocations] = useState([]);
+  const [expandedTopUps, setExpandedTopUps] = useState([]);
+  const lines = projectBudget(store.ledger, store.recs);
+  const allocations = fundingRows(store.recs, "WF-ALC", ALLOCATIONS);
+  const topUps = fundingRows(store.recs, "WF-BTU", TOP_UPS);
   const records = useMemo(
     () =>
       store.recs.filter(
-        (record) => record.wf === "WF-BUD" || record.wf === "WF-CLM",
+        (record) => ["WF-BUD", "WF-CLM"].includes(record.wf) && safetyLines.has(record.data.line_id),
       ),
     [store.recs],
   );
@@ -776,8 +766,9 @@ export default function BudgetPage({ page, store, actions }) {
         line: record.data.line_id || sample?.line || "—",
         vessel: record.vessel,
         amount: Number(record.data.amt) || sample?.amount || 0,
-        requester: sample?.requester || record.by,
-        status: sample?.status || record.status,
+        requester: RL[record.by] || record.by,
+        status: statusOf(record),
+        open: isOpen(record),
         with: isOpen(record) ? roleAt(record) : "—",
         record,
       };
@@ -788,9 +779,9 @@ export default function BudgetPage({ page, store, actions }) {
         (record) => !dynamicIds.has(record.id),
       ),
       ...dynamic,
-    ];
+    ].sort((a, b) => Number(b.open ?? !/Closed|Rejected/.test(b.status)) - Number(a.open ?? !/Closed|Rejected/.test(a.status)));
   }, [records]);
-  const total = BUDGET_LINES.reduce(
+  const total = lines.reduce(
     (sum, line) => ({
       plan: sum.plan + line.plan,
       allocated: sum.allocated + line.allocated,
@@ -801,7 +792,7 @@ export default function BudgetPage({ page, store, actions }) {
   );
   const available = total.allocated - total.committed - total.spent;
   const used = Math.round(
-    ((total.committed + total.spent) / total.allocated) * 100,
+    total.allocated ? ((total.committed + total.spent) / total.allocated) * 100 : 0,
   );
 
   const toggle = (id, setter) =>
@@ -823,7 +814,7 @@ export default function BudgetPage({ page, store, actions }) {
           </div>
         </div>
         <div className="sh-actions">
-          <button className="tbtn" onClick={() => downloadAuditPack(records)}>
+          <button className="tbtn" onClick={() => openAuditPack(lines, spends, [...allocations, ...topUps], [...records, ...[...allocations, ...topUps].flatMap((entry) => entry.record ? [entry.record] : [])])}>
             <i className="fa-solid fa-file-shield" /> Audit Pack
           </button>
           <button
@@ -932,17 +923,17 @@ export default function BudgetPage({ page, store, actions }) {
               </tr>
             </thead>
             <tbody>
-              {BUDGET_LINES.map((line) => {
+              {lines.map((line) => {
                 const balance = line.allocated - line.committed - line.spent;
                 const percent = Math.min(
                   100,
                   Math.round(
-                    ((line.committed + line.spent) / line.allocated) * 100,
+                    line.allocated ? ((line.committed + line.spent) / line.allocated) * 100 : 0,
                   ),
                 );
                 const expanded = expandedLines.includes(line.id);
                 let running = 0;
-                const history = LINE_HISTORY[line.id].map((entry) => {
+                const history = line.history.map((entry) => {
                   running += entry.change;
                   return { ...entry, availableAfter: running };
                 });
@@ -990,6 +981,7 @@ export default function BudgetPage({ page, store, actions }) {
                         <button
                           className={"tbtn sm" + (expanded ? " gold" : "")}
                           aria-expanded={expanded}
+                          aria-label={`History for ${line.id}`}
                           onClick={() => toggle(line.id, setExpandedLines)}
                         >
                           <i
@@ -1220,8 +1212,9 @@ export default function BudgetPage({ page, store, actions }) {
                           </button>
                         )}
                         <button
-                          className="tbtn sm"
+                          className={"tbtn sm" + (expanded ? " gold" : "")}
                           aria-expanded={expanded}
+                          aria-label={`Details for ${record.id}`}
                           onClick={() => toggle(record.id, setExpandedRows)}
                         >
                           <i
@@ -1230,7 +1223,8 @@ export default function BudgetPage({ page, store, actions }) {
                               (expanded ? "up" : "down")
                             }
                           />{" "}
-                          {documents.length || record.docs || 0}
+                          <i className="fa-solid fa-paperclip" aria-hidden="true" />
+                          {documents.length || null}
                         </button>
                       </td>
                     </tr>
@@ -1516,26 +1510,30 @@ export default function BudgetPage({ page, store, actions }) {
               </tr>
             </thead>
             <tbody>
-              {ALLOCATIONS.map((entry) => {
+              {allocations.map((entry) => {
                 const expanded = expandedAllocations.includes(entry.id);
                 return (
                   <React.Fragment key={entry.id}>
                     <tr>
                       <td><strong>{entry.id}</strong></td>
                       <td>{entry.line}</td>
-                      <td>Safety Manager</td>
+                      <td>{entry.holder || "Safety Manager"}</td>
                       <td>{money(entry.amount)}</td>
                       <td>{entry.period}</td>
                       <td>{entry.purpose}</td>
-                      <td><span className="b b-green">Acknowledged</span></td>
+                      <td><span className={`b ${entry.open ? "b-blue" : "b-green"}`}>{entry.status || "Acknowledged"}</span></td>
                       <td className="sm-budget-actions">
+                        {entry.open && roleAt(entry.record) === ROLE && STEPFORM[entry.record.wf]?.[entry.record.idx] && (
+                          <button className="tbtn pri sm" onClick={() => actions.openRec(entry.id)}>Act</button>
+                        )}
                         <button
-                          className="tbtn sm"
+                          className={"tbtn sm" + (expanded ? " gold" : "")}
                           aria-expanded={expanded}
+                          aria-label={`Details for ${entry.id}`}
                           onClick={() => toggle(entry.id, setExpandedAllocations)}
                         >
                           <i className={"fa-solid fa-chevron-" + (expanded ? "up" : "down")} />
-                          {" Details"}
+                          <i className="fa-solid fa-paperclip" aria-hidden="true" />
                         </button>
                       </td>
                     </tr>
@@ -1548,13 +1546,13 @@ export default function BudgetPage({ page, store, actions }) {
                                 <span className="sm-budget-detail-kicker">DPA allocation</span>
                                 <strong>{entry.purpose}</strong>
                               </div>
-                              <span className="b b-green">Acknowledged</span>
+                              <span className={`b ${entry.open ? "b-blue" : "b-green"}`}>{entry.status || "Acknowledged"}</span>
                             </div>
                             <div className="sm-budget-detail-grid">
                               {[
                                 ["Allocation", entry.id],
                                 ["Budget line", entry.line],
-                                ["Budget holder", "Safety Manager"],
+                                ["Budget holder", entry.holder || "Safety Manager"],
                                 ["Amount", money(entry.amount)],
                                 ["Period", entry.period],
                                 ["Allocated by", "DPA"],
@@ -1567,7 +1565,7 @@ export default function BudgetPage({ page, store, actions }) {
                             </div>
                             <div className="sm-budget-allocation-history">
                               <i className="fa-solid fa-circle-check" />
-                              Allocation issued by DPA and acknowledged by Safety Manager.
+                              {entry.open ? "Allocation awaiting acknowledgement." : "Allocation issued by DPA and acknowledged by its holder."}
                               <span>08 Jan · FY2026</span>
                             </div>
                           </div>
@@ -1607,8 +1605,8 @@ export default function BudgetPage({ page, store, actions }) {
               </tr>
             </thead>
             <tbody>
-              {TOP_UPS.map((entry) => {
-                const record = store.recs.find((item) => item.id === entry.id);
+              {topUps.map((entry) => {
+                const record = entry.record || store.recs.find((item) => item.id === entry.id);
                 const canAct =
                   record && isOpen(record) && roleAt(record) === ROLE;
                 const expanded = expandedTopUps.includes(entry.id);
@@ -1636,11 +1634,13 @@ export default function BudgetPage({ page, store, actions }) {
                           </button>
                         )}
                         <button
-                          className="tbtn sm"
+                          className={"tbtn sm" + (expanded ? " gold" : "")}
                           aria-expanded={expanded}
+                          aria-label={`Details for ${entry.id}`}
                           onClick={() => toggle(entry.id, setExpandedTopUps)}
                         >
                           <i className={"fa-solid fa-chevron-" + (expanded ? "up" : "down")} />
+                          <i className="fa-solid fa-paperclip" aria-hidden="true" />
                         </button>
                       </td>
                     </tr>

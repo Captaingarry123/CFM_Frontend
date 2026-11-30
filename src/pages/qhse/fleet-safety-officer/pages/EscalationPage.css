@@ -1,0 +1,48 @@
+.fso-portal .escalation-kpi {
+  flex: 1 1 150px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--card);
+}
+
+.fso-portal .escalation-kpi__label,
+.fso-portal .escalation-kpi__note {
+  color: var(--text2);
+  font-size: 10.5px;
+}
+
+.fso-portal .escalation-kpi__label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.fso-portal .escalation-kpi__value {
+  margin: 4px 0;
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.fso-portal .escalation-ref {
+  white-space: nowrap;
+}
+
+.fso-portal .escalation-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--brand-light);
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.fso-portal .escalation-page .kpi-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+

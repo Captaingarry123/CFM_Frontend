@@ -1,28 +1,15 @@
 import React from "react";
-import { TITLES, ROLE, roleAt, isOpen } from "../stores/data";
-import {
-  Workflows,
-  EscalationMatrix,
-  Inbox,
-  Tasks,
-  TableBody,
-  StaticRow,
-} from "../components/Views";
+import { Badge, TableBody, StaticRow } from "../components/Views";
 import { showRecordDetails } from "../components/RecordDetailsModal";
-// Page content extracted from the supplied HTML to preserve its layout.
-export default function PtwPage({
-  page,
-  navigate,
-  tabs,
-  setTabs,
-  toggles,
-  setToggles,
-  store,
-  actions,
-  contentRef,
-  sidebarOpen,
-  setSidebarOpen,
-}) {
+
+const PERMITS = [
+  ["PTW-CB-0412", "MV Crystal Bay", "Enclosed Space", "red", "No. 3 DB tank", "C. Officer", "Apr 28 18:00", "Missing", "red", "Active", "brand"],
+  ["PTW-PS-0288", "MT Pacific Star", "Enclosed Space", "red", "Cargo tank 2P", "C. Officer", "Apr 28 16:00", "Uploaded", "green", "Active", "brand"],
+  ["PTW-GH-0197", "MT Global Horizon", "Hot Work", "gold", "Pump room", "C. Engineer", "Apr 28 17:00", "Uploaded", "green", "Active", "brand"],
+  ["PTW-OP-0341", "MV Oceanic Pride", "Working Aloft", "blue", "Foremast", "C. Officer", "Apr 28 12:00", "N/A", null, "Overdue Closure", "gold"],
+];
+
+export default function PtwPage({ page, store, actions }) {
   return (
     <div className={"screen" + (page === "ptw" ? " active" : "")} id="s-ptw">
       <div className="sh">
@@ -92,14 +79,33 @@ export default function PtwPage({
           <TableBody
             tableId="tbl-ptw"
             cols={9}
+            paginated={false}
             store={store}
             actions={actions}
           >
-                <StaticRow rowKey="tbl-ptw:PTW-CB-0412" store={store}><td>{"PTW-CB-0412"}</td><td>{"MV Crystal Bay"}</td><td><span className="b b-red">{"Enclosed Space"}</span></td><td>{"No. 3 DB tank"}</td><td>{"C. Officer"}</td><td>{"Apr 28 18:00"}</td><td><span className="b b-red">{"Missing"}</span></td><td><span className="b b-brand">{"Active"}</span></td><td><button type="button" className="tbtn sm" onClick={(event) => showRecordDetails(actions, event, { id: "PTW-CB-0412", fields: { Vessel: "MV Crystal Bay", Type: "Enclosed Space", Location: "No. 3 DB tank", "Issued by": "C. Officer", "Valid until": "Apr 28 18:00", "Gas log": "Missing", Status: "Active" } })}>{"View"}</button></td></StaticRow>
-                <StaticRow rowKey="tbl-ptw:PTW-PS-0288" store={store}><td>{"PTW-PS-0288"}</td><td>{"MT Pacific Star"}</td><td><span className="b b-red">{"Enclosed Space"}</span></td><td>{"Cargo tank 2P"}</td><td>{"C. Officer"}</td><td>{"Apr 28 16:00"}</td><td><span className="b b-green">{"Uploaded"}</span></td><td><span className="b b-brand">{"Active"}</span></td><td><button type="button" className="tbtn sm" onClick={(event) => showRecordDetails(actions, event, { id: "PTW-PS-0288", fields: { Vessel: "MT Pacific Star", Type: "Enclosed Space", Location: "Cargo tank 2P", "Issued by": "C. Officer", "Valid until": "Apr 28 16:00", "Gas log": "Uploaded", Status: "Active" } })}>{"View"}</button></td></StaticRow>
-                <StaticRow rowKey="tbl-ptw:PTW-GH-0197" store={store}><td>{"PTW-GH-0197"}</td><td>{"MT Global Horizon"}</td><td><span className="b b-gold">{"Hot Work"}</span></td><td>{"Pump room"}</td><td>{"C. Engineer"}</td><td>{"Apr 28 17:00"}</td><td><span className="b b-green">{"Uploaded"}</span></td><td><span className="b b-brand">{"Active"}</span></td><td><button type="button" className="tbtn sm" onClick={(event) => showRecordDetails(actions, event, { id: "PTW-GH-0197", fields: { Vessel: "MT Global Horizon", Type: "Hot Work", Location: "Pump room", "Issued by": "C. Engineer", "Valid until": "Apr 28 17:00", "Gas log": "Uploaded", Status: "Active" } })}>{"View"}</button></td></StaticRow>
-                <StaticRow rowKey="tbl-ptw:PTW-OP-0341" store={store}><td>{"PTW-OP-0341"}</td><td>{"MV Oceanic Pride"}</td><td><span className="b b-blue">{"Working Aloft"}</span></td><td>{"Foremast"}</td><td>{"C. Officer"}</td><td>{"Apr 28 12:00"}</td><td>{"N/A"}</td><td><span className="b b-gold">{"Overdue Closure"}</span></td><td><button type="button" className="tbtn sm" onClick={(event) => showRecordDetails(actions, event, { id: "PTW-OP-0341", fields: { Vessel: "MV Oceanic Pride", Type: "Working Aloft", Location: "Foremast", "Issued by": "C. Officer", "Valid until": "Apr 28 12:00", "Gas log": "N/A", Status: "Overdue Closure" } })}>{"View"}</button></td></StaticRow>
-              </TableBody>
+            {PERMITS.map(([id, vessel, type, typeColor, location, issuer, validUntil, gasLog, gasColor, status, statusColor]) => {
+              const fields = {
+                Permit: id,
+                Vessel: vessel,
+                Type: <Badge color={typeColor}>{type}</Badge>,
+                Location: location,
+                "Issued By": issuer,
+                "Valid Until": validUntil,
+                "Gas Log": gasColor ? <Badge color={gasColor}>{gasLog}</Badge> : gasLog,
+                Status: <Badge color={statusColor}>{status}</Badge>,
+              };
+              return (
+                <StaticRow key={id} rowKey={"tbl-ptw:" + id} store={store}>
+                  {Object.entries(fields).map(([label, value]) => <td key={label}>{value}</td>)}
+                  <td>
+                    <button type="button" className="tbtn sm" onClick={(event) =>
+                      showRecordDetails(actions, event, { id, historicalTable: true, fields })
+                    }>View</button>
+                  </td>
+                </StaticRow>
+              );
+            })}
+          </TableBody>
         </table>
       </div>
     </div>

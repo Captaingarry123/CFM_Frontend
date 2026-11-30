@@ -2,37 +2,37 @@ const accessRows = [
   {
     module: "Investigations, inspections",
     access: "FULL",
-    accessClass: "b-green",
+    accessClass: "full",
     notes: "Sign-off by Safety Manager",
   },
   {
     module: "Risk assessments",
     access: "APPROVE < 12",
-    accessClass: "b-blue",
+    accessClass: "appr",
     notes: "≥ 12 recommend to Safety Manager",
   },
   {
     module: "Spend",
     access: "APPROVE ≤ $5,000",
-    accessClass: "b-blue",
+    accessClass: "appr",
     notes: "Delegate of Safety Manager when on leave",
   },
   {
     module: "Team tasks",
     access: "ASSIGN",
-    accessClass: "b-green",
+    accessClass: "full",
     notes: "FSO and Safety Assistant",
   },
   {
     module: "Incidents, CAPA, equipment",
     access: "VIEW + CREATE",
-    accessClass: "b-gray",
+    accessClass: "view",
     notes: "No closure rights",
   },
   {
     module: "Budget, analytics, admin",
     access: "HIDDEN",
-    accessClass: "b-red",
+    accessClass: "hid",
     notes: "—",
   },
 ];
@@ -48,7 +48,7 @@ export default function SettingsPage() {
       </div>
       <div className="card">
         <div className="ch">
-          <h3><i className="fa-solid fa-user-shield section-heading-icon" aria-hidden="true" />Safety Superintendent (L3) — Access</h3>
+          <h3>Safety Superintendent (L3) — Access</h3>
           <span className="b b-gray">Read only</span>
         </div>
         <div className="tw">
@@ -65,7 +65,7 @@ export default function SettingsPage() {
                 <tr key={row.module}>
                   <td>{row.module}</td>
                   <td>
-                    <span className={`b ${row.accessClass}`}>{row.access}</span>
+                    <span className={`acc ${row.accessClass}`}>{row.access}</span>
                   </td>
                   <td>{row.notes}</td>
                 </tr>

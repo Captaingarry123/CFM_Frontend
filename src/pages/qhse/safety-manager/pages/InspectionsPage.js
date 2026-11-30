@@ -1,5 +1,7 @@
 import React from "react";
+import { ROLE, RL, WF, isOpen, roleAt, stepAt } from "../stores/data";
 import { TableBody, StaticRow } from "../components/Views";
+import { showRecordDetails } from "../components/RecordDetailsModal";
 const INSPECTIONS = [
   {
     id: "INSP-091",
@@ -56,33 +58,32 @@ function formatInspectionDate(date) {
 
 export default function InspectionsPage({
   page,
-  navigate,
-  tabs,
-  setTabs,
-  toggles,
-  setToggles,
   store,
   actions,
-  contentRef,
-  sidebarOpen,
-  setSidebarOpen,
 }) {
-  const showReport = (event, inspection) => {
-    actions.showDetails(
-      {
-        title: `${inspection.id} — Inspection Report`,
-        fields: [
-          { label: "VESSEL", value: inspection.vessel },
-          { label: "TYPE", value: inspection.type },
-          { label: "INSPECTOR", value: inspection.inspector },
-          { label: "DATE", value: formatInspectionDate(inspection.date) },
-          { label: "PORT", value: inspection.port },
-          { label: "FINDINGS", value: inspection.findings },
-          { label: "CRITICAL FINDINGS", value: inspection.critical },
-          { label: "STATUS", value: inspection.status },
-        ],
-      },
-      event.currentTarget,
+  const records = new Map(store.recs.filter((record) => record.wf === "WF-INSP").map((record) => [record.id, record]));
+  const showReport = (event, inspection) => showRecordDetails(actions, event, {
+    id: inspection.id,
+    historicalTable: true,
+    fields: {
+      ID: inspection.id,
+      Vessel: inspection.vessel,
+      Type: inspection.type,
+      Inspector: inspection.inspector,
+      Date: formatInspectionDate(inspection.date),
+      Port: inspection.port,
+      Findings: inspection.findings,
+      Critical: inspection.critical,
+      Status: <span className={"b " + (inspection.status === "Closed" ? "b-green" : "b-blue")}>{inspection.status}</span>,
+    },
+  });
+  const inspectionAction = (record) => {
+    const canAct = isOpen(record) && roleAt(record) === ROLE;
+    return (
+      <button type="button" className={"tbtn sm" + (canAct ? " pri" : "")}
+        onClick={(event) => canAct ? actions.openRec(record.id, event.currentTarget) : actions.showTrail(record.id)}>
+        {canAct ? "Act" : "View"}
+      </button>
     );
   };
 
@@ -131,10 +132,20 @@ export default function InspectionsPage({
           <TableBody
             tableId="tbl-insp"
             cols={10}
+            paginated={false}
             store={store}
             actions={actions}
+            renderAddedCell={(row, index) => {
+              const record = records.get(row.id);
+              if (!record) return;
+              if (index === 8) return <InspectionStatus record={record} />;
+              if (index === 9) return inspectionAction(record);
+            }}
           >
-            {INSPECTIONS.map((inspection) => (
+            {INSPECTIONS.map((inspection) => {
+              const record = records.get(inspection.id) || records.get(inspection.id.replace("INSP-", "INSP-2026-"));
+              const canReview = record?.idx === 4 && isOpen(record) && roleAt(record) === ROLE;
+              return (
               <StaticRow
                 key={inspection.id}
                 rowKey={`tbl-insp:${inspection.id}`}
@@ -149,7 +160,7 @@ export default function InspectionsPage({
                 <td>{inspection.findings}</td>
                 <td>{inspection.critical}</td>
                 <td>
-                  <span
+                  {record ? <InspectionStatus record={record} /> : <span
                     className={
                       "b " +
                       (inspection.status === "Closed"
@@ -160,7 +171,7 @@ export default function InspectionsPage({
                     }
                   >
                     {inspection.status}
-                  </span>
+                  </span>}
                 </td>
                 <td>
                   {inspection.id === "INSP-091" && (
@@ -178,12 +189,13 @@ export default function InspectionsPage({
                     <button
                       type="button"
                       className="tbtn"
-                      onClick={() =>
-                        actions.showTrail(
-                          "INSP-2026-090",
-                          "INSP-090 — Record, Submissions & History",
-                        )
-                      }
+                      onClick={(event) => {
+                        if (record) {
+                          actions.showTrail(record.id, "INSP-090 — Record, Submissions & History");
+                        } else {
+                          showReport(event, inspection);
+                        }
+                      }}
                     >
                       {"Edit"}
                     </button>
@@ -197,23 +209,38 @@ export default function InspectionsPage({
                       {"Report"}
                     </button>
                   )}
-                  {inspection.id === "INSP-086" && (
+                  {inspection.id === "INSP-086" && (canReview ? (
                     <button
                       type="button"
                       className="tbtn pri sm"
-                      onClick={(event) =>
-                        actions.openForm("f-insp-signoff", event.currentTarget)
+                      onClick={() =>
+                        actions.openForm("f-insp-signoff", null, record.id)
                       }
                     >
                       {"Review"}
                     </button>
-                  )}
+                  ) : record && inspectionAction(record))}
                 </td>
               </StaticRow>
-            ))}
+              );
+            })}
               </TableBody>
         </table>
       </div>
     </div>
+  );
+}
+
+function InspectionStatus({ record }) {
+  if (!isOpen(record)) {
+    return <span className={"b " + (record.status === "Closed" ? "b-green" : "b-red")}>{record.status}</span>;
+  }
+  const role = roleAt(record);
+  return (
+    <>
+      {record.status === "Returned" && <span className="b b-gold">Returned</span>}{" "}
+      <span className="b b-blue">Step {record.idx + 1}/{WF[record.wf].steps.length}</span>
+      <div className="muted inspection-step">{stepAt(record)[1].split(" — ")[0]} · {RL[role] || role}</div>
+    </>
   );
 }

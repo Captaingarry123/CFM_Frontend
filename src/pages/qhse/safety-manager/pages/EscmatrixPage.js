@@ -1,27 +1,7 @@
 import React from "react";
-import { TITLES, ROLE, roleAt, isOpen } from "../stores/data";
-import {
-  Workflows,
-  EscalationMatrix,
-  Inbox,
-  Tasks,
-  TableBody,
-  StaticRow,
-} from "../components/Views";
-// Page content extracted from the supplied HTML to preserve its layout.
-export default function EscmatrixPage({
-  page,
-  navigate,
-  tabs,
-  setTabs,
-  toggles,
-  setToggles,
-  store,
-  actions,
-  contentRef,
-  sidebarOpen,
-  setSidebarOpen,
-}) {
+import { EscalationMatrix } from "../components/Views";
+
+export default function EscmatrixPage({ page }) {
   return (
     <div
       className={"screen" + (page === "escmatrix" ? " active" : "")}
@@ -37,7 +17,7 @@ export default function EscmatrixPage({
           </div>
         </div>
       </div>
-      <EscalationMatrix actions={actions} />
+      <EscalationMatrix />
     </div>
   );
 }
