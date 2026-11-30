@@ -22,18 +22,8 @@ function DashboardPage() {
     <>
       <PageHeader
         title="Fleet Safety Officer Dashboard"
-        subtitle="Your records, verifications and deadlines — Safety Division, QHSE Department — April 2026"
+        subtitle="Your records, verifications and deadlines — Safety Division, QHSE Department"
       />
-
-      <div className="ai-panel">
-        <div className="ai-label">
-          <i className="fa-solid fa-robot" /> DexCentral AI
-        </div>
-        2 items are past SLA and will auto-escalate to the Safety Superintendent within 2 hours:{' '}
-        <strong>PTW-CB-0412</strong> (gas log missing, enclosed space in progress) and{' '}
-        <strong>RA-010</strong> completeness check. MT Global Horizon&apos;s enclosed space drill is
-        65 days overdue — log a drill directive request or escalate.
-      </div>
 
       <div className="kpi-row">
         {demoData.kpis['s-dash'].map((kpi) => (

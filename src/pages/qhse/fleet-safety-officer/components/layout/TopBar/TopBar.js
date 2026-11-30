@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useForms } from '../../../stores/FormContext'
-import { useRecordViewStore } from '../../../stores/RecordViewContext'
 import { PORTAL_BASE, findNavItem, portalPath } from '../../../shared/config/nav/fleetSafetyOfficer'
 import { demoData } from '../../../shared/data/demoData'
 import './TopBar.css'
@@ -13,8 +12,6 @@ import './TopBar.css'
 function TopBar({ theme, onToggleTheme }) {
   const { openForm } = useForms()
   const { pathname } = useLocation()
-  const query = useRecordViewStore((state) => state.query)
-  const setQuery = useRecordViewStore((state) => state.setQuery)
   const [notesOpen, setNotesOpen] = useState(false)
   const notes = demoData.notifications
   const isDark = theme === 'dark'
@@ -23,10 +20,6 @@ function TopBar({ theme, onToggleTheme }) {
   const title = active ? active.label : 'Page not found'
   const icon = active ? active.icon : 'fa-triangle-exclamation'
 
-  useEffect(() => {
-    setQuery('')
-  }, [pathname, setQuery])
-
   return (
     <header className="header">
       <div className="header__title">
@@ -34,54 +27,42 @@ function TopBar({ theme, onToggleTheme }) {
         <span>{title}</span>
       </div>
 
-      <label className="sb2 dpa-topbar-search">
-        <i className="fa-solid fa-search" />
-        <input
-          type="search"
-          value={query}
-          placeholder="Search fleet, safety, approvals..."
-          aria-label="Search fleet, safety, approvals"
-          onChange={(event) => setQuery(event.target.value)}
-        />
-      </label>
+      <Link to={portalPath('create')} className="btn btn--primary">
+        <i className="fa-solid fa-plus" /> Create Record
+      </Link>
+      <button type="button" className="btn btn--orange" onClick={() => openForm('m-escalate')}>
+        <i className="fa-solid fa-arrow-up-right-from-square" /> Escalate
+      </button>
+      <button
+        type="button"
+        className="btn header__bell"
+        title="Notifications"
+        onClick={() => setNotesOpen((open) => !open)}
+      >
+        <i className="fa-solid fa-bell" />
+        {notes.length > 0 && <span className="header__count">{notes.length}</span>}
+      </button>
+      {notesOpen && (
+        <div className="header__notes">
+          {notes.map((note) => (
+            <div key={note.ref} className="header__note">
+              <strong>{note.ref}</strong> — {note.text}
+              <div className="cell-note">{note.time}</div>
+            </div>
+          ))}
+        </div>
+      )}
 
-      <div className="header__actions">
-        <Link to={portalPath('create')} className="btn btn--primary">
-          <i className="fa-solid fa-plus" /> Create Record
-        </Link>
-        <button type="button" className="btn btn--orange" onClick={() => openForm('m-escalate')}>
-          <i className="fa-solid fa-arrow-up-right-from-square" /> Escalate
-        </button>
-        <button
-          type="button"
-          className="btn header__bell"
-          title="Notifications"
-          onClick={() => setNotesOpen((open) => !open)}
-        >
-          <i className="fa-solid fa-bell" />
-          {notes.length > 0 && <span className="header__count">{notes.length}</span>}
-        </button>
-        {notesOpen && (
-          <div className="header__notes">
-            {notes.map((note) => (
-              <div key={note.ref} className="header__note">
-                <strong>{note.ref}</strong> — {note.text}
-                <div className="cell-note">{note.time}</div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        <button
-          type="button"
-          className="btn header__theme"
-          onClick={onToggleTheme}
-          aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-          title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-        >
-          <i className={`fa-solid ${isDark ? 'fa-sun' : 'fa-moon'}`} />
-        </button>
-      </div>
+      {/* Top-right corner: switches between the dark and light colour themes. */}
+      <button
+        type="button"
+        className="btn header__theme"
+        onClick={onToggleTheme}
+        title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+      >
+        <i className={`fa-solid ${isDark ? 'fa-sun' : 'fa-moon'}`} />
+        {isDark ? 'Light mode' : 'Dark mode'}
+      </button>
     </header>
   )
 }

@@ -137,15 +137,10 @@ export function WorkflowsScreen({ currentRole, onStartWorkflow, onShowTrail }) {
                       Trigger: {w.trigger}
                     </div>
                   </div>
-                  {w.form && L1_FORMS[w.form] && !L1_FORMS[w.form].blocked && (
+                  {w.form && L1_FORMS[w.form] && (
                     <button className="inline-flex items-center gap-[5px] whitespace-nowrap rounded-[7px] border border-brand bg-brand px-3 py-1.5 text-[11px] text-white cursor-pointer transition-all hover:bg-brand-dark hover:text-white" onClick={() => onStartWorkflow(w.form)}>
                       <i className="fa-solid fa-plus"></i> Start
                     </button>
-                  )}
-                  {w.form && L1_FORMS[w.form]?.blocked && (
-                    <span className="inline-flex items-center gap-[3px] whitespace-nowrap rounded-[20px] border px-2 py-0.5 text-[10.5px] font-semibold border-[rgba(152,175,199,0.18)] bg-[rgba(152,175,199,0.1)] text-text2">
-                      <i className="fa-solid fa-ship"></i> Started by the vessel
-                    </span>
                   )}
                 </div>
 

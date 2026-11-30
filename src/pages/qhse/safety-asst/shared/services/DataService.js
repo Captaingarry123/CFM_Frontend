@@ -4,7 +4,7 @@
  */
 
 import { create } from 'zustand';
-import { WF, SEQ_INIT, SUP, RL, resolveEscRole } from '../constants/data';
+import { WF, SEQ_INIT, resolveEscRole } from '../constants/data';
 import { seedInitialStore } from '../mocks/seed';
 
 export const useSafetyAssistantDataStore = create(() => ({
@@ -12,8 +12,8 @@ export const useSafetyAssistantDataStore = create(() => ({
   snapshot: null,
 }));
 
-/** v5 — demo seed + V3 reference alignment (PPE filing record, form tables). v4 — (Maria Santos + HTML demo rows). Bumped so empty v3 stores reseed once. */
-const LSKEY = 'dexcentral_l1_qhse_v5';
+/** v4 — demo seed (Maria Santos + HTML demo rows). Bumped so empty v3 stores reseed once. */
+const LSKEY = 'dexcentral_l1_qhse_v4';
 
 function nowFormatted() {
   const d = new Date();
@@ -181,25 +181,6 @@ class DataServiceClass {
     return this.store;
   }
 
-  /** Certificate / service entry → Certificate Tracker row (reference f-cert target). */
-  addCert(values) {
-    const id = this.nextId('CERT');
-    const row = {
-      id,
-      vessel: values.vessel,
-      cert: values.cert,
-      item: values.item || '—',
-      done: values.done,
-      exp: values.exp,
-      expires: values.exp,
-      status: 'Valid',
-    };
-    (this.store.certs = this.store.certs || []).unshift(row);
-    this.saveStore();
-    this.notify();
-    return row;
-  }
-
   createRecord(formDef, values, role = 'SA') {
     const id = values.id || this.nextId(formDef.prefix || 'REC');
     const rec = {
@@ -251,112 +232,43 @@ class DataServiceClass {
     return rec;
   }
 
-  /** Escalate further — one level up, must be acknowledged again (reference escUp). */
-  escUp(rec) {
-    const cur = rec.data.esc_to_role;
-    const up = SUP[cur] || 'DPA';
-    rec.data.chain = (rec.data.chain || []).concat(cur);
-    rec.data.esc_to_role = up;
-    rec.data.to = RL[up] || up;
-    rec.status = 'In Progress';
-    rec.idx = 1;
-    rec.hist.push(['SYS', `Escalated further: ${RL[cur]} → ${RL[up]}`, nowFormatted()]);
-  }
-
-  /** Return an escalation to its raiser (reference escRet). */
-  escRet(rec) {
-    rec.idx = 0;
-    rec.status = 'Returned';
-  }
-
-  /** Per-form flow rules (reference FORMS[...].flow). Return true when handled. */
-  runFlow(formId, action, rec) {
-    switch (formId) {
-      case 'f-esc-ack':
-        if (action === 'escalate') return this.escUp(rec), true;
-        if (action === 'return') return this.escRet(rec), true;
-        return false;
-      case 'f-esc-resolve':
-        if (action === 'escalate') return this.escUp(rec), true;
-        if (action === 'return') return this.escRet(rec), true;
-        if (action === 'approve') {
-          rec.hist[rec.hist.length - 1][1] += ` — ${rec.data.decision || ''}: ${rec.data.resolution || ''}`;
-          rec.status = 'In Progress';
-          this.moveTo(rec, 3);
-          return true;
-        }
-        return false;
-      case 'f-esc-confirm':
-        if (action === 'return') {
-          rec.idx = 2;
-          rec.status = 'Returned';
-          return true;
-        }
-        return false;
-      case 'f-esc-resubmit':
-        if (action === 'send') {
-          rec.hist[rec.hist.length - 1][1] += ' — added: ' + (rec.data.more || '');
-          rec.status = 'In Progress';
-          this.moveTo(rec, 1);
-          return true;
-        }
-        if (action === 'reject') {
-          rec.status = 'Rejected';
-          rec.data.withdrawn = true;
-          rec.hist.push(['SYS', 'Escalation withdrawn by the raiser', nowFormatted()]);
-          return true;
-        }
-        return false;
-      default:
-        return false;
-    }
-  }
-
-  /**
-   * Apply a form action to a live record — mirrors the reference applyAct():
-   * values are stored, the audit entry carries the reason, form flow rules run,
-   * Return steps back one live step, endOn actions close the record, otherwise
-   * the record moves to the next step.
-   */
-  act(id, action, label, values, role = 'SA', formConfig = null) {
+  act(id, action, label, values, role = 'SA') {
     const rec = this.getRecord(id);
     if (!rec) return null;
-    if (action === 'draft') return rec; // drafts never move a live record
 
     Object.entries(values || {}).forEach(([k, val]) => {
-      if (k !== 'ref' && k !== 'reason' && val !== '' && !(Array.isArray(val) && val.length === 0)) {
+      if (k !== 'ref' && val !== '' && !(Array.isArray(val) && val.length === 0)) {
         rec.data[k] = val;
       }
     });
-    if (values && values.reason) rec.data.last_reason = values.reason;
 
     const currentStepAction = this.stepAt(rec)[1];
     rec.hist.push([
       role,
-      (currentStepAction.startsWith(label)
+      currentStepAction.startsWith(label)
         ? currentStepAction.split(' — ')[0]
-        : `${currentStepAction} — ${label}`) + (values && values.reason ? ` — reason: ${values.reason}` : ''),
-      nowFormatted(),
+        : `${currentStepAction} — ${label}`,
+      nowFormatted()
     ]);
 
-    const wf = WF[rec.wf];
-    if (formConfig?.id && this.runFlow(formConfig.id, action, rec)) {
-      // handled by a form flow rule
-    } else if (action === 'reject' && !formConfig?.rejectAsReturn) {
+    if (action === 'reject') {
       rec.status = 'Rejected';
-    } else if (action === 'return' || action === 'reject') {
+    } else if (action === 'return') {
       let prevIdx = rec.idx - 1;
-      while (prevIdx > 0 && (wf.steps[prevIdx][0] === 'SYS' || (wf.skip && wf.skip(rec, prevIdx)))) {
+      const wf = WF[rec.wf];
+      while (prevIdx > 0 && wf.steps[prevIdx][0] === 'SYS') {
         prevIdx--;
       }
       rec.idx = Math.max(0, prevIdx);
       rec.status = 'Returned';
-    } else if ((formConfig?.endOn || []).includes(action)) {
+    } else if (action === 'close' || action === 'verify_close') {
       rec.status = 'Closed';
       rec.hist.push(['SYS', 'Closed at this step', nowFormatted()]);
+    } else if (action === 'draft') {
+      rec.status = 'Draft';
     } else {
       rec.status = 'In Progress';
-      this.moveTo(rec, Math.max(rec.idx + 1, formConfig?.wf === rec.wf && formConfig?.step ? formConfig.step : 0));
+      this.moveTo(rec, rec.idx + 1);
     }
 
     this.saveStore();

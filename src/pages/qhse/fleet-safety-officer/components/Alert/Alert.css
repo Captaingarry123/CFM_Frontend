@@ -13,5 +13,4 @@
   border: 1px solid var(--info-line);
 }
 .alert i { margin-top: 3px; }
-.alert a { color: var(--brand-light); font-weight: 700; }
 }

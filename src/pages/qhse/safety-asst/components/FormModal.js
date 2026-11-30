@@ -3,24 +3,6 @@ import { useForm } from 'react-hook-form';
 import { DataService } from '../shared/services/DataService';
 import { WF, RL } from '../shared/constants/data';
 
-const slug = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
-const fieldKey = (field) => field.k || slug(field.l);
-const WIDE_TYPES = ['textarea', 'checklist', 'rows', 'check', 'rotext', 'chips', 'table-ro', 'photo'];
-const FIELD_CLS =
-  'w-full rounded-[7px] border bg-card2 px-[11px] py-2 font-[inherit] text-xs text-text outline-none transition-[border-color] focus:border-brand';
-const SM_CLS =
-  'w-full rounded-md border border-border bg-card2 px-2 py-1 font-[inherit] text-[11.5px] text-text outline-none focus:border-brand';
-const ACTION_LABEL = {
-  return: 'Return / Reopen',
-  reject: 'Reject / Withdraw',
-  escalate: 'Escalate',
-  approve: 'Resolve',
-  send: 'Resubmit',
-  close: 'Close',
-};
-const toArray = (v) => (Array.isArray(v) ? v : v ? String(v).split(/,\s*/) : []);
-const riskLabel = (n) => (n >= 12 ? ['High', 'text-danger'] : n >= 6 ? ['Medium', 'text-gold'] : ['Low', 'text-success']);
-
 /**
  * FormModal — declarative form engine with React Hook Form (Doc 00 §8).
  */
@@ -35,13 +17,7 @@ export function FormModal({ formConfig, recordId, initialValues = {}, onClose, o
         ref: `${targetRecord.id} — ${targetRecord.vessel}`,
         vessel: targetRecord.vessel,
         desc: targetRecord.data?.desc || targetRecord.title,
-        title: targetRecord.data?.title || targetRecord.title,
-        req: RL[targetRecord.by] || targetRecord.by,
-        step: DataService.stepAt(targetRecord)[1],
-        prev: (() => {
-          const h = (targetRecord.hist || []).filter((x) => x[0] !== 'SYS').pop() || targetRecord.hist?.[0];
-          return h ? `${h[1]} — ${RL[h[0]] || h[0]}, ${h[2]}` : '';
-        })(),
+        title: targetRecord.title,
         task: targetRecord.data?.task || targetRecord.title,
         act: targetRecord.data?.act || targetRecord.title,
         item: targetRecord.data?.item || targetRecord.title,
@@ -62,19 +38,8 @@ export function FormModal({ formConfig, recordId, initialValues = {}, onClose, o
         follow_ref: targetRecord.data?.follow_ref,
       });
     }
-    // Fields carrying a preset value (reference: field.v) and selects with no blank option
-    formConfig?.sections?.forEach((section) =>
-      section.f?.forEach((field) => {
-        const k = fieldKey(field);
-        if (field.t === 'info') return;
-        if (base[k] === undefined && field.v !== undefined) base[k] = field.v;
-        if (base[k] === undefined && field.t === 'select' && !field.req && !field.reqOn && field.o?.length) {
-          base[k] = field.o[0];
-        }
-      })
-    );
     return base;
-  }, [recordId, initialValues, targetRecord, formConfig]);
+  }, [recordId, initialValues, targetRecord]);
 
   const {
     register,
@@ -105,78 +70,56 @@ export function FormModal({ formConfig, recordId, initialValues = {}, onClose, o
 
   const runAction = async (btn) => {
     const actionCode = btn.a;
-    const needsValidation = [
-      'submit', 'approve', 'close', 'sign', 'issue', 'assign', 'send',
-      'audit', 'eval', 'verify', 'acknowledge', 'closeout',
+    const isValidationRequired = [
+      'submit',
+      'approve',
+      'close',
+      'sign',
+      'issue',
+      'assign',
+      'send',
+      'audit',
+      'eval',
+      'verify',
+      'acknowledge',
+      'closeout',
     ].includes(actionCode);
-    const values = watch();
 
-    if (needsValidation) {
-      let valid = true;
+    if (isValidationRequired) {
+      const ok = await trigger();
+      // also check declarative req flags
+      let valid = ok;
+      const values = watch();
       formConfig.sections?.forEach((section) => {
         section.f?.forEach((field) => {
-          if (!field.req || field.t === 'info') return;
-          const val = values[fieldKey(field)];
-          if (!val || (typeof val === 'string' && val.trim() === '') || (Array.isArray(val) && !val.length)) {
-            valid = false;
+          const k = field.k || field.l.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+          if (field.req) {
+            const val = values[k];
+            if (!val || (typeof val === 'string' && val.trim() === '')) valid = false;
           }
         });
       });
       if (!valid) {
-        await trigger();
         onToast('Please complete the required fields (*)', 'err');
         return;
       }
     }
 
-    // reqOn — a note / reason is required for some actions only (audit trail)
-    let missing = false;
-    formConfig.sections?.forEach((section) =>
-      section.f?.forEach((field) => {
-        if (field.reqOn?.includes(actionCode)) {
-          const val = values[fieldKey(field)];
-          if (!val || (typeof val === 'string' && val.trim() === '')) missing = true;
-        }
-      })
-    );
-    if (missing) {
-      onToast(`A reason / note is required to ${btn.l} — it is kept in the audit trail`, 'err');
-      return;
-    }
+    const values = watch();
 
-    // Escalation raised from the top bar / workflow: route to the chosen role
-    if (formConfig.wf && targetRecord) {
-      const rec = DataService.act(targetRecord.id, actionCode, btn.l, values, formConfig.role || 'SA', formConfig);
-      const nxt = actionCode === 'draft'
-        ? 'saved as draft'
-        : DataService.isOpen(rec)
-          ? `now with ${RL[DataService.roleAt(rec)] || DataService.roleAt(rec)}`
-          : rec.status;
+    if (targetRecord) {
+      DataService.act(targetRecord.id, actionCode, btn.l, values, formConfig.role || 'SA');
       onToast(
-        actionCode === 'draft'
-          ? `${rec.id} saved as draft`
-          : `${rec.id} — ${actionCode === 'submit' ? 'Submitted' : btn.l} → ${nxt}`,
+        `${targetRecord.id} — ${btn.l} → ${formConfig.next || 'Recorded'}`,
         actionCode === 'reject' ? 'err' : 'ok'
       );
-    } else if (targetRecord) {
-      // generic step form (Complete Step) on a live record
-      const rec = DataService.act(targetRecord.id, actionCode, btn.l, values, formConfig.role || 'SA', formConfig);
-      const nxt = DataService.isOpen(rec) ? `now with ${RL[DataService.roleAt(rec)] || DataService.roleAt(rec)}` : rec.status;
-      onToast(`${rec.id} — ${actionCode === 'submit' ? 'Submitted' : btn.l} → ${nxt}`, actionCode === 'reject' ? 'err' : 'ok');
-    } else if (formConfig.id === 'f-cert' && actionCode !== 'draft') {
-      const row = DataService.addCert(values);
-      onToast(`${row.id} — Certificate / service recorded → ${formConfig.next || 'Certificate tracker updated'}`);
-    } else if (formConfig.prefix && formConfig.wf && actionCode !== 'draft') {
+    } else if (formConfig.prefix && actionCode !== 'draft') {
       const newRec = DataService.createRecord(formConfig, values, formConfig.role || 'SA');
-      onToast(
-        formConfig.id === 'm-escalate'
-          ? `${newRec.id} escalated to ${values.to} — waiting for Acknowledge`
-          : `Created ${newRec.id} — ${btn.l} → ${formConfig.next || 'Recorded'}`
-      );
-    } else if (actionCode === 'draft') {
-      onToast('Draft saved');
+      onToast(`Created ${newRec.id} — ${btn.l} → ${formConfig.next || 'Recorded'}`);
     } else {
-      onToast(`${formConfig.title} — ${btn.l} → ${formConfig.next || 'recorded'}`);
+      onToast(
+        formConfig.toast ? formConfig.toast(values) : `${formConfig.title} processed successfully`
+      );
     }
 
     onClose();
@@ -194,7 +137,7 @@ export function FormModal({ formConfig, recordId, initialValues = {}, onClose, o
               className={`fa-solid ${formConfig.icon || 'fa-file-pen'}`}
               style={{ color: 'var(--brand)' }}
             ></i>{' '}
-            {formConfig.id === 'f-act' && targetRecord ? DataService.stepAt(targetRecord)[1] : formConfig.title}
+            {formConfig.title}
           </h3>
           <button className="inline-flex items-center gap-[5px] whitespace-nowrap rounded-[7px] border border-border bg-card2 px-3 py-1.5 text-[11px] text-text2 cursor-pointer transition-all hover:border-brand hover:text-brand-light" onClick={onClose} aria-label="Close modal">
             <i className="fa-solid fa-times"></i>
@@ -233,28 +176,25 @@ export function FormModal({ formConfig, recordId, initialValues = {}, onClose, o
                     );
                   }
 
-                  const k = fieldKey(field);
-                  const isWide = field.full || WIDE_TYPES.includes(field.t);
+                  const k = field.k || field.l.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+                  const isWide =
+                    field.full || ['textarea', 'checklist', 'rows', 'check', 'rotext'].includes(field.t);
                   const hasErr = !!errors[k];
                   const val = formData[k] !== undefined ? formData[k] : '';
-                  const errCls = hasErr ? 'border-danger shadow-[0_0_0_2px_rgba(232,69,69,0.2)]' : 'border-border';
-                  const hint =
-                    field.h ||
-                    (field.reqOn
-                      ? `Required to ${field.reqOn.map((a) => ACTION_LABEL[a] || a).join(', ')} — kept in the audit trail`
-                      : '');
 
                   return (
                     <div className={`flex flex-col gap-[5px]${isWide ? ' col-span-full' : ''}`} key={fIdx}>
                       <label className="text-[10.5px] font-bold uppercase tracking-[0.4px] text-text2">
                         {field.l}
                         {field.req && <span className="text-danger"> *</span>}
-                        {field.reqOn && <span className="text-danger" title="Required for some actions"> †</span>}
                       </label>
 
                       {field.t === 'select' && (
-                        <select className={`${FIELD_CLS} ${errCls}`} {...register(k, { required: !!field.req })}>
-                          {(field.req || field.reqOn) && !val && <option value="">— Select —</option>}
+                        <select
+                          className={`w-full rounded-[7px] border bg-card2 px-[11px] py-2 font-[inherit] text-xs text-text outline-none transition-[border-color] focus:border-brand ${hasErr ? 'border-danger shadow-[0_0_0_2px_rgba(232,69,69,0.2)]' : 'border-border'}`}
+                          {...register(k, { required: !!field.req })}
+                        >
+                          <option value="">— Select —</option>
                           {field.o?.map((opt, oIdx) => (
                             <option key={oIdx} value={opt}>
                               {opt}
@@ -264,41 +204,44 @@ export function FormModal({ formConfig, recordId, initialValues = {}, onClose, o
                       )}
 
                       {field.t === 'textarea' && (
-                        <textarea className={`${FIELD_CLS} ${errCls}`} placeholder={field.p || ''} {...register(k, { required: !!field.req })} />
+                        <textarea
+                          className={`w-full rounded-[7px] border bg-card2 px-[11px] py-2 font-[inherit] text-xs text-text outline-none transition-[border-color] focus:border-brand ${hasErr ? 'border-danger shadow-[0_0_0_2px_rgba(232,69,69,0.2)]' : 'border-border'}`}
+                          placeholder={field.p || ''}
+                          {...register(k, { required: !!field.req })}
+                        />
                       )}
 
-                      {field.t === 'ro' && (
+                      {(field.t === 'ro' || field.t === 'rotext') && (
                         <input
-                          className="w-full rounded-[7px] border border-border bg-card2 px-[11px] py-2 font-[inherit] text-xs text-text outline-none"
+                          className="w-full rounded-[7px] border border-border bg-card2 px-[11px] py-2 font-[inherit] text-xs text-text outline-none transition-[border-color] focus:border-brand"
+                          value={val}
                           readOnly
                           style={{ opacity: 0.75, cursor: 'not-allowed' }}
                           {...register(k)}
                         />
                       )}
 
-                      {field.t === 'rotext' && (
-                        <textarea
-                          className="w-full rounded-[7px] border border-border bg-card2 px-[11px] py-2 font-[inherit] text-xs text-text outline-none"
-                          readOnly
-                          style={{ opacity: 0.8, minHeight: 54, cursor: 'not-allowed' }}
-                          {...register(k)}
+                      {field.t === 'date' && (
+                        <input
+                          type="date"
+                          className={`w-full rounded-[7px] border bg-card2 px-[11px] py-2 font-[inherit] text-xs text-text outline-none transition-[border-color] focus:border-brand ${hasErr ? 'border-danger shadow-[0_0_0_2px_rgba(232,69,69,0.2)]' : 'border-border'}`}
+                          {...register(k, { required: !!field.req })}
                         />
                       )}
 
-                      {['date', 'number', 'datetime-local', 'month'].includes(field.t) && (
-                        <input type={field.t} className={`${FIELD_CLS} ${errCls}`} placeholder={field.p || ''} {...register(k, { required: !!field.req })} />
+                      {field.t === 'number' && (
+                        <input
+                          type="number"
+                          className={`w-full rounded-[7px] border bg-card2 px-[11px] py-2 font-[inherit] text-xs text-text outline-none transition-[border-color] focus:border-brand ${hasErr ? 'border-danger shadow-[0_0_0_2px_rgba(232,69,69,0.2)]' : 'border-border'}`}
+                          placeholder={field.p || ''}
+                          {...register(k, { required: !!field.req })}
+                        />
                       )}
 
-                      {(!field.t || field.t === 'text') && (
-                        <input type="text" className={`${FIELD_CLS} ${errCls}`} placeholder={field.p || ''} {...register(k, { required: !!field.req })} />
-                      )}
-
-                      {(field.t === 'file' || field.t === 'photo') && (
+                      {field.t === 'file' && (
                         <input
                           type="file"
-                          multiple
-                          accept={field.t === 'photo' ? 'image/*' : undefined}
-                          className={`${FIELD_CLS} ${errCls}`}
+                          className="w-full rounded-[7px] border border-border bg-card2 px-[11px] py-2 font-[inherit] text-xs text-text outline-none transition-[border-color] focus:border-brand"
                           onChange={(e) => {
                             const files = Array.from(e.target.files).map((f) => f.name);
                             setValue(k, files.join(', '));
@@ -310,104 +253,27 @@ export function FormModal({ formConfig, recordId, initialValues = {}, onClose, o
                         <div className="flex flex-wrap gap-[7px]">
                           {field.o?.map((opt, optIdx) => (
                             <label key={optIdx} className="flex cursor-pointer items-center gap-1.5 rounded-md border border-border bg-card2 px-2.5 py-1 text-[11.5px] font-medium normal-case tracking-normal text-text">
-                              <input type="checkbox" checked={(formData[k] || []).includes(opt)} onChange={() => handleCheckboxToggle(k, opt)} /> {opt}
+                              <input
+                                type="checkbox"
+                                checked={(formData[k] || []).includes(opt)}
+                                onChange={() => handleCheckboxToggle(k, opt)}
+                              />{' '}
+                              {opt}
                             </label>
                           ))}
                         </div>
                       )}
 
-                      {field.t === 'checklist' && (
-                        <div className="overflow-x-auto rounded-lg border border-border">
-                          <table className="w-full border-collapse text-[11.5px]">
-                            <thead>
-                              <tr>
-                                <th className="border-b border-border bg-card2 px-2.5 py-1.5 text-left text-[10px] uppercase tracking-[0.4px] text-text2">Check item</th>
-                                <th className="border-b border-border bg-card2 px-2.5 py-1.5 text-left text-[10px] uppercase tracking-[0.4px] text-text2" style={{ width: 96 }}>Result</th>
-                                <th className="border-b border-border bg-card2 px-2.5 py-1.5 text-left text-[10px] uppercase tracking-[0.4px] text-text2">Remarks</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {field.o?.map((item, i) => {
-                                const stored = Array.isArray(formData[k]) && Array.isArray(formData[k][0]) ? formData[k] : null;
-                                const row = stored?.[i] || [item, 'Yes', ''];
-                                const setRow = (idx, v) => {
-                                  const all = field.o.map((it, n) => stored?.[n] || [it, 'Yes', '']);
-                                  all[i] = [item, idx === 1 ? v : row[1], idx === 2 ? v : row[2]];
-                                  setValue(k, all);
-                                };
-                                return (
-                                  <tr key={item} className="border-b border-[rgba(30,58,88,0.45)] last:border-b-0">
-                                    <td className="px-2.5 py-1.5 text-text">{item}</td>
-                                    <td className="px-2 py-1">
-                                      <select className={SM_CLS} value={row[1]} onChange={(e) => setRow(1, e.target.value)}>
-                                        <option>Yes</option>
-                                        <option>No</option>
-                                        <option>N/A</option>
-                                      </select>
-                                    </td>
-                                    <td className="px-2 py-1">
-                                      <input className={SM_CLS} value={row[2]} onChange={(e) => setRow(2, e.target.value)} />
-                                    </td>
-                                  </tr>
-                                );
-                              })}
-                            </tbody>
-                          </table>
-                        </div>
-                      )}
-
-                      {field.t === 'rows' && (
-                        <RowsField
-                          field={field}
-                          value={Array.isArray(formData[k]) && Array.isArray(formData[k][0]) ? formData[k] : null}
-                          onChange={(rows) => setValue(k, rows)}
+                      {(!field.t || field.t === 'text') && (
+                        <input
+                          type="text"
+                          className={`w-full rounded-[7px] border bg-card2 px-[11px] py-2 font-[inherit] text-xs text-text outline-none transition-[border-color] focus:border-brand ${hasErr ? 'border-danger shadow-[0_0_0_2px_rgba(232,69,69,0.2)]' : 'border-border'}`}
+                          placeholder={field.p || ''}
+                          {...register(k, { required: !!field.req })}
                         />
                       )}
 
-                      {field.t === 'chips' && (
-                        <div className="flex flex-wrap gap-1.5">
-                          {toArray(val).length ? (
-                            toArray(val).map((x, i) => (
-                              <span key={i} className="inline-flex items-center gap-[3px] whitespace-nowrap rounded-[20px] border border-[rgba(152,175,199,0.18)] bg-[rgba(152,175,199,0.1)] px-2 py-0.5 text-[10.5px] font-semibold text-text2">
-                                <i className="fa-solid fa-image"></i> {x}
-                              </span>
-                            ))
-                          ) : (
-                            <span className="inline-flex items-center gap-[3px] rounded-[20px] border border-[rgba(232,69,69,0.28)] bg-[rgba(232,69,69,0.14)] px-2 py-0.5 text-[10.5px] font-semibold text-[#e84545]">None received</span>
-                          )}
-                        </div>
-                      )}
-
-                      {field.t === 'table-ro' && (
-                        <div className="overflow-x-auto rounded-lg border border-border">
-                          <table className="w-full border-collapse text-[11.5px]">
-                            <thead>
-                              <tr>
-                                {(field.cols || []).map((c) => (
-                                  <th key={c} className="border-b border-border bg-card2 px-2.5 py-1.5 text-left text-[10px] uppercase tracking-[0.4px] text-text2">{c}</th>
-                                ))}
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {(Array.isArray(val) ? val.filter((r) => r && r.some((c) => c)) : []).length ? (
-                                val.filter((r) => r && r.some((c) => c)).map((r, i) => (
-                                  <tr key={i} className="border-b border-[rgba(30,58,88,0.45)] last:border-b-0">
-                                    {(field.cols || []).map((c, ci) => (
-                                      <td key={c} className="px-2.5 py-1.5 text-text">{r[ci] || ''}</td>
-                                    ))}
-                                  </tr>
-                                ))
-                              ) : (
-                                <tr>
-                                  <td colSpan={(field.cols || []).length} className="px-2.5 py-2 text-text2">None reported</td>
-                                </tr>
-                              )}
-                            </tbody>
-                          </table>
-                        </div>
-                      )}
-
-                      {hint && <div className="text-[10px] text-text2">{hint}</div>}
+                      {field.h && <div className="text-[10px] text-text2">{field.h}</div>}
                     </div>
                   );
                 })}
@@ -456,66 +322,6 @@ export function FormModal({ formConfig, recordId, initialValues = {}, onClose, o
           )}
         </div>
       </div>
-    </div>
-  );
-}
-
-
-/** Editable table rows (reference type "rows") with optional risk-score calc columns. */
-function RowsField({ field, value, onChange }) {
-  const cols = field.cols || [];
-  const blank = () => cols.map((c) => (c.t === 'select' ? c.o?.[0] || '' : ''));
-  const rows = value || Array.from({ length: field.n || 1 }, blank);
-  const set = (ri, ci, v) => onChange(rows.map((r, i) => (i === ri ? r.map((x, j) => (j === ci ? v : x)) : r)));
-  const calcCell = (r, ci) => {
-    const calc = (field.calc || []).find((c) => c[2] === ci);
-    if (!calc) return '—';
-    const n = (parseInt(r[calc[0]], 10) || 0) * (parseInt(r[calc[1]], 10) || 0);
-    if (!n) return '—';
-    const [lab, cls] = riskLabel(n);
-    return <span className={`font-semibold ${cls}`}>{`${lab} ${n}`}</span>;
-  };
-  return (
-    <div className="overflow-x-auto">
-      <table className="w-full border-collapse text-[11.5px]">
-        <thead>
-          <tr>
-            {cols.map((c) => (
-              <th key={c.l} className="border-b border-border bg-card2 px-2 py-1.5 text-left text-[10px] uppercase tracking-[0.4px] text-text2">{c.l}</th>
-            ))}
-            <th className="border-b border-border bg-card2" />
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r, ri) => (
-            <tr key={ri}>
-              {cols.map((c, ci) => (
-                <td key={ci} className="px-1.5 py-1">
-                  {c.t === 'calc' ? (
-                    calcCell(r, ci)
-                  ) : c.t === 'select' ? (
-                    <select className={SM_CLS} value={r[ci]} onChange={(e) => set(ri, ci, e.target.value)}>
-                      {c.o?.map((o) => (
-                        <option key={o}>{o}</option>
-                      ))}
-                    </select>
-                  ) : (
-                    <input type={c.t || 'text'} className={SM_CLS} style={c.w ? { minWidth: c.w } : undefined} value={r[ci]} onChange={(e) => set(ri, ci, e.target.value)} />
-                  )}
-                </td>
-              ))}
-              <td className="px-1 py-1">
-                <button type="button" className="cursor-pointer rounded-md border border-border bg-card2 px-2 py-1 text-[10px] text-text2" onClick={() => rows.length > 1 && onChange(rows.filter((_, i) => i !== ri))} title="Remove">
-                  <i className="fa-solid fa-xmark"></i>
-                </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <button type="button" className="mt-1.5 inline-flex cursor-pointer items-center gap-[5px] rounded-[7px] border border-border bg-card2 px-2.5 py-1 text-[10.5px] text-text2" onClick={() => onChange([...rows, blank()])}>
-        <i className="fa-solid fa-plus"></i> Add row
-      </button>
     </div>
   );
 }
