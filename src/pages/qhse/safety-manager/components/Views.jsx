@@ -19,6 +19,7 @@ import {
   isOpen,
   resolveRole,
   short,
+  taskStatus,
 } from "../stores/data";
 import RichText from "./RichText";
 export function Badge({ children, color = "gray" }) {

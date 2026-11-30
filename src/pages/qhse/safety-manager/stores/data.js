@@ -3808,14 +3808,14 @@ const TEAM = [
 ];
 const MYTEAM = TEAM.filter((x) => x[2] < MYLEVEL);
 function taskStatus(r) {
-  if (r.status === "Closed") return B("Closed", "green");
-  if (r.idx === 0) return B("Clarification Requested", "gold");
-  if (r.idx === 1) return B("Assigned", "blue");
+  if (r.status === "Closed") return ["Closed", "green"];
+  if (r.idx === 0) return ["Clarification Requested", "gold"];
+  if (r.idx === 1) return ["Assigned", "blue"];
   if (r.idx === 2)
     return r.status === "Returned"
-      ? B("Reopened", "gold")
-      : B("Acknowledged", "teal");
-  return B("Closed Out · Pending Verification", "purple");
+      ? ["Reopened", "gold"]
+      : ["Acknowledged", "teal"];
+  return ["Closed Out · Pending Verification", "purple"];
 }
 const priB = (p) =>
   B(p || "Normal", p === "Critical" ? "red" : p === "High" ? "gold" : "blue");
@@ -4353,6 +4353,7 @@ export {
   isOpen,
   resolveRole,
   slug,
+  taskStatus,
   B,
   esc,
   short,
