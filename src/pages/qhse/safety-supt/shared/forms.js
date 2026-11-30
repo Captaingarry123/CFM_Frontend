@@ -2863,6 +2863,3 @@ export const forms = {
     ],
   },
 };
-
-// These vessel-submitted records are not available as office-entered forms in this portal.
-["f-inc", "f-insp", "f-invrep-sub"].forEach((formId) => delete forms[formId]);

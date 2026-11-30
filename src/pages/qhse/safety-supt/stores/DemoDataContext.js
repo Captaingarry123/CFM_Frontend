@@ -14,14 +14,7 @@ const initialRecords = () => Object.fromEntries(TABLE_IDS.map((id) => [id, getDe
 function loadRecords() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (!saved || typeof saved !== 'object') return initialRecords();
-    const initial = initialRecords();
-    const merged = { ...initial, ...saved };
-    if (Array.isArray(saved['tbl-insp'])) {
-      const savedById = new Map(saved['tbl-insp'].filter((row) => row?.ID).map((row) => [row.ID, row]));
-      merged['tbl-insp'] = initial['tbl-insp'].map((row) => ({ ...row, ...(savedById.get(row.ID) || {}) }));
-    }
-    return merged;
+    return saved && typeof saved === 'object' ? { ...initialRecords(), ...saved } : initialRecords();
   } catch {
     return initialRecords();
   }
@@ -36,13 +29,7 @@ function saveNext(next) {
 }
 
 function rowsFrom(records, id) {
-  if (id?.startsWith('workflow-')) {
-    const seed = getWorkflowDemoRows(id.slice(9));
-    const saved = records[id];
-    if (!saved) return seed;
-    return seed.map((row, index) => saved[index] ? { ...row, ...saved[index] } : row).concat(saved.slice(seed.length));
-  }
-  return records[id] ?? getDemoRows(id);
+  return records[id] ?? (id?.startsWith('workflow-') ? getWorkflowDemoRows(id.slice(9)) : getDemoRows(id));
 }
 
 export const useDemoDataStore = create((set, get) => ({
@@ -60,7 +47,7 @@ export const useDemoDataStore = create((set, get) => ({
   },
   addRow: (id, row) => {
     const previous = get().records;
-    const base = rowsFrom(previous, id);
+    const base = previous[id] ?? getDemoRows(id);
     const next = { ...previous, [id]: [row, ...base] };
     saveNext(next);
     set({ records: next });
