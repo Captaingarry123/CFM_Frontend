@@ -6,7 +6,6 @@ import RoiCalculatorModal from './RoiCalculatorModal';
 import ProfileAvatarImage from './common/ProfileAvatarImage';
 import './PageLayout.css';
 import { useAuth } from '../contexts/AuthContext';
-import DemoLoginToggle from './admin/DemoLoginToggle';
 
 /**
  * Common PageLayout component for all pages
@@ -122,7 +121,6 @@ const PageLayout = ({
                 </div>
                 {/* Right side - ROI (admin) + Profile + Menu (mobile) */}
                 <div className="flex items-center gap-2 flex-shrink-0">
-                  {isAdminRoute && header && <DemoLoginToggle />}
                   {isAdminRoute && header && (
                     <button
                       type="button"

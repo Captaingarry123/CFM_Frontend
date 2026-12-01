@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { api } from '../utils/api';
@@ -7,11 +7,8 @@ import { readDevicePosition } from '../utils/devicePosition';
 import {
   DEPARTMENTS,
   getDepartmentRoles,
-  getRolePlaceholderEmail,
   isRoleValidForDepartment,
 } from '../constants/dexCentralDepartments';
-import useDemoLoginMode from '../hooks/useDemoLoginMode';
-import { resolveLoginPassword } from '../stores/demoLoginStore';
 import DexCentralBrandLogo from '../components/auth/DexCentralBrandLogo';
 import DexCentralCustomSelect from '../components/auth/DexCentralCustomSelect';
 import toast from 'react-hot-toast';
@@ -32,7 +29,6 @@ import {
   ChevronDown,
   ArrowRight,
   Info,
-  Check,
 } from 'lucide-react';
 import './DexCentralMaritimeLogin.css';
 
@@ -41,8 +37,6 @@ export default function DexCentralMaritimeLogin() {
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const { login, setUser, setUserType } = useAuth();
-  const demoLogin = useDemoLoginMode();
-  const demoWasOnRef = useRef(false);
 
   // Mode: 'client' | 'vessel'
   const initialMode = useMemo(() => {
@@ -111,50 +105,6 @@ export default function DexCentralMaritimeLogin() {
       // Keep placeholder clean, but optionally assist if user selects tech hub
     }
   }, [selectedDepartment, email]);
-
-  useEffect(() => {
-    if (!demoLogin.enabled) {
-      if (demoWasOnRef.current) {
-        setPassword('');
-        setVesselPassword('');
-        setShowPassword(false);
-        setShowVesselPassword(false);
-      }
-      demoWasOnRef.current = false;
-      return;
-    }
-
-    demoWasOnRef.current = true;
-
-    if (!selectedDepartment && DEPARTMENTS[0]) {
-      setSelectedDepartment(DEPARTMENTS[0].id);
-      return;
-    }
-
-    const roles = getDepartmentRoles(selectedDepartment);
-    if (!selectedRole && roles[0]) {
-      setSelectedRole(roles[0].value);
-      return;
-    }
-
-    const demoEmail = getRolePlaceholderEmail(selectedDepartment, selectedRole);
-    if (demoEmail) setEmail(demoEmail);
-
-    const binaryPass = demoLogin.passwordBin || demoLogin.vesselPasswordBin || '';
-    if (binaryPass) {
-      setPassword(binaryPass);
-      setShowPassword(true);
-      setVesselPassword(binaryPass);
-      setShowVesselPassword(true);
-    }
-
-    const firstVessel = vesselList[0];
-    const demoVesselId = firstVessel?.name || firstVessel?.vesselCode || '';
-    if (demoVesselId) {
-      setSelectedVessel(firstVessel.name || demoVesselId);
-      setVesselLoginId((current) => current || demoVesselId);
-    }
-  }, [demoLogin.enabled, demoLogin.passwordBin, demoLogin.vesselPasswordBin, selectedDepartment, selectedRole, vesselList]);
 
   // Load public vessels list for vessel selector
   useEffect(() => {
@@ -260,7 +210,7 @@ export default function DexCentralMaritimeLogin() {
 
       const result = await login(
         email.trim(),
-        resolveLoginPassword(password, demoLogin),
+        password,
         'client',
         extras
       );
@@ -316,7 +266,7 @@ export default function DexCentralMaritimeLogin() {
 
       const response = await api.post('/auth/vessel/login', {
         vesselName: targetVesselName,
-        password: resolveLoginPassword(vesselPassword, demoLogin),
+        password: vesselPassword,
         latitude: locationData.latitude,
         longitude: locationData.longitude,
       });
@@ -481,17 +431,6 @@ export default function DexCentralMaritimeLogin() {
           RIGHT PANEL: Client Login / Vessel Login Form
           ========================================================= */}
       <section className="dexcentral-right-panel" aria-label="Sign In Panel">
-        {demoLogin.enabled && (
-          <button
-            type="button"
-            className="dexcentral-demo-login-mark"
-            title="Demo login is ON"
-            aria-label="Demo login is ON"
-            onClick={() => {}}
-          >
-            <Check size={11} strokeWidth={3} />
-          </button>
-        )}
         <div className="dexcentral-form-card">
           {/* Card Top Brand & Header */}
           <div className="dexcentral-card-header">
@@ -629,7 +568,7 @@ export default function DexCentralMaritimeLogin() {
                         setFormErrors((prev) => ({ ...prev, email: null }));
                       }
                     }}
-                    placeholder={demoLogin.enabled ? 'Demo email for the selected role' : 'Enter email address'}
+                    placeholder="Enter email address"
                     autoComplete="email"
                     className="dexcentral-input"
                   />
@@ -650,7 +589,7 @@ export default function DexCentralMaritimeLogin() {
                   </span>
                   <input
                     id="dc-password"
-                    type={demoLogin.enabled || showPassword ? 'text' : 'password'}
+                    type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => {
                       setPassword(e.target.value);
@@ -658,7 +597,7 @@ export default function DexCentralMaritimeLogin() {
                         setFormErrors((prev) => ({ ...prev, password: null }));
                       }
                     }}
-                    placeholder={demoLogin.enabled ? 'Demo password' : 'Enter your password'}
+                    placeholder="Enter your password"
                     autoComplete="current-password"
                     className="dexcentral-input"
                   />
@@ -820,7 +759,7 @@ export default function DexCentralMaritimeLogin() {
                   </span>
                   <input
                     id="dc-vessel-password"
-                    type={demoLogin.enabled || showVesselPassword ? 'text' : 'password'}
+                    type={showVesselPassword ? 'text' : 'password'}
                     value={vesselPassword}
                     onChange={(e) => {
                       setVesselPassword(e.target.value);
@@ -828,7 +767,7 @@ export default function DexCentralMaritimeLogin() {
                         setFormErrors((prev) => ({ ...prev, vesselPassword: null }));
                       }
                     }}
-                    placeholder={demoLogin.enabled ? 'Demo password' : 'Enter vessel password'}
+                    placeholder="Enter vessel password"
                     autoComplete="current-password"
                     className="dexcentral-input"
                   />

@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { createPortal } from 'react-dom';
 import toast from 'react-hot-toast';
 import { validateContractLogin } from '../../../../utils/contractAuth';
-import useDemoLoginMode from '../../../../hooks/useDemoLoginMode';
 import {
   createPmsSession,
   notifyPmsSessionUpdated,
@@ -17,7 +16,6 @@ import {
 } from './utils/pmsLaunch';
 
 export function usePmsLaunch(session) {
-  const demoLogin = useDemoLoginMode();
   const [open, setOpen] = useState(false);
   const [loginId, setLoginId] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -32,11 +30,6 @@ export function usePmsLaunch(session) {
     setOpen(false);
     setLoginId('');
   }, [submitting]);
-
-  useEffect(() => {
-    if (!open || !demoLogin.enabled) return;
-    setLoginId(session?.id || '');
-  }, [open, demoLogin.enabled, session?.id]);
 
   const launchPmsFromSession = useCallback(async (portalSession, contractId) => {
     const userId = String(contractId || portalSession?.id || '').trim();
@@ -74,31 +67,14 @@ export function usePmsLaunch(session) {
       event.preventDefault();
       event.stopPropagation();
       if (!PMS_LAUNCH_ENABLED) return true;
-      if (demoLogin.enabled) {
-        launchPmsFromSession(session, session?.id).catch((err) => {
-          toast.error(err?.message || 'Unable to launch PMS');
-        });
-        return true;
-      }
       openModal();
       return true;
     },
-    [demoLogin.enabled, launchPmsFromSession, openModal, session]
+    [openModal]
   );
 
   const handleSubmit = useCallback(async () => {
     const userId = loginId.trim();
-    if (demoLogin.enabled) {
-      try {
-        setSubmitting(true);
-        await launchPmsFromSession(session, userId || session?.id);
-      } catch (err) {
-        toast.error(err?.message || 'Unable to launch PMS');
-      } finally {
-        setSubmitting(false);
-      }
-      return;
-    }
     if (!userId) {
       toast.error('Please enter your Contract ID');
       return;
@@ -141,7 +117,7 @@ export function usePmsLaunch(session) {
     } finally {
       setSubmitting(false);
     }
-  }, [demoLogin.enabled, launchPmsFromSession, loginId, session]);
+  }, [launchPmsFromSession, loginId, session]);
 
   const overlay =
     open &&
