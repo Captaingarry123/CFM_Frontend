@@ -38,9 +38,6 @@ import {
 import { useStaffVesselLiveSync } from '../../../hooks/useStaffVesselLiveSync';
 import { connectionLabel, useLiveVesselPositions } from '../../../hooks/useLiveVesselPositions';
 import CrewChangeActionModal from '../../../components/CrewChangeActionModal';
-import ApprovalDetailModal from '../../../components/shared/ApprovalDetailModal';
-import PortalGlobalSearch from '../../../components/shared/PortalGlobalSearch';
-import { fetchCrewingKpis } from '../../../services/crewingPhase1Api';
 import {
   loadCertificates,
   paintCertificatesTable,
@@ -163,10 +160,7 @@ function FleetDirectorPortalShell() {
   const [phase1RefreshTick, setPhase1RefreshTick] = useState(0);
   const [liveCrewRows, setLiveCrewRows] = useState([]);
   const [approvalPendingCount, setApprovalPendingCount] = useState(0);
-  const [pendingApprovalsList, setPendingApprovalsList] = useState([]);
-  const [fleetKpiData, setFleetKpiData] = useState(null);
   const [detailCcId, setDetailCcId] = useState('');
-  const [detailApprovalId, setDetailApprovalId] = useState('');
   const [ccFleetSummary, setCcFleetSummary] = useState({
     overdueCount: 0,
     due30Count: 0,
@@ -776,21 +770,12 @@ function FleetDirectorPortalShell() {
 
     const paint = async () => {
       try {
-        const [pendingRes, kpiRes] = await Promise.all([
-          listApprovals({ status: 'pending', mineOnly: 'false' }).catch(() => null),
-          fetchCrewingKpis().catch(() => null),
-        ]);
+        const pendingRes = await listApprovals({ status: 'pending', mineOnly: 'false' });
         if (!cancelled) {
-          const pendingItems = pendingRes?.data?.data || pendingRes?.data?.approvals || [];
-          setPendingApprovalsList(pendingItems);
-          setApprovalPendingCount(pendingItems.length);
-          if (kpiRes) setFleetKpiData(kpiRes);
+          setApprovalPendingCount((pendingRes?.data?.data || []).length);
         }
       } catch {
-        if (!cancelled) {
-          setPendingApprovalsList([]);
-          setApprovalPendingCount(0);
-        }
+        if (!cancelled) setApprovalPendingCount(0);
       }
 
       if (activeScreen === 'crew-changes' || activeScreen === 'dashboard' || activeScreen === 'vessel-drilldown') {
@@ -902,7 +887,6 @@ function FleetDirectorPortalShell() {
 
     return wireCrewChangeTableActions(root, {
       onView: (id) => setDetailCcId(id),
-      onApprovalView: (id) => setDetailApprovalId(id),
       onRefresh: () => setPhase1RefreshTick((n) => n + 1),
       onApprovalRefresh: () => setPhase1RefreshTick((n) => n + 1),
     });
@@ -1250,26 +1234,7 @@ function FleetDirectorPortalShell() {
             <i className="fa-solid fa-compass ic"></i>
             <span id="pg-text">{activeScreen === 'dashboard' ? 'Fleet Dashboard' : activeScreen.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())}</span>
           </div>
-          <div className="sb2" style={{ maxWidth: '250px', flex: '0 1 250px', minWidth: '160px' }}>
-            <i className="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-            <PortalGlobalSearch
-              placeholder="Search vessels, crew, approvals..."
-              ariaLabel="Search vessels, crew, approvals"
-              vessels={vesselStats}
-              approvals={pendingApprovalsList}
-              screens={SCREEN_IDS.filter((id) => canShow(id)).map((id) => ({
-                id,
-                label: id === 'dashboard'
-                  ? 'Fleet Dashboard'
-                  : id.replace(/-/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase()),
-              }))}
-              crewSearchScreenId="manning"
-              vesselSearchScreenId="fleet-vessels"
-              approvalSearchScreenId="approvals"
-              taskSearchScreenId="tasks-delegation"
-              onSelectScreen={(screenId) => nav(screenId)}
-            />
-          </div>
+          <div className="sb2" style={{ maxWidth: '260px', flex: '0 0 260px' }}><i className="fa-solid fa-magnifying-glass"></i><input placeholder="Search vessels, crew, approvals..." /></div>
           <div className="topbar-menu-wrap">
             <button
               className={`tbtn fleet-vessels-btn ${activeScreen === 'fleet-vessels' ? 'active' : ''}`}
@@ -1301,41 +1266,27 @@ function FleetDirectorPortalShell() {
         <div id="content">
 
           {/* SCREEN 1: FLEET DASHBOARD */}
-          {(() => {
-            const fdOverview = fleetKpiData?.overview || null;
-            const fdWorkforce = fleetKpiData?.workforce || null;
-            const liveVesselCount = vesselStats.length || fdOverview?.vesselCount || 0;
-            const dryDockCount = vesselStats.filter((v) => String(v?.status || '').toLowerCase().includes('dry')).length;
-            const operatingCount = Math.max(0, liveVesselCount - dryDockCount);
-            const liveCrewCount = fdOverview?.managedCrew;
-            const crewStatus = fdOverview?.crewStatusCounts;
-            const liveManningPct = fdWorkforce?.manningCompliancePct;
-            const certsDueCount = fdOverview
-              ? Number(fdOverview.certsExpiringSoon || 0) + Number(fdOverview.certsExpired || 0)
-              : null;
-
-            return (
           <div className={`screen ${activeScreen === 'dashboard' ? 'active' : ''}`} id="sc-dashboard">
-            <div className="sh"><div><h2>Fleet Dashboard</h2><div className="sub">Real-time fleet operations — {liveVesselCount} vessels under your command</div></div>
+            <div className="sh"><div><h2>Fleet Dashboard</h2><div className="sub">Real-time fleet operations — 47 vessels under your command</div></div>
               <div className="sh-actions">
-                <select className="fsel" defaultValue="all"><option value="all">All Vessels ({liveVesselCount})</option><option value="bulk">Bulk Carriers</option><option value="tanker">Tankers</option><option value="container">Containers</option><option value="gas">Gas Carriers</option></select>
-                <button className="tbtn blue" onClick={() => nav('reports')}><i className="fa-solid fa-file-export"></i> Export Fleet Report</button>
+                <select className="fsel" defaultValue="All Vessels (47)"><option>All Vessels (47)</option><option>Bulk Carriers (18)</option><option>Tankers (12)</option><option>Containers (10)</option><option>Gas Carriers (7)</option></select>
+                <button className="tbtn blue"><i className="fa-solid fa-file-export"></i> Export Fleet Report</button>
               </div>
             </div>
 
             <div className="row">
-              <div className="sc c5" onClick={() => nav('vessel-overview')}><div className="si" style={{ background: 'rgba(26,143,227,.14)', color: 'var(--brand)' }}><i className="fa-solid fa-ship"></i></div><div className="sl">FLEET SIZE</div><div className="sv">{fleetKpiData || vesselStats.length ? liveVesselCount : '—'}</div><div className="ss">{operatingCount} operating · {dryDockCount} dry dock</div></div>
-              <div className="sc c5" onClick={() => nav('manning')}><div className="si" style={{ background: 'rgba(15,196,181,.14)', color: 'var(--accent2)' }}><i className="fa-solid fa-users"></i></div><div className="sl">TOTAL CREW</div><div className="sv">{liveCrewCount != null ? Number(liveCrewCount).toLocaleString() : '—'}</div><div className="ss">{crewStatus ? `${crewStatus.onBoard ?? 0} onboard · ${crewStatus.onLeave ?? 0} on leave` : 'Live tenant crew pool'}</div></div>
-              <div className="sc c5" onClick={() => nav('manning')}><div className="si" style={{ background: 'rgba(46,204,113,.14)', color: 'var(--success)' }}><i className="fa-solid fa-chart-line"></i></div><div className="sl">MANNING LEVEL</div><div className="sv">{liveManningPct != null ? `${liveManningPct}%` : '—'}</div><div className="ss">Target: 98% {fdWorkforce?.vesselsBelowMin != null ? <span style={{ color: 'var(--gold)' }}>· {fdWorkforce.vesselsBelowMin} below min</span> : null}</div></div>
-              <div className="sc c5" onClick={() => nav('fleet-cost')}><div className="si" style={{ background: 'rgba(244,185,66,.14)', color: 'var(--gold)' }}><i className="fa-solid fa-dollar-sign"></i></div><div className="sl">COST EFFICIENCY</div><div className="sv">{fdWorkforce?.costEfficiencyPct != null ? `${fdWorkforce.costEfficiencyPct}%` : '—'}</div><div className="ss">vs budget targets</div></div>
+              <div className="sc c5" onClick={() => nav('vessel-overview')}><div className="si" style={{ background: 'rgba(26,143,227,.14)', color: 'var(--brand)' }}><i className="fa-solid fa-ship"></i></div><div className="sl">FLEET SIZE</div><div className="sv">47</div><div className="ss">43 operating · 4 dry dock</div></div>
+              <div className="sc c5" onClick={() => nav('manning')}><div className="si" style={{ background: 'rgba(15,196,181,.14)', color: 'var(--accent2)' }}><i className="fa-solid fa-users"></i></div><div className="sl">TOTAL CREW</div><div className="sv">1,284</div><div className="ss">1,196 onboard · 88 on leave</div></div>
+              <div className="sc c5" onClick={() => nav('manning')}><div className="si" style={{ background: 'rgba(46,204,113,.14)', color: 'var(--success)' }}><i className="fa-solid fa-chart-line"></i></div><div className="sl">MANNING LEVEL</div><div className="sv">96.4%</div><div className="ss">Target: 98% <span style={{ color: 'var(--gold)' }}>· ↓ 1.6%</span></div></div>
+              <div className="sc c5" onClick={() => nav('fleet-cost')}><div className="si" style={{ background: 'rgba(244,185,66,.14)', color: 'var(--gold)' }}><i className="fa-solid fa-dollar-sign"></i></div><div className="sl">FLEET OPEX / DAY</div><div className="sv">$140K</div><div className="ss"><span style={{ color: 'var(--success)' }}>↓ 2.8%</span> vs budget</div></div>
               <div className="sc c5" onClick={() => nav('crew-changes')}><div className="si" style={{ background: 'rgba(232,69,69,.14)', color: 'var(--danger)' }}><i className="fa-solid fa-people-arrows"></i></div><div className="sl">CREW CHANGES DUE</div><div className="sv" style={{ color: 'var(--gold)' }}>{ccFleetSummary.due30Count}</div><div className="ss">Next 30 days · {ccFleetSummary.overdueCount} overdue</div></div>
             </div>
 
             <div className="row">
-              <div className="sc c5" onClick={() => nav('cii')}><div className="si" style={{ background: 'rgba(46,204,113,.14)', color: 'var(--success)' }}><i className="fa-solid fa-leaf"></i></div><div className="sl">CERT COMPLIANCE</div><div className="sv" style={{ color: 'var(--success)' }}>{fdOverview?.certCompliancePct != null ? `${fdOverview.certCompliancePct}%` : '—'}</div><div className="ss">Fleet certificates compliance</div></div>
-              <div className="sc c5" onClick={() => nav('psc')}><div className="si" style={{ background: 'rgba(46,204,113,.14)', color: 'var(--success)' }}><i className="fa-solid fa-shield"></i></div><div className="sl">OPEN INCIDENTS</div><div className="sv" style={{ color: fleetKpiData?.safety?.openIncidents ? 'var(--danger)' : 'var(--success)' }}>{fleetKpiData?.safety?.openIncidents != null ? fleetKpiData.safety.openIncidents : '—'}</div><div className="ss">Live safety &amp; PSC status</div></div>
-              <div className="sc c5" onClick={() => nav('certificates')}><div className="si" style={{ background: 'rgba(232,69,69,.14)', color: 'var(--danger)' }}><i className="fa-solid fa-certificate"></i></div><div className="sl">CERTS EXPIRING ≤30D</div><div className="sv" style={{ color: 'var(--danger)' }}>{certsDueCount != null ? certsDueCount : '—'}</div><div className="ss">{fdOverview ? `${fdOverview.certsExpired ?? 0} already expired` : 'Live certificate alerts'}</div></div>
-              <div className="sc c5" onClick={() => nav('dry-dock')}><div className="si" style={{ background: 'rgba(26,143,227,.14)', color: 'var(--brand)' }}><i className="fa-solid fa-wrench"></i></div><div className="sl">DRY DOCK</div><div className="sv">{vesselStats.length ? dryDockCount : '—'}</div><div className="ss">Vessels in dry dock status</div></div>
+              <div className="sc c5" onClick={() => nav('cii')}><div className="si" style={{ background: 'rgba(46,204,113,.14)', color: 'var(--success)' }}><i className="fa-solid fa-leaf"></i></div><div className="sl">CII AVG RATING</div><div className="sv" style={{ color: 'var(--success)' }}>B</div><div className="ss">38 A/B · 9 C · 0 D/E</div></div>
+              <div className="sc c5" onClick={() => nav('psc')}><div className="si" style={{ background: 'rgba(46,204,113,.14)', color: 'var(--success)' }}><i className="fa-solid fa-shield"></i></div><div className="sl">PSC DETENTIONS</div><div className="sv" style={{ color: 'var(--success)' }}>0</div><div className="ss">YTD zero tolerance</div></div>
+              <div className="sc c5" onClick={() => nav('certificates')}><div className="si" style={{ background: 'rgba(232,69,69,.14)', color: 'var(--danger)' }}><i className="fa-solid fa-certificate"></i></div><div className="sl">CERTS EXPIRING ≤30D</div><div className="sv" style={{ color: 'var(--danger)' }}>37</div><div className="ss">7 already expired</div></div>
+              <div className="sc c5" onClick={() => nav('dry-dock')}><div className="si" style={{ background: 'rgba(26,143,227,.14)', color: 'var(--brand)' }}><i className="fa-solid fa-wrench"></i></div><div className="sl">DRY DOCK</div><div className="sv">4</div><div className="ss">2 scheduled · 2 emergency</div></div>
               <div className="sc c5" onClick={() => nav('approvals')}><div className="si" style={{ background: 'rgba(244,185,66,.14)', color: 'var(--gold)' }}><i className="fa-solid fa-stamp"></i></div><div className="sl">PENDING APPROVALS</div><div className="sv" style={{ color: 'var(--gold)' }}>{approvalPendingCount}</div><div className="ss">Real-time live approvals queue</div></div>
             </div>
 
@@ -1446,8 +1397,6 @@ function FleetDirectorPortalShell() {
               <div className="tl-item"><div className="tl-dot" style={{ background: 'rgba(244,185,66,.15)', borderColor: 'var(--gold)', color: 'var(--gold)' }}><i className="fa-solid fa-wrench"></i></div><div className="tl-body"><div className="tt">MV Aurora Borealis entered dry dock — crew redeployment scheduled</div><div className="tm">2 days ago · 22 crew to reassign · ETA 30 days</div></div></div>
             </div>
           </div>
-            );
-          })()}
 
           <div className={`screen ${activeScreen === 'fleet-vessels' ? 'active' : ''}`} id="sc-fleet-vessels">
             <CmFleetVesselsDatabaseScreen
@@ -2766,13 +2715,6 @@ function FleetDirectorPortalShell() {
         crewChangeId={detailCcId}
         mode="manager"
         onClose={() => setDetailCcId('')}
-        onChanged={() => setPhase1RefreshTick((n) => n + 1)}
-      />
-      <ApprovalDetailModal
-        open={Boolean(detailApprovalId)}
-        approvalId={detailApprovalId}
-        readOnly
-        onClose={() => setDetailApprovalId('')}
         onChanged={() => setPhase1RefreshTick((n) => n + 1)}
       />
     </div>

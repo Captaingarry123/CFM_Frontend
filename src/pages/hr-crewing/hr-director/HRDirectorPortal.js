@@ -61,8 +61,6 @@ import {
   formatApprovalAmount,
 } from '../../../services/approvalWiring';
 import PortalLiveApprovalRows from '../../../components/shared/PortalLiveApprovalRows';
-import PortalGlobalSearch from '../../../components/shared/PortalGlobalSearch';
-import { fetchCrewingKpis } from '../../../services/crewingPhase1Api';
 import { subscribeToPortalLiveRefresh } from '../../../services/socket';
 import { listSharedCrew, unwrapCrewList } from '../../../services/sharedCrewApi';
 import {
@@ -444,17 +442,7 @@ function HRDirectorPortalShell() {
   const [approvedApprovals, setApprovedApprovals] = useState([]);
   const [rejectedApprovals, setRejectedApprovals] = useState([]);
   const [hrApprovalView, setHrApprovalView] = useState(null);
-  const [hrKpiData, setHrKpiData] = useState(null);
   const hrActorRoleKey = resolveActorRoleKey(user, user?.type || 'client');
-
-  const reloadHrKpis = useCallback(async () => {
-    try {
-      const kpis = await fetchCrewingKpis();
-      setHrKpiData(kpis || null);
-    } catch (err) {
-      console.error('[HR] KPI load failed', err);
-    }
-  }, []);
 
   const reloadHrApprovals = useCallback(async () => {
     try {
@@ -494,19 +482,17 @@ function HRDirectorPortalShell() {
   useEffect(() => {
     reloadHrApprovals();
     reloadLeaves();
-    reloadHrKpis();
-  }, [reloadHrApprovals, reloadLeaves, reloadHrKpis]);
+  }, [reloadHrApprovals, reloadLeaves]);
 
   useEffect(() => {
     const unsub = subscribeToPortalLiveRefresh(() => {
       reloadHrApprovals();
       reloadLeaves();
-      reloadHrKpis();
     });
     return () => {
       if (typeof unsub === 'function') unsub();
     };
-  }, [reloadHrApprovals, reloadLeaves, reloadHrKpis]);
+  }, [reloadHrApprovals, reloadLeaves]);
 
   const [crewDbTabPages, setCrewDbTabPages] = useState({
     'All Crew': 1,
@@ -1387,44 +1373,27 @@ function HRDirectorPortalShell() {
     );
   };
 
-  const renderDashboard = () => {
-    const kpiOverview = hrKpiData?.overview || null;
-    const kpiWorkforce = hrKpiData?.workforce || null;
-    const liveActiveCrew = kpiOverview?.managedCrew ?? kpiWorkforce?.activeCrew;
-    const liveManningPct = kpiWorkforce?.manningCompliancePct;
-    const liveOpenRequisitions = kpiWorkforce?.openRequisitions ?? kpiOverview?.openCrewChanges;
-    const liveCertExpiring60d = kpiWorkforce?.certExpiring60d;
-    const liveCertCritical30d = kpiWorkforce?.certCritical30d;
-    const liveVesselsBelowMin = kpiWorkforce?.vesselsBelowMin;
-    const liveCostEfficiencyPct = kpiWorkforce?.costEfficiencyPct;
-    const liveCrewStatus = kpiOverview?.crewStatusCounts;
-    const liveAlerts = Array.isArray(kpiOverview?.expiryAlerts) ? kpiOverview.expiryAlerts : [];
-
-    return (
+  const renderDashboard = () => (
     <div className="screen active">
       <div className="sh">
-        <div><h2>HR Director Dashboard</h2><div className="sub">Maritime Crew Management Overview — Live Scope{kpiOverview?.crewScopeLabel ? ` (${kpiOverview.crewScopeLabel})` : ''}</div></div>
+        <div><h2>HR Director Dashboard</h2><div className="sub">Maritime Crew Management Overview — April 2026</div></div>
         <div className="sh-actions">
           <button className="tbtn pri" onClick={openAddCrewModal}><i className="fa-solid fa-plus"></i> Add Crew</button>
-          <button className="tbtn green" onClick={() => nav('reports')}><i className="fa-solid fa-download"></i> Export</button>
+          <button className="tbtn green"><i className="fa-solid fa-download"></i> Export</button>
         </div>
       </div>
 
       <div className="ai-panel">
         <div className="ai-label"><i className="fa-solid fa-robot"></i> DexCentral AI Insight</div>
-        <p>
-          {hrKpiData
-            ? `${fmtHr(liveCertExpiring60d ?? 0)} crew certificates expiring within 60 days (${fmtHr(liveCertCritical30d ?? 0)} critical ≤30d). ${fmtHr(liveVesselsBelowMin ?? 0)} vessels below target manning levels. Recruitment & crew-change pipeline has ${fmtHr(liveOpenRequisitions ?? 0)} open items and ${fmtHr(pendingApprovals.length)} pending approvals.`
-            : 'Loading live fleet, certificate, and crew manning insights…'}
-        </p>
+        <p>{fmtHr(HR_METRICS.certExpiring60d)} crew certificates expiring within 60 days require immediate attention. {HR_METRICS.vesselsBelowMin} vessels are below minimum manning levels. Recruitment pipeline has {HR_METRICS.openRequisitions} active requisitions with average time-to-fill at 28 days. Recommend prioritizing STCW refresher training batch for Q2.</p>
       </div>
 
       <div className="kpi-row">
-        <div className="kpi" onClick={() => nav('crew-db')} style={{ cursor: 'pointer' }}><div className="kl">Total Active Crew</div><div className="kv" style={{ color: 'var(--brand)' }}>{liveActiveCrew != null ? fmtHr(liveActiveCrew) : '—'}</div><div className="kd" style={{ color: 'var(--text2)' }}>{liveCrewStatus ? `${fmtHr(liveCrewStatus.onBoard ?? 0)} onboard · ${fmtHr(liveCrewStatus.inPool ?? 0)} in pool` : 'Live tenant crew pool'}</div></div>
-        <div className="kpi" onClick={() => nav('crew-planning')} style={{ cursor: 'pointer' }}><div className="kl">Manning Compliance</div><div className="kv" style={{ color: 'var(--success)' }}>{liveManningPct != null ? `${liveManningPct}%` : '—'}</div><div className="pb"><div className="pf g" style={{ width: `${Math.min(100, Math.max(0, Number(liveManningPct) || 0))}%` }}></div></div></div>
-        <div className="kpi" onClick={() => nav('recruitment')} style={{ cursor: 'pointer' }}><div className="kl">Open Crew Changes / Req.</div><div className="kv" style={{ color: 'var(--gold)' }}>{liveOpenRequisitions != null ? fmtHr(liveOpenRequisitions) : '—'}</div><div className="kd" style={{ color: 'var(--text2)' }}>{kpiOverview?.crewChangesDue30 != null ? `${fmtHr(kpiOverview.crewChangesDue30)} due in 30d` : 'Live pipeline'}</div></div>
-        <div className="kpi" onClick={() => nav('training')} style={{ cursor: 'pointer' }}><div className="kl">Cert Expiring (60d)</div><div className="kv" style={{ color: 'var(--danger)' }}>{liveCertExpiring60d != null ? fmtHr(liveCertExpiring60d) : '—'}</div><div className="kd" style={{ color: 'var(--danger)' }}><i className="fa-solid fa-exclamation-triangle"></i> {liveCertCritical30d != null ? `${fmtHr(liveCertCritical30d)} critical` : '—'}</div></div>
-        <div className="kpi" onClick={() => nav('budget')} style={{ cursor: 'pointer' }}><div className="kl">Cost Efficiency</div><div className="kv">{liveCostEfficiencyPct != null ? `${liveCostEfficiencyPct}%` : '—'}</div><div className="kd" style={{ color: 'var(--text2)' }}>Live variance vs budget</div></div>
+        <div className="kpi"><div className="kl">Total Active Crew</div><div className="kv" style={{ color: 'var(--brand)' }}>{fmtHr(HR_METRICS.activeCrew)}</div><div className="kd" style={{ color: 'var(--success)' }}><i className="fa-solid fa-arrow-up"></i> +34 this month</div></div>
+        <div className="kpi"><div className="kl">Manning Compliance</div><div className="kv" style={{ color: 'var(--success)' }}>96.2%</div><div className="pb"><div className="pf g" style={{ width: '96.2%' }}></div></div></div>
+        <div className="kpi"><div className="kl">Open Requisitions</div><div className="kv" style={{ color: 'var(--gold)' }}>{HR_METRICS.openRequisitions}</div><div className="kd" style={{ color: 'var(--text2)' }}>Avg time-to-fill: 28 days</div></div>
+        <div className="kpi"><div className="kl">Cert Expiring (60d)</div><div className="kv" style={{ color: 'var(--danger)' }}>{HR_METRICS.certExpiring60d}</div><div className="kd" style={{ color: 'var(--danger)' }}><i className="fa-solid fa-exclamation-triangle"></i> {HR_METRICS.certCritical30d} critical</div></div>
+        <div className="kpi"><div className="kl">Monthly Payroll</div><div className="kv">$3.2M</div><div className="kd" style={{ color: 'var(--success)' }}><i className="fa-solid fa-arrow-down"></i> -2.1% vs budget</div></div>
       </div>
 
       <div className="row">
@@ -1435,32 +1404,36 @@ function HRDirectorPortalShell() {
               <thead><tr><th>Vessel</th><th>Manager</th><th>Manning</th><th>Onboard</th><th>Status</th></tr></thead>
               <tbody>
                 {(() => {
+                  const fallbackFleet = HR_TOPBAR_VESSELS.filter((x) => x.isLive).map((x, idx) => ({
+                    _id: x.id,
+                    name: x.name,
+                    imo: `IMO-93${(1200 + idx).toString()}`,
+                    crewingManager: ['Rajesh Kumar', 'Ayesha Khan', 'Naveen Singh'][idx % 3],
+                    stats: { onBoardCount: 20 + (idx % 5) },
+                    status: 'Active'
+                  }));
+                  const list = vesselStats.length > 0 ? vesselStats : fallbackFleet;
+
                   if (vesselStatsLoading && vesselStats.length === 0) {
                     return <tr><td colSpan="5" style={{ textAlign: 'center', color: 'var(--text2)', padding: '20px' }}><i className="fa-solid fa-spinner fa-spin" style={{ marginRight: '8px', color: 'var(--brand)' }}></i> Loading fleet status...</td></tr>;
                   }
-                  if (vesselStats.length === 0) {
-                    return <tr><td colSpan="5" style={{ textAlign: 'center', color: 'var(--text2)', padding: '18px' }}>No fleet vessels found for this account.</td></tr>;
-                  }
 
-                  return vesselStats.slice(0, 5).map((v) => {
-                    const onBoardCount = Number(v?.stats?.onBoardCount ?? 0);
-                    return (
-                      <tr key={v._id}>
-                        <td>
-                          <div style={{ fontWeight: 600 }}>{v.name}</div>
-                          <div style={{ fontSize: '9px', color: 'var(--text2)' }}>IMO: {v.imo || '—'}</div>
-                        </td>
-                        <td><div style={{ fontSize: '11px' }}>{v.crewingManager || '—'}</div></td>
-                        <td>
-                          <div className="pb" style={{ height: '4px', width: '60px' }}>
-                            <div className={`pf ${onBoardCount < 22 ? 'y' : 'g'}`} style={{ width: `${Math.min(100, (onBoardCount / 24) * 100)}%` }}></div>
-                          </div>
-                        </td>
-                        <td><span style={{ fontWeight: 600 }}>{onBoardCount}</span> <small style={{ color: 'var(--text2)' }}>/ 24</small></td>
-                        <td><span className={`b b-${v.status === 'Active' ? 'green' : 'gold'}`} style={{ fontSize: '9px', padding: '2px 6px' }}>{v.status || 'Active'}</span></td>
-                      </tr>
-                    );
-                  });
+                  return list.slice(0, 5).map((v) => (
+                    <tr key={v._id}>
+                      <td>
+                        <div style={{ fontWeight: 600 }}>{v.name}</div>
+                        <div style={{ fontSize: '9px', color: 'var(--text2)' }}>IMO: {v.imo}</div>
+                      </td>
+                      <td><div style={{ fontSize: '11px' }}>{v.crewingManager}</div></td>
+                      <td>
+                        <div className="pb" style={{ height: '4px', width: '60px' }}>
+                          <div className={`pf ${v.stats.onBoardCount < 22 ? 'y' : 'g'}`} style={{ width: `${(v.stats.onBoardCount / 24) * 100}%` }}></div>
+                        </div>
+                      </td>
+                      <td><span style={{ fontWeight: 600 }}>{v.stats.onBoardCount}</span> <small style={{ color: 'var(--text2)' }}>/ 24</small></td>
+                      <td><span className={`b b-${v.status === 'Active' ? 'green' : 'gold'}`} style={{ fontSize: '9px', padding: '2px 6px' }}>{v.status}</span></td>
+                    </tr>
+                  ));
                 })()}
               </tbody>
             </table>
@@ -1468,15 +1441,15 @@ function HRDirectorPortalShell() {
         </div>
 
         <div className="c2 card" style={{ display: 'flex', flexDirection: 'column' }}>
-          <div className="ch"><h3><i className="fa-solid fa-funnel-dollar" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Crew & Pipeline Snapshot</h3><button className="tbtn" type="button" onClick={() => nav('analytics')}>View All</button></div>
+          <div className="ch"><h3><i className="fa-solid fa-funnel-dollar" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Recruitment Pipeline</h3><button className="tbtn" type="button" onClick={() => nav('recruitment')}>View All</button></div>
           <div className="chart-bars" style={{ marginTop: 'auto' }}>
-            <div className="bar-col"><div className="bar-val">{liveCrewStatus?.onBoard ?? '—'}</div><div className="bar" style={{ height: '80%', background: 'var(--brand)' }}></div><div className="bar-lbl">On Board</div></div>
-            <div className="bar-col"><div className="bar-val">{liveCrewStatus?.onLeave ?? '—'}</div><div className="bar" style={{ height: '50%', background: 'var(--accent2)' }}></div><div className="bar-lbl">On Leave</div></div>
-            <div className="bar-col"><div className="bar-val">{liveCrewStatus?.inPool ?? '—'}</div><div className="bar" style={{ height: '40%', background: '#f59e0b' }}></div><div className="bar-lbl">In Pool</div></div>
-            <div className="bar-col"><div className="bar-val">{liveOpenRequisitions ?? '—'}</div><div className="bar" style={{ height: '30%', background: 'var(--gold)' }}></div><div className="bar-lbl">Crew Chg</div></div>
-            <div className="bar-col"><div className="bar-val">{pendingApprovals.length}</div><div className="bar" style={{ height: '24%', background: 'var(--success)' }}></div><div className="bar-lbl">Approvals</div></div>
+            <div className="bar-col"><div className="bar-val">42</div><div className="bar" style={{ height: '80%', background: 'var(--brand)' }}></div><div className="bar-lbl">Applied</div></div>
+            <div className="bar-col"><div className="bar-val">28</div><div className="bar" style={{ height: '55%', background: 'var(--accent2)' }}></div><div className="bar-lbl">Screened</div></div>
+            <div className="bar-col"><div className="bar-val">15</div><div className="bar" style={{ height: '32%', background: '#f59e0b' }}></div><div className="bar-lbl">Interview</div></div>
+            <div className="bar-col"><div className="bar-val">8</div><div className="bar" style={{ height: '18%', background: 'var(--gold)' }}></div><div className="bar-lbl">Offer</div></div>
+            <div className="bar-col"><div className="bar-val">5</div><div className="bar" style={{ height: '12%', background: 'var(--success)' }}></div><div className="bar-lbl">Hired</div></div>
           </div>
-          <div style={{ fontSize: '11px', color: 'var(--text2)', marginTop: '8px' }}>Task Completion: <strong style={{ color: 'var(--brand)' }}>{kpiOverview?.taskCompletionPct != null ? `${kpiOverview.taskCompletionPct}%` : '—'}</strong> | Cert Compliance: <strong style={{ color: 'var(--text)' }}>{kpiOverview?.certCompliancePct != null ? `${kpiOverview.certCompliancePct}%` : '—'}</strong></div>
+          <div style={{ fontSize: '11px', color: 'var(--text2)', marginTop: '8px' }}>Conversion Rate: <strong style={{ color: 'var(--brand)' }}>11.9%</strong> | Avg Time-to-Hire: <strong style={{ color: 'var(--text)' }}>28 days</strong></div>
         </div>
       </div>
 
@@ -1487,16 +1460,10 @@ function HRDirectorPortalShell() {
             <table>
               <thead><tr><th>Crew Member</th><th>Certificate</th><th>Expiry</th><th>Urgency</th></tr></thead>
               <tbody>
-                {liveAlerts.length === 0 ? (
-                  <tr><td colSpan="4" style={{ textAlign: 'center', color: 'var(--text2)', padding: '16px' }}>No critical expiring certificates in queue.</td></tr>
-                ) : liveAlerts.slice(0, 5).map((alert, idx) => (
-                  <tr key={alert._id || `${alert.crewName}-${idx}`}>
-                    <td>{alert.crewName || alert.crew || '—'}</td>
-                    <td>{alert.certificateName || alert.title || 'Certificate'}</td>
-                    <td>{formatDateShort(alert.expiryDate)}</td>
-                    <td><span className={`b ${Number(alert.daysRemaining) <= 14 ? 'b-red' : 'b-gold'}`}>{alert.daysRemaining != null ? `${alert.daysRemaining} days` : 'Expiring'}</span></td>
-                  </tr>
-                ))}
+                <tr><td>John Santos</td><td>STCW Basic Safety</td><td>May 12, 2026</td><td><span className="b b-red"><i className="fa-solid fa-fire"></i> Critical</span></td></tr>
+                <tr><td>Maria Chen</td><td>GMDSS Operator</td><td>May 18, 2026</td><td><span className="b b-red"><i className="fa-solid fa-fire"></i> Critical</span></td></tr>
+                <tr><td>Alexei Petrov</td><td>COC Deck Officer</td><td>Jun 05, 2026</td><td><span className="b b-gold"><i className="fa-solid fa-clock"></i> 39 days</span></td></tr>
+                <tr><td>Wei Zhang</td><td>Medical Fitness</td><td>Jun 14, 2026</td><td><span className="b b-gold"><i className="fa-solid fa-clock"></i> 48 days</span></td></tr>
               </tbody>
             </table>
           </div>
@@ -1505,8 +1472,8 @@ function HRDirectorPortalShell() {
         <div className="c2 card">
           <div className="ch"><h3><i className="fa-solid fa-stamp" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Pending Approvals</h3><button className="tbtn green" type="button" onClick={() => nav('approvals')}>View All ({pendingApprovals.length})</button></div>
           {pendingApprovals.length === 0 ? (
-            <div style={{ padding: '12px 0', color: 'var(--text2)', fontSize: 12 }}>No pending approvals in your inbox.</div>
-          ) : pendingApprovals.slice(0, 4).map((item) => (
+            <div style={{ padding: '12px 0', color: 'var(--text2)', fontSize: 12 }}>No pending approvals.</div>
+          ) : pendingApprovals.slice(0, 3).map((item) => (
             <button key={item._id} type="button" className="tl-item" onClick={() => nav('approvals')} title="Open Approvals Center">
               <div className="tl-dot" style={{ borderColor: 'var(--brand)', color: 'var(--brand)', background: 'rgba(26,143,227,.1)' }}><i className="fa-solid fa-stamp"></i></div>
               <div className="tl-body">
@@ -1515,6 +1482,14 @@ function HRDirectorPortalShell() {
               </div>
             </button>
           ))}
+          <button type="button" className="tl-item" onClick={() => nav('leave')} title="Open Leave Management">
+            <div className="tl-dot" style={{ borderColor: 'var(--brand)', color: 'var(--brand)', background: 'var(--brand-glow)' }}><i className="fa-solid fa-plane"></i></div>
+            <div className="tl-body"><div className="tt">Annual Leave — Capt. Rodriguez (28 days)</div><div className="tm">MV Crystal Bay | Dec 15-Jan 12 | Replacement arranged</div></div>
+          </button>
+          <button type="button" className="tl-item" onClick={() => nav('training')} title="Open Training and Certs">
+            <div className="tl-dot" style={{ borderColor: '#f59e0b', color: '#f59e0b', background: 'rgba(245,158,11,.1)' }}><i className="fa-solid fa-graduation-cap"></i></div>
+            <div className="tl-body"><div className="tt">Training Budget — STCW Refresher Batch (12 crew)</div><div className="tm">$18,200 | Manila Training Center | 1 day ago</div></div>
+          </button>
         </div>
       </div>
 
@@ -1522,7 +1497,7 @@ function HRDirectorPortalShell() {
         <div className="c3 card">
           <div className="ch"><h3>Crew by Department</h3></div>
           <div className="donut-wrap">
-            <div className="donut" style={{ background: 'conic-gradient(var(--brand) 0% 35%, #f59e0b 35% 55%, var(--gold) 55% 72%, #0fc4b5 72% 85%, var(--purple) 85% 100%)' }}><div className="donut-center">{liveActiveCrew != null ? fmtHr(liveActiveCrew) : '—'}</div></div>
+            <div className="donut" style={{ background: 'conic-gradient(var(--brand) 0% 35%, #f59e0b 35% 55%, var(--gold) 55% 72%, #0fc4b5 72% 85%, var(--purple) 85% 100%)' }}><div className="donut-center">{fmtHr(HR_METRICS.activeCrew)}</div></div>
             <div className="donut-legend">
               <div className="dl"><div className="dot" style={{ background: 'var(--brand)' }}></div> Deck — 997 (35%)</div>
               <div className="dl"><div className="dot" style={{ background: '#f59e0b' }}></div> Engine — 569 (20%)</div>
@@ -1559,7 +1534,6 @@ function HRDirectorPortalShell() {
       </div>
     </div>
   );
-  };
 
   const renderCrewDbPagination = (tab, labelSuffix) => {
     const pagination = crewDbPaginationByTab[tab];
@@ -1588,7 +1562,7 @@ function HRDirectorPortalShell() {
   const renderCrewDB = () => (
     <div className="screen active">
       <div className="sh">
-        <div><h2>Crew Database</h2><div className="sub">Complete maritime workforce directory — {hrKpiData?.overview?.managedCrew != null ? fmtHr(hrKpiData.overview.managedCrew) : 'Live'} active seafarers</div></div>
+        <div><h2>Crew Database</h2><div className="sub">Complete maritime workforce directory — {fmtHr(HR_METRICS.activeCrew)} active seafarers</div></div>
         <div className="sh-actions">
           <button className="tbtn pri" onClick={openAddCrewModal}><i className="fa-solid fa-plus"></i> Add Crew</button>
           <button className="tbtn green"><i className="fa-solid fa-file-export"></i> Export CSV</button>
@@ -3063,7 +3037,7 @@ function HRDirectorPortalShell() {
             <div className="donut" style={{ background: 'conic-gradient(var(--brand) 0% 38%, #f59e0b 38% 58%, var(--gold) 58% 72%, #0fc4b5 72% 84%, var(--purple) 84% 100%)' }}>
               <div className="donut-center">
                 <span style={{ fontSize: '10px', color: 'var(--text2)', fontWeight: 400 }}>Total Active</span>
-                <br />{hrKpiData?.overview?.managedCrew != null ? fmtHr(hrKpiData.overview.managedCrew) : '—'}
+                <br />{fmtHr(HR_METRICS.activeCrew)}
               </div>
             </div>
             <div className="donut-legend">
@@ -3843,25 +3817,18 @@ function HRDirectorPortalShell() {
             <span>{pageHeaderTitle?.title}</span>
           </div>
           <div className="topbar-search">
-            <i className="fa-solid fa-search" aria-hidden="true"></i>
-            <PortalGlobalSearch
-              placeholder="Search crew, vessels, approvals..."
-              ariaLabel="Search crew, vessels, approvals"
-              vessels={vesselStats}
-              approvals={pendingApprovals}
-              screens={Object.entries(screenTitles)
-                .filter(([id]) => canShow(id))
-                .map(([id, s]) => ({ id, label: s.title }))}
-              crewSearchScreenId="crew-db"
-              vesselSearchScreenId="vessels"
-              approvalSearchScreenId="approvals"
-              onSelectScreen={(screenId) => nav(screenId)}
+            <i className="fa-solid fa-search"></i>
+            <input
+              type="text"
+              placeholder="Search crew, vessels, documents..."
+              value={globalSearchQuery}
+              onChange={(e) => setGlobalSearchQuery(e.target.value)}
             />
           </div>
           <button className="tbtn pri" onClick={() => openModal('m-quick-actions')} style={{ fontWeight: 600 }}>
             <i className="fa-solid fa-bolt"></i> Quick Actions
           </button>
-          <button className="tbtn green" type="button" onClick={() => nav('approvals')}>
+          <button className="tbtn green" type="button" disabled style={{ opacity: 0.65, cursor: 'not-allowed' }}>
             <i className="fa-solid fa-stamp"></i> Pending Approvals {pendingApprovals.length > 0 ? <span className="nb" style={{ marginLeft: '4px' }}>{pendingApprovals.length}</span> : null}
           </button>
           <div className="topbar-menu-wrap" ref={topbarDropdownRef}>
@@ -3872,7 +3839,7 @@ function HRDirectorPortalShell() {
             >
               <i className="fa-solid fa-ship"></i>
               Vessels
-              <span className="fleet-vessels-count">{vesselStats.length || hrKpiData?.overview?.vesselCount || 0}</span>
+              <span className="fleet-vessels-count">{vesselStats.length || HR_TOPBAR_VESSELS.filter((v) => v.isLive).length}</span>
             </button>
             {openTopbarMenu === 'fleet-vessels' && (
               <div className="topbar-dropdown-menu fleet-vessels-menu">

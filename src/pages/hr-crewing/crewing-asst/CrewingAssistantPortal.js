@@ -30,9 +30,6 @@ import EscalationNotificationsScreen from '../../../components/notifications/Esc
 import TasksDelegationScreen from '../../../components/tasks/TasksDelegationScreen';
 import AuditActivityHistoryScreen from '../../../components/audit/AuditActivityHistoryScreen';
 import { fetchCrewingKpis } from '../../../services/crewingPhase1Api';
-import { listTasks, updateTask } from '../../../services/tasksApi';
-import PortalGlobalSearch from '../../../components/shared/PortalGlobalSearch';
-import toast from 'react-hot-toast';
 import CrewChangePlanningScreen from '../../../components/crewchanges/CrewChangePlanningScreen';
 import LiveVesselsRegisterSync from '../../../components/vessels/LiveVesselsRegisterSync';
 
@@ -97,7 +94,7 @@ const NAV_SECTIONS = [
     label: 'Core',
     items: [
       { id: 's-dashboard', icon: 'fa-gauge-high', label: 'Dashboard' },
-      { id: 's-mytasks', icon: 'fa-list-check', label: 'My Tasks', badge: { text: '0', tone: 'r' } },
+      { id: 's-mytasks', icon: 'fa-list-check', label: 'My Tasks', badge: { text: '12', tone: 'r' } },
     ],
   },
   {
@@ -408,8 +405,6 @@ const TopBar = ({
   onOpenVessels,
   vesselsActive,
   vesselsCount,
-  vessels = [],
-  onSelectScreen,
   theme,
   onToggleTheme,
 }) => {
@@ -418,18 +413,7 @@ const TopBar = ({
     <div className="ca-top-bar">
       <div className="ca-tb-title">{title}</div>
       <div className="ca-tb-actions">
-        <PortalGlobalSearch
-          standalone
-          inputClassName="ca-tb-search"
-          placeholder="Search crew, docs, tasks..."
-          ariaLabel="Search crew, docs, tasks"
-          vessels={vessels}
-          screens={NAV_SECTIONS.flatMap((s) => s.items)}
-          crewSearchScreenId="s-crewdb"
-          vesselSearchScreenId={FLEET_VESSELS_SCREEN_ID}
-          taskSearchScreenId="s-mytasks"
-          onSelectScreen={onSelectScreen}
-        />
+        <input className="ca-tb-search" type="text" placeholder="Search crew, docs, tasks..." />
         <button
           type="button"
           className={`ca-tb-btn ca-vessels-btn${vesselsActive ? ' active' : ''}`}
@@ -468,33 +452,16 @@ const TopBar = ({
 /* ----------- 1. Dashboard ----------- */
 const DashboardScreen = ({ goto, openModal, onKpisLoaded }) => {
   const [data, setData] = useState(null);
-  const [liveTasks, setLiveTasks] = useState([]);
-  const [recentActivity, setRecentActivity] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [taskBusyId, setTaskBusyId] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [kpis, tasksRes, notifRes] = await Promise.all([
-        fetchCrewingKpis(),
-        listTasks({ status: 'active', view: 'assigned_to_me' }).catch(() => null),
-        api.get('/notifications', { params: { limit: 5 } }).catch(() => null),
-      ]);
+      const kpis = await fetchCrewingKpis();
       setData(kpis);
       if (onKpisLoaded && kpis?.sidebar) onKpisLoaded(kpis.sidebar);
-      const taskList = Array.isArray(tasksRes?.data?.data) ? tasksRes.data.data : [];
-      setLiveTasks(taskList);
-      const notifList = Array.isArray(notifRes?.data?.data)
-        ? notifRes.data.data
-        : Array.isArray(notifRes?.data?.notifications)
-          ? notifRes.data.notifications
-          : [];
-      setRecentActivity(notifList.slice(0, 5));
     } catch {
       setData(null);
-      setLiveTasks([]);
-      setRecentActivity([]);
     } finally {
       setLoading(false);
     }
@@ -504,36 +471,9 @@ const DashboardScreen = ({ goto, openModal, onKpisLoaded }) => {
     load();
   }, [load]);
 
-  const handleTaskAction = async (task, nextProgress) => {
-    const id = task?._id || task?.id;
-    if (!id) return;
-    setTaskBusyId(id);
-    try {
-      await updateTask({
-        id,
-        status: nextProgress === 'Completed' ? 'completed' : 'active',
-        progressStatus: nextProgress,
-      });
-      toast.success(nextProgress === 'Completed' ? 'Task completed' : 'Task started');
-      await load();
-    } catch (err) {
-      toast.error(err?.response?.data?.error || err?.response?.data?.message || 'Task update failed');
-    } finally {
-      setTaskBusyId('');
-    }
-  };
-
   const overview = data?.overview;
   const fmt = (value) => (value == null ? '—' : String(value));
-  const fmtPct = (value) => (value == null ? 'N/A' : `${value}%`);
-  const myPendingTasksCount = overview ? liveTasks.length : null;
-
-  const priorityTone = (p = '') => {
-    const v = String(p).toLowerCase();
-    if (v === 'urgent' || v === 'critical' || v === 'high') return 'rd';
-    if (v === 'medium') return 'yl';
-    return 'bl';
-  };
+  const fmtPct = (value) => (value == null ? '—' : `${value}%`);
 
   return (
   <>
@@ -541,98 +481,133 @@ const DashboardScreen = ({ goto, openModal, onKpisLoaded }) => {
       <InfoBar icon="fa-spinner fa-spin">Loading live dashboard…</InfoBar>
     ) : null}
     <div className="ca-sg">
-      <Stat name="My Pending Tasks" value={fmt(myPendingTasksCount)} sub={`${fmt(overview?.tasksDueToday)} dept due today · ${fmt(overview?.tasksOverdue)} dept overdue`} color="var(--ca-rd)" />
+      <Stat name="My Pending Tasks" value={fmt(overview?.tasksActive)} sub={`${fmt(overview?.tasksDueToday)} due today · ${fmt(overview?.tasksOverdue)} overdue`} color="var(--ca-rd)" />
       <Stat name="Docs Expiring (30d)" value={fmt(overview?.certsExpiringSoon)} sub={`${fmt(overview?.certsExpired)} already expired`} color="var(--ca-rd)" />
       <Stat name="Active Crew Changes" value={fmt(overview?.openCrewChanges)} sub={`${fmt(overview?.crewChangesDue30)} due in 30 days`} color="var(--ca-yl)" />
-      <Stat name="Managed Crew" value={fmt(overview?.managedCrew)} sub={`Tenant pool · ${fmt(overview?.vesselCount)} vessels`} color="var(--ca-yl)" />
+      <Stat name="Managed Crew" value={fmt(overview?.managedCrew)} sub={`Across ${fmt(overview?.vesselCount)} vessels`} color="var(--ca-yl)" />
       <Stat name="Travel Pending" value={fmt(overview?.travelBookingsPending)} sub="Awaiting confirmation" color="var(--ca-bl)" />
       <Stat name="Compliance Score" value={fmtPct(overview?.certCompliancePct)} sub="Certificate compliance" color="var(--ca-gn)" />
-      <Stat name="Pending Approvals" value={fmt(overview?.pendingApprovals)} sub="Tenant pending queue" color="var(--ca-pp)" />
-      <Stat name="Task Completion" value={fmtPct(overview?.taskCompletionPct)} sub={overview?.tasksTotal90d === 0 ? 'No tasks in last 90d' : 'Department KPI'} color="var(--ca-gn)" />
+      <Stat name="Pending Approvals" value={fmt(overview?.pendingApprovals)} sub="Escalated to manager" color="var(--ca-pp)" />
+      <Stat name="Task Completion" value={fmtPct(overview?.taskCompletionPct)} sub="Department KPI" color="var(--ca-gn)" />
     </div>
 
     <Card>
       <CardHeader title="Quick Actions" icon="fa-bolt" iconColor="var(--ca-yl)" />
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-        <Btn tone="p" icon="fa-cloud-arrow-up" onClick={() => goto('s-upload')}>Upload Document</Btn>
-        <Btn tone="s" icon="fa-clock" onClick={() => goto('s-expiry')}>Check Expiry Alerts</Btn>
-        <Btn tone="w" icon="fa-right-left" onClick={() => goto('s-crewchange')}>Process Crew Change</Btn>
-        <Btn tone="s" icon="fa-certificate" onClick={() => goto('s-certificates')}>Verify Certificate</Btn>
-        <Btn tone="s" icon="fa-flag" onClick={() => goto('s-flagstate')}>Flag Endorsement</Btn>
-        <Btn tone="s" icon="fa-plane" onClick={() => goto('s-travel')}>Book Travel</Btn>
+        <Btn tone="p" icon="fa-cloud-arrow-up">Upload Document</Btn>
+        <Btn tone="s" icon="fa-clock">Check Expiry Alerts</Btn>
+        <Btn tone="w" icon="fa-right-left">Process Crew Change</Btn>
+        <Btn tone="s" icon="fa-certificate">Verify Certificate</Btn>
+        <Btn tone="s" icon="fa-flag">Flag Endorsement</Btn>
+        <Btn tone="s" icon="fa-plane">Book Travel</Btn>
       </div>
     </Card>
 
     <Card>
       <CardHeader
-        title="My Active Tasks (Live Queue)"
+        title="Today's Priority Tasks"
         icon="fa-fire"
         iconColor="var(--ca-rd)"
         actions={
-          <Btn tone="p" sm icon="fa-list-check" onClick={() => goto('s-mytasks')}>
-            Open My Tasks
+          <Btn tone="p" sm icon="fa-plus" onClick={() => openModal('quicktask')}>
+            Quick Task Entry
           </Btn>
         }
       />
       <Table>
         <tbody>
           <tr><th>Task</th><th>Source</th><th>Priority</th><th>Due</th><th>Status</th><th>Action</th></tr>
-          {liveTasks.length === 0 ? (
-            <tr>
-              <td colSpan={6} style={{ textAlign: 'center', padding: 14, color: 'var(--ca-text2)' }}>
-                No pending tasks assigned to you. (Matches My Tasks: 0 active)
-              </td>
-            </tr>
-          ) : (
-            liveTasks.slice(0, 5).map((task) => {
-              const id = task._id || task.id;
-              const inProgress = String(task.progressStatus || '').toLowerCase().includes('progress');
-              const busy = taskBusyId === id;
-              return (
-                <tr key={id}>
-                  <td>{task.title || '—'}</td>
-                  <td>{task.createdByName || 'Department'}</td>
-                  <td><Badge tone={priorityTone(task.priority)}>{task.priority || 'Normal'}</Badge></td>
-                  <td>{task.dueDate ? new Date(task.dueDate).toLocaleDateString() : '—'}</td>
-                  <td><Badge tone={inProgress ? 'yl' : 'bl'}>{task.progressStatus || 'Assigned'}</Badge></td>
-                  <td>
-                    {inProgress ? (
-                      <Btn tone="p" sm disabled={busy} onClick={() => handleTaskAction(task, 'Completed')}>
-                        Complete
-                      </Btn>
-                    ) : (
-                      <Btn tone="s" sm disabled={busy} onClick={() => handleTaskAction(task, 'In Progress')}>
-                        Start
-                      </Btn>
-                    )}
-                  </td>
-                </tr>
-              );
-            })
-          )}
+          <tr>
+            <td>Upload renewed COC for Capt. Mehta — MV Horizon</td>
+            <td>CO — Priya Sharma (L7)</td>
+            <td><Badge tone="rd">Urgent</Badge></td>
+            <td>Today</td>
+            <td><Badge tone="yl">In Progress</Badge></td>
+            <td><Btn tone="p" sm>Complete</Btn></td>
+          </tr>
+          <tr>
+            <td>Verify 3/O medical fitness — MV Oceanic Star</td>
+            <td>CO — Priya Sharma (L7)</td>
+            <td><Badge tone="rd">High</Badge></td>
+            <td>Today</td>
+            <td><Badge tone="yl">Pending</Badge></td>
+            <td><Btn tone="s" sm>Start</Btn></td>
+          </tr>
+          <tr>
+            <td>Process joining kit for 2/E Ramesh — MV Neptune</td>
+            <td>Superintendent — Capt. Nair (L6)</td>
+            <td><Badge tone="yl">Medium</Badge></td>
+            <td>Tomorrow</td>
+            <td><Badge tone="bl">Assigned</Badge></td>
+            <td><Btn tone="s" sm>Start</Btn></td>
+          </tr>
+          <tr>
+            <td>Prepare SIRE documentation bundle — MV Horizon</td>
+            <td>CO — Priya Sharma (L7)</td>
+            <td><Badge tone="yl">Medium</Badge></td>
+            <td>May 30</td>
+            <td><Badge tone="gy">Not Started</Badge></td>
+            <td><Btn tone="s" sm>Start</Btn></td>
+          </tr>
+          <tr>
+            <td>Archive expired medicals from Q1 batch</td>
+            <td>System Auto-Task</td>
+            <td><Badge tone="bl">Low</Badge></td>
+            <td>May 31</td>
+            <td><Badge tone="gy">Not Started</Badge></td>
+            <td><Btn tone="s" sm>Start</Btn></td>
+          </tr>
         </tbody>
       </Table>
     </Card>
 
     <Card>
       <CardHeader title="Recent Activity" icon="fa-clock-rotate-left" iconColor="var(--ca-bl)" />
-      {recentActivity.length === 0 ? (
-        <div style={{ padding: '12px 4px', fontSize: 12, color: 'var(--ca-text2)' }}>
-          No recent activity notifications.
+      <div className="ca-tl-item">
+        <div className="ca-tl-icon" style={{ background: 'var(--ca-gn-bg)', color: 'var(--ca-gn)' }}>
+          <i className="fa-solid fa-check"></i>
         </div>
-      ) : (
-        recentActivity.map((item) => (
-          <div key={item._id || item.id} className="ca-tl-item">
-            <div className="ca-tl-icon" style={{ background: 'var(--ca-bl-bg)', color: 'var(--ca-bl)' }}>
-              <i className="fa-solid fa-bell"></i>
-            </div>
-            <div className="ca-tl-content">
-              <div className="ca-tl-title">{item.title || item.message || 'Activity Update'}</div>
-              <div className="ca-tl-sub">{item.createdAt ? new Date(item.createdAt).toLocaleString() : 'Recent'}</div>
-            </div>
-          </div>
-        ))
-      )}
+        <div className="ca-tl-content">
+          <div className="ca-tl-title">Uploaded renewed GMDSS certificate — C/O Desai (MV Neptune)</div>
+          <div className="ca-tl-sub">15 min ago</div>
+        </div>
+      </div>
+      <div className="ca-tl-item">
+        <div className="ca-tl-icon" style={{ background: 'var(--ca-bl-bg)', color: 'var(--ca-bl)' }}>
+          <i className="fa-solid fa-plane"></i>
+        </div>
+        <div className="ca-tl-content">
+          <div className="ca-tl-title">Travel booking confirmed — 2/E Ramesh, Mumbai → Singapore, May 30</div>
+          <div className="ca-tl-sub">1 hour ago</div>
+        </div>
+      </div>
+      <div className="ca-tl-item">
+        <div className="ca-tl-icon" style={{ background: 'var(--ca-yl-bg)', color: 'var(--ca-yl)' }}>
+          <i className="fa-solid fa-flag"></i>
+        </div>
+        <div className="ca-tl-content">
+          <div className="ca-tl-title">Flag endorsement application submitted — Panama, 3/E Gupta</div>
+          <div className="ca-tl-sub">2 hours ago</div>
+        </div>
+      </div>
+      <div className="ca-tl-item">
+        <div className="ca-tl-icon" style={{ background: 'var(--ca-rd-bg)', color: 'var(--ca-rd)' }}>
+          <i className="fa-solid fa-bell"></i>
+        </div>
+        <div className="ca-tl-content">
+          <div className="ca-tl-title">ALERT: Medical certificate expires in 7 days — Bosun Fernandes (MV Horizon)</div>
+          <div className="ca-tl-sub">3 hours ago</div>
+        </div>
+      </div>
+      <div className="ca-tl-item">
+        <div className="ca-tl-icon" style={{ background: 'var(--ca-pp-bg)', color: 'var(--ca-pp)' }}>
+          <i className="fa-solid fa-passport"></i>
+        </div>
+        <div className="ca-tl-content">
+          <div className="ca-tl-title">Visa approved — Schengen, A/B Patel (MV Oceanic Star)</div>
+          <div className="ca-tl-sub">Yesterday 4:30 PM</div>
+        </div>
+      </div>
     </Card>
   </>
   );
@@ -1190,8 +1165,6 @@ function CrewingAssistantPortalShell() {
           onOpenVessels={openVessels}
           vesselsActive={!showProfile && active === FLEET_VESSELS_SCREEN_ID}
           vesselsCount={topbarVesselsCount}
-          vessels={vesselStats}
-          onSelectScreen={goto}
           theme={theme}
           onToggleTheme={toggleTheme}
         />

@@ -1210,11 +1210,7 @@ export function buildApprovalActionCell(item, options = {}) {
   const actorRoleKey = options.actorRoleKey || '';
   const canAct = !readOnly && !submitterView && canActorActOnApproval(item, actorRoleKey);
 
-  const isCrewChangeApproval =
-    String(item.type || '').toLowerCase() === 'crew_change' ||
-    String(item.relatedModel || '') === 'CrewChange';
-
-  const viewBtn = (isCrewChangeApproval && relatedId)
+  const viewBtn = relatedId
     ? `<button type="button" class="apr-btn apr-btn-view" data-cc-view="${relatedId}" title="View details"><i class="fa-solid fa-eye"></i><span>View</span></button>`
     : `<button type="button" class="apr-btn apr-btn-view" data-approval-view="${id}" title="View details"><i class="fa-solid fa-eye"></i><span>View</span></button>`;
 
@@ -1476,19 +1472,10 @@ export function buttonText(el) {
 export function wireCrewChangeTableActions(root, callbacks = {}) {
   if (!root || typeof root.addEventListener !== 'function') return () => {};
 
-  const { onView, onApprovalView, onSooView, onRefresh, onApprovalRefresh } = callbacks;
+  const { onView, onSooView, onRefresh, onApprovalRefresh } = callbacks;
 
   const handleClick = async (event) => {
     const within = (el) => el && root.contains(el);
-
-    const approvalViewBtn = event.target.closest('[data-approval-view]');
-    if (within(approvalViewBtn)) {
-      event.preventDefault();
-      event.stopPropagation();
-      const id = approvalViewBtn.getAttribute('data-approval-view');
-      if (id && onApprovalView) onApprovalView(id);
-      return;
-    }
 
     const viewBtn = event.target.closest('[data-cc-view]');
     if (within(viewBtn)) {

@@ -221,13 +221,9 @@ export const useAuthStore = create((set, get) => ({
 
   logout: () => {
     const { userType, user } = get();
-    const token = getAuthToken();
     const shouldEndVesselSession = userType === 'vessel' || Boolean(user?.vessel);
-    if (shouldEndVesselSession && token) {
+    if (shouldEndVesselSession && getAuthToken()) {
       api.post('/vessel/logout').catch(() => {});
-    }
-    if (token) {
-      api.post('/auth/logout').catch(() => {});
     }
 
     clearTabSession();
