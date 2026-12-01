@@ -109,7 +109,7 @@ export default function CoDashboardScreen({ screenRootId = 's-dash', onKpisLoade
         <div className="sc" style={{ borderLeft: '3px solid var(--brand)' }}>
           <div className="sl">Managed Crew</div>
           <div className="sv">{overview.managedCrew}</div>
-          <div className="ss">Active seafarers across {overview.vesselCount} vessels</div>
+          <div className="ss">{overview.crewScopeLabel || 'Tenant managed crew pool'} · {overview.vesselCount} vessels</div>
         </div>
         <div className="sc" style={{ borderLeft: '3px solid var(--danger)' }}>
           <div className="sl">Crew Changes Due</div>

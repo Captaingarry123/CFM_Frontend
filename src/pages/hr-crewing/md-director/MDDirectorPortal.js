@@ -14,7 +14,8 @@ import { listApprovals } from "../../../services/crewChangesApi";
 import { decideApproval } from "../../../services/crewChangeWiring";
 import { formatApprovalAmount } from "../../../services/approvalWiring";
 import { listSharedCrew, unwrapCrewList } from "../../../services/sharedCrewApi";
-import { fetchCrewingDashboard } from "../../../services/crewingPhase1Api";
+import { fetchCrewingDashboard, fetchCrewingKpis } from "../../../services/crewingPhase1Api";
+import PortalGlobalSearch from "../../../components/shared/PortalGlobalSearch";
 import ExecutiveKpiTargetsScreen from "../../../components/kpi/ExecutiveKpiTargetsScreen";
 import WagePayrollScreen from "../../../components/payroll/WagePayrollScreen";
 import { loadActiveAssignments } from "../../../services/assignmentsWiring";
@@ -358,6 +359,7 @@ function MDDirectorPortalShell() {
   const [liveCrewRows, setLiveCrewRows] = useState([]);
   const [liveActiveContracts, setLiveActiveContracts] = useState(0);
   const [phase1Dash, setPhase1Dash] = useState(null);
+  const [mdKpiData, setMdKpiData] = useState(null);
   const [selectedApproval, setSelectedApproval] = useState(null);
   const [approvalActing, setApprovalActing] = useState(false);
   const [mdApprKind, setMdApprKind] = useState('all');
@@ -629,12 +631,13 @@ function MDDirectorPortalShell() {
     let cancelled = false;
     (async () => {
       try {
-        const [pendingRes, approvedRes, rejectedRes, crewRes, dashRes, contracts] = await Promise.all([
+        const [pendingRes, approvedRes, rejectedRes, crewRes, dashRes, kpiRes, contracts] = await Promise.all([
           listApprovals({ status: 'pending', mineOnly: 'true' }).catch(() => null),
           listApprovals({ status: 'approved', mineOnly: 'false' }).catch(() => null),
           listApprovals({ status: 'rejected', mineOnly: 'false' }).catch(() => null),
           listSharedCrew({ limit: 500 }).catch(() => null),
           fetchCrewingDashboard().catch(() => null),
+          fetchCrewingKpis().catch(() => null),
           loadActiveAssignments().catch(() => []),
         ]);
         if (cancelled) return;
@@ -656,6 +659,7 @@ function MDDirectorPortalShell() {
           Array.isArray(contracts) ? contracts.length : (dashRes?.data?.activeContracts || 0)
         );
         setPhase1Dash(dashRes?.data || null);
+        setMdKpiData(kpiRes || null);
       } catch (err) {
         console.error('[MD] phase1 live load failed', err);
       }
@@ -1417,9 +1421,25 @@ function MDDirectorPortalShell() {
       <div id="main">
         <div id="topbar">
           <div id="pg-title"><Crown className="crown" size={16} strokeWidth={2.2} /> <span id="pg-text">{SCREEN_TITLES[activeScreen] || 'Executive Dashboard'}</span></div>
-          <div className="sb2" style={{ maxWidth: "260px", flex: "0 0 260px" }}>
+          <div className="sb2" style={{ maxWidth: "240px", flex: "0 1 240px", minWidth: "160px" }}>
             <Search size={13} strokeWidth={2.2} />
-            <input placeholder="Search fleet, crew, approvals..." />
+            <PortalGlobalSearch
+              placeholder="Search fleet, crew, approvals..."
+              ariaLabel="Search fleet, crew, approvals"
+              vessels={vesselStats.length ? vesselStats : fleetVesselsList}
+              approvals={pendingApprovals.map((a) => a._raw || a)}
+              screens={Object.entries(SCREEN_TITLES)
+                .filter(([id]) => canShow(id))
+                .map(([id, label]) => ({ id, label }))}
+              crewSearchScreenId="crew-overview"
+              vesselSearchScreenId="fleet-vessels"
+              approvalSearchScreenId="approvals"
+              taskSearchScreenId="tasks-delegation"
+              onSelectScreen={(screenId) => {
+                nav(screenId);
+                setOpenTopbarMenu(null);
+              }}
+            />
           </div>
           <div className="topbar-menu-wrap">
             <button className={`tbtn ${activeScreen === 'fleet-vessels' ? 'active' : ''}`} style={{ background: 'var(--bg-hover)', color: 'var(--accent)', border: '1px solid var(--border)' }} onClick={() => { nav('fleet-vessels'); setOpenTopbarMenu(null); }}>
@@ -1515,22 +1535,22 @@ function MDDirectorPortalShell() {
           <div className={`screen ${isScreenActive('dashboard') ? 'active' : ''}`} id="sc-dashboard">
             <div className="sh"><div><h2>Executive Dashboard</h2><div className="sub">Real-time fleet & crew operations overview — MD Level</div></div>
               <div className="sh-actions">
-                <select className="fsel"><option>All Vessels ({fleetVesselsList.length || 47})</option><option>Bulk Carriers (18)</option><option>Tankers (12)</option><option>Containers (10)</option><option>Gas Carriers (7)</option></select>
-                <button className="tbtn gold"><Download size={13} strokeWidth={2.2} /> Export Board Pack</button>
+                <select className="fsel"><option>All Vessels ({fleetVesselsList.length || mdKpiData?.overview?.vesselCount || 0})</option><option>Bulk Carriers</option><option>Tankers</option><option>Containers</option><option>Gas Carriers</option></select>
+                <button className="tbtn gold" onClick={() => nav('board-reports')}><Download size={13} strokeWidth={2.2} /> Export Board Pack</button>
               </div>
             </div>
 
             {/*  KPI Row 1  */}
             <div className="row">
-              <div className="sc c4" onClick={() => nav('worldmap')} style={{ cursor: 'pointer' }} title="View World Map"><div className="si" style={{ background: "rgba(26,143,227,.14)", color: "var(--accent)" }}><Ship size={17} strokeWidth={2.2} /></div><div className="sl">FLEET SIZE</div><div className="sv">{fleetVesselsList.length || 47}</div><div className="ss">{mapOperatingCount} operating · {mapDryDockCount} dry dock</div></div>
-              <div className="sc c4" onClick={() => nav('crew-overview')} style={{ cursor: 'pointer' }} title="View Crew Summary"><div className="si" style={{ background: "rgba(15,196,181,.14)", color: "var(--accent2)" }}><Users size={17} strokeWidth={2.2} /></div><div className="sl">TOTAL CREW</div><div className="sv">{(liveCrewCount || totalCrew).toLocaleString()}</div><div className="ss">{liveActiveContracts} active contracts · live roster</div></div>
-              <div className="sc c4" onClick={() => nav('financials')} style={{ cursor: 'pointer' }} title="View Financial Overview"><div className="si" style={{ background: "rgba(244,185,66,.14)", color: "var(--gold)" }}><PieChart size={17} strokeWidth={2.2} /></div><div className="sl">MONTHLY OPEX</div><div className="sv">{latestOpex ? `$${latestOpex.value.toFixed(2)}M` : '$4.21M'}</div><div className="ss"><span style={{ color: opexChangePct <= 0 ? "var(--success)" : "var(--danger)" }}>{opexChangePct <= 0 ? '↓' : '↑'} {Math.abs(opexChangePct).toFixed(1)}%</span> vs budget</div></div>
-              <div className="sc c4" onClick={() => nav('crew-overview')} style={{ cursor: 'pointer' }} title="View Manning Status"><div className="si" style={{ background: "rgba(46,204,113,.14)", color: "var(--success)" }}><Gauge size={17} strokeWidth={2.2} /></div><div className="sl">MANNING LEVEL</div><div className="sv">96.4%</div><div className="ss">Target: 98% <span style={{ color: "var(--gold)" }}>· ↓ 1.6%</span></div></div>
+              <div className="sc c4" onClick={() => nav('worldmap')} style={{ cursor: 'pointer' }} title="View World Map"><div className="si" style={{ background: "rgba(26,143,227,.14)", color: "var(--accent)" }}><Ship size={17} strokeWidth={2.2} /></div><div className="sl">FLEET SIZE</div><div className="sv">{(fleetVesselsList.length || mdKpiData?.overview?.vesselCount) ?? '—'}</div><div className="ss">{mapOperatingCount} operating · {mapDryDockCount} dry dock</div></div>
+              <div className="sc c4" onClick={() => nav('crew-overview')} style={{ cursor: 'pointer' }} title="View Crew Summary"><div className="si" style={{ background: "rgba(15,196,181,.14)", color: "var(--accent2)" }}><Users size={17} strokeWidth={2.2} /></div><div className="sl">TOTAL CREW</div><div className="sv">{(liveCrewCount || mdKpiData?.overview?.managedCrew || totalCrew).toLocaleString()}</div><div className="ss">{liveActiveContracts} active contracts · live roster</div></div>
+              <div className="sc c4" onClick={() => nav('financials')} style={{ cursor: 'pointer' }} title="View Financial Overview"><div className="si" style={{ background: "rgba(244,185,66,.14)", color: "var(--gold)" }}><PieChart size={17} strokeWidth={2.2} /></div><div className="sl">MONTHLY OPEX</div><div className="sv">{latestOpex ? `$${latestOpex.value.toFixed(2)}M` : '—'}</div><div className="ss"><span style={{ color: opexChangePct <= 0 ? "var(--success)" : "var(--danger)" }}>{opexChangePct <= 0 ? '↓' : '↑'} {Math.abs(opexChangePct).toFixed(1)}%</span> vs budget</div></div>
+              <div className="sc c4" onClick={() => nav('crew-overview')} style={{ cursor: 'pointer' }} title="View Manning Status"><div className="si" style={{ background: "rgba(46,204,113,.14)", color: "var(--success)" }}><Gauge size={17} strokeWidth={2.2} /></div><div className="sl">MANNING LEVEL</div><div className="sv">{mdKpiData?.workforce?.manningCompliancePct != null ? `${mdKpiData.workforce.manningCompliancePct}%` : '—'}</div><div className="ss">Target: 98% {mdKpiData?.workforce?.vesselsBelowMin != null ? <span style={{ color: "var(--gold)" }}>· {mdKpiData.workforce.vesselsBelowMin} below min</span> : null}</div></div>
             </div>
 
             {/*  KPI Row 2  */}
             <div className="row">
-              <div className="sc c4" onClick={() => nav('kpi-targets')} style={{ cursor: 'pointer' }} title="View KPI Targets"><div className="si" style={{ background: "rgba(46,204,113,.14)", color: "var(--success)" }}><Target size={17} strokeWidth={2.2} /></div><div className="sl">CREW RETENTION</div><div className="sv">87.2%</div><div className="ss"><span style={{ color: "var(--success)" }}>↑ 2.2%</span> vs target 85%</div></div>
+              <div className="sc c4" onClick={() => nav('kpi-targets')} style={{ cursor: 'pointer' }} title="View KPI Targets"><div className="si" style={{ background: "rgba(46,204,113,.14)", color: "var(--success)" }}><Target size={17} strokeWidth={2.2} /></div><div className="sl">CREW RETENTION</div><div className="sv">{(mdKpiData?.retention?.ratePct ?? mdKpiData?.workforce?.retentionRatePct) != null ? `${mdKpiData?.retention?.ratePct ?? mdKpiData?.workforce?.retentionRatePct}%` : '—'}</div><div className="ss">Target: 85% · live cohort</div></div>
               <div className="sc c4" onClick={() => nav('compliance')} style={{ cursor: 'pointer' }} title="View Compliance Status"><div className="si" style={{ background: "rgba(232,69,69,.14)", color: "var(--danger)" }}><FileText size={17} strokeWidth={2.2} /></div><div className="sl">CERTS EXPIRING ≤30D</div><div className="sv" style={{ color: "var(--danger)" }}>{phase1Dash?.certificatesExpiring30 ?? 0}</div><div className="ss">{phase1Dash?.certificatesExpired ?? 0} already expired</div></div>
               <div className="sc c4" onClick={() => nav('psc')} style={{ cursor: 'pointer' }} title="View PSC Readiness"><div className="si" style={{ background: "rgba(46,204,113,.14)", color: "var(--success)" }}><ShieldCheck size={17} strokeWidth={2.2} /></div><div className="sl">PSC DETENTIONS</div><div className="sv" style={{ color: "var(--success)" }}>0</div><div className="ss">YTD — Zero tolerance maintained</div></div>
               <div className="sc c4" onClick={() => nav('approvals')} style={{ cursor: 'pointer' }} title="Open Approvals Center"><div className="si" style={{ background: "rgba(232,69,69,.14)", color: "var(--danger)" }}><ClipboardCheck size={17} strokeWidth={2.2} /></div><div className="sl">PENDING APPROVALS</div><div className="sv" style={{ color: "var(--gold)" }}>{pendingApprovals.length}</div><div className="ss">{pendingApprovals.filter(a => a.priority === 'critical').length} escalated · {pendingApprovals.filter(a => a.type === 'Budget').length} budget · {pendingApprovals.filter(a => a.type === 'Policy').length} policy</div></div>

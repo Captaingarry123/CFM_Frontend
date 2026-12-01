@@ -42,6 +42,7 @@ import EscalationNotificationsScreen, { useNotificationUnread } from '../../../c
 import './CrewSuperintendentPortal.css';
 import '../../../components/shared/hrPortalSpacing.css';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
+import PortalGlobalSearch from '../../../components/shared/PortalGlobalSearch';
 import { setClientVessels } from '../../../constants/clientFleet';
 import LiveVesselsRegisterSync from '../../../components/vessels/LiveVesselsRegisterSync';
 
@@ -417,10 +418,16 @@ function CrewSuperintendentPortalShell() {
 
           <div className="topbar-search">
             <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
-            <input
-              type="search"
+            <PortalGlobalSearch
               placeholder="Search fleet, crew, approvals..."
-              aria-label="Search"
+              ariaLabel="Search"
+              vessels={vesselStats}
+              screens={(portalNav.sections || []).flatMap((g) => g.items || [])}
+              crewSearchScreenId="s-crew-profiles"
+              vesselSearchScreenId={FLEET_VESSELS_SCREEN_ID}
+              approvalSearchScreenId="s-approvals"
+              taskSearchScreenId="s-tasks"
+              onSelectScreen={(screenId) => handleNavigate(screenId)}
             />
           </div>
 

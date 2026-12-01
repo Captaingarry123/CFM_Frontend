@@ -57,6 +57,8 @@ import {
 import { CmGanttPlannerScreen } from '../../../CmGanttPlannerScreen';
 import { appConfirm } from '../../../../utils/appDialog';
 import { api } from '../../../../utils/api';
+import { fetchCrewingKpis } from '../../../../services/crewingPhase1Api';
+import ApprovalDetailModal from '../../../../components/shared/ApprovalDetailModal';
 
 const TAB_STATE_STORAGE_KEY = 'supt-portal-tab-state';
 const decodeHtml = (value = '') =>
@@ -440,6 +442,7 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
   const approvalItemsRef = useRef([]);
   const [approvalRows, setApprovalRows] = useState(null);
   const [detailCcId, setDetailCcId] = useState('');
+  const [detailApprovalModal, setDetailApprovalModal] = useState(null);
   const [ccRefreshTick, setCcRefreshTick] = useState(0);
   const [approvalFormHtml, setApprovalFormHtml] = useState('');
   const [crewFormOpen, setCrewFormOpen] = useState(false);
@@ -1068,6 +1071,16 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
         const grid = root.querySelector('[data-cc-calendar]');
         const dayItems = getCalendarDayItems(grid, dayKey);
         setCalendarDayModal({ dayKey, items: dayItems });
+        return;
+      }
+
+      const approvalViewBtn = event.target.closest('[data-approval-view]');
+      if (approvalViewBtn && root.contains(approvalViewBtn)) {
+        event.preventDefault();
+        event.stopPropagation();
+        const id = approvalViewBtn.getAttribute('data-approval-view');
+        const cached = findApprovalInCollections(id, [approvalItemsRef.current]);
+        setDetailApprovalModal({ id, item: cached || null });
         return;
       }
 
@@ -2778,6 +2791,50 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
   }, [screenId, activeTabIndex]);
 
   useEffect(() => {
+    if (screenId !== 's-crew-profiles') return undefined;
+    let cancelled = false;
+    const hydrateCrewProfileStats = async () => {
+      try {
+        const kpis = await fetchCrewingKpis();
+        if (cancelled) return;
+        const root = panelRef.current;
+        if (!root) return;
+        const overview = kpis?.overview || {};
+        const counts = overview.crewStatusCounts || {};
+        const total = Number(counts.total ?? overview.managedCrew ?? 0);
+        const onBoard = Number(counts.onBoard ?? 0);
+        const onLeave = Number(counts.onLeave ?? 0);
+        const inPool = Number(counts.inPool ?? Math.max(0, total - onBoard - onLeave));
+        const scopeLabel = overview.crewScopeLabel || 'Tenant Managed Crew Pool';
+
+        const cards = root.querySelectorAll('#cp-0 .sc');
+        const mapping = [
+          { label: 'Total Crew', value: total.toLocaleString(), sub: scopeLabel },
+          { label: 'On Board', value: onBoard.toLocaleString(), sub: 'Assigned on fleet' },
+          { label: 'On Leave', value: onLeave.toLocaleString(), sub: 'Shore leave' },
+          { label: 'In Pool', value: inPool.toLocaleString(), sub: 'Available in pool' },
+        ];
+        cards.forEach((card, idx) => {
+          const entry = mapping[idx];
+          if (!entry) return;
+          const sl = card.querySelector('.sl');
+          const sv = card.querySelector('.sv');
+          const ss = card.querySelector('.ss');
+          if (sl) sl.textContent = entry.label;
+          if (sv) sv.textContent = entry.value;
+          if (ss) ss.textContent = entry.sub;
+        });
+      } catch (err) {
+        console.error('[Supt] failed to hydrate live crew profile counts', err);
+      }
+    };
+    hydrateCrewProfileStats();
+    return () => {
+      cancelled = true;
+    };
+  }, [screenId, activeTabIndex]);
+
+  useEffect(() => {
     if (screenId !== 's-contracts') return;
     const root = panelRef.current;
     if (!root) return;
@@ -4214,6 +4271,24 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
         open={Boolean(sooViewRecord)}
         record={sooViewRecord}
         onClose={() => setSooViewRecord(null)}
+      />
+
+      <ApprovalDetailModal
+        open={Boolean(detailApprovalModal)}
+        approvalId={detailApprovalModal?.id || ''}
+        initialItem={detailApprovalModal?.item || null}
+        actorRoleKey="crewing_superintendent"
+        onClose={() => setDetailApprovalModal(null)}
+        onChanged={async () => {
+          try {
+            const items = await fetchApprovalInbox();
+            approvalItemsRef.current = items;
+            setApprovalRows(items);
+          } catch {
+            // ignore
+          }
+          setCcRefreshTick((n) => n + 1);
+        }}
       />
     </div>
   );

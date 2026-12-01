@@ -48,6 +48,7 @@ import MedicalProvisionsScreen from '../../../components/medical/MedicalProvisio
 import '../../../components/shared/hrPortalSpacing.css';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
 import PortalSidebarLogo from '../../../components/PortalSidebarLogo';
+import PortalGlobalSearch from '../../../components/shared/PortalGlobalSearch';
 import { enhanceCoModalSelects } from './shared/coModalSelects';
 import { enhanceTables } from './shared/coTableEnhance';
 import { populateRankSelects } from '../../../constants/crewRanks';
@@ -747,6 +748,23 @@ function CrewingOfficerPortalShell() {
         </div>
 
         <div className="co-topbar-actions co-topbar-actions-fixed">
+          <div className="topbar-search">
+            <i className="fa-solid fa-search" aria-hidden="true" />
+            <PortalGlobalSearch
+              placeholder="Search crew, vessels, approvals..."
+              ariaLabel="Search crew, vessels, approvals"
+              vessels={vesselStats}
+              screens={visibleNavSections.flatMap((s) => s.items || []).map((item) => ({
+                id: item.id,
+                label: getNavLabel(item, isSeniorOfficer),
+              }))}
+              crewSearchScreenId="s-crewdb"
+              vesselSearchScreenId={FLEET_VESSELS_SCREEN_ID}
+              approvalSearchScreenId="s-approvals"
+              taskSearchScreenId="s-tasks"
+              onSelectScreen={(screenId) => handleNavigate(screenId)}
+            />
+          </div>
           <button
             type="button"
             className={`tbtn fleet-vessels-btn${!showProfile && activeScreen === FLEET_VESSELS_SCREEN_ID ? ' active' : ''}`}
