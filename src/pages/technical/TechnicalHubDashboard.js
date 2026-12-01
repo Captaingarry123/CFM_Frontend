@@ -31,6 +31,8 @@ import {
   clearTechnicalHubSession,
   isTechnicalHubUser,
 } from '../../utils/technicalHubAuth';
+import useDemoLoginMode from '../../hooks/useDemoLoginMode';
+import { resolveLoginPassword } from '../../stores/demoLoginStore';
 import '../vessel/DailyCrewList.css';
 import './TechnicalHubDashboard.css';
 
@@ -84,6 +86,7 @@ const asText = (value) => {
 const TechnicalHubDashboard = () => {
   const { user, login, logout } = useAuth();
   const navigate = useNavigate();
+  const demoLogin = useDemoLoginMode();
   const [currentTime, setCurrentTime] = useState(new Date());
   const [portalLoginContext, setPortalLoginContext] = useState(null);
   const [portalLoginForm, setPortalLoginForm] = useState({ email: '', password: '' });
@@ -243,8 +246,17 @@ const TechnicalHubDashboard = () => {
     return false;
   };
 
-  const openPortalLoginModal = (roleLogin) => {
+  const openPortalLoginModal = async (roleLogin) => {
     setShowPortalLoginDropdown(false);
+    if (demoLogin.enabled && demoLogin.password) {
+      const email = roleLogin.placeholderEmail || '';
+      const ok = await signIntoTechnicalPortal(roleLogin, email, demoLogin.password);
+      if (ok) return;
+      setPortalLoginContext(roleLogin);
+      setPortalLoginForm({ email, password: demoLogin.passwordBin || demoLogin.password });
+      setShowPortalPassword(true);
+      return;
+    }
     setPortalLoginContext(roleLogin);
     setPortalLoginForm({ email: '', password: '' });
     setShowPortalPassword(false);
@@ -257,12 +269,21 @@ const TechnicalHubDashboard = () => {
     setShowPortalPassword(false);
   };
 
+  useEffect(() => {
+    if (!portalLoginContext || !demoLogin.enabled) return;
+    setPortalLoginForm({
+      email: portalLoginContext.placeholderEmail || '',
+      password: demoLogin.passwordBin || demoLogin.password || '',
+    });
+    setShowPortalPassword(true);
+  }, [portalLoginContext, demoLogin.enabled, demoLogin.passwordBin, demoLogin.password]);
+
   const handlePortalLoginSubmit = async (e) => {
     e?.preventDefault?.();
     if (portalLoginSubmitting || !portalLoginContext) return;
 
     const email = portalLoginForm.email.trim();
-    const password = portalLoginForm.password;
+    const password = resolveLoginPassword(portalLoginForm.password, demoLogin);
 
     if (!email) {
       toast.error('Please enter your email');
@@ -706,7 +727,7 @@ const TechnicalHubDashboard = () => {
                     <Lock className="crew-login-input-icon" />
                     <input
                       id="portal-login-password"
-                      type={showPortalPassword ? 'text' : 'password'}
+                      type={demoLogin.enabled || showPortalPassword ? 'text' : 'password'}
                       autoComplete="current-password"
                       value={portalLoginForm.password}
                       onChange={(e) =>

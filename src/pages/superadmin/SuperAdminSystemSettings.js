@@ -8,6 +8,7 @@ export default function SuperAdminSystemSettings({ onReload }) {
     maintenanceMode: false,
     maintenanceMessage: 'The system is undergoing scheduled maintenance. Please check back shortly.',
     allowUserRegistration: true,
+    demoLoginEnabled: true,
     sessionTimeoutHours: 24,
     announcementBanner: {
       active: false,
@@ -120,7 +121,7 @@ export default function SuperAdminSystemSettings({ onReload }) {
           </div>
         </div>
 
-        {/* 2. Platform Authentication & Security Policies */}
+        {/* 2. Platform Authentication & Demo Logins */}
         <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
           <div className="flex items-center gap-2 text-white font-bold text-sm">
             <Shield className="w-4 h-4 text-indigo-400" />
@@ -128,6 +129,24 @@ export default function SuperAdminSystemSettings({ onReload }) {
           </div>
 
           <div className="space-y-3">
+            <div className="flex items-center justify-between p-3 rounded-xl bg-slate-950 border border-slate-800">
+              <div>
+                <div className="text-xs font-semibold text-white">Demo Logins (1-Click Fill)</div>
+                <div className="text-[10px] text-slate-400">Allow instant demo role credentials on login pages</div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSettings({ ...settings, demoLoginEnabled: !settings.demoLoginEnabled })}
+                className={`px-3 py-1 rounded-full text-xs font-bold uppercase transition-all ${
+                  settings.demoLoginEnabled
+                    ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                    : 'bg-slate-800 text-slate-400'
+                }`}
+              >
+                {settings.demoLoginEnabled ? 'Active' : 'Off'}
+              </button>
+            </div>
+
             <div className="flex items-center justify-between p-3 rounded-xl bg-slate-950 border border-slate-800">
               <div>
                 <div className="text-xs font-semibold text-white">Allow Seafarer Registration</div>

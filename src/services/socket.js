@@ -149,6 +149,7 @@ export const LIVE_EVENTS = {
   USER_CREATED: 'user:created',
   VESSEL: 'vessel:updated',
   VESSEL_CREATED: 'vessel:created',
+  DEMO_LOGIN: 'demo_login:updated',
 };
 
 export const PORTAL_LIVE_EVENTS = [
@@ -300,6 +301,32 @@ export const PRODUCT_PREVIEW_LIVE_DEBOUNCE_MS = 500;
 
 export function subscribeToProductPreviewLiveRefresh(refreshFn, debounceMs = PRODUCT_PREVIEW_LIVE_DEBOUNCE_MS) {
   return subscribeToLiveRefresh(PRODUCT_PREVIEW_ALL_LIVE_EVENTS, refreshFn, debounceMs);
+}
+
+/** Instant Demo Login ON/OFF listener (< 1s via Socket.IO) */
+export function subscribeToDemoLogin(callback) {
+  const s = getSocket();
+  if (!s || typeof callback !== 'function') return () => {};
+
+  const handler = (payload) => {
+    try {
+      callback(payload);
+    } catch (e) {
+      console.error('[Socket.IO] Demo login callback error:', e);
+    }
+  };
+
+  s.on(LIVE_EVENTS.DEMO_LOGIN, handler);
+  const requestLatest = () => {
+    try { s.emit('demo_login:get'); } catch { /* ignore */ }
+  };
+  s.on('connect', requestLatest);
+  if (s.connected) requestLatest();
+
+  return () => {
+    s.off(LIVE_EVENTS.DEMO_LOGIN, handler);
+    s.off('connect', requestLatest);
+  };
 }
 
 /** Instant Walkthrough Visibility real-time listener (< 1s via Socket.IO) */
