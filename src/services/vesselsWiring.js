@@ -8,6 +8,7 @@ import toast from 'react-hot-toast';
 import { bindCustomSelectMenuScroll } from '../utils/customSelectMenuScroll';
 import { listVessels, createVessel, unwrapVesselsList } from './vesselsApi';
 import { getSocket } from './socket';
+import './vesselsWiring.css';
 
 let vesselsCache = null;
 let vesselsInflight = null;

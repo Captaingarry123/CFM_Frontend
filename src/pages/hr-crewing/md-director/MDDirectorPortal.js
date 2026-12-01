@@ -15,6 +15,7 @@ import { decideApproval } from "../../../services/crewChangeWiring";
 import { formatApprovalAmount } from "../../../services/approvalWiring";
 import { listSharedCrew, unwrapCrewList } from "../../../services/sharedCrewApi";
 import { fetchCrewingDashboard } from "../../../services/crewingPhase1Api";
+import PortalGlobalSearch from "../../../components/shared/PortalGlobalSearch";
 import ExecutiveKpiTargetsScreen from "../../../components/kpi/ExecutiveKpiTargetsScreen";
 import WagePayrollScreen from "../../../components/payroll/WagePayrollScreen";
 import { loadActiveAssignments } from "../../../services/assignmentsWiring";
@@ -681,18 +682,16 @@ function MDDirectorPortalShell() {
   useEffect(() => {
     const fetchTotalVessels = async () => {
       try {
-        const res = await api.get('/admin/vessels');
-        if (res.data?.vessels) {
-          setFleetVesselsList(res.data.vessels);
-        } else if (Array.isArray(res.data)) {
-          setFleetVesselsList(res.data);
+        const list = await fetchFleetVesselsStats(user);
+        if (Array.isArray(list)) {
+          setFleetVesselsList(list);
         }
       } catch (error) {
         console.error('Error fetching total vessels:', error);
       }
     };
     fetchTotalVessels();
-  }, []);
+  }, [user]);
 
   const [policyData, setPolicyData] = useState({});
   const [budgetData, setBudgetData] = useState({});
@@ -1417,10 +1416,21 @@ function MDDirectorPortalShell() {
       <div id="main">
         <div id="topbar">
           <div id="pg-title"><Crown className="crown" size={16} strokeWidth={2.2} /> <span id="pg-text">{SCREEN_TITLES[activeScreen] || 'Executive Dashboard'}</span></div>
-          <div className="sb2" style={{ maxWidth: "260px", flex: "0 0 260px" }}>
-            <Search size={13} strokeWidth={2.2} />
-            <input placeholder="Search fleet, crew, approvals..." />
-          </div>
+          <PortalGlobalSearch
+            className="sb2"
+            style={{ maxWidth: "260px", flex: "0 0 260px" }}
+            placeholder="Search fleet, crew, approvals..."
+            ariaLabel="Search fleet, crew, approvals"
+            icon={<Search size={13} strokeWidth={2.2} />}
+            screens={Object.entries(SCREEN_TITLES).map(([id, label]) => ({ id, label }))}
+            onSelectResult={(item) => {
+              if (item.screenTarget === 'vessels') { nav('fleet-vessels'); return; }
+              if (item.screenTarget === 'crew') { nav('crew-overview'); return; }
+              if (item.screenTarget === 'approvals') { nav('approvals'); return; }
+              if (item.screenTarget === 'tasks') { nav('tasks-delegation'); return; }
+              if (item.screenId) nav(item.screenId);
+            }}
+          />
           <div className="topbar-menu-wrap">
             <button className={`tbtn ${activeScreen === 'fleet-vessels' ? 'active' : ''}`} style={{ background: 'var(--bg-hover)', color: 'var(--accent)', border: '1px solid var(--border)' }} onClick={() => { nav('fleet-vessels'); setOpenTopbarMenu(null); }}>
               <Ship size={13} strokeWidth={2.2} /> Fleet Vessels <span style={{ background: "var(--accent)", color: "#fff", fontSize: "10px", padding: "2px 6px", borderRadius: "8px", marginLeft: "4px", fontWeight: "700" }}>{vesselStats.length || fleetVesselsList.length}</span>
@@ -2558,9 +2568,9 @@ function MDDirectorPortalShell() {
             <div className="tab-panels" id="co-tabs">
               <div className={`tp ${isTabActive('co-tabs', 0) ? 'active' : ''}`}>
                 <div className="row">
-                  <div className="sc c3"><div className="sl">TOTAL ACTIVE CREW</div><div className="sv">{(liveCrewCount || liveCrewRows.length || totalCrew).toLocaleString()}</div><div className="ss">Shared Crew Database</div></div>
+                  <div className="sc c3"><div className="sl">TOTAL ACTIVE CREW</div><div className="sv">{(liveCrewCount || liveCrewRows.length || 0).toLocaleString()}</div><div className="ss">Shared Crew Database</div></div>
                   <div className="sc c3"><div className="sl">ONBOARD</div><div className="sv">{liveCrewRows.filter((c) => String(c.operationalStatus || c.status || '') === 'onboard').length}</div><div className="ss">operationalStatus = onboard</div></div>
-                  <div className="sc c3"><div className="sl">ON LEAVE / STANDBY</div><div className="sv">{liveCrewRows.filter((c) => String(c.operationalStatus || c.status || '').includes('leave') || String(c.operationalStatus || '') === 'available').length || 88}</div><div className="ss">Live GET /api/crew</div></div>
+                  <div className="sc c3"><div className="sl">ON LEAVE / STANDBY</div><div className="sv">{liveCrewRows.filter((c) => String(c.operationalStatus || c.status || '').includes('leave') || String(c.operationalStatus || '') === 'available').length}</div><div className="ss">Live GET /api/crew</div></div>
                 </div>
                 <div className="card"><div className="ch"><h3>Live Headcount — Shared Crew Database</h3></div>
                   <div className="tw"><table><thead><tr><th>Crew Code</th><th>Name</th><th>Rank</th><th>Status</th><th>Vessel</th></tr></thead>
@@ -2579,20 +2589,9 @@ function MDDirectorPortalShell() {
                     </tbody>
                   </table></div>
                 </div>
-                <div className="card"><div className="ch"><h3>Headcount Trend — Last 12 Months</h3></div>
-                  <div className="chart-bars">
-                    <div className="bar-col"><div className="bar-val">1,248</div><div className="bar" style={{ height: "78%", background: "var(--accent)" }}></div><div className="bar-lbl">May</div></div>
-                    <div className="bar-col"><div className="bar-val">1,252</div><div className="bar" style={{ height: "79%", background: "var(--accent)" }}></div><div className="bar-lbl">Jun</div></div>
-                    <div className="bar-col"><div className="bar-val">1,260</div><div className="bar" style={{ height: "80%", background: "var(--accent)" }}></div><div className="bar-lbl">Jul</div></div>
-                    <div className="bar-col"><div className="bar-val">1,255</div><div className="bar" style={{ height: "79%", background: "var(--accent)" }}></div><div className="bar-lbl">Aug</div></div>
-                    <div className="bar-col"><div className="bar-val">1,262</div><div className="bar" style={{ height: "80%", background: "var(--accent)" }}></div><div className="bar-lbl">Sep</div></div>
-                    <div className="bar-col"><div className="bar-val">1,268</div><div className="bar" style={{ height: "81%", background: "var(--accent)" }}></div><div className="bar-lbl">Oct</div></div>
-                    <div className="bar-col"><div className="bar-val">1,272</div><div className="bar" style={{ height: "82%", background: "var(--accent)" }}></div><div className="bar-lbl">Nov</div></div>
-                    <div className="bar-col"><div className="bar-val">1,270</div><div className="bar" style={{ height: "81%", background: "var(--accent)" }}></div><div className="bar-lbl">Dec</div></div>
-                    <div className="bar-col"><div className="bar-val">1,275</div><div className="bar" style={{ height: "82%", background: "var(--accent)" }}></div><div className="bar-lbl">Jan</div></div>
-                    <div className="bar-col"><div className="bar-val">1,278</div><div className="bar" style={{ height: "82%", background: "var(--accent)" }}></div><div className="bar-lbl">Feb</div></div>
-                    <div className="bar-col"><div className="bar-val">1,280</div><div className="bar" style={{ height: "83%", background: "var(--accent)" }}></div><div className="bar-lbl">Mar</div></div>
-                    <div className="bar-col"><div className="bar-val">{totalCrew.toLocaleString()}</div><div className="bar" style={{ height: "83%", background: "var(--gold)" }}></div><div className="bar-lbl">Apr</div></div>
+                <div className="card"><div className="ch"><h3>Current Crew Headcount Breakdown</h3></div>
+                  <div style={{ padding: '14px 16px', fontSize: 13, color: 'var(--text2)' }}>
+                    Live tenant total: <strong style={{ color: 'var(--text)' }}>{(liveCrewCount || liveCrewRows.length || 0).toLocaleString()}</strong> crew records from <code>GET /api/crew</code>.
                   </div>
                 </div>
               </div>
@@ -3125,9 +3124,9 @@ function MDDirectorPortalShell() {
               <div className="fgroup"><label>Proposed Resolution</label><input className="fc" value="$12,000 settlement + corrective action" readOnly={true} /></div>
               <div className="fgroup"><label>P&amp;I Club Reference</label><input className="fc" value="WOE-2026-CR-0441" readOnly={true} /></div>
               <div className="fgroup"><label>Legal Counsel Reviewed</label><select className="fc"><option defaultValue={true}>Yes — No objection</option><option>Yes — With conditions</option><option>No — Pending review</option></select></div>
-              <div className="fgroup" style={{ gridColumn: "1/-1" }}><label>HR Director Recommendation</label><textarea className="fc" rows="3" readOnly={true}>Recommend settlement at $12,000. Crew member has valid claim regarding overtime calculation error over 3 months. P&amp;I Club has been consulted — they agree settlement is appropriate. Corrective action: update OT calculation formula fleet-wide.</textarea></div>
+              <div className="fgroup" style={{ gridColumn: "1/-1" }}><label>HR Director Recommendation</label><textarea className="fc" rows="3" readOnly={true} defaultValue="Recommend settlement at $12,000. Crew member has valid claim regarding overtime calculation error over 3 months. P&I Club has been consulted — they agree settlement is appropriate. Corrective action: update OT calculation formula fleet-wide." /></div>
               <div className="fgroup"><label>Assign Execution To</label><select className="fc"><option>Select person...</option><option defaultValue={true}>Maria Santos — HR Director</option><option>James Henderson — Fleet Director</option><option>Capt. Richard Osei — DPA</option><option>R. Cruz — Crewing Manager</option></select></div>
-              <div className="fgroup"><label>Execution Deadline</label><input className="fc" type="date" value="2026-04-25" /></div>
+              <div className="fgroup"><label>Execution Deadline</label><input className="fc" type="date" defaultValue="2026-04-25" /></div>
               <div className="fgroup"><label>Notify / CC</label><select className="fc" defaultValue="fleet-dpa"><option value="fleet-dpa">Fleet Director + DPA</option><option value="fleet-dpa-crewing">Fleet Director + DPA + Crewing Manager</option><option value="legal">P&amp;I Club + Legal Counsel</option></select></div>
               <div className="fgroup"><label>Payment Method</label><select className="fc"><option defaultValue={true}>Wire Transfer to Crew Account</option><option>Added to Final Wages</option><option>Via P&amp;I Club</option></select></div>
               <div className="fgroup" style={{ gridColumn: "1/-1" }}><label>Conditions (if any)</label><textarea className="fc" rows="2" placeholder="Enter any conditions for approval... e.g., 'Subject to crew signing release form'"></textarea></div>
@@ -3167,14 +3166,14 @@ function MDDirectorPortalShell() {
               <div className="fgroup"><label>Budget Category</label><input className="fc" value="Training &amp; Development ($3.6M annual)" readOnly={true} /></div>
               <div className="fgroup"><label>Submitted By</label><input className="fc" value="Crewing Manager → HR Director → MD" readOnly={true} /></div>
               <div className="fgroup"><label>Training Provider</label><input className="fc" value="ECDIS Training Center (A-rated vendor)" readOnly={true} /></div>
-              <div className="fgroup" style={{ gridColumn: "1/-1" }}><label>Justification</label><textarea className="fc" rows="3" readOnly={true}>STCW 2025 amendments require updated ECDIS type-specific training for all navigating officers by Q3 2026. 12 officers due for renewal. Non-compliance risk: PSC detainable deficiency. Training budget YTD only 22.8% utilized — sufficient room.</textarea></div>
+              <div className="fgroup" style={{ gridColumn: "1/-1" }}><label>Justification</label><textarea className="fc" rows="3" readOnly={true} defaultValue="STCW 2025 amendments require updated ECDIS type-specific training for all navigating officers by Q3 2026. 12 officers due for renewal. Non-compliance risk: PSC detainable deficiency. Training budget YTD only 22.8% utilized — sufficient room." /></div>
               <div className="fgroup"><label>Budget Impact</label><input className="fc" value="Within annual training budget ($3.6M — 23.5% YTD after this)" readOnly={true} /></div>
               <div className="fgroup"><label>Risk if Rejected</label><input className="fc" value="PSC detention risk — officers non-compliant from Jul 2026" readOnly={true} /></div>
               <div className="fgroup"><label>Assign Execution To</label><select className="fc"><option>Select person...</option><option defaultValue={true}>Maria Santos — HR Director</option><option>James Henderson — Fleet Director</option><option>R. Cruz — Crewing Manager</option></select></div>
-              <div className="fgroup"><label>Execution Deadline</label><input className="fc" type="date" value="2026-06-30" /></div>
+              <div className="fgroup"><label>Execution Deadline</label><input className="fc" type="date" defaultValue="2026-06-30" /></div>
               <div className="fgroup"><label>Payment Schedule</label><select className="fc"><option>One-time payment</option><option defaultValue={true}>Split — 50% upfront / 50% on completion</option><option>Monthly installments</option></select></div>
               <div className="fgroup"><label>Notify / CC</label><select className="fc" defaultValue="fleet-crewing"><option value="fleet-crewing">Fleet Director + Crewing Manager</option><option value="fleet-crewing-dpa">Fleet Director + Crewing Manager + DPA</option><option value="finance">Finance Department Included</option></select></div>
-              <div className="fgroup"><label>Approved Amount (editable)</label><input className="fc" type="text" value="$45,000" /></div>
+              <div className="fgroup"><label>Approved Amount (editable)</label><input className="fc" type="text" defaultValue="$45,000" /></div>
               <div className="fgroup"><label>Partial Approval?</label><select className="fc"><option defaultValue={true}>No — Full Amount</option><option>Yes — Partial (enter amount above)</option></select></div>
               <div className="fgroup" style={{ gridColumn: "1/-1" }}><label>Conditions (if any)</label><textarea className="fc" rows="2" placeholder="Enter any conditions... e.g., 'Proceed with 6 officers first, remaining 6 in Q3'"></textarea></div>
               <div className="fgroup" style={{ gridColumn: "1/-1" }}><label>MD Decision Notes</label><textarea className="fc" rows="2" placeholder="Enter your decision notes..."></textarea></div>
@@ -3216,11 +3215,11 @@ function MDDirectorPortalShell() {
                 </select>
               </div>
               <div className="fgroup"><label>Scope</label><select className="fc"><option defaultValue={true}>Fleet-wide (all 47 vessels)</option><option>Specific segment only</option><option>Shore-side only</option></select></div>
-              <div className="fgroup"><label>Effective Date</label><input className="fc" type="date" value="2026-05-01" /></div>
+              <div className="fgroup"><label>Effective Date</label><input className="fc" type="date" defaultValue="2026-05-01" /></div>
               <div className="fgroup"><label>Review Period</label><select className="fc"><option>3 months</option><option defaultValue={true}>6 months</option><option>12 months</option><option>Permanent</option></select></div>
               <div className="fgroup" style={{ gridColumn: "1/-1" }}><label>Policy Description &amp; Impact</label><textarea className="fc" rows="3" id="pol-desc" placeholder="Policy details loaded from request..." value={policyData.desc || ''} readOnly={true}></textarea></div>
               <div className="fgroup"><label>Assign Implementation To</label><select className="fc"><option>Select person...</option><option>James Henderson — Fleet Director</option><option>Maria Santos — HR Director</option><option>Capt. Richard Osei — DPA</option><option>R. Cruz — Crewing Manager</option></select></div>
-              <div className="fgroup"><label>Implementation Deadline</label><input className="fc" type="date" value="2026-06-01" /></div>
+              <div className="fgroup"><label>Implementation Deadline</label><input className="fc" type="date" defaultValue="2026-06-01" /></div>
               <div className="fgroup"><label>Notify / CC</label><select className="fc" defaultValue="core-policy"><option value="core-policy">Fleet Director + HR Director + DPA</option><option value="management">All Crewing Managers + Superintendents</option><option value="fleet-wide">Fleet-wide Masters Notification</option></select></div>
               <div className="fgroup"><label>Requires Board Notification?</label><select className="fc"><option>No</option><option defaultValue={true}>Yes — Include in next board report</option></select></div>
               <div className="fgroup" style={{ gridColumn: "1/-1" }}><label>Conditions (if any)</label><textarea className="fc" rows="2" placeholder="Enter conditions... e.g., 'Pilot on 5 vessels first, then fleet-wide rollout'"></textarea></div>
@@ -3293,7 +3292,7 @@ function MDDirectorPortalShell() {
               <div className="fgroup"><label>Current Vessel</label><input className="fc" value="MT Gulf Trader — Tanker" readOnly={true} /></div>
               <div className="fgroup"><label>Service Duration</label><input className="fc" value="2 years 4 months (3 contracts)" readOnly={true} /></div>
               <div className="fgroup"><label>Termination Reason</label><select className="fc"><option defaultValue={true}>Disciplinary — Repeated safety violations</option><option>Disciplinary — Insubordination</option><option>Disciplinary — D&amp;A positive</option><option>Performance — Below standard</option><option>Redundancy</option><option>Medical — Unfit for sea service</option></select></div>
-              <div className="fgroup" style={{ gridColumn: "1/-1" }}><label>Investigation Summary</label><textarea className="fc" rows="3" readOnly={true}>Three documented safety violations in 6 months: (1) Working aloft without harness — 12 Jan 2026, (2) Unauthorized entry to engine room — 28 Feb 2026, (3) Failure to attend mandatory safety drill — 05 Apr 2026. Written warnings issued for incidents 1 &amp; 2. Final warning issued after incident 3. Crew member acknowledged all warnings in writing.</textarea></div>
+              <div className="fgroup" style={{ gridColumn: "1/-1" }}><label>Investigation Summary</label><textarea className="fc" rows="3" readOnly={true} defaultValue="Three documented safety violations in 6 months: (1) Working aloft without harness — 12 Jan 2026, (2) Unauthorized entry to engine room — 28 Feb 2026, (3) Failure to attend mandatory safety drill — 05 Apr 2026. Written warnings issued for incidents 1 & 2. Final warning issued after incident 3. Crew member acknowledged all warnings in writing." /></div>
               <div className="fgroup"><label>Previous Warnings</label><input className="fc" value="2 written warnings + 1 final warning (all acknowledged)" readOnly={true} /></div>
               <div className="fgroup"><label>Union/CBA Consultation</label><select className="fc"><option defaultValue={true}>Yes — ITF notified, no objection</option><option>Yes — ITF objected (details below)</option><option>No — Not required</option><option>Pending</option></select></div>
               <div className="fgroup"><label>Severance Amount</label><input className="fc" value="$4,200 (per CBA + local law)" readOnly={true} /></div>
@@ -3333,7 +3332,7 @@ function MDDirectorPortalShell() {
               <div className="fgroup"><label>Subject</label><input className="fc" id="gb-subject" value={budgetData.subject || ''} readOnly={true} /></div>
               <div className="fgroup"><label>Requested Amount</label><input className="fc" id="gb-amount" value={budgetData.amount || ''} readOnly={true} /></div>
               <div className="fgroup"><label>Escalated By</label>
-                <select className="fc" id="gb-escalator" value={budgetData.escalator} readOnly={true}>
+                <select className="fc" id="gb-escalator" value={budgetData.escalator || 'Fleet Director'} onChange={() => {}} disabled>
                   <option>Fleet Director</option>
                   <option>HR Director</option>
                   <option>DPA</option>
@@ -3345,7 +3344,7 @@ function MDDirectorPortalShell() {
               <div className="fgroup"><label>Vendor / Supplier</label><input className="fc" id="gb-vendor" value={budgetData.vendor || ''} readOnly={true} /></div>
               <div className="fgroup" style={{ gridColumn: "1/-1" }}><label>Description &amp; Justification</label><textarea className="fc" rows="3" id="gb-desc" value={budgetData.desc || ''} readOnly={true}></textarea></div>
               <div className="fgroup"><label>Assign Execution To</label><select className="fc"><option>Select person...</option><option>James Henderson — Fleet Director</option><option>Maria Santos — HR Director</option><option>Capt. Richard Osei — DPA</option><option>R. Cruz — Crewing Manager</option></select></div>
-              <div className="fgroup"><label>Execution Deadline</label><input className="fc" type="date" value="2026-05-15" /></div>
+              <div className="fgroup"><label>Execution Deadline</label><input className="fc" type="date" defaultValue="2026-05-15" /></div>
               <div className="fgroup"><label>Payment Schedule</label><select className="fc"><option defaultValue={true}>One-time payment</option><option>Split — 50/50</option><option>Monthly installments</option><option>Quarterly</option></select></div>
               <div className="fgroup"><label>Notify / CC</label><select className="fc" defaultValue="fleet-hr"><option value="fleet-hr">Fleet Director + HR Director</option><option value="finance">Finance Department</option><option value="procurement">Procurement</option><option value="full-ops">Fleet + HR + Finance</option></select></div>
               <div className="fgroup"><label>Approved Amount (editable)</label><input className="fc" type="text" id="gb-approved" value={budgetData.amount || ''} readOnly={true} /></div>

@@ -174,6 +174,23 @@ const PORTAL_ALIASES = {
 
 const norm = (id) => String(id || '').toLowerCase().replace(/^s-/, '').replace(/[^a-z0-9]/g, '');
 
+const CORE_UTILITY_SECTIONS = new Set([
+  'dashboard',
+  's-dash',
+  's-dashboard',
+  'fleet-vessels',
+  's-fleet-vessels',
+  'vessels',
+  'vessel-overview',
+  'profile',
+  's-account',
+  's-profile',
+  'crew-profile-detail',
+  's-crew-profile-detail',
+  's-profile-detail',
+  's-crewprofile-detail',
+]);
+
 export function isSectionPermitted(portalId, sectionId, user) {
   if (!cachedConfig?.portals) {
     return true;
@@ -212,6 +229,9 @@ export function isSectionPermitted(portalId, sectionId, user) {
   });
 
   if (!sec) {
+    if (CORE_UTILITY_SECTIONS.has(sid) || aliasList.some((a) => CORE_UTILITY_SECTIONS.has(a))) {
+      return true;
+    }
     if (sections.length > 0) {
       return false;
     }

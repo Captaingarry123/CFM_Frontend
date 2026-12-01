@@ -6,6 +6,7 @@ import { fetchCrewingKpis } from '../../../../services/crewingPhase1Api';
 import useLiveSocketRefresh from '../../../../hooks/useLiveSocketRefresh';
 import { KPI_REFRESH_EVENTS, LIVE_REFRESH_DEBOUNCE_MS } from '../../../../services/socket';
 import LiveSocketBadge from '../../../../components/common/LiveSocketBadge';
+import { formatPct } from '../../../../utils/formatters';
 import '../../../../components/kpi/kpiDashboard.css';
 
 const TAB_STATE_KEY = 'co-portal-tab-state';
@@ -71,31 +72,31 @@ function CurrentKpisTab({ current }) {
     },
     {
       label: 'Certificate Compliance',
-      value: `${current.certCompliancePct}%`,
+      value: formatPct(current.certCompliancePct),
       sub: 'Target: >95%',
       color: 'var(--success)',
     },
     {
       label: 'Task Completion Rate',
-      value: current.taskCompletionPct != null ? `${current.taskCompletionPct}%` : '—',
-      sub: 'Target: >90%',
+      value: formatPct(current.taskCompletionPct),
+      sub: current.taskCompletionPct == null ? 'No tasks in window · Target: >90%' : 'Target: >90%',
       color: 'var(--success)',
     },
     {
       label: 'Escalation Rate',
-      value: `${current.escalationRatePct}%`,
+      value: formatPct(current.escalationRatePct),
       sub: 'Target: <10%',
       color: '#FF9800',
     },
     {
       label: 'Agent Fill Rate',
-      value: `${current.agentFillRatePct}%`,
+      value: formatPct(current.agentFillRatePct),
       sub: 'Target: >85%',
       color: 'var(--success)',
     },
     {
       label: 'Budget Variance',
-      value: `${current.budgetVariancePct > 0 ? '+' : ''}${current.budgetVariancePct}%`,
+      value: formatPct(current.budgetVariancePct, '—', true),
       sub: 'Under budget is positive',
       color: 'var(--success)',
     },

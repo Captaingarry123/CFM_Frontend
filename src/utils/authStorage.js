@@ -253,5 +253,8 @@ export function clearTabSession() {
     session.setItem(LOGOUT_FLAG, '1');
     [TOKEN_KEY, SESSION_KEY, ...STAFF_KEYS].forEach((key) => session.removeItem(key));
   }
-  if (tabId) legacy?.removeItem(`${TAB_PREFIX}${tabId}`);
+  if (legacy) {
+    [TOKEN_KEY, SESSION_KEY, ...STAFF_KEYS].forEach((key) => legacy.removeItem(key));
+    if (tabId) legacy.removeItem(`${TAB_PREFIX}${tabId}`);
+  }
 }

@@ -45,7 +45,7 @@ import {
   paintBackToBackPairs,
   paintCertificatesTable,
 } from '../../../../services/assignmentsWiring';
-import { submitCrewChange } from '../../../../services/crewChangesApi';
+import { submitCrewChange, getApproval } from '../../../../services/crewChangesApi';
 import { enhanceTables } from '../../crewing-officer/shared/coTableEnhance';
 import CrewChangeActionModal from '../../../../components/CrewChangeActionModal';
 import toast from 'react-hot-toast';
@@ -437,6 +437,9 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
   const [approvalFormOpen, setApprovalFormOpen] = useState(false);
   const [selectedApprovalId, setSelectedApprovalId] = useState('');
   const [selectedApprovalLabel, setSelectedApprovalLabel] = useState('');
+  const [selectedApprovalItem, setSelectedApprovalItem] = useState(null);
+  const [approvalModalRemarks, setApprovalModalRemarks] = useState('');
+  const [approvalModalBusy, setApprovalModalBusy] = useState(false);
   const approvalItemsRef = useRef([]);
   const [approvalRows, setApprovalRows] = useState(null);
   const [detailCcId, setDetailCcId] = useState('');
@@ -1075,8 +1078,28 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
       if (viewBtn && root.contains(viewBtn)) {
         event.preventDefault();
         event.stopPropagation();
+        const approvalType = String(viewBtn.getAttribute('data-approval-type') || '').toLowerCase();
+        const approvalId =
+          viewBtn.getAttribute('data-approval-id') ||
+          viewBtn.closest('tr')?.getAttribute('data-approval-id') ||
+          '';
+        if (screenId === 's-approvals' && approvalType && approvalType !== 'crew_change' && approvalId) {
+          const cached = findApprovalInCollections(approvalId, [approvalItemsRef.current]);
+          const refFromRow = viewBtn.closest('tr')?.querySelector('td')?.textContent?.trim() || '';
+          setSelectedApprovalId(approvalId);
+          setSelectedApprovalItem(cached || null);
+          setSelectedApprovalLabel(
+            formatApprovalItemReference(cached)
+            || (refFromRow && !/^[a-f0-9]{24}$/i.test(refFromRow) ? refFromRow : '')
+            || refFromRow
+          );
+          setApprovalModalRemarks('');
+          setApprovalFormOpen(true);
+          return;
+        }
         const id = viewBtn.getAttribute('data-cc-view');
         if (id) setDetailCcId(id);
+        else toast.error('Unable to open this record');
         return;
       }
 
@@ -1158,6 +1181,59 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
       }
 
       if (screenId === 's-approvals') {
+        const approvalViewBtn = event.target.closest('[data-approval-view], .apr-btn-view');
+        if (approvalViewBtn && root.contains(approvalViewBtn) && !approvalViewBtn.hasAttribute('data-cc-view')) {
+          event.preventDefault();
+          event.stopPropagation();
+          const row = approvalViewBtn.closest('tr');
+          const approvalId =
+            approvalViewBtn.getAttribute('data-approval-view') ||
+            approvalViewBtn.getAttribute('data-approval-id') ||
+            row?.getAttribute('data-approval-id') ||
+            '';
+          if (!approvalId) {
+            toast.error('Unable to open this approval');
+            return;
+          }
+          const refFromRow = row?.querySelector('td')?.textContent?.trim() || '';
+          const cached = findApprovalInCollections(approvalId, [approvalItemsRef.current]);
+          if (cached) {
+            setSelectedApprovalId(approvalId);
+            setSelectedApprovalItem(cached);
+            setSelectedApprovalLabel(
+              formatApprovalItemReference(cached)
+              || (refFromRow && !/^[a-f0-9]{24}$/i.test(refFromRow) ? refFromRow : '')
+              || refFromRow
+            );
+            setApprovalModalRemarks('');
+            setApprovalFormOpen(true);
+            return;
+          }
+          (async () => {
+            const loadingToast = toast.loading('Loading approval details…');
+            try {
+              approvalViewBtn.disabled = true;
+              const res = await getApproval(approvalId);
+              const fetched = res?.data?.data || res?.data;
+              if (!fetched) {
+                toast.error('Unable to open this approval', { id: loadingToast });
+                return;
+              }
+              toast.dismiss(loadingToast);
+              setSelectedApprovalId(approvalId);
+              setSelectedApprovalItem(fetched);
+              setSelectedApprovalLabel(formatApprovalItemReference(fetched) || refFromRow || approvalId);
+              setApprovalModalRemarks('');
+              setApprovalFormOpen(true);
+            } catch (err) {
+              toast.error(err?.response?.data?.message || 'Unable to open this approval', { id: loadingToast });
+            } finally {
+              approvalViewBtn.disabled = false;
+            }
+          })();
+          return;
+        }
+
         const approvalActBtn = event.target.closest('[data-approval-act]');
         if (approvalActBtn && root.contains(approvalActBtn)) {
           const quickAct = approvalActBtn.getAttribute('data-approval-act');
@@ -1190,21 +1266,27 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
 
           const actionText = String(actionBtn.textContent || '').toLowerCase().trim();
 
-          if (actionText.includes('approve') && !actionText.includes('bulk')) {
+          if ((actionText.includes('approve') && !actionText.includes('bulk')) || actionText === 'view') {
             event.preventDefault();
             const row = actionBtn.closest('tr');
             const approvalId =
               actionBtn.getAttribute('data-approval-id') ||
               row?.getAttribute('data-approval-id') ||
               '';
+            if (!approvalId) {
+              toast.error('Unable to open this approval');
+              return;
+            }
             const cached = findApprovalInCollections(approvalId, [approvalItemsRef.current]);
             const refFromRow = row?.querySelector('td')?.textContent?.trim() || '';
             setSelectedApprovalId(approvalId);
+            setSelectedApprovalItem(cached || null);
             setSelectedApprovalLabel(
               formatApprovalItemReference(cached)
               || (refFromRow && !/^[a-f0-9]{24}$/i.test(refFromRow) ? refFromRow : '')
               || refFromRow
             );
+            setApprovalModalRemarks('');
             setApprovalFormOpen(true);
             return;
           }
@@ -3347,14 +3429,110 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
       ))}
 
       <SuptFormModal
-        open={screenId === 's-approvals' && approvalFormOpen && !!approvalFormHtml}
+        open={screenId === 's-approvals' && approvalFormOpen}
         onClose={() => setApprovalFormOpen(false)}
-        title="Approval Action Form"
+        title={selectedApprovalItem?.title ? `Approval — ${selectedApprovalItem.title}` : 'Approval Action Form'}
         iconClass="fa-solid fa-clipboard-check"
         closeLabel="Close approval form"
         bodyRef={modalBodyRef}
       >
-        <div dangerouslySetInnerHTML={{ __html: approvalFormHtml }} />
+        {approvalFormHtml ? (
+          <div dangerouslySetInnerHTML={{ __html: approvalFormHtml }} />
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div className="form-row">
+              <div className="fg">
+                <label className="fl">Reference</label>
+                <input
+                  type="text"
+                  className="fi"
+                  readOnly
+                  value={selectedApprovalLabel || selectedApprovalItem?.referenceCode || selectedApprovalId || '—'}
+                />
+              </div>
+              <div className="fg">
+                <label className="fl">Status / Step</label>
+                <input
+                  type="text"
+                  className="fi"
+                  readOnly
+                  value={
+                    selectedApprovalItem?.currentApproverLabel
+                      ? `Awaiting ${selectedApprovalItem.currentApproverLabel}`
+                      : (selectedApprovalItem?.status || 'Pending')
+                  }
+                />
+              </div>
+            </div>
+            <div className="fg">
+              <label className="fl">Details</label>
+              <div style={{ padding: '10px 12px', borderRadius: 8, background: 'rgba(148,163,184,.08)', fontSize: 13 }}>
+                <div><strong>{selectedApprovalItem?.title || 'Approval Request'}</strong></div>
+                {selectedApprovalItem?.vessel?.name ? <div style={{ marginTop: 4 }}>Vessel: {selectedApprovalItem.vessel.name}</div> : null}
+                {selectedApprovalItem?.description ? <div style={{ marginTop: 4 }}>{selectedApprovalItem.description}</div> : null}
+                {!selectedApprovalItem ? <div>Unable to load full details for this approval record.</div> : null}
+              </div>
+            </div>
+            <div className="fg">
+              <label className="fl">Remarks</label>
+              <textarea
+                className="fi"
+                rows={3}
+                placeholder="Enter decision remarks..."
+                value={approvalModalRemarks}
+                onChange={(e) => setApprovalModalRemarks(e.target.value)}
+              />
+            </div>
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="tbtn"
+                onClick={() => setApprovalFormOpen(false)}
+                disabled={approvalModalBusy}
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                className="tbtn danger"
+                disabled={approvalModalBusy || !selectedApprovalId}
+                onClick={async () => {
+                  try {
+                    setApprovalModalBusy(true);
+                    await decideApproval(selectedApprovalId, 'rejected', approvalModalRemarks);
+                    setApprovalFormOpen(false);
+                    setCcRefreshTick((n) => n + 1);
+                  } catch (err) {
+                    toast.error(err?.response?.data?.message || 'Unable to reject this approval');
+                  } finally {
+                    setApprovalModalBusy(false);
+                  }
+                }}
+              >
+                <i className="fa-solid fa-xmark" /> Reject
+              </button>
+              <button
+                type="button"
+                className="tbtn green"
+                disabled={approvalModalBusy || !selectedApprovalId}
+                onClick={async () => {
+                  try {
+                    setApprovalModalBusy(true);
+                    await decideApproval(selectedApprovalId, 'approved', approvalModalRemarks);
+                    setApprovalFormOpen(false);
+                    setCcRefreshTick((n) => n + 1);
+                  } catch (err) {
+                    toast.error(err?.response?.data?.message || 'Unable to approve this approval');
+                  } finally {
+                    setApprovalModalBusy(false);
+                  }
+                }}
+              >
+                <i className="fa-solid fa-check" /> Approve
+              </button>
+            </div>
+          </div>
+        )}
       </SuptFormModal>
 
       <SuptFormModal

@@ -94,13 +94,14 @@ const PortalCrewProfileDirectory = ({
   showAddCrew = false,
   showBulkImport = true,
   showPrintList = true,
+  totalSubtitle = 'Company / tenant crew directory',
   notice,
 }) => {
   const {
-    total = 1248,
-    onBoard = 1186,
-    onLeave = 42,
-    inPool = 186,
+    total = 0,
+    onBoard = 0,
+    onLeave = 0,
+    inPool = 0,
   } = stats;
 
   const [page, setPage] = useState(1);
@@ -167,7 +168,7 @@ const PortalCrewProfileDirectory = ({
           </div>
           <div className="sl">Total Crew</div>
           <div className="sv" style={{ color: '#1a8fe3' }}>{total.toLocaleString()}</div>
-          <div className="ss">Active on fleet</div>
+          <div className="ss">{totalSubtitle}</div>
         </div>
         <div className="sc">
           <div className="si" style={{ background: 'rgba(46,125,50,.14)', color: 'var(--brand-light)' }}>

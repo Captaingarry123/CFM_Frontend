@@ -7,6 +7,7 @@ import { BASE_PATH, DEFAULT_PAGE_ID, SCREEN_IDS } from './portals/routes';
 import { api } from '../../../utils/api';
 import SCREEN_REGISTRY from './shared/screenRegistry';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
+import PortalGlobalSearch from '../../../components/shared/PortalGlobalSearch';
 import CrewingAssistantProfileView from './pages/CrewingAssistantProfileView';
 import { CmFleetVesselsDatabaseScreen } from '../../CmFleetVesselsDatabaseScreen';
 import { resolvePortalVesselCount } from '../../../utils/staffVesselAccess';
@@ -30,6 +31,8 @@ import EscalationNotificationsScreen from '../../../components/notifications/Esc
 import TasksDelegationScreen from '../../../components/tasks/TasksDelegationScreen';
 import AuditActivityHistoryScreen from '../../../components/audit/AuditActivityHistoryScreen';
 import { fetchCrewingKpis } from '../../../services/crewingPhase1Api';
+import { loadAssignedToMe, priorityTone, statusLabel, formatDue, submitUpdateProgress } from '../../../services/tasksWiring';
+import toast from 'react-hot-toast';
 import CrewChangePlanningScreen from '../../../components/crewchanges/CrewChangePlanningScreen';
 import LiveVesselsRegisterSync from '../../../components/vessels/LiveVesselsRegisterSync';
 
@@ -94,7 +97,7 @@ const NAV_SECTIONS = [
     label: 'Core',
     items: [
       { id: 's-dashboard', icon: 'fa-gauge-high', label: 'Dashboard' },
-      { id: 's-mytasks', icon: 'fa-list-check', label: 'My Tasks', badge: { text: '12', tone: 'r' } },
+      { id: 's-mytasks', icon: 'fa-list-check', label: 'My Tasks', liveBadgeKey: 's-mytasks' },
     ],
   },
   {
@@ -102,20 +105,20 @@ const NAV_SECTIONS = [
     items: [
       { id: 's-crewdb', icon: 'fa-users', label: 'Crew Database' },
       { id: 's-crewprofile', icon: 'fa-id-card', label: 'Crew Profile' },
-      { id: 's-crewchange', icon: 'fa-right-left', label: 'Crew Change Support', badge: { text: '5', tone: 'yl' } },
-      { id: 's-joining', icon: 'fa-plane-arrival', label: 'Joining Formalities', badge: { text: '3', tone: 'gn' } },
+      { id: 's-crewchange', icon: 'fa-right-left', label: 'Crew Change Support' },
+      { id: 's-joining', icon: 'fa-plane-arrival', label: 'Joining Formalities' },
       { id: 's-leaving', icon: 'fa-plane-departure', label: 'Leaving Formalities' },
-      { id: 's-accommodation', icon: 'fa-building', label: 'Shore Accommodation', badge: { text: '8', tone: 'yl' } },
+      { id: 's-accommodation', icon: 'fa-building', label: 'Shore Accommodation' },
     ],
   },
   {
     label: 'Document Control',
     items: [
-      { id: 's-docregistry', icon: 'fa-folder-open', label: 'Document Registry', badge: { text: '2', tone: 'bl' } },
-      { id: 's-certificates', icon: 'fa-certificate', label: 'Certificate Tracker', badge: { text: '14', tone: 'r' } },
+      { id: 's-docregistry', icon: 'fa-folder-open', label: 'Document Registry' },
+      { id: 's-certificates', icon: 'fa-certificate', label: 'Certificate Tracker' },
       { id: 's-flagstate', icon: 'fa-flag', label: 'Flag State Endorsements' },
-      { id: 's-medical', icon: 'fa-heart-pulse', label: 'Medical Certificates', badge: { text: '4', tone: 'r' } },
-      { id: 's-expiry', icon: 'fa-clock', label: 'Expiry Tracker', badge: { text: '22', tone: 'r' } },
+      { id: 's-medical', icon: 'fa-heart-pulse', label: 'Medical Certificates' },
+      { id: 's-expiry', icon: 'fa-clock', label: 'Expiry Tracker' },
       { id: 's-upload', icon: 'fa-cloud-arrow-up', label: 'Scan & Upload' },
       { id: 's-archive', icon: 'fa-box-archive', label: 'Archive & Filing' },
     ],
@@ -123,7 +126,7 @@ const NAV_SECTIONS = [
   {
     label: 'Travel & Logistics',
     items: [
-      { id: 's-travel', icon: 'fa-plane', label: 'Travel Coordination', badge: { text: '7', tone: 'yl' } },
+      { id: 's-travel', icon: 'fa-plane', label: 'Travel Coordination' },
       { id: 's-training', icon: 'fa-graduation-cap', label: 'Training Records' },
     ],
   },
@@ -131,14 +134,14 @@ const NAV_SECTIONS = [
     label: 'Compliance & Audit',
     items: [
       { id: 's-compliance', icon: 'fa-clipboard-check', label: 'STCW / MLC / Flag / PSC', badge: { text: 'Live', tone: 'gn' } },
-      { id: 's-audit', icon: 'fa-magnifying-glass', label: 'Audit Support', badge: { text: '2', tone: 'bl' } },
+      { id: 's-audit', icon: 'fa-magnifying-glass', label: 'Audit Support' },
     ],
   },
   {
     label: 'Communication',
     items: [
       { id: 's-comms', icon: 'fa-comments', label: 'Communication Hub' },
-      { id: 's-masters', icon: 'fa-anchor', label: 'Master Requests', badge: { text: '4', tone: 'yl' } },
+      { id: 's-masters', icon: 'fa-anchor', label: 'Master Requests' },
     ],
   },
   {
@@ -286,7 +289,7 @@ const UploadZone = ({ multiple = false, accept = '.pdf,.jpg,.png,.tiff', title =
 
 /* --------------------------- Sidebar --------------------------- */
 
-const Sidebar = ({ active, onSelect, user, onLogout, collapsed, onToggle, onOpenProfile, profileActive }) => {
+const Sidebar = ({ active, onSelect, user, onLogout, collapsed, onToggle, onOpenProfile, profileActive, badges = {} }) => {
   const displayName = user?.staffName || user?.fullName || 'Rajesh Kumar';
   const initials = useMemo(() => {
     const parts = String(displayName).trim().split(/\s+/).filter(Boolean);
@@ -361,6 +364,11 @@ const Sidebar = ({ active, onSelect, user, onLogout, collapsed, onToggle, onOpen
                 >
                   <i className={`fa-solid ${item.icon}`}></i>
                   <span>{item.label}</span>
+                  {!collapsed && item.liveBadgeKey && badges[item.liveBadgeKey] != null ? (
+                    <span className="ca-nb r" style={{ marginLeft: 'auto' }}>{badges[item.liveBadgeKey]}</span>
+                  ) : !collapsed && item.badge ? (
+                    <span className={`ca-nb ${item.badge.tone || 'bl'}`} style={{ marginLeft: 'auto' }}>{item.badge.text}</span>
+                  ) : null}
                 </button>
               );
             })}
@@ -407,13 +415,21 @@ const TopBar = ({
   vesselsCount,
   theme,
   onToggleTheme,
+  screens,
+  onSelectSearch,
 }) => {
   const nextTheme = theme === 'dark' ? 'light' : 'dark';
   return (
     <div className="ca-top-bar">
       <div className="ca-tb-title">{title}</div>
       <div className="ca-tb-actions">
-        <input className="ca-tb-search" type="text" placeholder="Search crew, docs, tasks..." />
+        <PortalGlobalSearch
+          className="ca-tb-search"
+          placeholder="Search crew, docs, tasks..."
+          ariaLabel="Search crew, docs, tasks"
+          screens={screens}
+          onSelectResult={onSelectSearch}
+        />
         <button
           type="button"
           className={`ca-tb-btn ca-vessels-btn${vesselsActive ? ' active' : ''}`}
@@ -452,14 +468,30 @@ const TopBar = ({
 /* ----------- 1. Dashboard ----------- */
 const DashboardScreen = ({ goto, openModal, onKpisLoaded }) => {
   const [data, setData] = useState(null);
+  const [assignedTasks, setAssignedTasks] = useState([]);
+  const [assignedLoaded, setAssignedLoaded] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const kpis = await fetchCrewingKpis();
+      const [kpisRes, tasksRes] = await Promise.allSettled([
+        fetchCrewingKpis(),
+        loadAssignedToMe(),
+      ]);
+      const kpis = kpisRes.status === 'fulfilled' ? kpisRes.value : null;
+      const myTasks = tasksRes.status === 'fulfilled' && Array.isArray(tasksRes.value)
+        ? tasksRes.value
+        : [];
       setData(kpis);
-      if (onKpisLoaded && kpis?.sidebar) onKpisLoaded(kpis.sidebar);
+      setAssignedTasks(myTasks);
+      setAssignedLoaded(tasksRes.status === 'fulfilled');
+      if (onKpisLoaded) {
+        onKpisLoaded({
+          ...(kpis?.sidebar || {}),
+          's-mytasks': myTasks.length,
+        });
+      }
     } catch {
       setData(null);
     } finally {
@@ -474,6 +506,7 @@ const DashboardScreen = ({ goto, openModal, onKpisLoaded }) => {
   const overview = data?.overview;
   const fmt = (value) => (value == null ? '—' : String(value));
   const fmtPct = (value) => (value == null ? '—' : `${value}%`);
+  const myPendingCount = assignedLoaded ? assignedTasks.length : (overview?.myTasksActive ?? overview?.tasksActive);
 
   return (
   <>
@@ -481,7 +514,7 @@ const DashboardScreen = ({ goto, openModal, onKpisLoaded }) => {
       <InfoBar icon="fa-spinner fa-spin">Loading live dashboard…</InfoBar>
     ) : null}
     <div className="ca-sg">
-      <Stat name="My Pending Tasks" value={fmt(overview?.tasksActive)} sub={`${fmt(overview?.tasksDueToday)} due today · ${fmt(overview?.tasksOverdue)} overdue`} color="var(--ca-rd)" />
+      <Stat name="My Pending Tasks" value={fmt(myPendingCount)} sub="Assigned to you · open" color="var(--ca-rd)" />
       <Stat name="Docs Expiring (30d)" value={fmt(overview?.certsExpiringSoon)} sub={`${fmt(overview?.certsExpired)} already expired`} color="var(--ca-rd)" />
       <Stat name="Active Crew Changes" value={fmt(overview?.openCrewChanges)} sub={`${fmt(overview?.crewChangesDue30)} due in 30 days`} color="var(--ca-yl)" />
       <Stat name="Managed Crew" value={fmt(overview?.managedCrew)} sub={`Across ${fmt(overview?.vesselCount)} vessels`} color="var(--ca-yl)" />
@@ -509,54 +542,54 @@ const DashboardScreen = ({ goto, openModal, onKpisLoaded }) => {
         icon="fa-fire"
         iconColor="var(--ca-rd)"
         actions={
-          <Btn tone="p" sm icon="fa-plus" onClick={() => openModal('quicktask')}>
-            Quick Task Entry
+          <Btn tone="s" sm icon="fa-list-check" onClick={() => goto('s-mytasks')}>
+            My Tasks ({assignedTasks.length})
           </Btn>
         }
       />
       <Table>
         <tbody>
           <tr><th>Task</th><th>Source</th><th>Priority</th><th>Due</th><th>Status</th><th>Action</th></tr>
-          <tr>
-            <td>Upload renewed COC for Capt. Mehta — MV Horizon</td>
-            <td>CO — Priya Sharma (L7)</td>
-            <td><Badge tone="rd">Urgent</Badge></td>
-            <td>Today</td>
-            <td><Badge tone="yl">In Progress</Badge></td>
-            <td><Btn tone="p" sm>Complete</Btn></td>
-          </tr>
-          <tr>
-            <td>Verify 3/O medical fitness — MV Oceanic Star</td>
-            <td>CO — Priya Sharma (L7)</td>
-            <td><Badge tone="rd">High</Badge></td>
-            <td>Today</td>
-            <td><Badge tone="yl">Pending</Badge></td>
-            <td><Btn tone="s" sm>Start</Btn></td>
-          </tr>
-          <tr>
-            <td>Process joining kit for 2/E Ramesh — MV Neptune</td>
-            <td>Superintendent — Capt. Nair (L6)</td>
-            <td><Badge tone="yl">Medium</Badge></td>
-            <td>Tomorrow</td>
-            <td><Badge tone="bl">Assigned</Badge></td>
-            <td><Btn tone="s" sm>Start</Btn></td>
-          </tr>
-          <tr>
-            <td>Prepare SIRE documentation bundle — MV Horizon</td>
-            <td>CO — Priya Sharma (L7)</td>
-            <td><Badge tone="yl">Medium</Badge></td>
-            <td>May 30</td>
-            <td><Badge tone="gy">Not Started</Badge></td>
-            <td><Btn tone="s" sm>Start</Btn></td>
-          </tr>
-          <tr>
-            <td>Archive expired medicals from Q1 batch</td>
-            <td>System Auto-Task</td>
-            <td><Badge tone="bl">Low</Badge></td>
-            <td>May 31</td>
-            <td><Badge tone="gy">Not Started</Badge></td>
-            <td><Btn tone="s" sm>Start</Btn></td>
-          </tr>
+          {assignedTasks.length === 0 ? (
+            <tr>
+              <td colSpan={6} style={{ textAlign: 'center', padding: 16, color: 'var(--ca-text2)' }}>
+                No assigned tasks.
+              </td>
+            </tr>
+          ) : (
+            assignedTasks.slice(0, 5).map((task) => {
+              const id = task._id || task.id;
+              const pTone = priorityTone(task.priority);
+              const dueLabel = formatDue ? formatDue(task.dueDate) : (task.dueDate ? String(task.dueDate).slice(0, 10) : '—');
+              const progress = task.progressStatus || task.status || 'not_started';
+              return (
+                <tr key={id}>
+                  <td>{task.title}{task.vessel?.name ? ` — ${task.vessel.name}` : ''}</td>
+                  <td>{task.createdByName || 'Assigned'}</td>
+                  <td><Badge tone={pTone}>{task.priority || 'Normal'}</Badge></td>
+                  <td>{dueLabel}</td>
+                  <td><Badge tone={progress === 'in_progress' ? 'yl' : 'bl'}>{statusLabel ? statusLabel(progress) : progress}</Badge></td>
+                  <td>
+                    <Btn
+                      tone="p"
+                      sm
+                      onClick={async () => {
+                        try {
+                          await submitUpdateProgress(id, progress === 'in_progress' ? 'completed' : 'in_progress');
+                          toast.success(progress === 'in_progress' ? 'Task completed' : 'Task started');
+                          await load();
+                        } catch (err) {
+                          toast.error(err?.response?.data?.message || 'Unable to update task');
+                        }
+                      }}
+                    >
+                      {progress === 'in_progress' ? 'Complete' : 'Start'}
+                    </Btn>
+                  </td>
+                </tr>
+              );
+            })
+          )}
         </tbody>
       </Table>
     </Card>
@@ -1156,6 +1189,7 @@ function CrewingAssistantPortalShell() {
         onToggle={toggleSidebar}
         onOpenProfile={openProfile}
         profileActive={showProfile}
+        badges={kpiSidebarBadges}
       />
       <main className="ca-main">
         <TopBar
@@ -1167,6 +1201,28 @@ function CrewingAssistantPortalShell() {
           vesselsCount={topbarVesselsCount}
           theme={theme}
           onToggleTheme={toggleTheme}
+          screens={Object.entries(SCREEN_TITLES).map(([id, label]) => ({ id, label }))}
+          onSelectSearch={(item) => {
+            if (item.screenTarget === 'vessels') {
+              openVessels();
+              return;
+            }
+            if (item.screenTarget === 'crew') {
+              const crewKey = item.raw?.crewCode || item.raw?._id || item.raw?.id;
+              if (crewKey) openCrewProfileDetail(crewKey, item.raw);
+              else goto('s-crewprofile');
+              return;
+            }
+            if (item.screenTarget === 'tasks') {
+              goto('s-mytasks');
+              return;
+            }
+            if (item.screenTarget === 'approvals') {
+              goto('s-crewchange');
+              return;
+            }
+            if (item.screenId) goto(item.screenId);
+          }}
         />
         {renderScreen()}
       </main>

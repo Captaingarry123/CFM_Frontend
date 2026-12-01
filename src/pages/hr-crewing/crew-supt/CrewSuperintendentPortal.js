@@ -42,6 +42,8 @@ import EscalationNotificationsScreen, { useNotificationUnread } from '../../../c
 import './CrewSuperintendentPortal.css';
 import '../../../components/shared/hrPortalSpacing.css';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
+import PortalGlobalSearch from '../../../components/shared/PortalGlobalSearch';
+import LiveCrewProfileDirectory from '../../../components/portal/LiveCrewProfileDirectory';
 import { setClientVessels } from '../../../constants/clientFleet';
 import LiveVesselsRegisterSync from '../../../components/vessels/LiveVesselsRegisterSync';
 
@@ -415,14 +417,39 @@ function CrewSuperintendentPortalShell() {
             <span className="pg-title-text">{screenTitle}</span>
           </div>
 
-          <div className="topbar-search">
-            <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
-            <input
-              type="search"
-              placeholder="Search fleet, crew, approvals..."
-              aria-label="Search"
-            />
-          </div>
+          <PortalGlobalSearch
+            className="topbar-search"
+            placeholder="Search fleet, crew, approvals..."
+            ariaLabel="Search fleet, crew, approvals"
+            icon={<i className="fa-solid fa-magnifying-glass" aria-hidden="true" />}
+            screens={(portalNav.sections || []).flatMap((sec) =>
+              (sec.items || []).map((item) => ({ id: item.id, label: getNavLabel(item) }))
+            )}
+            onSelectResult={(item) => {
+              if (item.screenTarget === 'vessels') {
+                handleNavigate(FLEET_VESSELS_SCREEN_ID);
+                return;
+              }
+              if (item.screenTarget === 'crew') {
+                const crewKey = item.raw?.crewCode || item.raw?._id || item.raw?.id;
+                if (crewKey) {
+                  handleNavigate(CREW_PROFILE_DETAIL_SCREEN_ID, { crewId: crewKey });
+                } else {
+                  handleNavigate('s-crew-profiles');
+                }
+                return;
+              }
+              if (item.screenTarget === 'approvals') {
+                handleNavigate('s-approvals');
+                return;
+              }
+              if (item.screenTarget === 'tasks') {
+                handleNavigate('s-tasks');
+                return;
+              }
+              if (item.screenId) handleNavigate(item.screenId);
+            }}
+          />
 
           <div className="topbar-actions">
             <button
@@ -597,6 +624,16 @@ function CrewSuperintendentPortalShell() {
                 canWrite
                 title="Communication Hub"
                 subtitle="Inbox, circulars, and announcements across all portals."
+              />
+            ) : activeScreen === 's-crew-profiles' ? (
+              <LiveCrewProfileDirectory
+                screenId="s-crew-profiles"
+                title="Crew Profiles"
+                subtitle="Company / tenant crew directory — live records"
+                totalSubtitle="Company / tenant crew directory"
+                detailScreenId={CREW_PROFILE_DETAIL_SCREEN_ID}
+                showAddCrew={false}
+                onViewProfile={(crewId) => handleNavigate(CREW_PROFILE_DETAIL_SCREEN_ID, { crewId })}
               />
             ) : activeScreen === CREW_PROFILE_DETAIL_SCREEN_ID ? (
               <PortalCrewProfileDetail

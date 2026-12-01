@@ -48,6 +48,7 @@ import MedicalProvisionsScreen from '../../../components/medical/MedicalProvisio
 import '../../../components/shared/hrPortalSpacing.css';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
 import PortalSidebarLogo from '../../../components/PortalSidebarLogo';
+import PortalGlobalSearch from '../../../components/shared/PortalGlobalSearch';
 import { enhanceCoModalSelects } from './shared/coModalSelects';
 import { enhanceTables } from './shared/coTableEnhance';
 import { populateRankSelects } from '../../../constants/crewRanks';
@@ -747,6 +748,39 @@ function CrewingOfficerPortalShell() {
         </div>
 
         <div className="co-topbar-actions co-topbar-actions-fixed">
+          <PortalGlobalSearch
+            className="topbar-search co-topbar-search"
+            placeholder="Search fleet, crew, approvals..."
+            ariaLabel="Search fleet, crew, approvals"
+            icon={<i className="fa-solid fa-magnifying-glass" aria-hidden="true" />}
+            screens={(portalNav.sections || []).flatMap((sec) =>
+              (sec.items || []).map((item) => ({ id: item.id, label: getNavLabel(item) }))
+            )}
+            onSelectResult={(item) => {
+              if (item.screenTarget === 'vessels') {
+                handleNavigate(FLEET_VESSELS_SCREEN_ID);
+                return;
+              }
+              if (item.screenTarget === 'crew') {
+                const crewKey = item.raw?.crewCode || item.raw?._id || item.raw?.id;
+                if (crewKey) {
+                  handleNavigate('s-crewprofile-detail', crewKey, item.raw);
+                } else {
+                  handleNavigate('s-crewprofile');
+                }
+                return;
+              }
+              if (item.screenTarget === 'approvals') {
+                handleNavigate('s-approvals');
+                return;
+              }
+              if (item.screenTarget === 'tasks') {
+                handleNavigate('s-mytasks');
+                return;
+              }
+              if (item.screenId) handleNavigate(item.screenId);
+            }}
+          />
           <button
             type="button"
             className={`tbtn fleet-vessels-btn${!showProfile && activeScreen === FLEET_VESSELS_SCREEN_ID ? ' active' : ''}`}

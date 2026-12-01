@@ -1125,6 +1125,24 @@
   background:rgba(17,34,54,.94);border:1px solid var(--border);
   box-shadow:var(--co-shadow-md);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)
 }
+.crewing-co-portal .topbar-search{
+  display:flex;align-items:center;gap:8px;
+  background:var(--card2);border:1px solid var(--border);border-radius:7px;
+  padding:0 10px;height:30px;width:220px;min-width:165px;flex-shrink:1;
+  transition:border-color .15s ease,box-shadow .15s ease
+}
+.crewing-co-portal .topbar-search:focus-within{
+  border-color:var(--brand-light);box-shadow:0 0 0 2px var(--brand-glow)
+}
+.crewing-co-portal .topbar-search i{color:var(--text2);font-size:12px;flex-shrink:0}
+.crewing-co-portal .topbar-search input{color:var(--text);font-size:12px}
+@media (max-width:1100px){
+  .crewing-co-portal .topbar-search{width:170px;min-width:130px}
+  .crewing-co-portal .co-topbar-actions-fixed .topbar-search .pgs-dropdown{left:auto;right:0}
+}
+@media (max-width:640px){
+  .crewing-co-portal .topbar-search{display:none}
+}
 .crewing-co-portal .co-theme-toggle-btn{
   min-width:34px;justify-content:center;padding:6px 10px
 }

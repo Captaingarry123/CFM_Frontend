@@ -23,6 +23,7 @@ import './HRDirectorPortal.css';
 import '../../../components/shared/hrPortalSpacing.css';
 import { CollapsibleNotice } from '../../qhse/dpa/components/DPAPortalModals';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
+import PortalGlobalSearch from '../../../components/shared/PortalGlobalSearch';
 import EscalationNotificationsScreen from '../../../components/notifications/EscalationNotificationsScreen';
 import MedicalProvisionsScreen from '../../../components/medical/MedicalProvisionsScreen';
 import PortalSidebarLogo from '../../../components/PortalSidebarLogo';
@@ -3816,15 +3817,21 @@ function HRDirectorPortalShell() {
             <i className={`fa-solid ${pageHeaderTitle?.icon} ic`}></i>
             <span>{pageHeaderTitle?.title}</span>
           </div>
-          <div className="topbar-search">
-            <i className="fa-solid fa-search"></i>
-            <input
-              type="text"
-              placeholder="Search crew, vessels, documents..."
-              value={globalSearchQuery}
-              onChange={(e) => setGlobalSearchQuery(e.target.value)}
-            />
-          </div>
+          <PortalGlobalSearch
+            className="topbar-search"
+            placeholder="Search crew, vessels, documents..."
+            ariaLabel="Search crew, vessels, documents"
+            query={globalSearchQuery}
+            onQueryChange={setGlobalSearchQuery}
+            screens={Object.entries(screenTitles).map(([id, v]) => ({ id, label: v.title }))}
+            onSelectResult={(item) => {
+              if (item.screenTarget === 'vessels') { nav('vessels'); return; }
+              if (item.screenTarget === 'crew') { nav('crew-db'); return; }
+              if (item.screenTarget === 'approvals') { nav('approvals'); return; }
+              if (item.screenTarget === 'tasks') { nav('dashboard'); return; }
+              if (item.screenId) nav(item.screenId);
+            }}
+          />
           <button className="tbtn pri" onClick={() => openModal('m-quick-actions')} style={{ fontWeight: 600 }}>
             <i className="fa-solid fa-bolt"></i> Quick Actions
           </button>

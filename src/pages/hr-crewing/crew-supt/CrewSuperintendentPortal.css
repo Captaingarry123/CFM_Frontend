@@ -531,6 +531,9 @@
   padding:0 24px;
   gap:10px;
   flex-shrink:0;
+  position:relative;
+  z-index:60;
+  overflow:visible;
   box-shadow:0 1px 0 rgba(0,0,0,.2);
 }
 .crewing-supt-portal #pg-title{

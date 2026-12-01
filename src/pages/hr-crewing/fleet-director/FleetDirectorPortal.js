@@ -21,6 +21,7 @@ import TasksDelegationScreen from '../../../components/tasks/TasksDelegationScre
 import { CmFleetVesselsDatabaseScreen } from '../../CmFleetVesselsDatabaseScreen';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
 import PortalSidebarLogo from '../../../components/PortalSidebarLogo';
+import PortalGlobalSearch from '../../../components/shared/PortalGlobalSearch';
 import {
   fetchLiveCrewChangesForPlanning,
   computeFleetCrewChangeSummary,
@@ -1234,7 +1235,20 @@ function FleetDirectorPortalShell() {
             <i className="fa-solid fa-compass ic"></i>
             <span id="pg-text">{activeScreen === 'dashboard' ? 'Fleet Dashboard' : activeScreen.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())}</span>
           </div>
-          <div className="sb2" style={{ maxWidth: '260px', flex: '0 0 260px' }}><i className="fa-solid fa-magnifying-glass"></i><input placeholder="Search vessels, crew, approvals..." /></div>
+          <PortalGlobalSearch
+            className="sb2"
+            style={{ maxWidth: '260px', flex: '0 0 260px' }}
+            placeholder="Search vessels, crew, approvals..."
+            ariaLabel="Search vessels, crew, approvals"
+            icon={<i className="fa-solid fa-magnifying-glass" aria-hidden="true" />}
+            onSelectResult={(item) => {
+              if (item.screenTarget === 'vessels') { nav('fleet-vessels'); return; }
+              if (item.screenTarget === 'crew') { nav('masters'); return; }
+              if (item.screenTarget === 'approvals') { nav('approvals'); return; }
+              if (item.screenTarget === 'tasks') { nav('tasks-delegation'); return; }
+              if (item.screenId) nav(item.screenId);
+            }}
+          />
           <div className="topbar-menu-wrap">
             <button
               className={`tbtn fleet-vessels-btn ${activeScreen === 'fleet-vessels' ? 'active' : ''}`}
@@ -1433,9 +1447,9 @@ function FleetDirectorPortalShell() {
                   <select className="fsel" defaultValue="All CII"><option>All CII</option><option>A Rating</option><option>B Rating</option><option>C Rating</option></select>
                   <select className="fsel" defaultValue="Manning"><option>Manning</option><option>Below 95%</option><option>95-98%</option><option>Above 98%</option></select>
                 </div>
-                <div className="card"><div className="tw"><table><thead><tr><th>Vessel</th><th>Type</th><th>Flag</th><th>Status</th><th>Position</th><th>POB</th><th>Manning</th><th>CII</th><th>Cost/Day</th><th>Master</th><th>Superintendent</th><th>Next Crew Change</th><th>Issues</th><th>Actions</th></tr></thead>
+                <div className="card"><div className="tw"><table><thead><tr><th>Vessel</th><th>Type</th><th>Flag</th><th>DWT</th><th>Class Society</th><th>Safe Manning</th><th>Status</th></tr></thead>
                   <tbody id="fd-vessel-overview-tbody">
-                    <tr><td colSpan={14} style={{ textAlign: 'center', padding: '16px', color: 'var(--text2)' }}>Loading live vessel register…</td></tr>
+                    <tr><td colSpan={7} style={{ textAlign: 'center', padding: '16px', color: 'var(--text2)' }}>Loading live vessel register…</td></tr>
                   </tbody></table></div>
                   <div style={{ textAlign: 'center', padding: '8px', color: 'var(--text2)', fontSize: '11px' }}>Live data from GET /api/vessels</div>
                 </div>

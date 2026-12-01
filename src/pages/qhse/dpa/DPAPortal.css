@@ -1325,7 +1325,9 @@
   flex-shrink: 0;
   flex-wrap: nowrap;
   min-width: 0;
-  overflow: hidden;
+  overflow: visible;
+  position: relative;
+  z-index: 60;
 }
 
 #pg-title {

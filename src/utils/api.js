@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { getAuthToken, getStaffValue, setAuthToken } from './authStorage';
+import { clearTabSession, getAuthToken, getStaffValue, setAuthToken } from './authStorage';
 
 const trimTrailingSlash = (value = '') => value.replace(/\/+$/, '');
 const stripApiSuffix = (value = '') => value.replace(/\/api\/?$/, '');
@@ -40,7 +40,7 @@ function isAuthBootstrap() {
     return authBootstrapDepth > 0;
 }
 
-async function refreshAccessToken() {
+export async function refreshAccessToken() {
     if (!refreshPromise) {
         refreshPromise = api.post('/auth/refresh')
             .then((response) => {
@@ -158,6 +158,10 @@ api.interceptors.response.use(
                     }
                 } catch (refreshError) {
                     console.error('Token refresh failed:', refreshError);
+                    if (refreshError?.response?.status === 401) {
+                        clearTabSession();
+                        delete api.defaults.headers.common.Authorization;
+                    }
                 }
             }
 

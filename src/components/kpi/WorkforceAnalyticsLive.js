@@ -7,6 +7,7 @@ import KpiPaginatedTable from './KpiPaginatedTable';
 import { statusBadgeClass } from './kpiUiHelpers';
 import LiveSocketBadge from '../common/LiveSocketBadge';
 import KpiLoadingSkeleton from './KpiLoadingSkeleton';
+import { formatPct } from '../../utils/formatters';
 import './kpiDashboard.css';
 
 const COLORS = ['var(--brand)', '#f59e0b', 'var(--gold)', '#0fc4b5', 'var(--purple)', '#1a8fe3', '#e84545', '#2ecc71'];
@@ -141,18 +142,18 @@ export default function WorkforceAnalyticsLive({ onKpisLoaded }) {
       <div className="row">
         <div className="c3 card">
           <div className="ch"><h3><i className="fa-solid fa-ship" style={{ color: 'var(--brand)', marginRight: 6 }} /> Manning Utilization</h3></div>
-          <div style={{ fontSize: 28, fontWeight: 700, color: 'var(--brand)', marginTop: 8 }}>{wf.manningUtilizationPct}%</div>
+          <div style={{ fontSize: 28, fontWeight: 700, color: 'var(--brand)', marginTop: 8 }}>{formatPct(wf.manningUtilizationPct)}</div>
           <div style={{ fontSize: 12, color: 'var(--text2)', marginTop: 6 }}>{wf.vesselsBelowMin} vessels below minimum manning</div>
         </div>
         <div className="c3 card">
           <div className="ch"><h3><i className="fa-solid fa-graduation-cap" style={{ color: 'var(--brand)', marginRight: 6 }} /> Training Completion</h3></div>
-          <div style={{ fontSize: 28, fontWeight: 700, color: 'var(--success)', marginTop: 8 }}>{wf.trainingCompletionPct}%</div>
+          <div style={{ fontSize: 28, fontWeight: 700, color: 'var(--success)', marginTop: 8 }}>{formatPct(wf.trainingCompletionPct)}</div>
           <div style={{ fontSize: 12, color: 'var(--text2)', marginTop: 6 }}>From shared training records</div>
         </div>
         <div className="c3 card">
           <div className="ch"><h3><i className="fa-solid fa-list-check" style={{ color: 'var(--brand)', marginRight: 6 }} /> Task Completion</h3></div>
-          <div style={{ fontSize: 28, fontWeight: 700, color: 'var(--success)', marginTop: 8 }}>{wf.taskCompletionPct}%</div>
-          <div style={{ fontSize: 12, color: 'var(--text2)', marginTop: 6 }}>{wf.activeTasks} active tasks</div>
+          <div style={{ fontSize: 28, fontWeight: 700, color: 'var(--success)', marginTop: 8 }}>{formatPct(wf.taskCompletionPct)}</div>
+          <div style={{ fontSize: 12, color: 'var(--text2)', marginTop: 6 }}>{wf.taskCompletionPct == null ? 'No tasks in window' : `${wf.activeTasks} active tasks`}</div>
         </div>
       </div>
 

@@ -16,11 +16,13 @@ import EscalationNotificationsScreen from '../../../components/notifications/Esc
 import { renderAiScreen } from './pages/CrewingManagerAIScreens';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
 import PortalSidebarLogo from '../../../components/PortalSidebarLogo';
+import PortalGlobalSearch from '../../../components/shared/PortalGlobalSearch';
 import PortalCrewProfileDetail from '../../../components/portal/PortalCrewProfileDetail';
 import PortalCrewProfileDirectory from '../../../components/portal/PortalCrewProfileDirectory';
 import { getPortalCrewProfile } from '../../../components/portal/portalCrewProfiles';
 import LiveCrewProfileDirectory from '../../../components/portal/LiveCrewProfileDirectory';
 import { setClientVessels, populateVesselSelects, ensureClientVessels, getClientVessels } from '../../../constants/clientFleet';
+import { formatPct } from '../../../utils/formatters';
 import {
   createFromForm,
   decideApproval,
@@ -1958,14 +1960,41 @@ function CrewingManagerPortalDashboardShell() {
             <div id="topbar">
               <div id="pg-title"><i className={`fa-solid fa-${pageIcon} ic`} /> {pageTitle}</div>
               <div className="cm-topbar-actions">
-                <div className="cm-topbar-search">
-                  <i className="fa-solid fa-search" aria-hidden="true" />
-                  <input
-                    type="search"
-                    placeholder="Search fleet, crew, approvals..."
-                    aria-label="Search fleet, crew, approvals"
-                  />
-                </div>
+                <PortalGlobalSearch
+                  className="cm-topbar-search"
+                  placeholder="Search fleet, crew, approvals..."
+                  ariaLabel="Search fleet, crew, approvals"
+                  screens={Object.entries(titles).map(([id, label]) => ({ id, label }))}
+                  onSelectResult={(item) => {
+                    if (item.screenTarget === 'approvals') {
+                      const apId = item.raw?._id || item.raw?.id;
+                      if (apId) {
+                        openApproveModal(apId, item.raw);
+                      } else {
+                        setActiveScreen('s-approvals');
+                      }
+                      return;
+                    }
+                    if (item.screenTarget === 'vessels') {
+                      setActiveScreen('s-fleet-vessels');
+                      return;
+                    }
+                    if (item.screenTarget === 'crew') {
+                      const crewKey = item.raw?.crewCode || item.raw?._id || item.raw?.id;
+                      if (crewKey && typeof openCrewProfileDetail === 'function') {
+                        openCrewProfileDetail(crewKey, item.raw);
+                      } else {
+                        setActiveScreen('s-profile');
+                      }
+                      return;
+                    }
+                    if (item.screenTarget === 'tasks') {
+                      setActiveScreen('s-dash');
+                      return;
+                    }
+                    if (item.screenId) setActiveScreen(item.screenId);
+                  }}
+                />
                 <button
                   type="button"
                   className={`tbtn fleet-vessels-btn ${activeScreen === 's-fleet-vessels' ? 'active' : ''}`}
@@ -1982,7 +2011,7 @@ function CrewingManagerPortalDashboardShell() {
                   <i className="fa-solid fa-bell" /> <span className="nb">{CM_NOTIFICATIONS_LIST.length}</span>
                 </button>
                 <button className="tbtn brand"><i className="fa-solid fa-robot" /> AI Assistant</button>
-                <button className="tbtn" onClick={() => setActiveScreen('s-approvals')}><i className="fa-solid fa-clipboard-check" /> Approvals <span className="nb">{approvalInbox.length || kpiOverview?.pendingApprovals || 0}</span></button>
+                <button className="tbtn" onClick={() => setActiveScreen('s-approvals')}><i className="fa-solid fa-clipboard-check" /> Approvals <span className="nb">{approvalInbox.length}</span></button>
                 <button className="tbtn emergency" onClick={() => setOpenModal('m-emergency')}><i className="fa-solid fa-triangle-exclamation" /> Emergency</button>
                 <button
                   type="button"
@@ -2009,9 +2038,9 @@ function CrewingManagerPortalDashboardShell() {
                     profileBannerUrl={localBannerUrl}
                     stats={[
                       { value: assignedVesselCount, label: 'Assigned Vessels', icon: 'fa-solid fa-ship' },
-                      { value: kpiOverview?.pendingApprovals ?? 14, label: 'Pending Approvals', icon: 'fa-solid fa-clipboard-check' },
-                      { value: kpiOverview?.managedCrew ?? 247, label: 'Crew Pool (view)', icon: 'fa-solid fa-users' },
-                      { value: 5, label: 'Active Escalations', icon: 'fa-solid fa-triangle-exclamation' },
+                      { value: approvalInbox.length, label: 'Pending Approvals', icon: 'fa-solid fa-clipboard-check' },
+                      { value: kpiOverview?.managedCrew ?? '—', label: 'Crew Pool (view)', icon: 'fa-solid fa-users' },
+                      { value: kpiOverview?.tasksOverdue ?? 0, label: 'Overdue Tasks', icon: 'fa-solid fa-triangle-exclamation' },
                     ]}
                     infoCards={buildRankProfileInfoCards({
                       user,
@@ -2037,9 +2066,9 @@ function CrewingManagerPortalDashboardShell() {
 
                     <div className="row" style={{ marginTop: 14 }}>
                       <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#303F9F,#1A237E)', color: '#fff' }}><i className="fa-solid fa-users" /></div><div className="sl">Total Crew Pool</div><div className="sv">{kpiOverview ? kpiOverview.managedCrew.toLocaleString() : '—'}</div><div className="ss">Live from crew database</div></div></div>
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#1a8fe3,#1565c0)', color: '#fff' }}><i className="fa-solid fa-ship" /></div><div className="sl">Active Vessels</div><div className="sv">{kpiOverview ? kpiOverview.vesselCount : '—'}</div><div className="ss">{kpiOverview ? `Cert compliance: ${kpiOverview.certCompliancePct}%` : 'Loading fleet stats…'}</div></div></div>
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#e84545,#c0392b)', color: '#fff' }}><i className="fa-solid fa-clipboard-check" /></div><div className="sl">Pending Approvals</div><div className="sv">{kpiOverview ? kpiOverview.pendingApprovals : '—'}</div><div className="ss">Awaiting manager decision</div></div></div>
-                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#2ecc71,#27ae60)', color: '#fff' }}><i className="fa-solid fa-chart-line" /></div><div className="sl">Task Completion</div><div className="sv">{kpiOverview ? `${kpiOverview.taskCompletionPct}%` : '—'}</div><div className="ss">{kpiOverview ? `${kpiOverview.tasksOverdue} overdue tasks` : 'Live KPI'}</div></div></div>
+                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#1a8fe3,#1565c0)', color: '#fff' }}><i className="fa-solid fa-ship" /></div><div className="sl">Active Vessels</div><div className="sv">{kpiOverview ? kpiOverview.vesselCount : '—'}</div><div className="ss">{kpiOverview ? `Cert compliance: ${formatPct(kpiOverview.certCompliancePct)}` : 'Loading fleet stats…'}</div></div></div>
+                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#e84545,#c0392b)', color: '#fff' }}><i className="fa-solid fa-clipboard-check" /></div><div className="sl">Pending Approvals</div><div className="sv">{kpiOverview ? (kpiOverview.myPendingApprovals ?? approvalInbox.length) : approvalInbox.length}</div><div className="ss">{kpiOverview ? `Awaiting your decision · ${kpiOverview.departmentPendingApprovals ?? kpiOverview.pendingApprovals ?? 0} dept pending` : 'Awaiting your decision'}</div></div></div>
+                      <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#2ecc71,#27ae60)', color: '#fff' }}><i className="fa-solid fa-chart-line" /></div><div className="sl">Task Completion</div><div className="sv">{kpiOverview ? formatPct(kpiOverview.taskCompletionPct) : '—'}</div><div className="ss">{kpiOverview ? (kpiOverview.taskCompletionPct == null ? 'No tasks in window' : `${kpiOverview.tasksOverdue ?? 0} overdue tasks`) : 'Live KPI'}</div></div></div>
                     </div>
                     <div className="row">
                       <div className="c4"><div className="sc"><div className="si" style={{ background: 'linear-gradient(135deg,#f39c12,#e67e22)', color: '#fff' }}><i className="fa-solid fa-right-left" /></div><div className="sl">Open Crew Changes</div><div className="sv">{kpiOverview ? kpiOverview.openCrewChanges : '—'}</div><div className="ss">{kpiOverview ? `${kpiOverview.crewChangesDue30} due in 30 days` : 'Live from crew changes'}</div></div></div>
@@ -2051,10 +2080,63 @@ function CrewingManagerPortalDashboardShell() {
                     <div className="row">
                       <div className="c2">
                         <div className="card">
-                          <div className="ch"><h3>Approval Queue (Top Priority)</h3><div className="ca"><button className="tbtn pri" onClick={() => setActiveScreen('s-approvals')}><i className="fa-solid fa-arrow-right" /> View All ({kpiOverview?.pendingApprovals ?? '—'})</button></div></div>
-                          <div className="approval-queue-item"><div className="aq-icon" style={{ background: 'rgba(232,69,69,.15)', color: '#e84545' }}><i className="fa-solid fa-right-left" /></div><div className="aq-content"><div className="aq-title">Emergency Crew Change — MV Horizon Trader (Master repatriation)</div><div className="aq-sub">Submitted by Crewing Supt. Sarah Lee · 30 min ago</div></div><div className="aq-actions"><button className="tbtn green"><i className="fa-solid fa-check" /></button><button className="tbtn danger"><i className="fa-solid fa-xmark" /></button></div></div>
-                          <div className="approval-queue-item"><div className="aq-icon" style={{ background: 'rgba(244,185,66,.15)', color: '#f4b942' }}><i className="fa-solid fa-money-bill-wave" /></div><div className="aq-content"><div className="aq-title">Training Budget Override — ECDIS courses for 8 officers ($24K)</div><div className="aq-sub">Submitted by Crewing Officer Anna Kim · 2 hours ago</div></div><div className="aq-actions"><button className="tbtn green"><i className="fa-solid fa-check" /></button><button className="tbtn danger"><i className="fa-solid fa-xmark" /></button></div></div>
-                          <div className="approval-queue-item"><div className="aq-icon" style={{ background: 'rgba(48,63,159,.15)', color: 'var(--brand-light)' }}><i className="fa-solid fa-file-signature" /></div><div className="aq-content"><div className="aq-title">Contract Extension — 3 officers on MV Nordic Wave (+2 months each)</div><div className="aq-sub">Submitted by Crewing Supt. Sarah Lee · 5 hours ago</div></div><div className="aq-actions"><button className="tbtn green"><i className="fa-solid fa-check" /></button><button className="tbtn danger"><i className="fa-solid fa-xmark" /></button></div></div>
+                          <div className="ch"><h3>Approval Queue (Top Priority)</h3><div className="ca"><button className="tbtn pri" onClick={() => setActiveScreen('s-approvals')}><i className="fa-solid fa-arrow-right" /> View All ({approvalInbox.length})</button></div></div>
+                          {approvalInbox.length === 0 ? (
+                            <div style={{ padding: '18px 14px', textAlign: 'center', color: 'var(--text2)', fontSize: 13 }}>
+                              No approvals awaiting your decision.
+                            </div>
+                          ) : (
+                            approvalInbox.slice(0, 3).map((item) => {
+                              const id = item._id || item.id;
+                              const vesselName = item.vessel?.name || item.vesselName || '';
+                              const refLabel = item.referenceCode || item.typeLabel || 'Approval';
+                              const title = item.title || item.description || refLabel;
+                              const canAct = canActorActOnApproval(item, cmActorRoleKey);
+                              return (
+                                <div className="approval-queue-item" key={id}>
+                                  <div className="aq-icon" style={{ background: 'rgba(26,143,227,.15)', color: '#1a8fe3' }}>
+                                    <i className="fa-solid fa-clipboard-check" />
+                                  </div>
+                                  <div className="aq-content">
+                                    <div className="aq-title">{refLabel}{title && title !== refLabel ? ` — ${title}` : ''}</div>
+                                    <div className="aq-sub">
+                                      {[vesselName, item.requestedByName ? `Submitted by ${item.requestedByName}` : '', item.currentApproverLabel ? `Awaiting ${item.currentApproverLabel}` : ''].filter(Boolean).join(' · ') || 'Pending review'}
+                                    </div>
+                                  </div>
+                                  <div className="aq-actions">
+                                    <button
+                                      type="button"
+                                      className="tbtn"
+                                      title="View details"
+                                      onClick={() => openApproveModal(id, item)}
+                                    >
+                                      <i className="fa-solid fa-eye" />
+                                    </button>
+                                    {canAct ? (
+                                      <>
+                                        <button
+                                          type="button"
+                                          className="tbtn green"
+                                          title="Approve"
+                                          onClick={() => openApproveModal(id, item)}
+                                        >
+                                          <i className="fa-solid fa-check" />
+                                        </button>
+                                        <button
+                                          type="button"
+                                          className="tbtn danger"
+                                          title="Reject"
+                                          onClick={() => handleQuickApproval(id, 'rejected')}
+                                        >
+                                          <i className="fa-solid fa-xmark" />
+                                        </button>
+                                      </>
+                                    ) : null}
+                                  </div>
+                                </div>
+                              );
+                            })
+                          )}
                         </div>
                       </div>
                       <div className="c2">

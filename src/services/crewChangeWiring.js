@@ -1205,14 +1205,15 @@ export function buildApprovalActionCell(item, options = {}) {
     item.relatedId?._id ||
     (typeof item.relatedId === 'string' ? item.relatedId : '') ||
     '';
+  const relatedType = String(item.relatedType || item.type || '').toLowerCase();
   const readOnly = options.readOnly === true;
   const submitterView = options.submitterView === true;
   const actorRoleKey = options.actorRoleKey || '';
   const canAct = !readOnly && !submitterView && canActorActOnApproval(item, actorRoleKey);
 
-  const viewBtn = relatedId
-    ? `<button type="button" class="apr-btn apr-btn-view" data-cc-view="${relatedId}" title="View details"><i class="fa-solid fa-eye"></i><span>View</span></button>`
-    : `<button type="button" class="apr-btn apr-btn-view" data-approval-view="${id}" title="View details"><i class="fa-solid fa-eye"></i><span>View</span></button>`;
+  const viewBtn = relatedId && relatedType === 'crew_change'
+    ? `<button type="button" class="apr-btn apr-btn-view" data-cc-view="${relatedId}" data-approval-id="${id}" data-approval-type="${relatedType}" title="View details"><i class="fa-solid fa-eye"></i><span>View</span></button>`
+    : `<button type="button" class="apr-btn apr-btn-view" data-approval-view="${id}" data-approval-id="${id}" data-approval-type="${relatedType}" title="View details"><i class="fa-solid fa-eye"></i><span>View</span></button>`;
 
   if (canAct) {
     return `<div class="approval-actions cc-actions-cell">
@@ -1472,10 +1473,47 @@ export function buttonText(el) {
 export function wireCrewChangeTableActions(root, callbacks = {}) {
   if (!root || typeof root.addEventListener !== 'function') return () => {};
 
-  const { onView, onSooView, onRefresh, onApprovalRefresh } = callbacks;
+  const { onView, onApprovalView, onSooView, onRefresh, onApprovalRefresh } = callbacks;
 
   const handleClick = async (event) => {
     const within = (el) => el && root.contains(el);
+
+    const approvalViewBtn = event.target.closest('[data-approval-view]');
+    if (within(approvalViewBtn)) {
+      event.preventDefault();
+      event.stopPropagation();
+      const approvalId =
+        approvalViewBtn.getAttribute('data-approval-view') ||
+        approvalViewBtn.getAttribute('data-approval-id') ||
+        approvalViewBtn.closest('tr')?.getAttribute('data-approval-id') ||
+        '';
+      if (!approvalId) {
+        toast.error('Unable to open this approval');
+        return;
+      }
+      if (onApprovalView) {
+        onApprovalView(approvalId, approvalViewBtn);
+        return;
+      }
+      try {
+        approvalViewBtn.disabled = true;
+        const res = await getApproval(approvalId);
+        const a = res?.data?.data || res?.data;
+        if (a) {
+          toast.success(
+            `${a.referenceCode || approvalId}: ${a.title || a.description || 'Approval'} — ${formatStatusLabel(a.status)}${a.currentApproverLabel ? ` (${a.currentApproverLabel})` : ''}`,
+            { duration: 5000 }
+          );
+        } else {
+          toast.error('Unable to open this approval');
+        }
+      } catch (err) {
+        toast.error(err?.response?.data?.message || 'Unable to open this approval');
+      } finally {
+        approvalViewBtn.disabled = false;
+      }
+      return;
+    }
 
     const viewBtn = event.target.closest('[data-cc-view]');
     if (within(viewBtn)) {

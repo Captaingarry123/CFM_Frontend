@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { create } from 'zustand';
-import { api, setAuthBootstrap } from '../utils/api';
+import { api, refreshAccessToken, setAuthBootstrap } from '../utils/api';
 import {
   clearTabSession,
   getAuthToken,
@@ -158,7 +158,13 @@ export const useAuthStore = create((set, get) => ({
             }
           } catch (refreshError) {
             console.error('Token refresh failed:', refreshError);
-            set({ loading: false });
+            if (refreshError?.response?.status === 401) {
+              clearTabSession();
+              delete api.defaults.headers.common.Authorization;
+              set({ user: null, userType: null, loading: false });
+            } else {
+              set({ loading: false });
+            }
             return null;
           }
         }
@@ -220,10 +226,11 @@ export const useAuthStore = create((set, get) => ({
   },
 
   logout: () => {
-    const { userType, user } = get();
-    const shouldEndVesselSession = userType === 'vessel' || Boolean(user?.vessel);
-    if (shouldEndVesselSession && getAuthToken()) {
-      api.post('/vessel/logout').catch(() => {});
+    const token = getAuthToken();
+    if (token) {
+      api.post('/auth/logout', {}, {
+        headers: { Authorization: `Bearer ${token}` },
+      }).catch(() => {});
     }
 
     clearTabSession();
@@ -265,10 +272,7 @@ export const AuthProvider = ({ children }) => {
     const frequentRefreshInterval = setInterval(async () => {
       if (!useAuthStore.getState().user) return;
       try {
-        const response = await api.post('/auth/refresh');
-        const { token } = response.data;
-        setAuthToken(token);
-        api.defaults.headers.common.Authorization = `Bearer ${token}`;
+        await refreshAccessToken();
         console.log('Frequent token refresh completed');
       } catch (error) {
         console.error('Frequent token refresh failed:', error);

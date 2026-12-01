@@ -3,16 +3,18 @@ import { create } from 'zustand';
 function readOpen(type) {
   try {
     const saved = localStorage.getItem(`${type}SidebarOpen`);
-    return saved !== null ? JSON.parse(saved) : false;
+    if (!saved || saved === 'undefined' || saved === 'null') return false;
+    return Boolean(JSON.parse(saved));
   } catch (error) {
-    console.warn('Failed to parse sidebar state from localStorage:', error);
+    localStorage.removeItem(`${type}SidebarOpen`);
     return false;
   }
 }
 
 function persist(type, open) {
   try {
-    localStorage.setItem(`${type}SidebarOpen`, JSON.stringify(open));
+    const val = typeof open === 'boolean' ? open : Boolean(open);
+    localStorage.setItem(`${type}SidebarOpen`, JSON.stringify(val));
   } catch (error) {
     console.warn('Failed to save sidebar state to localStorage:', error);
   }

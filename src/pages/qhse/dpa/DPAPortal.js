@@ -13,6 +13,7 @@ import DpaAuditsScreen from './components/DpaAuditsScreen';
 import { CmFleetVesselsDatabaseScreen } from '../../CmFleetVesselsDatabaseScreen';
 import { DPAPortalModalChrome, CollapsibleNotice } from './components/DPAPortalModals';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
+import PortalGlobalSearch from '../../../components/shared/PortalGlobalSearch';
 import EscalationNotificationsScreen from '../../../components/notifications/EscalationNotificationsScreen';
 import PortalSidebarLogo from '../../../components/PortalSidebarLogo';
 import { Menu } from 'lucide-react';
@@ -1663,10 +1664,22 @@ function DPAPortalShell() {
           </div>
 
           <div className="dpa-topbar-left">
-            <div className="sb2 dpa-topbar-search">
-              <i className="fa-solid fa-search" aria-hidden="true"></i>
-              <input type="search" placeholder="Search fleet, safety, approvals..." aria-label="Search fleet, safety, approvals" />
-            </div>
+            <PortalGlobalSearch
+              className="sb2 dpa-topbar-search"
+              placeholder="Search fleet, safety, approvals..."
+              ariaLabel="Search fleet, safety, approvals"
+              screens={Array.from(DPA_ALLOWED_SCREENS).map((id) => ({
+                id,
+                label: id.charAt(0).toUpperCase() + id.slice(1).replace(/-/g, ' '),
+              }))}
+              onSelectResult={(item) => {
+                if (item.screenTarget === 'vessels') { nav('fleet-vessels'); return; }
+                if (item.screenTarget === 'crew') { nav('manning'); return; }
+                if (item.screenTarget === 'approvals') { nav('approvals'); return; }
+                if (item.screenTarget === 'tasks') { nav('tasks'); return; }
+                if (item.screenId) nav(item.screenId);
+              }}
+            />
             {isPermitted('fleet-vessels') && (
             <button
               type="button"
