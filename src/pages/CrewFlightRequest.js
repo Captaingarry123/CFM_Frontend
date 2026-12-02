@@ -85,7 +85,7 @@ const CrewFlightRequest = () => {
               />
               <div className="flex items-center space-x-3">
                 <button
-                  onClick={() => navigate(isAdmin ? '/admin/requests' : `${basePath}/requests`)}
+                  onClick={() => navigate(isAdmin ? '/admin/flight-requests' : `${basePath}/requests`)}
                   className="p-1.5 hover:bg-gray-100 rounded-lg transition-colors"
                   title="Go back"
                 >
@@ -268,7 +268,7 @@ const CrewFlightRequest = () => {
                   <div className="flex flex-col sm:flex-row justify-end space-y-2 sm:space-y-0 sm:space-x-4 pt-4 border-t border-gray-200">
                     <button
                       type="button"
-                      onClick={() => navigate(isAdmin ? '/admin/requests' : `${basePath}/requests`)}
+                      onClick={() => navigate(isAdmin ? '/admin/flight-requests' : `${basePath}/requests`)}
                       className="w-full sm:w-auto px-6 py-2.5 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors font-medium"
                     >
                       Cancel
