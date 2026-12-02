@@ -51,10 +51,10 @@ import { useMaintenanceStatus, isSuperAdminUser, usePortalSectionPermission } fr
 const MaintenanceModeScreen = lazy(() => import('./pages/MaintenanceModeScreen'));
 
 // Lazy-loaded pages (code splitting for smaller initial bundle)
-const LandingHome = lazy(() => import('./landing_page/pages/Home'));
-const LandingAbout = lazy(() => import('./landing_page/pages/About'));
-const LandingPrivacy = lazy(() => import('./landing_page/pages/Privacy'));
-const LandingSeafarers = lazy(() => import('./landing_page/pages/Seafarers'));
+const WebsiteHome = lazy(() => import('./website/pages/HomePage'));
+const WebsiteModules = lazy(() => import('./website/pages/ModulesPage'));
+const WebsitePlatform = lazy(() => import('./website/pages/PlatformPage'));
+const WebsitePricing = lazy(() => import('./website/pages/PricingPage'));
 const DexCentralLogin = lazy(() => import('./landing_page/pages/DexCentralLogin'));
 const AdminLogin = lazy(() => import('./pages/AdminLogin'));
 const ClientLogin = lazy(() => import('./pages/ClientLogin'));
@@ -921,10 +921,14 @@ function App() {
             <GlobalMaintenanceGuard>
             <Routes>
               {/* Public Routes */}
-              <Route path="/" element={<LandingHome />} />
-              <Route path="/about" element={<LandingAbout />} />
-              <Route path="/privacy" element={<LandingPrivacy />} />
-              <Route path="/seafarers" element={<LandingSeafarers />} />
+              <Route path="/" element={<WebsiteHome />} />
+              <Route path="/index.html" element={<Navigate to="/" replace />} />
+              <Route path="/modules" element={<WebsiteModules />} />
+              <Route path="/modules.html" element={<Navigate to="/modules" replace />} />
+              <Route path="/platform" element={<WebsitePlatform />} />
+              <Route path="/platform.html" element={<Navigate to="/platform" replace />} />
+              <Route path="/pricing" element={<WebsitePricing />} />
+              <Route path="/pricing.html" element={<Navigate to="/pricing" replace />} />
               <Route
                 path="/login"
                 element={
