@@ -327,7 +327,7 @@ const AdminDashboardContent = () => {
     const urlParams = new URLSearchParams(location.search);
     const tab = urlParams.get('tab');
     console.log('URL changed, tab parameter:', tab);
-    if (tab && ['overview', 'recent-crew', 'urgent-crew', 'screening', 'reminders'].includes(tab)) {
+    if (tab && ['overview', 'recent-crew', 'urgent-crew', 'screening', 'reminders', 'pending-requests'].includes(tab)) {
       console.log('Setting active tab to:', tab);
       setActiveTab(tab);
     } else if (!tab) {
@@ -467,7 +467,10 @@ const AdminDashboardContent = () => {
           <div className="space-y-8">
             {/* Stats Overview */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-              <div className="dashboard-stats-card stats-card-blue group">
+              <button
+                onClick={() => navigate('/admin/crew')}
+                className="dashboard-stats-card stats-card-blue group"
+              >
                 <div className="flex items-center justify-between w-full">
                   <div className="stats-icon-bg">
                     <Users className="h-6 w-6" />
@@ -477,9 +480,12 @@ const AdminDashboardContent = () => {
                   <p className="text-sm font-semibold text-blue-900/60 uppercase tracking-tight">Total Crew</p>
                   <p className="text-3xl font-extrabold text-blue-900 mt-1">{stats.total || 0}</p>
                 </div>
-              </div>
+              </button>
 
-              <div className="dashboard-stats-card stats-card-yellow group">
+              <button
+                onClick={() => navigate('/admin/crew?status=pending')}
+                className="dashboard-stats-card stats-card-yellow group"
+              >
                 <div className="flex items-center justify-between w-full">
                   <div className="stats-icon-bg">
                     <Clock className="h-6 w-6" />
@@ -489,9 +495,12 @@ const AdminDashboardContent = () => {
                   <p className="text-sm font-semibold text-yellow-900/60 uppercase tracking-tight">Pending Review</p>
                   <p className="text-3xl font-extrabold text-yellow-900 mt-1">{stats.pending || 0}</p>
                 </div>
-              </div>
+              </button>
 
-              <div className="dashboard-stats-card stats-card-green group">
+              <button
+                onClick={() => navigate('/admin/crew?status=approved')}
+                className="dashboard-stats-card stats-card-green group"
+              >
                 <div className="flex items-center justify-between w-full">
                   <div className="stats-icon-bg">
                     <UserCheck className="h-6 w-6" />
@@ -501,9 +510,12 @@ const AdminDashboardContent = () => {
                   <p className="text-sm font-semibold text-green-900/60 uppercase tracking-tight">Approved</p>
                   <p className="text-3xl font-extrabold text-green-900 mt-1">{stats.approved || 0}</p>
                 </div>
-              </div>
+              </button>
 
-              <div className="dashboard-stats-card stats-card-red group">
+              <button
+                onClick={() => navigate('/admin/crew?filter=missingDocs')}
+                className="dashboard-stats-card stats-card-red group"
+              >
                 <div className="flex items-center justify-between w-full">
                   <div className="stats-icon-bg">
                     <AlertTriangle className="h-6 w-6" />
@@ -513,7 +525,7 @@ const AdminDashboardContent = () => {
                   <p className="text-sm font-semibold text-red-900/60 uppercase tracking-tight">Missing Docs</p>
                   <p className="text-3xl font-extrabold text-red-900 mt-1">{stats.missingDocs || 0}</p>
                 </div>
-              </div>
+              </button>
             </div>
 
             {/* Quick Actions */}
@@ -523,6 +535,22 @@ const AdminDashboardContent = () => {
                 Quick Actions
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <button
+                  onClick={() => navigate('/admin/crew')}
+                  className="quick-action-btn group"
+                >
+                  <div className="flex items-center">
+                    <div className="quick-action-icon-wrapper bg-blue-50 text-blue-600 group-hover:bg-blue-600 group-hover:text-white transition-all">
+                      <FileText className="h-5 w-5" />
+                    </div>
+                    <div className="text-left ml-4">
+                      <p className="text-sm font-bold text-slate-900">Manage Crew</p>
+                      <p className="text-xs text-slate-500">Profiles & Data</p>
+                    </div>
+                  </div>
+                  <ChevronRight className="h-4 w-4 text-slate-300 group-hover:text-blue-600 group-hover:translate-x-1 transition-all" />
+                </button>
+
                 <button
                   onClick={() => navigate('/admin/clients')}
                   className="quick-action-btn group"
@@ -537,6 +565,22 @@ const AdminDashboardContent = () => {
                     </div>
                   </div>
                   <ChevronRight className="h-4 w-4 text-slate-300 group-hover:text-sky-600 group-hover:translate-x-1 transition-all" />
+                </button>
+
+                <button
+                  onClick={() => navigate('/admin/requests')}
+                  className="quick-action-btn group"
+                >
+                  <div className="flex items-center">
+                    <div className="quick-action-icon-wrapper bg-indigo-50 text-indigo-600 group-hover:bg-indigo-600 group-hover:text-white transition-all">
+                      <MessageSquare className="h-5 w-5" />
+                    </div>
+                    <div className="text-left ml-4">
+                      <p className="text-sm font-bold text-slate-900">Client Requests</p>
+                      <p className="text-xs text-slate-500">Review Requests</p>
+                    </div>
+                  </div>
+                  <ChevronRight className="h-4 w-4 text-slate-300 group-hover:text-indigo-600 group-hover:translate-x-1 transition-all" />
                 </button>
               </div>
             </div>
@@ -707,6 +751,14 @@ const AdminDashboardContent = () => {
                 </div>
               )}
             </div>
+            <div className="px-4 py-2 border-t border-gray-200">
+              <button
+                onClick={() => navigate('/admin/crew')}
+                className="text-primary-600 hover:text-primary-500 text-sm font-medium"
+              >
+                View all crew →
+              </button>
+            </div>
           </Card>
         )}
 
@@ -840,6 +892,52 @@ const AdminDashboardContent = () => {
           </Card>
         )}
 
+        {activeTab === 'client-requests' && (
+          <Card padding={false}>
+            <div className="px-6 py-4 border-b border-gray-200">
+              <h3 className="text-lg font-medium text-gray-900">Pending Client Requests</h3>
+            </div>
+            <div className="p-6">
+              {pendingRequests.length > 0 ? (
+                <div className="max-h-96 overflow-y-auto space-y-4 pr-2 border border-gray-100 rounded-lg p-2 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
+                  {pendingRequests.map((request, index) => (
+                    <div key={index} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                      <div>
+                        <p className="font-medium text-gray-900">{request.crew.fullName}</p>
+                        <p className="text-sm text-gray-600">
+                          {request.client.companyName} • {request.requestType}
+                        </p>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <span className="px-2 py-1 text-xs rounded-full bg-yellow-100 text-yellow-800">
+                          {request.status}
+                        </span>
+                        <span className="text-xs text-gray-500">
+                          {new Date(request.requestedAt).toLocaleDateString()}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-8">
+                  <MessageSquare className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                  <p className="text-gray-500 text-lg mb-2">No pending requests</p>
+                  <p className="text-gray-400 text-sm">Client requests will appear here once they are submitted</p>
+                </div>
+              )}
+            </div>
+            <div className="px-6 py-4 border-t border-gray-200">
+              <button
+                onClick={() => navigate('/admin/requests')}
+                className="text-primary-600 hover:text-primary-500 font-medium"
+              >
+                View all requests →
+              </button>
+            </div>
+          </Card>
+        )}
+
         {activeTab === 'urgent-crew' && (
           <Card padding={false}>
             <div className="px-6 py-4 border-b border-gray-200">
@@ -905,6 +1003,14 @@ const AdminDashboardContent = () => {
                   <p className="text-gray-400 text-sm">Crew members available within the next 7 days will appear here</p>
                 </div>
               )}
+            </div>
+            <div className="px-6 py-4 border-t border-gray-200">
+              <button
+                onClick={() => navigate('/admin/crew')}
+                className="text-primary-600 hover:text-primary-500 font-medium"
+              >
+                View all crew →
+              </button>
             </div>
           </Card>
         )}

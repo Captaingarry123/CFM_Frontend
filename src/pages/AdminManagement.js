@@ -874,6 +874,52 @@ const AdminManagementContent = () => {
               </div>
 
               <div className="space-y-6">
+                {/* Crew Management */}
+                <div className="border border-gray-200 rounded-lg p-4">
+                  <h4 className="text-md font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                    <Users className="h-5 w-5 text-blue-600" />
+                    Crew Management
+                  </h4>
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={permissions.crewView || false}
+                        onChange={(e) => setPermissions({ ...permissions, crewView: e.target.checked })}
+                        className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                      />
+                      <span className="ml-2 text-sm text-gray-700">View Crew</span>
+                    </label>
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={permissions.crewCreate || false}
+                        onChange={(e) => setPermissions({ ...permissions, crewCreate: e.target.checked })}
+                        className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                      />
+                      <span className="ml-2 text-sm text-gray-700">Create Crew</span>
+                    </label>
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={permissions.crewEdit || false}
+                        onChange={(e) => setPermissions({ ...permissions, crewEdit: e.target.checked })}
+                        className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                      />
+                      <span className="ml-2 text-sm text-gray-700">Edit Crew</span>
+                    </label>
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={permissions.crewDelete || false}
+                        onChange={(e) => setPermissions({ ...permissions, crewDelete: e.target.checked })}
+                        className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                      />
+                      <span className="ml-2 text-sm text-gray-700">Delete Crew</span>
+                    </label>
+                  </div>
+                </div>
+
                 {/* Client Management */}
                 <div className="border border-gray-200 rounded-lg p-4">
                   <h4 className="text-md font-semibold text-gray-900 mb-3 flex items-center gap-2">
@@ -920,6 +966,89 @@ const AdminManagementContent = () => {
                   </div>
                 </div>
 
+                {/* Fleet & Vessel Management */}
+                <div className="border border-gray-200 rounded-lg p-4">
+                  <h4 className="text-md font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                    <Shield className="h-5 w-5 text-purple-600" />
+                    Fleet & Vessel Management
+                  </h4>
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={permissions.fleetVesselView || false}
+                        onChange={(e) => setPermissions({ ...permissions, fleetVesselView: e.target.checked })}
+                        className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                      />
+                      <span className="ml-2 text-sm text-gray-700">View Fleet/Vessel</span>
+                    </label>
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={permissions.fleetVesselCreate || false}
+                        onChange={(e) => setPermissions({ ...permissions, fleetVesselCreate: e.target.checked })}
+                        className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                      />
+                      <span className="ml-2 text-sm text-gray-700">Create Fleet/Vessel</span>
+                    </label>
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={permissions.fleetVesselEdit || false}
+                        onChange={(e) => setPermissions({ ...permissions, fleetVesselEdit: e.target.checked })}
+                        className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                      />
+                      <span className="ml-2 text-sm text-gray-700">Edit Fleet/Vessel</span>
+                    </label>
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={permissions.fleetVesselDelete || false}
+                        onChange={(e) => setPermissions({ ...permissions, fleetVesselDelete: e.target.checked })}
+                        className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                      />
+                      <span className="ml-2 text-sm text-gray-700">Delete Fleet/Vessel</span>
+                    </label>
+                  </div>
+                </div>
+
+                {/* Crew Assignments */}
+                <div className="border border-gray-200 rounded-lg p-4">
+                  <h4 className="text-md font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                    <Users className="h-5 w-5 text-orange-600" />
+                    Crew Assignments
+                  </h4>
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={permissions.assignmentView || false}
+                        onChange={(e) => setPermissions({ ...permissions, assignmentView: e.target.checked })}
+                        className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                      />
+                      <span className="ml-2 text-sm text-gray-700">View Assignments</span>
+                    </label>
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={permissions.assignmentManage || false}
+                        onChange={(e) => setPermissions({ ...permissions, assignmentManage: e.target.checked })}
+                        className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                      />
+                      <span className="ml-2 text-sm text-gray-700">Manage Assignments</span>
+                    </label>
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={permissions.assignmentExport || false}
+                        onChange={(e) => setPermissions({ ...permissions, assignmentExport: e.target.checked })}
+                        className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                      />
+                      <span className="ml-2 text-sm text-gray-700">Export Assignments</span>
+                    </label>
+                  </div>
+                </div>
+
                 {/* Flight Requests */}
                 <div className="border border-gray-200 rounded-lg p-4">
                   <h4 className="text-md font-semibold text-gray-900 mb-3 flex items-center gap-2">
@@ -962,6 +1091,62 @@ const AdminManagementContent = () => {
                         className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
                       />
                       <span className="ml-2 text-sm text-gray-700">Delete Flight Requests</span>
+                    </label>
+                  </div>
+                </div>
+
+                {/* Client Requests */}
+                <div className="border border-gray-200 rounded-lg p-4">
+                  <h4 className="text-md font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                    <Shield className="h-5 w-5 text-indigo-600" />
+                    Client Requests
+                  </h4>
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={permissions.requestView || false}
+                        onChange={(e) => setPermissions({ ...permissions, requestView: e.target.checked })}
+                        className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                      />
+                      <span className="ml-2 text-sm text-gray-700">View Requests</span>
+                    </label>
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={permissions.requestRespond || false}
+                        onChange={(e) => setPermissions({ ...permissions, requestRespond: e.target.checked })}
+                        className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                      />
+                      <span className="ml-2 text-sm text-gray-700">Respond to Requests</span>
+                    </label>
+                  </div>
+                </div>
+
+                {/* Reports */}
+                <div className="border border-gray-200 rounded-lg p-4">
+                  <h4 className="text-md font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                    <Shield className="h-5 w-5 text-teal-600" />
+                    Reports
+                  </h4>
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={permissions.reportView || false}
+                        onChange={(e) => setPermissions({ ...permissions, reportView: e.target.checked })}
+                        className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                      />
+                      <span className="ml-2 text-sm text-gray-700">View Reports</span>
+                    </label>
+                    <label className="flex items-center">
+                      <input
+                        type="checkbox"
+                        checked={permissions.reportExport || false}
+                        onChange={(e) => setPermissions({ ...permissions, reportExport: e.target.checked })}
+                        className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                      />
+                      <span className="ml-2 text-sm text-gray-700">Export Reports</span>
                     </label>
                   </div>
                 </div>

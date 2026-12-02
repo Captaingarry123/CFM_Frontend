@@ -6,6 +6,7 @@ import './components/common/clientTableTheme.css';
 import './components/hierarchy/portalHierarchyTheme.css';
 import './components/common/dateInputs.css';
 import './components/common/Modal.css';
+import './components/RoiCalculatorModal.css';
 import './components/PortalLogoutButton.css';
 import './components/PortalSidebar.css';
 import './pages/CmFleetVesselsDatabaseScreen.css';
@@ -87,14 +88,20 @@ const PortCaptainPortal = lazy(() => import('./pages/technical/port-captain/Port
 const PortEngineerPortal = lazy(() => import('./pages/technical/port-engineer/PortEngineerPortal'));
 const MarineSuperintendentPortal = lazy(() => import('./pages/technical/marine-superintendent/MarineSuperintendentPortal'));
 const DexCentralRbacPortal = lazy(() => import('./pages/technical/dexcentral-rbac/DexCentralRbacPortal'));
+const CrewManagement = lazy(() => import('./pages/CrewManagement'));
 const ClientManagement = lazy(() => import('./pages/ClientManagement'));
 const ClientRequests = lazy(() => import('./pages/ClientRequests'));
 const ClientUnlockRequests = lazy(() => import('./pages/ClientUnlockRequests'));
+const AdminRequests = lazy(() => import('./pages/AdminRequests'));
 const AdminUnlockRequests = lazy(() => import('./pages/AdminUnlockRequests'));
 const RemindersManagement = lazy(() => import('./pages/RemindersManagement'));
+const AdminDocuments = lazy(() => import('./pages/AdminDocuments'));
 const AdminProductPreview = lazy(() => import('./pages/AdminProductPreview'));
+const Reports = lazy(() => import('./pages/Reports'));
 const AdminManagement = lazy(() => import('./pages/AdminManagement'));
 const Settings = lazy(() => import('./pages/Settings'));
+const FleetVesselManagement = lazy(() => import('./pages/FleetVesselManagement'));
+const AdminAssignments = lazy(() => import('./pages/AdminAssignments'));
 const AdminNotifications = lazy(() => import('./pages/AdminNotifications'));
 const AdminConsultations = lazy(() => import('./pages/AdminConsultations'));
 const ClientNotifications = lazy(() => import('./pages/ClientNotifications'));
@@ -151,6 +158,8 @@ const ClientProfile = lazy(() => import('./pages/ClientProfile'));
 const AdminProfile = lazy(() => import('./pages/AdminProfile'));
 const AdminClientDetails = lazy(() => import('./pages/AdminClientDetails'));
 const AdminHrCrewingStaffDetails = lazy(() => import('./pages/AdminHrCrewingStaffDetails'));
+const AdminTeamManagement = lazy(() => import('./pages/AdminTeamManagement'));
+const AdminTeamApprovedDetails = lazy(() => import('./pages/AdminTeamApprovedDetails'));
 const OpsManagerPortal = lazy(() => import('./pages/technical/ops-manager/OpsManagerPortal'));
 const TechnicalHubDashboard = lazy(() => import('./pages/technical/TechnicalHubDashboard'));
 const SuperAdminApp = lazy(() => import('./pages/superadmin/SuperAdminApp'));
@@ -160,15 +169,19 @@ const SuperAdminApp = lazy(() => import('./pages/superadmin/SuperAdminApp'));
 const AdminRedirectHandler = () => {
   const { user } = useAuth();
   const isDashboardPermitted = usePortalSectionPermission('admin', 'dashboard', user);
-  const isClientsPermitted = usePortalSectionPermission('admin', 'clients', user);
   const isVesselLocPermitted = usePortalSectionPermission('admin', 'vessel-locations', user);
-  const isSettingsPermitted = usePortalSectionPermission('admin', 'settings', user);
+  const isFleetPermitted = usePortalSectionPermission('admin', 'fleet-vessel', user);
+  const isCrewPermitted = usePortalSectionPermission('admin', 'crew', user);
+  const isClientsPermitted = usePortalSectionPermission('admin', 'clients', user);
+  const isDocsPermitted = usePortalSectionPermission('admin', 'documents', user);
 
   if (isDashboardPermitted) return <Navigate to="/admin/dashboard" replace />;
-  if (isClientsPermitted) return <Navigate to="/admin/clients" replace />;
   if (isVesselLocPermitted) return <Navigate to="/admin/vessel-locations" replace />;
-  if (isSettingsPermitted) return <Navigate to="/admin/settings" replace />;
-  return <Navigate to="/admin/profile" replace />;
+  if (isFleetPermitted) return <Navigate to="/admin/fleet-vessel" replace />;
+  if (isCrewPermitted) return <Navigate to="/admin/crew" replace />;
+  if (isClientsPermitted) return <Navigate to="/admin/clients" replace />;
+  if (isDocsPermitted) return <Navigate to="/admin/documents" replace />;
+  return <Navigate to="/admin/vessel-locations" replace />;
 };
 
 const AdminRoutes = () => {
@@ -176,18 +189,26 @@ const AdminRoutes = () => {
     <Routes>
       <Route index element={<AdminRedirectHandler />} />
       <Route path="dashboard" element={<AdminDashboard />} />
+      <Route path="crew" element={<CrewManagement />} />
       <Route path="clients" element={<ClientManagement />} />
       <Route path="clients/:clientId/details" element={<AdminClientDetails />} />
       <Route path="clients/:clientId/hr-crewing" element={<AdminHrCrewingStaffDetails />} />
       <Route path="vessel-locations" element={<VesselLocations />} />
+      <Route path="fleet-vessel" element={<FleetVesselManagement />} />
+      <Route path="assignments" element={<AdminAssignments />} />
+      <Route path="requests" element={<AdminRequests />} />
       <Route path="unlock-requests" element={<AdminUnlockRequests />} />
       <Route path="flight-requests" element={<FlightRequestsList />} />
       <Route path="flight-request" element={<CrewFlightRequest />} />
       <Route path="consultations" element={<AdminConsultations />} />
       <Route path="notifications" element={<AdminNotifications />} />
       <Route path="reminders" element={<RemindersManagement />} />
+      <Route path="documents" element={<AdminDocuments />} />
       <Route path="product-preview" element={<AdminProductPreview />} />
+      <Route path="reports" element={<Reports />} />
       <Route path="admin-management" element={<AdminManagement />} />
+      <Route path="team-management" element={<AdminTeamManagement />} />
+      <Route path="team-management/:id" element={<AdminTeamApprovedDetails />} />
       <Route path="settings" element={<Settings />} />
       {/* Maintenance Routes */}
       <Route path="maintenance" element={<AdminMaintenanceOverview />} />
