@@ -4,25 +4,15 @@ import './Sidebar.css';
 import { isSectionPermitted, getLivePortalConfig } from '../utils/portalConfigHelper';
 import {
   Home,
-  Users,
   Building,
-  MessageSquare,
   Bell,
-  BarChart3,
   Settings,
   User,
   LogOut,
   Menu,
   Plane,
   DollarSign,
-  Calendar,
-  ShieldCheck,
-  FileCheck,
-  Activity,
-  AlertTriangle,
-  ClipboardList,
-  Package,
-  Ship
+  FileCheck
 } from 'lucide-react';
 /////////////////
 
@@ -69,13 +59,10 @@ const AdminSidebar = ({ sidebarOpen, setSidebarOpen, user, logout, reminders = [
 
   const menuItems = [
     { id: 'dashboard', label: 'Dashboard', icon: Home, path: '/admin/dashboard' },
-    { id: 'crew', label: 'Browse Crew', icon: Users, path: '/admin/crew' },
     { id: 'clients', label: 'Client Management', icon: Building, path: '/admin/clients' },
-    { id: 'requests', label: 'Client Requests', icon: MessageSquare, path: '/admin/requests' },
     { id: 'flight-requests', label: 'Flight Requests', icon: Plane, path: '/admin/flight-requests', requiresPermission: 'flightView' },
     { id: 'payroll', label: 'Payroll', icon: DollarSign, path: '/admin/payroll', requiresPermission: 'payrollView' },
     { id: 'reminders', label: 'Reminders', icon: Bell, path: '/admin/reminders', badge: reminders.filter(r => r.status === 'pending').length },
-    { id: 'documents', label: 'Documents', icon: FileCheck, path: '/admin/documents' },
     { id: 'compliance', label: 'Compliance Center', icon: FileCheck, path: '/admin/compliance' },
 
     // MOMS Section

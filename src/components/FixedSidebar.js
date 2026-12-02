@@ -7,7 +7,6 @@ import {
   Home,
   Building,
   Bell,
-  BarChart3,
   Settings,
   Shield,
   User,
@@ -16,13 +15,7 @@ import {
   Plane,
   Unlock,
   MapPin,
-  FileText,
-  Users2,
-  Eye,
-  Users,
-  Ship,
-  FileCheck,
-  MessageSquare
+  Eye
 } from 'lucide-react';
 
 const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout }) => {
@@ -75,20 +68,13 @@ const FixedSidebar = memo(({ sidebarOpen, setSidebarOpen, user, logout }) => {
 
   const menuItems = [
     { id: 'dashboard', label: 'Dashboard', icon: Home, path: '/admin/dashboard' },
-    { id: 'crew', label: 'Browse Crew', icon: Users, path: '/admin/crew' },
     { id: 'clients', label: 'Client Management', icon: Building, path: '/admin/clients' },
     { id: 'vessel-locations', label: 'Vessel Locations', icon: MapPin, path: '/admin/vessel-locations' },
-    { id: 'fleet-vessel', label: 'Fleet & Vessels', icon: Ship, path: '/admin/fleet-vessel' },
-    { id: 'assignments', label: 'Crew Assignments', icon: FileCheck, path: '/admin/assignments' },
-    { id: 'requests', label: 'Client Requests', icon: MessageSquare, path: '/admin/requests' },
     { id: 'unlock-requests', label: 'Unlock Requests', icon: Unlock, path: '/admin/unlock-requests' },
     { id: 'flight-requests', label: 'Flight Requests', icon: Plane, path: '/admin/flight-requests', requiresPermission: 'flightView' },
     { id: 'admin-management', label: 'Admin Management', icon: Shield, path: '/admin/admin-management' },
-    { id: 'team-management', label: 'Team Management', icon: Users2, path: '/admin/team-management' },
     { id: 'notifications', label: 'Notifications', icon: Bell, path: '/admin/notifications', badge: unreadCount },
-    { id: 'documents', label: 'Documents', icon: FileText, path: '/admin/documents' },
     { id: 'product-preview', label: 'Product Preview', icon: Eye, path: '/admin/product-preview' },
-    { id: 'reports', label: 'Reports', icon: BarChart3, path: '/admin/reports' },
 
     // MOMS/PMS tabs only for Client & Vessel login; admin manages permissions via Edit Client
     { id: 'settings', label: 'Settings', icon: Settings, path: '/admin/settings' },
