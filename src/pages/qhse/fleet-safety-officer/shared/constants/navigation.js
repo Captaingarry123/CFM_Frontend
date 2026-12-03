@@ -58,16 +58,13 @@ const navigation = [
       { id: 'escalation', label: 'Escalations', icon: 'fa-arrow-up-right-from-square' },
       { id: 'reports', label: 'Reports', icon: 'fa-file-lines' },
       { id: 'settings', label: 'Settings & Access', icon: 'fa-gear' },
+      { id: 'profile', label: 'My Profile', icon: 'fa-id-card' },
     ],
   },
 ]
 
 // Flat lookup used by TopBar to find title/icon for the active route.
 export const navItems = navigation.flatMap((section) => section.items)
-const extraScreens = [
-  { id: 'profile', label: 'My Profile', icon: 'fa-id-card' },
-]
-export const findNavItem = (id) =>
-  navItems.find((item) => item.id === id) || extraScreens.find((item) => item.id === id)
+export const findNavItem = (id) => navItems.find((item) => item.id === id)
 
 export default navigation

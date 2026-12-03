@@ -14,7 +14,6 @@ import { PagedTable } from '../../components/PagedTable';
 import { CollapsibleNotice } from '../../components/CollapsibleNotice';
 import { useAuth } from '../../../../../contexts/AuthContext';
 import SafetyAssistantProfilePage from '../../pages/ProfilePage';
-import { isSectionPermitted } from '../../../../../utils/portalConfigHelper';
 
 const TITLES = {
   dash: ['fa-gauge-high', 'Dashboard'],
@@ -52,15 +51,6 @@ export function L1AssistantPortal({ onOpenForm, onShowTrail, activeScreen: contr
   const activeScreen = controlledScreen || localScreen;
   const { theme, toggleTheme, sidebarCollapsed, toggleSidebar, setToast } = useUiStore();
   const { user } = useAuth();
-  const [, setConfigVersion] = useState(0);
-
-  useEffect(() => {
-    const handleUpdate = () => setConfigVersion((v) => v + 1);
-    window.addEventListener('portal_config_updated', handleUpdate);
-    return () => window.removeEventListener('portal_config_updated', handleUpdate);
-  }, []);
-
-  const isPermitted = (id) => isSectionPermitted('safety-assistant', id, user);
   useSafetyAssistantDataStore((s) => s.revision);
 
   const records = DataService.listRecords();
@@ -114,7 +104,6 @@ export function L1AssistantPortal({ onOpenForm, onShowTrail, activeScreen: contr
   const certAlerts = certs.filter((c) => c.status !== 'Valid');
 
   const Ni = ({ id, icon, label, badge }) => {
-    if (!isPermitted(id)) return null;
     const active = activeScreen === id;
     return (
       <div
@@ -212,6 +201,7 @@ export function L1AssistantPortal({ onOpenForm, onShowTrail, activeScreen: contr
           <Ni id="budget" icon="fa-sack-dollar" label="Safety Budget (view)" />
           <Ni id="reports" icon="fa-file-lines" label="Reports" />
           <Ni id="settings" icon="fa-gear" label="Settings & Access" />
+          <Ni id="profile" icon="fa-id-card" label="My Profile" />
         </div>
 
         <div
@@ -271,13 +261,13 @@ export function L1AssistantPortal({ onOpenForm, onShowTrail, activeScreen: contr
             <i className={`fa-solid ${theme === 'dark' ? 'fa-sun' : 'fa-moon'}`} aria-hidden="true"></i>
             <span className="hidden sm:inline">{theme === 'dark' ? 'Light' : 'Dark'}</span>
           </button>
-          {isPermitted('inbox') && <button
+          <button
             type="button"
             className="inline-flex cursor-pointer items-center gap-[5px] whitespace-nowrap rounded-[7px] border border-brand bg-brand px-3 py-1.5 text-[11px] text-white transition-all hover:bg-brand-dark"
             onClick={() => nav('inbox')}
           >
             <i className="fa-solid fa-inbox" aria-hidden="true"></i> Live Inbox
-          </button>}
+          </button>
           <button
             type="button"
             className="inline-flex cursor-pointer items-center gap-[5px] whitespace-nowrap rounded-[7px] border border-[rgba(230,81,0,0.4)] bg-[rgba(230,81,0,0.15)] px-3 py-1.5 text-[11px] text-[#EF6C00] transition-all"

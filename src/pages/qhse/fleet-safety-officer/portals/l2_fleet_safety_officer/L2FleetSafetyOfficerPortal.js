@@ -1,48 +1,18 @@
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { useEffect, useRef, useState, useCallback } from 'react'
+import { useEffect, useRef } from 'react'
 import Sidebar from '../../components/layout/Sidebar/Sidebar'
 import TopBar from '../../components/layout/TopBar/TopBar'
 import { useTheme } from '../../../shared/hooks/useTheme'
 import { FormProvider } from '../../stores/FormContext'
 import { RecordViewProvider } from '../../stores/RecordViewContext'
 import { useAuth } from '../../../../../contexts/AuthContext'
-import { isSectionPermitted } from '../../../../../utils/portalConfigHelper'
-import navigation from '../../shared/constants/navigation'
-
-const ALL_FSO_SCREENS = [
-  ...navigation.flatMap((s) => s.items.map((i) => i.id)),
-  'profile',
-]
 
 export default function L2FleetSafetyOfficerPortal() {
   const { theme, toggleTheme } = useTheme('dexcentral-fso-theme')
-  const { user, logout } = useAuth()
+  const { logout } = useAuth()
   const navigate = useNavigate()
   const content = useRef(null)
   const { pathname } = useLocation()
-  const [, setConfigVersion] = useState(0)
-
-  useEffect(() => {
-    const handleUpdate = () => setConfigVersion((v) => v + 1)
-    window.addEventListener('portal_config_updated', handleUpdate)
-    return () => window.removeEventListener('portal_config_updated', handleUpdate)
-  }, [])
-
-  const isPermitted = useCallback(
-    (screenId) => isSectionPermitted('fleet-safety-officer', screenId, user),
-    [user]
-  )
-
-  useEffect(() => {
-    const segments = pathname.split('/').filter(Boolean)
-    const idx = segments.indexOf('fleet-safety-officer')
-    const currentScreen = idx !== -1 && segments[idx + 1] ? segments[idx + 1] : 'dash'
-
-    if (currentScreen && !isPermitted(currentScreen)) {
-      const fallback = ALL_FSO_SCREENS.find((id) => isPermitted(id)) || 'dash'
-      navigate(`/client/fleet-safety-officer/${fallback}`, { replace: true })
-    }
-  }, [pathname, isPermitted, navigate])
 
   useEffect(() => {
     content.current?.scrollTo(0, 0)
