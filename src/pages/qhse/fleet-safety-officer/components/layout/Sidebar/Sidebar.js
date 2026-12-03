@@ -4,7 +4,6 @@ import navigation, { portalPath } from '../../../shared/constants/navigation'
 import { inboxSections, useInboxRecords } from '../../../shared/services/inboxService'
 import { useAuth } from '../../../../../../contexts/AuthContext'
 import { resolveProfileMediaUrl } from '../../../../../../utils/profileImage'
-import { isSectionPermitted } from '../../../../../../utils/portalConfigHelper'
 import './Sidebar.css'
 
 const COLLAPSE_KEY = 'dexcentral-fso-sidebar'
@@ -26,19 +25,10 @@ function Sidebar({ onLogout }) {
   const initials = getInitials(displayName)
   const photo = resolveProfileMediaUrl(user?.profileImageUrl || user?.photoUrl || '')
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSE_KEY) === '1')
-  const [, setConfigVersion] = useState(0)
 
   useEffect(() => {
     localStorage.setItem(COLLAPSE_KEY, collapsed ? '1' : '0')
   }, [collapsed])
-
-  useEffect(() => {
-    const handleUpdate = () => setConfigVersion((v) => v + 1)
-    window.addEventListener('portal_config_updated', handleUpdate)
-    return () => window.removeEventListener('portal_config_updated', handleUpdate)
-  }, [])
-
-  const isPermitted = (id) => isSectionPermitted('fleet-safety-officer', id, user)
 
   return (
     <nav className={`sidebar${collapsed ? ' sidebar--collapsed' : ''}`} aria-label="Main navigation">
@@ -69,13 +59,10 @@ function Sidebar({ onLogout }) {
       </div>
 
       <div className="sidebar__menu">
-      {navigation.map((section) => {
-        const visibleItems = section.items.filter((item) => isPermitted(item.id))
-        if (visibleItems.length === 0) return null
-        return (
+        {navigation.map((section) => (
           <div key={section.group}>
             <div className="sidebar__group">{section.group}</div>
-            {visibleItems.map((item) => (
+            {section.items.map((item) => (
               <NavLink
                 key={item.id}
                 to={portalPath(item.id)}
@@ -95,36 +82,33 @@ function Sidebar({ onLogout }) {
               </NavLink>
             ))}
           </div>
-        )
-      })}
+        ))}
       </div>
 
-      {isPermitted('profile') && (
-        <div className="sidebar__user">
-          <NavLink
-            to={portalPath('profile')}
-            className={({ isActive }) => `sidebar__user-link${isActive ? ' sidebar__user-link--active' : ''}`}
-            title="Open profile"
-          >
-            <div className="sidebar__avatar">
-              {photo ? <img src={photo} alt="" /> : initials}
-            </div>
-            <div className="sidebar__user-copy">
-              <div className="sidebar__user-name">{displayName}</div>
-              <div className="sidebar__user-role">{displayRole}</div>
-            </div>
-          </NavLink>
-          <button
-            type="button"
-            className="sidebar__logout"
-            onClick={onLogout}
-            title="Log out"
-          >
-            <i className="fa-solid fa-right-from-bracket" />
-            <span className="sidebar__logout-label">Log out</span>
-          </button>
-        </div>
-      )}
+      <div className="sidebar__user">
+        <NavLink
+          to={portalPath('profile')}
+          className={({ isActive }) => `sidebar__user-link${isActive ? ' sidebar__user-link--active' : ''}`}
+          title="Open profile"
+        >
+          <div className="sidebar__avatar">
+            {photo ? <img src={photo} alt="" /> : initials}
+          </div>
+          <div className="sidebar__user-copy">
+            <div className="sidebar__user-name">{displayName}</div>
+            <div className="sidebar__user-role">{displayRole}</div>
+          </div>
+        </NavLink>
+        <button
+          type="button"
+          className="sidebar__logout"
+          onClick={onLogout}
+          title="Log out"
+        >
+          <i className="fa-solid fa-right-from-bracket" />
+          <span className="sidebar__logout-label">Log out</span>
+        </button>
+      </div>
     </nav>
   )
 }

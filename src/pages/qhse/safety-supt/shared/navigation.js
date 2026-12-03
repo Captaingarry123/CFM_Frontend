@@ -114,8 +114,12 @@ export const navigation = [
     icon: "fa-gear",
     group: "Oversight",
   },
+  {
+    id: "profile",
+    label: "My Profile",
+    icon: "fa-id-card",
+    group: "Oversight",
+  },
 ];
 
-const extraScreens = [{ id: "profile", label: "My Profile", icon: "fa-id-card" }];
-export const getNavItem = (id) =>
-  navigation.find((item) => item.id === id) || extraScreens.find((item) => item.id === id);
+export const getNavItem = (id) => navigation.find((item) => item.id === id);
