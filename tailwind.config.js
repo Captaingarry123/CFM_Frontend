@@ -10,6 +10,24 @@ module.exports = {
         'display': ['Inter', 'system-ui', 'sans-serif'],
       },
       colors: {
+        // Design tokens (src/ui/tokens.css). Use these in all new code: bg-dx-surface, text-dx-text, ...
+        dx: {
+          bg: 'var(--dx-bg)',
+          sidebar: 'var(--dx-sidebar)',
+          surface: 'var(--dx-surface)',
+          'surface-2': 'var(--dx-surface-2)',
+          border: 'var(--dx-border)',
+          text: 'var(--dx-text)',
+          muted: 'var(--dx-text-muted)',
+          brand: 'var(--dx-brand)',
+          'brand-light': 'var(--dx-brand-light)',
+          'brand-dark': 'var(--dx-brand-dark)',
+          success: 'var(--dx-success)',
+          warning: 'var(--dx-warning)',
+          danger: 'var(--dx-danger)',
+          info: 'var(--dx-info)',
+          gold: 'var(--dx-gold)',
+        },
         primary: {
           DEFAULT: '#0d1d31',  // Used by landing page as `text-primary`, `bg-primary`, etc.Matches footer color.
           50: '#e6f2ff',   // Very light pastel baby blue (5th stripe - lightest)
