@@ -1,36 +1,53 @@
 import React, { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import UnifiedProfileCard from '../../../../components/UnifiedProfileCard';
-import { buildRankProfileInfoCards, rankProfileSubtitle } from '../../../../components/buildRankProfileInfoCards';
-import { useAuth } from '../../../../contexts/AuthContext';
-import { api } from '../../../../utils/api';
+import UnifiedProfileCard from '../UnifiedProfileCard';
+import { buildRankProfileInfoCards, rankProfileSubtitle } from '../buildRankProfileInfoCards';
+import { useAuth } from '../../contexts/AuthContext';
+import { api } from '../../utils/api';
 
-const CrewingAssistantProfileView = ({ onOpenSettings }) => {
+/**
+ * Shared "My profile" page for rank portals.
+ *
+ * Replaces the per-portal copies (CrewingAssistantProfileView, CrewingOfficerProfileView,
+ * SuperintendentProfileView). Portal differences are passed as props.
+ *
+ * @param {string}   portalName    e.g. 'Crewing Officer'
+ * @param {string}   loginRole     e.g. 'crewing-officer'
+ * @param {string}   department    e.g. 'HR / Crewing'
+ * @param {string}   defaultRole   fallback role label when the user has no designation
+ * @param {string[]} chips         chips shown under the name
+ * @param {Array|Function} stats   stat tiles, or (user) => stat tiles
+ * @param {Function} [onOpenSettings] secondary action; defaults to the change-password page
+ */
+const RankProfileView = ({
+  portalName,
+  loginRole,
+  department = 'HR / Crewing',
+  defaultRole,
+  chips,
+  stats,
+  onOpenSettings,
+}) => {
   const { user, setUser, checkAuthStatus } = useAuth();
   const navigate = useNavigate();
-  const displayName = user?.staffName || user?.fullName || user?.contactPerson || 'Crewing Assistant';
-  const displayRole = user?.staffDesignation || user?.designation || 'Crewing Coordinator — L9';
+  const displayName = user?.staffName || user?.fullName || user?.contactPerson || portalName;
+  const displayRole = user?.staffDesignation || user?.designation || defaultRole || portalName;
 
-  const stats = useMemo(
-    () => [
-      { value: 12, label: 'Pending Tasks', icon: 'fa-solid fa-list-check' },
-      { value: 22, label: 'Docs Expiring (30d)', icon: 'fa-solid fa-clock' },
-      { value: 5, label: 'Active Crew Changes', icon: 'fa-solid fa-right-left' },
-      { value: '94%', label: 'Compliance Score', icon: 'fa-solid fa-clipboard-check' },
-    ],
-    []
+  const statTiles = useMemo(
+    () => (typeof stats === 'function' ? stats(user) : stats || []),
+    [stats, user]
   );
 
   const infoCards = useMemo(() => buildRankProfileInfoCards({
     user,
     displayName,
     displayRole,
-    portalName: 'Crewing Assistant',
-    loginRole: 'crewing-assistant',
-    accessLevel: 'HR / Crewing',
-    departmentDefault: 'HR / Crewing',
-  }), [displayName, displayRole, user]);
+    portalName,
+    loginRole,
+    accessLevel: department,
+    departmentDefault: department,
+  }), [displayName, displayRole, user, portalName, loginRole, department]);
 
   const upload = async (path, field, file, message, nextKey) => {
     const formData = new FormData();
@@ -46,12 +63,12 @@ const CrewingAssistantProfileView = ({ onOpenSettings }) => {
     <UnifiedProfileCard
       displayName={displayName}
       roleLabel={displayRole}
-      subtitle={rankProfileSubtitle('Crewing Assistant', 'HR / Crewing')}
+      subtitle={rankProfileSubtitle(portalName, department)}
       statusActive={user?.isActive !== false}
-      chips={['HR / Crewing', 'L9']}
+      chips={chips}
       profileImageUrl={user?.profileImageUrl || user?.photoUrl || ''}
       profileBannerUrl={user?.profileBannerUrl || ''}
-      stats={stats}
+      stats={statTiles}
       infoCards={infoCards}
       onAvatarFileSelect={(file) => upload('/client/profile/avatar', 'avatar', file, 'Profile photo updated', 'profileImageUrl').catch((err) => toast.error(err.response?.data?.message || 'Error uploading image'))}
       onBannerFileSelect={(file) => upload('/client/profile/banner', 'banner', file, 'Profile banner updated', 'profileBannerUrl').catch((err) => toast.error(err.response?.data?.message || 'Error uploading banner'))}
@@ -71,4 +88,4 @@ const CrewingAssistantProfileView = ({ onOpenSettings }) => {
   );
 };
 
-export default CrewingAssistantProfileView;
+export default RankProfileView;
