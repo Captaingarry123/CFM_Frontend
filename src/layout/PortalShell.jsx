@@ -7,8 +7,9 @@
  * New portals must use this shell so they look the same and share fixes.
  *
  * LOOK: Uses the Crewing Officer portal's markup and class names
- * (`.crewing-co-portal`, `#sb`, `#topbar`, `.ni`, `.tbtn`), so it picks up the
- * chosen standard look from CrewingOfficerPortal.css with no new CSS. When the
+ * (`.crewing-co-portal`, `#sb`, `#topbar`, `.ni`, `.tbtn`) in its light theme,
+ * and PortalShell.css points its colours at the design tokens: white
+ * background, navy text, always. There is deliberately no dark mode. When the
  * old portals have all moved onto this shell, that CSS will be renamed to
  * layout/PortalShell.css; the class names stay.
  *
@@ -24,7 +25,7 @@
  *
  * WHAT IT HANDLES FOR YOU: URL routing per screen (/basePath/:screenId),
  * hiding screens the super-admin has switched off for this portal, sidebar
- * collapse, mobile menu, dark/light theme (remembered per portal), global
+ * collapse, mobile menu, global
  * search, notifications, profile page, logout, and an error boundary per screen
  * so one crashing screen doesn't take down the portal.
  */
@@ -39,6 +40,7 @@ import NotificationQuickPanel from '../components/notifications/NotificationQuic
 import { useNotificationUnread } from '../components/notifications/EscalationNotificationsScreen';
 import RankProfileView from '../components/profile/RankProfileView';
 import AppErrorBoundary from '../components/common/AppErrorBoundary';
+import './PortalShell.css';
 
 const PROFILE_SCREEN_ID = 'profile';
 
@@ -48,28 +50,6 @@ const initialsOf = (name = '') => {
   return (parts[0]?.slice(0, 2) || 'DX').toUpperCase();
 };
 
-function useColorMode(portalId) {
-  const key = `${portalId}-portal-theme`;
-  const [mode, setMode] = useState(() => {
-    try {
-      return localStorage.getItem(key) || 'dark';
-    } catch {
-      return 'dark';
-    }
-  });
-  const toggle = () =>
-    setMode((prev) => {
-      const next = prev === 'dark' ? 'light' : 'dark';
-      try {
-        localStorage.setItem(key, next);
-      } catch {
-        /* private mode: theme just won't persist */
-      }
-      return next;
-    });
-  return [mode, toggle];
-}
-
 function ShellFrame({ portalId, title, basePath, nav, screens, defaultScreen, profile, topbarActions }) {
   const { user, logout } = useAuth();
   const notificationUnread = useNotificationUnread();
@@ -77,7 +57,6 @@ function ShellFrame({ portalId, title, basePath, nav, screens, defaultScreen, pr
   const [panelOpen, setPanelOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [colorMode, toggleColorMode] = useColorMode(portalId);
   const [configVersion, setConfigVersion] = useState(0);
 
   const allScreenIds = useMemo(
@@ -139,7 +118,7 @@ function ShellFrame({ portalId, title, basePath, nav, screens, defaultScreen, pr
 
   return (
     <div
-      className={`crewing-co-portal portal-shell ${colorMode === 'light' ? 'co-theme-light dx-theme-light' : 'dx-theme-dark'}${mobileOpen ? ' sidebar-open' : ''}`}
+      className={`crewing-co-portal portal-shell co-theme-light dx-portal${mobileOpen ? ' sidebar-open' : ''}`}
       data-portal={portalId}
     >
       {mobileOpen ? (
@@ -157,7 +136,7 @@ function ShellFrame({ portalId, title, basePath, nav, screens, defaultScreen, pr
           <i className={`fa-solid ${collapsed ? 'fa-chevron-right' : 'fa-chevron-left'}`} aria-hidden="true" />
         </button>
 
-        <PortalSidebarLogo isLightMode={colorMode === 'light'} portalTitle={title} collapsed={collapsed} />
+        <PortalSidebarLogo isLightMode portalTitle={title} collapsed={collapsed} />
 
         <nav className="sb-nav" aria-label={`${title} navigation`}>
           {visibleNav.map((section) => (
@@ -243,15 +222,6 @@ function ShellFrame({ portalId, title, basePath, nav, screens, defaultScreen, pr
             <span className="tbtn-label">{notificationUnread ?? '—'}</span>
           </button>
           <NotificationQuickPanel open={panelOpen} onClose={() => setPanelOpen(false)} anchorRef={bellRef} />
-          <button
-            type="button"
-            className="tbtn co-theme-toggle-btn"
-            onClick={toggleColorMode}
-            aria-label={colorMode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            title={colorMode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-          >
-            <i className={`fa-solid ${colorMode === 'dark' ? 'fa-sun' : 'fa-moon'}`} aria-hidden="true" />
-          </button>
         </div>
 
         <div id="content">

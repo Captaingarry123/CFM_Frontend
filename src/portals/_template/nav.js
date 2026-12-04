@@ -11,12 +11,11 @@
  */
 const nav = [
   {
-    category: 'Overview',
-    items: [{ id: 'dashboard', label: 'Dashboard', icon: 'fa-solid fa-gauge-high' }],
-  },
-  {
     category: 'Crew',
-    items: [{ id: 'crew-database', label: 'Crew Database', icon: 'fa-solid fa-users' }],
+    items: [
+      { id: 'crew-list', label: 'Crew List', icon: 'fa-solid fa-list' },
+      { id: 'crew-database', label: 'Crew Database', icon: 'fa-solid fa-users' },
+    ],
   },
 ];
 

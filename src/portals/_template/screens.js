@@ -6,12 +6,12 @@
  * almost no screen code of its own: if you find yourself writing a big screen
  * here, it probably belongs in a shared folder so other portals can reuse it.
  */
-import TemplateDashboard from './TemplateDashboard';
+import ExampleCrewListScreen from './ExampleCrewListScreen';
 import LiveCrewProfileDirectory from '../../components/portal/LiveCrewProfileDirectory';
 
 const screens = {
-  dashboard: TemplateDashboard,
-  'crew-database': LiveCrewProfileDirectory,
+  'crew-list': ExampleCrewListScreen,           // example of the screen pattern
+  'crew-database': LiveCrewProfileDirectory,    // example of reusing an existing shared screen
 };
 
 export default screens;

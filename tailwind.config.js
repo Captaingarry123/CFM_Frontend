@@ -17,6 +17,8 @@ module.exports = {
           surface: 'var(--dx-surface)',
           'surface-2': 'var(--dx-surface-2)',
           border: 'var(--dx-border)',
+          'border-strong': 'var(--dx-border-strong)',
+          faint: 'var(--dx-text-faint)',
           text: 'var(--dx-text)',
           muted: 'var(--dx-text-muted)',
           brand: 'var(--dx-brand)',

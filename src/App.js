@@ -50,6 +50,8 @@ import { canAccessTechnicalHub } from './pages/technical/TechnicalHubDashboard';
 import { isTechnicalHubUser } from './utils/technicalHubAuth';
 import { RankPortalClientRoutes } from './pages/shared/rankPortalRouting';
 import { useMaintenanceStatus, isSuperAdminUser, usePortalSectionPermission } from './utils/portalConfigHelper';
+// Starter portal for developers. Only routed in `npm start` (development), never in production builds.
+const TemplatePortal = lazy(() => import('./portals/_template'));
 const MaintenanceModeScreen = lazy(() => import('./pages/MaintenanceModeScreen'));
 
 // Lazy-loaded pages (code splitting for smaller initial bundle)
@@ -933,6 +935,9 @@ function App() {
             <GlobalMaintenanceGuard>
             <AppErrorBoundary>
             <Routes>
+              {process.env.NODE_ENV === 'development' && (
+                <Route path="/dev/portal-template/*" element={<TemplatePortal />} />
+              )}
               {/* Public Routes */}
               <Route path="/" element={<WebsiteHome />} />
               <Route path="/index.html" element={<Navigate to="/" replace />} />

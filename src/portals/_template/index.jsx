@@ -12,8 +12,10 @@ import screens from './screens';
 const PORTAL = {
   portalId: 'template',            // permission key + localStorage prefix
   title: 'Template Portal',
-  basePath: '/client/template',    // must match the slug used in App.js
-  defaultScreen: 'dashboard',
+  // Real portals: '/client/<slug>', matching the slug in App.js.
+  // The template uses a dev-only URL: open http://localhost:3000/dev/portal-template
+  basePath: '/dev/portal-template',
+  defaultScreen: 'crew-list',
 };
 
 export default definePortal({

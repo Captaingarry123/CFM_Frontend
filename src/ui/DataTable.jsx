@@ -1,0 +1,102 @@
+/**
+ * DataTable — the one compact table for every portal.
+ *
+ * WHY: Ganesh's rule: tables are small and look the same everywhere. Rows are
+ * 34px with 12px text, a light grey header, navy text on white, and the
+ * standard <Pagination> underneath. Portals previously drew tables by hand
+ * with their own padding and colours.
+ *
+ * Props:
+ *   columns   [{ key, label, render?(row), align?: 'left'|'right'|'center', width? }]
+ *   rows      array of objects
+ *   rowKey    (row) => unique key (default row._id || row.id || index)
+ *   onRowClick  optional
+ *   loading, emptyMessage
+ *   paginate  true (default) for client-side paging via usePagination;
+ *             false to render all rows (e.g. server-side paging with your own <Pagination>)
+ */
+import React from 'react';
+import Pagination from './Pagination';
+import usePagination from './usePagination';
+
+const alignClass = { left: 'text-left', right: 'text-right', center: 'text-center' };
+
+export default function DataTable({
+  columns = [],
+  rows = [],
+  rowKey,
+  onRowClick,
+  loading = false,
+  emptyMessage = 'No records found',
+  paginate = true,
+  initialPageSize,
+  className = '',
+}) {
+  const pager = usePagination(rows, initialPageSize);
+  const visible = paginate ? pager.pageItems : rows;
+  const keyOf = (row, i) => (rowKey ? rowKey(row) : row?._id || row?.id || i);
+
+  return (
+    <div className={`overflow-hidden rounded-[var(--dx-radius)] border border-dx-border bg-dx-surface ${className}`}>
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse text-[length:var(--dx-table-font-size)] text-dx-text">
+          <thead className="bg-dx-surface-2">
+            <tr>
+              {columns.map((col) => (
+                <th
+                  key={col.key}
+                  scope="col"
+                  style={col.width ? { width: col.width } : undefined}
+                  className={`whitespace-nowrap border-b border-dx-border px-[var(--dx-table-cell-x)] py-[var(--dx-table-cell-y)] font-semibold uppercase tracking-wide text-[11px] text-dx-muted ${alignClass[col.align] || 'text-left'}`}
+                >
+                  {col.label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {loading ? (
+              <tr>
+                <td colSpan={columns.length} className="px-3 py-6 text-center text-dx-muted">
+                  Loading…
+                </td>
+              </tr>
+            ) : visible.length === 0 ? (
+              <tr>
+                <td colSpan={columns.length} className="px-3 py-6 text-center text-dx-muted">
+                  {emptyMessage}
+                </td>
+              </tr>
+            ) : (
+              visible.map((row, i) => (
+                <tr
+                  key={keyOf(row, i)}
+                  onClick={onRowClick ? () => onRowClick(row) : undefined}
+                  className={`h-[var(--dx-table-row-height)] border-b border-dx-border last:border-b-0 hover:bg-dx-surface-2 ${onRowClick ? 'cursor-pointer' : ''}`}
+                >
+                  {columns.map((col) => (
+                    <td
+                      key={col.key}
+                      className={`px-[var(--dx-table-cell-x)] py-[var(--dx-table-cell-y)] ${alignClass[col.align] || 'text-left'}`}
+                    >
+                      {col.render ? col.render(row) : row?.[col.key] ?? '—'}
+                    </td>
+                  ))}
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+      {paginate && rows.length > 0 ? (
+        <Pagination
+          page={pager.page}
+          pageSize={pager.pageSize}
+          total={pager.total}
+          onPageChange={pager.setPage}
+          onPageSizeChange={pager.setPageSize}
+        />
+      ) : null}
+    </div>
+  );
+}
