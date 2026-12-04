@@ -42,6 +42,8 @@ import ScrollToTop from './components/common/ScrollToTop';
 import DateInputEnhancer from './components/common/DateInputEnhancer';
 import ConfirmProvider from './components/common/ConfirmProvider';
 import ClientMaintenanceGuard from './components/ClientMaintenanceGuard';
+import AppErrorBoundary from './components/common/AppErrorBoundary';
+import { setCrashUser } from './observability/sentry';
 import { PortalProvider } from './contexts/PortalContext';
 import OperationSidebar from './components/OperationSidebar';
 import { canAccessTechnicalHub } from './pages/technical/TechnicalHubDashboard';
@@ -861,6 +863,15 @@ const GlobalMaintenanceGuard = ({ children }) => {
   return children;
 };
 
+// Keeps the crash reporter's user (ID and role only) in step with the login.
+const CrashReportingUserSync = () => {
+  const { user } = useAuth();
+  useEffect(() => {
+    setCrashUser(user);
+  }, [user]);
+  return null;
+};
+
 function App() {
   return (
     <AuthProvider>
@@ -871,6 +882,7 @@ function App() {
         }}
       >
         <ConfirmProvider>
+        <CrashReportingUserSync />
         <BackToLastPortalTabGuard />
         <ScrollToTop />
         <DateInputEnhancer />
@@ -919,6 +931,7 @@ function App() {
             </div>
           }>
             <GlobalMaintenanceGuard>
+            <AppErrorBoundary>
             <Routes>
               {/* Public Routes */}
               <Route path="/" element={<WebsiteHome />} />
@@ -1092,6 +1105,7 @@ function App() {
               {/* Catch all route */}
               <Route path="*" element={<Navigate to="/" />} />
             </Routes>
+            </AppErrorBoundary>
           </GlobalMaintenanceGuard>
           </Suspense>
         </div>
