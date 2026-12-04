@@ -5,7 +5,8 @@
  *   1. Data comes from a service function (src/services/...), never api.get here.
  *   2. Loading and error states are handled; errors show a toast, not a blank table.
  *   3. Filters use <Select>; the list uses <DataTable> (compact table + standard pagination).
- *   4. Colours come from tokens (text-dx-*, bg-dx-*); no hex values, no new CSS file.
+ *   4. Every list can be printed / downloaded on A4: pass `report` to DataTable.
+ *   5. Colours come from tokens (text-dx-*, bg-dx-*); no hex values, no new CSS file.
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
@@ -55,16 +56,26 @@ export default function ExampleCrewListScreen({ goTo }) {
   );
 
   return (
-    <section className="space-y-3 p-4 text-dx-text">
+    <section className="!space-y-3 !p-4 text-dx-text">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold">Crew list</h2>
-          <p className="text-xs text-dx-muted">Example screen from the portal template.</p>
+          <h2 className="!text-base font-semibold">Crew list</h2>
+          <p className="!text-xs text-dx-muted">Example screen from the portal template.</p>
         </div>
         <Select label="Status" value={status} onChange={setStatus} options={STATUS_OPTIONS} />
       </header>
 
-      <DataTable columns={COLUMNS} rows={filtered} loading={loading} emptyMessage="No crew match this filter" />
+      <DataTable
+        columns={COLUMNS}
+        rows={filtered}
+        loading={loading}
+        emptyMessage="No crew match this filter"
+        report={{
+          title: 'Crew List',
+          // Say which filters were applied, so a printed copy explains itself.
+          subtitle: `Status: ${STATUS_OPTIONS.find((o) => o.value === status)?.label}`,
+        }}
+      />
     </section>
   );
 }

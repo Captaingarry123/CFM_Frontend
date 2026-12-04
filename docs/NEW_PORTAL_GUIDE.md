@@ -12,17 +12,25 @@ This guide is for anyone adding a portal to the DexCentral frontend. Every new p
    - `Pagination` with `usePagination`: for tables you build yourself, or server-side paging
    - `Select`: the standard dropdown. A plain `<select>` gets the same look automatically from `src/ui/base.css`.
    - Scrollbars are styled once for the whole app in `base.css`. Don't add `::-webkit-scrollbar` rules.
-5. **No new global CSS files.** Use Tailwind classes, or a `*.module.css` file next to the component.
-6. **All backend calls go through `src/services/`** (moving to `src/api/` later). A screen never calls `api.get`, `axios` or `fetch` directly. That way, switching to the new backend only changes one place.
-7. **No fake numbers.** If the API for a figure doesn't exist yet, show "—" and leave a `TODO(api):` comment. Don't type in a plausible-looking number.
-8. **No `dangerouslySetInnerHTML`.** Labels and data are rendered as text.
-9. **Explain why in comments.** Each portal folder and each shared component starts with a comment that says what it is for and why it is built that way. Write that, not a description of what each line does.
+5. **Every list and report prints and downloads on A4.** Pass `report={{ title, subtitle }}` to `DataTable` and it adds **Print / PDF / Excel** buttons. Print and PDF produce the same A4 document:
+   - a DexCentral header with the report title and the filters used
+   - a footer on every page with who generated it, when, the record count, and "Page X of Y"
+   - the table header repeated on every page, and rows never split across pages
+   - landscape automatically when there are more than 6 columns
+   - all filtered rows exported, not just the page on screen
+
+   For a table you build yourself, use `<ReportActions title columns rows />`. If a column renders JSX, give it `exportValue: (row) => text`. Ctrl+P on any screen also gives a clean A4 page, with the sidebar and buttons hidden (`src/ui/print.css`). Never write your own print CSS or PDF code.
+6. **No new global CSS files.** Use Tailwind classes, or a `*.module.css` file next to the component.
+7. **All backend calls go through `src/services/`** (moving to `src/api/` later). A screen never calls `api.get`, `axios` or `fetch` directly. That way, switching to the new backend only changes one place.
+8. **No fake numbers.** If the API for a figure doesn't exist yet, show "—" and leave a `TODO(api):` comment. Don't type in a plausible-looking number.
+9. **No `dangerouslySetInnerHTML`.** Labels and data are rendered as text.
+10. **Explain why in comments.** Each portal folder and each shared component starts with a comment that says what it is for and why it is built that way. Write that, not a description of what each line does.
 
 ## Folder layout
 
 ```
 src/
-  ui/                 design system: tokens.css, base.css, DataTable, Pagination, Select, usePagination
+  ui/                 design system: tokens.css, base.css, print.css, DataTable, Pagination, Select, usePagination, report/ (A4 print, PDF, Excel)
   layout/             PortalShell (sidebar, top bar, error boundary). Don't edit per portal.
   services/           ALL backend calls, one file per resource (sharedCrewApi.js, crewChangesApi.js, ...)
   components/<domain> shared screens used by many portals (training, payroll, crewchanges, ...)
@@ -138,6 +146,7 @@ npm run build                   # must pass
 
 - [ ] No hex colours, no new `.css` files outside `*.module.css`, no custom scrollbars
 - [ ] Tables use `DataTable` or `Pagination`; dropdowns use `Select` or a plain `<select>`
+- [ ] Every list or report has Print / PDF / Excel (`report` prop or `ReportActions`), and you've checked a printed A4 page
 - [ ] No `api.get`, `axios` or `fetch` inside screens
 - [ ] No hard-coded numbers pretending to be data
 - [ ] No copied screens; shared components reused or extended with a prop

@@ -2,6 +2,7 @@
 @import './components/shared/PortalKpiCard.css';
 @import './ui/tokens.css';
 @import './ui/base.css';
+@import './ui/print.css';
 
 @tailwind base;
 @tailwind components;

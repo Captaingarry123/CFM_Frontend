@@ -19,7 +19,7 @@ export default function Select({ label, value, onChange, options = [], placehold
   return (
     <div className={`flex flex-col gap-1 ${className}`}>
       {label ? (
-        <label htmlFor={selectId} className="text-xs font-medium text-dx-muted">
+        <label htmlFor={selectId} className="!text-xs font-medium text-dx-muted">
           {label}
         </label>
       ) : null}

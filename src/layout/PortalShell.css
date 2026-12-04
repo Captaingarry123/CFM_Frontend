@@ -29,3 +29,9 @@
   color: var(--dx-text);
   font-family: var(--dx-font);
 }
+
+/* The legacy `.crewing-co-portal * { padding: 0 }` reset also strips the
+   standard dropdown padding from ui/base.css; restore it inside the shell. */
+.crewing-co-portal.dx-portal select:not([multiple]):not([size]) {
+  padding: 4px 30px 4px 10px;
+}

@@ -25,7 +25,7 @@ export function pageList(page, totalPages) {
 }
 
 const btn =
-  'min-w-[28px] h-7 px-2 rounded-[var(--dx-radius-sm)] border text-xs font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed';
+  'min-w-[28px] h-7 !px-2 rounded-[var(--dx-radius-sm)] border !text-xs font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed';
 
 export default function Pagination({
   page = 1,
@@ -47,7 +47,7 @@ export default function Pagination({
   return (
     <nav
       aria-label="Pagination"
-      className={`flex flex-wrap items-center justify-between gap-3 border-t border-dx-border bg-dx-surface px-3 py-2 text-xs text-dx-text ${className}`}
+      className={`flex flex-wrap items-center justify-between gap-3 border-t border-dx-border bg-dx-surface !px-3 !py-2 !text-xs text-dx-text ${className}`}
     >
       <div className="flex items-center gap-4">
         <span className="text-dx-muted">
@@ -79,7 +79,7 @@ export default function Pagination({
         </button>
         {pageList(page, totalPages).map((p, i) =>
           p === '…' ? (
-            <span key={`gap-${i}`} className="px-1 text-dx-faint">
+            <span key={`gap-${i}`} className="!px-1 text-dx-faint">
               …
             </span>
           ) : (

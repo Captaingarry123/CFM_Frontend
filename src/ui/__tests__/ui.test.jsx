@@ -31,3 +31,37 @@ test('DataTable shows the empty message', () => {
   render(<DataTable columns={[{ key: 'name', label: 'Name' }]} rows={[]} emptyMessage="Nothing here" />);
   expect(screen.getByText('Nothing here')).toBeInTheDocument();
 });
+
+describe('report export', () => {
+  const { buildReportPdf, cellText, reportFileName } = require('../report/reportExport');
+  const columns = [
+    { key: 'name', label: 'Name' },
+    { key: 'rank', label: 'Rank' },
+    { key: 'badge', label: 'Status', render: () => <b>x</b>, exportValue: (r) => r.status },
+  ];
+  const rows = Array.from({ length: 120 }, (_, i) => ({ name: `Crew ${i}`, rank: 'AB', status: 'onboard' }));
+
+  test('builds a multi-page A4 portrait PDF with all rows', () => {
+    const doc = buildReportPdf({ title: 'Crew List', columns, rows, generatedBy: 'Asha' });
+    expect(doc.getNumberOfPages()).toBeGreaterThan(1);
+    const w = doc.internal.pageSize.getWidth();
+    const h = doc.internal.pageSize.getHeight();
+    expect(Math.round(w)).toBe(210);
+    expect(Math.round(h)).toBe(297);
+  });
+
+  test('switches to landscape for wide tables', () => {
+    const wide = Array.from({ length: 8 }, (_, i) => ({ key: `c${i}`, label: `C${i}` }));
+    const doc = buildReportPdf({ title: 'Wide', columns: wide, rows: [{}] });
+    expect(Math.round(doc.internal.pageSize.getWidth())).toBe(297);
+  });
+
+  test('uses exportValue for JSX columns and a dash for empty cells', () => {
+    expect(cellText(columns[2], rows[0])).toBe('onboard');
+    expect(cellText({ key: 'missing' }, {})).toBe('—');
+  });
+
+  test('file names are safe and dated', () => {
+    expect(reportFileName('Crew/List: Dec', 'pdf')).toMatch(/^Crew List Dec \d{4}-\d{2}-\d{2}\.pdf$/);
+  });
+});
