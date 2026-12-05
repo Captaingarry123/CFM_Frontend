@@ -57,9 +57,9 @@ export default function ExampleDashboardScreen({ goTo }) {
     () => [
       { id: 'total', label: 'Total crew', value: crew.length, onClick: () => goTo?.('crew-list') },
       { id: 'onboard', label: 'On board', value: crew.filter((c) => statusOf(c) === 'onboard').length },
-      { id: 'available', label: 'Available', value: crew.filter((c) => statusOf(c) === 'available').length, tone: 'success' },
+      { id: 'available', label: 'Available', value: crew.filter((c) => statusOf(c) === 'available').length },
       { id: 'leave', label: 'On leave', value: crew.filter((c) => statusOf(c) === 'on leave').length },
-      { id: 'tasks', label: 'Open tasks', value: tasks.length, tone: tasks.length ? 'warning' : 'default' },
+      { id: 'tasks', label: 'Open tasks', value: tasks.length },
     ],
     [crew, tasks, goTo]
   );

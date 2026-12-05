@@ -16,7 +16,7 @@
  *
  * Props (DashboardPage):
  *   title, subtitle
- *   stats     [{ id, label, value, hint?, tone?: 'default'|'success'|'warning'|'danger', onClick? }]
+ *   stats     [{ id, label, value, hint?, onClick? }]
  *   actions   [{ id, title, meta?, due?, severity?: 'high'|'medium'|'low', onClick? }]
  *   actionsTitle   default 'Needs your action'
  *   loading   shows "—" in tiles and "Loading…" in the action list
@@ -29,17 +29,13 @@ import React from 'react';
 
 export const MAX_STATS = 6;
 
-const TONE_TEXT = {
-  default: 'text-dx-text',
-  success: 'text-dx-success',
-  warning: 'text-dx-warning',
-  danger: 'text-dx-danger',
-};
-
+// No traffic-light colours (Ganesh, 5 Dec 2026: "no green red yellow lights,
+// build like a professional"). Numbers are navy; priority is a word, and only
+// High gets weight, so the eye still finds the urgent items first.
 const SEVERITY = {
-  high: { label: 'High', cls: 'bg-dx-danger' },
-  medium: { label: 'Medium', cls: 'bg-dx-warning' },
-  low: { label: 'Low', cls: 'bg-dx-info' },
+  high: { label: 'High', cls: 'border-dx-text text-dx-text font-semibold' },
+  medium: { label: 'Medium', cls: 'border-dx-border-strong text-dx-muted' },
+  low: { label: 'Low', cls: 'border-dx-border text-dx-faint' },
 };
 const SEVERITY_ORDER = { high: 0, medium: 1, low: 2 };
 
@@ -55,7 +51,7 @@ function shownValue(value, loading) {
   return typeof value === 'number' ? value.toLocaleString('en-GB') : value;
 }
 
-export function StatTile({ label, value, hint, tone = 'default', onClick, loading }) {
+export function StatTile({ label, value, hint, onClick, loading }) {
   const Tag = onClick ? 'button' : 'div';
   return (
     <Tag
@@ -66,7 +62,7 @@ export function StatTile({ label, value, hint, tone = 'default', onClick, loadin
       }`}
     >
       <span className="truncate !text-[11px] font-semibold uppercase tracking-wide text-dx-muted">{label}</span>
-      <span className={`!mt-1 !text-xl font-semibold leading-tight ${TONE_TEXT[tone] || TONE_TEXT.default}`}>
+      <span className="!mt-1 !text-xl font-semibold leading-tight text-dx-text">
         {shownValue(value, loading)}
       </span>
       {hint ? <span className="!mt-0.5 truncate !text-[11px] text-dx-faint">{hint}</span> : null}
@@ -126,15 +122,16 @@ export function ActionList({ title = 'Needs your action', actions = [], loading,
                   onClick={a.onClick}
                   className={`flex w-full items-center gap-3 !px-3 !py-2 text-left ${a.onClick ? 'cursor-pointer hover:bg-dx-surface-2' : ''}`}
                 >
-                  <span
-                    aria-label={sev ? `${sev.label} priority` : undefined}
-                    className={`h-2 w-2 shrink-0 rounded-full ${sev ? sev.cls : 'bg-dx-border-strong'}`}
-                  />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate !text-xs font-medium text-dx-text">{a.title}</span>
                     {a.meta ? <span className="block truncate !text-[11px] text-dx-muted">{a.meta}</span> : null}
                   </span>
                   {a.due ? <span className="shrink-0 !text-[11px] text-dx-muted">{a.due}</span> : null}
+                  {sev ? (
+                    <span className={`w-14 shrink-0 rounded border !px-1.5 !py-0.5 text-center !text-[10px] uppercase tracking-wide ${sev.cls}`}>
+                      {sev.label}
+                    </span>
+                  ) : null}
                 </Tag>
               </li>
             );

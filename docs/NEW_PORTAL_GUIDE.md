@@ -39,6 +39,7 @@ Every portal's first screen is its dashboard, and every dashboard has the same l
 
 Don't add:
 - charts, unless a number can't answer the question (ask first)
+- traffic-light colours: no red/amber/green dots, blinking badges or glowing status lights. Status is a word ("Overdue", "High"), in navy or grey.
 - news tickers, welcome banners, decorative images or icons on every tile
 - more than 6 numbers. If you want more, the extra ones belong on a report screen.
 - numbers you typed in. A dashboard showing "—" is honest; one showing 2,847 from nowhere is not.
