@@ -18,6 +18,10 @@ const nav = [
       { id: 'vessel-hub', label: 'Vessel Hub', icon: 'fa-solid fa-diagram-project' },
     ],
   },
+  {
+    category: 'Forms',
+    items: [{ id: 'forms-library', label: 'Forms Library', icon: 'fa-solid fa-file-lines' }],
+  },
 ];
 
 export default nav;

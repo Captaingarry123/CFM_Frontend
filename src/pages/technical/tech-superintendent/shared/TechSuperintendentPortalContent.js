@@ -1900,26 +1900,7 @@ export const CONTENT_MAP = {
     'ORB': () => (
 <>
 
-<div className="card"><div className="card-h"><h3>ORB Entry Form</h3></div>
-<form id="form-orb">
-<div className="form-grid">
-<div className="fg"><label>Vessel *</label><select required><option value="">Select...</option>{VESSELS.map(v => <option key={v.name}>{v.name}</option>)}</select><div className="err-msg">Required</div></div>
-<div className="fg"><label>Operation Code *</label><select required><option value="">Select...</option><option>Code A — Ballasting Fuel Tanks</option><option>Code C — Bilge Water Discharge</option><option>Code H — Sludge Discharge</option></select><div className="err-msg">Required</div></div>
-<div className="fg"><label>Date *</label><input type="date" required /><div className="err-msg">Required</div></div>
-<div className="fg"><label>Position</label><input type="text" placeholder="e.g. 12°45'N 044°22'E" /></div>
-<div className="fg"><label>Quantity (m³) *</label><input type="number" required placeholder="e.g. 4.2" /><div className="err-msg">Required</div></div>
-<div className="fg"><label>Recorded By *</label><input type="text" required placeholder="e.g. C/E Santos" /><div className="err-msg">Required</div></div>
-</div>
-<div className="fg"><label>Remarks *</label><textarea required placeholder="Operation details, reception facility, receipt number..."></textarea><div className="err-msg">Required</div></div>
-<div className="fg">
-  <label>Evidence</label>
-  <label className="btn btn-o btn-sm" style={{ cursor: 'pointer' }}>Upload Receipt / Photos<input type="file" accept=".pdf,image/*" multiple hidden /></label>
-</div>
-<div className="form-actions">
-  <button type="button" className="btn btn-ts" onClick={() => validateForm('form-orb')}>Save ORB Entry</button>
-  <button type="button" className="btn btn-o" onClick={() => toast.success('ORB draft saved.')}>Save as Draft</button>
-</div>
-</form></div>
+{/* ORB entries are made on board by the Chief Engineer; the superintendent reviews them below. */}
 <div className="tbl-w"><table><thead><tr><th>Vessel</th><th>Last Entry</th><th>Code</th><th>Status</th></tr></thead><tbody>
 <tr><td>MV Pacific Dawn</td><td>2026-06-28</td><td>Code H</td><td><St cls="st-ok">Current</St></td></tr>
 </tbody></table></div>
