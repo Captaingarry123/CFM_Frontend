@@ -11,6 +11,10 @@
  */
 const nav = [
   {
+    category: 'Overview',
+    items: [{ id: 'dashboard', label: 'Dashboard', icon: 'fa-solid fa-gauge' }],
+  },
+  {
     category: 'Crew',
     items: [
       { id: 'crew-list', label: 'Crew List', icon: 'fa-solid fa-list' },

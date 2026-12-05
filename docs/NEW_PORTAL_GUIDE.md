@@ -26,6 +26,37 @@ This guide is for anyone adding a portal to the DexCentral frontend. Every new p
 9. **No `dangerouslySetInnerHTML`.** Labels and data are rendered as text.
 10. **Explain why in comments.** Each portal folder and each shared component starts with a comment that says what it is for and why it is built that way. Write that, not a description of what each line does.
 
+11. **Every portal opens on a dashboard built with `DashboardPage`.** See "Dashboards" below. No hand-made dashboards.
+
+## Dashboards
+
+Every portal's first screen is its dashboard, and every dashboard has the same layout so that anyone can read any portal at a glance. Use `DashboardPage` from `src/ui` (example: `src/portals/_template/ExampleDashboardScreen.jsx`):
+
+1. **Title row:** what the dashboard is, and "Updated <time>" so a printout or screenshot says how fresh it is.
+2. **Key numbers:** at most 6 tiles (`stats`). Each one is counted from API data. If the figure isn't available, pass `null` and the tile shows "—". Clicking a tile should open the screen behind the number (`onClick`).
+3. **Needs your action:** the list of things this person must do next (`actions`). Each item says what to do, about what, and by when, and has a priority (`high`, `medium` or `low`). The list sorts itself by priority. When it's empty, it says "Nothing needs your attention."
+4. **Sections:** at most 2, each wrapped in `DashboardSection`. Usually a short `DataTable` of recent records with a link to the full list.
+
+Don't add:
+- charts, unless a number can't answer the question (ask first)
+- news tickers, welcome banners, decorative images or icons on every tile
+- more than 6 numbers. If you want more, the extra ones belong on a report screen.
+- numbers you typed in. A dashboard showing "—" is honest; one showing 2,847 from nowhere is not.
+
+```jsx
+<DashboardPage
+  title="Dashboard"
+  stats={[{ id: 'onboard', label: 'On board', value: onboardCount, onClick: () => goTo('crew-list') }]}
+  actions={[{ id: t.id, title: 'Approve contract for J. Doe', meta: 'MV Example', due: 'Due 12 Dec 2026', severity: 'high' }]}
+  loading={loading}
+  updatedAt={loadedAt}
+>
+  <DashboardSection title="Recently updated crew">
+    <DataTable columns={cols} rows={recent} paginate={false} />
+  </DashboardSection>
+</DashboardPage>
+```
+
 ## Folder layout
 
 ```
@@ -144,6 +175,7 @@ npm run build                   # must pass
 
 ## Before you open a PR
 
+- [ ] The first screen is a `DashboardPage`: at most 6 numbers, all from the API, plus a "Needs your action" list.
 - [ ] No hex colours, no new `.css` files outside `*.module.css`, no custom scrollbars
 - [ ] Tables use `DataTable` or `Pagination`; dropdowns use `Select` or a plain `<select>`
 - [ ] Every list or report has Print / PDF / Excel (`report` prop or `ReportActions`), and you've checked a printed A4 page

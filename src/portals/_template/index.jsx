@@ -15,7 +15,7 @@ const PORTAL = {
   // Real portals: '/client/<slug>', matching the slug in App.js.
   // The template uses a dev-only URL: open http://localhost:3000/dev/portal-template
   basePath: '/dev/portal-template',
-  defaultScreen: 'crew-list',
+  defaultScreen: 'dashboard',    // every portal opens on its dashboard
 };
 
 export default definePortal({
