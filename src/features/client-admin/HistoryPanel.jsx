@@ -14,7 +14,8 @@ import { DataTable } from '../../ui';
 import { getHistory } from '../../services/v2/clientAdminApi';
 import { v2ErrorMessage } from '../../services/v2/apiV2Client';
 
-const SKIP = new Set(['updatedAt', 'createdAt', 'id']);
+// Bookkeeping fields the server adds to an entry; they are not changes a person made.
+const SKIP = new Set(['updatedAt', 'createdAt', 'id', 'sessionsEnded']);
 
 const show = (v) => {
   if (v === null || v === undefined || v === '') return '—';
