@@ -31,21 +31,12 @@ import {
   routeOf,
 } from '../../../../services/travelWiring';
 import toast from 'react-hot-toast';
+import { CrewOptionList, VesselOptionList } from '../../../../hooks/useLiveOptions';
 
 const TRAVEL_TABS = ['Active Bookings', 'Book Travel', 'Crew Itinerary Builder', 'Issued Itineraries', 'History'];
 
-const CREW_OPTIONS = [
-  '2/E Ramesh K. — Joining MV Neptune',
-  'AB D. Nair — Joining MV Horizon',
-  'Fitter S. Rao — Joining MV Oceanic Star',
-  '3/E P. Joshi — Joining Platform Alpha',
-  'C/O V. Menon — Joining Platform Alpha',
-  '3/O K. Iyer — Leaving MV Pacific Voyager',
-  'Cook R. D\'Souza — Leaving MV Neptune',
-];
-
 const emptyBooking = {
-  crewMember: '2/E Ramesh K. — Joining MV Neptune',
+  crewMember: '',
   travelDate: '',
   from: '',
   to: '',
@@ -56,9 +47,9 @@ const emptyBooking = {
 };
 
 const emptyItinerary = {
-  crewMember: '2/E Ramesh K. — Joining MV Neptune',
+  crewMember: '',
   itineraryType: 'Joining — Home to Vessel/Platform',
-  vesselName: 'MV Neptune — Singapore',
+  vesselName: '',
   pickupAddress: '',
   pickupDate: '',
   pickupTime: '',
@@ -415,7 +406,7 @@ SCREEN_REGISTRY['s-travel'] = function TravelScreen({ getTab, setTab, openModal 
         <FormRow>
           <Field label="Crew Member">
             <select value={bookingForm.crewMember} onChange={setBook('crewMember')}>
-              {CREW_OPTIONS.map((opt) => <option key={opt}>{opt}</option>)}
+              <option value="">Select crew member</option><CrewOptionList />
             </select>
           </Field>
           <Field label="Travel Type">
@@ -458,7 +449,7 @@ SCREEN_REGISTRY['s-travel'] = function TravelScreen({ getTab, setTab, openModal 
           <FormRow>
             <Field label="Crew Member">
               <select value={itinForm.crewMember} onChange={setItin('crewMember')}>
-                {CREW_OPTIONS.map((opt) => <option key={opt}>{opt}</option>)}
+                <option value="">Select crew member</option><CrewOptionList />
               </select>
             </Field>
             <Field label="Itinerary Type">
@@ -471,13 +462,8 @@ SCREEN_REGISTRY['s-travel'] = function TravelScreen({ getTab, setTab, openModal 
             </Field>
             <Field label="Vessel / Platform">
               <select value={itinForm.vesselName} onChange={setItin('vesselName')}>
-                <option>MV Neptune — Singapore</option>
-                <option>MV Horizon — Fujairah</option>
-                <option>MV Oceanic Star — Jebel Ali</option>
-                <option>MV Pacific Voyager — Mumbai</option>
-                <option>MV Atlantic Pride — Chennai</option>
-                <option>Platform Alpha — Offshore</option>
-                <option>Platform Bravo — Offshore</option>
+                <option value="">Select vessel</option>
+                <VesselOptionList />
               </select>
             </Field>
           </FormRow>
