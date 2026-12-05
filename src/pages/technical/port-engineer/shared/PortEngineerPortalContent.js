@@ -3,12 +3,7 @@ import { createPortal } from 'react-dom';
 import toast from 'react-hot-toast';
 import { buildContentMap } from './PortEngineerPortalData';
 
-export const VESSELS = [
-  { name: 'MV Pacific Dawn', type: 'Product Tanker', dwt: '47,000', class: "Lloyd's Register", flag: 'Marshall Islands', imo: '9812301', built: 2016 },
-  { name: 'MV Atlantic Star', type: 'Product Tanker', dwt: '50,000', class: 'Bureau Veritas', flag: 'Liberia', imo: '9812342', built: 2018 },
-  { name: 'MV Nordic Spirit', type: 'Crude Tanker', dwt: '110,000', class: 'DNV', flag: 'Panama', imo: '9812378', built: 2015 },
-  { name: 'MV Gulf Pioneer', type: 'Crude Tanker', dwt: '105,000', class: 'DNV', flag: 'Marshall Islands', imo: '9812399', built: 2017 },
-];
+export const VESSELS = []; // Demo fleet removed (Ganesh, 5 Dec 2026). TODO(api): load from the vessels API.
 
 /** Marker only — HtmlPanel wires Action column + modal */
 const reviewPanel = ({ id, title, item, finding, details }) => {

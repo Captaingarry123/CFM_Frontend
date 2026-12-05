@@ -11,15 +11,25 @@ export function RankScreenRoutes({ defaultScreen, Shell }) {
   );
 }
 
-export function useRankScreenNav({ screens, defaultScreen, basePath, persistKey }) {
-  const { screenId } = useParams();
+/**
+ * `aliases` maps retired screen ids to the screen that replaced them
+ * (e.g. { 's-uplinks': 's-escalations' }), so old bookmarks, notification
+ * links and saved "last screen" values still land on the right page after
+ * duplicate menu items are merged.
+ */
+const NO_ALIASES = {};
+
+export function useRankScreenNav({ screens, defaultScreen, basePath, persistKey, aliases = NO_ALIASES }) {
+  const { screenId: rawScreenId } = useParams();
   const navigate = useNavigate();
   const allowed = useMemo(() => new Set(screens || []), [screens]);
+  const screenId = aliases[rawScreenId] || rawScreenId;
 
   const activeScreen = allowed.size === 0 || allowed.has(screenId) ? screenId || defaultScreen : defaultScreen;
 
   const nav = useCallback(
-    (id) => {
+    (rawId) => {
+      const id = aliases[rawId] || rawId;
       const next = !id ? defaultScreen : allowed.size === 0 || allowed.has(id) ? id : defaultScreen;
       if (`${basePath}/${next}` === `${window.location.pathname}`) {
         window.scrollTo(0, 0);
@@ -35,14 +45,18 @@ export function useRankScreenNav({ screens, defaultScreen, basePath, persistKey 
         }
       }
     },
-    [allowed, defaultScreen, basePath, navigate, persistKey]
+    [aliases, allowed, defaultScreen, basePath, navigate, persistKey]
   );
 
   useEffect(() => {
+    if (rawScreenId && screenId !== rawScreenId && allowed.has(screenId)) {
+      navigate(`${basePath}/${screenId}`, { replace: true }); // old id: show the new URL
+      return;
+    }
     if (!screenId || (allowed.size > 0 && !allowed.has(screenId))) {
       navigate(`${basePath}/${defaultScreen}`, { replace: true });
     }
-  }, [screenId, allowed, basePath, defaultScreen, navigate]);
+  }, [rawScreenId, screenId, allowed, basePath, defaultScreen, navigate]);
 
   return { activeScreen, nav, screenId, navigate };
 }

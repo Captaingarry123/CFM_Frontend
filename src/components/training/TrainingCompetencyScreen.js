@@ -28,6 +28,7 @@ import {
   courseOf,
   providerOf,
 } from '../../services/trainingWiring';
+import { CrewOptionList } from '../../hooks/useLiveOptions';
 
 const PRESET_SECTIONS = {
   full: [
@@ -51,6 +52,7 @@ const PRESET_SECTIONS = {
     { id: 'schedule-new', label: 'Schedule New Training' },
     { id: 'records', label: 'Records' },
     { id: 'compliance', label: 'Compliance Matrix' },
+    { id: 'familiarization', label: 'Familiarization & Eval' }, // was its own menu item
   ],
   'officer-eval': [
     { id: 'familiarization', label: 'Familiarization & Eval' },
@@ -146,21 +148,13 @@ const emptyAssess = {
 };
 
 const emptyEnrollment = {
-  crewMember: 'Bosun Fernandes — AFF Refresher due',
+  crewMember: '',
   course: 'BST Refresher',
   institute: 'MERI Mumbai',
   preferredDate: '',
   budgetEstimate: '',
   notes: '',
 };
-
-const ENROLL_CREW = [
-  'Bosun Fernandes — AFF Refresher due',
-  'Capt. A. Mehta — ECDIS Type-Specific due',
-  'C/O R. Desai — BST Refresher due',
-  '2/E Ramesh K. — MFA Refresher due',
-  'AB D. Nair — PST Refresher due',
-];
 
 const INSTITUTES = [
   'MERI Mumbai',
@@ -523,7 +517,8 @@ export default function TrainingCompetencyScreen({
               <div className="trn-enroll-grid">
                 <Field label="Crew Member">
                   <select style={inputStyle()} value={enrollForm.crewMember} onChange={(e) => setEnrollForm((p) => ({ ...p, crewMember: e.target.value }))}>
-                    {ENROLL_CREW.map((opt) => <option key={opt}>{opt}</option>)}
+                    <option value="">Select crew member</option>
+                    <CrewOptionList />
                   </select>
                 </Field>
                 <Field label="Course">

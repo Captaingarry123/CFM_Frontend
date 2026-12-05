@@ -3,7 +3,7 @@ import { bindCustomSelectMenuScroll } from '../../../utils/customSelectMenuScrol
 import { useAuth } from '../../../contexts/AuthContext';
 import { isSectionPermitted } from '../../../utils/portalConfigHelper';
 import { RankScreenRoutes, useRankScreenNav } from '../../shared/rankPortalRouting';
-import { BASE_PATH, DEFAULT_PAGE_ID, SCREEN_IDS } from './portals/routes';
+import { BASE_PATH, DEFAULT_PAGE_ID, SCREEN_ALIASES, SCREEN_IDS } from './portals/routes';
 import { api } from '../../../utils/api';
 import SCREEN_REGISTRY from './shared/screenRegistry';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
@@ -55,8 +55,6 @@ const CO_HOSTED_SCREEN_IDS = new Set([
   's-crewdb',
   's-crewprofile',
   CREW_PROFILE_DETAIL_SCREEN_ID,
-  's-uplinks',
-  's-downlinks',
   's-vessellinks',
 ]);
 
@@ -90,8 +88,7 @@ const SCREEN_TITLES = {
   's-comms': 'Communication Hub',
   's-masters': 'Master Requests',
   's-reports': 'Reports & Analytics',
-  's-uplinks': 'Upward Links',
-  's-downlinks': 'Downward Links',
+  's-escalations': 'Escalations',
   's-vessellinks': 'Vessel & Department Links',
   's-hierarchy': 'RBAC Hierarchy',
   's-aialerts': 'Smart Expiry Alerts',
@@ -157,8 +154,7 @@ const NAV_SECTIONS = [
   {
     label: 'Reports & Links',
     items: [
-      { id: 's-uplinks', icon: 'fa-arrow-up', label: 'Upward Links' },
-      { id: 's-downlinks', icon: 'fa-arrow-down', label: 'Downward Links' },
+      { id: 's-escalations', icon: 'fa-arrow-up-right-dots', label: 'Escalations' },
       { id: 's-vessellinks', icon: 'fa-ship', label: 'Vessel & Dept Links' },
       { id: 's-hierarchy', icon: 'fa-sitemap', label: 'RBAC Hierarchy' },
     ],
@@ -724,6 +720,7 @@ function CrewingAssistantPortalShell() {
     defaultScreen: DEFAULT_PAGE_ID,
     basePath: BASE_PATH,
     persistKey: ACTIVE_SCREEN_STORAGE_KEY,
+    aliases: SCREEN_ALIASES,
   });
   const active = activeScreen;
   const setActive = nav;
@@ -1134,24 +1131,12 @@ function CrewingAssistantPortalShell() {
             tableTitle="Activity Log"
           />
         );
-      case 's-uplinks':
+      case 's-escalations':
         return (
           <EscalationNotificationsScreen
-            title="Upward Links"
+            title="Escalations"
             canCreate
-            direction="outgoing"
-            initialTab="outgoing"
-            subtitle="Escalations routed to the next role."
-          />
-        );
-      case 's-downlinks':
-        return (
-          <EscalationNotificationsScreen
-            title="Downward Links"
-            canCreate={false}
-            direction="incoming"
-            initialTab="incoming"
-            subtitle="Incoming tasks routed to you."
+            subtitle="Raised by you (outgoing) and routed to you (incoming)."
           />
         );
       case 's-crewchange':

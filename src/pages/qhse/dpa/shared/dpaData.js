@@ -46,14 +46,6 @@ export const TITLES = {
   ledger: ['fa-book', 'Budget Ledger']
 };
 
-export const FLEET_VESSELS = [
-  'MV Oceanic Pride',
-  'MT Pacific Star',
-  'MV Crystal Bay',
-  'MT Global Horizon',
-  'MV Sea Venture'
-];
-
 export const QHSE_ROLES = {
   MD: 'MD Director (L6)',
   DPA: 'Designated Person Ashore (L5)',

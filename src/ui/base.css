@@ -57,3 +57,13 @@
     background-color: var(--dx-surface-2);
     cursor: not-allowed;
   }
+
+  /* ---- No blinking: every animation plays once ----
+   * Ganesh (5 Dec 2026): no blinking or pulsing status lights; it should look
+   * like professional software. Portals use ~40 looping animations (pulse,
+   * glow, shimmer, tickers). Rather than chase each one, looping animations
+   * are capped at one play everywhere except loading spinners. The public
+   * landing page (.dexcentral-root) is marketing and keeps its motion. */
+  #root *:not(.dexcentral-root *):not(.fa-spin):not([class*='spin']):not([class*='Spin']):not([class*='spinner']):not([class*='loader']) {
+    animation-iteration-count: 1 !important;
+  }

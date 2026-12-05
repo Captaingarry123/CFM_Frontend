@@ -139,11 +139,6 @@
           "label": "STCW &amp; Certification"
         },
         {
-          "id": "s-flagpsc",
-          "icon": "fa-solid fa-flag",
-          "label": "Flag State &amp; PSC"
-        },
-        {
           "id": "s-safety",
           "icon": "fa-solid fa-shield-halved",
           "label": "Safety &amp; QHSE"
@@ -167,11 +162,6 @@
           "id": "s-perf",
           "icon": "fa-solid fa-star-half-stroke",
           "label": "Crew Performance"
-        },
-        {
-          "id": "s-vessel-perf",
-          "icon": "fa-solid fa-ship",
-          "label": "Vessel Performance"
         },
         {
           "id": "s-reports",
@@ -212,16 +202,6 @@
           "id": "s-travel",
           "icon": "fa-solid fa-plane",
           "label": "Travel &amp; Logistics"
-        },
-        {
-          "id": "s-travel-approvals",
-          "icon": "fa-solid fa-plane-circle-check",
-          "label": "Travel Approvals"
-        },
-        {
-          "id": "s-skynav",
-          "icon": "fa-solid fa-plane-departure",
-          "label": "SkyNav Book Flight"
         },
         {
           "id": "s-accommodation",
@@ -340,12 +320,10 @@
     "s-mlc": "STCW / MLC / Flag / PSC Compliance",
     "s-grievance-esc": "Escalated Grievances &amp; Complaints",
     "s-stcw": "STCW &amp; Certification",
-    "s-flagpsc": "Flag State &amp; PSC",
     "s-safety": "Safety &amp; QHSE",
     "s-dpa": "DPA Coordination",
     "s-kpi": "KPI Dashboard",
     "s-perf": "Crew Performance",
-    "s-vessel-perf": "Vessel Performance",
     "s-reports": "Reports",
     "s-retention": "Retention &amp; Attrition",
     "s-recruit": "Recruitment Pipeline",
@@ -353,8 +331,6 @@
     "s-competency": "Competency Management",
     "s-travel": "Travel &amp; Logistics",
     "s-accommodation": "Shore Accommodation",
-    "s-travel-approvals": "Travel Approvals",
-    "s-skynav": "SkyNav Book Flight",
     "s-expenses": "Expense &amp; Invoice Oversight",
     "s-tasks": "Task Management",
     "s-agent-monitor": "Agent Monitoring",
