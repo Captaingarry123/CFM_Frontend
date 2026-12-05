@@ -11,7 +11,7 @@
  *
  * Role ids match the backend role keys. Ship staff are the exception: they
  * sign in with their rank (master, chief-engineer, ...) and all ranks in
- * SHIP_RANK_ROLES share the `ship` dashboard.
+ * SHIP_SENIOR_RANKS share the `ship` dashboard and SHIP_CREW_RANKS the `ship-crew` one.
  *
  * Scope says WHICH records are counted. The backend applies it from the
  * signed-in session (it ignores anything the frontend asks for); the
@@ -343,6 +343,19 @@ export const ROLE_DASHBOARDS = {
     actions: ['restHours.breach', 'report.submit', 'doc.expiring'],
     sections: [['crew.onboardList', 'Crew on board']],
   },
+  // Junior ranks see their own records, not the whole ship's.
+  'ship-crew': {
+    title: 'Ship crew',
+    scope: 'vessel',
+    stats: [
+      ['me.contractEnd', 'Contract ends'],
+      ['me.docsExpiring60d', 'My documents expiring', 'Next 60 days'],
+      ['me.restHoursBreaches7d', 'My rest-hour breaches', 'Last 7 days'],
+      ['me.tasksOpen', 'My open tasks'],
+    ],
+    actions: ['doc.expiring', 'task.assigned', 'restHours.record'],
+    sections: [['me.documents', 'My documents']],
+  },
 };
 
 export const SCOPES = {
@@ -352,10 +365,16 @@ export const SCOPES = {
   company: 'Fleet-wide within the company',
 };
 
-// Ranks that sign in on board. TODO: confirm the full list with the backend role keys.
-export const SHIP_RANK_ROLES = ['master', 'chief-officer', 'chief-engineer', 'second-engineer'];
+// Rank roles that sign in on board (backend department VSL, own_vessel scope).
+// Heads of department see the ship dashboard; other ranks see only their own records.
+export const SHIP_SENIOR_RANKS = ['master', 'chief-officer', 'chief-engineer', 'second-engineer'];
+export const SHIP_CREW_RANKS = [
+  'second-officer', 'third-officer', 'third-engineer', 'eto', 'bosun', 'ab-os', 'oiler-wiper', 'cook-steward',
+];
+export const SHIP_RANK_ROLES = [...SHIP_SENIOR_RANKS, ...SHIP_CREW_RANKS];
 
 export function getRoleDashboard(roleId) {
-  if (SHIP_RANK_ROLES.includes(roleId)) return ROLE_DASHBOARDS.ship;
+  if (SHIP_SENIOR_RANKS.includes(roleId)) return ROLE_DASHBOARDS.ship;
+  if (SHIP_CREW_RANKS.includes(roleId)) return ROLE_DASHBOARDS['ship-crew'];
   return ROLE_DASHBOARDS[roleId] || null;
 }

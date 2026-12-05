@@ -31,4 +31,5 @@ test('ship ranks share the ship dashboard', () => {
   const { getRoleDashboard } = require('../dashboard/roleDashboards');
   expect(getRoleDashboard('master')).toBe(ROLE_DASHBOARDS.ship);
   expect(getRoleDashboard('chief-engineer')).toBe(ROLE_DASHBOARDS.ship);
+  expect(getRoleDashboard('bosun')).toBe(ROLE_DASHBOARDS['ship-crew']);
 });

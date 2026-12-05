@@ -2,7 +2,7 @@
 // so the doc the team reads is always the config the app runs.
 // Run: npm run docs:dashboards
 import { writeFileSync } from 'node:fs';
-import { ROLE_DASHBOARDS, SCOPES, SHIP_RANK_ROLES } from '../src/ui/dashboard/roleDashboards.js';
+import { ROLE_DASHBOARDS, SCOPES, SHIP_SENIOR_RANKS, SHIP_CREW_RANKS } from '../src/ui/dashboard/roleDashboards.js';
 
 const out = [
   '# Dashboards by role',
@@ -19,7 +19,7 @@ const out = [
   '',
   'The numbers come from one backend call, `GET /api/v2/dashboard/summary`, which returns the metric ids listed below (see `src/services/dashboardApi.js`). It takes no role parameter: the server uses the signed-in user\'s role and vessels, so nobody can see another role\'s numbers by editing the URL. The frontend never filters records for security.',
   '',
-  `Ship staff sign in with their rank. These ranks share the \`ship\` dashboard: ${SHIP_RANK_ROLES.map((r) => `\`${r}\``).join(', ')}.`,
+  `Ship staff sign in with their rank. Heads of department (${SHIP_SENIOR_RANKS.map((r) => `\`${r}\``).join(', ')}) see the \`ship\` dashboard; other ranks (${SHIP_CREW_RANKS.map((r) => `\`${r}\``).join(', ')}) see \`ship-crew\`, which shows only their own records.`,
   '',
   '**Status: draft.** The content below is a proposal for the team to confirm role by role.',
   '',

@@ -12,7 +12,7 @@ dashboard: ({ goTo }) => <RoleDashboard role="crewing-officer" goTo={goTo} />,
 
 The numbers come from one backend call, `GET /api/v2/dashboard/summary`, which returns the metric ids listed below (see `src/services/dashboardApi.js`). It takes no role parameter: the server uses the signed-in user's role and vessels, so nobody can see another role's numbers by editing the URL. The frontend never filters records for security.
 
-Ship staff sign in with their rank. These ranks share the `ship` dashboard: `master`, `chief-officer`, `chief-engineer`, `second-engineer`.
+Ship staff sign in with their rank. Heads of department (`master`, `chief-officer`, `chief-engineer`, `second-engineer`) see the `ship` dashboard; other ranks (`second-officer`, `third-officer`, `third-engineer`, `eto`, `bosun`, `ab-os`, `oiler-wiper`, `cook-steward`) see `ship-crew`, which shows only their own records.
 
 **Status: draft.** The content below is a proposal for the team to confirm role by role.
 
@@ -391,3 +391,18 @@ Scope: `vessel`
 Action items: `restHours.breach`, `report.submit`, `doc.expiring`
 
 Tables: Crew on board (`crew.onboardList`)
+
+## Ship crew (`ship-crew`)
+
+Scope: `vessel`
+
+| Number | Metric id | Note |
+|---|---|---|
+| Contract ends | `me.contractEnd` |  |
+| My documents expiring | `me.docsExpiring60d` | Next 60 days |
+| My rest-hour breaches | `me.restHoursBreaches7d` | Last 7 days |
+| My open tasks | `me.tasksOpen` |  |
+
+Action items: `doc.expiring`, `task.assigned`, `restHours.record`
+
+Tables: My documents (`me.documents`)
