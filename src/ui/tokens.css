@@ -1,0 +1,76 @@
+/*
+ * DexCentral design tokens — the ONE source of colours, spacing and shadows.
+ *
+ * WHY: The app had 852 different hex colours because every portal picked its
+ * own. Standard look (decided by Ganesh, 4 Dec 2026): the Crewing Officer
+ * portal's light theme, with a WHITE background and NAVY text everywhere.
+ * There is no dark mode: one look, so screens can't drift apart.
+ *
+ * HOW TO USE:
+ * - In CSS:      color: var(--dx-text);  background: var(--dx-surface);
+ * - In Tailwind: className="bg-dx-surface text-dx-text border-dx-border"
+ *   (mapped in tailwind.config.js).
+ * - Never write a raw hex colour in a page or portal. If a colour is missing,
+ *   add a token here and say why in the comment.
+ */
+:root {
+  /* Surfaces */
+  --dx-bg: #ffffff;            /* page background: always white */
+  --dx-sidebar: #ffffff;
+  --dx-surface: #ffffff;       /* cards */
+  --dx-surface-2: #f8fafc;     /* table header, nested panels, hover rows */
+  --dx-border: #e2e8f0;
+  --dx-border-strong: #cbd5e1; /* inputs, dropdowns */
+
+  /* Text: navy */
+  --dx-text: #0f2c5a;          /* main text, headings (the existing DexCentral navy) */
+  --dx-text-muted: #475569;    /* secondary text, table headers */
+  --dx-text-faint: #94a3b8;    /* placeholders, disabled */
+
+  /* Brand (Crewing Officer light theme accent) */
+  --dx-brand: #00695c;
+  --dx-brand-light: #00897b;
+  --dx-brand-dark: #004d40;
+  --dx-brand-glow: rgba(0, 105, 92, 0.12);
+
+  /* Status — badges, alerts, chart series */
+  --dx-success: #2e7d32;
+  --dx-warning: #e65100;
+  --dx-danger: #c62828;
+  --dx-info: #1565c0;
+  --dx-gold: #b45309;
+
+  /* Layout */
+  --dx-sidebar-width: 258px;
+  --dx-topbar-height: 58px;
+  --dx-radius-sm: 6px;
+  --dx-radius: 10px;
+  --dx-radius-lg: 14px;
+  --dx-space-1: 4px;
+  --dx-space-2: 8px;
+  --dx-space-3: 12px;
+  --dx-space-4: 16px;
+  --dx-space-6: 24px;
+
+  /* Tables: compact */
+  --dx-table-font-size: 12px;
+  --dx-table-row-height: 34px;
+  --dx-table-cell-x: 10px;
+  --dx-table-cell-y: 6px;
+
+  /* Controls */
+  --dx-control-height: 32px;
+  --dx-scrollbar-size: 8px;
+  --dx-scrollbar-thumb: #cbd5e1;
+  --dx-scrollbar-thumb-hover: #94a3b8;
+
+  /* Elevation and motion */
+  --dx-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --dx-shadow-card: 0 2px 12px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --dx-shadow-md: 0 3px 16px rgba(15, 23, 42, 0.07);
+  --dx-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Type */
+  --dx-font: 'Segoe UI', system-ui, sans-serif;
+  --dx-font-size: 13px;
+}

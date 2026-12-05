@@ -1,4 +1,6 @@
 import axios from 'axios';
+import { REQUEST_ID_HEADER, newRequestId } from '../observability/requestId';
+import { reportApiError } from '../observability/sentry';
 import { clearTabSession, getAuthToken, getStaffValue, setAuthToken } from './authStorage';
 
 const trimTrailingSlash = (value = '') => value.replace(/\/+$/, '');
@@ -79,6 +81,8 @@ export const getFullApiUrl = (path = '') => {
 // Request interceptor to add auth token
 api.interceptors.request.use(
     (config) => {
+        // One ID per request so a frontend error can be matched to the backend log line.
+        config.headers[REQUEST_ID_HEADER] = newRequestId();
         const token = getAuthToken();
         if (token) {
             config.headers.Authorization = `Bearer ${token}`;
@@ -110,6 +114,9 @@ api.interceptors.response.use(
     (response) => response,
     async (error) => {
         const originalRequest = error.config;
+
+        // Report server and network failures (not 4xx) with their request ID.
+        reportApiError(error);
 
         // Broadcast global maintenance mode on HTTP 503 (Service Unavailable) or 502/504 (Server Offline/Gateway)
         if (

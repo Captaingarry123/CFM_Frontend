@@ -9,7 +9,7 @@ import portalScreensStructured from './shared/portalScreensStructured.json';
 import PortalScreen from './pages/PortalScreen';
 import PortalCrewProfileDetail from '../../../components/portal/PortalCrewProfileDetail';
 import { getPortalCrewProfile } from '../../../components/portal/portalCrewProfiles';
-import SuperintendentProfileView from './pages/SuperintendentProfileView';
+import RankProfileView from '../../../components/profile/RankProfileView';
 import SuperintendentWorldMapScreen from './pages/SuperintendentWorldMapScreen';
 import SuperintendentAgentsScreen from './pages/SuperintendentAgentsScreen';
 import AgentDirectoryScreen from '../../../components/agents/AgentDirectoryScreen';
@@ -46,6 +46,16 @@ import PortalGlobalSearch from '../../../components/shared/PortalGlobalSearch';
 import LiveCrewProfileDirectory from '../../../components/portal/LiveCrewProfileDirectory';
 import { setClientVessels } from '../../../constants/clientFleet';
 import LiveVesselsRegisterSync from '../../../components/vessels/LiveVesselsRegisterSync';
+
+// Profile tile values are placeholders until the profile stats API exists.
+const PROFILE_STATS = (user) => [
+  { value: Array.isArray(user?.assignedVessels) ? user.assignedVessels.length : 0, label: 'Assigned Vessels', icon: 'fa-solid fa-ship' },
+  { value: 18, label: 'Pending Approvals', icon: 'fa-solid fa-clipboard-check' },
+  { value: 9, label: 'Crew Changes', icon: 'fa-solid fa-right-left' },
+  { value: 24, label: 'Fleet Vessels', icon: 'fa-solid fa-anchor' },
+];
+const PROFILE_CHIPS = ['HR / Crewing', 'Superintendent'];
+
 
 const THEME_STORAGE_KEY = 'supt-portal-theme';
 const ACTIVE_SCREEN_STORAGE_KEY = 'supt-portal-active-screen';
@@ -493,7 +503,7 @@ function CrewSuperintendentPortalShell() {
         <div id="content" ref={contentRef}>
           <div key={showProfile ? 'profile' : activeScreen} className="supt-content-pane">
             {showProfile ? (
-              <SuperintendentProfileView onOpenSettings={() => handleNavigate('s-audit')} />
+              <RankProfileView portalName="Crewing Superintendent" loginRole="crewing-superintendent" chips={PROFILE_CHIPS} stats={PROFILE_STATS} onOpenSettings={() => handleNavigate('s-audit')} />
             ) : activeScreen === FLEET_VESSELS_SCREEN_ID ? (
               <CmFleetVesselsDatabaseScreen
                 activeTabs={activeTabs}

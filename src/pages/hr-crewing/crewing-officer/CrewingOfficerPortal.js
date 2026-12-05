@@ -10,7 +10,7 @@ import portalScreensStructured from './shared/portalScreensStructured.json';
 import portalModals from './shared/portalModals.json';
 import CrewingOfficerPortalScreen from './pages/CrewingOfficerPortalScreen';
 import CrewingOfficerProfileDetail from './pages/CrewingOfficerProfileDetail';
-import CrewingOfficerProfileView from './pages/CrewingOfficerProfileView';
+import RankProfileView from '../../../components/profile/RankProfileView';
 import { getCoCrewProfile } from './shared/coCrewProfiles';
 import { CmFleetVesselsDatabaseScreen } from '../../CmFleetVesselsDatabaseScreen';
 import { resolvePortalVesselCount } from '../../../utils/staffVesselAccess';
@@ -65,6 +65,16 @@ import NotificationQuickPanel from '../../../components/notifications/Notificati
 import { subscribeToNotificationUpdates } from '../../../services/socket';
 import RbacHierarchyScreen from '../../../components/hierarchy/RbacHierarchyScreen';
 import LiveVesselsRegisterSync from '../../../components/vessels/LiveVesselsRegisterSync';
+
+// Profile tile values are placeholders until the profile stats API exists.
+const PROFILE_STATS = [
+  { value: 340, label: 'Managed Crew', icon: 'fa-solid fa-users' },
+  { value: 8, label: 'Crew Changes Due', icon: 'fa-solid fa-right-left' },
+  { value: 28, label: 'Certs Expiring', icon: 'fa-solid fa-certificate' },
+  { value: 6, label: 'Active Tasks', icon: 'fa-solid fa-list-check' },
+];
+const PROFILE_CHIPS = ['HR / Crewing', 'Crewing Officer'];
+
 const ACTIVE_SCREEN_STORAGE_KEY = 'co-portal-active-screen';
 const TAB_STATE_STORAGE_KEY = 'co-portal-tab-state';
 const SELECTED_CREW_STORAGE_KEY = 'co-portal-selected-crew';
@@ -852,7 +862,7 @@ function CrewingOfficerPortalShell() {
           className={hasScreenHeader ? 'co-content-has-screen-header' : ''}
         >
           {showProfile ? (
-            <CrewingOfficerProfileView />
+            <RankProfileView portalName="Crewing Officer" loginRole="crewing-officer" chips={PROFILE_CHIPS} stats={PROFILE_STATS} />
           ) : activeScreen === 's-crewprofile-detail' ? (
             <CrewingOfficerProfileDetail
               crewId={selectedCrewId}

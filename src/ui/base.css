@@ -1,0 +1,59 @@
+/*
+ * App-wide base styles that make every portal behave the same.
+ *
+ * WHY: Ganesh's rule is one pattern for scrollbars and dropdowns in every
+ * portal. 325 files use a native <select> and portals defined their own
+ * scrollbars (4px, 6px, 8px, hidden...). Setting them once here fixes all
+ * of them, including portals that haven't moved to PortalShell yet.
+ *
+ * They use plain element selectors (lowest specificity), so a component can
+ * still override them deliberately with a class.
+ */
+
+  /* ---- Scrollbars: one style everywhere ---- */
+  * {
+    scrollbar-width: thin; /* Firefox */
+    scrollbar-color: var(--dx-scrollbar-thumb) transparent;
+  }
+  *::-webkit-scrollbar {
+    width: var(--dx-scrollbar-size);
+    height: var(--dx-scrollbar-size);
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: var(--dx-scrollbar-thumb);
+    border-radius: 999px;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background: var(--dx-scrollbar-thumb-hover);
+  }
+
+  /* ---- Native dropdowns: one look everywhere ----
+     Chevron is an inline SVG in the token navy so no image request is needed. */
+  select:not([multiple]):not([size]) {
+    appearance: none;
+    -webkit-appearance: none;
+    min-height: var(--dx-control-height);
+    padding: 4px 30px 4px 10px;
+    border: 1px solid var(--dx-border-strong);
+    border-radius: var(--dx-radius-sm);
+    background-color: #ffffff;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%230f2c5a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    color: var(--dx-text);
+    font-size: var(--dx-font-size);
+    cursor: pointer;
+  }
+  select:focus-visible {
+    outline: none;
+    border-color: var(--dx-brand);
+    box-shadow: 0 0 0 3px var(--dx-brand-glow);
+  }
+  select:disabled {
+    color: var(--dx-text-faint);
+    background-color: var(--dx-surface-2);
+    cursor: not-allowed;
+  }

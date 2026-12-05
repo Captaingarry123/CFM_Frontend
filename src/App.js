@@ -42,12 +42,16 @@ import ScrollToTop from './components/common/ScrollToTop';
 import DateInputEnhancer from './components/common/DateInputEnhancer';
 import ConfirmProvider from './components/common/ConfirmProvider';
 import ClientMaintenanceGuard from './components/ClientMaintenanceGuard';
+import AppErrorBoundary from './components/common/AppErrorBoundary';
+import { setCrashUser } from './observability/sentry';
 import { PortalProvider } from './contexts/PortalContext';
 import OperationSidebar from './components/OperationSidebar';
 import { canAccessTechnicalHub } from './pages/technical/TechnicalHubDashboard';
 import { isTechnicalHubUser } from './utils/technicalHubAuth';
 import { RankPortalClientRoutes } from './pages/shared/rankPortalRouting';
 import { useMaintenanceStatus, isSuperAdminUser, usePortalSectionPermission } from './utils/portalConfigHelper';
+// Starter portal for developers. Only routed in `npm start` (development), never in production builds.
+const TemplatePortal = lazy(() => import('./portals/_template'));
 const MaintenanceModeScreen = lazy(() => import('./pages/MaintenanceModeScreen'));
 
 // Lazy-loaded pages (code splitting for smaller initial bundle)
@@ -861,6 +865,15 @@ const GlobalMaintenanceGuard = ({ children }) => {
   return children;
 };
 
+// Keeps the crash reporter's user (ID and role only) in step with the login.
+const CrashReportingUserSync = () => {
+  const { user } = useAuth();
+  useEffect(() => {
+    setCrashUser(user);
+  }, [user]);
+  return null;
+};
+
 function App() {
   return (
     <AuthProvider>
@@ -871,6 +884,7 @@ function App() {
         }}
       >
         <ConfirmProvider>
+        <CrashReportingUserSync />
         <BackToLastPortalTabGuard />
         <ScrollToTop />
         <DateInputEnhancer />
@@ -919,7 +933,11 @@ function App() {
             </div>
           }>
             <GlobalMaintenanceGuard>
+            <AppErrorBoundary>
             <Routes>
+              {process.env.NODE_ENV === 'development' && (
+                <Route path="/dev/portal-template/*" element={<TemplatePortal />} />
+              )}
               {/* Public Routes */}
               <Route path="/" element={<WebsiteHome />} />
               <Route path="/index.html" element={<Navigate to="/" replace />} />
@@ -1092,6 +1110,7 @@ function App() {
               {/* Catch all route */}
               <Route path="*" element={<Navigate to="/" />} />
             </Routes>
+            </AppErrorBoundary>
           </GlobalMaintenanceGuard>
           </Suspense>
         </div>

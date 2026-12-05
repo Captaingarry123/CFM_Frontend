@@ -1,0 +1,60 @@
+/*
+ * Browser print (Ctrl+P) rules for every portal.
+ *
+ * WHY: Reports should be printed with the Print button (ReportActions), which
+ * builds a proper A4 PDF. But people also press Ctrl+P on any screen, and the
+ * result used to include the sidebar, top bar and buttons, and cut tables in
+ * half. These rules make Ctrl+P produce a clean A4 page of the content only.
+ */
+@page {
+  size: A4;
+  margin: 12mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: var(--dx-text) !important;
+  }
+  /* Hide app chrome: sidebar, top bar, toasts, buttons marked print:hidden */
+  #sb,
+  #topbar,
+  .co-topbar-actions,
+  .co-sidebar-backdrop,
+  .sb-toggle,
+  [role='status'],
+  .print\:hidden,
+  nav[aria-label='Pagination'] {
+    display: none !important;
+  }
+  /* The portal shell is position:fixed with its own scroll; print needs normal flow. */
+  .crewing-co-portal,
+  #main,
+  #content {
+    position: static !important;
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+    inset: auto !important;
+  }
+  table {
+    width: 100% !important;
+    border-collapse: collapse;
+    font-size: 9pt;
+  }
+  thead {
+    display: table-header-group; /* repeat header row on each page */
+  }
+  tr,
+  td,
+  th {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  h1,
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+}

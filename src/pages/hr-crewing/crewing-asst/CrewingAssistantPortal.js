@@ -8,7 +8,7 @@ import { api } from '../../../utils/api';
 import SCREEN_REGISTRY from './shared/screenRegistry';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
 import PortalGlobalSearch from '../../../components/shared/PortalGlobalSearch';
-import CrewingAssistantProfileView from './pages/CrewingAssistantProfileView';
+import RankProfileView from '../../../components/profile/RankProfileView';
 import { CmFleetVesselsDatabaseScreen } from '../../CmFleetVesselsDatabaseScreen';
 import { resolvePortalVesselCount } from '../../../utils/staffVesselAccess';
 import { fetchFleetVesselsStats } from '../../../services/fleetVesselsApi';
@@ -35,6 +35,16 @@ import { loadAssignedToMe, priorityTone, statusLabel, formatDue, submitUpdatePro
 import toast from 'react-hot-toast';
 import CrewChangePlanningScreen from '../../../components/crewchanges/CrewChangePlanningScreen';
 import LiveVesselsRegisterSync from '../../../components/vessels/LiveVesselsRegisterSync';
+
+// Profile tile values are placeholders until the profile stats API exists.
+const PROFILE_STATS = [
+  { value: 12, label: 'Pending Tasks', icon: 'fa-solid fa-list-check' },
+  { value: 22, label: 'Docs Expiring (30d)', icon: 'fa-solid fa-clock' },
+  { value: 5, label: 'Active Crew Changes', icon: 'fa-solid fa-right-left' },
+  { value: '94%', label: 'Compliance Score', icon: 'fa-solid fa-clipboard-check' },
+];
+const PROFILE_CHIPS = ['HR / Crewing', 'L9'];
+
 
 const CREW_PROFILE_DETAIL_SCREEN_ID = 's-crewprofile-detail';
 // Screens that should reuse the Crewing Officer portal's exact React component
@@ -1052,7 +1062,7 @@ function CrewingAssistantPortalShell() {
 
   const renderScreen = () => {
     if (showProfile) {
-      return <CrewingAssistantProfileView onOpenSettings={() => goto('s-settings')} />;
+      return <RankProfileView portalName="Crewing Assistant" loginRole="crewing-assistant" defaultRole="Crewing Coordinator — L9" chips={PROFILE_CHIPS} stats={PROFILE_STATS} onOpenSettings={() => goto('s-settings')} />;
     }
     if (active === FLEET_VESSELS_SCREEN_ID) {
       return (

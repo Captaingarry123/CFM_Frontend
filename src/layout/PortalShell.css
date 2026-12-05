@@ -1,0 +1,37 @@
+/*
+ * PortalShell overrides on top of the Crewing Officer light theme.
+ *
+ * WHY: Ganesh's rule is a white background and navy text in every portal.
+ * The Crewing Officer light theme uses a grey-blue background with a gradient
+ * and near-black text, so this file points its variables at the design tokens.
+ * The `.dx-portal` class (3 classes deep) wins over `.crewing-co-portal.co-theme-light`.
+ */
+.crewing-co-portal.co-theme-light.dx-portal {
+  --navy: var(--dx-bg);
+  --navy2: var(--dx-sidebar);
+  --navy3: var(--dx-surface-2);
+  --card: var(--dx-surface);
+  --card2: var(--dx-surface-2);
+  --border: var(--dx-border);
+  --text: var(--dx-text);
+  --text2: var(--dx-text-muted);
+  --brand: var(--dx-brand);
+  --brand-light: var(--dx-brand-light);
+  --brand-dark: var(--dx-brand-dark);
+  --brand-glow: var(--dx-brand-glow);
+  --accent: var(--dx-brand);
+  --accent2: var(--dx-brand-light);
+  --success: var(--dx-success);
+  --warn: var(--dx-warning);
+  --danger: var(--dx-danger);
+  --gold: var(--dx-gold);
+  background: var(--dx-bg);
+  color: var(--dx-text);
+  font-family: var(--dx-font);
+}
+
+/* The legacy `.crewing-co-portal * { padding: 0 }` reset also strips the
+   standard dropdown padding from ui/base.css; restore it inside the shell. */
+.crewing-co-portal.dx-portal select:not([multiple]):not([size]) {
+  padding: 4px 30px 4px 10px;
+}
