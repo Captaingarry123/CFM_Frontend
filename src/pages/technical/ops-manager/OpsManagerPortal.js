@@ -882,24 +882,13 @@ const VslGeneralInfo = () => (
 );
 
 // ── ENV RECORDS ──
+// Record book entries are made on board by the ship (Chief Engineer, Chief Officer).
+// The office only reviews them here; it never writes entries in the ship's name.
 const ORBTab = () => (
   <>
     <FilterBar>
       <VesselSelect/><input type="date" defaultValue="2026-06-27"/>
       <select><option>All Operations</option><option>Ballasting</option><option>Deballasting</option><option>Bunkering</option><option>Oil Residue</option><option>Bilge</option></select>
-      <ToggleForm label="+ New ORB Entry" formId="form-orb" onSubmit="Save ORB Entry">
-        <div className="card-h"><h3>Oil Record Book (ORB) — New Entry</h3></div>
-        <div className="form-grid">
-          <div className="fg"><label>Vessel *</label><select required><option value="">Select...</option>{VESSELS.map(v=><option key={v.name}>{v.name}</option>)}</select><div className="err-msg">Required</div></div>
-          <div className="fg"><label>Date *</label><input type="date" required/><div className="err-msg">Required</div></div>
-          <div className="fg"><label>Operation Type *</label><select required><option value="">Select...</option><option>Ballasting</option><option>Deballasting</option><option>Cleaning (Cargo Tanks)</option><option>Collection (Oil Residue)</option><option>Discharge (Slops to Reception)</option><option>Bunkering</option><option>Bilge Pumping</option></select><div className="err-msg">Required</div></div>
-          <div className="fg"><label>Quantity (m3) *</label><input type="number" step="0.01" required placeholder="e.g. 1500"/><div className="err-msg">Required</div></div>
-          <div className="fg"><label>Position *</label><input type="text" required placeholder="e.g. 05°12'N 098°45'E"/><div className="err-msg">Required</div></div>
-          <div className="fg"><label>Compliance Status *</label><select required><option value="">Select...</option><option>MARPOL Compliant</option><option>Non-compliant — Reported</option></select><div className="err-msg">Required</div></div>
-        </div>
-        <div className="fg"><label>Remarks</label><textarea placeholder="Additional details, certificate references..."/></div>
-        <div className="fg"><label>Signed by (Chief Engineer)</label><input type="text" placeholder="C/E name"/></div>
-      </ToggleForm>
     </FilterBar>
     <div className="card">
       <div className="card-h"><h3>Oil Record Book — Recent Entries</h3></div>
@@ -917,17 +906,6 @@ const GRBTab = () => (
   <>
     <FilterBar>
       <VesselSelect/>
-      <ToggleForm label="+ New GRB Entry" formId="form-grb" onSubmit="Save GRB Entry">
-        <div className="card-h"><h3>Garbage Record Book (GRB) — New Entry</h3></div>
-        <div className="form-grid">
-          <div className="fg"><label>Vessel *</label><select required><option value="">Select...</option>{VESSELS.map(v=><option key={v.name}>{v.name}</option>)}</select><div className="err-msg">Required</div></div>
-          <div className="fg"><label>Date *</label><input type="date" required/><div className="err-msg">Required</div></div>
-          <div className="fg"><label>Garbage Category *</label><select required><option value="">Select...</option><option>A — Plastics</option><option>B — Food Waste</option><option>C — Domestic Waste</option><option>D — Cooking Oil</option><option>E — Incinerator Ash</option><option>F — Operational Waste</option></select><div className="err-msg">Required</div></div>
-          <div className="fg"><label>Estimated Quantity (m3) *</label><input type="number" step="0.1" required placeholder="e.g. 0.5"/><div className="err-msg">Required</div></div>
-          <div className="fg"><label>Disposal Method *</label><select required><option value="">Select...</option><option>Discharge to Port Reception</option><option>Incinerated</option><option>Compacted and stored</option></select><div className="err-msg">Required</div></div>
-          <div className="fg"><label>Position / Port</label><input type="text" placeholder="Position or port name"/></div>
-        </div>
-      </ToggleForm>
     </FilterBar>
     <div className="card">
       <div className="card-h"><h3>Garbage Record Book — Recent Entries</h3></div>

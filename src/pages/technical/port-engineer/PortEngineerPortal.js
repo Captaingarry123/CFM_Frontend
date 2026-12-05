@@ -18,7 +18,7 @@ import PortalSidebarLogo from '../../../components/PortalSidebarLogo';
 import UnifiedProfileCard from '../../../components/UnifiedProfileCard';
 import { buildRankProfileInfoCards, rankProfileSubtitle } from '../../../components/buildRankProfileInfoCards';
 import { api } from '../../../utils/api';
-import { VESSELS, CONTENT_MAP, AccessBanner, CreateJobOrderButton, CreatePurchaseRequisitionButton, CreateOrbEntryButton, CreateNcrButton } from './shared/PortEngineerPortalContent';
+import { VESSELS, CONTENT_MAP, AccessBanner, CreateJobOrderButton, CreatePurchaseRequisitionButton, CreateNcrButton } from './shared/PortEngineerPortalContent';
 
 const MODULES = [
   { section: 'Technical Management', id: 'to-portal', name: 'Port Engineer Portal', icon: <Wrench size={14} />, access: 'FULL',
@@ -663,7 +663,7 @@ function PortEngineerPortalShell() {
                 </div>
                 {mod.id === 'jobs' && mod.access === 'FULL' && <CreateJobOrderButton />}
                 {mod.id === 'pr' && mod.access === 'FULL' && <CreatePurchaseRequisitionButton />}
-                {mod.id === 'env-rec' && activeTab === 'ORB' && mod.access === 'FULL' && <CreateOrbEntryButton />}
+                {/* No "New ORB Entry": oil record book entries are made on board, never by the office. */}
                 {mod.id === 'ncr' && mod.access === 'FULL' && <CreateNcrButton />}
               </div>
 
