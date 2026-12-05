@@ -57,6 +57,16 @@ Don't add:
 </DashboardPage>
 ```
 
+### What each role sees
+
+The layout is the same everywhere; the content is not. Each role has its own numbers, action items, tables and scope (which vessels and crew are counted), defined once in `src/ui/dashboard/roleDashboards.js` and listed in [ROLE_DASHBOARDS.md](ROLE_DASHBOARDS.md). For a real portal, don't build the dashboard by hand. Add one line to `screens.js`:
+
+```jsx
+dashboard: ({ goTo }) => <RoleDashboard role="crewing-officer" goTo={goTo} />,
+```
+
+If your role isn't in the file, or a number is wrong for the role, change `roleDashboards.js` and run `npm run docs:dashboards`. The test fails if a role has more than 6 numbers or 2 tables. `ExampleDashboardScreen` in the template shows how `DashboardPage` works underneath; you won't normally need it.
+
 ## Folder layout
 
 ```
@@ -175,7 +185,7 @@ npm run build                   # must pass
 
 ## Before you open a PR
 
-- [ ] The first screen is a `DashboardPage`: at most 6 numbers, all from the API, plus a "Needs your action" list.
+- [ ] The first screen is `RoleDashboard` for your role (or a `DashboardPage`): at most 6 numbers, all from the API, plus a "Needs your action" list.
 - [ ] No hex colours, no new `.css` files outside `*.module.css`, no custom scrollbars
 - [ ] Tables use `DataTable` or `Pagination`; dropdowns use `Select` or a plain `<select>`
 - [ ] Every list or report has Print / PDF / Excel (`report` prop or `ReportActions`), and you've checked a printed A4 page

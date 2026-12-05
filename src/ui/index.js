@@ -10,3 +10,5 @@ export { default as usePagination, PAGE_SIZE_OPTIONS, DEFAULT_PAGE_SIZE } from '
 export { default as ReportActions } from './report/ReportActions';
 export { buildReportPdf, downloadReportPdf, downloadReportExcel, printReport } from './report/reportExport';
 export { default as DashboardPage, StatTile, StatRow, ActionList, DashboardSection, MAX_STATS } from './dashboard/Dashboard';
+export { default as RoleDashboard } from './dashboard/RoleDashboard';
+export { ROLE_DASHBOARDS, SCOPES, getRoleDashboard } from './dashboard/roleDashboards';
