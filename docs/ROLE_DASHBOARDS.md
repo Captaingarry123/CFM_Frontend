@@ -10,7 +10,9 @@ To give a portal its dashboard, add one line to its `screens.js`:
 dashboard: ({ goTo }) => <RoleDashboard role="crewing-officer" goTo={goTo} />,
 ```
 
-The numbers come from one backend call, `GET /api/dashboard/summary?role=<role>`, which returns the metric ids listed below (see `src/services/dashboardApi.js`). The backend applies the scope from the signed-in user. The frontend never filters records for security.
+The numbers come from one backend call, `GET /api/v2/dashboard/summary`, which returns the metric ids listed below (see `src/services/dashboardApi.js`). It takes no role parameter: the server uses the signed-in user's role and vessels, so nobody can see another role's numbers by editing the URL. The frontend never filters records for security.
+
+Ship staff sign in with their rank. These ranks share the `ship` dashboard: `master`, `chief-officer`, `chief-engineer`, `second-engineer`.
 
 **Status: draft.** The content below is a proposal for the team to confirm role by role.
 
@@ -19,9 +21,9 @@ The numbers come from one backend call, `GET /api/dashboard/summary?role=<role>`
 | Scope | Counts |
 |---|---|
 | `vessel` | The one ship the user is on |
-| `assigned` | Vessels and crew assigned to this user |
-| `department` | Everything in the user's department |
-| `company` | The whole company |
+| `assigned` | Vessels the user owns or covers today, plus their team's vessels for a team lead |
+| `department` | Fleet-wide within the company |
+| `company` | Fleet-wide within the company |
 
 ## Crewing Assistant (`crewing-asst`)
 
@@ -373,7 +375,7 @@ Action items: `approval.capex`, `defect.critical`, `escalation.technical`
 
 Tables: Technical status by vessel (`vessels.technicalStatus`)
 
-## Vessel (Master) (`vessel`)
+## Ship staff (`ship`)
 
 Scope: `vessel`
 

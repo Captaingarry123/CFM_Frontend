@@ -1,18 +1,20 @@
 /**
  * Dashboard data, one call per dashboard.
  *
- * GET /api/dashboard/summary?role=<roleId>
+ * GET /api/v2/dashboard/summary
  * -> { stats: { [metricId]: number|string|null },
  *      actions: [{ id, type, title, meta?, due?, severity?, link? }],
  *      sections: { [sectionId]: { columns: [{ key, label }], rows: [] } },
  *      generatedAt }
  *
- * The backend scopes every count to the signed-in user (see `scope` in
- * src/ui/dashboard/roleDashboards.js). TODO(api): endpoint not built yet;
- * until it is, dashboards show "—" and an empty action list.
+ * No role parameter, on purpose: the server takes the role and the vessels
+ * from the signed-in session, so nobody can see another role's numbers by
+ * editing the URL. The role id in the frontend only picks which tiles to draw.
+ * Missing metrics come back null and show as "—".
+ * TODO(api): endpoint is being built in the new backend (v2).
  */
 import { api } from '../utils/api';
 
-export const getDashboardSummary = (role) => api.get('/dashboard/summary', { params: { role } });
+export const getDashboardSummary = () => api.get('/v2/dashboard/summary');
 
 export default { getDashboardSummary };

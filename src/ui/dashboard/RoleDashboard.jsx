@@ -3,6 +3,7 @@
  *
  * WHY: so a portal never builds its own dashboard. It names its role, the
  * content comes from roleDashboards.js and the numbers from one API call.
+ * The server decides whose numbers they are from the session, not from `role`.
  * Usage in screens.js:  dashboard: () => <RoleDashboard role="crewing-officer" goTo={goTo} />
  *
  * Action items with a `link` (a nav id) open that screen via goTo.
@@ -22,7 +23,7 @@ export default function RoleDashboard({ role, goTo }) {
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    getDashboardSummary(role)
+    getDashboardSummary()
       .then((res) => !cancelled && setData(res?.data?.data ?? res?.data ?? null))
       .catch(() => !cancelled && setFailed(true))
       .finally(() => !cancelled && setLoading(false));

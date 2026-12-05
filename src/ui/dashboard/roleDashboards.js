@@ -9,8 +9,13 @@
  *   - docs/ROLE_DASHBOARDS.md is generated from this file, so the doc can't drift
  *     (run `npm run docs:dashboards` after editing)
  *
+ * Role ids match the backend role keys. Ship staff are the exception: they
+ * sign in with their rank (master, chief-engineer, ...) and all ranks in
+ * SHIP_RANK_ROLES share the `ship` dashboard.
+ *
  * Scope says WHICH records are counted. The backend applies it from the
- * signed-in user's assignments; the frontend never filters for security.
+ * signed-in session (it ignores anything the frontend asks for); the
+ * frontend never filters for security.
  *   vessel      the one ship the user is on
  *   assigned    vessels/crew assigned to this user
  *   department  everything in the user's department
@@ -323,8 +328,9 @@ export const ROLE_DASHBOARDS = {
   },
 
   // ---------------- On board ----------------
-  vessel: {
-    title: 'Vessel (Master)',
+  // Not a backend role: ship staff sign in with their rank role (see SHIP_RANK_ROLES).
+  ship: {
+    title: 'Ship staff',
     scope: 'vessel',
     stats: [
       ['crew.onboard', 'Crew on board'],
@@ -341,11 +347,15 @@ export const ROLE_DASHBOARDS = {
 
 export const SCOPES = {
   vessel: 'The one ship the user is on',
-  assigned: 'Vessels and crew assigned to this user',
-  department: "Everything in the user's department",
-  company: 'The whole company',
+  assigned: "Vessels the user owns or covers today, plus their team's vessels for a team lead",
+  department: 'Fleet-wide within the company',
+  company: 'Fleet-wide within the company',
 };
 
+// Ranks that sign in on board. TODO: confirm the full list with the backend role keys.
+export const SHIP_RANK_ROLES = ['master', 'chief-officer', 'chief-engineer', 'second-engineer'];
+
 export function getRoleDashboard(roleId) {
+  if (SHIP_RANK_ROLES.includes(roleId)) return ROLE_DASHBOARDS.ship;
   return ROLE_DASHBOARDS[roleId] || null;
 }

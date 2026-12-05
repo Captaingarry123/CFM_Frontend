@@ -24,5 +24,11 @@ test('RoleDashboard shows the role numbers from the API and "—" for missing on
   await waitFor(() => expect(screen.getByText('42')).toBeInTheDocument());
   expect(screen.getByText('Relief overdue').nextSibling).toHaveTextContent('—');
   expect(screen.getByText('Confirm sign-on')).toBeInTheDocument();
-  expect(getDashboardSummary).toHaveBeenCalledWith('crewing-officer');
+  expect(getDashboardSummary).toHaveBeenCalledWith(); // role never sent: the server uses the session
+});
+
+test('ship ranks share the ship dashboard', () => {
+  const { getRoleDashboard } = require('../dashboard/roleDashboards');
+  expect(getRoleDashboard('master')).toBe(ROLE_DASHBOARDS.ship);
+  expect(getRoleDashboard('chief-engineer')).toBe(ROLE_DASHBOARDS.ship);
 });
