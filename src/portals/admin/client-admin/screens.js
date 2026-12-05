@@ -7,6 +7,7 @@ import TeamsScreen from '../../../features/client-admin/TeamsScreen';
 import LeaveCoverScreen from '../../../features/client-admin/LeaveCoverScreen';
 import VesselsScreen from '../../../features/client-admin/VesselsScreen';
 import VesselHubScreen from '../../../features/client-admin/VesselHubScreen';
+import FormsLibraryScreen from '../../../features/forms/FormsLibraryScreen';
 
 const screens = {
   users: UsersScreen,
@@ -14,6 +15,7 @@ const screens = {
   'leave-cover': LeaveCoverScreen,
   vessels: VesselsScreen,
   'vessel-hub': VesselHubScreen,
+  'forms-library': FormsLibraryScreen,
 };
 
 export default screens;
