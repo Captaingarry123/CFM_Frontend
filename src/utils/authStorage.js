@@ -204,6 +204,10 @@ export function setAuthToken(token) {
   } else {
     session.removeItem(TOKEN_KEY);
   }
+  // Lets the realtime socket reconnect with the new token (see services/socket.js).
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('dexcentral:auth-token-changed'));
+  }
 }
 
 export function readAuthSession() {

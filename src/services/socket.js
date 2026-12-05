@@ -25,6 +25,10 @@ export function getSocket() {
   if (!socket) {
     const socketUrl = getSocketUrl();
     socket = io(socketUrl, {
+      // Send the session token so the server puts this socket in its own tenant's
+      // room. Without it the socket receives no tenant data (security fix C5).
+      // A function, so every reconnect sends the current token.
+      auth: (cb) => cb({ token: getAuthToken() || '' }),
       transports: ['websocket', 'polling'],
       reconnection: true,
       reconnectionAttempts: 10,
@@ -44,6 +48,16 @@ export function getSocket() {
     socket.on('disconnect', (reason) => {
       console.log('⚡ [Socket.IO Client] Disconnected:', reason);
     });
+
+    // After login or logout, reconnect so the server re-checks the token and
+    // moves this socket into (or out of) the tenant room.
+    if (typeof window !== 'undefined') {
+      window.addEventListener('dexcentral:auth-token-changed', () => {
+        if (!socket) return;
+        socket.disconnect();
+        socket.connect();
+      });
+    }
   }
   return socket;
 }
