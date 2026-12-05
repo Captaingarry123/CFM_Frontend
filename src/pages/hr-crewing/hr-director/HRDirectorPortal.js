@@ -12,12 +12,11 @@ import {
   Bell,
   X,
   AlertTriangle,
-  FileText,
   CheckCircle2,
   Info,
   Calendar,
   ShieldCheck,
-  UserPlus
+  UserPlus,
 } from 'lucide-react';
 import './HRDirectorPortal.css';
 import '../../../components/shared/hrPortalSpacing.css';
@@ -31,12 +30,8 @@ import PortalCrewProfileDetail from '../../../components/portal/PortalCrewProfil
 import { getPortalCrewProfile } from '../../../components/portal/portalCrewProfiles';
 import {
   loadActiveAssignments,
-  loadExpiringAssignments,
-  contractStatusBadge,
-  certStatusBadge,
   formatDateShort,
   loadCertificates,
-  daysUntil,
 } from '../../../services/assignmentsWiring';
 import JoiningFormalitiesScreen from '../../../components/onboarding/JoiningFormalitiesScreen';
 import ComplianceReadinessScreen from '../../../components/compliance/ComplianceReadinessScreen';
@@ -81,7 +76,6 @@ import {
 } from '../../../services/leaveApi';
 /** Demo pending leave queue — pagination on Leave Management screen. */
 // Demo records removed (Ganesh, 5 Dec 2026). TODO(api): load from the crew / leave / vessel APIs.
-const PENDING_LEAVE_REQUESTS_DEMO = [];
 
 /** Leave / rotation markers on the overview calendar (YYYY-MM-DD). */
 const LEAVE_CALENDAR_EVENTS = [
@@ -241,31 +235,6 @@ const fmtHr = (n) => (typeof n === 'number' ? n.toLocaleString('en-US') : String
 
 const HR_SESSION_STORAGE_KEY = 'hr-portal-navigation';
 
-const HR_ALLOWED_SCREENS = new Set([
-  'dashboard',
-  'profile',
-  'crew-db',
-  'crew-profile-detail',
-  'recruitment',
-  'onboarding',
-  'contracts',
-  'payroll',
-  'crew-planning',
-  'leave',
-  'training',
-  'performance',
-  'compliance',
-  'grievances',
-  'medical',
-  'analytics',
-  'reports',
-  'budget',
-  'approvals',
-  'documents',
-  'settings',
-  'vessels',
-  'audit-log',
-]);
 
 const HR_DEFAULT_ACTIVE_TABS = {
   crew: 'All Crew',
@@ -307,18 +276,6 @@ function clearHrNavigationSession() {
   }
 }
 
-function resolveInitialActiveScreen() {
-  const saved = loadHrNavigationSession();
-  const screen = saved?.activeScreen;
-  if (screen && HR_ALLOWED_SCREENS.has(screen)) {
-    if (screen === 'crew-profile-detail' && !saved?.selectedCrewId) {
-      return 'crew-db';
-    }
-    return screen;
-  }
-  if (screen === 'crew-profile') return 'crew-db';
-  return 'dashboard';
-}
 
 function resolveInitialActiveTabs() {
   const saved = loadHrNavigationSession();
@@ -358,7 +315,6 @@ function HRDirectorPortalShell() {
   // Profile States
   const [profileImageUrl, setProfileImageUrl] = useState(user?.profileImageUrl || '');
   const [profileBannerUrl, setProfileBannerUrl] = useState(user?.profileBannerUrl || '');
-  const [isBannerPickerOpen, setIsBannerPickerOpen] = useState(false);
   const [toast, setToast] = useState(null);
   const [selectedLeaveRequest, setSelectedLeaveRequest] = useState(null);
   const [leaveRows, setLeaveRows] = useState([]);
@@ -463,8 +419,6 @@ function HRDirectorPortalShell() {
   const [selectedCrewId, setSelectedCrewId] = useState(initialSelectedCrew.crewId);
   const [selectedCrewRow, setSelectedCrewRow] = useState(initialSelectedCrew.row);
 
-  const avatarInputRef = useRef(null);
-  const bannerInputRef = useRef(null);
   const topbarDropdownRef = useRef(null);
 
   // Vessels state
@@ -527,13 +481,6 @@ function HRDirectorPortalShell() {
     };
   }, [activeScreen]);
 
-  const hrExpiringContracts = useMemo(
-    () => hrContractRows.filter((c) => {
-      const d = daysUntil(c.endDate);
-      return d != null && d >= 0 && d <= 60;
-    }).length,
-    [hrContractRows]
-  );
 
   useEffect(() => {
     saveHrNavigationSession({
@@ -688,7 +635,6 @@ function HRDirectorPortalShell() {
       if (data.profileBannerUrl) {
         setProfileBannerUrl(data.profileBannerUrl);
         setUser(prev => ({ ...(prev || {}), profileBannerUrl: data.profileBannerUrl }));
-        setIsBannerPickerOpen(false);
         showToast('Profile banner updated successfully!');
       }
     } catch (err) {
@@ -703,7 +649,6 @@ function HRDirectorPortalShell() {
       if (resp.status === 200) {
         setProfileBannerUrl(url);
         setUser(prev => ({ ...(prev || {}), profileBannerUrl: url }));
-        setIsBannerPickerOpen(false);
         showToast('Profile banner updated successfully!');
       }
     } catch (err) {
@@ -712,12 +657,6 @@ function HRDirectorPortalShell() {
     }
   };
 
-  const predefinedBanners = [
-    { id: 1, name: 'Deep Sea', url: 'https://images.unsplash.com/photo-1551244072-5d12893278ab?auto=format&fit=crop&q=80' },
-    { id: 2, name: 'Sunset Marine', url: 'https://images.unsplash.com/photo-1517315003714-a071486bd9ea?auto=format&fit=crop&q=80' },
-    { id: 3, name: 'Ocean Blueprint', url: 'https://images.unsplash.com/photo-1519751138087-5bf79df62d5b?auto=format&fit=crop&q=80' },
-    { id: 4, name: 'Vessel Night', url: 'https://images.unsplash.com/photo-1499916078039-922301b0eb9b?auto=format&fit=crop&q=80' }
-  ];
 
   const handleLogout = () => {
     clearHrNavigationSession();
@@ -1712,77 +1651,6 @@ function HRDirectorPortalShell() {
     </div>
   );
 
-  const renderPayroll = () => {
-    const payrollTabs = ['Payroll Summary', 'Overtime Report'];
-    const payTab = payrollTabs.includes(activeTabs.pay) ? activeTabs.pay : 'Payroll Summary';
-
-    return (
-      <div className="screen active">
-        <div className="sh">
-          <div><h2>Payroll & Benefits</h2><div className="sub">Crew compensation, allotments, overtime, and benefits administration</div></div>
-          <div className="sh-actions"><button className="tbtn pri" onClick={() => openModal('m-payroll')}><i className="fa-solid fa-play"></i> Run Payroll</button><button className="tbtn green"><i className="fa-solid fa-file-invoice-dollar"></i> Payslips</button></div>
-        </div>
-        <div className="kpi-row">
-          <div className="kpi"><div className="kl">Monthly Payroll</div><div className="kv" style={{ color: 'var(--brand)' }}>$3.2M</div><div className="kd" style={{ color: 'var(--success)' }}>-2.1% vs budget</div></div>
-          <div className="kpi"><div className="kl">Overtime Cost</div><div className="kv" style={{ color: 'var(--gold)' }}>$142K</div><div className="kd" style={{ color: 'var(--danger)' }}>+8.3% vs last month</div></div>
-          <div className="kpi"><div className="kl">Allotments</div><div className="kv">1,847</div></div>
-          <div className="kpi"><div className="kl">Pending</div><div className="kv" style={{ color: 'var(--danger)' }}>34</div></div>
-        </div>
-        <div className="tabs">
-          {payrollTabs.map((tab) => (
-            <button key={tab} type="button" className={`tb ${payTab === tab ? 'active' : ''}`} onClick={() => switchTab('pay', tab)}>{tab}</button>
-          ))}
-        </div>
-        {payTab === 'Payroll Summary' && (
-          <div className="row">
-            <div className="c2 card">
-              <div className="ch"><h3>Payroll by Vessel</h3></div>
-              <div className="tw">
-                <table>
-                  <thead><tr><th>Vessel</th><th>Crew Count</th><th>Base Pay</th><th>Overtime</th><th>Allowances</th><th>Total</th></tr></thead>
-                  <tbody>
-                    <tr><td style={{ fontWeight: 600 }}>MV Oceanic Pride</td><td>22</td><td>$185K</td><td>$28.5K</td><td>$12K</td><td style={{ fontWeight: 700 }}>$225.5K</td></tr>
-                    <tr><td style={{ fontWeight: 600 }}>MT Pacific Star</td><td>28</td><td>$248K</td><td>$31K</td><td>$15K</td><td style={{ fontWeight: 700 }}>$294K</td></tr>
-                    <tr><td style={{ fontWeight: 600 }}>MV Crystal Bay</td><td>22</td><td>$192K</td><td>$18K</td><td>$11K</td><td style={{ fontWeight: 700 }}>$221K</td></tr>
-                    <tr><td style={{ fontWeight: 600 }}>MT Global Horizon</td><td>29</td><td>$265K</td><td>$35K</td><td>$16.5K</td><td style={{ fontWeight: 700 }}>$316.5K</td></tr>
-                    <tr><td style={{ fontWeight: 600 }}>MV Sea Venture</td><td>25</td><td>$210K</td><td>$22K</td><td>$13K</td><td style={{ fontWeight: 700 }}>$245K</td></tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-            <div className="c2 card">
-              <div className="ch"><h3>Payroll Cost Trend</h3></div>
-              <div className="chart-bars">
-                <div className="bar-col"><div className="bar-val">$3.0M</div><div className="bar" style={{ height: '75%', background: 'var(--brand)' }}></div><div className="bar-lbl">Nov</div></div>
-                <div className="bar-col"><div className="bar-val">$3.1M</div><div className="bar" style={{ height: '78%', background: 'var(--brand)' }}></div><div className="bar-lbl">Dec</div></div>
-                <div className="bar-col"><div className="bar-val">$3.3M</div><div className="bar" style={{ height: '83%', background: 'var(--gold)' }}></div><div className="bar-lbl">Jan</div></div>
-                <div className="bar-col"><div className="bar-val">$3.1M</div><div className="bar" style={{ height: '78%', background: 'var(--brand)' }}></div><div className="bar-lbl">Feb</div></div>
-                <div className="bar-col"><div className="bar-val">$3.0M</div><div className="bar" style={{ height: '75%', background: 'var(--brand)' }}></div><div className="bar-lbl">Mar</div></div>
-                <div className="bar-col"><div className="bar-val">$3.2M</div><div className="bar" style={{ height: '80%', background: 'var(--brand)' }}></div><div className="bar-lbl">Apr</div></div>
-              </div>
-            </div>
-          </div>
-        )}
-        {payTab === 'Overtime Report' && (
-          <div className="card">
-            <div className="ch"><h3>Overtime Report — April 2026</h3></div>
-            <div className="tw">
-              <table>
-                <thead><tr><th>Vessel</th><th>Rank / Role</th><th>Crew</th><th>OT Hours</th><th>Rate</th><th>Amount</th><th>Status</th></tr></thead>
-                <tbody>
-                  <tr><td style={{ fontWeight: 600 }}>MV Oceanic Pride</td><td>Deck</td><td>Multiple</td><td>412</td><td>1.25×</td><td style={{ fontWeight: 700 }}>$28,500</td><td><span className="b b-green">Posted</span></td></tr>
-                  <tr><td style={{ fontWeight: 600 }}>MT Pacific Star</td><td>Engine</td><td>Multiple</td><td>356</td><td>1.25×</td><td style={{ fontWeight: 700 }}>$31,000</td><td><span className="b b-green">Posted</span></td></tr>
-                  <tr><td style={{ fontWeight: 600 }}>MV Crystal Bay</td><td>Mixed</td><td>Multiple</td><td>241</td><td>1.25×</td><td style={{ fontWeight: 700 }}>$18,000</td><td><span className="b b-gold">Review</span></td></tr>
-                  <tr><td style={{ fontWeight: 600 }}>MT Global Horizon</td><td>Engine</td><td>Multiple</td><td>398</td><td>1.25×</td><td style={{ fontWeight: 700 }}>$35,000</td><td><span className="b b-green">Posted</span></td></tr>
-                  <tr><td style={{ fontWeight: 600 }}>MV Sea Venture</td><td>Deck</td><td>Multiple</td><td>289</td><td>1.25×</td><td style={{ fontWeight: 700 }}>$22,000</td><td><span className="b b-green">Posted</span></td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-      </div>
-    );
-  };
 
   const renderCrewPlanning = () => (
     <div className="screen active">
@@ -2235,336 +2103,6 @@ function HRDirectorPortalShell() {
   );
 
 
-  const renderTraining = () => (
-    <div className="screen active">
-      <div className="sh">
-        <div>
-          <h2>Training & Certifications</h2>
-          <div className="sub">STCW, MLC, COC, training schedules, compliance tracking</div>
-        </div>
-        <div className="sh-actions">
-          <button className="tbtn pri" onClick={() => openModal('m-training')}>
-            <i className="fa-solid fa-plus"></i> Schedule Training
-          </button>
-          <button className="tbtn green">
-            <i className="fa-solid fa-certificate"></i> Cert Report
-          </button>
-        </div>
-      </div>
-
-      <CollapsibleNotice className="al al-d" style={{ marginBottom: '14px' }}>
-        <i className="fa-solid fa-fire"></i> <strong>8 critical certificates</strong> expiring within 30 days — immediate STCW refresher required.
-      </CollapsibleNotice>
-
-      <div className="kpi-row">
-        <div className="kpi">
-          <div className="kl">Valid Certs</div>
-          <div className="kv" style={{ color: 'var(--success)' }}>12,458</div>
-        </div>
-        <div className="kpi">
-          <div className="kl">Expiring (30d)</div>
-          <div className="kv" style={{ color: 'var(--danger)' }}>8</div>
-        </div>
-        <div className="kpi">
-          <div className="kl">Expiring (60d)</div>
-          <div className="kv" style={{ color: 'var(--gold)' }}>47</div>
-        </div>
-        <div className="kpi">
-          <div className="kl">In Training</div>
-          <div className="kv" style={{ color: 'var(--brand)' }}>130</div>
-        </div>
-        <div className="kpi">
-          <div className="kl">STCW Rate</div>
-          <div className="kv" style={{ color: 'var(--success)' }}>98.1%</div>
-        </div>
-      </div>
-
-      <div className="tabs">
-        {['Certificate Tracker', 'Training Calendar', 'STCW Matrix', 'Training Centers'].map(tab => (
-          <button
-            key={tab}
-            className={`tb ${activeTabs.tr === tab ? 'active' : ''}`}
-            onClick={() => switchTab('tr', tab)}
-          >
-            {tab}
-          </button>
-        ))}
-      </div>
-
-      <div className="tab-panels">
-        {(activeTabs.tr === 'Certificate Tracker' || !activeTabs.tr) && (
-          <div className="tp active">
-            <div className="card">
-              <div className="tw">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Crew</th>
-                      <th>Certificate</th>
-                      <th>Issue</th>
-                      <th>Expiry</th>
-                      <th>Authority</th>
-                      <th>Days</th>
-                      <th>Status</th>
-                      <th>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {hrCertRows.length === 0 ? (
-                      <tr><td colSpan={8} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No certificates found.</td></tr>
-                    ) : hrCertRows.map((c) => {
-                      const d = daysUntil(c.expiryDate);
-                      return (
-                        <tr key={c.id}>
-                          <td style={{ fontWeight: 600 }}>{c.crewMember}</td>
-                          <td>{c.certificateTypeLabel || c.certificateType}</td>
-                          <td>{formatDateShort(c.issueDate)}</td>
-                          <td>{formatDateShort(c.expiryDate)}</td>
-                          <td>{c.issuingAuthority || '—'}</td>
-                          <td style={{ fontWeight: 700, color: d != null && d <= 30 ? 'var(--danger)' : 'inherit' }}>{d ?? '—'}</td>
-                          <td><span className={certStatusBadge(c.status)}>{c.status}</span></td>
-                          <td><button type="button" className="tbtn" style={{ padding: '4px 8px', fontSize: '10px' }}><i className="fa-solid fa-eye"></i></button></td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {activeTabs.tr === 'Training Calendar' && (
-          <div className="tp active">
-            <div className="card">
-              <div className="ch">
-                <h3><i className="fa-solid fa-calendar-alt" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Training Calendar — May 2026</h3>
-              </div>
-              <div className="sched-grid">
-                <div className="sh-cell">Time</div>
-                <div className="sh-cell">Mon 4</div>
-                <div className="sh-cell">Tue 5</div>
-                <div className="sh-cell">Wed 6</div>
-                <div className="sh-cell">Thu 7</div>
-                <div className="sh-cell">Fri 8</div>
-                <div className="sh-cell">Sat 9</div>
-                <div className="sh-cell">Sun 10</div>
-
-                <div className="sh-cell">AM</div>
-                <div className="sd-cell has-event">STCW Batch<br />Manila TC</div>
-                <div className="sd-cell has-event">STCW Batch<br />Manila TC</div>
-                <div className="sd-cell has-event">STCW Batch<br />Manila TC</div>
-                <div className="sd-cell has-event">STCW Batch<br />Manila TC</div>
-                <div className="sd-cell has-event">STCW Batch<br />Manila TC</div>
-                <div className="sd-cell"></div>
-                <div className="sd-cell"></div>
-
-                <div className="sh-cell">PM</div>
-                <div className="sd-cell has-event">GMDSS<br />Shanghai</div>
-                <div className="sd-cell has-event">GMDSS<br />Shanghai</div>
-                <div className="sd-cell"></div>
-                <div className="sd-cell has-event">BRM<br />Singapore</div>
-                <div className="sd-cell has-event">BRM<br />Singapore</div>
-                <div className="sd-cell"></div>
-                <div className="sd-cell"></div>
-
-                <div className="sh-cell">Full Day</div>
-                <div className="sd-cell"></div>
-                <div className="sd-cell"></div>
-                <div className="sd-cell has-event">COC Renew<br />Odessa</div>
-                <div className="sd-cell has-event">COC Renew<br />Odessa</div>
-                <div className="sd-cell has-event">COC Renew<br />Odessa</div>
-                <div className="sd-cell has-event">COC Renew<br />Odessa</div>
-                <div className="sd-cell"></div>
-              </div>
-              <div style={{ marginTop: '14px' }}>
-                <button className="tbtn pri" onClick={() => openModal('m-training')}>
-                  <i className="fa-solid fa-plus"></i> Schedule New Training
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {activeTabs.tr === 'STCW Matrix' && (
-          <div className="tp active">
-            <div className="card">
-              <div className="ch">
-                <h3><i className="fa-solid fa-table" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> STCW Competency Matrix by Rank</h3>
-              </div>
-              <div className="tw">
-                <table className="matrix-table">
-                  <thead>
-                    <tr>
-                      <th>Certificate</th>
-                      <th>Captain</th>
-                      <th>C/Officer</th>
-                      <th>2/Officer</th>
-                      <th>3/Officer</th>
-                      <th>C/Engineer</th>
-                      <th>2/Engineer</th>
-                      <th>AB</th>
-                      <th>Oiler</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td style={{ fontWeight: 600 }}>Basic Safety (VI/1)</td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                    </tr>
-                    <tr>
-                      <td style={{ fontWeight: 600 }}>Adv Firefighting (VI/3)</td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-blue">Opt</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-blue">Opt</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                    </tr>
-                    <tr>
-                      <td style={{ fontWeight: 600 }}>Medical First Aid (VI/4)</td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-blue">Opt</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-blue">Opt</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                    </tr>
-                    <tr>
-                      <td style={{ fontWeight: 600 }}>GMDSS (IV/2)</td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                    </tr>
-                    <tr>
-                      <td style={{ fontWeight: 600 }}>SSO (VI/5)</td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-blue">Opt</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                      <td><span className="b b-blue">Opt</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                    </tr>
-                    <tr>
-                      <td style={{ fontWeight: 600 }}>ECDIS</td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                    </tr>
-                    <tr>
-                      <td style={{ fontWeight: 600 }}>Tanker Fam (V/1)</td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {activeTabs.tr === 'Training Centers' && (
-          <div className="tp active">
-            <div className="row">
-              <div className="c2 crew-card">
-                <div className="cn">Manila Maritime Training Center</div>
-                <div className="cr">Manila, Philippines</div>
-                <div className="cm">
-                  <span>Courses: <strong>12</strong></span>
-                  <span>Active Crew: <strong>45</strong></span>
-                  <span>Rating: <strong style={{ color: 'var(--success)' }}>4.7/5</strong></span>
-                </div>
-                <div style={{ fontSize: '10px', color: 'var(--text2)', marginTop: '8px' }}>
-                  STCW, COC Deck/Engine, GMDSS, BRM, Tanker Fam, SSO, ECDIS
-                </div>
-              </div>
-              <div className="c2 crew-card">
-                <div className="cn">Mumbai Maritime Academy</div>
-                <div className="cr">Mumbai, India</div>
-                <div className="cm">
-                  <span>Courses: <strong>10</strong></span>
-                  <span>Active Crew: <strong>28</strong></span>
-                  <span>Rating: <strong style={{ color: 'var(--success)' }}>4.5/5</strong></span>
-                </div>
-                <div style={{ fontSize: '10px', color: 'var(--text2)', marginTop: '8px' }}>
-                  STCW, COC, Medical First Aid, Adv Firefighting, ERM
-                </div>
-              </div>
-            </div>
-            <div className="row">
-              <div className="c2 crew-card">
-                <div className="cn">Singapore MPA Training</div>
-                <div className="cr">Singapore</div>
-                <div className="cm">
-                  <span>Courses: <strong>8</strong></span>
-                  <span>Active Crew: <strong>22</strong></span>
-                  <span>Rating: <strong style={{ color: 'var(--success)' }}>4.8/5</strong></span>
-                </div>
-                <div style={{ fontSize: '10px', color: 'var(--text2)', marginTop: '8px' }}>
-                  BRM, ECDIS, SSO, Tanker Operations, LNG Fam
-                </div>
-              </div>
-              <div className="c2 crew-card">
-                <div className="cn">Odessa Maritime Institute</div>
-                <div className="cr">Odessa, Ukraine</div>
-                <div className="cm">
-                  <span>Courses: <strong>9</strong></span>
-                  <span>Active Crew: <strong>18</strong></span>
-                  <span>Rating: <strong style={{ color: 'var(--brand)' }}>4.3/5</strong></span>
-                </div>
-                <div style={{ fontSize: '10px', color: 'var(--text2)', marginTop: '8px' }}>
-                  STCW, COC Renewal, GMDSS, Adv Firefighting
-                </div>
-              </div>
-            </div>
-            <div className="row">
-              <div className="c2 crew-card">
-                <div className="cn">Shanghai Maritime University</div>
-                <div className="cr">Shanghai, China</div>
-                <div className="cm">
-                  <span>Courses: <strong>11</strong></span>
-                  <span>Active Crew: <strong>17</strong></span>
-                  <span>Rating: <strong style={{ color: 'var(--success)' }}>4.6/5</strong></span>
-                </div>
-                <div style={{ fontSize: '10px', color: 'var(--text2)', marginTop: '8px' }}>
-                  COC, GMDSS, ECDIS, BRM, ERM, Tanker Fam
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
-  );
 
   const renderPerformance = () => (
     <div className="screen active">
@@ -2897,170 +2435,7 @@ function HRDirectorPortalShell() {
     </div>
   );
 
-  const renderMedical = () => (
-    <div className="screen active">
-      <div className="sh">
-        <div><h2>Medical & Welfare</h2><div className="sub">Crew health records, fitness certificates, welfare programs</div></div>
-        <div className="sh-actions"><button className="tbtn pri"><i className="fa-solid fa-plus"></i> New Case</button><button className="tbtn green"><i className="fa-solid fa-download"></i> Report</button></div>
-      </div>
-      <div className="kpi-row">
-        <div className="kpi"><div className="kl">Medical Fit</div><div className="kv" style={{ color: 'var(--success)' }}>2,798</div></div>
-        <div className="kpi"><div className="kl">Temp Unfit</div><div className="kv" style={{ color: 'var(--gold)' }}>38</div></div>
-        <div className="kpi"><div className="kl">Active P&I Cases</div><div className="kv" style={{ color: 'var(--gold)' }}>7</div></div>
-        <div className="kpi"><div className="kl">Certs Expiring</div><div className="kv" style={{ color: 'var(--danger)' }}>14</div></div>
-      </div>
-      <div className="row">
-        <div className="c2 card">
-          <div className="ch"><h3>Active Medical Cases</h3></div>
-          <div className="tw">
-            <table>
-              <thead><tr><th>Case ID</th><th>Crew Member</th><th>Condition</th><th>Vessel</th><th>P&I Status</th><th>Status</th></tr></thead>
-              <tbody>
-                <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>MED-2026-041</td><td>Chen Wei Lin</td><td>Knee Injury</td><td>MV Sea Venture</td><td><span className="b b-green">Covered</span></td><td><span className="b b-gold">Treatment</span></td></tr>
-                <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>MED-2026-039</td><td>Ahmed Hassan</td><td>Appendicitis</td><td>MT Pacific Star</td><td><span className="b b-green">Covered</span></td><td><span className="b b-brand">Recovery</span></td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-        <div className="c2 card">
-          <div className="ch"><h3>Welfare Programs</h3></div>
-          <div className="tl-item"><div className="tl-dot" style={{ borderColor: 'var(--brand)', background: 'var(--brand-glow)' }}><i className="fa-solid fa-heart"></i></div><div className="tl-body"><div className="tt">Mental Health Support Program</div><div className="tm">24/7 helpline | 145 sessions this quarter | Satisfaction: 4.6/5</div></div></div>
-          <div className="tl-item"><div className="tl-dot" style={{ borderColor: '#f59e0b', background: 'rgba(245,158,11,.1)' }}><i className="fa-solid fa-wifi"></i></div><div className="tl-body"><div className="tt">Crew Connectivity Initiative</div><div className="tm">Free Wi-Fi on all vessels | 98% uptime | Budget: $45K/qtr</div></div></div>
-        </div>
-      </div>
-    </div>
-  );
 
-  const renderAnalytics = () => (
-    <div className="screen active">
-      <div className="sh">
-        <div>
-          <h2>Workforce Intelligence Center</h2>
-          <div className="sub">Strategic workforce analysis and performance trends — April 2026</div>
-        </div>
-        <div className="sh-actions">
-          <button className="tbtn green"><i className="fa-solid fa-file-excel"></i> Export Raw Data</button>
-          <button className="tbtn pri"><i className="fa-solid fa-plus"></i> Generate Insight</button>
-        </div>
-      </div>
-
-      <div className="kpi-row" style={{ marginTop: '0' }}>
-        <div className="kpi">
-          <div className="kl">Retention Rate</div>
-          <div className="kv" style={{ color: 'var(--success)' }}>87.4%</div>
-          <div className="kd" style={{ color: 'var(--success)' }}><i className="fa-solid fa-arrow-up"></i> +2.1% YoY</div>
-        </div>
-        <div className="kpi">
-          <div className="kl">Avg Sea Service</div>
-          <div className="kv" style={{ color: 'var(--brand)' }}>8.5y</div>
-          <div className="kd" style={{ color: 'var(--text2)' }}>Avg tenure on board</div>
-        </div>
-        <div className="kpi">
-          <div className="kl">Talent Density</div>
-          <div className="kv" style={{ color: 'var(--gold)' }}>High</div>
-          <div className="kd" style={{ color: 'var(--success)' }}>68% Top Tier</div>
-        </div>
-        <div className="kpi">
-          <div className="kl">Recruitment Velocity</div>
-          <div className="kv">18d</div>
-          <div className="kd" style={{ color: 'var(--brand)' }}>Target: 21d</div>
-        </div>
-        <div className="kpi">
-          <div className="kl">Cost Efficiency</div>
-          <div className="kv" style={{ color: 'var(--success)' }}>94%</div>
-          <div className="kd" style={{ color: 'var(--text2)' }}>Budget vs Spend</div>
-        </div>
-      </div>
-
-      <div className="row">
-        <div className="c2 card">
-          <div className="ch"><h3><i className="fa-solid fa-chart-pie" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Global Nationality & Pool Mix</h3></div>
-          <div className="donut-wrap">
-            <div className="donut" style={{ background: 'conic-gradient(var(--brand) 0% 38%, #f59e0b 38% 58%, var(--gold) 58% 72%, #0fc4b5 72% 84%, var(--purple) 84% 100%)' }}>
-              <div className="donut-center">
-                <span style={{ fontSize: '10px', color: 'var(--text2)', fontWeight: 400 }}>Total Active</span>
-                <br />{fmtHr(HR_METRICS.activeCrew)}
-              </div>
-            </div>
-            <div className="donut-legend">
-              <div className="dl"><div className="dot" style={{ background: 'var(--brand)' }}></div> Filipino — 1,082 (38%)</div>
-              <div className="dl"><div className="dot" style={{ background: '#f59e0b' }}></div> Indian — 569 (20%)</div>
-              <div className="dl"><div className="dot" style={{ background: 'var(--gold)' }}></div> Ukrainian — 399 (14%)</div>
-              <div className="dl"><div className="dot" style={{ background: '#0fc4b5' }}></div> Chinese — 341 (12%)</div>
-              <div className="dl"><div className="dot" style={{ background: 'var(--purple)' }}></div> Others — 456 (16%)</div>
-            </div>
-          </div>
-        </div>
-        <div className="c2 card">
-          <div className="ch"><h3><i className="fa-solid fa-chart-column" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Attrition Reasons (Top 5)</h3></div>
-          <div className="tw" style={{ marginTop: '10px' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <div><div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', marginBottom: '6px' }}><span>Better Pay Opportunity</span><span>42%</span></div><div className="pb"><div className="pf d" style={{ width: '42%', background: 'var(--danger)' }}></div></div></div>
-              <div><div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', marginBottom: '6px' }}><span>Family / Personal Reasons</span><span>28%</span></div><div className="pb"><div className="pf o" style={{ width: '28%', background: 'var(--gold)' }}></div></div></div>
-              <div><div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', marginBottom: '6px' }}><span>Shore-based Job Offer</span><span>15%</span></div><div className="pb"><div className="pf b" style={{ width: '15%', background: '#f59e0b' }}></div></div></div>
-              <div><div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', marginBottom: '6px' }}><span>Rotation Schedule Issues</span><span>10%</span></div><div className="pb"><div className="pf p" style={{ width: '10%', background: 'var(--purple)' }}></div></div></div>
-              <div><div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', marginBottom: '6px' }}><span>Health / Age</span><span>5%</span></div><div className="pb"><div className="pf g" style={{ width: '5%', background: 'var(--success)' }}></div></div></div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="row">
-        <div className="c3 card">
-          <div className="ch"><h3><i className="fa-solid fa-anchor" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Sea Service Experience</h3></div>
-          <div className="chart-bars" style={{ height: '140px' }}>
-            <div className="bar-col"><div className="bar-val">15%</div><div className="bar" style={{ height: '30%', background: 'var(--brand-glow)', border: '1px solid var(--brand)' }}></div><div className="bar-lbl">{'<'}2y</div></div>
-            <div className="bar-col"><div className="bar-val">32%</div><div className="bar" style={{ height: '65%', background: 'var(--brand-glow)', border: '1px solid var(--brand)' }}></div><div className="bar-lbl">2-5y</div></div>
-            <div className="bar-col"><div className="bar-val">28%</div><div className="bar" style={{ height: '55%', background: 'var(--brand-glow)', border: '1px solid var(--brand)' }}></div><div className="bar-lbl">5-10y</div></div>
-            <div className="bar-col"><div className="bar-val">18%</div><div className="bar" style={{ height: '40%', background: 'var(--brand-glow)', border: '1px solid var(--brand)' }}></div><div className="bar-lbl">10-15y</div></div>
-            <div className="bar-col"><div className="bar-val">7%</div><div className="bar" style={{ height: '15%', background: 'var(--brand-glow)', border: '1px solid var(--brand)' }}></div><div className="bar-lbl">15y+</div></div>
-          </div>
-        </div>
-        <div className="c3 card">
-          <div className="ch"><h3><i className="fa-solid fa-magnifying-glass-chart" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Talent Sourcing Efficiency</h3></div>
-          <div className="tw">
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <div style={{ width: '40px', fontSize: '10px', color: 'var(--text2)' }}>Direct</div>
-                <div className="pb" style={{ flex: 1 }}><div className="pf g" style={{ width: '55%' }}></div></div>
-                <div style={{ width: '30px', fontSize: '10px', textAlign: 'right' }}>55%</div>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <div style={{ width: '40px', fontSize: '10px', color: 'var(--text2)' }}>Referral</div>
-                <div className="pb" style={{ flex: 1 }}><div className="pf b" style={{ width: '25%' }}></div></div>
-                <div style={{ width: '30px', fontSize: '10px', textAlign: 'right' }}>25%</div>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <div style={{ width: '40px', fontSize: '10px', color: 'var(--text2)' }}>Agency</div>
-                <div className="pb" style={{ flex: 1 }}><div className="pf o" style={{ width: '15%' }}></div></div>
-                <div style={{ width: '30px', fontSize: '10px', textAlign: 'right' }}>15%</div>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <div style={{ width: '40px', fontSize: '10px', color: 'var(--text2)' }}>Social</div>
-                <div className="pb" style={{ flex: 1 }}><div className="pf p" style={{ width: '5%' }}></div></div>
-                <div style={{ width: '30px', fontSize: '10px', textAlign: 'right' }}>5%</div>
-              </div>
-            </div>
-            <div style={{ marginTop: '12px', fontSize: '10px', color: 'var(--text2)', textAlign: 'center' }}>
-              <i className="fa-solid fa-bolt" style={{ color: 'var(--success)' }}></i> Direct hiring is <strong>22% more cost-effective</strong>.
-            </div>
-          </div>
-        </div>
-        <div className="c3 card">
-          <div className="ch"><h3><i className="fa-solid fa-ship" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Manning Utilization</h3></div>
-          <div className="donut-wrap" style={{ height: '140px' }}>
-            <div className="donut" style={{ width: '100px', height: '100px', background: 'conic-gradient(var(--brand) 0% 92%, var(--navy3) 92% 100%)' }}>
-              <div className="donut-center" style={{ width: '80px', height: '80px', fontSize: '18px' }}>92%</div>
-            </div>
-            <div style={{ flex: 1, paddingLeft: '10px' }}>
-              <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--success)' }}>Optimized</div>
-              <div style={{ fontSize: '10px', color: 'var(--text2)', marginTop: '4px' }}>Current fleet manning is within 5% of target efficiency.</div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
 
   const renderReports = () => (
     <div className="screen active">
