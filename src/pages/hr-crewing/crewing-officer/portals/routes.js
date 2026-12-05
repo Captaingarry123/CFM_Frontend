@@ -34,10 +34,8 @@ export const SCREEN_IDS = [
   "s-incidents",
   "s-emergency",
   "s-appraisals",
-  "s-complaints",
   "s-grievance",
   "s-training",
-  "s-evaluation",
   "s-safety",
   "s-technical",
   "s-provisions",
@@ -52,8 +50,6 @@ export const SCREEN_IDS = [
   "s-reports",
   "s-comms",
   "s-hierarchy",
-  "s-uplinks",
-  "s-downlinks",
   "s-vessellinks",
   "s-aimatch",
   "s-aischedule",
@@ -61,3 +57,11 @@ export const SCREEN_IDS = [
   "s-account",
   "s-profile"
 ];
+
+// Menu items merged on 5 Dec 2026 (duplicates of one screen). Old links still work.
+export const SCREEN_ALIASES = {
+  's-uplinks': 's-escalations',   // was "Upward Links": Escalations, outgoing tab
+  's-downlinks': 's-escalations', // was "Downward Links": Escalations, incoming tab
+  's-complaints': 's-grievance',  // was "Complaints (Review)": same grievance hub, review side
+  's-evaluation': 's-training',   // was "Familiarization & Eval": now a tab of Training
+};

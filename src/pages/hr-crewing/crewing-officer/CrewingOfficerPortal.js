@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { isSectionPermitted } from '../../../utils/portalConfigHelper';
 import { useAuth } from '../../../contexts/AuthContext';
 import { RankScreenRoutes, useRankScreenNav } from '../../shared/rankPortalRouting';
-import { BASE_PATH, DEFAULT_PAGE_ID, SCREEN_IDS } from './portals/routes';
+import { BASE_PATH, DEFAULT_PAGE_ID, SCREEN_ALIASES, SCREEN_IDS } from './portals/routes';
 import { api } from '../../../utils/api';
 import portalNav from './shared/portalNav.json';
 import portalScreensStructured from './shared/portalScreensStructured.json';
@@ -99,10 +99,8 @@ const IMMIGRATION_SCREEN_ID = 's-immigration';
 const LOGISTICS_SCREEN_ID = 's-logistics';
 const ACCOMMODATION_SCREEN_ID = 's-accommodation';
 const BUDGET_SCREEN_ID = 's-budget';
-const COMPLAINTS_SCREEN_ID = 's-complaints';
 const GRIEVANCE_SCREEN_ID = 's-grievance';
 const TRAINING_SCREEN_ID = 's-training';
-const EVALUATION_SCREEN_ID = 's-evaluation';
 const CERTIFICATES_SCREEN_ID = 's-expiry';
 const TALENT_SCREEN_ID = 's-talent';
 const PAYROLL_SCREEN_ID = 's-payroll';
@@ -150,6 +148,7 @@ function CrewingOfficerPortalShell() {
     defaultScreen: DEFAULT_PAGE_ID,
     basePath: BASE_PATH,
     persistKey: ACTIVE_SCREEN_STORAGE_KEY,
+    aliases: SCREEN_ALIASES,
   });
   const setActiveScreen = nav;
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
@@ -312,7 +311,6 @@ function CrewingOfficerPortalShell() {
     activeScreen === MANNING_POOL_SCREEN_ID ||
     activeScreen === ACCOMMODATION_SCREEN_ID ||
     activeScreen === BUDGET_SCREEN_ID ||
-    activeScreen === COMPLAINTS_SCREEN_ID ||
     activeScreen === GRIEVANCE_SCREEN_ID
       ? null
       : portalScreensStructured[activeScreen] || portalScreensStructured['s-dash'];
@@ -982,15 +980,8 @@ function CrewingOfficerPortalShell() {
             <TrainingCompetencyScreen
               canWrite
               preset="officer-schedule"
-              title="Training Schedule"
-              subtitle="Training records, schedules, and competency tracking."
-            />
-          ) : activeScreen === EVALUATION_SCREEN_ID ? (
-            <TrainingCompetencyScreen
-              canWrite
-              preset="officer-eval"
-              title="Familiarization & Eval"
-              subtitle="Current and historical training records."
+              title="Training & Familiarization"
+              subtitle="Training records, schedules, familiarization and evaluation."
             />
           ) : activeScreen === TRAVEL_SCREEN_ID ? (
             <TravelLogisticsScreen
@@ -1015,17 +1006,11 @@ function CrewingOfficerPortalShell() {
               title={isSeniorOfficer ? 'Budget Tracking' : 'Budget & Expenses'}
               subtitle="Shared live budget data (read-only)."
             />
-          ) : activeScreen === COMPLAINTS_SCREEN_ID ? (
-            <GrievancesHubScreen
-              preset="officer-complaints"
-              title="Complaints"
-              subtitle="Received complaints from vessel — Save Review and Escalate to Superintendent."
-            />
           ) : activeScreen === GRIEVANCE_SCREEN_ID ? (
             <GrievancesHubScreen
               preset="officer-grievance"
-              title="Grievance Procedure"
-              subtitle="File on behalf of crew (MLC 5.1.5). Review & escalate vessel cases under Complaints."
+              title="Grievances & Complaints"
+              subtitle="File on behalf of crew (MLC 5.1.5), and review or escalate complaints received from vessels."
             />
           ) : activeScreen === REPORTS_SCREEN_ID ? (
             <ReportsAnalyticsScreen title="Reports" subtitle="Quick reports, custom report builder, and download history." />
@@ -1048,29 +1033,12 @@ function CrewingOfficerPortalShell() {
             <EscalationNotificationsScreen
               title="Escalations"
               canCreate
-              direction="outgoing"
-              subtitle="Escalations you raise follow the server escalation path."
+              subtitle="Raised by you (outgoing) and routed to you (incoming)."
             />
           ) : activeScreen === 's-hierarchy' ? (
             <RbacHierarchyScreen
               actorRoleKey={isSeniorOfficer ? 'senior_crewing_officer' : 'crewing_officer'}
               showTitle={false}
-            />
-          ) : activeScreen === 's-uplinks' ? (
-            <EscalationNotificationsScreen
-              title="Upward Links"
-              canCreate
-              direction="outgoing"
-              initialTab="outgoing"
-              subtitle="Escalations routed to the next role."
-            />
-          ) : activeScreen === 's-downlinks' ? (
-            <EscalationNotificationsScreen
-              title="Downward Links"
-              canCreate={false}
-              direction="incoming"
-              initialTab="incoming"
-              subtitle="Escalations routed to you."
             />
           ) : activeScreen === 's-portagents' || activeScreen === 's-manningagents' ? (
             <AgentDirectoryScreen

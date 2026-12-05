@@ -26,8 +26,7 @@ export const SCREEN_IDS = [
   "s-comms",
   "s-masters",
   "s-reports",
-  "s-uplinks",
-  "s-downlinks",
+  "s-escalations",
   "s-vessellinks",
   "s-hierarchy",
   "s-aialerts",
@@ -37,3 +36,10 @@ export const SCREEN_IDS = [
   "s-fleet-vessels",
   "s-profile"
 ];
+
+// Menu items merged on 5 Dec 2026: "Upward Links" and "Downward Links" were the
+// outgoing and incoming halves of one escalations list. Old links still work.
+export const SCREEN_ALIASES = {
+  's-uplinks': 's-escalations',
+  's-downlinks': 's-escalations',
+};

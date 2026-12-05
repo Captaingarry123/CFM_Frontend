@@ -52,6 +52,7 @@ const PRESET_SECTIONS = {
     { id: 'schedule-new', label: 'Schedule New Training' },
     { id: 'records', label: 'Records' },
     { id: 'compliance', label: 'Compliance Matrix' },
+    { id: 'familiarization', label: 'Familiarization & Eval' }, // was its own menu item
   ],
   'officer-eval': [
     { id: 'familiarization', label: 'Familiarization & Eval' },

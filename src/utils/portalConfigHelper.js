@@ -76,6 +76,10 @@ export function isSuperAdminUser(user) {
 }
 
 const SECTION_ALIASES = {
+  // Merged menu items (5 Dec 2026): a role allowed the old items keeps the merged one.
+  's-escalations': ['s-escalations', 's-uplinks', 's-downlinks'],
+  's-grievance': ['s-grievance', 's-complaints'],
+  's-training': ['s-training', 's-evaluation'],
   'pms': ['techdex-pms', 'pms'],
   's-pms': ['techdex-pms', 'pms'],
   'techdex-pms': ['techdex-pms', 'pms', 's-pms'],
