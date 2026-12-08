@@ -40,6 +40,7 @@ import WagePayrollScreen from '../../../components/payroll/WagePayrollScreen';
 import TasksDelegationScreen from '../../../components/tasks/TasksDelegationScreen';
 import CommunicationsInboxScreen from '../../../components/messages/CommunicationsInboxScreen';
 import AssignmentsContractsScreen from '../../../components/assignments/AssignmentsContractsScreen';
+import ContractsSwitch from '../../../features/contracts/ContractsSwitch';
 import CrewChangePlanningScreen from '../../../components/crewchanges/CrewChangePlanningScreen';
 import EmergencyResponseScreen from '../../../components/emergency/EmergencyResponseScreen';
 import TechnicalDeptLinkScreen from '../../../components/technical/TechnicalDeptLinkScreen';
@@ -931,11 +932,16 @@ function CrewingOfficerPortalShell() {
               defaultSection="rotation"
             />
           ) : activeScreen === CONTRACTS_SCREEN_ID ? (
-            <AssignmentsContractsScreen
-              preset="rotation"
-              canWrite
-              screenRootId={CONTRACTS_SCREEN_ID}
-              defaultSection="contracts"
+            <ContractsSwitch
+              role="crewing-officer"
+              legacy={
+                <AssignmentsContractsScreen
+                  preset="rotation"
+                  canWrite
+                  screenRootId={CONTRACTS_SCREEN_ID}
+                  defaultSection="contracts"
+                />
+              }
             />
           ) : activeScreen === JOINING_SCREEN_ID ? (
             <JoiningFormalitiesScreen title="Joining Formalities" canVerify lockDirection={false} />

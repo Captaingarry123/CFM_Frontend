@@ -19,6 +19,7 @@ const nav = [
     items: [
       { id: 'crew-list', label: 'Crew List', icon: 'fa-solid fa-list' },
       { id: 'crew-database', label: 'Crew Database', icon: 'fa-solid fa-users' },
+      { id: 'contracts', label: 'Contracts & Offer Letters', icon: 'fa-solid fa-file-signature' },
     ],
   },
 ];

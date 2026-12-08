@@ -39,6 +39,7 @@ import ManningPlanScreen from '../../../components/manning/ManningPlanScreen';
 import TrainingCompetencyScreen from '../../../components/training/TrainingCompetencyScreen';
 import CertificatesExpiryScreen from '../../../components/certificates/CertificatesExpiryScreen';
 import AssignmentsContractsScreen from '../../../components/assignments/AssignmentsContractsScreen';
+import ContractsSwitch from '../../../features/contracts/ContractsSwitch';
 import RecruitmentTalentScreen from '../../../components/recruitment/RecruitmentTalentScreen';
 import WagePayrollScreen from '../../../components/payroll/WagePayrollScreen';
 import BudgetCostExpensesScreen from '../../../components/budget/BudgetCostExpensesScreen';
@@ -1626,10 +1627,9 @@ function HRDirectorPortalShell() {
 
   const renderContracts = () => (
     <div className="screen active">
-      <AssignmentsContractsScreen
-        preset="rotation"
-        canWrite={false}
-        defaultSection="contracts"
+      <ContractsSwitch
+        role="hr-director"
+        legacy={<AssignmentsContractsScreen preset="rotation" canWrite={false} defaultSection="contracts" />}
       />
     </div>
   );

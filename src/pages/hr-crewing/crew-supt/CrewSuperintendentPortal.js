@@ -37,6 +37,7 @@ import RetentionAttritionScreen from '../../../components/kpi/RetentionAttrition
 import RbacHierarchyScreen from '../../../components/hierarchy/RbacHierarchyScreen';
 import CommunicationsInboxScreen from '../../../components/messages/CommunicationsInboxScreen';
 import AssignmentsContractsScreen from '../../../components/assignments/AssignmentsContractsScreen';
+import ContractsSwitch from '../../../features/contracts/ContractsSwitch';
 import CrewChangePlanningScreen from '../../../components/crewchanges/CrewChangePlanningScreen';
 import EscalationNotificationsScreen, { useNotificationUnread } from '../../../components/notifications/EscalationNotificationsScreen';
 import './CrewSuperintendentPortal.css';
@@ -667,11 +668,16 @@ function CrewSuperintendentPortalShell() {
                 screenRootId="s-rotation"
               />
             ) : activeScreen === 's-contracts' ? (
-              <AssignmentsContractsScreen
-                preset="rotation"
-                canWrite={false}
-                defaultSection="contracts"
-                screenRootId="s-contracts"
+              <ContractsSwitch
+                role="crew-supt"
+                legacy={
+                  <AssignmentsContractsScreen
+                    preset="rotation"
+                    canWrite={false}
+                    defaultSection="contracts"
+                    screenRootId="s-contracts"
+                  />
+                }
               />
             ) : activeScreen === 's-hierarchy' ? (
               <RbacHierarchyScreen

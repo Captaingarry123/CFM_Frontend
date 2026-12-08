@@ -47,6 +47,7 @@ import TrainingCompetencyScreen from '../../../components/training/TrainingCompe
 import CertificatesExpiryScreen from '../../../components/certificates/CertificatesExpiryScreen';
 import CommunicationsInboxScreen from '../../../components/messages/CommunicationsInboxScreen';
 import AssignmentsContractsScreen from '../../../components/assignments/AssignmentsContractsScreen';
+import ContractsSwitch from '../../../features/contracts/ContractsSwitch';
 import WagePayrollScreen from '../../../components/payroll/WagePayrollScreen';
 import BudgetCostExpensesScreen from '../../../components/budget/BudgetCostExpensesScreen';
 import MedicalProvisionsScreen from '../../../components/medical/MedicalProvisionsScreen';
@@ -2705,10 +2706,9 @@ function CrewingManagerPortalDashboardShell() {
                 )}
 
                 {activeScreen === 's-contract' && (
-                  <AssignmentsContractsScreen
-                    preset="rotation"
-                    canWrite
-                    defaultSection="contracts"
+                  <ContractsSwitch
+                    role="crewing-manager"
+                    legacy={<AssignmentsContractsScreen preset="rotation" canWrite defaultSection="contracts" />}
                   />
                 )}
 
