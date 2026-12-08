@@ -12,12 +12,11 @@ import {
   Bell,
   X,
   AlertTriangle,
-  FileText,
   CheckCircle2,
   Info,
   Calendar,
   ShieldCheck,
-  UserPlus
+  UserPlus,
 } from 'lucide-react';
 import './HRDirectorPortal.css';
 import '../../../components/shared/hrPortalSpacing.css';
@@ -31,12 +30,8 @@ import PortalCrewProfileDetail from '../../../components/portal/PortalCrewProfil
 import { getPortalCrewProfile } from '../../../components/portal/portalCrewProfiles';
 import {
   loadActiveAssignments,
-  loadExpiringAssignments,
-  contractStatusBadge,
-  certStatusBadge,
   formatDateShort,
   loadCertificates,
-  daysUntil,
 } from '../../../services/assignmentsWiring';
 import JoiningFormalitiesScreen from '../../../components/onboarding/JoiningFormalitiesScreen';
 import ComplianceReadinessScreen from '../../../components/compliance/ComplianceReadinessScreen';
@@ -44,6 +39,7 @@ import ManningPlanScreen from '../../../components/manning/ManningPlanScreen';
 import TrainingCompetencyScreen from '../../../components/training/TrainingCompetencyScreen';
 import CertificatesExpiryScreen from '../../../components/certificates/CertificatesExpiryScreen';
 import AssignmentsContractsScreen from '../../../components/assignments/AssignmentsContractsScreen';
+import ContractsSwitch from '../../../features/contracts/ContractsSwitch';
 import RecruitmentTalentScreen from '../../../components/recruitment/RecruitmentTalentScreen';
 import WagePayrollScreen from '../../../components/payroll/WagePayrollScreen';
 import BudgetCostExpensesScreen from '../../../components/budget/BudgetCostExpensesScreen';
@@ -64,6 +60,7 @@ import {
 import PortalLiveApprovalRows from '../../../components/shared/PortalLiveApprovalRows';
 import { subscribeToPortalLiveRefresh } from '../../../services/socket';
 import { listSharedCrew, unwrapCrewList } from '../../../services/sharedCrewApi';
+import { CrewOptionList, VesselOptionList } from '../../../hooks/useLiveOptions';
 import {
   LEAVE_TYPES,
   listLeave,
@@ -79,32 +76,7 @@ import {
   leaveStatusClass,
 } from '../../../services/leaveApi';
 /** Demo pending leave queue — pagination on Leave Management screen. */
-const PENDING_LEAVE_REQUESTS_DEMO = [
-  { id: 'PL-001', name: 'Capt. Rodriguez', rank: 'Master', vessel: 'MV Crystal Bay', type: 'Annual Leave', dur: '28 days', from: 'Dec 15', ava: 'CR' },
-  { id: 'PL-002', name: 'Andrei Kovalev', rank: '2nd Engineer', vessel: 'MT Global Horizon', type: 'Compassionate', dur: '14 days', from: 'May 05', ava: 'AK' },
-  { id: 'PL-003', name: 'Li Wei', rank: '3rd Officer', vessel: 'MV Oceanic Pride', type: 'Shore Leave', dur: '3 days', from: 'May 01', ava: 'LW' },
-  { id: 'PL-004', name: 'Maria Chen', rank: '3rd Officer', vessel: 'MT Pacific Star', type: 'Vacation', dur: '14 days', from: 'May 20', ava: 'MC' },
-  { id: 'PL-005', name: 'Alexei Petrov', rank: 'Chief Engineer', vessel: 'MV Crystal Bay', type: 'Annual Leave', dur: '21 days', from: 'Jun 01', ava: 'AP' },
-  { id: 'PL-006', name: 'John Santos', rank: 'AB Seaman', vessel: 'MV Oceanic Pride', type: 'Sick Leave', dur: '7 days', from: 'Apr 28', ava: 'JS' },
-  { id: 'PL-007', name: 'Wei Zhang', rank: '3rd Engineer', vessel: 'MV Sea Venture', type: 'Annual Leave', dur: '18 days', from: 'Jul 10', ava: 'WZ' },
-  { id: 'PL-008', name: 'Rajiv Patel', rank: 'Bosun', vessel: 'MV Sea Venture', type: 'Shore Leave', dur: '5 days', from: 'May 14', ava: 'RP' },
-  { id: 'PL-009', name: 'David Okonkwo', rank: 'Oiler', vessel: 'MT Pacific Star', type: 'Compassionate', dur: '10 days', from: 'May 08', ava: 'DO' },
-  { id: 'PL-010', name: 'Carlos Reyes', rank: 'AB Seaman', vessel: 'MV Oceanic Pride', type: 'Annual Leave', dur: '30 days', from: 'Aug 01', ava: 'CR' },
-  { id: 'PL-011', name: 'Sergei Volkov', rank: 'Chief Officer', vessel: 'MT Global Horizon', type: 'Training Leave', dur: '12 days', from: 'Jun 18', ava: 'SV' },
-  { id: 'PL-012', name: 'Hassan Ahmed', rank: 'Cook', vessel: 'MV Crystal Bay', type: 'Annual Leave', dur: '14 days', from: 'Sep 05', ava: 'HA' },
-  { id: 'PL-013', name: 'Yuki Tanaka', rank: '2nd Officer', vessel: 'MV Oceanic Pride', type: 'Shore Leave', dur: '4 days', from: 'May 22', ava: 'YT' },
-  { id: 'PL-014', name: 'Oleg Smirnov', rank: 'Engine Cadet', vessel: 'MV Sea Venture', type: 'Study Leave', dur: '45 days', from: 'Jun 01', ava: 'OS' },
-  { id: 'PL-015', name: 'Nguyen Van Hai', rank: 'Oiler', vessel: 'MT Pacific Star', type: 'Annual Leave', dur: '30 days', from: 'Nov 01', ava: 'NH' },
-  { id: 'PL-016', name: 'Emma Larsen', rank: 'Chief Stew', vessel: 'MV Crystal Bay', type: 'Maternity', dur: '120 days', from: 'Jul 01', ava: 'EL' },
-  { id: 'PL-017', name: 'Kumar Selvam', rank: 'Fitter', vessel: 'MT Global Horizon', type: 'Sick Leave', dur: '14 days', from: 'May 18', ava: 'KS' },
-  { id: 'PL-018', name: 'Bruno Costa', rank: '2nd Engineer', vessel: 'MV Oceanic Pride', type: 'Annual Leave', dur: '22 days', from: 'Oct 15', ava: 'BC' },
-  { id: 'PL-019', name: 'Fatima Noor', rank: 'Purser', vessel: 'MT Pacific Star', type: 'Special Leave', dur: '6 days', from: 'May 25', ava: 'FN' },
-  { id: 'PL-020', name: 'Henrik Nilsen', rank: 'Electrician', vessel: 'MV Sea Venture', type: 'Annual Leave', dur: '21 days', from: 'Dec 10', ava: 'HN' },
-  { id: 'PL-021', name: 'Luis Garcia', rank: '3rd Officer', vessel: 'MV Crystal Bay', type: 'Shore Leave', dur: '3 days', from: 'Jun 08', ava: 'LG' },
-  { id: 'PL-022', name: 'Tom Williams', rank: 'Master', vessel: 'MV Sea Venture', type: 'Annual Leave', dur: '35 days', from: 'Jan 05', ava: 'TW' },
-  { id: 'PL-023', name: 'Priya Sharma', rank: '2nd Engineer', vessel: 'MT Pacific Star', type: 'Vacation', dur: '14 days', from: 'Jun 28', ava: 'PS' },
-  { id: 'PL-024', name: 'Viktor Kozlov', rank: 'Pumpman', vessel: 'MT Global Horizon', type: 'Annual Leave', dur: '28 days', from: 'Jul 22', ava: 'VK' },
-];
+// Demo records removed (Ganesh, 5 Dec 2026). TODO(api): load from the crew / leave / vessel APIs.
 
 /** Leave / rotation markers on the overview calendar (YYYY-MM-DD). */
 const LEAVE_CALENDAR_EVENTS = [
@@ -168,60 +140,28 @@ function paginateList(items, page, pageSize) {
 }
 
 /** All Crew tab — paginated table (replace with API). */
-const CREW_ALL_CREW_DEMO = [
-  { crewId: 'CDX-2847', initials: 'JS', initBg: 'var(--brand)', name: 'John Santos', rank: 'AB Seaman', dept: 'Deck', vessel: 'MV Oceanic Pride', nat: 'Filipino', contractStart: 'Jul 15, 2025', contractEnd: 'Jul 15, 2026', certs: { label: 'Valid', tone: 'green' }, status: 'On Board' },
-  { crewId: 'CDX-2846', initials: 'MC', initBg: '#f59e0b', name: 'Maria Chen', rank: '3rd Officer', dept: 'Deck', vessel: 'MT Pacific Star', nat: 'Chinese', contractStart: 'Aug 22, 2025', contractEnd: 'Aug 22, 2026', certs: { label: '2 Expiring', tone: 'gold' }, status: 'On Board' },
-  { crewId: 'CDX-2845', initials: 'AP', initBg: 'var(--gold)', name: 'Alexei Petrov', rank: 'Chief Engineer', dept: 'Engine', vessel: 'MV Crystal Bay', nat: 'Ukrainian', contractStart: 'Sep 10, 2025', contractEnd: 'Sep 10, 2026', certs: { label: '1 Critical', tone: 'red' }, status: 'On Board' },
-  { crewId: 'CDX-2844', initials: 'WZ', initBg: '#0fc4b5', name: 'Wei Zhang', rank: '3rd Engineer', dept: 'Engine', vessel: 'MV Sea Venture', nat: 'Chinese', contractStart: 'Nov 02, 2025', contractEnd: 'Nov 02, 2026', certs: { label: 'Valid', tone: 'green' }, status: 'On Board' },
-  { crewId: 'CDX-2843', initials: 'RP', initBg: 'var(--purple)', name: 'Rajiv Patel', rank: 'Bosun', dept: 'Deck', vessel: 'MV Sea Venture', nat: 'Indian', contractStart: 'Jan 08, 2026', contractEnd: 'Jan 08, 2027', certs: { label: 'Pending', tone: 'gray' }, status: 'On Board' },
-  { crewId: 'CDX-2842', initials: 'AK', initBg: '#e67e22', name: 'Andrei Kovalev', rank: '2nd Engineer', dept: 'Engine', vessel: 'MT Global Horizon', nat: 'Russian', contractStart: 'Mar 14, 2026', contractEnd: 'Mar 14, 2027', certs: { label: 'Valid', tone: 'green' }, status: 'On Board' },
-  { crewId: 'CDX-2841', initials: 'DO', initBg: '#f59e0b', name: 'David Okonkwo', rank: 'Oiler', dept: 'Engine', vessel: 'MT Pacific Star', nat: 'Nigerian', contractStart: 'Oct 01, 2025', contractEnd: 'Oct 01, 2026', certs: { label: 'Expiring', tone: 'gold' }, status: 'On Board' },
-  { crewId: 'CDX-2840', initials: 'NH', initBg: 'var(--accent)', name: 'Nguyen Van Hai', rank: 'Oiler', dept: 'Engine', vessel: 'MT Pacific Star', nat: 'Vietnamese', contractStart: 'Dec 20, 2025', contractEnd: 'Dec 20, 2026', certs: { label: 'Valid', tone: 'green' }, status: 'On Board' },
-  { crewId: 'CDX-2839', initials: 'CR', initBg: '#95a5a6', name: 'Carlos Reyes', rank: 'AB Seaman', dept: 'Deck', vessel: 'MV Oceanic Pride', nat: 'Filipino', contractStart: 'Feb 28, 2026', contractEnd: 'Feb 28, 2027', certs: { label: 'Valid', tone: 'green' }, status: 'On Board' },
-  { crewId: 'CDX-2838', initials: 'HA', initBg: '#e74c3c', name: 'Hassan Ahmed', rank: 'Cook', dept: 'Catering', vessel: 'MV Crystal Bay', nat: 'Egyptian', contractStart: 'Jul 30, 2025', contractEnd: 'Jul 30, 2026', certs: { label: 'Pending', tone: 'gray' }, status: 'On Board' },
-];
+// Demo records removed (Ganesh, 5 Dec 2026). TODO(api): load from the crew / leave / vessel APIs.
+const CREW_ALL_CREW_DEMO = [];
 
-const CREW_TRAINING_DEMO = [
-  { crewId: 'CDX-2843', name: 'Wei Zhang', rank: '2nd Engineer', course: 'COC Renewal', center: 'Shanghai Maritime Univ', startDate: 'Apr 15', endDate: 'May 10', progress: 72, status: 'In Training', statusTone: 'gold' },
-  { crewId: 'CDX-2910', name: 'Wei Zhang', rank: '3rd Engineer', course: 'ECDIS Type Specific', center: 'Manila Center', startDate: 'Apr 25', endDate: 'Apr 30', progress: 65, status: 'In Progress', statusTone: 'gold' },
-  { crewId: 'CDX-2912', name: 'Siti Rahman', rank: '2nd Officer', course: 'Bridge Resource Mgmt', center: 'Singapore STC', startDate: 'May 01', endDate: 'May 14', progress: 40, status: 'In Training', statusTone: 'gold' },
-  { crewId: 'CDX-2915', name: 'Viktor Menshov', rank: 'Electrician', course: 'High Voltage Safety', center: 'Odessa Maritime', startDate: 'Apr 28', endDate: 'May 05', progress: 85, status: 'In Training', statusTone: 'gold' },
-  { crewId: 'CDX-2918', name: 'Anil Sharma', rank: 'AB Seaman', course: 'STCW Refresher', center: 'Mumbai Training Hub', startDate: 'May 03', endDate: 'May 17', progress: 18, status: 'In Training', statusTone: 'gold' },
-  { crewId: 'CDX-2920', name: 'Olga Petrenko', rank: 'Chief Cook', course: 'Food Safety Level 2', center: 'Odessa Maritime', startDate: 'May 06', endDate: 'May 20', progress: 10, status: 'In Training', statusTone: 'gold' },
-];
-
-const CREW_DB_TAB_COUNTS = {
-  'All Crew': 2847,
-  'On Board': 2104,
-  'On Leave': 398,
-  Available: 215,
-  Training: 130,
-};
+// Demo records removed (Ganesh, 5 Dec 2026). TODO(api): load from the crew / leave / vessel APIs.
+const CREW_TRAINING_DEMO = [];
 
 const CREW_DB_TABS = ['All Crew', 'On Board', 'On Leave', 'Available', 'Training'];
 
-const CREW_AVAILABLE_DEMO = [
-  { crewId: 'CDX-2844', name: 'Ricardo Diaz', rank: 'Captain', dept: 'Officers', lastVessel: 'MV Sea Venture', availableSince: 'Apr 01', seaService: '18y', certs: { label: 'Valid', tone: 'green' } },
-  { crewId: 'CDX-2898', name: 'Pedro Martinez', rank: 'AB Seaman', dept: 'Deck', lastVessel: 'MT Global Horizon', availableSince: 'Apr 20', seaService: '3y', certs: { label: 'Valid', tone: 'green' } },
-  { crewId: 'CDX-2895', name: 'Anil Kumar', rank: 'Bosun', dept: 'Deck', lastVessel: 'MV Oceanic Pride', availableSince: 'Mar 28', seaService: '12y', certs: { label: 'Valid', tone: 'green' } },
-  { crewId: 'CDX-2891', name: 'Rajesh Kumar', rank: 'Oiler', dept: 'Engine', lastVessel: 'MV Pride', availableSince: 'Apr 12', seaService: '6y', certs: { label: 'Valid', tone: 'green' } },
-  { crewId: 'CDX-2887', name: 'Yuki Tanaka', rank: '2nd Officer', dept: 'Officers', lastVessel: 'MT Horizon', availableSince: 'Apr 25', seaService: '9y', certs: { label: 'Valid', tone: 'green' } },
-  { crewId: 'CDX-2883', name: 'Chen Wei', rank: '3rd Engineer', dept: 'Engine', lastVessel: 'MT Pacific Star', availableSince: 'May 02', seaService: '5y', certs: { label: 'Valid', tone: 'green' } },
-  { crewId: 'CDX-2879', name: 'Sergei Volkov', rank: 'Chief Officer', dept: 'Officers', lastVessel: 'MT Global Horizon', availableSince: 'Apr 08', seaService: '14y', certs: { label: 'Valid', tone: 'green' } },
-  { crewId: 'CDX-2875', name: 'Hassan Ahmed', rank: 'Cook', dept: 'Catering', lastVessel: 'MV Crystal Bay', availableSince: 'Apr 15', seaService: '7y', certs: { label: 'Valid', tone: 'green' } },
-  { crewId: 'CDX-2871', name: 'Nguyen Van Hai', rank: 'Oiler', dept: 'Engine', lastVessel: 'MT Pacific Star', availableSince: 'May 05', seaService: '4y', certs: { label: 'Valid', tone: 'green' } },
-];
+// Demo records removed (Ganesh, 5 Dec 2026). TODO(api): load from the crew / leave / vessel APIs.
+const CREW_AVAILABLE_DEMO = [];
 
-const CREW_ON_LEAVE_DEMO = [
-  { crewId: 'CDX-2846', name: 'Maria Chen', rank: '3rd Officer', lastVessel: 'MT Pacific Star', leaveStart: 'Mar 20, 2026', expectedReturn: 'May 15, 2026', leaveType: 'Annual Leave', leaveTypeTone: 'gold' },
-  { crewId: 'CDX-2835', name: 'Rajiv Patel', rank: 'Bosun', lastVessel: 'MV Sea Venture', leaveStart: 'May 01, 2026', expectedReturn: 'Jun 10, 2026', leaveType: 'Vacation', leaveTypeTone: 'gold' },
-  { crewId: 'CDX-2832', name: 'Carlos Reyes', rank: 'AB Seaman', lastVessel: 'MV Oceanic Pride', leaveStart: 'Apr 18, 2026', expectedReturn: 'Jun 05, 2026', leaveType: 'Medical Leave', leaveTypeTone: 'gold' },
-  { crewId: 'CDX-2828', name: 'Tom Williams', rank: 'Master', lastVessel: 'MV Sea Venture', leaveStart: 'Apr 10, 2026', expectedReturn: 'May 28, 2026', leaveType: 'Annual Leave', leaveTypeTone: 'gold' },
-  { crewId: 'CDX-2824', name: 'Priya Sharma', rank: '2nd Engineer', lastVessel: 'MT Pacific Star', leaveStart: 'Mar 05, 2026', expectedReturn: 'Apr 22, 2026', leaveType: 'Compassionate', leaveTypeTone: 'gray' },
-  { crewId: 'CDX-2820', name: 'Bruno Costa', rank: 'Chief Cook', lastVessel: 'MV Crystal Bay', leaveStart: 'May 08, 2026', expectedReturn: 'Jun 20, 2026', leaveType: 'Vacation', leaveTypeTone: 'gold' },
-  { crewId: 'CDX-2816', name: 'Fatima Noor', rank: 'Purser', lastVessel: 'MT Global Horizon', leaveStart: 'Apr 02, 2026', expectedReturn: 'May 18, 2026', leaveType: 'Shore Leave', leaveTypeTone: 'gold' },
-  { crewId: 'CDX-2812', name: 'Henrik Nilsen', rank: 'Electrician', lastVessel: 'MV Oceanic Pride', leaveStart: 'Feb 25, 2026', expectedReturn: 'Apr 30, 2026', leaveType: 'Medical Leave', leaveTypeTone: 'gold' },
-];
+// Demo records removed (Ganesh, 5 Dec 2026). TODO(api): load from the crew / leave / vessel APIs.
+const CREW_ON_LEAVE_DEMO = [];
+
+// Counts come from the loaded lists; declared after them so they exist.
+const CREW_DB_TAB_COUNTS = {
+  'All Crew': CREW_ALL_CREW_DEMO.length,
+  'On Board': CREW_ALL_CREW_DEMO.length,
+  'On Leave': CREW_ON_LEAVE_DEMO.length,
+  Available: CREW_AVAILABLE_DEMO.length,
+  Training: CREW_TRAINING_DEMO.length,
+};
 
 const CREW_ON_BOARD_DEMO = CREW_ALL_CREW_DEMO.map((row, idx) => {
   const joinedDates = ['Jan 15, 2026', 'Feb 22, 2026', 'Feb 05, 2026', 'Nov 02, 2025', 'Jan 08, 2026', 'Mar 14, 2026', 'Oct 01, 2025', 'Dec 20, 2025', 'Feb 28, 2026', 'Jul 30, 2025'];
@@ -274,57 +214,28 @@ function buildMonthGridCells(viewYear, viewMonthIdx) {
 }
 
 /** Single source for sidebar badges & matching KPIs (replace with API counts later). */
+// TODO(api): every figure here was a made-up number; they show '—' until the KPI API exists.
 const HR_METRICS = {
-  activeCrew: 2847,
-  openRequisitions: 12,
-  onboardingInProgress: 18,
-  contractsAttention: 23,
-  onboardingPendingDocs: 23,
-  leavePendingRequests: PENDING_LEAVE_REQUESTS_DEMO.length,
-  trainingCertActions: 15,
-  complianceOpenFindings: 5,
-  grievancesOpen: 3,
-  approvalsPending: 0,
-  certExpiring60d: 47,
-  certCritical30d: 8,
-  vesselsBelowMin: 3,
+  activeCrew: '—',
+  openRequisitions: '—',
+  onboardingInProgress: '—',
+  contractsAttention: '—',
+  onboardingPendingDocs: '—',
+  leavePendingRequests: '—',
+  trainingCertActions: '—',
+  complianceOpenFindings: '—',
+  grievancesOpen: '—',
+  approvalsPending: '—',
+  certExpiring60d: '—',
+  certCritical30d: '—',
+  vesselsBelowMin: '—',
 };
-const HR_TOPBAR_VESSELS = [
-  { id: 'v1', name: 'MV Oceanic Pride', isLive: true },
-  { id: 'v2', name: 'MT Pacific Star', isLive: true },
-  { id: 'v3', name: 'MV Crystal Bay', isLive: true },
-  { id: 'v4', name: 'MT Global Horizon', isLive: false },
-  { id: 'v5', name: 'MV Sea Venture', isLive: true }
-];
+// Demo records removed (Ganesh, 5 Dec 2026). TODO(api): load from the crew / leave / vessel APIs.
+const HR_TOPBAR_VESSELS = [];
 const fmtHr = (n) => (typeof n === 'number' ? n.toLocaleString('en-US') : String(n));
 
 const HR_SESSION_STORAGE_KEY = 'hr-portal-navigation';
 
-const HR_ALLOWED_SCREENS = new Set([
-  'dashboard',
-  'profile',
-  'crew-db',
-  'crew-profile-detail',
-  'recruitment',
-  'onboarding',
-  'contracts',
-  'payroll',
-  'crew-planning',
-  'leave',
-  'training',
-  'performance',
-  'compliance',
-  'grievances',
-  'medical',
-  'analytics',
-  'reports',
-  'budget',
-  'approvals',
-  'documents',
-  'settings',
-  'vessels',
-  'audit-log',
-]);
 
 const HR_DEFAULT_ACTIVE_TABS = {
   crew: 'All Crew',
@@ -366,18 +277,6 @@ function clearHrNavigationSession() {
   }
 }
 
-function resolveInitialActiveScreen() {
-  const saved = loadHrNavigationSession();
-  const screen = saved?.activeScreen;
-  if (screen && HR_ALLOWED_SCREENS.has(screen)) {
-    if (screen === 'crew-profile-detail' && !saved?.selectedCrewId) {
-      return 'crew-db';
-    }
-    return screen;
-  }
-  if (screen === 'crew-profile') return 'crew-db';
-  return 'dashboard';
-}
 
 function resolveInitialActiveTabs() {
   const saved = loadHrNavigationSession();
@@ -417,7 +316,6 @@ function HRDirectorPortalShell() {
   // Profile States
   const [profileImageUrl, setProfileImageUrl] = useState(user?.profileImageUrl || '');
   const [profileBannerUrl, setProfileBannerUrl] = useState(user?.profileBannerUrl || '');
-  const [isBannerPickerOpen, setIsBannerPickerOpen] = useState(false);
   const [toast, setToast] = useState(null);
   const [selectedLeaveRequest, setSelectedLeaveRequest] = useState(null);
   const [leaveRows, setLeaveRows] = useState([]);
@@ -522,8 +420,6 @@ function HRDirectorPortalShell() {
   const [selectedCrewId, setSelectedCrewId] = useState(initialSelectedCrew.crewId);
   const [selectedCrewRow, setSelectedCrewRow] = useState(initialSelectedCrew.row);
 
-  const avatarInputRef = useRef(null);
-  const bannerInputRef = useRef(null);
   const topbarDropdownRef = useRef(null);
 
   // Vessels state
@@ -586,13 +482,6 @@ function HRDirectorPortalShell() {
     };
   }, [activeScreen]);
 
-  const hrExpiringContracts = useMemo(
-    () => hrContractRows.filter((c) => {
-      const d = daysUntil(c.endDate);
-      return d != null && d >= 0 && d <= 60;
-    }).length,
-    [hrContractRows]
-  );
 
   useEffect(() => {
     saveHrNavigationSession({
@@ -747,7 +636,6 @@ function HRDirectorPortalShell() {
       if (data.profileBannerUrl) {
         setProfileBannerUrl(data.profileBannerUrl);
         setUser(prev => ({ ...(prev || {}), profileBannerUrl: data.profileBannerUrl }));
-        setIsBannerPickerOpen(false);
         showToast('Profile banner updated successfully!');
       }
     } catch (err) {
@@ -762,7 +650,6 @@ function HRDirectorPortalShell() {
       if (resp.status === 200) {
         setProfileBannerUrl(url);
         setUser(prev => ({ ...(prev || {}), profileBannerUrl: url }));
-        setIsBannerPickerOpen(false);
         showToast('Profile banner updated successfully!');
       }
     } catch (err) {
@@ -771,12 +658,6 @@ function HRDirectorPortalShell() {
     }
   };
 
-  const predefinedBanners = [
-    { id: 1, name: 'Deep Sea', url: 'https://images.unsplash.com/photo-1551244072-5d12893278ab?auto=format&fit=crop&q=80' },
-    { id: 2, name: 'Sunset Marine', url: 'https://images.unsplash.com/photo-1517315003714-a071486bd9ea?auto=format&fit=crop&q=80' },
-    { id: 3, name: 'Ocean Blueprint', url: 'https://images.unsplash.com/photo-1519751138087-5bf79df62d5b?auto=format&fit=crop&q=80' },
-    { id: 4, name: 'Vessel Night', url: 'https://images.unsplash.com/photo-1499916078039-922301b0eb9b?auto=format&fit=crop&q=80' }
-  ];
 
   const handleLogout = () => {
     clearHrNavigationSession();
@@ -1575,7 +1456,7 @@ function HRDirectorPortalShell() {
         <div className="sb2"><i className="fa-solid fa-search"></i><input placeholder="Search by name, rank, CDC, vessel..." /></div>
         <select className="fsel"><option>All Departments</option><option>Deck</option><option>Engine</option><option>Catering</option><option>Officers</option></select>
         <select className="fsel"><option>All Ranks</option><option>Captain/Master</option><option>Chief Officer</option><option>Chief Engineer</option><option>2nd Officer</option><option>3rd Officer</option><option>AB Seaman</option><option>Oiler</option><option>Cook</option></select>
-        <select className="fsel"><option>All Vessels</option><option>MV Oceanic Pride</option><option>MT Pacific Star</option><option>MV Crystal Bay</option><option>MT Global Horizon</option><option>MV Sea Venture</option></select>
+        <select className="fsel"><option>All Vessels</option><VesselOptionList /></select>
         <select className="fsel"><option>All Nationalities</option><option>Filipino</option><option>Indian</option><option>Chinese</option><option>Ukrainian</option><option>Russian</option><option>Indonesian</option><option>Japanese</option></select>
       </div>
 
@@ -1746,10 +1627,9 @@ function HRDirectorPortalShell() {
 
   const renderContracts = () => (
     <div className="screen active">
-      <AssignmentsContractsScreen
-        preset="rotation"
-        canWrite={false}
-        defaultSection="contracts"
+      <ContractsSwitch
+        role="hr-director"
+        legacy={<AssignmentsContractsScreen preset="rotation" canWrite={false} defaultSection="contracts" />}
       />
     </div>
   );
@@ -1771,77 +1651,6 @@ function HRDirectorPortalShell() {
     </div>
   );
 
-  const renderPayroll = () => {
-    const payrollTabs = ['Payroll Summary', 'Overtime Report'];
-    const payTab = payrollTabs.includes(activeTabs.pay) ? activeTabs.pay : 'Payroll Summary';
-
-    return (
-      <div className="screen active">
-        <div className="sh">
-          <div><h2>Payroll & Benefits</h2><div className="sub">Crew compensation, allotments, overtime, and benefits administration</div></div>
-          <div className="sh-actions"><button className="tbtn pri" onClick={() => openModal('m-payroll')}><i className="fa-solid fa-play"></i> Run Payroll</button><button className="tbtn green"><i className="fa-solid fa-file-invoice-dollar"></i> Payslips</button></div>
-        </div>
-        <div className="kpi-row">
-          <div className="kpi"><div className="kl">Monthly Payroll</div><div className="kv" style={{ color: 'var(--brand)' }}>$3.2M</div><div className="kd" style={{ color: 'var(--success)' }}>-2.1% vs budget</div></div>
-          <div className="kpi"><div className="kl">Overtime Cost</div><div className="kv" style={{ color: 'var(--gold)' }}>$142K</div><div className="kd" style={{ color: 'var(--danger)' }}>+8.3% vs last month</div></div>
-          <div className="kpi"><div className="kl">Allotments</div><div className="kv">1,847</div></div>
-          <div className="kpi"><div className="kl">Pending</div><div className="kv" style={{ color: 'var(--danger)' }}>34</div></div>
-        </div>
-        <div className="tabs">
-          {payrollTabs.map((tab) => (
-            <button key={tab} type="button" className={`tb ${payTab === tab ? 'active' : ''}`} onClick={() => switchTab('pay', tab)}>{tab}</button>
-          ))}
-        </div>
-        {payTab === 'Payroll Summary' && (
-          <div className="row">
-            <div className="c2 card">
-              <div className="ch"><h3>Payroll by Vessel</h3></div>
-              <div className="tw">
-                <table>
-                  <thead><tr><th>Vessel</th><th>Crew Count</th><th>Base Pay</th><th>Overtime</th><th>Allowances</th><th>Total</th></tr></thead>
-                  <tbody>
-                    <tr><td style={{ fontWeight: 600 }}>MV Oceanic Pride</td><td>22</td><td>$185K</td><td>$28.5K</td><td>$12K</td><td style={{ fontWeight: 700 }}>$225.5K</td></tr>
-                    <tr><td style={{ fontWeight: 600 }}>MT Pacific Star</td><td>28</td><td>$248K</td><td>$31K</td><td>$15K</td><td style={{ fontWeight: 700 }}>$294K</td></tr>
-                    <tr><td style={{ fontWeight: 600 }}>MV Crystal Bay</td><td>22</td><td>$192K</td><td>$18K</td><td>$11K</td><td style={{ fontWeight: 700 }}>$221K</td></tr>
-                    <tr><td style={{ fontWeight: 600 }}>MT Global Horizon</td><td>29</td><td>$265K</td><td>$35K</td><td>$16.5K</td><td style={{ fontWeight: 700 }}>$316.5K</td></tr>
-                    <tr><td style={{ fontWeight: 600 }}>MV Sea Venture</td><td>25</td><td>$210K</td><td>$22K</td><td>$13K</td><td style={{ fontWeight: 700 }}>$245K</td></tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-            <div className="c2 card">
-              <div className="ch"><h3>Payroll Cost Trend</h3></div>
-              <div className="chart-bars">
-                <div className="bar-col"><div className="bar-val">$3.0M</div><div className="bar" style={{ height: '75%', background: 'var(--brand)' }}></div><div className="bar-lbl">Nov</div></div>
-                <div className="bar-col"><div className="bar-val">$3.1M</div><div className="bar" style={{ height: '78%', background: 'var(--brand)' }}></div><div className="bar-lbl">Dec</div></div>
-                <div className="bar-col"><div className="bar-val">$3.3M</div><div className="bar" style={{ height: '83%', background: 'var(--gold)' }}></div><div className="bar-lbl">Jan</div></div>
-                <div className="bar-col"><div className="bar-val">$3.1M</div><div className="bar" style={{ height: '78%', background: 'var(--brand)' }}></div><div className="bar-lbl">Feb</div></div>
-                <div className="bar-col"><div className="bar-val">$3.0M</div><div className="bar" style={{ height: '75%', background: 'var(--brand)' }}></div><div className="bar-lbl">Mar</div></div>
-                <div className="bar-col"><div className="bar-val">$3.2M</div><div className="bar" style={{ height: '80%', background: 'var(--brand)' }}></div><div className="bar-lbl">Apr</div></div>
-              </div>
-            </div>
-          </div>
-        )}
-        {payTab === 'Overtime Report' && (
-          <div className="card">
-            <div className="ch"><h3>Overtime Report — April 2026</h3></div>
-            <div className="tw">
-              <table>
-                <thead><tr><th>Vessel</th><th>Rank / Role</th><th>Crew</th><th>OT Hours</th><th>Rate</th><th>Amount</th><th>Status</th></tr></thead>
-                <tbody>
-                  <tr><td style={{ fontWeight: 600 }}>MV Oceanic Pride</td><td>Deck</td><td>Multiple</td><td>412</td><td>1.25×</td><td style={{ fontWeight: 700 }}>$28,500</td><td><span className="b b-green">Posted</span></td></tr>
-                  <tr><td style={{ fontWeight: 600 }}>MT Pacific Star</td><td>Engine</td><td>Multiple</td><td>356</td><td>1.25×</td><td style={{ fontWeight: 700 }}>$31,000</td><td><span className="b b-green">Posted</span></td></tr>
-                  <tr><td style={{ fontWeight: 600 }}>MV Crystal Bay</td><td>Mixed</td><td>Multiple</td><td>241</td><td>1.25×</td><td style={{ fontWeight: 700 }}>$18,000</td><td><span className="b b-gold">Review</span></td></tr>
-                  <tr><td style={{ fontWeight: 600 }}>MT Global Horizon</td><td>Engine</td><td>Multiple</td><td>398</td><td>1.25×</td><td style={{ fontWeight: 700 }}>$35,000</td><td><span className="b b-green">Posted</span></td></tr>
-                  <tr><td style={{ fontWeight: 600 }}>MV Sea Venture</td><td>Deck</td><td>Multiple</td><td>289</td><td>1.25×</td><td style={{ fontWeight: 700 }}>$22,000</td><td><span className="b b-green">Posted</span></td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-      </div>
-    );
-  };
 
   const renderCrewPlanning = () => (
     <div className="screen active">
@@ -2294,336 +2103,6 @@ function HRDirectorPortalShell() {
   );
 
 
-  const renderTraining = () => (
-    <div className="screen active">
-      <div className="sh">
-        <div>
-          <h2>Training & Certifications</h2>
-          <div className="sub">STCW, MLC, COC, training schedules, compliance tracking</div>
-        </div>
-        <div className="sh-actions">
-          <button className="tbtn pri" onClick={() => openModal('m-training')}>
-            <i className="fa-solid fa-plus"></i> Schedule Training
-          </button>
-          <button className="tbtn green">
-            <i className="fa-solid fa-certificate"></i> Cert Report
-          </button>
-        </div>
-      </div>
-
-      <CollapsibleNotice className="al al-d" style={{ marginBottom: '14px' }}>
-        <i className="fa-solid fa-fire"></i> <strong>8 critical certificates</strong> expiring within 30 days — immediate STCW refresher required.
-      </CollapsibleNotice>
-
-      <div className="kpi-row">
-        <div className="kpi">
-          <div className="kl">Valid Certs</div>
-          <div className="kv" style={{ color: 'var(--success)' }}>12,458</div>
-        </div>
-        <div className="kpi">
-          <div className="kl">Expiring (30d)</div>
-          <div className="kv" style={{ color: 'var(--danger)' }}>8</div>
-        </div>
-        <div className="kpi">
-          <div className="kl">Expiring (60d)</div>
-          <div className="kv" style={{ color: 'var(--gold)' }}>47</div>
-        </div>
-        <div className="kpi">
-          <div className="kl">In Training</div>
-          <div className="kv" style={{ color: 'var(--brand)' }}>130</div>
-        </div>
-        <div className="kpi">
-          <div className="kl">STCW Rate</div>
-          <div className="kv" style={{ color: 'var(--success)' }}>98.1%</div>
-        </div>
-      </div>
-
-      <div className="tabs">
-        {['Certificate Tracker', 'Training Calendar', 'STCW Matrix', 'Training Centers'].map(tab => (
-          <button
-            key={tab}
-            className={`tb ${activeTabs.tr === tab ? 'active' : ''}`}
-            onClick={() => switchTab('tr', tab)}
-          >
-            {tab}
-          </button>
-        ))}
-      </div>
-
-      <div className="tab-panels">
-        {(activeTabs.tr === 'Certificate Tracker' || !activeTabs.tr) && (
-          <div className="tp active">
-            <div className="card">
-              <div className="tw">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Crew</th>
-                      <th>Certificate</th>
-                      <th>Issue</th>
-                      <th>Expiry</th>
-                      <th>Authority</th>
-                      <th>Days</th>
-                      <th>Status</th>
-                      <th>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {hrCertRows.length === 0 ? (
-                      <tr><td colSpan={8} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>No certificates found.</td></tr>
-                    ) : hrCertRows.map((c) => {
-                      const d = daysUntil(c.expiryDate);
-                      return (
-                        <tr key={c.id}>
-                          <td style={{ fontWeight: 600 }}>{c.crewMember}</td>
-                          <td>{c.certificateTypeLabel || c.certificateType}</td>
-                          <td>{formatDateShort(c.issueDate)}</td>
-                          <td>{formatDateShort(c.expiryDate)}</td>
-                          <td>{c.issuingAuthority || '—'}</td>
-                          <td style={{ fontWeight: 700, color: d != null && d <= 30 ? 'var(--danger)' : 'inherit' }}>{d ?? '—'}</td>
-                          <td><span className={certStatusBadge(c.status)}>{c.status}</span></td>
-                          <td><button type="button" className="tbtn" style={{ padding: '4px 8px', fontSize: '10px' }}><i className="fa-solid fa-eye"></i></button></td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {activeTabs.tr === 'Training Calendar' && (
-          <div className="tp active">
-            <div className="card">
-              <div className="ch">
-                <h3><i className="fa-solid fa-calendar-alt" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Training Calendar — May 2026</h3>
-              </div>
-              <div className="sched-grid">
-                <div className="sh-cell">Time</div>
-                <div className="sh-cell">Mon 4</div>
-                <div className="sh-cell">Tue 5</div>
-                <div className="sh-cell">Wed 6</div>
-                <div className="sh-cell">Thu 7</div>
-                <div className="sh-cell">Fri 8</div>
-                <div className="sh-cell">Sat 9</div>
-                <div className="sh-cell">Sun 10</div>
-
-                <div className="sh-cell">AM</div>
-                <div className="sd-cell has-event">STCW Batch<br />Manila TC</div>
-                <div className="sd-cell has-event">STCW Batch<br />Manila TC</div>
-                <div className="sd-cell has-event">STCW Batch<br />Manila TC</div>
-                <div className="sd-cell has-event">STCW Batch<br />Manila TC</div>
-                <div className="sd-cell has-event">STCW Batch<br />Manila TC</div>
-                <div className="sd-cell"></div>
-                <div className="sd-cell"></div>
-
-                <div className="sh-cell">PM</div>
-                <div className="sd-cell has-event">GMDSS<br />Shanghai</div>
-                <div className="sd-cell has-event">GMDSS<br />Shanghai</div>
-                <div className="sd-cell"></div>
-                <div className="sd-cell has-event">BRM<br />Singapore</div>
-                <div className="sd-cell has-event">BRM<br />Singapore</div>
-                <div className="sd-cell"></div>
-                <div className="sd-cell"></div>
-
-                <div className="sh-cell">Full Day</div>
-                <div className="sd-cell"></div>
-                <div className="sd-cell"></div>
-                <div className="sd-cell has-event">COC Renew<br />Odessa</div>
-                <div className="sd-cell has-event">COC Renew<br />Odessa</div>
-                <div className="sd-cell has-event">COC Renew<br />Odessa</div>
-                <div className="sd-cell has-event">COC Renew<br />Odessa</div>
-                <div className="sd-cell"></div>
-              </div>
-              <div style={{ marginTop: '14px' }}>
-                <button className="tbtn pri" onClick={() => openModal('m-training')}>
-                  <i className="fa-solid fa-plus"></i> Schedule New Training
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {activeTabs.tr === 'STCW Matrix' && (
-          <div className="tp active">
-            <div className="card">
-              <div className="ch">
-                <h3><i className="fa-solid fa-table" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> STCW Competency Matrix by Rank</h3>
-              </div>
-              <div className="tw">
-                <table className="matrix-table">
-                  <thead>
-                    <tr>
-                      <th>Certificate</th>
-                      <th>Captain</th>
-                      <th>C/Officer</th>
-                      <th>2/Officer</th>
-                      <th>3/Officer</th>
-                      <th>C/Engineer</th>
-                      <th>2/Engineer</th>
-                      <th>AB</th>
-                      <th>Oiler</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td style={{ fontWeight: 600 }}>Basic Safety (VI/1)</td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                    </tr>
-                    <tr>
-                      <td style={{ fontWeight: 600 }}>Adv Firefighting (VI/3)</td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-blue">Opt</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-blue">Opt</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                    </tr>
-                    <tr>
-                      <td style={{ fontWeight: 600 }}>Medical First Aid (VI/4)</td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-blue">Opt</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-blue">Opt</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                    </tr>
-                    <tr>
-                      <td style={{ fontWeight: 600 }}>GMDSS (IV/2)</td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                    </tr>
-                    <tr>
-                      <td style={{ fontWeight: 600 }}>SSO (VI/5)</td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-blue">Opt</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                      <td><span className="b b-blue">Opt</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                    </tr>
-                    <tr>
-                      <td style={{ fontWeight: 600 }}>ECDIS</td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                      <td><span className="b b-gray">—</span></td>
-                    </tr>
-                    <tr>
-                      <td style={{ fontWeight: 600 }}>Tanker Fam (V/1)</td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                      <td><span className="b b-green">âœ“ Req</span></td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {activeTabs.tr === 'Training Centers' && (
-          <div className="tp active">
-            <div className="row">
-              <div className="c2 crew-card">
-                <div className="cn">Manila Maritime Training Center</div>
-                <div className="cr">Manila, Philippines</div>
-                <div className="cm">
-                  <span>Courses: <strong>12</strong></span>
-                  <span>Active Crew: <strong>45</strong></span>
-                  <span>Rating: <strong style={{ color: 'var(--success)' }}>4.7/5</strong></span>
-                </div>
-                <div style={{ fontSize: '10px', color: 'var(--text2)', marginTop: '8px' }}>
-                  STCW, COC Deck/Engine, GMDSS, BRM, Tanker Fam, SSO, ECDIS
-                </div>
-              </div>
-              <div className="c2 crew-card">
-                <div className="cn">Mumbai Maritime Academy</div>
-                <div className="cr">Mumbai, India</div>
-                <div className="cm">
-                  <span>Courses: <strong>10</strong></span>
-                  <span>Active Crew: <strong>28</strong></span>
-                  <span>Rating: <strong style={{ color: 'var(--success)' }}>4.5/5</strong></span>
-                </div>
-                <div style={{ fontSize: '10px', color: 'var(--text2)', marginTop: '8px' }}>
-                  STCW, COC, Medical First Aid, Adv Firefighting, ERM
-                </div>
-              </div>
-            </div>
-            <div className="row">
-              <div className="c2 crew-card">
-                <div className="cn">Singapore MPA Training</div>
-                <div className="cr">Singapore</div>
-                <div className="cm">
-                  <span>Courses: <strong>8</strong></span>
-                  <span>Active Crew: <strong>22</strong></span>
-                  <span>Rating: <strong style={{ color: 'var(--success)' }}>4.8/5</strong></span>
-                </div>
-                <div style={{ fontSize: '10px', color: 'var(--text2)', marginTop: '8px' }}>
-                  BRM, ECDIS, SSO, Tanker Operations, LNG Fam
-                </div>
-              </div>
-              <div className="c2 crew-card">
-                <div className="cn">Odessa Maritime Institute</div>
-                <div className="cr">Odessa, Ukraine</div>
-                <div className="cm">
-                  <span>Courses: <strong>9</strong></span>
-                  <span>Active Crew: <strong>18</strong></span>
-                  <span>Rating: <strong style={{ color: 'var(--brand)' }}>4.3/5</strong></span>
-                </div>
-                <div style={{ fontSize: '10px', color: 'var(--text2)', marginTop: '8px' }}>
-                  STCW, COC Renewal, GMDSS, Adv Firefighting
-                </div>
-              </div>
-            </div>
-            <div className="row">
-              <div className="c2 crew-card">
-                <div className="cn">Shanghai Maritime University</div>
-                <div className="cr">Shanghai, China</div>
-                <div className="cm">
-                  <span>Courses: <strong>11</strong></span>
-                  <span>Active Crew: <strong>17</strong></span>
-                  <span>Rating: <strong style={{ color: 'var(--success)' }}>4.6/5</strong></span>
-                </div>
-                <div style={{ fontSize: '10px', color: 'var(--text2)', marginTop: '8px' }}>
-                  COC, GMDSS, ECDIS, BRM, ERM, Tanker Fam
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
-  );
 
   const renderPerformance = () => (
     <div className="screen active">
@@ -2956,170 +2435,7 @@ function HRDirectorPortalShell() {
     </div>
   );
 
-  const renderMedical = () => (
-    <div className="screen active">
-      <div className="sh">
-        <div><h2>Medical & Welfare</h2><div className="sub">Crew health records, fitness certificates, welfare programs</div></div>
-        <div className="sh-actions"><button className="tbtn pri"><i className="fa-solid fa-plus"></i> New Case</button><button className="tbtn green"><i className="fa-solid fa-download"></i> Report</button></div>
-      </div>
-      <div className="kpi-row">
-        <div className="kpi"><div className="kl">Medical Fit</div><div className="kv" style={{ color: 'var(--success)' }}>2,798</div></div>
-        <div className="kpi"><div className="kl">Temp Unfit</div><div className="kv" style={{ color: 'var(--gold)' }}>38</div></div>
-        <div className="kpi"><div className="kl">Active P&I Cases</div><div className="kv" style={{ color: 'var(--gold)' }}>7</div></div>
-        <div className="kpi"><div className="kl">Certs Expiring</div><div className="kv" style={{ color: 'var(--danger)' }}>14</div></div>
-      </div>
-      <div className="row">
-        <div className="c2 card">
-          <div className="ch"><h3>Active Medical Cases</h3></div>
-          <div className="tw">
-            <table>
-              <thead><tr><th>Case ID</th><th>Crew Member</th><th>Condition</th><th>Vessel</th><th>P&I Status</th><th>Status</th></tr></thead>
-              <tbody>
-                <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>MED-2026-041</td><td>Chen Wei Lin</td><td>Knee Injury</td><td>MV Sea Venture</td><td><span className="b b-green">Covered</span></td><td><span className="b b-gold">Treatment</span></td></tr>
-                <tr><td style={{ fontWeight: 600, color: 'var(--brand)' }}>MED-2026-039</td><td>Ahmed Hassan</td><td>Appendicitis</td><td>MT Pacific Star</td><td><span className="b b-green">Covered</span></td><td><span className="b b-brand">Recovery</span></td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-        <div className="c2 card">
-          <div className="ch"><h3>Welfare Programs</h3></div>
-          <div className="tl-item"><div className="tl-dot" style={{ borderColor: 'var(--brand)', background: 'var(--brand-glow)' }}><i className="fa-solid fa-heart"></i></div><div className="tl-body"><div className="tt">Mental Health Support Program</div><div className="tm">24/7 helpline | 145 sessions this quarter | Satisfaction: 4.6/5</div></div></div>
-          <div className="tl-item"><div className="tl-dot" style={{ borderColor: '#f59e0b', background: 'rgba(245,158,11,.1)' }}><i className="fa-solid fa-wifi"></i></div><div className="tl-body"><div className="tt">Crew Connectivity Initiative</div><div className="tm">Free Wi-Fi on all vessels | 98% uptime | Budget: $45K/qtr</div></div></div>
-        </div>
-      </div>
-    </div>
-  );
 
-  const renderAnalytics = () => (
-    <div className="screen active">
-      <div className="sh">
-        <div>
-          <h2>Workforce Intelligence Center</h2>
-          <div className="sub">Strategic workforce analysis and performance trends — April 2026</div>
-        </div>
-        <div className="sh-actions">
-          <button className="tbtn green"><i className="fa-solid fa-file-excel"></i> Export Raw Data</button>
-          <button className="tbtn pri"><i className="fa-solid fa-plus"></i> Generate Insight</button>
-        </div>
-      </div>
-
-      <div className="kpi-row" style={{ marginTop: '0' }}>
-        <div className="kpi">
-          <div className="kl">Retention Rate</div>
-          <div className="kv" style={{ color: 'var(--success)' }}>87.4%</div>
-          <div className="kd" style={{ color: 'var(--success)' }}><i className="fa-solid fa-arrow-up"></i> +2.1% YoY</div>
-        </div>
-        <div className="kpi">
-          <div className="kl">Avg Sea Service</div>
-          <div className="kv" style={{ color: 'var(--brand)' }}>8.5y</div>
-          <div className="kd" style={{ color: 'var(--text2)' }}>Avg tenure on board</div>
-        </div>
-        <div className="kpi">
-          <div className="kl">Talent Density</div>
-          <div className="kv" style={{ color: 'var(--gold)' }}>High</div>
-          <div className="kd" style={{ color: 'var(--success)' }}>68% Top Tier</div>
-        </div>
-        <div className="kpi">
-          <div className="kl">Recruitment Velocity</div>
-          <div className="kv">18d</div>
-          <div className="kd" style={{ color: 'var(--brand)' }}>Target: 21d</div>
-        </div>
-        <div className="kpi">
-          <div className="kl">Cost Efficiency</div>
-          <div className="kv" style={{ color: 'var(--success)' }}>94%</div>
-          <div className="kd" style={{ color: 'var(--text2)' }}>Budget vs Spend</div>
-        </div>
-      </div>
-
-      <div className="row">
-        <div className="c2 card">
-          <div className="ch"><h3><i className="fa-solid fa-chart-pie" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Global Nationality & Pool Mix</h3></div>
-          <div className="donut-wrap">
-            <div className="donut" style={{ background: 'conic-gradient(var(--brand) 0% 38%, #f59e0b 38% 58%, var(--gold) 58% 72%, #0fc4b5 72% 84%, var(--purple) 84% 100%)' }}>
-              <div className="donut-center">
-                <span style={{ fontSize: '10px', color: 'var(--text2)', fontWeight: 400 }}>Total Active</span>
-                <br />{fmtHr(HR_METRICS.activeCrew)}
-              </div>
-            </div>
-            <div className="donut-legend">
-              <div className="dl"><div className="dot" style={{ background: 'var(--brand)' }}></div> Filipino — 1,082 (38%)</div>
-              <div className="dl"><div className="dot" style={{ background: '#f59e0b' }}></div> Indian — 569 (20%)</div>
-              <div className="dl"><div className="dot" style={{ background: 'var(--gold)' }}></div> Ukrainian — 399 (14%)</div>
-              <div className="dl"><div className="dot" style={{ background: '#0fc4b5' }}></div> Chinese — 341 (12%)</div>
-              <div className="dl"><div className="dot" style={{ background: 'var(--purple)' }}></div> Others — 456 (16%)</div>
-            </div>
-          </div>
-        </div>
-        <div className="c2 card">
-          <div className="ch"><h3><i className="fa-solid fa-chart-column" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Attrition Reasons (Top 5)</h3></div>
-          <div className="tw" style={{ marginTop: '10px' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <div><div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', marginBottom: '6px' }}><span>Better Pay Opportunity</span><span>42%</span></div><div className="pb"><div className="pf d" style={{ width: '42%', background: 'var(--danger)' }}></div></div></div>
-              <div><div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', marginBottom: '6px' }}><span>Family / Personal Reasons</span><span>28%</span></div><div className="pb"><div className="pf o" style={{ width: '28%', background: 'var(--gold)' }}></div></div></div>
-              <div><div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', marginBottom: '6px' }}><span>Shore-based Job Offer</span><span>15%</span></div><div className="pb"><div className="pf b" style={{ width: '15%', background: '#f59e0b' }}></div></div></div>
-              <div><div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', marginBottom: '6px' }}><span>Rotation Schedule Issues</span><span>10%</span></div><div className="pb"><div className="pf p" style={{ width: '10%', background: 'var(--purple)' }}></div></div></div>
-              <div><div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', marginBottom: '6px' }}><span>Health / Age</span><span>5%</span></div><div className="pb"><div className="pf g" style={{ width: '5%', background: 'var(--success)' }}></div></div></div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="row">
-        <div className="c3 card">
-          <div className="ch"><h3><i className="fa-solid fa-anchor" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Sea Service Experience</h3></div>
-          <div className="chart-bars" style={{ height: '140px' }}>
-            <div className="bar-col"><div className="bar-val">15%</div><div className="bar" style={{ height: '30%', background: 'var(--brand-glow)', border: '1px solid var(--brand)' }}></div><div className="bar-lbl">{'<'}2y</div></div>
-            <div className="bar-col"><div className="bar-val">32%</div><div className="bar" style={{ height: '65%', background: 'var(--brand-glow)', border: '1px solid var(--brand)' }}></div><div className="bar-lbl">2-5y</div></div>
-            <div className="bar-col"><div className="bar-val">28%</div><div className="bar" style={{ height: '55%', background: 'var(--brand-glow)', border: '1px solid var(--brand)' }}></div><div className="bar-lbl">5-10y</div></div>
-            <div className="bar-col"><div className="bar-val">18%</div><div className="bar" style={{ height: '40%', background: 'var(--brand-glow)', border: '1px solid var(--brand)' }}></div><div className="bar-lbl">10-15y</div></div>
-            <div className="bar-col"><div className="bar-val">7%</div><div className="bar" style={{ height: '15%', background: 'var(--brand-glow)', border: '1px solid var(--brand)' }}></div><div className="bar-lbl">15y+</div></div>
-          </div>
-        </div>
-        <div className="c3 card">
-          <div className="ch"><h3><i className="fa-solid fa-magnifying-glass-chart" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Talent Sourcing Efficiency</h3></div>
-          <div className="tw">
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <div style={{ width: '40px', fontSize: '10px', color: 'var(--text2)' }}>Direct</div>
-                <div className="pb" style={{ flex: 1 }}><div className="pf g" style={{ width: '55%' }}></div></div>
-                <div style={{ width: '30px', fontSize: '10px', textAlign: 'right' }}>55%</div>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <div style={{ width: '40px', fontSize: '10px', color: 'var(--text2)' }}>Referral</div>
-                <div className="pb" style={{ flex: 1 }}><div className="pf b" style={{ width: '25%' }}></div></div>
-                <div style={{ width: '30px', fontSize: '10px', textAlign: 'right' }}>25%</div>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <div style={{ width: '40px', fontSize: '10px', color: 'var(--text2)' }}>Agency</div>
-                <div className="pb" style={{ flex: 1 }}><div className="pf o" style={{ width: '15%' }}></div></div>
-                <div style={{ width: '30px', fontSize: '10px', textAlign: 'right' }}>15%</div>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <div style={{ width: '40px', fontSize: '10px', color: 'var(--text2)' }}>Social</div>
-                <div className="pb" style={{ flex: 1 }}><div className="pf p" style={{ width: '5%' }}></div></div>
-                <div style={{ width: '30px', fontSize: '10px', textAlign: 'right' }}>5%</div>
-              </div>
-            </div>
-            <div style={{ marginTop: '12px', fontSize: '10px', color: 'var(--text2)', textAlign: 'center' }}>
-              <i className="fa-solid fa-bolt" style={{ color: 'var(--success)' }}></i> Direct hiring is <strong>22% more cost-effective</strong>.
-            </div>
-          </div>
-        </div>
-        <div className="c3 card">
-          <div className="ch"><h3><i className="fa-solid fa-ship" style={{ color: 'var(--brand)', marginRight: '6px' }}></i> Manning Utilization</h3></div>
-          <div className="donut-wrap" style={{ height: '140px' }}>
-            <div className="donut" style={{ width: '100px', height: '100px', background: 'conic-gradient(var(--brand) 0% 92%, var(--navy3) 92% 100%)' }}>
-              <div className="donut-center" style={{ width: '80px', height: '80px', fontSize: '18px' }}>92%</div>
-            </div>
-            <div style={{ flex: 1, paddingLeft: '10px' }}>
-              <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--success)' }}>Optimized</div>
-              <div style={{ fontSize: '10px', color: 'var(--text2)', marginTop: '4px' }}>Current fleet manning is within 5% of target efficiency.</div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
 
   const renderReports = () => (
     <div className="screen active">
@@ -3406,7 +2722,7 @@ function HRDirectorPortalShell() {
       <div className="fbar">
         <div className="sb2"><i className="fa-solid fa-search"></i><input placeholder="Search documents..." /></div>
         <select className="fsel"><option>All Types</option><option>Contracts</option><option>Certificates</option><option>Medical</option><option>Policies</option><option>Audit</option></select>
-        <select className="fsel"><option>All Vessels</option><option>MV Oceanic Pride</option><option>MT Pacific Star</option></select>
+        <select className="fsel"><option>All Vessels</option><VesselOptionList /></select>
       </div>
       <div className="card">
         <div className="tw">
@@ -3984,7 +3300,7 @@ function HRDirectorPortalShell() {
                   <div className="fg">
                     <div className="fgroup"><label>Department *</label><select className="fc"><option value="">Select</option><option>Deck</option><option>Engine</option><option>Catering</option><option>Officers</option></select></div>
                     <div className="fgroup"><label>Rank *</label><select className="fc"><option value="">Select rank</option><option>Captain/Master</option><option>Chief Officer</option><option>2nd Officer</option><option>3rd Officer</option><option>Chief Engineer</option><option>2nd Engineer</option><option>3rd Engineer</option><option>Electrician</option><option>Bosun</option><option>AB Seaman</option><option>OS</option><option>Oiler</option><option>Wiper</option><option>Chief Cook</option><option>Messman</option></select></div>
-                    <div className="fgroup"><label>Assigned Vessel</label><select className="fc"><option value="">Unassigned</option><option>MV Oceanic Pride</option><option>MT Pacific Star</option><option>MV Crystal Bay</option><option>MT Global Horizon</option><option>MV Sea Venture</option></select></div>
+                    <div className="fgroup"><label>Assigned Vessel</label><select className="fc"><option value="">Unassigned</option><VesselOptionList /></select></div>
                     <div className="fgroup"><label>Contact Phone</label><input className="fc" placeholder="+63 XXX XXX XXXX" /></div>
                     <div className="fgroup"><label>Email</label><input className="fc" type="email" placeholder="crew@email.com" /></div>
                     <div className="fgroup"><label>Emergency Contact Name</label><input className="fc" placeholder="Full name" /></div>
@@ -4127,7 +3443,7 @@ function HRDirectorPortalShell() {
               <div className="fg">
                 <div className="fgroup"><label>Position *</label><select className="fc"><option value="">Select</option><option>Captain</option><option>Chief Officer</option><option>Chief Engineer</option><option>2nd Officer</option><option>3rd Officer</option><option>AB Seaman</option><option>Oiler</option><option>Cook</option></select></div>
                 <div className="fgroup"><label>Qty *</label><input className="fc" type="number" defaultValue="1" min="1" /></div>
-                <div className="fgroup"><label>Vessel *</label><select className="fc"><option value="">Select</option><option>MV Oceanic Pride</option><option>MT Pacific Star</option><option>MV Crystal Bay</option><option>MT Global Horizon</option><option>MV Sea Venture</option><option>Pool</option></select></div>
+                <div className="fgroup"><label>Vessel *</label><select className="fc"><option value="">Select</option><VesselOptionList /><option>Pool</option></select></div>
                 <div className="fgroup"><label>Department *</label><select className="fc"><option value="">Select</option><option>Deck</option><option>Engine</option><option>Catering</option></select></div>
                 <div className="fgroup"><label>Priority *</label><select className="fc"><option>Normal</option><option>Medium</option><option selected>High</option><option>Critical</option></select></div>
                 <div className="fgroup"><label>Required By *</label><input className="fc" type="date" /></div>
@@ -4149,7 +3465,7 @@ function HRDirectorPortalShell() {
             <div className="mbody">
               <div className="fg">
                 <div className="fgroup"><label>Crew Member *</label><select className="fc"><option value="">Select crew member</option><option>Pedro Martinez (CDX-NEW)</option><option>Nguyen Van Hai (CDX-NEW)</option></select></div>
-                <div className="fgroup"><label>Vessel *</label><select className="fc"><option value="">Select</option><option>MV Oceanic Pride</option><option>MT Pacific Star</option><option>MV Crystal Bay</option></select></div>
+                <div className="fgroup"><label>Vessel *</label><select className="fc"><option value="">Select</option><VesselOptionList /></select></div>
                 <div className="fgroup"><label>Rank *</label><select className="fc"><option value="">Select</option><option>AB Seaman</option><option>Oiler</option><option>3rd Engineer</option><option>Cook</option></select></div>
                 <div className="fgroup"><label>Embarkation Date *</label><input className="fc" type="date" /></div>
                 <div className="fgroup"><label>Port</label><select className="fc"><option>Manila</option><option>Mumbai</option><option>Singapore</option><option>Shanghai</option><option>Odessa</option></select></div>
@@ -4180,9 +3496,9 @@ function HRDirectorPortalShell() {
             <div className="mhdr"><h3><i className="fa-solid fa-file-signature" style={{ color: 'var(--brand)', marginRight: '8px' }}></i> New Contract</h3><button className="tbtn" onClick={closeModal}><i className="fa-solid fa-times"></i></button></div>
             <div className="mbody">
               <div className="fg">
-                <div className="fgroup"><label>Crew Member *</label><select className="fc"><option value="">Select</option><option>CDX-2847 John Santos</option><option>CDX-2846 Maria Chen</option><option>CDX-2845 Alexei Petrov</option></select></div>
+                <div className="fgroup"><label>Crew Member *</label><select className="fc"><option value="">Select</option><CrewOptionList /></select></div>
                 <div className="fgroup"><label>Contract Type *</label><select className="fc"><option>Fixed Term (SEA)</option><option>Indefinite</option><option>Temporary</option></select></div>
-                <div className="fgroup"><label>Vessel *</label><select className="fc"><option value="">Select vessel</option><option>MV Oceanic Pride</option><option>MT Pacific Star</option><option>MV Crystal Bay</option><option>MT Global Horizon</option><option>MV Sea Venture</option></select></div>
+                <div className="fgroup"><label>Vessel *</label><select className="fc"><option value="">Select vessel</option><VesselOptionList /></select></div>
                 <div className="fgroup"><label>Rank *</label><select className="fc"><option value="">Select</option><option>Captain</option><option>Chief Officer</option><option>Chief Engineer</option><option>AB Seaman</option><option>Oiler</option></select></div>
                 <div className="fgroup"><label>Start Date *</label><input className="fc" type="date" /></div>
                 <div className="fgroup"><label>End Date *</label><input className="fc" type="date" /></div>
@@ -4206,7 +3522,7 @@ function HRDirectorPortalShell() {
             <div className="mbody">
               <div className="fg">
                 <div className="fgroup"><label>Period *</label><select className="fc"><option>April 2026</option><option>May 2026</option></select></div>
-                <div className="fgroup"><label>Scope *</label><select className="fc"><option>All Vessels</option><option>MV Oceanic Pride</option><option>MT Pacific Star</option><option>MV Crystal Bay</option><option>MT Global Horizon</option><option>MV Sea Venture</option></select></div>
+                <div className="fgroup"><label>Scope *</label><select className="fc"><option>All Vessels</option><VesselOptionList /></select></div>
                 <div className="fgroup"><label>Payment Date *</label><input className="fc" type="date" /></div>
                 <div className="fgroup"><label>Currency</label><select className="fc"><option selected>USD</option><option>EUR</option><option>GBP</option></select></div>
                 <div className="fgroup"><label>Include OT</label><select className="fc"><option selected>Yes</option><option>No</option></select></div>
@@ -4225,7 +3541,7 @@ function HRDirectorPortalShell() {
             <div className="mbody">
               <div className="fg">
                 <div className="fgroup"><label>Type *</label><select className="fc"><option value="">Select</option><option>STCW Basic Safety</option><option>STCW Adv Fire</option><option>GMDSS</option><option>COC Renewal</option><option>Tanker Fam</option><option>SSO</option><option>Medical First Aid</option><option>BRM</option><option>ERM</option><option>ECDIS</option></select></div>
-                <div className="fgroup" style={{ gridColumn: '1 / -1', maxWidth: '100%' }}><label>Crew *</label><select className="fc"><option value="">Select crew member</option><option>John Santos</option><option>Maria Chen</option><option>Alexei Petrov</option><option>Wei Zhang</option></select></div>
+                <div className="fgroup" style={{ gridColumn: '1 / -1', maxWidth: '100%' }}><label>Crew *</label><select className="fc"><option value="">Select crew member</option><CrewOptionList /></select></div>
                 <div className="fgroup"><label>Center *</label><select className="fc"><option value="">Select</option><option>Manila Maritime TC</option><option>Mumbai Maritime Academy</option><option>Singapore MPA</option><option>Odessa Maritime Inst</option><option>Shanghai Maritime Univ</option></select></div>
                 <div className="fgroup"><label>Start *</label><input className="fc" type="date" /></div>
                 <div className="fgroup"><label>End *</label><input className="fc" type="date" /></div>
@@ -4248,7 +3564,7 @@ function HRDirectorPortalShell() {
                 <div className="fgroup"><label>Crew Member *</label><select className="fc"><option value="">Select</option><option>Alexei Petrov — Chief Engineer</option><option>Ricardo Diaz — Captain</option></select></div>
                 <div className="fgroup"><label>Period *</label><select className="fc"><option>Q2 2026</option><option>Q1 2026</option></select></div>
                 <div className="fgroup"><label>Reviewer *</label><select className="fc"><option value="">Select</option><option>Master</option><option>Chief Officer</option><option>Chief Engineer</option><option>HR Director</option></select></div>
-                <div className="fgroup"><label>Vessel</label><select className="fc"><option>MV Crystal Bay</option><option>MV Oceanic Pride</option></select></div>
+                <div className="fgroup"><label>Vessel</label><select className="fc"><option value="">Select vessel</option><VesselOptionList /></select></div>
               </div>
               <div style={{ marginTop: '18px' }}>
                 <h4 style={{ fontSize: '12px', fontWeight: 700, marginBottom: '10px', color: 'var(--brand)' }}>Ratings (1-5)</h4>
@@ -4432,7 +3748,7 @@ function HRDirectorPortalShell() {
                 <div className="fgroup"><label>Type *</label><select className="fc"><option>Grievance</option><option>Disciplinary</option><option>Complaint</option><option>Investigation</option></select></div>
                 <div className="fgroup"><label>Category *</label><select className="fc"><option value="">Select</option><option>Harassment</option><option>Working Conditions</option><option>Wage Dispute</option><option>Discrimination</option><option>Safety Violation</option><option>Insubordination</option><option>Substance Abuse</option><option>Other</option></select></div>
                 <div className="fgroup"><label>Severity *</label><select className="fc"><option>Low</option><option selected>Medium</option><option>High</option><option>Critical</option></select></div>
-                <div className="fgroup"><label>Vessel *</label><select className="fc"><option value="">Select</option><option>MV Oceanic Pride</option><option>MT Pacific Star</option><option>MV Crystal Bay</option><option>MT Global Horizon</option><option>MV Sea Venture</option><option>Shore Office</option></select></div>
+                <div className="fgroup"><label>Vessel *</label><select className="fc"><option value="">Select</option><VesselOptionList /><option>Shore Office</option></select></div>
                 <div className="fgroup"><label>Filed By *</label><select className="fc"><option>Named Crew</option><option>Anonymous</option><option>Crew Rep</option><option>Master</option><option>Shore Mgmt</option></select></div>
                 <div className="fgroup"><label>Filed Against</label><input className="fc" placeholder="Name or role" /></div>
                 <div className="fgroup"><label>Date of Incident</label><input className="fc" type="date" /></div>
@@ -4485,7 +3801,7 @@ function HRDirectorPortalShell() {
                 <div className="fgroup"><label>Requested Amount (USD) *</label><input className="fc" type="number" placeholder="45000" /></div>
                 <div className="fgroup"><label>Period *</label><select className="fc"><option>Q2 2026</option><option>Q3 2026</option><option>Q4 2026</option><option>FY 2027</option></select></div>
                 <div className="fgroup"><label>Priority *</label><select className="fc"><option>Normal</option><option selected>High</option><option>Critical</option></select></div>
-                <div className="fgroup"><label>Vessel (if applicable)</label><select className="fc"><option>All Fleet</option><option>MV Oceanic Pride</option><option>MT Pacific Star</option><option>MV Crystal Bay</option><option>MT Global Horizon</option><option>MV Sea Venture</option></select></div>
+                <div className="fgroup"><label>Vessel (if applicable)</label><select className="fc"><option>All Fleet</option><VesselOptionList /></select></div>
                 <div className="fgroup"><label>Approval Required From</label><select className="fc"><option>HR Director (â‰¤$50K)</option><option>MD Director (&gt;$50K)</option></select></div>
               </div>
               <div className="fgroup" style={{ marginTop: '14px' }}><label>Justification *</label><textarea className="fc" placeholder="Explain why this budget is needed, expected ROI, alternatives considered..." style={{ minHeight: '100px' }}></textarea></div>
@@ -4501,7 +3817,7 @@ function HRDirectorPortalShell() {
               <div className="fg">
                 <div className="fgroup"><label>Report Type *</label><select className="fc"><option value="">Select</option><option>Crew Roster & Status</option><option>Payroll Summary</option><option>STCW/MLC Compliance</option><option>Training Matrix</option><option>Workforce Demographics</option><option>Grievance & Disciplinary</option><option>Contract Expiry Report</option><option>Budget Variance</option><option>Manning Status</option><option>Medical & Welfare</option></select></div>
                 <div className="fgroup"><label>Period *</label><select className="fc"><option>Current Month</option><option>Last Month</option><option>Current Quarter</option><option>Last Quarter</option><option>Year to Date</option><option>Custom Range</option></select></div>
-                <div className="fgroup"><label>Vessel Scope</label><select className="fc"><option selected>All Vessels</option><option>MV Oceanic Pride</option><option>MT Pacific Star</option><option>MV Crystal Bay</option><option>MT Global Horizon</option><option>MV Sea Venture</option></select></div>
+                <div className="fgroup"><label>Vessel Scope</label><select className="fc"><option selected>All Vessels</option><VesselOptionList /></select></div>
                 <div className="fgroup"><label>Department</label><select className="fc"><option selected>All Departments</option><option>Deck</option><option>Engine</option><option>Catering</option><option>Officers</option></select></div>
                 <div className="fgroup"><label>Format *</label><select className="fc"><option>PDF</option><option>Excel (.xlsx)</option><option>CSV</option><option>Word (.docx)</option></select></div>
                 <div className="fgroup"><label>Schedule</label><select className="fc"><option selected>One-time (generate now)</option><option>Weekly (Monday)</option><option>Monthly (1st)</option><option>Quarterly</option></select></div>
@@ -4518,7 +3834,7 @@ function HRDirectorPortalShell() {
             <div className="mhdr"><h3><i className="fa-solid fa-upload" style={{ color: 'var(--brand)', marginRight: '8px' }}></i> Upload Signed Contract</h3><button className="tbtn" onClick={closeModal}><i className="fa-solid fa-times"></i></button></div>
             <div className="mbody">
               <div className="fg">
-                <div className="fgroup"><label>Crew Member *</label><select className="fc"><option value="">Select crew member</option><option>CDX-2847 John Santos</option><option>CDX-2846 Maria Chen</option><option>CDX-2845 Alexei Petrov</option></select></div>
+                <div className="fgroup"><label>Crew Member *</label><select className="fc"><option value="">Select crew member</option><CrewOptionList /></select></div>
                 <div className="fgroup"><label>Contract ID *</label><input className="fc" placeholder="SEA-2026-XXXX" /></div>
                 <div className="fgroup"><label>Document Type *</label><select className="fc"><option>Signed SEA (Original)</option><option>Amendment</option><option>Extension</option><option>Termination Agreement</option></select></div>
                 <div className="fgroup"><label>Signed Date *</label><input className="fc" type="date" /></div>
@@ -4542,7 +3858,7 @@ function HRDirectorPortalShell() {
               <CollapsibleNotice className="al al-i"><i className="fa-solid fa-info-circle"></i> Crew assignments are prepared by Crewing Officers and approved by HR Director. This form creates the assignment for approval.</CollapsibleNotice>
               <div className="fg" style={{ marginTop: '14px' }}>
                 <div className="fgroup"><label>Crew Member *</label><select className="fc"><option value="">Select from available pool</option><option>CDX-2844 Ricardo Diaz — Captain</option><option>CDX-2840 Pedro Martinez — AB Seaman</option><option>CDX-2836 Anil Kumar — Bosun</option></select></div>
-                <div className="fgroup"><label>Assign to Vessel *</label><select className="fc"><option value="">Select vessel</option><option>MV Oceanic Pride (Gap: -2)</option><option>MT Pacific Star</option><option>MV Crystal Bay</option><option>MT Global Horizon (Gap: -1)</option><option>MV Sea Venture (Gap: -1)</option></select></div>
+                <div className="fgroup"><label>Assign to Vessel *</label><select className="fc"><option value="">Select vessel</option><VesselOptionList /></select></div>
                 <div className="fgroup"><label>Rank / Position *</label><select className="fc"><option value="">Select</option><option>Captain</option><option>Chief Officer</option><option>Chief Engineer</option><option>AB Seaman</option><option>Bosun</option><option>Oiler</option></select></div>
                 <div className="fgroup"><label>Assignment Type *</label><select className="fc"><option>New Assignment</option><option>Rotation / Replacement</option><option>Emergency</option><option>Transfer</option></select></div>
                 <div className="fgroup"><label>Replacing Crew</label><select className="fc"><option value="">N/A (new position)</option><option>Carlos Reyes — AB Seaman</option><option>David Okonkwo — Oiler</option><option>Rajiv Patel — Bosun</option></select></div>
@@ -4587,7 +3903,7 @@ function HRDirectorPortalShell() {
             <div className="mbody">
               <div className="fg">
                 <div className="fgroup"><label>Audit Framework *</label><select className="fc"><option>MLC 2006 Compliance</option><option>STCW 2010 Certification</option><option>ISM Code Safety Management</option><option>ISPS Port Security</option></select></div>
-                <div className="fgroup"><label>Target Vessel *</label><select className="fc"><option>MV Oceanic Pride</option><option>MT Pacific Star</option><option>MV Crystal Bay</option><option>MT Global Horizon</option><option>MV Sea Venture</option></select></div>
+                <div className="fgroup"><label>Target Vessel *</label><select className="fc"><option value="">Select vessel</option><VesselOptionList /></select></div>
                 <div className="fgroup"><label>Lead Auditor *</label><input className="fc" defaultValue={displayName} /></div>
                 <div className="fgroup"><label>Audit Date *</label><input className="fc" type="date" /></div>
               </div>

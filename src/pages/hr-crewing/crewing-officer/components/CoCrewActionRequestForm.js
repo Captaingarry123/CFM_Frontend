@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
+import { VesselOptionList } from '../../../../hooks/useLiveOptions';
 
 const INITIAL_FORM_STATE = {
-  vessel: 'MV Nordic Spirit',
+  vessel: '',
   crewMember: '',
   actionType: '',
   effectiveDate: '',
@@ -11,13 +12,6 @@ const INITIAL_FORM_STATE = {
   notifySuperintendent: 'No',
   files: [],
 };
-
-const VESSEL_OPTIONS = [
-  'MV Nordic Spirit',
-  'MV Gulf Pioneer',
-  'MV Sea Falcon',
-  'MV Coral Voyager',
-];
 
 const ACTION_TYPE_OPTIONS = [
   'Select Action',
@@ -85,11 +79,8 @@ export default function CoCrewActionRequestForm() {
           <div className="fi">
             <label htmlFor="co-car-vessel">Vessel</label>
             <select id="co-car-vessel" value={form.vessel} onChange={updateField('vessel')}>
-              {VESSEL_OPTIONS.map((v) => (
-                <option key={v} value={v}>
-                  {v}
-                </option>
-              ))}
+              <option value="">Select vessel</option>
+              <VesselOptionList />
             </select>
           </div>
 

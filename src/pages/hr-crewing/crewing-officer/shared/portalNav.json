@@ -189,24 +189,14 @@
           "label": "Appraisals"
         },
         {
-          "id": "s-complaints",
-          "icon": "fa-solid fa-comment-dots",
-          "label": "Complaints (Review)"
-        },
-        {
           "id": "s-grievance",
           "icon": "fa-solid fa-gavel",
-          "label": "Grievance (File)"
+          "label": "Grievances & Complaints"
         },
         {
           "id": "s-training",
           "icon": "fa-solid fa-graduation-cap",
-          "label": "Training Schedule"
-        },
-        {
-          "id": "s-evaluation",
-          "icon": "fa-solid fa-clipboard-check",
-          "label": "Familiarization & Eval"
+          "label": "Training & Familiarization"
         }
       ]
     },
@@ -309,16 +299,6 @@
           "label": "Hierarchy"
         },
         {
-          "id": "s-uplinks",
-          "icon": "fa-solid fa-arrow-up",
-          "label": "Upward Links"
-        },
-        {
-          "id": "s-downlinks",
-          "icon": "fa-solid fa-arrow-down",
-          "label": "Downward Links"
-        },
-        {
           "id": "s-vessellinks",
           "icon": "fa-solid fa-link",
           "label": "Vessel & Dept Links"
@@ -374,10 +354,8 @@
     "s-payroll": "Payroll & Wages",
     "s-incidents": "Incident Reports",
     "s-appraisals": "Crew Appraisals",
-    "s-complaints": "Complaints (Review)",
-    "s-grievance": "Grievance (File)",
-    "s-training": "Training Schedule",
-    "s-evaluation": "Familiarization & Evaluation",
+    "s-grievance": "Grievances & Complaints",
+    "s-training": "Training & Familiarization",
     "s-safety": "Safety Observations",
     "s-technical": "Technical Department",
     "s-provisions": "Provisions & Stores",
@@ -391,8 +369,6 @@
     "s-kpi": "KPI Dashboard",
     "s-budget": "Budget & Expenses",
     "s-reports": "Reports",
-    "s-uplinks": "Upward Links",
-    "s-downlinks": "Downward Links",
     "s-vessellinks": "Vessel Links",
     "s-aimatch": "AI Crew Match",
     "s-aischedule": "AI Crew Scheduler",

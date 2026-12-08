@@ -598,7 +598,7 @@ export default function GrievancesHubScreen({
         )}
         {preset === 'officer-grievance' && (
           <p className="grievance-f27-workflow-hint">
-            File on behalf of crew (MLC). For vessel-filed cases use sidebar <strong>Complaints</strong> (review &amp; escalate). You can also Review open cases from this list.
+            Complaints from vessels arrive under <strong>Received</strong>: Review, Save Review, then Escalate to Superintendent. Use <strong>File Grievance</strong> to file on behalf of crew (MLC 5.1.5).
           </p>
         )}
       </div>

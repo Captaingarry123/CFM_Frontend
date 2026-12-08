@@ -4,13 +4,6 @@ import { api } from '../../utils/api';
 import toast from 'react-hot-toast';
 
 // Fallback Fleet Vessels when backend returns empty or loading
-const FALLBACK_FLEET_VESSELS = [
-  { _id: '65f000000000000000000001', id: 'v1', name: 'MV Oceanic Pride', imoNumber: '9412345', vesselType: 'Bulk Carrier' },
-  { _id: '65f000000000000000000002', id: 'v2', name: 'MT Pacific Star', imoNumber: '9523456', vesselType: 'Crude Oil Tanker' },
-  { _id: '65f000000000000000000003', id: 'v3', name: 'MV Crystal Bay', imoNumber: '9634567', vesselType: 'Container Carrier' },
-  { _id: '65f000000000000000000004', id: 'v4', name: 'MV Sea Venture', imoNumber: '9745678', vesselType: 'Chemical Tanker' },
-];
-
 // Quick Pre-configured MARPOL Operations for fast 1-click filling
 const QUICK_MARPOL_OPERATIONS = [
   {

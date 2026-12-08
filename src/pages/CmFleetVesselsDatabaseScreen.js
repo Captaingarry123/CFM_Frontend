@@ -7,14 +7,6 @@ import {
 import { formatFleetManagerLabel } from '../utils/vesselAssignmentDisplay';
 /* CSS loaded once via App.js (fixed order) to avoid mini-css-extract conflicts */
 
-export const CM_TOPBAR_VESSELS = [
-  { id: 'v1', name: 'MV Pacific Star', isLive: true },
-  { id: 'v2', name: 'MV Dragon Bulk', isLive: true },
-  { id: 'v3', name: 'MV Atlantic Glory', isLive: true },
-  { id: 'v4', name: 'MV Horizon Trader', isLive: true },
-  { id: 'v5', name: 'MV Nordic Wave', isLive: false },
-];
-
 export function CmFleetVesselsDatabaseScreen({
   activeTabs,
   setActiveTabs,

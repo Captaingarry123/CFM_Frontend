@@ -18,6 +18,7 @@ import {
   getMyApprovalInbox,
   getApprovalInboxApi,
   getApprovalHistory,
+  getApproval,
   completeCrewChange,
   deleteCrewChange,
 } from './crewChangesApi';

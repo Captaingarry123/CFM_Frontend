@@ -8,24 +8,14 @@ import CertificateViewModal from '../../../../components/CertificateViewModal';
 import SignOnOffViewModal from '../../../../components/SignOnOffViewModal';
 import {
   buttonText,
-  createFromForm,
   decideApproval,
-  fetchCrewChangesForTab,
-  fetchCrewChangeHistory,
-  fetchLiveCrewChangesForPlanning,
   formatStatusLabel,
   paintApprovalTable,
   resolveActorRoleKey,
-  paintCrewChangeTable,
-  paintCrewChangeSelects,
-  paintCrewChangeCalendar,
   getCalendarDayItems,
   isBackendCrewChangeId,
-  isSignOnOffRecord,
   crewChangeTableTabIndex,
-  highlightCrewChangeRow,
   paintLoadingTable,
-  updateCrewChangeStatCards,
   getLocalSignOnOff,
   deleteSignOnOffRecord,
   masterComplete,
@@ -42,15 +32,8 @@ import {
 import { getApproval } from '../../../../services/crewChangesApi';
 import { LIVE_EVENTS, subscribeToLiveEvents, subscribeToPortalLiveRefresh } from '../../../../services/socket';
 import {
-  loadActiveAssignments,
-  loadExpiringAssignments,
-  loadRotationAssignments,
   loadCertificates,
-  loadCriticalCertificates,
-  loadExpiredCriticalCertificates,
   loadExpiringCertificates,
-  paintAssignmentsTable,
-  paintBackToBackPairs,
   paintCertificatesTable,
 } from '../../../../services/assignmentsWiring';
 import {
@@ -76,7 +59,6 @@ import {
   paintCandidateSelect,
   paintPipelineTable,
   paintInterviewTable,
-  paintRejectionReports,
   submitCreateCandidateFromForm,
   submitScheduleInterviewFromForm,
   submitInterviewOutcomeFromForm,
@@ -85,7 +67,6 @@ import {
   acceptWithConfirm,
   loadAllPipelineCandidates,
   listInterviews,
-  listRejections,
   ensureInterviewerSelect,
 } from '../../../../services/recruitmentWiring';
 import { moveCandidateStage } from '../../../../services/recruitmentApi';
@@ -321,27 +302,6 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
           return;
         }
 
-        if (screenId === 's-talent') {
-          const candidates = await loadAllPipelineCandidates();
-          if (cancelled) return;
-          if (activeTabIndex === 0) {
-            paintPipelineTable(
-              panel(),
-              candidates.filter((c) => ['interview', 'offer', 'pooled'].includes(c.stage)),
-              { showAccept: true }
-            );
-            enhanceTables(panel(), { force: true });
-          } else if (activeTabIndex === 1) {
-            paintPipelineTable(
-              panel(),
-              candidates.filter((c) => c.stage === 'pooled'),
-              { readOnly: true }
-            );
-            enhanceTables(panel(), { force: true });
-          }
-          // tab 2 = Add Candidate form
-          return;
-        }
 
         if (screenId === 's-interviews') {
           const [interviewsRes, pipeline] = await Promise.all([
@@ -382,22 +342,6 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
           return;
         }
 
-        if (screenId === 's-crewchange') {
-          const { upcoming, history, calendar } = await fetchLiveCrewChangesForPlanning();
-          if (cancelled) return;
-          updateCrewChangeStatCards(root, calendar, { upcoming, history });
-          paintCrewChangeSelects(root, calendar);
-
-          if (activeTabIndex === 0) {
-            paintCrewChangeTable(panel(), upcoming);
-          } else if (activeTabIndex === 1) {
-            paintCrewChangeCalendar(panel(), calendar);
-          } else if (activeTabIndex === 3) {
-            paintCrewChangeTable(panel(), history);
-          }
-          enhanceTables(panel(), { force: true });
-          return;
-        }
 
         if (screenId === 's-approvals') {
           const actorRoleKey = resolveActorRoleKey(user || {});
@@ -480,18 +424,6 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
       const loadKey = `${screenId}:${activeTabIndex}`;
       const silentLiveReload = liveLoadKeyRef.current === loadKey;
       try {
-        if (screenId === 's-rotation') {
-          if (activeTabIndex === 1) return;
-          const items = await loadRotationAssignments();
-          if (cancelled) return;
-          if (activeTabIndex === 2) {
-            paintBackToBackPairs(panel(), items);
-            return;
-          }
-          paintAssignmentsTable(panel(), items, 'rotation');
-          enhanceTables(panel(), { force: true });
-          return;
-        }
 
         if (screenId === 's-stcw') {
           if (activeTabIndex === 1) {
@@ -518,44 +450,6 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
           return;
         }
 
-        if (screenId === 's-expiry') {
-          // Color-coded expiry via shared API filters
-          const [all, critical, expiring90] = await Promise.all([
-            loadCertificates(),
-            loadExpiredCriticalCertificates().catch(() => loadCriticalCertificates()),
-            loadExpiringCertificates(90),
-          ]);
-          if (cancelled) return;
-
-          const stats = {
-            expired: (critical || []).length,
-            expiring: (expiring90 || []).filter((c) => c.status === 'Expiring').length,
-            valid: (all || []).filter((c) => c.status === 'Valid').length,
-            total: (all || []).length,
-          };
-          root.querySelectorAll('.sc .sv').forEach((el) => {
-            const label = el.closest('.sc')?.querySelector('h4, .sl')?.textContent?.toLowerCase() || '';
-            if (label.includes('red') || label.includes('expired')) el.textContent = String(stats.expired);
-            if (label.includes('yellow') || label.includes('30-90')) el.textContent = String(stats.expiring);
-            if (label.includes('green') || label.includes('90+')) el.textContent = String(stats.valid);
-            if (label.includes('total')) el.textContent = String(stats.total);
-          });
-
-          let filtered = all;
-          if (activeTabIndex === 1) {
-            // 🔴 RED — Expired / Critical
-            filtered = critical;
-          } else if (activeTabIndex === 2) {
-            // 🟡 YELLOW — Expiring Soon (90d, not yet expired)
-            filtered = (expiring90 || []).filter((c) => c.status !== 'Expired');
-          } else if (activeTabIndex === 3) {
-            // 🟢 GREEN — Valid
-            filtered = (all || []).filter((c) => c.status === 'Valid');
-          }
-          paintCertificatesTable(panel(), filtered);
-          certCacheRef.current = filtered;
-          enhanceTables(panel(), { force: true });
-        }
       } catch (err) {
         console.error('[CO] assignments/certificates load failed', err);
         if (!cancelled && activeTabIndex !== 1 && !silentLiveReload) {
@@ -573,44 +467,6 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
     };
   }, [screenId, activeTabIndex, structure, refreshTick]);
 
-  useEffect(() => {
-    if (!pendingTableView || screenId !== 's-crewchange') return undefined;
-    if (activeTabIndex !== pendingTableView.tab) return undefined;
-
-    let cancelled = false;
-    let attempts = 0;
-
-    const openView = (id, item) => {
-      if (isBackendCrewChangeId(id)) {
-        setDetailCcId(id);
-      } else if (isSignOnOffRecord(item)) {
-        setSooViewRecord(item);
-      } else {
-        toast.error('Unable to open this crew change record.');
-      }
-      setPendingTableView(null);
-    };
-
-    const tryOpenFromMainTable = () => {
-      if (cancelled) return;
-      const root = panelRef.current;
-      const { id, item } = pendingTableView;
-      const rowFound = root ? highlightCrewChangeRow(root, id) : false;
-
-      if (!rowFound && attempts < 20) {
-        attempts += 1;
-        window.setTimeout(tryOpenFromMainTable, 100);
-        return;
-      }
-
-      openView(id, item);
-    };
-
-    window.setTimeout(tryOpenFromMainTable, 100);
-    return () => {
-      cancelled = true;
-    };
-  }, [pendingTableView, activeTabIndex, screenId, refreshTick]);
 
   useEffect(() => {
     const root = panelRef.current;
@@ -783,56 +639,6 @@ const CrewingOfficerPortalScreen = ({ screenId, structure, onNavigate, onOpenMod
       }
 
       // Plan New Change / Save Draft / Submit on s-crewchange
-      if (screenId === 's-crewchange') {
-        const submitBtn = event.target.closest('[data-cc-submit]');
-        if (submitBtn) {
-          event.preventDefault();
-          const id = submitBtn.getAttribute('data-cc-submit');
-          try {
-            submitBtn.disabled = true;
-            await submitCrewChange(id);
-            toast.success('Submitted for approval');
-            const items = await fetchCrewChangesForTab('upcoming');
-            const active = root.querySelector('.tp.active') || root;
-            paintCrewChangeTable(active, items);
-            enhanceTables(active, { force: true });
-          } catch (err) {
-            toast.error(err?.response?.data?.message || 'Submit failed');
-          } finally {
-            submitBtn.disabled = false;
-          }
-          return;
-        }
-
-        const actionBtn = event.target.closest('button.tbtn, button');
-        if (actionBtn) {
-          const text = buttonText(actionBtn);
-          if (
-            text.includes('create & submit') ||
-            text.includes('create crew change plan') ||
-            text.includes('plan crew change') ||
-            text.includes('save draft') ||
-            text.includes('create crew change')
-          ) {
-            event.preventDefault();
-            const panel = root.querySelector('.tp.active') || root;
-            const shouldSubmit = text.includes('submit');
-            try {
-              actionBtn.disabled = true;
-              const created = await createFromForm(panel, {
-                submit: shouldSubmit || text.includes('create & submit'),
-              });
-              if (created) {
-                setActiveTabIndex(0);
-              }
-            } catch (err) {
-              console.error('[CO] plan crew change failed', err);
-            } finally {
-              actionBtn.disabled = false;
-            }
-          }
-        }
-      }
 
       // Crew Database — Add New Crew tab
       if (screenId === 's-crewdb') {

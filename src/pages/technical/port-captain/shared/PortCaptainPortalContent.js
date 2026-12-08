@@ -5,12 +5,7 @@ import toast from 'react-hot-toast';
 // ────────────────────────────────────────────────
 // STATIC DATA
 // ────────────────────────────────────────────────
-export const VESSELS = [
-  { name: 'MV Pacific Dawn', type: 'Product Tanker', dwt: '47,000', class: "Lloyd's Register", flag: 'Marshall Islands', imo: '9812301', built: 2016, route: 'Singapore → Rotterdam', master: 'Capt. Andersen', co: 'C/O Rivera' },
-  { name: 'MV Atlantic Star', type: 'Product Tanker', dwt: '50,000', class: 'Bureau Veritas', flag: 'Liberia', imo: '9812342', built: 2018, route: 'Fujairah → Antwerp', master: 'Capt. Petridis', co: 'C/O Bakker' },
-  { name: 'MV Nordic Spirit', type: 'Crude Tanker', dwt: '110,000', class: 'DNV', flag: 'Panama', imo: '9812378', built: 2015, route: 'Ras Tanura → Rotterdam', master: 'Capt. Johansson', co: 'C/O Lindqvist' },
-  { name: 'MV Gulf Pioneer', type: 'Crude Tanker', dwt: '105,000', class: 'DNV', flag: 'Marshall Islands', imo: '9812399', built: 2017, route: 'Basra → Busan', master: 'Capt. Al-Sabah', co: 'C/O Hassan' },
-];
+export const VESSELS = []; // Demo fleet removed (Ganesh, 5 Dec 2026). TODO(api): load from the vessels API.
 
 // ────────────────────────────────────────────────
 // HELPERS

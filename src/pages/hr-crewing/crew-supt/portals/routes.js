@@ -26,20 +26,16 @@ export const SCREEN_IDS = [
   "s-mlc",
   "s-grievance-esc",
   "s-stcw",
-  "s-flagpsc",
   "s-safety",
   "s-dpa",
   "s-kpi",
   "s-perf",
-  "s-vessel-perf",
   "s-reports",
   "s-retention",
   "s-recruit",
   "s-training",
   "s-competency",
   "s-travel",
-  "s-travel-approvals",
-  "s-skynav",
   "s-accommodation",
   "s-expenses",
   "s-tasks",
@@ -59,3 +55,12 @@ export const SCREEN_IDS = [
   "s-fleet-vessels",
   "s-profile"
 ];
+
+// Menu items merged on 5 Dec 2026: each was a second door into the same screen.
+// Old links still work.
+export const SCREEN_ALIASES = {
+  's-flagpsc': 's-mlc',             // "Flag State & PSC": same compliance screen
+  's-vessel-perf': 's-reports',     // "Vessel Performance": same reports screen
+  's-travel-approvals': 's-travel', // "Travel Approvals": a tab of Travel & Logistics
+  's-skynav': 's-travel',           // "SkyNav Book Flight": a tab of Travel & Logistics
+};
