@@ -1,19 +1,20 @@
 /**
  * Draft form for a contract or job offer letter (Crewing Officer only).
  *
- * Crew and vessel come from the live lists (no typed-in names), so every
- * document points at a real crew record and vessel.
+ * Crew and vessel are picked from the new backend's records (ids, not typed
+ * names), so every document points at a real crew member and vessel. Crew are
+ * searched on the server: a 700-vessel fleet has too many to list at once.
  */
-import React, { useState } from 'react';
-import { CrewOptionList, VesselOptionList } from '../../hooks/useLiveOptions';
+import React, { useEffect, useState } from 'react';
+import { searchCrew, listMyVessels } from '../../services/contractsApi';
 import { DOCUMENT_KINDS } from './workflow';
 
 const RANKS = ['Master', 'Chief Officer', '2nd Officer', '3rd Officer', 'Chief Engineer', '2nd Engineer', '3rd Engineer', 'ETO', 'Bosun', 'AB', 'OS', 'Oiler', 'Wiper', 'Fitter', 'Cook', 'Steward'];
 const CURRENCIES = ['USD', 'EUR', 'GBP', 'SGD', 'INR', 'PHP'];
 
-const EMPTY = { kind: 'contract', crewId: '', rank: '', vesselName: '', joiningPort: '', startDate: '', durationMonths: '', wage: '', currency: 'USD', agreement: '', notes: '' };
+const EMPTY = { kind: 'contract', crewId: '', rank: '', vesselId: '', joiningPort: '', startDate: '', durationMonths: '', wage: '', currency: 'USD', agreement: '', notes: '' };
 
-const REQUIRED = { crewId: 'Crew member', rank: 'Rank', vesselName: 'Vessel', startDate: 'Start date', durationMonths: 'Duration', wage: 'Basic wage' };
+const REQUIRED = { crewId: 'Crew member', rank: 'Rank', vesselId: 'Vessel', startDate: 'Start date', durationMonths: 'Duration', wage: 'Basic wage' };
 
 export function validateContract(v) {
   const missing = Object.entries(REQUIRED).filter(([k]) => !String(v[k] ?? '').trim()).map(([, label]) => label);
@@ -39,17 +40,53 @@ function Field({ label, required, children }) {
   );
 }
 
+/** Values as the API wants them: numbers as numbers, empty optional fields as null. */
+export function toPayload(v, editing) {
+  const opt = (x) => (String(x ?? '').trim() ? String(x).trim() : null);
+  const body = {
+    rank: v.rank,
+    vesselId: v.vesselId,
+    joiningPort: opt(v.joiningPort),
+    startDate: opt(v.startDate),
+    durationMonths: v.durationMonths === '' ? null : Number(v.durationMonths),
+    wage: v.wage === '' ? null : Number(v.wage),
+    currency: opt(v.currency),
+    agreement: opt(v.agreement),
+    notes: opt(v.notes),
+  };
+  return editing ? body : { ...body, kind: v.kind, crewId: v.crewId };
+}
+
 export default function ContractForm({ initial, saving, onSave, onCancel }) {
   const [v, setV] = useState({ ...EMPTY, ...(initial || {}) });
   const [error, setError] = useState('');
+  const [crewQuery, setCrewQuery] = useState('');
+  const [crew, setCrew] = useState(initial?.crewId ? [{ id: initial.crewId, fullName: initial.crewName, rank: initial.rank }] : []);
+  const [vessels, setVessels] = useState([]);
   const set = (k) => (e) => setV((p) => ({ ...p, [k]: e.target.value }));
   const editing = Boolean(initial?.id);
+
+  useEffect(() => {
+    listMyVessels()
+      .then((res) => setVessels(res?.items || []))
+      .catch(() => setVessels([]));
+  }, []);
+
+  useEffect(() => {
+    if (editing) return undefined; // crew can't change on an existing draft
+    const t = setTimeout(() => {
+      searchCrew(crewQuery.trim())
+        .then((res) => setCrew(res?.items || []))
+        .catch(() => setCrew([]));
+    }, 250);
+    return () => clearTimeout(t);
+  }, [crewQuery, editing]);
 
   const submit = (e) => {
     e.preventDefault();
     const err = validateContract(v);
     setError(err);
-    if (!err) onSave(v);
+    if (!err) onSave(toPayload(v, editing));
   };
 
   return (
@@ -64,9 +101,23 @@ export default function ContractForm({ initial, saving, onSave, onCancel }) {
           </select>
         </Field>
         <Field label="Crew member" required>
-          <select className={inputCls} value={v.crewId} onChange={set('crewId')}>
-            <option value="">Select crew member</option>
-            <CrewOptionList />
+          {!editing ? (
+            <input
+              type="search"
+              className={`${inputCls} !mb-1`}
+              placeholder="Type a name to search"
+              value={crewQuery}
+              onChange={(e) => setCrewQuery(e.target.value)}
+              aria-label="Search crew"
+            />
+          ) : null}
+          <select className={inputCls} value={v.crewId} onChange={set('crewId')} disabled={editing}>
+            <option value="">{crew.length ? 'Select crew member' : 'No crew found'}</option>
+            {crew.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.fullName}{c.rank ? ` (${c.rank})` : ''}
+              </option>
+            ))}
           </select>
         </Field>
         <Field label="Rank" required>
@@ -76,9 +127,13 @@ export default function ContractForm({ initial, saving, onSave, onCancel }) {
           </select>
         </Field>
         <Field label="Vessel" required>
-          <select className={inputCls} value={v.vesselName} onChange={set('vesselName')}>
-            <option value="">Select vessel</option>
-            <VesselOptionList />
+          <select className={inputCls} value={v.vesselId} onChange={set('vesselId')}>
+            <option value="">{vessels.length ? 'Select vessel' : 'No vessels assigned to you'}</option>
+            {vessels.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.name}{x.imo ? ` (IMO ${x.imo})` : ''}
+              </option>
+            ))}
           </select>
         </Field>
         <Field label="Port of joining">

@@ -14,9 +14,9 @@
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
-import { DataTable, Select } from '../../ui';
+import { DataTable, Pagination, Select } from '../../ui';
 import { formatDateTime } from '../../ui/report/reportExport';
-import { listContracts, getContract, createContract, updateContract, contractAction } from '../../services/contractsApi';
+import { listContracts, getContract, createContract, updateContract, contractAction, contractsErrorMessage } from '../../services/contractsApi';
 import ContractForm from './ContractForm';
 import ContractDetail from './ContractDetail';
 import { ACTIONS, DOCUMENT_KINDS, STAGE_LABEL, canCreate, formatDay } from './workflow';
@@ -62,6 +62,9 @@ export default function ContractsScreen({ role, title = 'Contracts & Offer Lette
   const [kind, setKind] = useState('');
   const [q, setQ] = useState('');
   const [rows, setRows] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25); // paged on the server: a large fleet has thousands of documents
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState(null);
   const [editing, setEditing] = useState(null); // {} for new, doc for edit
@@ -71,16 +74,22 @@ export default function ContractsScreen({ role, title = 'Contracts & Offer Lette
 
   const load = useCallback(() => {
     setLoading(true);
-    const params = { kind: kind || undefined, q: q.trim() || undefined, stage: stagesForTab ? stagesForTab.join(',') : undefined };
+    const params = { kind: kind || undefined, q: q.trim() || undefined, stage: stagesForTab ? stagesForTab.join(',') : undefined, page, pageSize };
     return listContracts(params)
-      .then((res) => setRows(Array.isArray(res) ? res : res?.items || []))
+      .then((res) => {
+        setRows(res?.items || []);
+        setTotal(res?.total || 0);
+      })
       .catch((err) => {
         setRows([]);
-        toast.error(err?.response?.data?.message || 'Could not load contracts');
+        setTotal(0);
+        toast.error(contractsErrorMessage(err, 'Could not load contracts'));
       })
       .finally(() => setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kind, q, tab]);
+  }, [kind, q, tab, page, pageSize]);
+
+  useEffect(() => setPage(1), [kind, q, tab, pageSize]); // new filter: back to page 1
 
   useEffect(() => {
     const t = setTimeout(load, 250); // wait for typing to pause before searching
@@ -90,7 +99,7 @@ export default function ContractsScreen({ role, title = 'Contracts & Offer Lette
   const open = (row) =>
     getContract(row.id)
       .then(setSelected)
-      .catch(() => toast.error('Could not open this document'));
+      .catch((err) => toast.error(contractsErrorMessage(err, 'Could not open this document')));
 
   const save = (values) => {
     setBusy(true);
@@ -102,7 +111,7 @@ export default function ContractsScreen({ role, title = 'Contracts & Offer Lette
         setSelected(doc || null);
         load();
       })
-      .catch((err) => toast.error(err?.response?.data?.message || 'Could not save the draft'))
+      .catch((err) => toast.error(contractsErrorMessage(err, 'Could not save the draft')))
       .finally(() => setBusy(false));
   };
 
@@ -115,7 +124,7 @@ export default function ContractsScreen({ role, title = 'Contracts & Offer Lette
         load();
       })
       .catch((err) => {
-        toast.error(err?.response?.data?.message || 'The action was not saved');
+        toast.error(contractsErrorMessage(err, 'The action was not saved'));
         throw err;
       })
       .finally(() => setBusy(false));
@@ -181,12 +190,17 @@ export default function ContractsScreen({ role, title = 'Contracts & Offer Lette
         rows={rows}
         loading={loading}
         onRowClick={open}
+        paginate={false}
         emptyMessage={tab === 'mine' ? 'Nothing is waiting for you.' : 'No documents match these filters.'}
+        // Print/PDF/Excel cover the rows on this page; narrow with filters or raise "Rows" for a full report.
         report={{
           title,
           subtitle: [tabLabel, KIND_OPTIONS.find((o) => o.value === kind)?.label, q.trim() && `Search: ${q.trim()}`].filter(Boolean).join(' · '),
         }}
       />
+      {total > 0 ? (
+        <Pagination page={page} pageSize={pageSize} total={total} onPageChange={setPage} onPageSizeChange={setPageSize} />
+      ) : null}
     </section>
   );
 }

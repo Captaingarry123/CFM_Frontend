@@ -61,7 +61,10 @@ export const ACTIONS = {
   },
 };
 
-// Roles that can see every document but take no action (oversight).
+// `crew` is not a staff role: it is the signed-in seafarer the document is for.
+// Until seafarers have logins, the Crewing Officer records the signed copy.
+
+// Roles that can see documents but take no action (oversight).
 export const VIEW_ONLY_ROLES = ['crewing-asst', 'hr-director', 'fleet-director', 'md-director'];
 
 export const canCreate = (role) => role === 'crewing-officer';

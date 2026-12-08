@@ -5,6 +5,9 @@
  * still building. Until it is live, portals keep the old screen. Set
  * REACT_APP_CONTRACTS_V2=true in the environment to switch every portal at
  * once; delete this file and the old screen after the switch.
+ *
+ * Before switching, staff must have a v2 session: ContractsScreen uses apiV2,
+ * whose sign-in is separate from the old portals' login.
  */
 import React from 'react';
 import ContractsScreen from './ContractsScreen';
