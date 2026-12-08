@@ -8,6 +8,8 @@
  *   <ContractsScreen role="crewing-manager" />   approves, returns or cancels
  *   <ContractsScreen role="hr-director" />       views everything (also crewing-asst, fleet/md director)
  *
+ * With a v2 session, the signed-in user's role (roleKey) is used instead of the prop.
+ *
  * WHY one screen: there were separate contract screens and an OTB letter
  * modal that saved only in the browser. Now every document and every step is
  * stored on the server with who, when and why.
@@ -17,6 +19,7 @@ import toast from 'react-hot-toast';
 import { DataTable, Pagination, Select } from '../../ui';
 import { formatDateTime } from '../../ui/report/reportExport';
 import { listContracts, getContract, createContract, updateContract, contractAction, contractsErrorMessage } from '../../services/contractsApi';
+import { getSessionUser } from '../../services/v2/apiV2Client';
 import ContractForm from './ContractForm';
 import ContractDetail from './ContractDetail';
 import { ACTIONS, DOCUMENT_KINDS, STAGE_LABEL, canCreate, formatDay } from './workflow';
@@ -56,7 +59,9 @@ const COLUMNS = [
   },
 ];
 
-export default function ContractsScreen({ role, title = 'Contracts & Offer Letters' }) {
+export default function ContractsScreen({ role: roleProp, title = 'Contracts & Offer Letters' }) {
+  // The signed-in v2 user's role wins: it is what the server will check.
+  const role = getSessionUser()?.roleKey || roleProp;
   const myStages = useMemo(() => stagesNeedingAction(role), [role]);
   const [tab, setTab] = useState(myStages.length ? 'mine' : 'open');
   const [kind, setKind] = useState('');

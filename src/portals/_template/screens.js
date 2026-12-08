@@ -17,6 +17,7 @@ const screens = {
   'crew-list': ExampleCrewListScreen,           // example of the screen pattern
   'crew-database': LiveCrewProfileDirectory,    // example of reusing an existing shared screen
   // Shared feature screen: pass this portal's role and the screen shows what the role may do.
+  // Here the role comes from the v2 sign-in; "crewing-officer" is only the fallback.
   contracts: () => <ContractsScreen role="crewing-officer" />,
 };
 
