@@ -2,6 +2,7 @@
 import { recordFields as sharedRecordFields } from '../risk/recordFields';
 import { formatDate, formatMoney, formatMonth } from '../risk/rules';
 import { roleLabel } from '../risk/roles';
+import { usdOf } from './crewCash';
 import { formatExact } from './rules';
 
 const accountName = (id, model) => model.accountName(id);
@@ -33,6 +34,9 @@ const DETAILS = [
   ['netPay', 'Net payable', formatMoney],
   ['allotments', 'Allotments', formatMoney],
   ['masterCash', 'Cash drawn on board', formatMoney],
+  ['carriedOver', 'Cash above earned wages (new loan)', formatMoney],
+  ['loanDeducted', 'Earlier loans, taken out of this pay', formatMoney],
+  ['loanUnpaid', 'Loans the final pay does not cover', formatMoney],
   ['payDate', 'Pay date', formatDate],
   ['approvedInCrewing', 'Approved in Crewing by'],
   ['crewingNotes', 'Crewing notes'],
@@ -82,13 +86,15 @@ const DETAILS = [
   // cash to Master and the Master's cash account
   ['requestedBy', 'Requested by (Master)'],
   ['crewAdvances', 'For crew advances', formatMoney],
+  ['crewDrawing', 'Crew members drawing cash'],
+  ['aboveLimitReason', 'Why above the limit'],
   ['shipCash', "For ship's expenses", formatMoney],
   ['port', 'Port'],
   ['portAgent', 'Port agent'],
   ['deliverOn', 'Delivery on board', formatDate],
   ['denominations', 'Notes wanted'],
   ['openingBalance', 'Cash on board before', formatMoney],
-  ['advances', 'Crew advances', (lines) => lines.map((line) => `${line.name} ${formatMoney(line.amount)}`).join(', ')],
+  ['advances', 'Crew advances', (lines) => lines.map((line) => `${line.name} ${formatMoney(usdOf(line))}${line.reason ? ` (${line.reason})` : ''}`).join(', ')],
   ['advancesTotal', 'Crew advances in total', formatMoney],
   ['shipExpenses', "Ship's expenses", formatMoney],
   ['expenseNotes', "What the ship's expenses were"],
@@ -127,6 +133,7 @@ const DETAILS = [
   ['releaseChecks', 'Checked by Treasury', list],
   ['wageChecks', 'Checked by Payroll', list],
   ['payrollBudgetCheck', 'Checked against the budget', list],
+  ['loanCheck', 'Cash above earned wages', list],
   ['reportChecks', 'Checked in the review', list],
   ['invoiceChecks', 'Checked at approval', list],
   ['packChecks', 'Checked by the Vessel Accountant', list],

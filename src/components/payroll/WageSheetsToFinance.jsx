@@ -12,7 +12,7 @@ import { dayFromToday, formatMoney, formatMonth, isOpen } from '../risk/rules';
 import { roleLabel } from '../risk/roles';
 import { loadWageSheets, sendWageSheet } from '../../services/financeApi';
 import { loadPayroll } from '../../services/payrollWiring';
-import { monthOf, wageSheetsOf } from './wageSheets';
+import { monthOf, peopleWith, wageSheetsOf } from './wageSheets';
 
 const PAGE_SIZE = 200; // the most the server sends at once
 
@@ -52,11 +52,11 @@ export default function WageSheetsToFinance({ api = wageSheetApi }) {
   const monthId = useId();
 
   const load = useCallback(async () => {
-    const [records, sent] = await Promise.allSettled([api.loadWageRecords(period), api.loadWageSheets()]);
+    const [records, sent] = await Promise.allSettled([api.loadWageRecords(period), api.loadWageSheets(period)]);
     if (records.status === 'rejected') return { rows: [], error: 'Could not load the wage records.', financeError: '' };
-    const known = sent.status === 'fulfilled' ? sent.value : [];
+    const { items, loans } = sent.status === 'fulfilled' ? sent.value : { items: [], loans: [] };
     return {
-      rows: wageSheetsOf(records.value, period).map((row) => ({ ...row, standing: standingOf(row, known) })),
+      rows: wageSheetsOf(records.value, period, loans).map((row) => ({ ...row, standing: standingOf(row, items) })),
       error: '',
       financeError: sent.status === 'rejected' ? sent.reason.message : '',
     };
@@ -136,6 +136,8 @@ function SendDialog({ sheet, send, onClose, onSent }) {
   const [error, setError] = useState('');
   const [isSending, setIsSending] = useState(false);
   const id = useId();
+  const newLoans = peopleWith(sheet.crew, 'carriedOver');
+  const unpaid = peopleWith(sheet.crew, 'loanUnpaid');
 
   const submit = async () => {
     if (!payDate) {
@@ -172,11 +174,20 @@ function SendDialog({ sheet, send, onClose, onSent }) {
             ['Crew', sheet.crewCount],
             ['Gross', formatMoney(sheet.grossPay)],
             ['Deductions', formatMoney(sheet.deductions)],
+            ['Of which earlier loans', peopleWith(sheet.crew, 'loanDeducted') || 'None'],
             ['Net payable', formatMoney(sheet.netPay)],
             ['Of which cash drawn on board', formatMoney(sheet.masterCash)],
             ['Of which allotments', formatMoney(sheet.allotments)],
           ]}
         />
+        {newLoans ? (
+          <Notice tone="warning">
+            {`More cash than wages left: ${newLoans}. The Financial Controller has to approve this as a loan.`}
+          </Notice>
+        ) : null}
+        {unpaid ? (
+          <Notice tone="warning">{`Signs off and still owes: ${unpaid}. The final pay does not cover it; the Financial Controller will see this.`}</Notice>
+        ) : null}
         <div>
           <label htmlFor={`${id}-date`} className="!mb-1 block !text-xs font-medium text-dx-muted">Pay date *</label>
           <input id={`${id}-date`} type="date" value={payDate} onChange={(event) => setPayDate(event.target.value)} />

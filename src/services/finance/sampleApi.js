@@ -150,6 +150,10 @@ function completeData(state, workflow, values) {
   if (workflow === 'WF-FBP') data.total = totalOf(values, BUDGET_PARTS);
   if (workflow === 'WF-CTM') data.total = totalOf(values, ['crewAdvances', 'shipCash']);
   if (workflow === 'WF-MCA') {
+    data.advances = values.advances.map((line) => {
+      const person = state.crew.find(({ id }) => id === line.crewId);
+      return { ...line, name: person?.name ?? line.name, rank: person?.rank ?? line.rank };
+    });
     const { advancesTotal, used, expectedCash } = cashAccount(cashOnBoard(state, values.vessel).balance, values);
     Object.assign(data, { openingBalance: cashOnBoard(state, values.vessel).balance, advancesTotal, total: used, expectedCash });
   }
@@ -380,7 +384,7 @@ const waitsForPaymentRun = (record) =>
   record.owner?.role === 'FIN' ? { ...record, owner: { role: 'PAYQ', name: 'Next payment run' } } : record;
 
 function freshState(approvalRules) {
-  const { approvalRules: financeLimits, ...finance } = asOfToday(financeData);
+  const { approvalRules: financeLimits, crewCash, ...finance } = asOfToday(financeData);
   const company = asOfToday(companyData);
   const orders = company.departments.purchaseOrders.filter(isOpen);
   return {
@@ -392,6 +396,7 @@ function freshState(approvalRules) {
     approvalRules: approvalRules || {
       ...company.approvalRules,
       amounts: [...company.approvalRules.amounts, ...financeLimits],
+      crewCash,
     },
     records: [...finance.records, ...company.records.filter(({ workflow }) => workflow === 'WF-REQ').map(waitsForPaymentRun)],
     bankChanges: company.records.filter(({ workflow, data }) => workflow === 'WF-SDU' && /Bank/.test(data.documentType)),
@@ -420,11 +425,28 @@ function sendWageSheet(state, { note, ...sheet }) {
   return describeMove(earlier, act(state, CREWING_OFFICER, earlier, 'wage-sheet', 'submit', values));
 }
 
+/** What each crew member still owes from the sheets of earlier months, and when they sign off. */
+function loansBefore(state, sheets, period) {
+  const lines = sheets
+    .filter(({ status, data }) => status !== 'Rejected' && data.period < period)
+    .flatMap(({ data }) => data.crew || []);
+  return state.crew
+    .map(({ id, signOffOn = null }) => ({
+      crewId: id,
+      openLoan: sumOf(lines.filter(({ crewId }) => crewId === id), (line) => line.carriedOver - line.loanDeducted),
+      signOffOn,
+    }))
+    .filter(({ openLoan, signOffOn }) => openLoan > 0 || signOffOn);
+}
+
 const crewingApiOf = (state) => ({
-  loadWageSheets: async () =>
-    state.records
-      .filter(({ workflow }) => workflow === 'WF-CPAY')
-      .map(({ id, vessel, data, step, status, returnReason, owner }) => ({ id, vessel, period: data.period, step, status, returnReason, owner })),
+  loadWageSheets: async (period) => {
+    const sheets = state.records.filter(({ workflow }) => workflow === 'WF-CPAY');
+    return {
+      items: sheets.map(({ id, vessel, data, step, status, returnReason, owner }) => ({ id, vessel, period: data.period, step, status, returnReason, owner })),
+      loans: loansBefore(state, sheets, period),
+    };
+  },
   sendWageSheet: async (sheet) => ({ message: sendWageSheet(state, sheet) }),
 });
 

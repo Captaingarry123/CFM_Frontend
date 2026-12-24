@@ -6,6 +6,7 @@
  * keeps them equal. The server checks every rule again before money moves.
  */
 import { dayFromToday, formatMoney, isOpen } from '../risk/rules';
+import { usdOf } from './crewCash';
 
 export const sumOf = (list, read) => list.reduce((total, item) => total + (Number(read(item)) || 0), 0);
 
@@ -46,9 +47,11 @@ export const isWagesDue = (record) => record.workflow === 'WF-CPAY' && isOpen(re
 
 /**
  * What the bank still has to pay on a wage sheet. Cash drawn on board was already
- * sent to the Master, so paying the full net wages would pay it twice.
+ * sent to the Master, so paying the full net wages would pay it twice. Cash above
+ * somebody's own wages is carried to next month: it must not reduce the pay of others.
  */
-export const wagesByBank = ({ netPay, masterCash }) => Number(netPay) - (Number(masterCash) || 0);
+export const wagesByBank = ({ netPay, masterCash, carriedOver }) =>
+  Number(netPay) - (Number(masterCash) || 0) + (Number(carriedOver) || 0);
 
 /* ---------- cash on board ---------- */
 
@@ -59,7 +62,7 @@ export const isCashOnTheWay = (record) => isCashToMaster(record) && record.step 
 
 /** The month on board: what the Master started with, gave out, and should have left. */
 export function cashAccount(openingBalance, { advances = [], shipExpenses }) {
-  const advancesTotal = sumOf(advances, (line) => line.amount);
+  const advancesTotal = sumOf(advances, usdOf);
   const used = advancesTotal + (Number(shipExpenses) || 0);
   return { advancesTotal, used, expectedCash: Number(openingBalance) - used };
 }

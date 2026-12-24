@@ -161,7 +161,7 @@ test('a bank account change takes effect after both signatures and the bank', as
 /* ---------- cash on board ---------- */
 
 const cashRequest = {
-  vessel: 'MV Bengal Trader', requestedBy: 'Capt. A. Roy', crewAdvances: '4000', shipCash: '', port: 'Chennai', portAgent: 'Agency', deliverOn: dayFromToday(5),
+  vessel: 'MV Bengal Trader', requestedBy: 'Capt. A. Roy', crewAdvances: '4000', crewDrawing: '20', shipCash: '', port: 'Chennai', portAgent: 'Agency', deliverOn: dayFromToday(5),
 };
 const onBoard = (workspace, vessel) => workspace.vesselCash.find((item) => item.vessel === vessel).balance;
 
@@ -218,4 +218,15 @@ test('Crewing sends a wage sheet once, and again after Finance returned it', asy
   await act('PAYR', 'wage-sheet-check', id, { reason: 'Overtime is missing' }, 'return');
   await apiFor.crewing.sendWageSheet({ ...sheet, grossPay: 14500, netPay: 14215 });
   expect(await find('PAYR', id)).toMatchObject({ owner: { role: 'PAYR' }, data: { netPay: 14215 } });
+});
+
+test('a loan stays open until a later wage sheet has deducted it', async () => {
+  const { apiFor } = company();
+  const silva = async (period) => (await apiFor.crewing.loadWageSheets(period)).loans.find(({ crewId }) => crewId === 'crew-025');
+  expect(await silva('2026-12')).toMatchObject({ openLoan: 150, signOffOn: expect.any(String) });
+  await apiFor.crewing.sendWageSheet({
+    vessel: 'MV Orient Harvest', period: '2026-12', crewCount: 1, grossPay: 1000, deductions: 100, netPay: 900, payDate: dayFromToday(5),
+    crew: [{ crewId: 'crew-025', name: 'I. Silva', masterCash: 0, carriedOver: 0, loanDeducted: 100 }],
+  });
+  expect((await silva('2027-01')).openLoan).toBe(50);
 });

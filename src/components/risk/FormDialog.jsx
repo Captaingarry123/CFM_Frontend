@@ -251,7 +251,11 @@ function Field({ field, context, values, value, error, onChange }) {
         {field.label}
         {field.required ? <span className="text-dx-danger"> *</span> : null}
       </label>
-      <Control field={field} control={control} labelId={`${id}-label`} options={optionsOf(field, context)} value={value} onChange={onChange} />
+      {field.type === 'lines' ? (
+        <Lines field={field} context={context} values={values} labelId={`${id}-label`} lines={value} onChange={onChange} />
+      ) : (
+        <Control field={field} control={control} labelId={`${id}-label`} options={optionsOf(field, context)} value={value} onChange={onChange} />
+      )}
       {error || hint ? (
         <p id={`${id}-help`} className={`!mt-1 !text-[11px] ${error ? 'text-dx-danger' : 'text-dx-muted'}`}>
           {error || hint}
@@ -295,8 +299,6 @@ function Control({ field, control, labelId, options, value, onChange }) {
           ))}
         </div>
       );
-    case 'lines':
-      return <Lines field={field} labelId={labelId} lines={value} onChange={onChange} />;
     case 'files':
       return <input {...control} type="file" multiple className={CONTROL} onChange={(event) => onChange([...event.target.files])} />;
     default:
@@ -316,30 +318,33 @@ function Control({ field, control, labelId, options, value, onChange }) {
   }
 }
 
-/** A list the person adds rows to. `field.columns` says what each row asks: { name, label, type }. */
-function Lines({ field, labelId, lines, onChange }) {
+/**
+ * A list the person adds rows to. `field.columns` says what each row asks:
+ * { name, label, type, options(context, values), when(context), start }.
+ */
+function Lines({ field, context, values, labelId, lines, onChange }) {
+  const columns = field.columns.filter((column) => !column.when || column.when(context));
   const change = (index, name, value) =>
     onChange(lines.map((line, position) => (position === index ? { ...line, [name]: value } : line)));
-  const emptyLine = Object.fromEntries(field.columns.map(({ name }) => [name, '']));
+  const emptyLine = Object.fromEntries(columns.map(({ name, start = '' }) => [name, start]));
 
   return (
     <div role="group" aria-labelledby={labelId} data-field={field.name} tabIndex={-1} className="!space-y-2">
       {lines.map((line, index) => (
         // eslint-disable-next-line react/no-array-index-key -- a row has no id until it is saved
-        <div key={index} className="flex items-center gap-2">
-          {field.columns.map(({ name, label, type }) => (
-            <input
-              key={name}
-              type={type}
-              min={type === 'number' ? 0 : undefined}
-              step={type === 'number' ? 'any' : undefined}
-              aria-label={`${label}, row ${index + 1}`}
-              placeholder={label}
-              className={CONTROL}
-              value={line[name]}
-              onChange={(event) => change(index, name, event.target.value)}
-            />
-          ))}
+        <div key={index} className="flex items-end gap-2 rounded-[var(--dx-radius-sm)] border border-dx-border !p-2">
+          <div className="grid flex-1 grid-cols-2 gap-2 sm:grid-cols-4">
+            {columns.map((column) => (
+              <LineInput
+                key={column.name}
+                column={column}
+                row={index + 1}
+                options={column.options?.(context, values)}
+                value={line[column.name] ?? ''}
+                onChange={(value) => change(index, column.name, value)}
+              />
+            ))}
+          </div>
           <Button
             icon="fa-xmark"
             aria-label={`Remove row ${index + 1}`}
@@ -348,6 +353,32 @@ function Lines({ field, labelId, lines, onChange }) {
         </div>
       ))}
       <Button icon="fa-plus" onClick={() => onChange([...lines, emptyLine])}>{field.addLabel}</Button>
+    </div>
+  );
+}
+
+function LineInput({ column, row, options, value, onChange }) {
+  const { label, type } = column;
+  const control = { 'aria-label': `${label}, row ${row}`, value, onChange: (event) => onChange(event.target.value) };
+  return (
+    <div>
+      <div className="!text-[11px] text-dx-muted" aria-hidden="true">{label}</div>
+      {options ? (
+        <select {...control} className="w-full">
+          <option value="">— Select —</option>
+          {options.map((option) => (
+            <option key={option.value} value={option.value}>{option.label}</option>
+          ))}
+        </select>
+      ) : (
+        <input
+          {...control}
+          type={type}
+          min={type === 'number' ? 0 : undefined}
+          step={type === 'number' ? 'any' : undefined}
+          className={CONTROL}
+        />
+      )}
     </div>
   );
 }
