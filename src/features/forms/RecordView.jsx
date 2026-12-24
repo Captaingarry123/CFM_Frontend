@@ -16,12 +16,12 @@ import toast from 'react-hot-toast';
 import { v2ErrorMessage } from '../../services/v2/apiV2Client';
 import {
   acceptFormRecord, commentOnFormRecord, forwardFormRecord, getFormRecord, returnFormRecord, saveFormRecord,
-  searchColleagues, submitFormRecord, voidFormRecord,
+  searchColleagues, signCircular, submitFormRecord, voidFormRecord,
 } from '../../services/v2/formsApi';
 import { Button, Field, TextArea, TextInput } from '../client-admin/parts';
 import FieldInput from './FieldInput';
 import DuplicateQuestion from './DuplicateQuestion';
-import { cleanValues, duplicatesIn, groupBySection, historyLabel, statusText } from './formRules';
+import { cleanValues, duplicatesIn, groupBySection, historyLabel, readText, statusText } from './formRules';
 
 const fmt = (iso) => (iso ? new Date(iso).toLocaleString() : '—');
 
@@ -139,7 +139,7 @@ export default function RecordView({ recordId, onClose, onChanged, onRaise }) {
         </div>
         <div className="flex flex-wrap gap-2 print:hidden">
           <Button kind="secondary" onClick={() => window.print()}>Print / PDF</Button>
-          {rec.status !== 'draft' && rec.status !== 'void' ? (
+          {!rec.shipCopy && rec.status !== 'draft' && rec.status !== 'void' ? (
             <Button kind="secondary" onClick={() => setShowForward((s) => !s)}>Forward</Button>
           ) : null}
           {onRaise && rec.status !== 'draft' && rec.status !== 'void' ? (
@@ -171,7 +171,20 @@ export default function RecordView({ recordId, onClose, onChanged, onRaise }) {
       {found ? (
         <DuplicateQuestion found={found} busy={busy} onBack={() => setFound(null)} onSame={cancelAsRepeat} onDifferent={submit} />
       ) : null}
-      <div className="flex flex-wrap items-end gap-2 print:hidden">
+      {rec.receipts?.length ? (
+        <div className="rounded-[var(--dx-radius)] border border-dx-border bg-dx-surface !p-4 !text-xs">
+          <h3 className="!mb-2 !text-sm font-semibold !text-dx-text">{rec.shipCopy ? 'Signed on board' : readText(rec.receipts)}</h3>
+          <ul className="!m-0 list-none !space-y-1 !p-0">
+            {rec.receipts.map((r) => (
+              <li key={r.vesselId}>{r.vesselName}: {r.acknowledgedAt ? `read, signed by ${r.acknowledgedBy} on ${fmt(r.acknowledgedAt)}` : 'not signed yet'}</li>
+            ))}
+          </ul>
+          {rec.canAcknowledge ? (
+            <div className="!mt-3"><Button disabled={busy} onClick={() => run(() => signCircular(rec.id), 'Signed')}>Sign as read on board</Button></div>
+          ) : null}
+        </div>
+      ) : null}
+      {rec.shipCopy ? null : <div className="flex flex-wrap items-end gap-2 print:hidden">
         {editing || rec.canReview || !['draft', 'void'].includes(rec.status) ? (
           <div className="min-w-[280px] flex-1">
             <Field label={rec.canReview ? 'Comment (required to return)' : 'Comment'}>
@@ -208,9 +221,9 @@ export default function RecordView({ recordId, onClose, onChanged, onRaise }) {
             Add comment
           </Button>
         ) : null}
-      </div>
+      </div>}
 
-      <div className="rounded-[var(--dx-radius)] border border-dx-border bg-dx-surface !p-4">
+      {rec.shipCopy ? null : <div className="rounded-[var(--dx-radius)] border border-dx-border bg-dx-surface !p-4">
         <h3 className="!mb-2 !text-sm font-semibold !text-dx-text">History</h3>
         <ol className="!space-y-2 !text-xs">
           {rec.history.map((h) => (
@@ -233,7 +246,7 @@ export default function RecordView({ recordId, onClose, onChanged, onRaise }) {
             </ul>
           </>
         ) : null}
-      </div>
+      </div>}
     </section>
   );
 }

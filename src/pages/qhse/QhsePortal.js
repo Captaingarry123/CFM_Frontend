@@ -40,7 +40,7 @@ import { isSectionPermitted } from '../../utils/portalConfigHelper';
 import { QHSE_ROLES_LIST, QHSE_ROLE_SPECS } from './qhseConfig';
 import LiveInboxScreen from '../../features/inbox/LiveInboxScreen';
 import { DepartmentReportsScreen } from '../../features/management';
-import IncidentReport from '../../features/forms/IncidentReport';
+import OfficeForm, { OFFICE_FORMS } from '../../features/forms/OfficeForm';
 import QhseRankProfilePage from './shared/components/QhseRankProfilePage';
 import './QhsePortal.css';
 import { VesselOptionList } from '../../hooks/useLiveOptions';
@@ -157,7 +157,7 @@ const QhsePortal = ({ defaultRole }) => {
   const [selectedVessel, setSelectedVessel] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState('');
-  const [activeModal, setActiveModal] = useState(null); // 'incident' | 'drill' | 'inspection' | 'marpol' | 'bulletin' | 'view-row'
+  const [activeModal, setActiveModal] = useState(null); // a key of OFFICE_FORMS | 'view-row'
   const [selectedRowData, setSelectedRowData] = useState(null);
   const [toastMessage, setToastMessage] = useState(null);
 
@@ -494,7 +494,7 @@ const QhsePortal = ({ defaultRole }) => {
                     <span>Record PSC / Audit</span>
                   </button>
 
-                  <button type="button" className="qhse-action-btn-secondary" onClick={() => setActiveModal('bulletin')}>
+                  <button type="button" className="qhse-action-btn-secondary" onClick={() => setActiveModal('circular')}>
                     <FileText className="w-4 h-4" />
                     <span>Issue Circular</span>
                   </button>
@@ -705,263 +705,10 @@ const QhsePortal = ({ defaultRole }) => {
         </div>
       </div>
 
-      {/* MODAL 1: REPORT INCIDENT / NEAR MISS. Saved in the new backend. */}
-      {activeModal === 'incident' && (
+      {/* Incident, drill, inspection and circular: saved in the new backend. */}
+      {OFFICE_FORMS[activeModal] && (
         <div className="qhse-modal-overlay">
-          <IncidentReport onClose={() => setActiveModal(null)} />
-        </div>
-      )}
-
-      {/* ========================================================================= */}
-      {/* MODAL 2: LOG EMERGENCY DRILL                                              */}
-      {/* ========================================================================= */}
-      {activeModal === 'drill' && (
-        <div className="qhse-modal-overlay">
-          <div className="qhse-modal-box">
-            <div className="qhse-modal-header">
-              <div className="flex items-center gap-2">
-                <Activity className="w-5 h-5 text-sky-400" />
-                <h3>Record Fleet Emergency Drill</h3>
-              </div>
-              <button className="qhse-modal-close-btn" onClick={() => setActiveModal(null)}>
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                setActiveModal(null);
-                showToast('Drill recorded and added to Fleet Drill Matrix compliance tracker.');
-              }}
-              className="qhse-modal-body"
-            >
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="qhse-form-group">
-                  <label>Vessel</label>
-                  <select className="qhse-form-input" required defaultValue="MT Oceanic Pride">
-                    <VesselOptionList />
-                  </select>
-                </div>
-                <div className="qhse-form-group">
-                  <label>Drill Category</label>
-                  <select className="qhse-form-input" required defaultValue="Abandon Ship">
-                    <option value="Abandon Ship">Abandon Ship Drill</option>
-                    <option value="Fire Drill">Fire in Engine Room / Cargo Area</option>
-                    <option value="Enclosed Space">Enclosed Space Entry & Rescue</option>
-                    <option value="SOPEP">SOPEP / Oil Spill Response</option>
-                    <option value="Steering Gear">Emergency Steering Gear Failure</option>
-                    <option value="Man Overboard">Man Overboard (MOB) Rescue</option>
-                    <option value="ISPS Security">ISPS Code Security Drill</option>
-                  </select>
-                </div>
-                <div className="qhse-form-group">
-                  <label>Muster & Evacuation Time</label>
-                  <input
-                    className="qhse-form-input"
-                    type="text"
-                    placeholder="e.g. 7 minutes 30 seconds"
-                    required
-                    defaultValue="8 minutes"
-                  />
-                </div>
-                <div className="qhse-form-group">
-                  <label>Master's Overall Score (Out of 100)</label>
-                  <input className="qhse-form-input" type="number" min="50" max="100" required defaultValue="96" />
-                </div>
-              </div>
-
-              <div className="qhse-form-group">
-                <label>Equipment Tested</label>
-                <input
-                  className="qhse-form-input"
-                  type="text"
-                  placeholder="e.g. Lifeboat engine started, emergency fire pump tested"
-                  required
-                  defaultValue="Port lifeboat lowered to water level, engine run forward and reverse, VHF sets tested."
-                />
-              </div>
-
-              <div className="qhse-form-group">
-                <label>Debriefing Notes & Improvements Identified</label>
-                <textarea
-                  className="qhse-form-input"
-                  rows="3"
-                  defaultValue="All 21 crew mustered with lifejackets and immersion suits within 6 minutes. Headcount verified. Drill concluded with satisfactory debrief on thermal protection."
-                />
-              </div>
-
-              <div className="qhse-modal-footer">
-                <button type="button" className="qhse-btn-cancel" onClick={() => setActiveModal(null)}>
-                  Cancel
-                </button>
-                <button type="submit" className="qhse-btn-submit">
-                  Confirm & Archive Drill Log
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* ========================================================================= */}
-      {/* MODAL 3: RECORD PSC / VETTING AUDIT                                       */}
-      {/* ========================================================================= */}
-      {activeModal === 'inspection' && (
-        <div className="qhse-modal-overlay">
-          <div className="qhse-modal-box">
-            <div className="qhse-modal-header">
-              <div className="flex items-center gap-2">
-                <FileCheck className="w-5 h-5 text-emerald-400" />
-                <h3>Record Port State Control (PSC) or Vetting Audit</h3>
-              </div>
-              <button className="qhse-modal-close-btn" onClick={() => setActiveModal(null)}>
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                setActiveModal(null);
-                showToast('Inspection report filed. PSC coordinator and Vetting team notified.');
-              }}
-              className="qhse-modal-body"
-            >
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="qhse-form-group">
-                  <label>Vessel</label>
-                  <select className="qhse-form-input" required defaultValue="MV Crystal Bay">
-                    <VesselOptionList />
-                  </select>
-                </div>
-                <div className="qhse-form-group">
-                  <label>Inspection Regime</label>
-                  <select className="qhse-form-input" required defaultValue="Paris MoU">
-                    <option value="Paris MoU">Paris MoU (Europe)</option>
-                    <option value="Tokyo MoU">Tokyo MoU (Asia Pacific)</option>
-                    <option value="USCG">United States Coast Guard (USCG)</option>
-                    <option value="AMSA">AMSA (Australia)</option>
-                    <option value="SIRE 2.0">OCIMF SIRE 2.0 Vetting</option>
-                    <option value="RightShip RISQ">RightShip RISQ Audit</option>
-                    <option value="Flag State">Flag State Annual Safety Inspection</option>
-                  </select>
-                </div>
-                <div className="qhse-form-group">
-                  <label>Inspection Port</label>
-                  <input
-                    className="qhse-form-input"
-                    type="text"
-                    placeholder="e.g. Rotterdam, Singapore, Houston"
-                    required
-                    defaultValue="Port of Rotterdam"
-                  />
-                </div>
-                <div className="qhse-form-group">
-                  <label>Deficiencies Count</label>
-                  <input className="qhse-form-input" type="number" min="0" max="20" required defaultValue="0" />
-                </div>
-              </div>
-
-              <div className="qhse-form-group">
-                <label>Inspection Outcome</label>
-                <select className="qhse-form-input" required defaultValue="Clean Inspection (Nil Deficiency)">
-                  <option value="Clean Inspection (Nil Deficiency)">Clean Inspection (Nil Deficiency) — Zero Code</option>
-                  <option value="Code 17">Action Code 17 (Rectified Prior Departure)</option>
-                  <option value="Code 16">Action Code 16 (Rectify within 14 Days)</option>
-                  <option value="Detention">Action Code 30 (Detention - High Risk)</option>
-                </select>
-              </div>
-
-              <div className="qhse-form-group">
-                <label>Inspector Findings / Auditor Remarks</label>
-                <textarea
-                  className="qhse-form-input"
-                  rows="3"
-                  defaultValue="Full verification of certificates, LSA/FFA equipment, ECDIS backup arrangements and oily water separator test performed with satisfactory result."
-                />
-              </div>
-
-              <div className="qhse-modal-footer">
-                <button type="button" className="qhse-btn-cancel" onClick={() => setActiveModal(null)}>
-                  Cancel
-                </button>
-                <button type="submit" className="qhse-btn-submit">
-                  Save Inspection Record
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* ========================================================================= */}
-      {/* MODAL 4: ISSUE SAFETY CIRCULAR / BULLETIN                                */}
-      {/* ========================================================================= */}
-      {activeModal === 'bulletin' && (
-        <div className="qhse-modal-overlay">
-          <div className="qhse-modal-box">
-            <div className="qhse-modal-header">
-              <div className="flex items-center gap-2">
-                <FileText className="w-5 h-5 text-purple-400" />
-                <h3>Broadcast Fleet Safety Circular</h3>
-              </div>
-              <button className="qhse-modal-close-btn" onClick={() => setActiveModal(null)}>
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                setActiveModal(null);
-                showToast('Safety Circular broadcasted to all 24 fleet vessels. Sign-off tracking active.');
-              }}
-              className="qhse-modal-body"
-            >
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="qhse-form-group">
-                  <label>Circular Reference #</label>
-                  <input className="qhse-form-input" type="text" required defaultValue="SB-2026-06" />
-                </div>
-                <div className="qhse-form-group">
-                  <label>Priority Level</label>
-                  <select className="qhse-form-input" required defaultValue="Urgent">
-                    <option value="Normal">Normal Advisory</option>
-                    <option value="Urgent">Urgent - Mandatory Drill / Check</option>
-                    <option value="Critical">Immediate Fleet Action Required</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="qhse-form-group">
-                <label>Circular Topic / Subject</label>
-                <input
-                  className="qhse-form-input"
-                  type="text"
-                  placeholder="Title"
-                  required
-                  defaultValue="Enclosed Space Atmosphere Verification & Multi-Gas Meter Testing"
-                />
-              </div>
-
-              <div className="qhse-form-group">
-                <label>Mandatory Instructions for Masters & Chief Engineers</label>
-                <textarea
-                  className="qhse-form-input"
-                  rows="4"
-                  required
-                  defaultValue="Effective immediately, all gas detector bump tests must be recorded with serial number verification. Entry permits must include 30-minute interval logging. Master countersignature mandatory."
-                />
-              </div>
-
-              <div className="qhse-modal-footer">
-                <button type="button" className="qhse-btn-cancel" onClick={() => setActiveModal(null)}>
-                  Cancel
-                </button>
-                <button type="submit" className="qhse-btn-submit">
-                  Dispatch Broadcast to Fleet
-                </button>
-              </div>
-            </form>
-          </div>
+          <OfficeForm name={activeModal} onClose={() => setActiveModal(null)} />
         </div>
       )}
 

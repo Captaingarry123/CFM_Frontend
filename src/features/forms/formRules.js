@@ -39,7 +39,7 @@ export function statusShort(rec) {
 
 const ACTIONS = {
   created: 'Started', saved: 'Saved', submitted: 'Submitted', accepted: 'Accepted', returned: 'Returned to author',
-  closed: 'Closed', commented: 'Comment', voided: 'Cancelled',
+  closed: 'Closed', commented: 'Comment', voided: 'Cancelled', sent: 'Sent to the ships', acknowledged: 'Read on board',
 };
 
 /** One line of the history thread: "Forwarded to Anna Lee", "Raised NCR QHS-NCR-26-000004". */
@@ -84,6 +84,9 @@ export function cleanValues(values) {
   }
   return out;
 }
+
+/** "Read on 2 of 3 ships", for a circular that was sent. */
+export const readText = (receipts) => `Read on ${receipts.filter((r) => r.acknowledgedAt).length} of ${receipts.length} ${receipts.length === 1 ? 'ship' : 'ships'}`;
 
 const isBlank = (v) => v === undefined || v === null || (typeof v === 'string' && !v.trim()) || (Array.isArray(v) && !v.length);
 

@@ -1,10 +1,10 @@
 /**
- * Report an incident or near miss from the office. Opened by the button of the QHSE
- * Manager, Vetting, PSC and Environment portals.
+ * The office forms of the QHSE Manager, Vetting, PSC and Environment portals, opened
+ * by the buttons there: incident, drill, inspection and safety circular.
  *
  * WHY it draws the company's own form: the questions come from the forms hub, so a
- * change the DPA makes there shows here too, and office and ship reports stay in one
- * register. The server sends it to the Safety Manager and then the DPA.
+ * change the DPA makes there shows here too, and office and ship records stay in one
+ * register. The server decides who reviews it.
  *
  * WHY closing cancels the draft: the server keeps a draft from the first try to send.
  * Without this, every "it is the same incident" would leave a half report behind.
@@ -19,18 +19,34 @@ import DuplicateQuestion from './DuplicateQuestion';
 import FieldInput from './FieldInput';
 import { cleanValues, duplicatesIn, groupBySection, missingFields } from './formRules';
 
-const TITLE = 'Report an incident or near miss';
-export const INCIDENT_FORM = 'incident-report-office';
+/** One entry for each button. starterKey is the form in the backend's starter library. */
+export const OFFICE_FORMS = {
+  incident: { starterKey: 'incident-report-office', title: 'Report an incident or near miss' },
+  drill: {
+    starterKey: 'drill-observed-office',
+    title: 'Record an emergency drill',
+    note: "This is the office's record. The ship still files its own drill report, which is the one an inspector asks for.",
+  },
+  inspection: { starterKey: 'inspection-record', title: 'Record a PSC, vetting or flag inspection' },
+  circular: {
+    starterKey: 'safety-circular',
+    title: 'Issue a safety circular',
+    note: 'It goes to the ships when it is approved, and each Master signs that it was read on board.',
+    vesselLabel: 'Only for this vessel (leave empty for all ships)',
+    fleet: true,
+  },
+};
 
-function Sent({ record, onClose }) {
+function Sent({ record, form, onClose }) {
   const next = record.waitingOn;
   return (
-    <Panel title="Report sent" onClose={onClose} footer={<Button onClick={onClose}>Close</Button>}>
+    <Panel title="Sent" onClose={onClose} footer={<Button onClick={onClose}>Close</Button>}>
       <div role="status" className="!space-y-1 !text-xs !text-dx-text sm:col-span-2">
         <p>Saved as <strong>{record.reference}</strong>.</p>
         <p>
           {next ? `It is now with the ${next.roleName || next.roleKey}. ` : ''}
-          {next?.roleKey === 'safety-manager' && record.reviewChain?.includes('dpa') ? 'The DPA can read it now and closes it after the Safety Manager. ' : ''}
+          {next && next.roleKey !== 'dpa' && record.reviewChain?.includes('dpa') ? `The DPA can read it now and decides after the ${next.roleName || next.roleKey}. ` : ''}
+          {form.fleet && next ? 'No ship has it yet: it goes out when it is approved. ' : ''}
           Follow it in your Live Inbox.
         </p>
       </div>
@@ -38,7 +54,7 @@ function Sent({ record, onClose }) {
   );
 }
 
-function IncidentForm({ onClose }) {
+function FormToSend({ form, onClose }) {
   const [template, setTemplate] = useState(undefined); // undefined = loading, null = not available
   const [vesselId, setVesselId] = useState('');
   const [values, setValues] = useState({});
@@ -52,30 +68,30 @@ function IncidentForm({ onClose }) {
   useEffect(() => {
     let cancelled = false;
     listFormTemplates({ startable: 'true' })
-      .then((r) => !cancelled && setTemplate((r.items || []).find((t) => t.starterKey === INCIDENT_FORM) || null))
+      .then((r) => !cancelled && setTemplate((r.items || []).find((t) => t.starterKey === form.starterKey) || null))
       .catch((e) => !cancelled && setError(v2ErrorMessage(e, 'Could not load the form')));
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [form.starterKey]);
   useEffect(() => () => {
     if (draft.current) voidFormRecord(draft.current.id, whyCancelled.current).catch(() => {}); // it stays a private draft
   }, []);
 
-  if (sent) return <Sent record={sent} onClose={onClose} />;
+  if (sent) return <Sent record={sent} form={form} onClose={onClose} />;
   if (!template) {
     const message = error || (template === undefined
       ? 'Loading…'
-      : 'Your login cannot use this form. Either your position does not report incidents here, or the DPA or QHSE Manager still has to add the form in the forms library.');
+      : 'Your login cannot use this form. Either your position does not fill it in, or the DPA or QHSE Manager still has to add the form in the forms library.');
     return (
-      <Panel title={TITLE} onClose={onClose}>
+      <Panel title={form.title} onClose={onClose}>
         <p role={error ? 'alert' : undefined} className="!text-xs !text-dx-muted sm:col-span-2">{message}</p>
       </Panel>
     );
   }
 
   const fields = template.version.fields;
-  const missing = [...(vesselId ? [] : ['Vessel']), ...missingFields(fields, values)];
+  const missing = [...(vesselId || form.fleet ? [] : ['Vessel']), ...missingFields(fields, values)];
 
   const saveDraft = async () => {
     const answers = cleanValues(values);
@@ -84,7 +100,7 @@ function IncidentForm({ onClose }) {
       draft.current = null;
     }
     if (draft.current) await saveFormRecord(draft.current.id, answers);
-    else draft.current = { id: (await startFormRecord({ templateId: template.id, vesselId, values: answers })).id, vesselId };
+    else draft.current = { id: (await startFormRecord({ templateId: template.id, ...(vesselId ? { vesselId } : {}), values: answers })).id, vesselId };
     return draft.current.id;
   };
   const send = async (differentFrom) => {
@@ -97,7 +113,7 @@ function IncidentForm({ onClose }) {
     } catch (e) {
       const duplicates = duplicatesIn(e);
       setFound(duplicates);
-      if (!duplicates) setError(v2ErrorMessage(e, 'Could not send the report'));
+      if (!duplicates) setError(v2ErrorMessage(e, 'Could not send it'));
     } finally {
       setBusy(false);
     }
@@ -110,17 +126,18 @@ function IncidentForm({ onClose }) {
   if (found) return <DuplicateQuestion found={found} busy={busy} onBack={() => setFound(null)} onSame={same} onDifferent={send} />;
   return (
     <Panel
-      title={TITLE}
+      title={form.title}
       onClose={onClose}
       footer={
         <>
           {missing.length ? <span className="self-center !text-xs !text-dx-muted">Still needed: {missing.join(', ')}</span> : null}
           <Button kind="secondary" disabled={busy} onClick={onClose}>Cancel</Button>
-          <Button disabled={busy || missing.length > 0} onClick={() => send()}>{busy ? 'Sending…' : 'Send report'}</Button>
+          <Button disabled={busy || missing.length > 0} onClick={() => send()}>{busy ? 'Sending…' : 'Send'}</Button>
         </>
       }
     >
-      <div className="sm:col-span-2"><VesselPicker label="Vessel" value={vesselId} onChange={setVesselId} /></div>
+      {form.note ? <p className="!text-xs !text-dx-muted sm:col-span-2">{form.note}</p> : null}
+      <div className="sm:col-span-2"><VesselPicker label={form.vesselLabel || 'Vessel'} value={vesselId} onChange={setVesselId} /></div>
       {groupBySection(fields).map(([title, group]) => (
         <React.Fragment key={title || 'main'}>
           {title ? <h4 className="!mt-2 !text-xs font-semibold !text-dx-text sm:col-span-2">{title}</h4> : null}
@@ -134,11 +151,13 @@ function IncidentForm({ onClose }) {
   );
 }
 
-export default function IncidentReport({ onClose }) {
+/** name: a key of OFFICE_FORMS. */
+export default function OfficeForm({ name, onClose }) {
+  const form = OFFICE_FORMS[name];
   return (
-    <div role="dialog" aria-modal="true" aria-label={TITLE} className="max-h-[90vh] w-full max-w-[720px] overflow-y-auto rounded-[var(--dx-radius)] bg-dx-surface">
-      <NewLoginGate title={TITLE} intro="Sign in with your new DexCentral login. The report is sent in your name." onCancel={onClose}>
-        {() => <IncidentForm onClose={onClose} />}
+    <div role="dialog" aria-modal="true" aria-label={form.title} className="max-h-[90vh] w-full max-w-[720px] overflow-y-auto rounded-[var(--dx-radius)] bg-dx-surface">
+      <NewLoginGate title={form.title} intro="Sign in with your new DexCentral login. It is sent in your name." onCancel={onClose}>
+        {() => <FormToSend form={form} onClose={onClose} />}
       </NewLoginGate>
     </div>
   );
