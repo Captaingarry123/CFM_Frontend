@@ -39,11 +39,11 @@ import { useAuth } from '../../contexts/AuthContext';
 import { isSectionPermitted } from '../../utils/portalConfigHelper';
 import {
   QHSE_ROLES_LIST,
-  QHSE_FLEET_VESSELS,
   QHSE_ROLE_SPECS
 } from './qhseConfig';
 import QhseRankProfilePage from './shared/components/QhseRankProfilePage';
 import './QhsePortal.css';
+import { VesselOptionList } from '../../hooks/useLiveOptions';
 
 const PROFILE_MODULE = { id: 'my-profile', name: 'My Profile', icon: 'User', tabs: [] };
 
@@ -299,12 +299,8 @@ const QhsePortal = ({ defaultRole }) => {
               onChange={(e) => setSelectedVessel(e.target.value)}
               className="qhse-vessel-select"
             >
-              <option value="ALL">All Fleet Vessels (24 Ships)</option>
-              {QHSE_FLEET_VESSELS.map((v) => (
-                <option key={v.id} value={v.name}>
-                  {v.name} ({v.type})
-                </option>
-              ))}
+              <option value="ALL">All fleet vessels</option>
+              <VesselOptionList />
             </select>
           </div>
 
@@ -694,9 +690,7 @@ const QhsePortal = ({ defaultRole }) => {
                 <div className="qhse-form-group">
                   <label>Vessel Affected</label>
                   <select required defaultValue="MV Pacific Star">
-                    {QHSE_FLEET_VESSELS.map((v) => (
-                      <option key={v.id} value={v.name}>{v.name} ({v.type})</option>
-                    ))}
+                    <VesselOptionList />
                   </select>
                 </div>
                 <div className="qhse-form-group">
@@ -778,9 +772,7 @@ const QhsePortal = ({ defaultRole }) => {
                 <div className="qhse-form-group">
                   <label>Vessel</label>
                   <select required defaultValue="MT Oceanic Pride">
-                    {QHSE_FLEET_VESSELS.map((v) => (
-                      <option key={v.id} value={v.name}>{v.name} ({v.type})</option>
-                    ))}
+                    <VesselOptionList />
                   </select>
                 </div>
                 <div className="qhse-form-group">
@@ -858,9 +850,7 @@ const QhsePortal = ({ defaultRole }) => {
                 <div className="qhse-form-group">
                   <label>Vessel</label>
                   <select required defaultValue="MV Crystal Bay">
-                    {QHSE_FLEET_VESSELS.map((v) => (
-                      <option key={v.id} value={v.name}>{v.name}</option>
-                    ))}
+                    <VesselOptionList />
                   </select>
                 </div>
                 <div className="qhse-form-group">

@@ -15,12 +15,7 @@ import {
 // ────────────────────────────────────────────────
 // STATIC DATA
 // ────────────────────────────────────────────────
-export const VESSELS = [
-  { name: 'MV Pacific Dawn',  type: 'Product Tanker', flag: 'Marshall Islands', imo: '9812301', dwt: '47,000',  built: '2016', cls: "Lloyd's Register", route: 'Singapore → Rotterdam' },
-  { name: 'MV Atlantic Star', type: 'Product Tanker', flag: 'Liberia',           imo: '9812342', dwt: '50,000',  built: '2018', cls: 'Bureau Veritas',   route: 'Fujairah → Antwerp' },
-  { name: 'MV Nordic Spirit', type: 'Crude Tanker',   flag: 'Panama',            imo: '9812378', dwt: '110,000', built: '2015', cls: 'DNV',              route: 'Ras Tanura → Rotterdam' },
-  { name: 'MV Gulf Pioneer',  type: 'Crude Tanker',   flag: 'Marshall Islands',  imo: '9812399', dwt: '105,000', built: '2017', cls: 'DNV',              route: 'Basra → Busan' },
-];
+export const VESSELS = []; // Demo fleet removed (Ganesh, 5 Dec 2026). TODO(api): load from the vessels API.
 
 export const OPEX_TREND_12M = [
   { month: "Jul'25", opex: 782 },

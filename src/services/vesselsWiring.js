@@ -20,114 +20,12 @@ export function invalidateVesselsCache() {
   vesselsInflight = null;
 }
 
-// Initial realistic baseline vessels matching maritime fleet registry
-const FALLBACK_VESSELS = [
-  {
-    id: 'v-001',
-    vesselId: 'v-001',
-    name: 'MV Pacific Star',
-    imo: '9874406',
-    type: 'Bulk Carrier',
-    flag: 'Panama',
-    location: 'Singapore Anch.',
-    master: 'Capt. R. Sharma',
-    officers: 8,
-    ratings: 14,
-    totalOnboard: 22,
-    safeManning: 22,
-    expiringContracts: 2,
-    welfareScore: '98%',
-    status: 'active',
-    dwt: 82000,
-    built: 2022,
-    classSociety: 'DNV',
-    manningScale: { Master: 1, 'C/O': 1, '2/O': 1, '3/O': 1, 'C/E': 1, '2/E': 1, '3/E': 1, ETO: 1, Bosun: 1, AB: 6, OS: 3, Oiler: 4 }
-  },
-  {
-    id: 'v-002',
-    vesselId: 'v-002',
-    name: 'SWIFT',
-    imo: '1254309',
-    type: 'LPG Carrier',
-    flag: 'Liberia',
-    location: 'Rotterdam Port',
-    master: 'Capt. A. Lindqvist',
-    officers: 8,
-    ratings: 14,
-    totalOnboard: 22,
-    safeManning: 22,
-    expiringContracts: 1,
-    welfareScore: '97%',
-    status: 'active',
-    dwt: 45000,
-    built: 2020,
-    classSociety: "Lloyd's Register",
-    manningScale: { Master: 1, 'C/O': 1, '2/O': 1, '3/O': 1, 'C/E': 1, '2/E': 1, '3/E': 1, ETO: 1, Bosun: 1, AB: 6, OS: 3, Oiler: 4 }
-  },
-  {
-    id: 'v-003',
-    vesselId: 'v-003',
-    name: 'NARWHAL',
-    imo: '1438400',
-    type: 'Container Ship',
-    flag: 'Marshall Islands',
-    location: 'Shanghai Port',
-    master: 'Capt. H. Tanaka',
-    officers: 9,
-    ratings: 15,
-    totalOnboard: 24,
-    safeManning: 24,
-    expiringContracts: 3,
-    welfareScore: '99%',
-    status: 'active',
-    dwt: 120000,
-    built: 2023,
-    classSociety: 'Korean Register',
-    manningScale: { Master: 1, 'C/O': 1, '2/O': 1, '3/O': 1, 'C/E': 1, '2/E': 1, '3/E': 1, ETO: 1, Bosun: 1, AB: 7, OS: 4, Oiler: 4 }
-  },
-  {
-    id: 'v-004',
-    vesselId: 'v-004',
-    name: 'MAKO',
-    imo: '1047500',
-    type: 'Oil Tanker',
-    flag: 'Singapore',
-    location: 'Fujairah Roads',
-    master: 'Capt. M. Rossi',
-    officers: 8,
-    ratings: 14,
-    totalOnboard: 22,
-    safeManning: 22,
-    expiringContracts: 0,
-    welfareScore: '96%',
-    status: 'active',
-    dwt: 115000,
-    built: 2021,
-    classSociety: 'Bureau Veritas',
-    manningScale: { Master: 1, 'C/O': 1, '2/O': 1, '3/O': 1, 'C/E': 1, '2/E': 1, '3/E': 1, ETO: 1, Bosun: 1, AB: 6, OS: 3, Oiler: 4 }
-  },
-  {
-    id: 'v-005',
-    vesselId: 'v-005',
-    name: 'ALBATROSS',
-    imo: '1894200',
-    type: 'Chemical Tanker',
-    flag: 'Malta',
-    location: 'Houston Ship Channel',
-    master: 'Capt. V. Petrov',
-    officers: 8,
-    ratings: 14,
-    totalOnboard: 22,
-    safeManning: 22,
-    expiringContracts: 2,
-    welfareScore: '98%',
-    status: 'active',
-    dwt: 50000,
-    built: 2019,
-    classSociety: 'ABS',
-    manningScale: { Master: 1, 'C/O': 1, '2/O': 1, '3/O': 1, 'C/E': 1, '2/E': 1, '3/E': 1, ETO: 1, Bosun: 1, AB: 6, OS: 3, Oiler: 4 }
-  }
-];
+/** Escape text before putting it into innerHTML (vessel names come from user input). */
+const esc = (value) =>
+  String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+/** Show a real number or '—'. Never invent a figure. */
+const num = (value) => (value === undefined || value === null || value === '' || Number.isNaN(Number(value)) ? '—' : Number(value));
 
 export async function loadVesselsList(params = {}) {
   const { force = false, ...rest } = params;
@@ -139,19 +37,16 @@ export async function loadVesselsList(params = {}) {
 
   vesselsInflight = listVessels(rest)
     .then((res) => {
-      let vessels = unwrapVesselsList(res);
-      if (!Array.isArray(vessels) || vessels.length === 0) {
-        vessels = FALLBACK_VESSELS;
-      }
+      // An empty fleet is shown as empty. (It used to be replaced by demo vessels.)
+      const vessels = Array.isArray(unwrapVesselsList(res)) ? unwrapVesselsList(res) : [];
       const payload = { vessels, total: vessels.length };
       vesselsCache = { key: cacheKey, payload };
       return payload;
     })
     .catch((err) => {
-      console.warn('[vessels] API load fallback', err);
-      const payload = { vessels: FALLBACK_VESSELS, total: FALLBACK_VESSELS.length };
-      vesselsCache = { key: cacheKey, payload };
-      return payload;
+      // Don't cache a failure, so the next call retries; show an empty list, not demo vessels.
+      console.warn('[vessels] API load failed', err);
+      return { vessels: [], total: 0, error: true };
     })
     .finally(() => {
       vesselsInflight = null;
@@ -166,24 +61,9 @@ export async function createVesselRecord(payload = {}) {
     const res = await createVessel(payload);
     record = res?.data?.data || res?.data;
   } catch (err) {
-    console.warn('[vessels] API save fallback', err);
-    record = {
-      ...payload,
-      id: `v-${Date.now()}`,
-      vesselId: `v-${Date.now()}`,
-      status: 'active',
-      location: 'Live Port',
-      master: 'Assigned Master',
-      officers: Math.round((Number(payload.safeManning) || 22) * 0.35),
-      ratings: Math.round((Number(payload.safeManning) || 22) * 0.65),
-      totalOnboard: Number(payload.safeManning) || 22,
-      welfareScore: '98%',
-      expiringContracts: 0
-    };
-    if (vesselsCache?.payload?.vessels) {
-      vesselsCache.payload.vessels.unshift(record);
-      vesselsCache.payload.total += 1;
-    }
+    // Never pretend a failed save worked. (It used to add a fake local record
+    // with "Assigned Master" and a 98% welfare score.) The form shows the error.
+    throw new Error(err?.response?.data?.message || 'Could not register vessel');
   }
 
   invalidateVesselsCache();
@@ -220,22 +100,24 @@ function manningScaleTotal(scale) {
 }
 
 /**
- * Updates dynamic stat cards on s-onboard (Total On Board, Avg Crew, Officers, Ratings)
+ * Updates dynamic stat cards on s-onboard (Total On Board, Avg Crew, Officers, Ratings).
+ * Only counts figures the API actually returned; nothing is estimated.
  */
 export function updateOnboardStatCards(root, vessels = []) {
   if (!root) return;
-  const list = Array.isArray(vessels) && vessels.length ? vessels : FALLBACK_VESSELS;
-  const totalOnboard = list.reduce((acc, v) => acc + (Number(v.totalOnboard) || manningScaleTotal(v.manningScale) || 22), 0);
-  const avgCrew = Math.round(totalOnboard / Math.max(1, list.length));
-  const totalOfficers = list.reduce((acc, v) => acc + (Number(v.officers) || Math.round((Number(v.totalOnboard) || 22) * 0.35)), 0);
-  const totalRatings = totalOnboard - totalOfficers;
+  const list = Array.isArray(vessels) ? vessels : [];
+  const totalOnboard = list.reduce((acc, v) => acc + (Number(v.totalOnboard) || 0), 0);
+  const avgCrew = list.length ? Math.round(totalOnboard / list.length) : 0;
+  const totalOfficers = list.reduce((acc, v) => acc + (Number(v.officers) || 0), 0);
+  const totalRatings = list.reduce((acc, v) => acc + (Number(v.ratings) || 0), 0);
 
   const cards = root.querySelectorAll('#ob-0 .sc, #s-onboard .sc');
   if (cards.length >= 4) {
+    const pct = (part) => (totalOnboard ? `${Math.round((part / totalOnboard) * 100)}% of crew` : '—');
     const totalEl = cards[0].querySelector('.sv');
     const totalSub = cards[0].querySelector('.ss');
     if (totalEl) totalEl.textContent = totalOnboard.toLocaleString();
-    if (totalSub) totalSub.textContent = `Across ${list.length} vessels`;
+    if (totalSub) totalSub.textContent = `Across ${list.length} vessel${list.length === 1 ? '' : 's'}`;
 
     const avgEl = cards[1].querySelector('.sv');
     if (avgEl) avgEl.textContent = avgCrew;
@@ -243,40 +125,41 @@ export function updateOnboardStatCards(root, vessels = []) {
     const offEl = cards[2].querySelector('.sv');
     const offSub = cards[2].querySelector('.ss');
     if (offEl) offEl.textContent = totalOfficers.toLocaleString();
-    if (offSub) offSub.textContent = `${Math.round((totalOfficers / Math.max(1, totalOnboard)) * 100)}% of crew`;
+    if (offSub) offSub.textContent = pct(totalOfficers);
 
     const ratEl = cards[3].querySelector('.sv');
     const ratSub = cards[3].querySelector('.ss');
     if (ratEl) ratEl.textContent = totalRatings.toLocaleString();
-    if (ratSub) ratSub.textContent = `${Math.round((totalRatings / Math.max(1, totalOnboard)) * 100)}% of crew`;
+    if (ratSub) ratSub.textContent = pct(totalRatings);
   }
 }
 
+const emptyRow = (cols, text = 'No vessels registered yet') =>
+  `<tr><td colspan="${cols}" style="text-align:center;color:var(--text2);padding:16px">${text}</td></tr>`;
+
 export function paintFleetOverviewTable(tbody, vessels = []) {
   if (!tbody) return;
-  const list = Array.isArray(vessels) && vessels.length ? vessels : FALLBACK_VESSELS;
-
+  const list = Array.isArray(vessels) ? vessels : [];
+  if (!list.length) {
+    tbody.innerHTML = emptyRow(13);
+    return;
+  }
   tbody.innerHTML = list.map((v) => {
-    const id = v.vesselId || v.id || v._id;
-    const reqCrew = manningScaleTotal(v.manningScale) || Number(v.safeManning) || 22;
-    const off = v.officers !== undefined ? v.officers : Math.round(reqCrew * 0.35);
-    const rat = v.ratings !== undefined ? v.ratings : (reqCrew - off);
-    const tot = v.totalOnboard !== undefined ? v.totalOnboard : (off + rat);
-    const expiring = v.expiringContracts !== undefined ? v.expiringContracts : 2;
-    const welfare = v.welfareScore || '98%';
-
+    const id = esc(v.vesselId || v.id || v._id);
+    const reqCrew = manningScaleTotal(v.manningScale) || Number(v.safeManning) || null;
+    const welfare = v.welfareScore ? esc(v.welfareScore) : '—';
     return `<tr data-vessel-id="${id}">
-      <td><strong>${v.name || '—'}</strong><div style="font-size:10px;color:var(--text2)">IMO: ${v.imo || '—'}</div></td>
-      <td>${v.type || v.vesselType || 'Bulk Carrier'}</td>
-      <td>${v.flag || v.flagState || 'Panama'}</td>
-      <td>${v.location || 'Live Port'}</td>
-      <td>${v.master || 'Capt. R. Sharma'}</td>
-      <td>${off}</td>
-      <td>${rat}</td>
-      <td><strong>${tot}</strong></td>
-      <td><span class="b b-blue">${reqCrew} required</span></td>
-      <td><span class="b ${expiring > 2 ? 'b-gold' : 'b-gray'}">${expiring} crew</span></td>
-      <td><span class="b b-green">${welfare}</span></td>
+      <td><strong>${esc(v.name) || '—'}</strong><div style="font-size:10px;color:var(--text2)">IMO: ${esc(v.imo || v.imoNumber) || '—'}</div></td>
+      <td>${esc(v.type || v.vesselType) || '—'}</td>
+      <td>${esc(v.flag || v.flagState) || '—'}</td>
+      <td>${esc(v.location) || '—'}</td>
+      <td>${esc(v.master) || '—'}</td>
+      <td>${num(v.officers)}</td>
+      <td>${num(v.ratings)}</td>
+      <td><strong>${num(v.totalOnboard)}</strong></td>
+      <td>${reqCrew ? `<span class="b b-blue">${reqCrew} required</span>` : '—'}</td>
+      <td>${v.expiringContracts !== undefined ? `<span class="b ${v.expiringContracts > 2 ? 'b-gold' : 'b-gray'}">${num(v.expiringContracts)} crew</span>` : '—'}</td>
+      <td>${v.welfareScore ? `<span class="b b-green">${welfare}</span>` : '—'}</td>
       <td>${statusBadge(v)}</td>
       <td>
         <button type="button" class="tbtn pri f23-btn-view-crew" data-vessel-view="${id}" style="padding:4px 8px;font-size:11px">
@@ -289,18 +172,22 @@ export function paintFleetOverviewTable(tbody, vessels = []) {
 
 export function paintVesselOverviewTable(tbody, vessels = []) {
   if (!tbody) return;
-  const list = Array.isArray(vessels) && vessels.length ? vessels : FALLBACK_VESSELS;
+  const list = Array.isArray(vessels) ? vessels : [];
+  if (!list.length) {
+    tbody.innerHTML = emptyRow(7);
+    return;
+  }
   tbody.innerHTML = list.map((v) => {
-    const id = v.vesselId || v.id;
-    const reqCrew = manningScaleTotal(v.manningScale) || (v.safeManning || 22);
+    const id = esc(v.vesselId || v.id);
+    const reqCrew = manningScaleTotal(v.manningScale) || Number(v.safeManning) || null;
     const dwtLabel = v.dwt ? `${Number(v.dwt).toLocaleString()} DWT` : '—';
     return `<tr data-vessel-id="${id}">
-      <td><strong>${v.name || '—'}</strong><div style="font-size:10px;color:var(--text2)">IMO: ${v.imo || '—'}</div></td>
-      <td>${v.type || v.vesselType || '—'}</td>
-      <td>${v.flag || v.flagState || '—'}</td>
+      <td><strong>${esc(v.name) || '—'}</strong><div style="font-size:10px;color:var(--text2)">IMO: ${esc(v.imo || v.imoNumber) || '—'}</div></td>
+      <td>${esc(v.type || v.vesselType) || '—'}</td>
+      <td>${esc(v.flag || v.flagState) || '—'}</td>
       <td>${dwtLabel}</td>
-      <td>${v.classSociety || '—'}</td>
-      <td><span class="b b-blue">${reqCrew} required</span></td>
+      <td>${esc(v.classSociety) || '—'}</td>
+      <td>${reqCrew ? `<span class="b b-blue">${reqCrew} required</span>` : '—'}</td>
       <td>${statusBadge(v)}</td>
     </tr>`;
   }).join('');
@@ -308,13 +195,17 @@ export function paintVesselOverviewTable(tbody, vessels = []) {
 
 export function paintVesselListTable(tbody, vessels = []) {
   if (!tbody) return;
-  const list = Array.isArray(vessels) && vessels.length ? vessels : FALLBACK_VESSELS;
+  const list = Array.isArray(vessels) ? vessels : [];
+  if (!list.length) {
+    tbody.innerHTML = emptyRow(4);
+    return;
+  }
   tbody.innerHTML = list.map((v) => {
-    const id = v.vesselId || v.id;
+    const id = esc(v.vesselId || v.id);
     return `<tr data-vessel-id="${id}">
-      <td><strong>${v.name || '—'}</strong></td>
-      <td>${v.type || v.vesselType || '—'}</td>
-      <td>${v.flag || v.flagState || '—'}</td>
+      <td><strong>${esc(v.name) || '—'}</strong></td>
+      <td>${esc(v.type || v.vesselType) || '—'}</td>
+      <td>${esc(v.flag || v.flagState) || '—'}</td>
       <td>${statusBadge(v)}</td>
     </tr>`;
   }).join('');
@@ -322,13 +213,18 @@ export function paintVesselListTable(tbody, vessels = []) {
 
 export function paintVesselCommTable(tbody, vessels = []) {
   if (!tbody) return;
-  const list = Array.isArray(vessels) && vessels.length ? vessels : FALLBACK_VESSELS;
+  const list = Array.isArray(vessels) ? vessels : [];
+  if (!list.length) {
+    tbody.innerHTML = emptyRow(3);
+    return;
+  }
+  // Connection status is not reported by the API yet, so it shows '—' rather than a made-up "Connected".
   tbody.innerHTML = list.map((v) => {
-    const id = v.vesselId || v.id;
+    const id = esc(v.vesselId || v.id);
     return `<tr data-vessel-id="${id}">
-      <td><strong>${v.name || '—'}</strong></td>
-      <td>${v.location || 'At Sea'}</td>
-      <td><span class="b b-green">Connected</span></td>
+      <td><strong>${esc(v.name) || '—'}</strong></td>
+      <td>${esc(v.location) || '—'}</td>
+      <td>${v.commsStatus ? `<span class="b b-green">${esc(v.commsStatus)}</span>` : '—'}</td>
     </tr>`;
   }).join('');
 }
@@ -339,11 +235,11 @@ export function paintVesselStatusBoard(root, vessels = []) {
   // placeholder node — never overwrite #dpa-vessel-board-row.
   const container = root.querySelector('#dpa-vessel-board-cards');
   if (!container) return;
-  const list = Array.isArray(vessels) && vessels.length ? vessels : FALLBACK_VESSELS;
+  const list = Array.isArray(vessels) ? vessels : [];
   const pick = (v, ...keys) => {
     for (const key of keys) {
       const text = String(v?.[key] ?? '').trim();
-      if (text && text !== 'undefined' && text !== 'null') return text;
+      if (text && text !== 'undefined' && text !== 'null') return esc(text);
     }
     return '—';
   };
@@ -353,10 +249,6 @@ export function paintVesselStatusBoard(root, vessels = []) {
       <div class="vc-type">${pick(v, 'type', 'vesselType')} | ${pick(v, 'flag', 'flagState')} | IMO: ${pick(v, 'imoNumber', 'imo', 'imoNo')}</div>
     </div>
   `).join('');
-}
-
-function generateAutoImo() {
-  return String(9000000 + Math.floor(Math.random() * 900000));
 }
 
 // -------------------------------------------------------------
@@ -404,7 +296,7 @@ export function ensureVesselRegisterModal() {
             </div>
             <div class="fg">
               <label style="font-size:11px;font-weight:600;color:var(--text2)">IMO Number</label>
-              <input type="text" name="imo" class="fi" value="${generateAutoImo()}" style="width:100%;padding:8px;border-radius:6px;border:1px solid var(--border);background:var(--card2);color:#fff" />
+              <input type="text" name="imo" class="fi" value="" placeholder="7-digit IMO number" inputmode="numeric" maxlength="7" style="width:100%;padding:8px;border-radius:6px;border:1px solid var(--border);background:var(--card2);color:#fff" />
             </div>
             <div class="fg">
               <label style="font-size:11px;font-weight:600;color:var(--text2)">Vessel Type</label>
@@ -902,7 +794,7 @@ function openVesselRegisterModal() {
     const nameEl = form.querySelector('[name="name"]');
     if (nameEl) nameEl.value = '';
     const imoField = form.querySelector('[name="imo"]');
-    if (imoField) imoField.value = generateAutoImo();
+    if (imoField) imoField.value = '';
   }
   modal.classList.add('open');
 }
@@ -1004,7 +896,8 @@ export function wireVesselFormSubmit(root, options = {}) {
       if (!form) return;
 
       const name = form.querySelector('[name="name"]')?.value?.trim();
-      const imo = form.querySelector('[name="imo"]')?.value?.trim() || generateAutoImo();
+      // IMO numbers identify real ships, so they must be typed in, never generated.
+      const imo = form.querySelector('[name="imo"]')?.value?.trim();
       const type = form.querySelector('[name="type"]')?.value?.trim();
       const flag = form.querySelector('[name="flag"]')?.value?.trim();
       const classSociety = form.querySelector('[name="classSociety"]')?.value?.trim();
@@ -1013,6 +906,10 @@ export function wireVesselFormSubmit(root, options = {}) {
 
       if (!name) {
         toast.error('Vessel Name is required');
+        return;
+      }
+      if (!/^\d{7}$/.test(imo || '')) {
+        toast.error('Enter the vessel\'s 7-digit IMO number');
         return;
       }
 

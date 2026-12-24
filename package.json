@@ -37,7 +37,8 @@
     "build": "cross-env CI=false NODE_OPTIONS=\"--no-deprecation --max-old-space-size=4096\" GENERATE_SOURCEMAP=true ESLINT_NO_DEV_ERRORS=true DISABLE_ESLINT_PLUGIN=true react-scripts build",
     "test": "react-scripts test",
     "eject": "react-scripts eject",
-    "postbuild": "node scripts/upload-sourcemaps.js"
+    "postbuild": "node scripts/upload-sourcemaps.js",
+    "docs:dashboards": "node --no-warnings scripts/gen-role-dashboards-doc.mjs"
   },
   "eslintConfig": {
     "extends": [

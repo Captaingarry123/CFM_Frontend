@@ -6,14 +6,7 @@ import { CONTENT_MAP as TS_CONTENT_MAP } from '../../tech-superintendent/shared/
 // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // STATIC DATA
 // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-export const VESSELS = [
-  { name: 'MV Pacific Dawn', type: 'Bulk Carrier', flag: 'Panama', imo: '9876543', dwt: '82,000', built: '2018' },
-  { name: 'MV Atlantic Star', type: 'Container', flag: 'Liberia', imo: '9876544', dwt: '65,000', built: '2020' },
-  { name: 'MT Horizon Blue', type: 'Tanker', flag: 'Marshall Is.', imo: '9876545', dwt: '115,000', built: '2016' },
-  { name: 'MV Nordic Breeze', type: 'Bulk Carrier', flag: 'Panama', imo: '9876546', dwt: '78,000', built: '2015' },
-  { name: 'MV Eastern Fortune', type: 'Container', flag: 'Singapore', imo: '9876547', dwt: '58,000', built: '2021' },
-  { name: 'MT Gulf Voyager', type: 'Chemical', flag: 'Bahamas', imo: '9876548', dwt: '45,000', built: '2019' },
-];
+export const VESSELS = []; // Demo fleet removed (Ganesh, 5 Dec 2026). TODO(api): load from the vessels API.
 
 // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // HELPERS

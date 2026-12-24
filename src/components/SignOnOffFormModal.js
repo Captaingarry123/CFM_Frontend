@@ -3,24 +3,37 @@ import { createPortal } from 'react-dom';
 import toast from 'react-hot-toast';
 import { getClientVessels } from '../constants/clientFleet';
 import { createCrewChange } from '../services/crewChangesApi';
+import { loadClientCrewList } from '../services/clientCrewWiring';
 
 import { findPortalHost, isLightPortal } from '../utils/portalTheme';
 
-const DEFAULT_SIGNON_CREW = [
-  { name: 'Andrei Kozlov', rank: 'C/O', label: 'Andrei Kozlov — C/O (Available)' },
-  { name: 'Michael Torres', rank: 'AB', label: 'Michael Torres — AB (Available)' },
-  { name: 'Pedro Garcia', rank: '2/E', label: 'Pedro Garcia — 2/E (Available)' },
-  { name: 'Fernando Lopez', rank: '2/O', label: 'Fernando Lopez — 2/O (Available)' },
-  { name: 'Ahmed Hassan', rank: 'AB', label: 'Ahmed Hassan — AB (Available)' },
-];
+/**
+ * Crew options come from the live crew list (shared /crew, falling back to
+ * /client/crew). There used to be 10 hard-coded demo names here, which meant a
+ * real crew member could not be selected.
+ */
+const crewOptionFromRecord = (c) => {
+  const name = String(c?.fullName || c?.name || [c?.firstName, c?.lastName].filter(Boolean).join(' ') || '').trim();
+  if (!name) return null;
+  const rank = String(c?.rank || c?.rankCode || '').trim();
+  const vesselName = String(c?.vesselName || c?.currentVessel?.name || c?.vessel || '').trim();
+  return {
+    id: String(c?._id || c?.id || name),
+    name,
+    rank,
+    vessel: vesselName,
+    label: [name, rank, vesselName].filter(Boolean).join(' — '),
+  };
+};
 
-const DEFAULT_SIGNOFF_CREW = [
-  { name: 'Capt. John Smith', rank: 'Master', vessel: 'MV Nordic Spirit', label: 'Capt. John Smith — Master — MV Nordic Spirit' },
-  { name: 'Viktor Petrov', rank: 'C/O', vessel: 'MV Nordic Spirit', label: 'Viktor Petrov — C/O — MV Nordic Spirit' },
-  { name: 'Raj Patel', rank: '2/O', vessel: 'MV Nordic Spirit', label: 'Raj Patel — 2/O — MV Nordic Spirit' },
-  { name: 'Wei Chen', rank: '3/E', vessel: 'MV Gulf Pioneer', label: 'Wei Chen — 3/E — MV Gulf Pioneer' },
-  { name: 'Carlos Mendez', rank: 'Bosun', vessel: 'MV Nordic Spirit', label: 'Carlos Mendez — Bosun — MV Nordic Spirit' },
-];
+/** Pre-joining checklist answers must be chosen by the officer; there is no pre-filled "Yes". */
+const CHECKLIST_LABELS = {
+  medical: 'Medical certificate',
+  stcw: 'STCW certificates',
+  flagState: 'Flag state endorsement',
+  drugAlcohol: 'Drug & alcohol test',
+  travel: 'Travel',
+};
 
 export default function SignOnOffFormModal({ open, type = 'Sign On', onClose, onCreated }) {
   const [portalHost, setPortalHost] = useState(null);
@@ -43,15 +56,17 @@ export default function SignOnOffFormModal({ open, type = 'Sign On', onClose, on
   const [appraisal, setAppraisal] = useState('Received');
 
   // Pre-joining checklist
-  const [medical, setMedical] = useState('Yes — Valid');
-  const [stcw, setStcw] = useState('Yes — All Valid');
-  const [flagState, setFlagState] = useState('Yes — Valid');
-  const [drugAlcohol, setDrugAlcohol] = useState('Passed');
+  const [medical, setMedical] = useState('');
+  const [stcw, setStcw] = useState('');
+  const [flagState, setFlagState] = useState('');
+  const [drugAlcohol, setDrugAlcohol] = useState('');
   const [otbLetter, setOtbLetter] = useState('Yes');
-  const [travel, setTravel] = useState('Yes — Booked');
+  const [travel, setTravel] = useState('');
   const [notes, setNotes] = useState('');
 
   const [vesselOptions, setVesselOptions] = useState([]);
+  const [crewOptions, setCrewOptions] = useState([]);
+  const [crewLoading, setCrewLoading] = useState(false);
 
   const isSignOn = type === 'Sign On';
 
@@ -62,41 +77,50 @@ export default function SignOnOffFormModal({ open, type = 'Sign On', onClose, on
     }
     setPortalHost(findPortalHost());
 
+    // Vessels come from the logged-in client's real fleet only. No demo vessel names.
     const fleet = getClientVessels();
-    if (fleet && fleet.length) {
-      setVesselOptions(fleet);
-      setVessel(fleet[0].name || fleet[0].id);
-    } else {
-      setVesselOptions([
-        { name: 'MV Nordic Spirit' },
-        { name: 'MV Gulf Pioneer' },
-        { name: 'MV Sea Falcon' },
-        { name: 'MV Coral Voyager' },
-      ]);
-      setVessel('MV Nordic Spirit');
-    }
+    setVesselOptions(fleet || []);
+    setVessel('');
+    setRank('');
+    setPort('');
+    setMedical('');
+    setStcw('');
+    setFlagState('');
+    setDrugAlcohol('');
+    setTravel('');
+
+    let cancelled = false;
+    setCrewLoading(true);
+    loadClientCrewList()
+      .then(({ crews }) => {
+        if (cancelled) return;
+        const opts = (crews || []).map(crewOptionFromRecord).filter(Boolean);
+        opts.sort((x, y) => x.name.localeCompare(y.name));
+        setCrewOptions(opts);
+      })
+      .catch(() => {
+        if (!cancelled) toast.error('Could not load the crew list');
+      })
+      .finally(() => {
+        if (!cancelled) setCrewLoading(false);
+      });
 
     const today = new Date().toISOString().slice(0, 10);
     setDate(today);
     setCrewMember('');
     setNotes('');
 
-    return undefined;
+    return () => {
+      cancelled = true;
+    };
   }, [open, type]);
 
   const handleCrewChange = (e) => {
     const val = e.target.value;
     setCrewMember(val);
-    if (!isSignOn && val) {
-      const match = DEFAULT_SIGNOFF_CREW.find((c) => c.label === val || c.name === val);
-      if (match) {
-        if (match.vessel) setVessel(match.vessel);
-        if (match.rank) setRank(match.rank);
-      }
-    } else if (isSignOn && val) {
-      const match = DEFAULT_SIGNON_CREW.find((c) => c.label === val || c.name === val);
-      if (match?.rank) setRank(match.rank);
-    }
+    const match = crewOptions.find((c) => c.label === val);
+    if (match?.rank) setRank(match.rank);
+    if (!isSignOn && match?.vessel) setVessel(match.vessel);
   };
 
   if (!open || !portalHost) return null;
@@ -118,19 +142,32 @@ export default function SignOnOffFormModal({ open, type = 'Sign On', onClose, on
       return;
     }
 
+    const selectedRank = rank;
+    const selectedPort = port.trim();
+    const targetDate = date;
+    if (!targetDate) {
+      toast.error(`Please enter the ${isSignOn ? 'sign-on' : 'sign-off'} date`);
+      return;
+    }
+    if (isSignOn && !selectedRank) {
+      toast.error('Please select the rank on board');
+      return;
+    }
+    if (isSignOn && !selectedPort) {
+      toast.error('Please enter the port of embarkation');
+      return;
+    }
+    // Every checklist answer must be an explicit choice. Never record a check that wasn't made.
+    const checklist = { medical, stcw, flagState, drugAlcohol, travel };
+    if (isSignOn) {
+      const missing = Object.keys(CHECKLIST_LABELS).filter((k) => !checklist[k]);
+      if (missing.length) {
+        toast.error(`Answer the pre-joining checklist: ${missing.map((k) => CHECKLIST_LABELS[k]).join(', ')}`);
+        return;
+      }
+    }
+
     setSubmitting(true);
-
-    const checklist = {
-      medical: medical || 'Yes — Valid',
-      stcw: stcw || 'Yes — All Valid',
-      flagState: flagState || 'Yes — Valid',
-      drugAlcohol: drugAlcohol || 'Passed',
-      travel: travel || 'Yes — Booked',
-    };
-
-    const targetDate = date || new Date().toISOString().slice(0, 10);
-    const selectedRank = rank || (isSignOn ? 'AB' : 'C/O');
-    const selectedPort = port || (isSignOn ? 'Fujairah' : 'Singapore');
 
     try {
       const vesselMatch = vesselOptions.find((v) => v.name === vessel || v.id === vessel);
@@ -149,7 +186,7 @@ export default function SignOnOffFormModal({ open, type = 'Sign On', onClose, on
         port: selectedPort,
         targetDate,
         reason: isSignOn ? `${contractDuration} (${contractType})` : signOffReason,
-        notes: [notes, `Checklist: ${JSON.stringify(checklist)}`].filter(Boolean).join(' | '),
+        notes: [notes, isSignOn ? `Checklist: ${JSON.stringify(checklist)}` : ''].filter(Boolean).join(' | '),
         onSigners: isSignOn ? [{ name: nameStr, rank: selectedRank }] : [],
         offSigners: !isSignOn ? [{ name: nameStr, rank: selectedRank }] : [],
       });
@@ -237,9 +274,9 @@ export default function SignOnOffFormModal({ open, type = 'Sign On', onClose, on
                 <div className="fi">
                   <label>CREW MEMBER *</label>
                   <select value={crewMember} onChange={handleCrewChange}>
-                    <option value="">Select Crew {isSignOn ? '(Available)' : '(Onboard)'}</option>
-                    {(isSignOn ? DEFAULT_SIGNON_CREW : DEFAULT_SIGNOFF_CREW).map((c) => (
-                      <option key={c.label} value={c.label}>
+                    <option value="">{crewLoading ? 'Loading crew…' : crewOptions.length ? 'Select crew member' : 'No crew found'}</option>
+                    {crewOptions.map((c) => (
+                      <option key={c.id} value={c.label}>
                         {c.label}
                       </option>
                     ))}
@@ -396,6 +433,7 @@ export default function SignOnOffFormModal({ open, type = 'Sign On', onClose, on
                     <div className="fi">
                       <label>MEDICAL CERTIFICATE VALID?</label>
                       <select value={medical} onChange={(e) => setMedical(e.target.value)}>
+                        <option value="">Select…</option>
                         <option value="Yes — Valid">Yes — Valid</option>
                         <option value="No — Expired">No — Expired</option>
                         <option value="Pending Pre-Employment Medical">Pending Pre-Employment Medical</option>
@@ -404,6 +442,7 @@ export default function SignOnOffFormModal({ open, type = 'Sign On', onClose, on
                     <div className="fi">
                       <label>ALL STCW CERTIFICATES VALID?</label>
                       <select value={stcw} onChange={(e) => setStcw(e.target.value)}>
+                        <option value="">Select…</option>
                         <option value="Yes — All Valid">Yes — All Valid</option>
                         <option value="No — Some Expired">No — Some Expired</option>
                         <option value="Checking">Checking</option>
@@ -412,6 +451,7 @@ export default function SignOnOffFormModal({ open, type = 'Sign On', onClose, on
                     <div className="fi">
                       <label>FLAG STATE ENDORSEMENT?</label>
                       <select value={flagState} onChange={(e) => setFlagState(e.target.value)}>
+                        <option value="">Select…</option>
                         <option value="Yes — Valid">Yes — Valid</option>
                         <option value="Applied — Pending">Applied — Pending</option>
                         <option value="Not Required">Not Required</option>
@@ -423,6 +463,7 @@ export default function SignOnOffFormModal({ open, type = 'Sign On', onClose, on
                     <div className="fi">
                       <label>DRUG & ALCOHOL TEST</label>
                       <select value={drugAlcohol} onChange={(e) => setDrugAlcohol(e.target.value)}>
+                        <option value="">Select…</option>
                         <option value="Passed">Passed</option>
                         <option value="Pending">Pending</option>
                         <option value="Not Required">Not Required</option>
@@ -438,6 +479,7 @@ export default function SignOnOffFormModal({ open, type = 'Sign On', onClose, on
                     <div className="fi">
                       <label>TRAVEL ARRANGED?</label>
                       <select value={travel} onChange={(e) => setTravel(e.target.value)}>
+                        <option value="">Select…</option>
                         <option value="Yes — Booked">Yes — Booked</option>
                         <option value="Pending Booking">Pending Booking</option>
                         <option value="Self-Arrangement">Self-Arrangement</option>

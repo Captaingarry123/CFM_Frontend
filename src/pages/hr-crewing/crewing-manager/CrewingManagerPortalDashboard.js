@@ -29,7 +29,6 @@ import {
   fetchApprovalInbox,
   fetchApprovalHistory,
   fetchCrewChangesForTab,
-  fetchCrewChangeHistory,
   fetchAllCrewChanges,
   fetchLiveCrewChangesForPlanning,
   formatDateShort,
@@ -48,6 +47,7 @@ import TrainingCompetencyScreen from '../../../components/training/TrainingCompe
 import CertificatesExpiryScreen from '../../../components/certificates/CertificatesExpiryScreen';
 import CommunicationsInboxScreen from '../../../components/messages/CommunicationsInboxScreen';
 import AssignmentsContractsScreen from '../../../components/assignments/AssignmentsContractsScreen';
+import ContractsSwitch from '../../../features/contracts/ContractsSwitch';
 import WagePayrollScreen from '../../../components/payroll/WagePayrollScreen';
 import BudgetCostExpensesScreen from '../../../components/budget/BudgetCostExpensesScreen';
 import MedicalProvisionsScreen from '../../../components/medical/MedicalProvisionsScreen';
@@ -68,9 +68,7 @@ import {
   filterCertificates,
   filterContractsOnly,
   computeCertificateStats,
-  contractStatusBadge,
   certStatusBadge,
-  daysUntil,
 } from '../../../services/assignmentsWiring';
 import { createAgent, listAgents } from '../../../services/agentsApi';
 import CrewChangeActionModal from '../../../components/CrewChangeActionModal';
@@ -668,12 +666,6 @@ const resolveDisplayRole = (u) => {
   return 'User';
 };
 
-const CM_PROFILE_PREDEFINED_BANNERS = [
-  { id: 1, name: 'Deep Sea', url: 'https://images.unsplash.com/photo-1551244072-5d12893278ab?auto=format&fit=crop&q=80' },
-  { id: 2, name: 'Sunset Marine', url: 'https://images.unsplash.com/photo-1517315003714-a071486bd9ea?auto=format&fit=crop&q=80' },
-  { id: 3, name: 'Ocean Blueprint', url: 'https://images.unsplash.com/photo-1519751138087-5bf79df62d5b?auto=format&fit=crop&q=80' },
-  { id: 4, name: 'Vessel Night', url: 'https://images.unsplash.com/photo-1499916078039-922301b0eb9b?auto=format&fit=crop&q=80' },
-];
 
 const EMPTY_POLICY_FORM = {
   policyId: '',
@@ -766,12 +758,6 @@ function clearCmNavigationSession() {
   }
 }
 
-function resolveInitialActiveScreen() {
-  const saved = loadCmNavigationSession();
-  const screen = saved?.activeScreen;
-  if (screen && (titles[screen] || screen === 's-profile-detail')) return screen;
-  return 's-dash';
-}
 
 function resolveInitialActiveTabs() {
   const saved = loadCmNavigationSession();
@@ -803,8 +789,6 @@ function CrewingManagerPortalDashboardShell() {
       return 'dark';
     }
   });
-  const avatarInputRef = useRef(null);
-  const bannerInputRef = useRef(null);
   const [localAvatarUrl, setLocalAvatarUrl] = useState('');
   const [localBannerUrl, setLocalBannerUrl] = useState('');
   const [isBannerPickerOpen, setIsBannerPickerOpen] = useState(false);
@@ -841,17 +825,7 @@ function CrewingManagerPortalDashboardShell() {
   const displayRole = useMemo(() => resolveDisplayRole(user), [user]);
   const displayInitials = useMemo(() => resolveInitials(user, displayName), [user, displayName]);
   const profileImageUrl = localAvatarUrl || user?.profileImageUrl || user?.photoUrl || '';
-  const profileEmail = user?.email || '—';
-  const profilePhone = user?.phone || user?.phoneNumber || user?.mobile || user?.contactNumber || '—';
   const profileCompany = user?.companyName || user?.company?.name || user?.department || '—';
-  const profileUsername = user?.username || user?.loginName || user?.staffId || user?.employeeId || '—';
-  const profileStatusLabel = user?.isActive !== false ? 'Active' : 'Inactive';
-  const profileMemberSinceDisplay = user?.createdAt
-    ? new Date(user.createdAt).toLocaleDateString()
-    : '—';
-  const profileLastLoginDisplay = user?.lastLogin
-    ? new Date(user.lastLogin).toLocaleString()
-    : '—';
   const assignedVesselCount = Array.isArray(user?.assignedVessels) ? user.assignedVessels.length : 0;
 
   useEffect(() => {
@@ -2732,10 +2706,9 @@ function CrewingManagerPortalDashboardShell() {
                 )}
 
                 {activeScreen === 's-contract' && (
-                  <AssignmentsContractsScreen
-                    preset="rotation"
-                    canWrite
-                    defaultSection="contracts"
+                  <ContractsSwitch
+                    role="crewing-manager"
+                    legacy={<AssignmentsContractsScreen preset="rotation" canWrite defaultSection="contracts" />}
                   />
                 )}
 

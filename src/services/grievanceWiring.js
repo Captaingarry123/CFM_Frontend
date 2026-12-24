@@ -113,8 +113,12 @@ export function tabsForPreset(preset) {
         { id: 'escalated', label: 'Escalated to Superintendent', mode: 'list', status: 'escalated' },
       ];
     case 'officer-grievance':
+      // One screen for the Crewing Officer: complaints received from vessels and
+      // grievances filed on behalf of crew (was two menu items, merged 5 Dec 2026).
       return [
-        { id: 'active', label: 'Active Grievances', mode: 'list', clientFilter: 'active' },
+        { id: 'received', label: 'Received', mode: 'list', status: 'open' },
+        { id: 'review', label: 'Under Review', mode: 'list', status: 'under_investigation' },
+        { id: 'escalated', label: 'Escalated to Superintendent', mode: 'list', status: 'escalated' },
         { id: 'mlc', label: 'MLC Grievance Process', mode: 'list', clientFilter: 'mlc' },
       ];
     case 'supt-escalated':
