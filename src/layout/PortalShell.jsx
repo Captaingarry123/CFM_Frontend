@@ -22,6 +22,10 @@
  *   defaultScreen  nav id to open first
  *   profile      props for RankProfileView ({ loginRole, chips, stats }); omit to hide the profile page
  *   topbarActions  optional extra buttons rendered in the top bar
+ *   account      optional { displayName, roleLabel, onLogout } for portals that sign in
+ *                with their own session instead of the shared AuthContext (the new
+ *                client admin panel uses the v2 API login). Omit for normal portals.
+ *   showNotifications  default true; false hides the bell (it reads the old API)
  *
  * WHAT IT HANDLES FOR YOU: URL routing per screen (/basePath/:screenId),
  * hiding screens the super-admin has switched off for this portal, sidebar
@@ -50,7 +54,7 @@ const initialsOf = (name = '') => {
   return (parts[0]?.slice(0, 2) || 'DX').toUpperCase();
 };
 
-function ShellFrame({ portalId, title, basePath, nav, screens, defaultScreen, profile, topbarActions }) {
+function ShellFrame({ portalId, title, basePath, nav, screens, defaultScreen, profile, topbarActions, account, showNotifications = true }) {
   const { user, logout } = useAuth();
   const notificationUnread = useNotificationUnread();
   const bellRef = useRef(null);
@@ -100,8 +104,8 @@ function ShellFrame({ portalId, title, basePath, nav, screens, defaultScreen, pr
   const activeItem = allItems.find((i) => i.id === activeScreen);
   const isProfile = activeScreen === PROFILE_SCREEN_ID;
 
-  const displayName = user?.staffName || user?.fullName || user?.contactPerson || title;
-  const roleLabel = user?.staffDesignation || user?.designation || title;
+  const displayName = account?.displayName || user?.staffName || user?.fullName || user?.contactPerson || title;
+  const roleLabel = account?.roleLabel || user?.staffDesignation || user?.designation || title;
   const avatarUrl = user?.profileImageUrl || user?.photoUrl || '';
 
   const navigate = (id) => {
@@ -110,6 +114,10 @@ function ShellFrame({ portalId, title, basePath, nav, screens, defaultScreen, pr
   };
 
   const handleLogout = async () => {
+    if (account?.onLogout) {
+      await account.onLogout();
+      return;
+    }
     await logout();
     window.location.href = '/login';
   };
@@ -210,6 +218,7 @@ function ShellFrame({ portalId, title, basePath, nav, screens, defaultScreen, pr
             }}
           />
           {topbarActions}
+          {showNotifications ? (
           <button
             ref={bellRef}
             type="button"
@@ -221,7 +230,10 @@ function ShellFrame({ portalId, title, basePath, nav, screens, defaultScreen, pr
             <i className="fa-solid fa-bell" aria-hidden="true" />
             <span className="tbtn-label">{notificationUnread ?? '—'}</span>
           </button>
-          <NotificationQuickPanel open={panelOpen} onClose={() => setPanelOpen(false)} anchorRef={bellRef} />
+          ) : null}
+          {showNotifications ? (
+            <NotificationQuickPanel open={panelOpen} onClose={() => setPanelOpen(false)} anchorRef={bellRef} />
+          ) : null}
         </div>
 
         <div id="content">
