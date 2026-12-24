@@ -1,0 +1,62 @@
+/** Screens shared by the nine finance portals. The nav list of a portal decides which of them it shows. */
+import React from 'react';
+import {
+  BankAccountChangesScreen, BudgetPacksScreen, CashCallsScreen, CrewPayrollScreen, ExpenseClaimsScreen, FundTransfersScreen,
+  JournalsScreen, MonthEndScreen, OwnerInvoicesScreen, OwnerReportsScreen, PettyCashScreen,
+} from '../../components/finance/screens/Workflows';
+import PaymentsScreen from '../../components/finance/screens/Payments';
+import CashScreen from '../../components/finance/screens/Cash';
+import OwnersScreen from '../../components/finance/screens/Owners';
+import BudgetVsActualScreen from '../../components/finance/screens/BudgetVsActual';
+import { FinanceHierarchyScreen, FinanceTeamScreen } from '../../components/finance/screens/Team';
+import { CreateScreen, EscalationsScreen, InboxScreen, TasksScreen } from '../../components/risk/screens/Work';
+import { GiftsInterestsScreen } from '../../components/risk/screens/Compliance';
+import { ReleasedToFinanceScreen, VendorsScreen, VesselBudgetsScreen } from '../../components/risk/screens/Departments';
+import { SettingsScreen, WorkflowsScreen } from '../../components/risk/screens/Reference';
+
+const ESCALATION_PATH = 'Finance team → Financial Controller → Finance Director → Managing Director';
+
+const screens = {
+  payments: PaymentsScreen,
+  'cash-accounts': CashScreen,
+  'fund-transfers': FundTransfersScreen,
+  'bank-account-changes': BankAccountChangesScreen,
+  'crew-payroll': CrewPayrollScreen,
+  'expense-claims': ExpenseClaimsScreen,
+  'petty-cash': PettyCashScreen,
+
+  owners: OwnersScreen,
+  'cash-calls': CashCallsScreen,
+  'owner-invoices': OwnerInvoicesScreen,
+  'owner-reports': OwnerReportsScreen,
+  'budget-packs': BudgetPacksScreen,
+  'budget-vs-actual': BudgetVsActualScreen,
+
+  journals: JournalsScreen,
+  'month-end': MonthEndScreen,
+
+  inbox: InboxScreen,
+  tasks: TasksScreen,
+  escalations: () => <EscalationsScreen path={ESCALATION_PATH} />,
+  'gifts-interests': () => <GiftsInterestsScreen subtitle="Your declarations." />,
+  create: CreateScreen,
+  team: FinanceTeamScreen,
+
+  'vessel-budgets': VesselBudgetsScreen,
+  'released-to-finance': ReleasedToFinanceScreen,
+  vendors: VendorsScreen,
+
+  hierarchy: FinanceHierarchyScreen,
+  workflows: WorkflowsScreen,
+  settings: SettingsScreen,
+};
+
+/** Screens that have nothing to show without one kind of data. */
+export const SCREEN_NEEDS = {
+  'budget-vs-actual': 'departments',
+  'vessel-budgets': 'departments',
+  'released-to-finance': 'departments',
+  vendors: 'vendors',
+};
+
+export default screens;
