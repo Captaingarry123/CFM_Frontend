@@ -7,6 +7,7 @@ import TeamsScreen from '../../../features/client-admin/TeamsScreen';
 import LeaveCoverScreen from '../../../features/client-admin/LeaveCoverScreen';
 import VesselsScreen from '../../../features/client-admin/VesselsScreen';
 import VesselHubScreen from '../../../features/client-admin/VesselHubScreen';
+import ApprovalLimitsScreen from '../../../features/client-admin/ApprovalLimitsScreen';
 import FormsLibraryScreen from '../../../features/forms/FormsLibraryScreen';
 
 const screens = {
@@ -15,6 +16,7 @@ const screens = {
   'leave-cover': LeaveCoverScreen,
   vessels: VesselsScreen,
   'vessel-hub': VesselHubScreen,
+  'approval-limits': ApprovalLimitsScreen,
   'forms-library': FormsLibraryScreen,
 };
 

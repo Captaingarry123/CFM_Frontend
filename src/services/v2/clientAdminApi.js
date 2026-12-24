@@ -65,6 +65,12 @@ export const endAssignment = (id, reason) => data(apiV2.post(`/admin/vessel-assi
 /** body: { userId, coverUserId, validFrom, validUntil, reason, vesselIds? } */
 export const createLeaveCover = (body) => data(apiV2.post('/admin/leave-cover', body));
 
+// --- Approval limits -------------------------------------------------------------
+/** { items: rules with their limits and a waiting change, positions: who can have a limit, approvers } */
+export const getApprovalRules = () => data(apiV2.get('/admin/approval-rules'));
+/** Asks for new limits. They work once the Managing Director confirms. change: { ruleKey, currency, limitAmount, roleLimits, approverRole } */
+export const askLimitChange = (title, change, reason) => data(apiV2.post('/workflow-records', { workflow: 'APL', title, data: { change, reason } }));
+
 // --- Teams ---------------------------------------------------------------------
 export const listTeams = () => data(apiV2.get('/admin/teams'));
 /** body: { name, departmentCode, leadUserId, memberIds } */
