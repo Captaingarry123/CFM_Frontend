@@ -5,7 +5,7 @@ import { badgeColumn, buttonsColumn, textColumn } from '../recordColumns';
 import { DATA_SOURCES } from '../forms/options';
 import { connectionStatus } from '../items/riskItems';
 import { CONNECTIONS, ORGANISATION } from '../companyStructure';
-import { DUTIES, roleLabel } from '../roles';
+import { roleLabel } from '../roles';
 import { beforeDash, formatLimit, formatTime, positionOfStep } from '../rules';
 import workflowCatalogue from '../workflowCatalogue.json';
 import { useWorkspace } from '../workspaceContext';
@@ -107,56 +107,62 @@ export function DataSourcesScreen() {
 
 /* ---------- hierarchy ---------- */
 
-export function HierarchyScreen() {
+/** Boxes per level, most senior first. `mark` points out the reader's own position. */
+export function OrganisationCard({ name, levels, mark }) {
+  return (
+    <Card title={name}>
+      <ol className="!space-y-2">
+        {levels.map((level, index) => (
+          <li key={level[0].title} className="flex flex-col items-center gap-2">
+            {index > 0 ? <i className="fa-solid fa-arrow-down text-dx-muted" aria-hidden="true" /> : null}
+            <ul className="flex flex-wrap justify-center gap-2">
+              {level.map((position) => (
+                <li key={position.title} className="rounded-[var(--dx-radius-sm)] border border-dx-border !px-3 !py-2 text-center">
+                  <Note>{position.reference}</Note>
+                  <strong className="!text-[13px]">{position.title}</strong>
+                  {mark && position.code === mark ? <div><Badge tone="brand">You</Badge></div> : null}
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ol>
+    </Card>
+  );
+}
+
+export function ConnectionsCard({ title, connections }) {
   const { openItem } = useWorkspace();
+  const view = (connection) =>
+    openItem('row', {
+      id: connection.id,
+      title: connection.department,
+      screen: 'Hierarchy & Connections',
+      fields: [['What flows', connection.flow], ['Direction', connection.direction]],
+    });
+  return (
+    <Card title={title}>
+      <RecordTable
+        title={title}
+        rows={connections}
+        columns={[
+          { key: 'department', label: 'Department / portal' },
+          { key: 'flow', label: 'What flows' },
+          { key: 'direction', label: 'Direction' },
+          buttonsColumn((connection) => <Button small icon="fa-eye" onClick={() => view(connection)}>View</Button>),
+        ]}
+      />
+    </Card>
+  );
+}
+
+/** `children` are the cards of the reader's own department, shown first. */
+export function HierarchyScreen({ children }) {
   return (
     <Screen title="Hierarchy & Connections" subtitle="Procurement & Warehouse — who reports to whom, and what flows between departments.">
-      {ORGANISATION.map((department) => (
-        <Card key={department.name} title={department.name}>
-          <ol className="!space-y-2">
-            {department.levels.map((level, index) => (
-              <li key={level[0].title} className="flex flex-col items-center gap-2">
-                {index > 0 ? <i className="fa-solid fa-arrow-down text-dx-muted" aria-hidden="true" /> : null}
-                <ul className="flex flex-wrap justify-center gap-2">
-                  {level.map((position) => (
-                    <li key={position.title} className="rounded-[var(--dx-radius-sm)] border border-dx-border !px-3 !py-2 text-center">
-                      <Note>{position.reference}</Note>
-                      <strong className="!text-[13px]">{position.title}</strong>
-                    </li>
-                  ))}
-                </ul>
-              </li>
-            ))}
-          </ol>
-        </Card>
-      ))}
-      <Card title="Connections to other departments">
-        <RecordTable
-          title="Connections to other departments"
-          rows={CONNECTIONS}
-          columns={[
-            { key: 'department', label: 'Department / portal' },
-            { key: 'flow', label: 'What flows' },
-            { key: 'direction', label: 'Direction' },
-            buttonsColumn((connection) => (
-              <Button
-                small
-                icon="fa-eye"
-                onClick={() =>
-                  openItem('row', {
-                    id: connection.id,
-                    title: connection.department,
-                    screen: 'Hierarchy & Connections',
-                    fields: [['What flows', connection.flow], ['Direction', connection.direction]],
-                  })
-                }
-              >
-                View
-              </Button>
-            )),
-          ]}
-        />
-      </Card>
+      {children}
+      {ORGANISATION.map((department) => <OrganisationCard key={department.name} {...department} />)}
+      <ConnectionsCard title="Connections to other departments" connections={CONNECTIONS} />
     </Screen>
   );
 }
@@ -195,7 +201,7 @@ export function WorkflowsScreen() {
 /* ---------- settings ---------- */
 
 export function SettingsScreen() {
-  const { model } = useWorkspace();
+  const { department, model } = useWorkspace();
   const me = model.people.find((person) => person.id === model.me.id);
   return (
     <Screen title="Settings & Access" subtitle="Your position and your access.">
@@ -211,7 +217,7 @@ export function SettingsScreen() {
           />
         </Card>
         <Card title="What this position can do">
-          <BulletList items={DUTIES[model.me.role]} />
+          <BulletList items={department.duties[model.me.role]} />
         </Card>
       </TwoColumns>
       <ApprovalLimits />

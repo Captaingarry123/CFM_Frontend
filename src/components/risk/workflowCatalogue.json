@@ -83,8 +83,8 @@
         "sla": "5d"
       },
       {
-        "role": "FIN",
-        "action": "Pay supplier",
+        "role": "AP",
+        "action": "Pay supplier (Finance — via payment run)",
         "sla": "per payment terms"
       }
     ]
@@ -495,7 +495,7 @@
     "short": "Payment run",
     "icon": "fa-money-check-dollar",
     "trigger": "Matched invoices are coming due",
-    "note": "Only matched invoices can go into a run. Up to the company limit the Procurement Manager approves; above that the Head of Procurement also approves. Finance releases the payment; the Invoice Controller confirms remittance and the requisitions close.",
+    "note": "Procurement approves the run (PM; + Procurement Director above the company limit). Finance pays it: Accounts Payable prepares the bank file and checks payees, Treasury releases as second signatory, the Finance Director also approves above the company limit. A vendor with a bank-detail change still waiting for Compliance cannot be paid.",
     "steps": [
       {
         "role": "INV",
@@ -513,9 +513,19 @@
         "sla": "1d"
       },
       {
-        "role": "FIN",
-        "action": "Release payment (Finance)",
+        "role": "AP",
+        "action": "Prepare bank file & check payees (Accounts Payable)",
+        "sla": "1d"
+      },
+      {
+        "role": "TRS",
+        "action": "Release payment — second signatory (Treasury)",
         "sla": "per value date"
+      },
+      {
+        "role": "FD",
+        "action": "Approve release above the company limit (Finance Director)",
+        "sla": "1d"
       },
       {
         "role": "INV",
@@ -891,6 +901,311 @@
         "role": "RISK",
         "action": "Decide",
         "sla": "2d"
+      }
+    ]
+  },
+  {
+    "id": "WF-CPAY",
+    "name": "Crew Payroll (wage sheet)",
+    "short": "Crew payroll",
+    "icon": "fa-users-line",
+    "trigger": "Crewing submits the monthly wage sheet for a vessel",
+    "note": "Crewing prepares the wage sheet (portage bill) and the Crewing Superintendent approves it in the Crewing portal. Payroll checks it, the Financial Controller approves, Treasury funds and releases wages and allotments, Payroll confirms payment and payslips.",
+    "steps": [
+      {
+        "role": "CREW",
+        "action": "Prepare & submit wage sheet (Crewing)",
+        "sla": "—"
+      },
+      {
+        "role": "PAYR",
+        "action": "Check wage sheet & allotments",
+        "sla": "2d"
+      },
+      {
+        "role": "FC",
+        "action": "Approve payroll",
+        "sla": "1d"
+      },
+      {
+        "role": "TRS",
+        "action": "Fund & release wages / allotments",
+        "sla": "per pay date"
+      },
+      {
+        "role": "PAYR",
+        "action": "Confirm paid & payslips sent",
+        "sla": "1d"
+      }
+    ]
+  },
+  {
+    "id": "WF-CASH",
+    "name": "Cash Call to Owner",
+    "short": "Cash call",
+    "icon": "fa-hand-holding-dollar",
+    "trigger": "Monthly, before the vessel needs funds (wages, POs, insurance, management fee)",
+    "note": "The Vessel Accountant calculates what the vessel needs next month; the Financial Controller approves; Owners' Accounts issues and chases it; Treasury confirms the money arrived in the vessel account.",
+    "steps": [
+      {
+        "role": "VAC",
+        "action": "Prepare cash call",
+        "sla": "—"
+      },
+      {
+        "role": "FC",
+        "action": "Approve cash call",
+        "sla": "1d"
+      },
+      {
+        "role": "OAR",
+        "action": "Issue to owner & chase",
+        "sla": "per due date"
+      },
+      {
+        "role": "TRS",
+        "action": "Confirm funds received",
+        "sla": "1d"
+      }
+    ]
+  },
+  {
+    "id": "WF-OWR",
+    "name": "Owners' Monthly Report",
+    "short": "Owners' report",
+    "icon": "fa-file-invoice",
+    "trigger": "Month end — every managed vessel",
+    "note": "Actual spend against the Technical budget, cash position and explanations. Reviewed by the Financial Controller and sent to the owner by the Finance Director.",
+    "steps": [
+      {
+        "role": "VAC",
+        "action": "Prepare owners' report",
+        "sla": "—"
+      },
+      {
+        "role": "FC",
+        "action": "Review report",
+        "sla": "2d"
+      },
+      {
+        "role": "FD",
+        "action": "Approve & send to owner",
+        "sla": "2d"
+      }
+    ]
+  },
+  {
+    "id": "WF-OINV",
+    "name": "Owner Invoice (fees & recharges)",
+    "short": "Owner invoice",
+    "icon": "fa-file-invoice-dollar",
+    "trigger": "Monthly management fee, or a cost to recharge to the owner",
+    "note": "Owners' Accounts raises it, the Financial Controller approves, Treasury confirms payment.",
+    "steps": [
+      {
+        "role": "OAR",
+        "action": "Raise owner invoice",
+        "sla": "—"
+      },
+      {
+        "role": "FC",
+        "action": "Approve invoice",
+        "sla": "1d"
+      },
+      {
+        "role": "TRS",
+        "action": "Confirm payment received",
+        "sla": "per due date"
+      }
+    ]
+  },
+  {
+    "id": "WF-BKA",
+    "name": "Bank Account Change",
+    "short": "Bank account",
+    "icon": "fa-building-columns",
+    "trigger": "Open or close an account, change signatories, users or minimum balance",
+    "note": "Two signatures: Financial Controller and Finance Director. Treasury confirms with the bank.",
+    "steps": [
+      {
+        "role": "TRS",
+        "action": "Request change",
+        "sla": "—"
+      },
+      {
+        "role": "FC",
+        "action": "Review",
+        "sla": "1d"
+      },
+      {
+        "role": "FD",
+        "action": "Approve (second signatory)",
+        "sla": "1d"
+      },
+      {
+        "role": "TRS",
+        "action": "Confirm with bank & update",
+        "sla": "2d"
+      }
+    ]
+  },
+  {
+    "id": "WF-TRF",
+    "name": "Fund Transfer Between Accounts",
+    "short": "Transfer",
+    "icon": "fa-right-left",
+    "trigger": "Fund a vessel account, a payment run or payroll",
+    "note": "Treasury requests, the Financial Controller approves; above the company limit the Finance Director also approves.",
+    "steps": [
+      {
+        "role": "TRS",
+        "action": "Request transfer",
+        "sla": "—"
+      },
+      {
+        "role": "FC",
+        "action": "Approve transfer",
+        "sla": "1d"
+      },
+      {
+        "role": "FD",
+        "action": "Approve above the company limit",
+        "sla": "1d"
+      }
+    ]
+  },
+  {
+    "id": "WF-FBP",
+    "name": "Budget / Forecast Pack to Owner",
+    "short": "Budget pack",
+    "icon": "fa-chart-pie",
+    "trigger": "Annual budget season, quarterly reforecast, dry-dock",
+    "note": "The vessel OPEX budget is owned and approved by Technical. Finance consolidates it with crew, insurance and fees, checks it, and the Finance Director sends it to the owner.",
+    "steps": [
+      {
+        "role": "FPA",
+        "action": "Prepare budget / forecast pack",
+        "sla": "—"
+      },
+      {
+        "role": "VAC",
+        "action": "Check vessel figures",
+        "sla": "2d"
+      },
+      {
+        "role": "FD",
+        "action": "Approve & send to owner",
+        "sla": "3d"
+      }
+    ]
+  },
+  {
+    "id": "WF-EXP",
+    "name": "Expense Claim",
+    "short": "Expense claim",
+    "icon": "fa-receipt",
+    "trigger": "Crew travel, medical, staff travel or agency cash",
+    "note": "Accounts Assistant registers and checks receipts; Financial Controller approves; Accounts Payable pays.",
+    "steps": [
+      {
+        "role": "FAS",
+        "action": "Register & check claim",
+        "sla": "—"
+      },
+      {
+        "role": "FC",
+        "action": "Approve claim",
+        "sla": "2d"
+      },
+      {
+        "role": "AP",
+        "action": "Pay claim",
+        "sla": "3d"
+      }
+    ]
+  },
+  {
+    "id": "WF-PCR",
+    "name": "Petty Cash Top-up",
+    "short": "Petty cash",
+    "icon": "fa-coins",
+    "trigger": "Petty cash below the float",
+    "note": "Accounts Assistant requests with the vouchers; Financial Controller approves; Treasury releases cash.",
+    "steps": [
+      {
+        "role": "FAS",
+        "action": "Request top-up",
+        "sla": "—"
+      },
+      {
+        "role": "FC",
+        "action": "Approve",
+        "sla": "1d"
+      },
+      {
+        "role": "TRS",
+        "action": "Release cash",
+        "sla": "1d"
+      }
+    ]
+  },
+  {
+    "id": "WF-JNL",
+    "name": "Journal / Accrual",
+    "short": "Journal",
+    "icon": "fa-book",
+    "trigger": "Accruals, prepayments, corrections at month end",
+    "note": "The Vessel Accountant raises; the Financial Controller approves before posting.",
+    "steps": [
+      {
+        "role": "VAC",
+        "action": "Raise journal",
+        "sla": "—"
+      },
+      {
+        "role": "FC",
+        "action": "Approve & post",
+        "sla": "2d"
+      }
+    ]
+  },
+  {
+    "id": "WF-MEC",
+    "name": "Month-End Close",
+    "short": "Month-end",
+    "icon": "fa-calendar-check",
+    "trigger": "First working day of the month",
+    "note": "Each team confirms its part; the Financial Controller closes the period and the Finance Director signs off.",
+    "steps": [
+      {
+        "role": "FC",
+        "action": "Open month-end close",
+        "sla": "—"
+      },
+      {
+        "role": "VAC",
+        "action": "Vessel accruals & reconciliations",
+        "sla": "2d"
+      },
+      {
+        "role": "AP",
+        "action": "Payables cut-off & vendor reconciliations",
+        "sla": "2d"
+      },
+      {
+        "role": "TRS",
+        "action": "Bank reconciliations",
+        "sla": "2d"
+      },
+      {
+        "role": "FC",
+        "action": "Review & close period",
+        "sla": "1d"
+      },
+      {
+        "role": "FD",
+        "action": "Sign off month",
+        "sla": "1d"
       }
     ]
   }

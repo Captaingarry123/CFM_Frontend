@@ -48,7 +48,7 @@ export default function ItemFrame({
               Assign treatment action
             </Button>
           ) : null}
-          {canAct && !isManager ? (
+          {canAct && !isManager && can('recommendation') ? (
             <Button
               primary
               icon="fa-lightbulb"

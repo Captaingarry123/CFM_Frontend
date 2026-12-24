@@ -5,9 +5,7 @@
 import React from 'react';
 import { Badge, Button, Card, Dialog, FieldList, FileNames, Note, Notice, RecordTable, Stack, Timeline } from './parts';
 import { badgeColumn, textColumn } from './recordColumns';
-import { recordFields } from './recordFields';
 import { roleLabel } from './roles';
-import { stepFormOf } from './forms';
 import { formatDate, formatMoney, formatTime, isOpen, statusOf, stepLabel, timeLeft, workflowOf } from './rules';
 import { useWorkspace } from './workspaceContext';
 
@@ -48,12 +46,12 @@ const DOCUMENT_COLUMNS = [
 ];
 
 export default function RecordDialog({ record, onClose }) {
-  const { model, openForm } = useWorkspace();
+  const { department, model, openForm } = useWorkspace();
   const workflow = workflowOf(record);
   const status = statusOf(record, model.me);
   const time = timeLeft(record);
   const open = isOpen(record);
-  const form = model.isMine(record) && !record.blockedReason ? stepFormOf(record) : null;
+  const form = model.isMine(record) && !record.blockedReason ? department.stepFormOf(record) : null;
   const quotes = [...(record.quotes || [])].sort((a, b) => a.totalUsd - b.totalUsd);
 
   return (
@@ -83,7 +81,7 @@ export default function RecordDialog({ record, onClose }) {
         <Card title={`Workflow — ${workflow.name}`}>
           <WorkflowTrail record={record} workflow={workflow} />
         </Card>
-        <FieldList fields={recordFields(record, model)} />
+        <FieldList fields={department.recordFields(record, model)} />
         {record.items?.length ? (
           <Card title="Items">
             <RecordTable title={`Items ${record.id}`} columns={ITEM_COLUMNS} rows={record.items} rowKey={(item) => item.code} />

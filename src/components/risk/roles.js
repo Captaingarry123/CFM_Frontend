@@ -38,6 +38,16 @@ const ROLE_LABELS = {
   MD: 'Managing Director',
   CEO: 'CEO',
   FIN: 'Finance',
+  FD: 'Finance Director',
+  FC: 'Financial Controller',
+  VAC: 'Vessel Accountant',
+  AP: 'Accounts Payable Officer',
+  TRS: 'Treasury & Cash Manager',
+  PAYR: 'Crew Payroll & Allotments Officer',
+  OAR: "Owners' Accounts & Receivables Officer",
+  FPA: 'Budget & Cost Analyst',
+  FAS: 'Accounts Assistant',
+  CREW: 'Crewing (Senior Crewing Officer)',
   SUP: 'Supplier (portal)',
   SYS: 'DexCentral',
   APPROVER: 'Approver (by amount)',
@@ -52,6 +62,7 @@ const ROLE_LABELS = {
   IVD: 'Held — invoice dispute',
   PCK: 'Held — pick, pack & hand-over at hub',
   PAYH: 'In payment run',
+  PAYQ: 'Waiting for payment run',
   NEGH: 'Held — negotiation with vendor',
 };
 
@@ -59,7 +70,7 @@ export const roleLabel = (code) => ROLE_LABELS[code] || code || '—';
 
 /** Positions outside Purchasing and the Warehouse, and records held by another record. */
 const OTHER_DEPARTMENT_ROLES = new Set([
-  'VESSEL', 'MASTER', 'TSUPT', 'TD', 'FIN', 'CEO', 'GDR', 'FRA', 'IVD', 'PCK', 'PAYH', 'NEGH',
+  'VESSEL', 'MASTER', 'TSUPT', 'TD', 'FIN', 'CEO', 'GDR', 'FRA', 'IVD', 'PCK', 'PAYH', 'PAYQ', 'NEGH', 'CREW',
 ]);
 export const isOtherDepartment = (code) => OTHER_DEPARTMENT_ROLES.has(code);
 

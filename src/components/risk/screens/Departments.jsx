@@ -26,7 +26,7 @@ const sumOf = (rows, read) => rows.reduce((total, row) => total + (Number(read(r
 const moneyColumn = (key, label) => textColumn(key, label, (row) => formatMoney(row[key]), { align: 'right' });
 
 /** { data, error, retry }; `data` is undefined while loading and null when the department is not connected. */
-function useDepartment(name) {
+export function useDepartment(name) {
   const { loadDepartment } = useWorkspace();
   const [state, setState] = useState({ data: undefined, error: false });
   const [attempt, setAttempt] = useState(0);
@@ -45,7 +45,7 @@ function useDepartment(name) {
 }
 
 /** Shows loading and failure the same way on every department screen. */
-function DepartmentScreen({ department, children, ...screen }) {
+export function DepartmentScreen({ department, children, ...screen }) {
   const { data, error, retry } = useDepartment(department);
   if (error) {
     return (
@@ -510,14 +510,18 @@ export function HubStockScreen() {
 /* ---------- vendors ---------- */
 
 export function VendorsScreen() {
-  const { model, openForm, openItem } = useWorkspace();
+  const { model, openForm, openItem, can } = useWorkspace();
   const { reference, step, status, buttons } = useRecordColumns();
   const canScreen = model.me.role === COMPLIANCE_OFFICER;
   return (
     <Screen
       title="Vendors"
       subtitle='Approved vendor list. POs can only go to Approved vendors; "On watch" needs PM sign-off on each PO.'
-      actions={<Button primary icon="fa-handshake" onClick={() => openForm('vendor-request')}>Request new vendor</Button>}
+      actions={
+        can('vendor-request') ? (
+          <Button primary icon="fa-handshake" onClick={() => openForm('vendor-request')}>Request new vendor</Button>
+        ) : null
+      }
     >
       <Card title="Approved vendor list">
         <RecordTable

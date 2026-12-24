@@ -12,6 +12,7 @@
  */
 import sampleData from './sampleData.json';
 import RECORD_TITLES from './recordTitles';
+import { addHistory, asOfToday, createSampleWorkflows, fileNames, now, SHARED_RETURN_TO } from '../sample/sampleWorkflows';
 import workflowCatalogue from '../../components/risk/workflowCatalogue.json';
 import { roleLabel } from '../../components/risk/roles';
 import {
@@ -30,32 +31,13 @@ const HOURS_PER_STEP = [0, 4, 48, 24];
 
 const workflows = Object.fromEntries(workflowCatalogue.map((workflow) => [workflow.id, workflow]));
 
-/** Moves every date by the age of the capture, so "due in 3 days" stays true whenever it is opened. */
-function shiftDates(value, days) {
-  if (Array.isArray(value)) return value.map((item) => shiftDates(item, days));
-  if (value && typeof value === 'object') {
-    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, shiftDates(item, days)]));
-  }
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}(T|$)/.test(value)) return value;
-  const moved = new Date(new Date(value).getTime() + days * DAY).toISOString();
-  return value.includes('T') ? moved : moved.slice(0, 10);
-}
-
-function freshData() {
-  const age = Math.max(0, Math.floor((Date.now() - new Date(sampleData.capturedAt)) / DAY));
-  return shiftDates(sampleData, age);
-}
-
-const now = () => new Date().toISOString();
-
 /* ---------- workflow rules of the prototype ---------- */
 
 /** Where a returned record goes, when that is not simply the previous step. */
 const RETURN_TO = {
+  ...SHARED_RETURN_TO,
   'WF-SCR': { 2: 0 },
   'WF-DPR': { 2: 0 },
-  'WF-TSK': { 1: 3, 3: 2 },
-  'WF-ESC': { 1: 3, 3: 2 },
 };
 
 /**
@@ -168,46 +150,11 @@ function ownerOfStep(state, record) {
   return personIn(state, position);
 }
 
-/* ---------- moving a record ---------- */
-
-const addHistory = (record, person, text) =>
-  record.history.push({ role: person.role, name: person.name, text, at: now() });
-
-function moveTo(state, record, target, status = 'In Progress') {
-  const { steps } = workflows[record.workflow];
-  let step = target;
-  while (step < steps.length && skipReason(state, record, step)) {
-    addHistory(record, { role: 'SYS', name: 'DexCentral' }, `Skipped: ${steps[step].action} — ${skipReason(state, record, step)}`);
-    step += 1;
-  }
-  const finished = step >= steps.length;
-  record.step = finished ? steps.length - 1 : step;
-  record.status = finished ? 'Closed' : status;
-  record.owner = finished ? null : ownerOfStep(state, record);
-  record.dueAt = finished ? null : dueAtOf(record);
-  record.updatedAt = now();
-}
+/* ---------- starting and moving a record ---------- */
 
 function log(state, me, riskId, text) {
   state.riskLog.unshift({ id: `LOG-${state.riskLog.length + 1}`, at: now(), by: me.name, riskId: riskId || null, text });
 }
-
-function nextId(state, workflow) {
-  const prefix = PREFIX[workflow] || workflow.slice(3);
-  const year = new Date().getFullYear();
-  const used = state.records
-    .filter((record) => record.id.startsWith(`${prefix}-`))
-    .map((record) => Number(record.id.split('-').pop()));
-  return `${prefix}-${year}-${String(Math.max(0, ...used) + 1).padStart(3, '0')}`;
-}
-
-const fileNames = (values) =>
-  Object.fromEntries(
-    Object.entries(values).map(([key, value]) => [
-      key,
-      Array.isArray(value) && value[0] instanceof File ? value.map((file) => file.name) : value,
-    ])
-  );
 
 /** The facts the server looks up itself instead of trusting the form. */
 function completeData(state, workflow, values) {
@@ -227,79 +174,25 @@ const describeMove = (record, label) =>
     ? `${record.id} — ${label} → now with ${record.owner.name} (${roleLabel(record.owner.role)})`
     : `${record.id} — ${label} → ${record.status.toLowerCase()}`;
 
-function startRecord(state, me, formId, workflow, values, note) {
-  const data = completeData(state, workflow, values);
-  const assignee = values.assignee || values.escalateTo;
-  const record = {
-    id: nextId(state, workflow),
-    workflow,
-    step: 0,
-    status: 'In Progress',
-    title: RECORD_TITLES[workflow](data),
-    vessel: null,
-    createdAt: now(),
-    raisedBy: { role: me.role, name: me.name },
-    assignedTo: assignee ? personIn(state, assignee) : undefined,
-    data,
-    documents: [],
-    history: [],
-  };
-  attachDocuments(record, me, values);
-  addHistory(record, me, withNote(HISTORY[formId](values, data, state), note));
-  moveTo(state, record, 1);
-  state.records.unshift(record);
-  return record;
-}
-
-const withNote = (text, note) => (note ? `${text} — Notes: ${note}` : text);
-
-function attachDocuments(record, me, values) {
-  const files = [values.evidence, values.files].flat().filter(Boolean);
-  if (files.length === 0) return;
-  record.documents = record.documents || [];
-  record.documents.push({
-    files,
-    step: workflows[record.workflow].steps[record.step].action,
-    by: me.name,
-    role: me.role,
-    at: now(),
-  });
-}
-
 /** One level up; the Procurement Director is the last level that has an inbox here. */
 const LEVEL_UP = { RAN: 'RISK', CMP: 'RISK', RISK: 'HOP' };
 
-function moveRecord(state, me, record, formId, action, values, note) {
-  if (action === 'return') {
-    record.returnReason = values.reason;
-    addHistory(record, me, `Returned: ${values.reason}`);
-    moveTo(state, record, RETURN_TO[record.workflow]?.[record.step] ?? record.step - 1, 'Returned');
-    return 'returned';
-  }
-  if (action === 'reject') {
-    record.status = 'Rejected';
-    record.owner = null;
-    record.dueAt = null;
-    addHistory(record, me, `Rejected: ${values.reason}`);
-    return 'rejected';
-  }
-  if (action === 'escalate') {
-    const superior = personIn(state, LEVEL_UP[me.role] || 'MD');
-    addHistory(record, me, `Escalated further to ${superior.name}: ${values.reason}`);
-    if (record.workflow === 'WF-ESC') {
-      record.assignedTo = superior;
-      moveTo(state, record, 1);
-    }
-    return 'escalated';
-  }
-  const { reason, ...answers } = values;
-  Object.assign(record.data, record.step === 0 ? completeData(state, record.workflow, answers) : answers);
-  delete record.returnReason;
-  attachDocuments(record, me, values);
-  addHistory(record, me, withNote(HISTORY[formId](values, record.data, state), note));
-  moveTo(state, record, action === 'close' ? Infinity : record.step + 1);
-  return 'sent';
-}
+const { start, act } = createSampleWorkflows({
+  workflows,
+  titles: RECORD_TITLES,
+  history: HISTORY,
+  prefixes: PREFIX,
+  returnTo: RETURN_TO,
+  skipReason,
+  ownerOfStep,
+  dueAtOf,
+  completeData,
+  assigneeOf: (state, values) => {
+    const assignee = values.assignee || values.escalateTo;
+    return assignee ? personIn(state, assignee) : undefined;
+  },
+  superiorOf: (state, me) => personIn(state, LEVEL_UP[me.role] || 'MD'),
+});
 
 /* ---------- what a finished step changes elsewhere ---------- */
 
@@ -477,7 +370,7 @@ const STARTS = {
  * the next. `approvalRules` replaces the sample company's rules.
  */
 export function createSampleApi(approvalRules) {
-  const state = freshData();
+  const state = asOfToday(sampleData);
   if (approvalRules) state.approvalRules = approvalRules;
   const copy = (value) => JSON.parse(JSON.stringify(value));
 
@@ -489,14 +382,14 @@ export function createSampleApi(approvalRules) {
       if (REGISTER_FORMS[formId]) return REGISTER_FORMS[formId](state, me, values, itemId);
 
       if (!shown) {
-        const record = startRecord(state, me, formId, STARTS[formId], values, note);
+        const record = start(state, me, formId, STARTS[formId], values, note);
         AFTER_STEP[formId]?.(state, me, record, values);
         return describeMove(record, 'sent');
       }
 
       const record = state.records.find((item) => item.id === shown.id);
       if (!record || !isWaitingOn(record, me)) throw new Error('This record was changed in another portal — please reopen it');
-      const done = moveRecord(state, me, record, formId, action, values, note);
+      const done = act(state, me, record, formId, action, values, note);
       if (done === 'sent') AFTER_STEP[formId]?.(state, me, record, values);
       if (done === 'rejected' && formId === 'limit-approval') AFTER_STEP[LIMIT_REJECTED](state, me, record, values);
       return describeMove(record, done);

@@ -1,0 +1,1189 @@
+{
+  "capturedAt": "2026-12-24T03:58:29.117Z",
+  "approvalRules": [
+    {
+      "id": "payment-release",
+      "what": "Release of a supplier payment run (Finance)",
+      "limit": 250000,
+      "currency": "USD",
+      "within": "TRS",
+      "above": "FD"
+    },
+    {
+      "id": "fund-transfer",
+      "what": "Fund transfer between accounts",
+      "limit": 250000,
+      "currency": "USD",
+      "within": "FC",
+      "above": "FD"
+    }
+  ],
+  "people": [
+    {
+      "id": "marcus-lindgren",
+      "role": "FD",
+      "name": "Marcus Lindgren",
+      "grade": "Finance Director (CFO) — reports to the MD",
+      "level": "L5",
+      "fleetGroups": [
+        "FG-1",
+        "FG-2",
+        "FG-3",
+        "FG-4",
+        "FG-5",
+        "FG-6",
+        "FG-7",
+        "FG-8"
+      ],
+      "reportsTo": "Managing Director"
+    },
+    {
+      "id": "anil-gupta",
+      "role": "FC",
+      "name": "Anil Gupta",
+      "grade": "Financial Controller (Finance Manager)",
+      "level": "L4",
+      "fleetGroups": [
+        "FG-1",
+        "FG-2",
+        "FG-3",
+        "FG-4",
+        "FG-5",
+        "FG-6",
+        "FG-7",
+        "FG-8"
+      ],
+      "reportsTo": "Finance Director"
+    },
+    {
+      "id": "arjun-mehta",
+      "role": "VAC",
+      "name": "Arjun Mehta",
+      "grade": "Vessel Accountant — FG-1, FG-2",
+      "level": "L3",
+      "fleetGroups": [
+        "FG-1",
+        "FG-2",
+        "FG-5",
+        "FG-6"
+      ],
+      "reportsTo": "Financial Controller"
+    },
+    {
+      "id": "nina-kowalski",
+      "role": "VAC",
+      "name": "Nina Kowalski",
+      "grade": "Vessel Accountant — FG-3, FG-4",
+      "level": "L3",
+      "fleetGroups": [
+        "FG-3",
+        "FG-4",
+        "FG-7",
+        "FG-8"
+      ],
+      "reportsTo": "Financial Controller"
+    },
+    {
+      "id": "joseph-tan",
+      "role": "AP",
+      "name": "Joseph Tan",
+      "grade": "Accounts Payable Officer",
+      "level": "L2",
+      "fleetGroups": [
+        "FG-1",
+        "FG-2",
+        "FG-3",
+        "FG-4",
+        "FG-5",
+        "FG-6",
+        "FG-7",
+        "FG-8"
+      ],
+      "reportsTo": "Financial Controller"
+    },
+    {
+      "id": "claire-dubois",
+      "role": "TRS",
+      "name": "Claire Dubois",
+      "grade": "Treasury & Cash Manager",
+      "level": "L4",
+      "fleetGroups": [
+        "FG-1",
+        "FG-2",
+        "FG-3",
+        "FG-4",
+        "FG-5",
+        "FG-6",
+        "FG-7",
+        "FG-8"
+      ],
+      "reportsTo": "Financial Controller"
+    },
+    {
+      "id": "ramon-cruz",
+      "role": "PAYR",
+      "name": "Ramon Cruz",
+      "grade": "Crew Payroll & Allotments Officer",
+      "level": "L3",
+      "fleetGroups": [
+        "FG-1",
+        "FG-2",
+        "FG-3",
+        "FG-4",
+        "FG-5",
+        "FG-6",
+        "FG-7",
+        "FG-8"
+      ],
+      "reportsTo": "Financial Controller"
+    },
+    {
+      "id": "hannah-schmidt",
+      "role": "OAR",
+      "name": "Hannah Schmidt",
+      "grade": "Owners' Accounts & Receivables Officer",
+      "level": "L2–L3",
+      "fleetGroups": [
+        "FG-1",
+        "FG-2",
+        "FG-3",
+        "FG-4",
+        "FG-5",
+        "FG-6",
+        "FG-7",
+        "FG-8"
+      ],
+      "reportsTo": "Financial Controller"
+    },
+    {
+      "id": "yusuf-karim",
+      "role": "FPA",
+      "name": "Yusuf Karim",
+      "grade": "Budget & Cost Analyst",
+      "level": "L3",
+      "fleetGroups": [
+        "FG-1",
+        "FG-2",
+        "FG-3",
+        "FG-4",
+        "FG-5",
+        "FG-6",
+        "FG-7",
+        "FG-8"
+      ],
+      "reportsTo": "Financial Controller"
+    },
+    {
+      "id": "lily-zhang",
+      "role": "FAS",
+      "name": "Lily Zhang",
+      "grade": "Accounts Assistant",
+      "level": "L1",
+      "fleetGroups": [
+        "FG-1",
+        "FG-2",
+        "FG-3",
+        "FG-4",
+        "FG-5",
+        "FG-6",
+        "FG-7",
+        "FG-8"
+      ],
+      "reportsTo": "Financial Controller"
+    }
+  ],
+  "fleet": [
+    {
+      "vessel": "MV Pacific Voyager",
+      "fleetGroup": "FG-1",
+      "owner": "Aurora Shipholding Ltd (demo)",
+      "managementFee": 14500
+    },
+    {
+      "vessel": "MV Orient Harvest",
+      "fleetGroup": "FG-1",
+      "owner": "Aurora Shipholding Ltd (demo)",
+      "managementFee": 14500
+    },
+    {
+      "vessel": "MV Java Spirit",
+      "fleetGroup": "FG-1",
+      "owner": "Aurora Shipholding Ltd (demo)",
+      "managementFee": 14500
+    },
+    {
+      "vessel": "MV Bengal Trader",
+      "fleetGroup": "FG-1",
+      "owner": "Aurora Shipholding Ltd (demo)",
+      "managementFee": 14500
+    },
+    {
+      "vessel": "MT Gulf Pearl",
+      "fleetGroup": "FG-2",
+      "owner": "Northgate Tankers Inc (demo)",
+      "managementFee": 14500
+    },
+    {
+      "vessel": "MT Arabian Star",
+      "fleetGroup": "FG-2",
+      "owner": "Northgate Tankers Inc (demo)",
+      "managementFee": 14500
+    },
+    {
+      "vessel": "MT Hormuz Dawn",
+      "fleetGroup": "FG-2",
+      "owner": "Northgate Tankers Inc (demo)",
+      "managementFee": 14500
+    },
+    {
+      "vessel": "MT Pacific Star",
+      "fleetGroup": "FG-2",
+      "owner": "Northgate Tankers Inc (demo)",
+      "managementFee": 14500
+    },
+    {
+      "vessel": "MV Nordic Bridge",
+      "fleetGroup": "FG-3",
+      "owner": "Blue Meridian Maritime SA (demo)",
+      "managementFee": 14500
+    },
+    {
+      "vessel": "MV Baltic Crown",
+      "fleetGroup": "FG-3",
+      "owner": "Blue Meridian Maritime SA (demo)",
+      "managementFee": 14500
+    },
+    {
+      "vessel": "MV Rhine Express",
+      "fleetGroup": "FG-3",
+      "owner": "Blue Meridian Maritime SA (demo)",
+      "managementFee": 14500
+    },
+    {
+      "vessel": "MV Crystal Bay",
+      "fleetGroup": "FG-3",
+      "owner": "Blue Meridian Maritime SA (demo)",
+      "managementFee": 14500
+    },
+    {
+      "vessel": "MV Nordic Aurora",
+      "fleetGroup": "FG-3",
+      "owner": "Blue Meridian Maritime SA (demo)",
+      "managementFee": 14500
+    },
+    {
+      "vessel": "LNG Aurora",
+      "fleetGroup": "FG-4",
+      "owner": "Kestrel Gas Carriers Pte (demo)",
+      "managementFee": 14500
+    },
+    {
+      "vessel": "LNG Polar Spirit",
+      "fleetGroup": "FG-4",
+      "owner": "Kestrel Gas Carriers Pte (demo)",
+      "managementFee": 14500
+    },
+    {
+      "vessel": "LPG Coral Sea",
+      "fleetGroup": "FG-4",
+      "owner": "Kestrel Gas Carriers Pte (demo)",
+      "managementFee": 14500
+    },
+    {
+      "vessel": "LPG Global Horizon",
+      "fleetGroup": "FG-4",
+      "owner": "Kestrel Gas Carriers Pte (demo)",
+      "managementFee": 14500
+    }
+  ],
+  "accounts": [
+    {
+      "id": "BK-01",
+      "name": "USD — DBS Singapore (demo)",
+      "type": "Company operating",
+      "currency": "USD",
+      "balance": 1850000,
+      "usdRate": 1,
+      "minimum": 500000,
+      "vessel": null
+    },
+    {
+      "id": "BK-02",
+      "name": "EUR — ABN AMRO Rotterdam (demo)",
+      "type": "Company operating",
+      "currency": "EUR",
+      "balance": 420000,
+      "usdRate": 1.08,
+      "minimum": 150000,
+      "vessel": null
+    },
+    {
+      "id": "BK-03",
+      "name": "AED — Emirates NBD (demo)",
+      "type": "Company operating",
+      "currency": "AED",
+      "balance": 610000,
+      "usdRate": 0.2723,
+      "minimum": 200000,
+      "vessel": null
+    },
+    {
+      "id": "VA-PVO",
+      "name": "MV Pacific Voyager — vessel account (owner funds)",
+      "type": "Vessel account",
+      "currency": "USD",
+      "balance": 245000,
+      "usdRate": 1,
+      "minimum": 80000,
+      "vessel": "MV Pacific Voyager"
+    },
+    {
+      "id": "VA-ORH",
+      "name": "MV Orient Harvest — vessel account (owner funds)",
+      "type": "Vessel account",
+      "currency": "USD",
+      "balance": 61000,
+      "usdRate": 1,
+      "minimum": 80000,
+      "vessel": "MV Orient Harvest"
+    },
+    {
+      "id": "VA-JVS",
+      "name": "MV Java Spirit — vessel account (owner funds)",
+      "type": "Vessel account",
+      "currency": "USD",
+      "balance": 188000,
+      "usdRate": 1,
+      "minimum": 80000,
+      "vessel": "MV Java Spirit"
+    },
+    {
+      "id": "VA-BGT",
+      "name": "MV Bengal Trader — vessel account (owner funds)",
+      "type": "Vessel account",
+      "currency": "USD",
+      "balance": 132000,
+      "usdRate": 1,
+      "minimum": 80000,
+      "vessel": "MV Bengal Trader"
+    },
+    {
+      "id": "VA-GPL",
+      "name": "MT Gulf Pearl — vessel account (owner funds)",
+      "type": "Vessel account",
+      "currency": "USD",
+      "balance": 97000,
+      "usdRate": 1,
+      "minimum": 80000,
+      "vessel": "MT Gulf Pearl"
+    },
+    {
+      "id": "VA-ARS",
+      "name": "MT Arabian Star — vessel account (owner funds)",
+      "type": "Vessel account",
+      "currency": "USD",
+      "balance": 54000,
+      "usdRate": 1,
+      "minimum": 80000,
+      "vessel": "MT Arabian Star"
+    },
+    {
+      "id": "VA-HMD",
+      "name": "MT Hormuz Dawn — vessel account (owner funds)",
+      "type": "Vessel account",
+      "currency": "USD",
+      "balance": 276000,
+      "usdRate": 1,
+      "minimum": 80000,
+      "vessel": "MT Hormuz Dawn"
+    },
+    {
+      "id": "VA-PST",
+      "name": "MT Pacific Star — vessel account (owner funds)",
+      "type": "Vessel account",
+      "currency": "USD",
+      "balance": 143000,
+      "usdRate": 1,
+      "minimum": 80000,
+      "vessel": "MT Pacific Star"
+    },
+    {
+      "id": "VA-NBR",
+      "name": "MV Nordic Bridge — vessel account (owner funds)",
+      "type": "Vessel account",
+      "currency": "USD",
+      "balance": 119000,
+      "usdRate": 1,
+      "minimum": 80000,
+      "vessel": "MV Nordic Bridge"
+    },
+    {
+      "id": "VA-BCR",
+      "name": "MV Baltic Crown — vessel account (owner funds)",
+      "type": "Vessel account",
+      "currency": "USD",
+      "balance": 208000,
+      "usdRate": 1,
+      "minimum": 80000,
+      "vessel": "MV Baltic Crown"
+    },
+    {
+      "id": "VA-RHX",
+      "name": "MV Rhine Express — vessel account (owner funds)",
+      "type": "Vessel account",
+      "currency": "USD",
+      "balance": 88000,
+      "usdRate": 1,
+      "minimum": 80000,
+      "vessel": "MV Rhine Express"
+    },
+    {
+      "id": "VA-CRB",
+      "name": "MV Crystal Bay — vessel account (owner funds)",
+      "type": "Vessel account",
+      "currency": "USD",
+      "balance": 165000,
+      "usdRate": 1,
+      "minimum": 80000,
+      "vessel": "MV Crystal Bay"
+    },
+    {
+      "id": "VA-NAU",
+      "name": "MV Nordic Aurora — vessel account (owner funds)",
+      "type": "Vessel account",
+      "currency": "USD",
+      "balance": 71000,
+      "usdRate": 1,
+      "minimum": 80000,
+      "vessel": "MV Nordic Aurora"
+    },
+    {
+      "id": "VA-AUR",
+      "name": "LNG Aurora — vessel account (owner funds)",
+      "type": "Vessel account",
+      "currency": "USD",
+      "balance": 312000,
+      "usdRate": 1,
+      "minimum": 80000,
+      "vessel": "LNG Aurora"
+    },
+    {
+      "id": "VA-PLS",
+      "name": "LNG Polar Spirit — vessel account (owner funds)",
+      "type": "Vessel account",
+      "currency": "USD",
+      "balance": 226000,
+      "usdRate": 1,
+      "minimum": 80000,
+      "vessel": "LNG Polar Spirit"
+    },
+    {
+      "id": "VA-CRS",
+      "name": "LPG Coral Sea — vessel account (owner funds)",
+      "type": "Vessel account",
+      "currency": "USD",
+      "balance": 139000,
+      "usdRate": 1,
+      "minimum": 80000,
+      "vessel": "LPG Coral Sea"
+    },
+    {
+      "id": "VA-GHZ",
+      "name": "LPG Global Horizon — vessel account (owner funds)",
+      "type": "Vessel account",
+      "currency": "USD",
+      "balance": 104000,
+      "usdRate": 1,
+      "minimum": 80000,
+      "vessel": "LPG Global Horizon"
+    }
+  ],
+  "movements": [],
+  "pettyCash": {
+    "balance": 640,
+    "float": 2000
+  },
+  "records": [
+    {
+      "id": "PAY-2026-003",
+      "workflow": "WF-PAY",
+      "step": 3,
+      "status": "In Progress",
+      "title": "Payment run 27 Dec 2026 — 3 invoice(s)",
+      "vessel": null,
+      "createdAt": "2026-12-23T21:58:28.326Z",
+      "updatedAt": "2026-12-24T03:58:29.117Z",
+      "raisedBy": {
+        "role": "INV",
+        "name": "Mei Tan"
+      },
+      "owner": {
+        "id": "joseph-tan",
+        "role": "AP",
+        "name": "Joseph Tan"
+      },
+      "dueAt": "2026-12-25T03:58:29.117Z",
+      "data": {
+        "lines": [
+          {
+            "recordId": "REQ-ORH-2026-010",
+            "vendor": "Budget Marine Traders (demo)",
+            "invoice": "INV-75345",
+            "due": "2027-01-10",
+            "amount": 380
+          },
+          {
+            "recordId": "REQ-ARS-2026-006",
+            "vendor": "Pacific Lube Supply (demo)",
+            "invoice": "INV-71278",
+            "due": "2027-01-09",
+            "amount": 2520
+          },
+          {
+            "recordId": "REQ-NBR-2026-008",
+            "vendor": "Nordsee Technik GmbH (demo)",
+            "invoice": "INV-78267",
+            "due": "2027-01-08",
+            "amount": 5850
+          }
+        ],
+        "total": 8750,
+        "valueDate": "2026-12-27",
+        "payFrom": "BK-01"
+      },
+      "documents": [],
+      "history": [
+        {
+          "role": "INV",
+          "name": "Mei Tan",
+          "text": "Payment run prepared — 3 invoice(s), value date 27 Dec 2026",
+          "at": "2026-12-23T21:58:28.326Z"
+        },
+        {
+          "role": "PM",
+          "name": "Rajesh Kumar",
+          "text": "Approved",
+          "at": "2026-12-24T03:58:29.117Z"
+        },
+        {
+          "role": "SYS",
+          "name": "DexCentral",
+          "text": "Skipped: Approve payment run (above the company limit) — $50,000 or less",
+          "at": "2026-12-24T03:58:29.117Z"
+        }
+      ]
+    },
+    {
+      "id": "MEC-2026-001",
+      "workflow": "WF-MEC",
+      "step": 1,
+      "status": "In Progress",
+      "title": "Month-end close — November 2026",
+      "vessel": null,
+      "createdAt": "2026-12-24T03:58:29.117Z",
+      "updatedAt": "2026-12-24T03:58:29.117Z",
+      "raisedBy": {
+        "id": "anil-gupta",
+        "role": "FC",
+        "name": "Anil Gupta"
+      },
+      "owner": {
+        "id": "arjun-mehta",
+        "role": "VAC",
+        "name": "Arjun Mehta"
+      },
+      "dueAt": "2026-12-26T03:58:29.117Z",
+      "data": {
+        "period": "2026-11",
+        "deadline": "2026-12-28",
+        "instructions": "Close by working day 5. Accrue all delivered-not-invoiced POs."
+      },
+      "documents": [],
+      "history": [
+        {
+          "role": "FC",
+          "name": "Anil Gupta",
+          "text": "Month-end opened",
+          "at": "2026-12-24T03:58:29.117Z"
+        }
+      ]
+    },
+    {
+      "id": "JNL-2026-001",
+      "workflow": "WF-JNL",
+      "step": 1,
+      "status": "In Progress",
+      "title": "Accrual — goods received not invoiced — MV Orient Harvest",
+      "vessel": "MV Orient Harvest",
+      "createdAt": "2026-12-24T03:58:29.117Z",
+      "updatedAt": "2026-12-24T03:58:29.117Z",
+      "raisedBy": {
+        "id": "arjun-mehta",
+        "role": "VAC",
+        "name": "Arjun Mehta"
+      },
+      "owner": {
+        "id": "anil-gupta",
+        "role": "FC",
+        "name": "Anil Gupta"
+      },
+      "dueAt": "2026-12-26T03:58:29.117Z",
+      "data": {
+        "journalType": "Accrual — goods received not invoiced",
+        "vessel": "MV Orient Harvest",
+        "period": "2026-11",
+        "amount": 12850,
+        "debit": "OPEX-401 Spares",
+        "credit": "Accrued liabilities",
+        "why": "Spares delivered on board, vendor invoice not yet received."
+      },
+      "documents": [],
+      "history": [
+        {
+          "role": "VAC",
+          "name": "Arjun Mehta",
+          "text": "Journal raised",
+          "at": "2026-12-24T03:58:29.117Z"
+        }
+      ]
+    },
+    {
+      "id": "EXP-2026-002",
+      "workflow": "WF-EXP",
+      "step": 2,
+      "status": "In Progress",
+      "title": "Staff travel — Tech Supt. Lee",
+      "vessel": "MV Rhine Express",
+      "createdAt": "2026-12-24T03:58:29.117Z",
+      "updatedAt": "2026-12-24T03:58:29.117Z",
+      "raisedBy": {
+        "id": "lily-zhang",
+        "role": "FAS",
+        "name": "Lily Zhang"
+      },
+      "owner": {
+        "id": "joseph-tan",
+        "role": "AP",
+        "name": "Joseph Tan"
+      },
+      "dueAt": "2026-12-27T03:58:29.117Z",
+      "data": {
+        "claimant": "Tech Supt. Lee",
+        "department": "Technical",
+        "claimType": "Staff travel",
+        "vessel": "MV Rhine Express",
+        "amount": 620,
+        "date": "2026-12-16",
+        "description": "Train and taxi Rotterdam attendance."
+      },
+      "documents": [],
+      "history": [
+        {
+          "role": "FAS",
+          "name": "Lily Zhang",
+          "text": "Claim registered",
+          "at": "2026-12-24T03:58:29.117Z"
+        }
+      ]
+    },
+    {
+      "id": "EXP-2026-001",
+      "workflow": "WF-EXP",
+      "step": 1,
+      "status": "In Progress",
+      "title": "Crew travel — 3/O L. Bautista",
+      "vessel": "LPG Coral Sea",
+      "createdAt": "2026-12-24T03:58:29.117Z",
+      "updatedAt": "2026-12-24T03:58:29.117Z",
+      "raisedBy": {
+        "id": "lily-zhang",
+        "role": "FAS",
+        "name": "Lily Zhang"
+      },
+      "owner": {
+        "id": "anil-gupta",
+        "role": "FC",
+        "name": "Anil Gupta"
+      },
+      "dueAt": "2026-12-26T03:58:29.117Z",
+      "data": {
+        "claimant": "3/O L. Bautista",
+        "department": "Crewing (crew travel / medical)",
+        "claimType": "Crew travel (joining / repatriation)",
+        "vessel": "LPG Coral Sea",
+        "amount": 1840,
+        "date": "2026-12-20",
+        "description": "Hotel 3 nights Singapore + taxi — joining delayed by vessel ETA.",
+        "receiptChecks": [
+          "Receipts attached for every item",
+          "Within the travel / expense policy"
+        ]
+      },
+      "documents": [],
+      "history": [
+        {
+          "role": "FAS",
+          "name": "Lily Zhang",
+          "text": "Claim registered",
+          "at": "2026-12-24T03:58:29.117Z"
+        }
+      ]
+    },
+    {
+      "id": "FBP-2026-001",
+      "workflow": "WF-FBP",
+      "step": 1,
+      "status": "In Progress",
+      "title": "Annual budget FY2027 — MV Crystal Bay",
+      "vessel": "MV Crystal Bay",
+      "createdAt": "2026-12-24T03:58:29.117Z",
+      "updatedAt": "2026-12-24T03:58:29.117Z",
+      "raisedBy": {
+        "id": "yusuf-karim",
+        "role": "FPA",
+        "name": "Yusuf Karim"
+      },
+      "owner": {
+        "id": "nina-kowalski",
+        "role": "VAC",
+        "name": "Nina Kowalski"
+      },
+      "dueAt": "2026-12-26T03:58:29.117Z",
+      "data": {
+        "vessel": "MV Crystal Bay",
+        "packType": "Annual budget FY2027",
+        "technicalReference": "TECH-BUD-2027-CRB (Technical Director approved 12 Dec)",
+        "opex": 698000,
+        "crewCosts": 1146000,
+        "insurance": 212000,
+        "managementFee": 174000,
+        "assumptions": "No dry-dock in 2027; wage increase 3% from July (CBA).",
+        "total": 2230000,
+        "owner": "Blue Meridian Maritime SA (demo)"
+      },
+      "documents": [],
+      "history": [
+        {
+          "role": "FPA",
+          "name": "Yusuf Karim",
+          "text": "Budget pack prepared",
+          "at": "2026-12-24T03:58:29.117Z"
+        }
+      ]
+    },
+    {
+      "id": "TRF-2026-001",
+      "workflow": "WF-TRF",
+      "step": 1,
+      "status": "In Progress",
+      "title": "Transfer $60,000 → MV Orient Harvest",
+      "vessel": null,
+      "createdAt": "2026-12-24T03:58:29.117Z",
+      "updatedAt": "2026-12-24T03:58:29.117Z",
+      "raisedBy": {
+        "id": "claire-dubois",
+        "role": "TRS",
+        "name": "Claire Dubois"
+      },
+      "owner": {
+        "id": "anil-gupta",
+        "role": "FC",
+        "name": "Anil Gupta"
+      },
+      "dueAt": "2026-12-25T03:58:29.117Z",
+      "data": {
+        "fromAccount": "BK-01",
+        "toAccount": "VA-ORH",
+        "amount": 60000,
+        "valueDate": "2026-12-25",
+        "purpose": "Bridge funding for crew wages until the owner's cash call arrives (owner agreed by email)."
+      },
+      "documents": [],
+      "history": [
+        {
+          "role": "TRS",
+          "name": "Claire Dubois",
+          "text": "Transfer requested",
+          "at": "2026-12-24T03:58:29.117Z"
+        }
+      ]
+    },
+    {
+      "id": "BKA-2026-001",
+      "workflow": "WF-BKA",
+      "step": 2,
+      "status": "In Progress",
+      "title": "Change minimum balance — MT Hormuz Dawn",
+      "vessel": null,
+      "createdAt": "2026-12-24T03:58:29.117Z",
+      "updatedAt": "2026-12-24T03:58:29.117Z",
+      "raisedBy": {
+        "id": "claire-dubois",
+        "role": "TRS",
+        "name": "Claire Dubois"
+      },
+      "owner": {
+        "id": "marcus-lindgren",
+        "role": "FD",
+        "name": "Marcus Lindgren"
+      },
+      "dueAt": "2026-12-25T03:58:29.117Z",
+      "data": {
+        "changeType": "Change minimum balance",
+        "accountId": "VA-HMD",
+        "newMinimum": 120000,
+        "why": "Higher wage bill after crew change to larger complement."
+      },
+      "documents": [],
+      "history": [
+        {
+          "role": "TRS",
+          "name": "Claire Dubois",
+          "text": "Change requested",
+          "at": "2026-12-24T03:58:29.117Z"
+        }
+      ]
+    },
+    {
+      "id": "OWR-2026-001",
+      "workflow": "WF-OWR",
+      "step": 1,
+      "status": "In Progress",
+      "title": "Owners' report — MV Pacific Voyager November 2026",
+      "vessel": "MV Pacific Voyager",
+      "createdAt": "2026-12-24T03:58:29.117Z",
+      "updatedAt": "2026-12-24T03:58:29.117Z",
+      "raisedBy": {
+        "id": "arjun-mehta",
+        "role": "VAC",
+        "name": "Arjun Mehta"
+      },
+      "owner": {
+        "id": "anil-gupta",
+        "role": "FC",
+        "name": "Anil Gupta"
+      },
+      "dueAt": "2026-12-26T03:58:29.117Z",
+      "data": {
+        "vessel": "MV Pacific Voyager",
+        "period": "2026-11",
+        "varianceNotes": "Spares 18% over: main engine fuel valve overhaul (Technical approved supplementary).",
+        "cashPosition": "Vessel account above minimum; January cash call in preparation.",
+        "owner": "Aurora Shipholding Ltd (demo)"
+      },
+      "documents": [],
+      "history": [
+        {
+          "role": "VAC",
+          "name": "Arjun Mehta",
+          "text": "Report prepared",
+          "at": "2026-12-24T03:58:29.117Z"
+        }
+      ]
+    },
+    {
+      "id": "OIN-2026-002",
+      "workflow": "WF-OINV",
+      "step": 2,
+      "status": "In Progress",
+      "title": "Recharge — superintendent attendance — MT Hormuz Dawn",
+      "vessel": "MT Hormuz Dawn",
+      "createdAt": "2026-12-24T03:58:29.117Z",
+      "updatedAt": "2026-12-24T03:58:29.117Z",
+      "raisedBy": {
+        "id": "hannah-schmidt",
+        "role": "OAR",
+        "name": "Hannah Schmidt"
+      },
+      "owner": {
+        "id": "claire-dubois",
+        "role": "TRS",
+        "name": "Claire Dubois"
+      },
+      "dueAt": "2026-11-13T18:00:00.000Z",
+      "data": {
+        "vessel": "MT Hormuz Dawn",
+        "invoiceType": "Recharge — superintendent attendance",
+        "period": "2026-11",
+        "amount": 43500,
+        "dueDate": "2026-11-13",
+        "description": "Superintendent attendance, Fujairah repairs (9 days) and travel.",
+        "owner": "Northgate Tankers Inc (demo)"
+      },
+      "documents": [],
+      "history": [
+        {
+          "role": "OAR",
+          "name": "Hannah Schmidt",
+          "text": "Invoice raised",
+          "at": "2026-12-24T03:58:29.117Z"
+        }
+      ]
+    },
+    {
+      "id": "OIN-2026-001",
+      "workflow": "WF-OINV",
+      "step": 2,
+      "status": "In Progress",
+      "title": "Management fee — MV Bengal Trader December 2026",
+      "vessel": "MV Bengal Trader",
+      "createdAt": "2026-12-24T03:58:29.117Z",
+      "updatedAt": "2026-12-24T03:58:29.117Z",
+      "raisedBy": {
+        "id": "hannah-schmidt",
+        "role": "OAR",
+        "name": "Hannah Schmidt"
+      },
+      "owner": {
+        "id": "claire-dubois",
+        "role": "TRS",
+        "name": "Claire Dubois"
+      },
+      "dueAt": "2027-01-05T18:00:00.000Z",
+      "data": {
+        "vessel": "MV Bengal Trader",
+        "invoiceType": "Management fee",
+        "period": "2026-12",
+        "amount": 14500,
+        "dueDate": "2027-01-05",
+        "description": "Monthly management fee per ship management agreement.",
+        "owner": "Aurora Shipholding Ltd (demo)"
+      },
+      "documents": [],
+      "history": [
+        {
+          "role": "OAR",
+          "name": "Hannah Schmidt",
+          "text": "Invoice raised",
+          "at": "2026-12-24T03:58:29.117Z"
+        }
+      ]
+    },
+    {
+      "id": "CCL-2026-002",
+      "workflow": "WF-CASH",
+      "step": 2,
+      "status": "In Progress",
+      "title": "Cash call — MT Arabian Star December 2026",
+      "vessel": "MT Arabian Star",
+      "createdAt": "2026-12-24T03:58:29.117Z",
+      "updatedAt": "2026-12-24T03:58:29.117Z",
+      "raisedBy": {
+        "id": "arjun-mehta",
+        "role": "VAC",
+        "name": "Arjun Mehta"
+      },
+      "owner": {
+        "id": "hannah-schmidt",
+        "role": "OAR",
+        "name": "Hannah Schmidt"
+      },
+      "dueAt": "2026-12-19T18:00:00.000Z",
+      "data": {
+        "vessel": "MT Arabian Star",
+        "period": "2026-12",
+        "neededBy": "2026-12-19",
+        "crewWages": 98000,
+        "technical": 118000,
+        "stores": 26000,
+        "insurance": 41000,
+        "managementFee": 14500,
+        "other": 0,
+        "total": 297500,
+        "basis": "Incl. P&I instalment.",
+        "owner": "Northgate Tankers Inc (demo)",
+        "issuedOn": "2026-12-05"
+      },
+      "documents": [],
+      "history": [
+        {
+          "role": "VAC",
+          "name": "Arjun Mehta",
+          "text": "Cash call prepared",
+          "at": "2026-12-24T03:58:29.117Z"
+        }
+      ]
+    },
+    {
+      "id": "CCL-2026-001",
+      "workflow": "WF-CASH",
+      "step": 1,
+      "status": "In Progress",
+      "title": "Cash call — MV Java Spirit January 2027",
+      "vessel": "MV Java Spirit",
+      "createdAt": "2026-12-24T03:58:29.117Z",
+      "updatedAt": "2026-12-24T03:58:29.117Z",
+      "raisedBy": {
+        "id": "arjun-mehta",
+        "role": "VAC",
+        "name": "Arjun Mehta"
+      },
+      "owner": {
+        "id": "anil-gupta",
+        "role": "FC",
+        "name": "Anil Gupta"
+      },
+      "dueAt": "2026-12-25T03:58:29.117Z",
+      "data": {
+        "vessel": "MV Java Spirit",
+        "period": "2027-01",
+        "neededBy": "2027-01-11",
+        "crewWages": 92000,
+        "technical": 64500,
+        "stores": 21800,
+        "insurance": 0,
+        "managementFee": 14500,
+        "other": 2500,
+        "total": 195300,
+        "basis": "Payroll run-rate, open POs REQ-JVS, provisions budget.",
+        "owner": "Aurora Shipholding Ltd (demo)"
+      },
+      "documents": [],
+      "history": [
+        {
+          "role": "VAC",
+          "name": "Arjun Mehta",
+          "text": "Cash call prepared",
+          "at": "2026-12-24T03:58:29.117Z"
+        }
+      ]
+    },
+    {
+      "id": "CPY-2026-003",
+      "workflow": "WF-CPAY",
+      "step": 4,
+      "status": "Closed",
+      "title": "Crew payroll November 2026 — MV Java Spirit (21 crew)",
+      "vessel": "MV Java Spirit",
+      "createdAt": "2026-12-24T03:58:29.117Z",
+      "updatedAt": "2026-12-24T03:58:29.117Z",
+      "raisedBy": {
+        "role": "CREW",
+        "name": "Senior Crewing Officer — M. Reyes"
+      },
+      "owner": null,
+      "dueAt": null,
+      "data": {
+        "vessel": "MV Java Spirit",
+        "period": "2026-11",
+        "crewCount": 21,
+        "basicWages": 68900,
+        "overtime": 17200,
+        "leavePay": 7900,
+        "grossPay": 94000,
+        "deductions": 3900,
+        "netPay": 90100,
+        "allotments": 58000,
+        "masterCash": 7500,
+        "payDate": "2026-11-30",
+        "approvedInCrewing": "Crewing Superintendent — K. Andersen",
+        "crewingNotes": "Includes 2 sign-offs at Singapore."
+      },
+      "documents": [],
+      "history": [
+        {
+          "role": "CREW",
+          "name": "Senior Crewing Officer — M. Reyes",
+          "text": "Wage sheet submitted from the Crewing portal",
+          "at": "2026-12-24T03:58:29.117Z"
+        },
+        {
+          "role": "PAYR",
+          "name": "Ramon Cruz",
+          "text": "Crew paid — payslips sent to every crew member",
+          "at": "2026-12-24T03:58:29.117Z"
+        }
+      ]
+    },
+    {
+      "id": "CPY-2026-002",
+      "workflow": "WF-CPAY",
+      "step": 3,
+      "status": "In Progress",
+      "title": "Crew payroll December 2026 — MT Gulf Pearl (24 crew)",
+      "vessel": "MT Gulf Pearl",
+      "createdAt": "2026-12-24T03:58:29.117Z",
+      "updatedAt": "2026-12-24T03:58:29.117Z",
+      "raisedBy": {
+        "role": "CREW",
+        "name": "Senior Crewing Officer — M. Reyes"
+      },
+      "owner": {
+        "id": "claire-dubois",
+        "role": "TRS",
+        "name": "Claire Dubois"
+      },
+      "dueAt": "2026-12-26T12:00:00.000Z",
+      "data": {
+        "vessel": "MT Gulf Pearl",
+        "period": "2026-12",
+        "crewCount": 24,
+        "basicWages": 78400,
+        "overtime": 21600,
+        "leavePay": 9100,
+        "grossPay": 109100,
+        "deductions": 4600,
+        "netPay": 104500,
+        "allotments": 70500,
+        "masterCash": 6000,
+        "payDate": "2026-12-26",
+        "approvedInCrewing": "Crewing Superintendent — K. Andersen",
+        "crewingNotes": "Includes 2 sign-offs at Singapore."
+      },
+      "documents": [],
+      "history": [
+        {
+          "role": "CREW",
+          "name": "Senior Crewing Officer — M. Reyes",
+          "text": "Wage sheet submitted from the Crewing portal",
+          "at": "2026-12-24T03:58:29.117Z"
+        }
+      ]
+    },
+    {
+      "id": "CPY-2026-001",
+      "workflow": "WF-CPAY",
+      "step": 1,
+      "status": "In Progress",
+      "title": "Crew payroll December 2026 — MV Pacific Voyager (22 crew)",
+      "vessel": "MV Pacific Voyager",
+      "createdAt": "2026-12-24T03:58:29.117Z",
+      "updatedAt": "2026-12-24T03:58:29.117Z",
+      "raisedBy": {
+        "role": "CREW",
+        "name": "Senior Crewing Officer — M. Reyes"
+      },
+      "owner": {
+        "id": "ramon-cruz",
+        "role": "PAYR",
+        "name": "Ramon Cruz"
+      },
+      "dueAt": "2026-12-26T03:58:29.117Z",
+      "data": {
+        "vessel": "MV Pacific Voyager",
+        "period": "2026-12",
+        "crewCount": 22,
+        "basicWages": 71200,
+        "overtime": 18900,
+        "leavePay": 8300,
+        "grossPay": 98400,
+        "deductions": 4100,
+        "netPay": 94300,
+        "allotments": 61000,
+        "masterCash": 8000,
+        "payDate": "2026-12-30",
+        "approvedInCrewing": "Crewing Superintendent — K. Andersen",
+        "crewingNotes": "Includes 2 sign-offs at Singapore."
+      },
+      "documents": [],
+      "history": [
+        {
+          "role": "CREW",
+          "name": "Senior Crewing Officer — M. Reyes",
+          "text": "Wage sheet submitted from the Crewing portal",
+          "at": "2026-12-24T03:58:29.117Z"
+        }
+      ]
+    }
+  ]
+}

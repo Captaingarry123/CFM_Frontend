@@ -1,0 +1,38 @@
+/** Sidebar of the Budget & Cost Analyst portal. Ids are URL segments and permission keys: never rename them after release. */
+const nav = [
+  {
+    category: 'Budget & Cost Analyst',
+    items: [
+      { id: 'dashboard', label: 'Dashboard', icon: 'fa-solid fa-gauge-high' },
+      { id: 'inbox', label: 'Live Inbox', icon: 'fa-solid fa-inbox' },
+      { id: 'budget-vs-actual', label: 'Budget vs Actual', icon: 'fa-solid fa-chart-column' },
+      { id: 'budget-packs', label: 'Budgets & Forecasts', icon: 'fa-solid fa-chart-pie' },
+      { id: 'owner-reports', label: "Owners' Monthly Reports", icon: 'fa-solid fa-file-invoice' },
+    ],
+  },
+  {
+    category: 'Finance',
+    items: [
+      { id: 'vessel-budgets', label: 'Vessel Budgets (Technical)', icon: 'fa-solid fa-wallet' },
+    ],
+  },
+  {
+    category: 'Work',
+    items: [
+      { id: 'tasks', label: 'Tasks', icon: 'fa-solid fa-list-check' },
+      { id: 'escalations', label: 'Escalations', icon: 'fa-solid fa-arrow-up-right-from-square' },
+      { id: 'gifts-interests', label: 'Gifts & Interests', icon: 'fa-solid fa-gift' },
+      { id: 'create', label: 'Create', icon: 'fa-solid fa-square-plus' },
+    ],
+  },
+  {
+    category: 'Reference',
+    items: [
+      { id: 'hierarchy', label: 'Hierarchy & Connections', icon: 'fa-solid fa-sitemap' },
+      { id: 'workflows', label: 'Workflows', icon: 'fa-solid fa-diagram-project' },
+      { id: 'settings', label: 'Settings & Access', icon: 'fa-solid fa-gear' },
+    ],
+  },
+];
+
+export default nav;

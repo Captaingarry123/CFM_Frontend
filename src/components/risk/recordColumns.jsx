@@ -11,7 +11,6 @@
 import React from 'react';
 import { Badge, Button, ButtonRow, LinkButton } from './parts';
 import { roleLabel } from './roles';
-import { stepFormOf } from './forms';
 import { formatTime, lastAction, statusOf, stepLabel, timeLeft, workflowOf } from './rules';
 import { useWorkspace } from './workspaceContext';
 
@@ -60,8 +59,8 @@ export function useRecordColumns() {
 }
 
 export function RecordButtons({ record }) {
-  const { model, openForm, openRecord } = useWorkspace();
-  const form = stepFormOf(record);
+  const { department, model, openForm, openRecord } = useWorkspace();
+  const form = department.stepFormOf(record);
   return (
     <>
       {form && model.isMine(record) ? (

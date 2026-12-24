@@ -13,6 +13,7 @@ import {
   moneyPicture,
   withLivePosition,
 } from './rules';
+import { RISK_MANAGER } from './roles';
 
 const byId = (list) => new Map(list.map((item) => [item.id, item]));
 
@@ -38,6 +39,8 @@ export function buildModel(workspace) {
     risks,
     actions,
     money: moneyPicture(workspace.money, workspace.lossEvents),
+    /** Only the Risk & Compliance Manager assigns work. */
+    canAssignTasks: me.role === RISK_MANAGER,
     waitingOnMe: records
       .filter((record) => isWaitingOn(record, me))
       .sort((a, b) => new Date(a.dueAt || 0) - new Date(b.dueAt || 0)),

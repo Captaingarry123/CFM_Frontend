@@ -53,8 +53,10 @@ import { useMaintenanceStatus, isSuperAdminUser, usePortalSectionPermission } fr
 // Starter portal for developers. Only routed in `npm start` (development), never in production builds.
 const TemplatePortal = lazy(() => import('./portals/_template'));
 const RiskCompliancePortal = lazy(() => import('./portals/risk'));
-// Written as a constant so that the sample data is left out of the production build.
+const FinancePortal = lazy(() => import('./portals/finance'));
+// Written as constants so that the sample data is left out of the production build.
 const RiskPreview = process.env.NODE_ENV === 'development' ? lazy(() => import('./portals/risk/preview')) : null;
+const FinancePreview = process.env.NODE_ENV === 'development' ? lazy(() => import('./portals/finance/preview')) : null;
 // New client admin panel on the v2 backend, with its own sign-in. The old admin panel
 // (/admin) stays until this one is proven in the pilot; then the old one is removed.
 const ClientAdminPortal = lazy(() => import('./portals/admin/client-admin'));
@@ -948,6 +950,8 @@ function App() {
               )}
               <Route path="/risk-compliance/*" element={<RiskCompliancePortal />} />
               {RiskPreview && <Route path="/dev/risk/*" element={<RiskPreview />} />}
+              <Route path="/finance/*" element={<FinancePortal />} />
+              {FinancePreview && <Route path="/dev/finance/*" element={<FinancePreview />} />}
               <Route path="/client-admin/*" element={<ClientAdminPortal />} />
               <Route path="/forms/*" element={<FormsPortal />} />
               {/* Public Routes */}

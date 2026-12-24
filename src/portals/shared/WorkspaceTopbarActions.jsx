@@ -2,7 +2,7 @@
 import React from 'react';
 import { useWorkspace } from '../../components/risk/workspaceContext';
 
-export default function RiskTopbarActions({ goTo }) {
+export default function WorkspaceTopbarActions({ goTo }) {
   const { model } = useWorkspace();
   const waiting = model?.waitingOnMe || [];
   const escalations = waiting.filter((record) => record.workflow === 'WF-ESC').length;

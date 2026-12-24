@@ -95,14 +95,15 @@ export function BankChangesScreen() {
   );
 }
 
-export function GiftsInterestsScreen() {
+/** `subtitle` replaces the text for departments that only see their own declarations. */
+export function GiftsInterestsScreen({ subtitle }) {
   const { model, openForm } = useWorkspace();
   const { reference, step, status, buttons } = useRecordColumns();
   const { gifts } = model.approvalRules;
   return (
     <Screen
       title="Gifts, Hospitality & Conflicts of Interest"
-      subtitle={`Every declaration made by staff. ${
+      subtitle={subtitle || `Every declaration made by staff. ${
         gifts.limit === null ? 'Your company has set no limit, so each one' : `Above ${formatLimit(gifts)}, or any conflict,`
       } needs the ${roleLabel(gifts.approver)}.`}
       actions={<Button primary icon="fa-gift" onClick={() => openForm('gift-declaration')}>Declare</Button>}
