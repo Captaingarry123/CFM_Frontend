@@ -20,6 +20,7 @@ import AuditActivityHistoryScreen from '../../../components/audit/AuditActivityH
 import TasksDelegationScreen from '../../../components/tasks/TasksDelegationScreen';
 import { CmFleetVesselsDatabaseScreen } from '../../CmFleetVesselsDatabaseScreen';
 import LiveInboxScreen from '../../../features/inbox/LiveInboxScreen';
+import { DepartmentReportsScreen, OffHireScreen, SpendingRequestsScreen } from '../../../features/management';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
 import PortalSidebarLogo from '../../../components/PortalSidebarLogo';
 import PortalGlobalSearch from '../../../components/shared/PortalGlobalSearch';
@@ -46,7 +47,6 @@ import StrategicKpiTable from '../../../components/kpi/StrategicKpiTable';
 import AssignmentsContractsScreen from '../../../components/assignments/AssignmentsContractsScreen';
 import CrewChangePlanningScreen from '../../../components/crewchanges/CrewChangePlanningScreen';
 import { listSharedCrew, unwrapCrewList } from '../../../services/sharedCrewApi';
-import LiveUsersHierarchySync from '../../../components/users/LiveUsersHierarchySync';
 import LiveVesselsRegisterSync from '../../../components/vessels/LiveVesselsRegisterSync';
 import SuperintendentsScreen from '../../../components/users/SuperintendentsScreen';
 import BudgetCostExpensesScreen from '../../../components/budget/BudgetCostExpensesScreen';
@@ -54,6 +54,11 @@ import EnvironmentalMarpolScreen from '../../../components/environmental/Environ
 
 const FD_SCREEN_STORAGE_KEY = 'fleet_director_active_screen';
 
+const MANAGEMENT_TITLES = {
+  'direct-reports': 'Department Reports',
+  'spend-requests': 'Spending Requests',
+  'off-hire': 'Off-hire & Delays',
+};
 const FD_PORTAL_SCREENS = new Set([
   'dashboard',
   'inbox',
@@ -63,6 +68,8 @@ const FD_PORTAL_SCREENS = new Set([
   'crew-changes',
   'approvals',
   'direct-reports',
+  'spend-requests',
+  'off-hire',
   'masters',
   'superintendents',
   'manning',
@@ -110,7 +117,6 @@ function FleetDirectorPortalShell() {
     'vd-tabs': 0,
     'cc-tabs': 0,
     'ap-tabs': 0,
-    'dr-tabs': 0,
     'st-tabs': 0
   });
   const [activeModal, setActiveModal] = useState(null);
@@ -1094,10 +1100,18 @@ function FleetDirectorPortalShell() {
             <span className="ni-text">Approvals</span>
           </div>}
 
-          {!sidebarCollapsed && ['direct-reports', 'masters', 'superintendents'].some(canShow) && <div className="sbl">My Team</div>}
-          {canShow('direct-reports') && <div className={`ni ${activeScreen === 'direct-reports' ? 'active' : ''}`} onClick={() => nav('direct-reports')} title="Direct Reports">
-            <i className="fa-solid fa-sitemap"></i>
-            <span className="ni-text">Direct Reports</span>
+          {!sidebarCollapsed && ['direct-reports', 'spend-requests', 'off-hire', 'masters', 'superintendents'].some(canShow) && <div className="sbl">My Team</div>}
+          {canShow('direct-reports') && <div className={`ni ${activeScreen === 'direct-reports' ? 'active' : ''}`} onClick={() => nav('direct-reports')} title="Department Reports">
+            <i className="fa-solid fa-clipboard-list"></i>
+            <span className="ni-text">Department Reports</span>
+          </div>}
+          {canShow('spend-requests') && <div className={`ni ${activeScreen === 'spend-requests' ? 'active' : ''}`} onClick={() => nav('spend-requests')} title="Spending Requests">
+            <i className="fa-solid fa-money-bill"></i>
+            <span className="ni-text">Spending Requests</span>
+          </div>}
+          {canShow('off-hire') && <div className={`ni ${activeScreen === 'off-hire' ? 'active' : ''}`} onClick={() => nav('off-hire')} title="Off-hire & Delays">
+            <i className="fa-solid fa-stopwatch"></i>
+            <span className="ni-text">Off-hire & Delays</span>
           </div>}
           {canShow('masters') && <div className={`ni ${activeScreen === 'masters' ? 'active' : ''}`} onClick={() => nav('masters')} title="Masters (47)">
             <i className="fa-solid fa-user-shield"></i>
@@ -1198,7 +1212,7 @@ function FleetDirectorPortalShell() {
         <div id="topbar">
           <div id="pg-title">
             <i className="fa-solid fa-compass ic"></i>
-            <span id="pg-text">{activeScreen === 'dashboard' ? 'Fleet Dashboard' : activeScreen === 'inbox' ? 'Live Inbox' : activeScreen.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())}</span>
+            <span id="pg-text">{activeScreen === 'dashboard' ? 'Fleet Dashboard' : activeScreen === 'inbox' ? 'Live Inbox' : MANAGEMENT_TITLES[activeScreen] || activeScreen.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())}</span>
           </div>
           <PortalGlobalSearch
             className="sb2"
@@ -1244,6 +1258,9 @@ function FleetDirectorPortalShell() {
 
         <div id="content">
           {activeScreen === 'inbox' && <LiveInboxScreen />}
+          {activeScreen === 'direct-reports' && <DepartmentReportsScreen />}
+          {activeScreen === 'spend-requests' && <SpendingRequestsScreen />}
+          {activeScreen === 'off-hire' && <OffHireScreen />}
 
           {/* SCREEN 1: FLEET DASHBOARD */}
           <div className={`screen ${activeScreen === 'dashboard' ? 'active' : ''}`} id="sc-dashboard">
@@ -1347,18 +1364,6 @@ function FleetDirectorPortalShell() {
             </div>
 
             <div className="row">
-              <div className="card c2">
-                <div className="ch"><h3><i className="fa-solid fa-sitemap" style={{ color: 'var(--brand)', marginRight: '5px' }}></i> Direct Reports Status</h3><button className="tbtn" onClick={() => nav('direct-reports')}>View All <i className="fa-solid fa-arrow-right"></i></button></div>
-                <div className="tw"><table><thead><tr><th>Name</th><th>Role</th><th>Pending</th><th>Vessels</th><th>Status</th></tr></thead>
-                  <tbody>
-                    <tr><td><strong>Julian Vance</strong></td><td>Crewing Manager</td><td><span className="b b-gold">5 items</span></td><td>All (47)</td><td><span className="b b-green">Active</span></td></tr>
-                    <tr><td><strong>Nikola Horvat</strong></td><td>Superintendent — Bulk</td><td><span className="b b-blue">3 items</span></td><td>18 vessels</td><td><span className="b b-green">Active</span></td></tr>
-                    <tr><td><strong>Hiroshi Nakamura</strong></td><td>Superintendent — Tanker/Gas</td><td><span className="b b-red">6 items</span></td><td>19 vessels</td><td><span className="b b-green">Active</span></td></tr>
-                    <tr><td><strong>Sarah Jenkins</strong></td><td>Superintendent — Container</td><td><span className="b b-green">1 item</span></td><td>10 vessels</td><td><span className="b b-green">Active</span></td></tr>
-                    <tr><td><strong>Liam Gallagher</strong></td><td>Port Captain</td><td><span className="b b-blue">2 items</span></td><td>Shanghai Hub</td><td><span className="b b-green">Active</span></td></tr>
-                    <tr><td><strong>Stavros Kostas</strong></td><td>Technical Manager</td><td><span className="b b-green">0 items</span></td><td>All (47)</td><td><span className="b b-green">Active</span></td></tr>
-                  </tbody></table></div>
-              </div>
               <div className="card c2">
                 <div className="ai-panel">
                   <div className="ai-label"><i className="fa-solid fa-robot"></i> AI FLEET INSIGHTS — April 2026</div>
@@ -1627,109 +1632,6 @@ function FleetDirectorPortalShell() {
                     <tbody>
                       <tr><td colSpan={6} style={{ textAlign: 'center', padding: 16, color: 'var(--text2)' }}>Loading approvals…</td></tr>
                     </tbody></table></div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* SCREEN 6: DIRECT REPORTS */}
-          <div className={`screen ${activeScreen === 'direct-reports' ? 'active' : ''}`} id="sc-direct-reports">
-            <div className="sh"><div><h2>Direct Reports</h2><div className="sub">Your team — Crewing Manager, Superintendents, Port Captains, Technical Manager, Vetting Coordinator</div></div></div>
-            <div className="tabs">
-              <button className={`tb ${activeTabs['dr-tabs'] === 0 ? 'active' : ''}`} onClick={() => switchTab('dr-tabs', 0)}>Overview</button>
-              <button className={`tb ${activeTabs['dr-tabs'] === 1 ? 'active' : ''}`} onClick={() => switchTab('dr-tabs', 1)}>Crewing Manager</button>
-              <button className={`tb ${activeTabs['dr-tabs'] === 2 ? 'active' : ''}`} onClick={() => switchTab('dr-tabs', 2)}>Superintendents</button>
-              <button className={`tb ${activeTabs['dr-tabs'] === 3 ? 'active' : ''}`} onClick={() => switchTab('dr-tabs', 3)}>Port Captains</button>
-              <button className={`tb ${activeTabs['dr-tabs'] === 4 ? 'active' : ''}`} onClick={() => switchTab('dr-tabs', 4)}>Hierarchy</button>
-            </div>
-            <div className="tab-panels" id="dr-tabs">
-              <div className={`tp ${activeTabs['dr-tabs'] === 0 ? 'active' : ''}`}>
-                <div className="row">
-                  <div className="card c3" style={{ borderLeft: '3px solid var(--brand)' }}>
-                    <h3 style={{ marginBottom: '10px' }}><i className="fa-solid fa-users-gear" style={{ color: 'var(--brand)' }}></i> Julian Vance — Crewing Manager</h3>
-                    <div style={{ fontSize: '11px', color: 'var(--text2)', marginBottom: '8px' }}>Crew operations for all 47 vessels. Manning pool, rotation, contracts.</div>
-                    <div className="tw"><table><tbody>
-                      <tr><td style={{ color: 'var(--text2)', width: '130px' }}>Pending Actions</td><td><span className="b b-gold">5 items</span></td></tr>
-                      <tr><td style={{ color: 'var(--text2)' }}>Manning Level</td><td>96.4% (target 98%)</td></tr>
-                      <tr><td style={{ color: 'var(--text2)' }}>Overdue Changes</td><td><span style={{ color: 'var(--danger)' }}>8</span></td></tr>
-                      <tr><td style={{ color: 'var(--text2)' }}>KPI Score (Q1)</td><td><span className="b b-gold">84/100</span></td></tr>
-                    </tbody></table></div>
-                  </div>
-                  <div className="card c3" style={{ borderLeft: '3px solid var(--accent2)' }}>
-                    <h3 style={{ marginBottom: '10px' }}><i className="fa-solid fa-hard-hat" style={{ color: 'var(--accent2)' }}></i> Superintendents (3)</h3>
-                    <div style={{ fontSize: '11px', color: 'var(--text2)', marginBottom: '8px' }}>Vessel group oversight — technical, crew, operational matters.</div>
-                    <div className="tw"><table><tbody>
-                      <tr><td style={{ color: 'var(--text2)', width: '130px' }}>N. Horvat — Bulk</td><td>18 vessels · <span className="b b-green">3 items</span></td></tr>
-                      <tr><td style={{ color: 'var(--text2)' }}>H. Nakamura — Tanker/Gas</td><td>19 vessels · <span className="b b-red">6 items</span></td></tr>
-                      <tr><td style={{ color: 'var(--text2)' }}>S. Jenkins — Container</td><td>10 vessels · <span className="b b-green">1 item</span></td></tr>
-                    </tbody></table></div>
-                  </div>
-                  <div className="card c3" style={{ borderLeft: '3px solid var(--gold)' }}>
-                    <h3 style={{ marginBottom: '10px' }}><i className="fa-solid fa-anchor" style={{ color: 'var(--gold)' }}></i> Other Direct Reports</h3>
-                    <div style={{ fontSize: '11px', color: 'var(--text2)', marginBottom: '8px' }}>Port operations, technical, and vetting.</div>
-                    <div className="tw"><table><tbody>
-                      <tr><td style={{ color: 'var(--text2)', width: '130px' }}>M. O'Brien — Port Capt</td><td>Shanghai Hub · <span className="b b-blue">2 items</span></td></tr>
-                      <tr><td style={{ color: 'var(--text2)' }}>S. Kostas — Tech Mgr</td><td>All vessels · <span className="b b-green">0 items</span></td></tr>
-                      <tr><td style={{ color: 'var(--text2)' }}>Wei Chen — Vetting Coord</td><td>SIRE/CDI · <span className="b b-blue">4 inspections</span></td></tr>
-                    </tbody></table></div>
-                  </div>
-                </div>
-              </div>
-              <div className={`tp ${activeTabs['dr-tabs'] === 1 ? 'active' : ''}`}>
-                <div className="card"><div className="ch"><h3>Julian Vance — Crewing Manager — Performance</h3></div>
-                  <div className="tw"><table><thead><tr><th>Metric</th><th>Target</th><th>Actual</th><th>Status</th></tr></thead>
-                    <tbody>
-                      <tr><td>Fleet Manning Level</td><td>98%</td><td>96.4%</td><td><span className="b b-gold">Below</span></td></tr>
-                      <tr><td>On-time Crew Changes</td><td>95%</td><td>89%</td><td><span className="b b-red">Below</span></td></tr>
-                      <tr><td>Manning Pool Size</td><td>200</td><td>186</td><td><span className="b b-gold">Below</span></td></tr>
-                      <tr><td>Contract Processing Time</td><td>5 days</td><td>4.2 days</td><td><span className="b b-green">Above</span></td></tr>
-                      <tr><td>Overdue Crew Changes</td><td>0</td><td>8</td><td><span className="b b-red">Action Needed</span></td></tr>
-                    </tbody></table></div>
-                </div>
-              </div>
-              <div className={`tp ${activeTabs['dr-tabs'] === 2 ? 'active' : ''}`}>
-                <div className="card"><div className="ch"><h3>Superintendent Performance Matrix</h3></div>
-                  <div className="tw"><table><thead><tr><th>Superintendent</th><th>Segment</th><th>Vessels</th><th>Avg Manning</th><th>Overdue Changes</th><th>PSC Deficiencies</th><th>NCRs Open</th><th>KPI Score</th></tr></thead>
-                    <tbody>
-                      <tr><td><strong>Nikola Horvat</strong></td><td>Bulk</td><td>18</td><td>97%</td><td>3</td><td>2</td><td>1</td><td><span className="b b-green">91/100</span></td></tr>
-                      <tr><td><strong>Hiroshi Nakamura</strong></td><td>Tanker/Gas</td><td>19</td><td>96%</td><td>3</td><td>5</td><td>4</td><td><span className="b b-gold">78/100</span></td></tr>
-                      <tr><td><strong>Sarah Jenkins</strong></td><td>Container</td><td>10</td><td>98%</td><td>1</td><td>1</td><td>0</td><td><span className="b b-green">95/100</span></td></tr>
-                    </tbody></table></div>
-                </div>
-              </div>
-              <div className={`tp ${activeTabs['dr-tabs'] === 3 ? 'active' : ''}`}>
-                <div className="card"><div className="ch"><h3>Port Captains</h3></div>
-                  <div className="tw"><table><thead><tr><th>Name</th><th>Hub Port</th><th>Vessels Handled (Q1)</th><th>Crew Changes (Q1)</th><th>Avg Change Time</th><th>Issues</th><th>KPI</th></tr></thead>
-                    <tbody>
-                      <tr><td><strong>Liam Gallagher</strong></td><td>Shanghai</td><td>18</td><td>42</td><td>6.2 hrs</td><td>1 visa delay</td><td><span className="b b-green">92/100</span></td></tr>
-                      <tr><td><strong>Ahmed Khalil</strong></td><td>Rotterdam/Antwerp</td><td>14</td><td>28</td><td>8.1 hrs</td><td>2 port delays</td><td><span className="b b-gold">85/100</span></td></tr>
-                      <tr><td><strong>Carlos Vega</strong></td><td>Rotterdam/Bremerhaven</td><td>12</td><td>24</td><td>5.8 hrs</td><td>—</td><td><span className="b b-green">94/100</span></td></tr>
-                    </tbody></table></div>
-                </div>
-              </div>
-              <div className={`tp ${activeTabs['dr-tabs'] === 4 ? 'active' : ''}`}>
-                <div className="card"><div className="ch"><h3>Fleet Director Hierarchy</h3></div>
-                  <div className="hierarchy-flow">
-                    <div className="h-node" style={{ background: 'rgba(244,185,66,.15)', border: '1px solid var(--gold)', color: 'var(--gold)' }}><i className="fa-solid fa-crown"></i> Managing Director (MD)<small>Alistair Reed — Strategic approvals &gt;$10K</small></div>
-                    <div className="h-arrow"><i className="fa-solid fa-arrow-down"></i></div>
-                    <div className="h-node" style={{ background: 'linear-gradient(135deg,var(--brand),#1270b8)', color: '#fff' }}><i className="fa-solid fa-compass"></i> Fleet Director (You)<small>Marcus Sterling — 47 vessels, ≤$10K approvals</small></div>
-                    <div className="h-arrow"><i className="fa-solid fa-arrow-down"></i></div>
-                    <div className="h-row">
-                      <div className="h-node" style={{ background: 'rgba(26,143,227,.12)', border: '1px solid var(--brand)', color: 'var(--text)' }}><i className="fa-solid fa-users-gear"></i> Crewing Manager<small>J. Vance — Manning & rotation</small></div>
-                      <div className="h-node" style={{ background: 'rgba(15,196,181,.12)', border: '1px solid var(--accent2)', color: 'var(--text)' }}><i className="fa-solid fa-hard-hat"></i> Superintendents (3)<small>Vessel group oversight</small></div>
-                      <div className="h-node" style={{ background: 'rgba(244,185,66,.12)', border: '1px solid var(--gold)', color: 'var(--text)' }}><i className="fa-solid fa-anchor"></i> Port Captains (3)<small>Hub port operations</small></div>
-                    </div>
-                    <div className="h-arrow"><i className="fa-solid fa-arrow-down"></i></div>
-                    <div className="h-row">
-                      <div className="h-node" style={{ background: 'rgba(152,175,199,.08)', border: '1px solid var(--border)', color: 'var(--text2)', fontSize: '11px' }}><i className="fa-solid fa-wrench"></i> Technical Manager<small>S. Kostas</small></div>
-                      <div className="h-node" style={{ background: 'rgba(152,175,199,.08)', border: '1px solid var(--border)', color: 'var(--text2)', fontSize: '11px' }}><i className="fa-solid fa-clipboard-check"></i> Vetting Coordinator<small>Wei Chen — SIRE/CDI</small></div>
-                    </div>
-                    <div className="h-arrow"><i className="fa-solid fa-arrow-down"></i></div>
-                    <div className="h-row">
-                      <div className="h-node" style={{ background: 'rgba(152,175,199,.05)', border: '1px solid var(--border)', color: 'var(--text2)', fontSize: '11px' }}>47 Masters (vessel level)</div>
-                      <div className="h-node" style={{ background: 'rgba(152,175,199,.05)', border: '1px solid var(--border)', color: 'var(--text2)', fontSize: '11px' }}>HODs → Officers → Ratings</div>
-                    </div>
-                  </div>
                 </div>
               </div>
             </div>
@@ -2224,14 +2126,6 @@ function FleetDirectorPortalShell() {
             />
           </div>
 
-          <LiveUsersHierarchySync
-
-            active={activeScreen === 'direct-reports'}
-            screenRootId="sc-direct-reports"
-            preset="hierarchy"
-            actorRoleKey="fleet_director"
-            canWrite
-          />
           <LiveVesselsRegisterSync
             active={activeScreen === 'vessel-overview'}
             screenRootId="sc-vessel-overview"

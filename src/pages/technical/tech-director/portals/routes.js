@@ -5,6 +5,9 @@ export const DEFAULT_PAGE_ID = "td-portal";
 export const SCREEN_IDS = [
   "td-portal",
   "inbox",
+  "dept-reports",
+  "spend-requests",
+  "off-hire",
   "ce-portal",
   "pms-dash",
   "job-orders",

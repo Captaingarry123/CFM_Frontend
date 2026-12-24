@@ -78,6 +78,7 @@ import { CollapsibleNotice } from "../../qhse/dpa/components/DPAPortalModals";
 import ComplianceReadinessScreen from "../../../components/compliance/ComplianceReadinessScreen";
 import { CmFleetVesselsDatabaseScreen } from "../../CmFleetVesselsDatabaseScreen";
 import LiveInboxScreen from "../../../features/inbox/LiveInboxScreen";
+import { DepartmentReportsScreen, OffHireScreen, SpendingRequestsScreen } from "../../../features/management";
 import PortalLogoutButton from "../../../components/PortalLogoutButton";
 import PortalSidebarLogo from "../../../components/PortalSidebarLogo";
 import AuditActivityHistoryScreen from "../../../components/audit/AuditActivityHistoryScreen";
@@ -93,7 +94,9 @@ const SCREEN_TITLES = {
   payroll: 'Payroll Visibility',
   approvals: 'Approvals Center',
   'policies-approvals': 'Policies / Approvals',
-  'direct-reports': 'Direct Reports',
+  'direct-reports': 'Department Reports',
+  'spend-requests': 'Spending Requests',
+  'off-hire': 'Off-hire & Delays',
   'board-reports': 'Board Reports',
   'fleet-overview': 'Fleet Performance',
   'crew-overview': 'Crew Summary',
@@ -1313,14 +1316,16 @@ function MDDirectorPortalShell() {
         />
 
         <div className="sb-content">
-        {!sidebarCollapsed && ['dashboard', 'inbox', 'financials', 'approvals', 'policies-approvals', 'direct-reports', 'board-reports'].some(canShow) && <div className="sbl">My Portal</div>}
+        {!sidebarCollapsed && ['dashboard', 'inbox', 'financials', 'approvals', 'policies-approvals', 'direct-reports', 'spend-requests', 'off-hire', 'board-reports'].some(canShow) && <div className="sbl">My Portal</div>}
         {canShow('dashboard') && <div {...getSidebarItemProps('dashboard')} title="Executive Dashboard"><Gauge size={15} strokeWidth={2.2} /><span className="ni-label">Executive Dashboard</span></div>}
         {canShow('inbox') && <div {...getSidebarItemProps('inbox')} title="Live Inbox"><Inbox size={15} strokeWidth={2.2} /><span className="ni-label">Live Inbox</span></div>}
         {canShow('financials') && <div {...getSidebarItemProps('financials')} title="Financial Overview"><PieChart size={15} strokeWidth={2.2} /><span className="ni-label">Financial Overview</span></div>}
         {(canShow('payroll') || canShow('financials')) && <div {...getSidebarItemProps('payroll')} title="Payroll Visibility"><Wallet size={15} strokeWidth={2.2} /><span className="ni-label">Payroll Visibility</span></div>}
         {canShow('approvals') && <div {...getSidebarItemProps('approvals')} title="Approvals Center"><ClipboardCheck size={15} strokeWidth={2.2} /><span className="ni-label">Approvals Center</span></div>}
         {canShow('policies-approvals') && <div {...getSidebarItemProps('policies-approvals')} title="Policies / Approvals"><FileCheck size={15} strokeWidth={2.2} /><span className="ni-label">Policies / Approvals</span></div>}
-        {canShow('direct-reports') && <div {...getSidebarItemProps('direct-reports')} title="Direct Reports"><Network size={15} strokeWidth={2.2} /><span className="ni-label">Direct Reports</span></div>}
+        {canShow('direct-reports') && <div {...getSidebarItemProps('direct-reports')} title="Department Reports"><Network size={15} strokeWidth={2.2} /><span className="ni-label">Department Reports</span></div>}
+        {canShow('spend-requests') && <div {...getSidebarItemProps('spend-requests')} title="Spending Requests"><DollarSign size={15} strokeWidth={2.2} /><span className="ni-label">Spending Requests</span></div>}
+        {canShow('off-hire') && <div {...getSidebarItemProps('off-hire')} title="Off-hire & Delays"><Clock3 size={15} strokeWidth={2.2} /><span className="ni-label">Off-hire & Delays</span></div>}
         {canShow('board-reports') && <div {...getSidebarItemProps('board-reports')} title="Board Reports"><FileText size={15} strokeWidth={2.2} /><span className="ni-label">Board Reports</span></div>}
 
         {!sidebarCollapsed && ['fleet-overview', 'crew-overview', 'worldmap'].some(canShow) && <div className="sbl">Fleet Oversight</div>}
@@ -1465,6 +1470,9 @@ function MDDirectorPortalShell() {
 
         <div id="content">
           {activeScreen === 'inbox' && <LiveInboxScreen />}
+          {activeScreen === 'direct-reports' && <DepartmentReportsScreen />}
+          {activeScreen === 'spend-requests' && <SpendingRequestsScreen />}
+          {activeScreen === 'off-hire' && <OffHireScreen />}
 
           {/*  ═══════════════════════════════════════════════════
      SCREEN 1: EXECUTIVE DASHBOARD
@@ -1547,17 +1555,8 @@ function MDDirectorPortalShell() {
               </div>
             </div>
 
-            {/*  Direct Reports Status + AI Insights  */}
+            {/*  AI Insights  */}
             <div className="row">
-              <div className="card c2">
-                <div className="ch"><h3><Network size={14} strokeWidth={2.2} style={{ color: "var(--gold)", marginRight: "5px" }} /> Direct Reports Status</h3><button className="tbtn" onClick={() => nav('direct-reports')}>View All <ArrowRight size={13} strokeWidth={2.2} /></button></div>
-                <div className="tw"><table><thead><tr><th>Name</th><th>Role</th><th>Pending Actions</th><th>Last Report</th><th>Status</th></tr></thead>
-                  <tbody>
-                    <tr><td><strong>James Henderson</strong></td><td>Fleet Director</td><td><span className="b b-gold">3 items</span></td><td>15 Apr 2026</td><td><span className="b b-green">Active</span></td></tr>
-                    <tr><td><strong>Maria Santos</strong></td><td>HR Director</td><td><span className="b b-blue">5 items</span></td><td>14 Apr 2026</td><td><span className="b b-green">Active</span></td></tr>
-                    <tr><td><strong>Capt. Richard Osei</strong></td><td>DPA</td><td><span className="b b-green">0 items</span></td><td>16 Apr 2026</td><td><span className="b b-green">Active</span></td></tr>
-                  </tbody></table></div>
-              </div>
               <div className="card c2">
                 <div className="ai-panel">
                   <div className="ai-label"><Bot size={12} strokeWidth={2.2} /> AI EXECUTIVE INSIGHTS — April 2026</div>
@@ -1942,95 +1941,6 @@ function MDDirectorPortalShell() {
                 </div>
               </div>
             )}
-          </div>
-
-          {/*  ═══════════════════════════════════════════════════
-     SCREEN 4: DIRECT REPORTS
-     ═══════════════════════════════════════════════════  */}
-          <div className={`screen ${isScreenActive('direct-reports') ? 'active' : ''}`} id="sc-direct-reports">
-            <div className="sh"><div><h2>Direct Reports</h2><div className="sub">Fleet Director · HR Director · DPA — Performance, pending items, communication</div></div></div>
-
-            <div className="tabs">
-              <button className={`tb ${isTabActive('dr-tabs', 0) ? 'active' : ''}`} onClick={() => switchTab('dr-tabs', 0)}>Overview</button>
-              <button className={`tb ${isTabActive('dr-tabs', 1) ? 'active' : ''}`} onClick={() => switchTab('dr-tabs', 1)}>Fleet Director</button>
-              <button className={`tb ${isTabActive('dr-tabs', 2) ? 'active' : ''}`} onClick={() => switchTab('dr-tabs', 2)}>HR Director</button>
-              <button className={`tb ${isTabActive('dr-tabs', 3) ? 'active' : ''}`} onClick={() => switchTab('dr-tabs', 3)}>DPA</button>
-            </div>
-            <div className="tab-panels" id="dr-tabs">
-              <div className={`tp ${isTabActive('dr-tabs', 0) ? 'active' : ''}`}>
-                <div className="row">
-                  <div className="card c3" style={{ borderLeft: "3px solid var(--accent)" }}>
-                    <h3 style={{ marginBottom: "12px" }}><i className="fa-solid fa-compass" style={{ color: "var(--accent)" }}></i> James Henderson — Fleet Director</h3>
-                    <div style={{ fontSize: "12px", color: "var(--text2)", marginBottom: "8px" }}>Responsible for: {fleetVesselsList.length || 47} vessels, fleet operations, vessel allocation</div>
-                    <div className="tw"><table><tbody>
-                      <tr><td style={{ color: "var(--text2)", width: "140px" }}>Pending Actions</td><td><span className="b b-gold">{pendingApprovals.filter(a => a.escalatedBy === 'Fleet Director').length} items</span></td></tr>
-                      <tr><td style={{ color: "var(--text2)" }}>Last Report Submitted</td><td>15 Apr 2026</td></tr>
-                      <tr><td style={{ color: "var(--text2)" }}>Items Escalated to MD</td><td>{pendingApprovals.filter(a => a.escalatedBy === 'Fleet Director').length} this month</td></tr>
-                      <tr><td style={{ color: "var(--text2)" }}>KPI Score (Q1)</td><td><span className="b b-green">92/100</span></td></tr>
-                    </tbody></table></div>
-                  </div>
-                  <div className="card c3" style={{ borderLeft: "3px solid var(--accent2)" }}>
-                    <h3 style={{ marginBottom: "12px" }}><i className="fa-solid fa-user-tie" style={{ color: "var(--accent2)" }}></i> Maria Santos — HR Director</h3>
-                    <div style={{ fontSize: "12px", color: "var(--text2)", marginBottom: "8px" }}>Responsible for: {totalCrew.toLocaleString()} crew, HR policies, contracts, payroll</div>
-                    <div className="tw"><table><tbody>
-                      <tr><td style={{ color: "var(--text2)", width: "140px" }}>Pending Actions</td><td><span className="b b-blue">{pendingApprovals.filter(a => a.escalatedBy === 'HR Director').length} items</span></td></tr>
-                      <tr><td style={{ color: "var(--text2)" }}>Last Report Submitted</td><td>14 Apr 2026</td></tr>
-                      <tr><td style={{ color: "var(--text2)" }}>Items Escalated to MD</td><td>{pendingApprovals.filter(a => a.escalatedBy === 'HR Director').length} this month</td></tr>
-                      <tr><td style={{ color: "var(--text2)" }}>KPI Score (Q1)</td><td><span className="b b-green">88/100</span></td></tr>
-                    </tbody></table></div>
-                  </div>
-                  <div className="card c3" style={{ borderLeft: "3px solid var(--danger)" }}>
-                    <h3 style={{ marginBottom: "12px" }}><i className="fa-solid fa-shield-halved" style={{ color: "var(--danger)" }}></i> Capt. Richard Osei — DPA</h3>
-                    <div style={{ fontSize: "12px", color: "var(--text2)", marginBottom: "8px" }}>Responsible for: ISM compliance, safety, audits, emergency response</div>
-                    <div className="tw"><table><tbody>
-                      <tr><td style={{ color: "var(--text2)", width: "140px" }}>Pending Actions</td><td><span className="b b-green">0 items</span></td></tr>
-                      <tr><td style={{ color: "var(--text2)" }}>Last Report Submitted</td><td>16 Apr 2026</td></tr>
-                      <tr><td style={{ color: "var(--text2)" }}>Items Escalated to MD</td><td>0 this month</td></tr>
-                      <tr><td style={{ color: "var(--text2)" }}>KPI Score (Q1)</td><td><span className="b b-green">96/100</span></td></tr>
-                    </tbody></table></div>
-                  </div>
-                </div>
-              </div>
-              <div className={`tp ${isTabActive('dr-tabs', 1) ? 'active' : ''}`}>
-                <div className="card"><div className="ch"><h3>Fleet Director — James Henderson — Detailed View</h3></div>
-                  <div className="tw"><table><thead><tr><th>Metric</th><th>Target</th><th>Actual</th><th>Status</th></tr></thead>
-                    <tbody>
-                      <tr><td>Fleet Utilization</td><td>95%</td><td>94.7%</td><td><span className="b b-gold">Near Target</span></td></tr>
-                      <tr><td>On-time Crew Changes</td><td>95%</td><td>89%</td><td><span className="b b-red">Below Target</span></td></tr>
-                      <tr><td>Vessel Allocation Efficiency</td><td>90%</td><td>93%</td><td><span className="b b-green">Above Target</span></td></tr>
-                      <tr><td>Manning Level (fleet avg)</td><td>98%</td><td>96.4%</td><td><span className="b b-gold">Near Target</span></td></tr>
-                      <tr><td>Cross-fleet Transfers (Q1)</td><td>—</td><td>7</td><td><span className="b b-blue">Info</span></td></tr>
-                    </tbody></table></div>
-                </div>
-              </div>
-              <div className={`tp ${isTabActive('dr-tabs', 2) ? 'active' : ''}`}>
-                <div className="card"><div className="ch"><h3>HR Director — Maria Santos — Detailed View</h3></div>
-                  <div className="tw"><table><thead><tr><th>Metric</th><th>Target</th><th>Actual</th><th>Status</th></tr></thead>
-                    <tbody>
-                      <tr><td>Crew Retention Rate</td><td>85%</td><td>87.2%</td><td><span className="b b-green">Above Target</span></td></tr>
-                      <tr><td>Contract Processing Time</td><td>5 days</td><td>4.2 days</td><td><span className="b b-green">Above Target</span></td></tr>
-                      <tr><td>MLC Compliance</td><td>100%</td><td>99.1%</td><td><span className="b b-gold">1 Observation</span></td></tr>
-                      <tr><td>Payroll Accuracy</td><td>99.5%</td><td>99.8%</td><td><span className="b b-green">Excellent</span></td></tr>
-                      <tr><td>Open HR Cases</td><td>0</td><td>4</td><td><span className="b b-red">Action Needed</span></td></tr>
-                      <tr><td>Training Budget Utilization</td><td>25% (Q1)</td><td>22.8%</td><td><span className="b b-gold">Under-spent</span></td></tr>
-                    </tbody></table></div>
-                </div>
-              </div>
-              <div className={`tp ${isTabActive('dr-tabs', 3) ? 'active' : ''}`}>
-                <div className="card"><div className="ch"><h3>DPA — Capt. Richard Osei — Detailed View</h3></div>
-                  <div className="tw"><table><thead><tr><th>Metric</th><th>Target</th><th>Actual</th><th>Status</th></tr></thead>
-                    <tbody>
-                      <tr><td>ISM Compliance (fleet avg)</td><td>98%</td><td>98.4%</td><td><span className="b b-green">Above Target</span></td></tr>
-                      <tr><td>PSC Detentions</td><td>0</td><td>0</td><td><span className="b b-green">Clean Record</span></td></tr>
-                      <tr><td>Open Audit Findings</td><td>&lt;5</td><td>14</td><td><span className="b b-red">3 Major NCRs</span></td></tr>
-                      <tr><td>LTIF</td><td>&lt;0.5</td><td>0.32</td><td><span className="b b-green">Excellent</span></td></tr>
-                      <tr><td>Safety Incidents (YTD)</td><td>&lt;5</td><td>7</td><td><span className="b b-gold">Above Target</span></td></tr>
-                      <tr><td>D&A Test Positive Rate</td><td>0%</td><td>0%</td><td><span className="b b-green">Clean</span></td></tr>
-                      <tr><td>Emergency Drills Compliance</td><td>100%</td><td>97%</td><td><span className="b b-gold">2 Overdue</span></td></tr>
-                    </tbody></table></div>
-                </div>
-              </div>
-            </div>
           </div>
 
           {/*  ═══════════════════════════════════════════════════

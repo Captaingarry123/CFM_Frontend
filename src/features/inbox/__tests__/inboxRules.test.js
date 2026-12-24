@@ -61,6 +61,14 @@ test('the figures of a department report each get a row', () => {
   ]);
 });
 
+test('codes and times of a record read as words', () => {
+  const startedAt = '2026-12-23T10:19:00.000Z';
+  expect(answerRows({ reportKey: 'technical-monthly', cause: 'machinery-breakdown', startedAt }).map((r) => r.text)).toEqual([
+    'Machinery breakdown',
+    new Date(startedAt).toLocaleString(),
+  ]);
+});
+
 test('a local date and time is sent with its time zone', () => {
   const action = { id: 'end', fields: ['endedAt'] };
   expect(actionBody(action, { values: { endedAt: '2026-12-24T08:30' } }).values.endedAt).toBe(new Date('2026-12-24T08:30').toISOString());

@@ -10,10 +10,11 @@ import {
   ChevronLeft, ChevronRight, Search, Bell, Sun,
   Anchor, Ship, Fuel, BarChart2, FileText, Eye, ShoppingCart,
   DollarSign, BookOpen, ClipboardCheck, AlertOctagon, Flag,
-  Layers, Activity, Wrench, AlertTriangle, X, Inbox,
+  Layers, Activity, Wrench, AlertTriangle, X, Inbox, ClipboardList, Banknote, Timer,
 } from 'lucide-react';
 import './OpsManagerPortal.css';
 import LiveInboxScreen from '../../../features/inbox/LiveInboxScreen';
+import { MANAGEMENT_SCREENS } from '../../../features/management';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
 import PortalSidebarLogo from '../../../components/PortalSidebarLogo';
 import UnifiedProfileCard from '../../../components/UnifiedProfileCard';
@@ -29,6 +30,9 @@ const MODULES = [
   { section: 'Operations Management', id: 'ops-portal',     name: 'Operations Manager Portal', icon: <Anchor size={14}/>,      access: 'FULL',
     tabs: ['Voyage Overview','Port Calls','Bunker Summary','Ops KPIs'] },
   { section: 'Operations Management', id: 'inbox', name: 'Live Inbox', icon: <Inbox size={14} />, access: 'FULL', tabs: [] },
+  { section: 'Operations Management', id: 'dept-reports', name: 'Department Reports', icon: <ClipboardList size={14} />, access: 'FULL', tabs: [] },
+  { section: 'Operations Management', id: 'spend-requests', name: 'Spending Requests', icon: <Banknote size={14} />, access: 'FULL', tabs: [] },
+  { section: 'Operations Management', id: 'off-hire', name: 'Off-hire & Delays', icon: <Timer size={14} />, access: 'FULL', tabs: [] },
   { section: 'Operations Management', id: 'voyage-mgmt',    name: 'Voyage Management',          icon: <Ship size={14}/>,        access: 'FULL',
     tabs: ['Voyage Orders','Charter Party','Port Schedule','Stowage Plan'] },
   { section: 'Operations Management', id: 'bunker-mgmt',    name: 'Bunker Management',          icon: <Fuel size={14}/>,        access: 'FULL',
@@ -1569,6 +1573,7 @@ function OpsManagerPortalShell() {
   }, [moduleIdx, tabIdx]);
 
   const mod = MODULES[moduleIdx];
+  const ManagementScreen = MANAGEMENT_SCREENS[mod.id];
   const activeTab = mod.tabs[tabIdx];
   const TabContent = CONTENT_MAP[mod.id]?.[activeTab];
 
@@ -1782,6 +1787,8 @@ function OpsManagerPortalShell() {
             </div>
           ) : mod.id === 'inbox' ? (
             <LiveInboxScreen />
+          ) : ManagementScreen ? (
+            <ManagementScreen />
           ) : (
             <>
               {/* Breadcrumb */}

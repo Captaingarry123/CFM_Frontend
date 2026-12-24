@@ -10,10 +10,11 @@ import {
   ChevronLeft, ChevronRight, Search, Bell, Settings,
   Anchor, Ship, Fuel, BarChart2, FileText, Eye, ShoppingCart,
   DollarSign, BookOpen, ClipboardCheck, AlertOctagon, Wrench,
-  AlertTriangle, Layers, Activity, Package, HardHat, X, Cog, Inbox,
+  AlertTriangle, Layers, Activity, Package, HardHat, X, Cog, Inbox, ClipboardList, Banknote, Timer,
 } from 'lucide-react';
 import './TechDirectorPortal.css';
 import LiveInboxScreen from '../../../features/inbox/LiveInboxScreen';
+import { MANAGEMENT_SCREENS } from '../../../features/management';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
 import PortalSidebarLogo from '../../../components/PortalSidebarLogo';
 import UnifiedProfileCard from '../../../components/UnifiedProfileCard';
@@ -35,6 +36,9 @@ const MODULES = [
   { section: 'Management Hierarchy', id: 'td-portal', name: 'Tech Director Portal', icon: <Anchor size={14} />, access: 'FULL',
     tabs: ['Fleet Technical Overview', 'CAPEX Dashboard', 'Class Calendar', 'KPI Reports'] },
   { section: 'Management Hierarchy', id: 'inbox', name: 'Live Inbox', icon: <Inbox size={14} />, access: 'FULL', tabs: [] },
+  { section: 'Management Hierarchy', id: 'dept-reports', name: 'Department Reports', icon: <ClipboardList size={14} />, access: 'FULL', tabs: [] },
+  { section: 'Management Hierarchy', id: 'spend-requests', name: 'Spending Requests', icon: <Banknote size={14} />, access: 'FULL', tabs: [] },
+  { section: 'Management Hierarchy', id: 'off-hire', name: 'Off-hire & Delays', icon: <Timer size={14} />, access: 'FULL', tabs: [] },
   { section: 'Management Hierarchy', id: 'ce-portal', name: 'Chief Engineer Portal', icon: <Eye size={14} />, access: 'VIEW',
     tabs: ['Engine Room PMS', 'Lube Oil Records', 'Bunker ROB', 'Machinery Defects'] },
 
@@ -390,6 +394,7 @@ function TechDirectorPortalShell() {
   }, [searchQuery]);
 
   const mod = MODULES[moduleIdx];
+  const ManagementScreen = MANAGEMENT_SCREENS[mod.id];
   const activeTab = mod.tabs[tabIdx];
   const TabContent = CONTENT_MAP[mod.id]?.[activeTab];
 
@@ -639,6 +644,8 @@ function TechDirectorPortalShell() {
             </div>
           ) : mod.id === 'inbox' ? (
             <LiveInboxScreen />
+          ) : ManagementScreen ? (
+            <ManagementScreen />
           ) : (
             <>
               <div className="bc">

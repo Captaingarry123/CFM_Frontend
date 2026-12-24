@@ -7,10 +7,11 @@ import { RankScreenRoutes, useRankModuleNav } from '../../shared/rankPortalRouti
 import { BASE_PATH, DEFAULT_PAGE_ID } from './portals/routes';
 import {
   Anchor, Ship, Fuel, Search, Bell, ChevronLeft, ChevronRight,
-  X, Cog, FileText, Activity, Layers, Inbox,
+  X, Cog, FileText, Activity, Layers, Inbox, ClipboardList, Banknote, Timer,
 } from 'lucide-react';
 import './PortCaptainPortal.css';
 import LiveInboxScreen from '../../../features/inbox/LiveInboxScreen';
+import { MANAGEMENT_SCREENS } from '../../../features/management';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
 import PortalSidebarLogo from '../../../components/PortalSidebarLogo';
 import PortalMyProfileScreen from '../../vessel/crewPortals/shared/PortalMyProfileScreen';
@@ -26,6 +27,9 @@ const MODULES = [
   { section: 'Port Management', id: 'pc-portal', name: 'Port Captain Portal', icon: <Anchor size={14} />, access: 'FULL',
     tabs: ['Port Operations', 'Pre-Arrival Checklist', 'Inspection Status', 'Agent Coordination'] },
   { section: 'Port Management', id: 'inbox', name: 'Live Inbox', icon: <Inbox size={14} />, access: 'FULL', tabs: [] },
+  { section: 'Port Management', id: 'dept-reports', name: 'Department Reports', icon: <ClipboardList size={14} />, access: 'FULL', tabs: [] },
+  { section: 'Port Management', id: 'spend-requests', name: 'Spending Requests', icon: <Banknote size={14} />, access: 'FULL', tabs: [] },
+  { section: 'Port Management', id: 'off-hire', name: 'Off-hire & Delays', icon: <Timer size={14} />, access: 'FULL', tabs: [] },
   { section: 'Fleet Operations', id: 'voyage', name: 'Voyage Management', icon: <Ship size={14} />, access: 'FULL',
     tabs: ['Voyage Orders', 'Charter Party', 'Port Schedule', 'Stowage Plan'] },
   { section: 'Fleet Operations', id: 'bunker', name: 'Bunker Management', icon: <Fuel size={14} />, access: 'FULL',
@@ -343,6 +347,7 @@ function PortCaptainPortalShell() {
   }, [searchQuery]);
 
   const mod = MODULES[moduleIdx];
+  const ManagementScreen = MANAGEMENT_SCREENS[mod.id];
   const activeTab = mod.tabs[tabIdx];
   const TabContent = CONTENT_MAP[mod.id]?.[activeTab];
 
@@ -578,6 +583,8 @@ function PortCaptainPortalShell() {
             </div>
           ) : mod.id === 'inbox' ? (
             <LiveInboxScreen />
+          ) : ManagementScreen ? (
+            <ManagementScreen />
           ) : (
             <>
               <div className="bc">

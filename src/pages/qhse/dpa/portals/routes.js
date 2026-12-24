@@ -40,6 +40,7 @@ export const SCREEN_IDS = [
   "audit-log",
   "grievance-mlc",
   "inbox",
+  "dept-reports",
   "tasks",
   "create",
   "workflows",

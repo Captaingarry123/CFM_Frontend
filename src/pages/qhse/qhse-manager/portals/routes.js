@@ -5,6 +5,7 @@ export const DEFAULT_PAGE_ID = "qm-overview";
 export const SCREEN_IDS = [
   "qm-overview",
   "inbox",
+  "dept-reports",
   "qm-audits",
   "qm-ncr",
   "my-profile"

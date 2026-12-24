@@ -10,10 +10,11 @@ import {
   ChevronLeft, ChevronRight, Search, Bell,
   Anchor, Ship, FileText, ShoppingCart,
   DollarSign, BookOpen, ClipboardCheck, AlertOctagon, Wrench,
-  AlertTriangle, Layers, Activity, Package, HardHat, X, Cog, Inbox,
+  AlertTriangle, Layers, Activity, Package, HardHat, X, Cog, Inbox, ClipboardList, Banknote, Timer,
 } from 'lucide-react';
 /* PortEngineerPortal.css loaded once via App.js (fixed order) */
 import LiveInboxScreen from '../../../features/inbox/LiveInboxScreen';
+import { MANAGEMENT_SCREENS } from '../../../features/management';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
 import PortalSidebarLogo from '../../../components/PortalSidebarLogo';
 import UnifiedProfileCard from '../../../components/UnifiedProfileCard';
@@ -25,6 +26,9 @@ const MODULES = [
   { section: 'Technical Management', id: 'to-portal', name: 'Port Engineer Portal', icon: <Wrench size={14} />, access: 'FULL',
     tabs: ['My Tasks', 'Job Orders', 'PO Tracker', 'Document Submissions'] },
   { section: 'Technical Management', id: 'inbox', name: 'Live Inbox', icon: <Inbox size={14} />, access: 'FULL', tabs: [] },
+  { section: 'Technical Management', id: 'dept-reports', name: 'Department Reports', icon: <ClipboardList size={14} />, access: 'FULL', tabs: [] },
+  { section: 'Technical Management', id: 'spend-requests', name: 'Spending Requests', icon: <Banknote size={14} />, access: 'FULL', tabs: [] },
+  { section: 'Technical Management', id: 'off-hire', name: 'Off-hire & Delays', icon: <Timer size={14} />, access: 'FULL', tabs: [] },
   { section: 'Planned Maintenance', id: 'pms', name: 'PMS Dashboard', icon: <Activity size={14} />, access: 'FULL',
     tabs: ['Due Jobs', 'Overdue', 'Completed', 'Class Items'] },
   { section: 'Planned Maintenance', id: 'jobs', name: 'Job Orders', icon: <Wrench size={14} />, access: 'FULL',
@@ -400,6 +404,7 @@ function PortEngineerPortalShell() {
   }, [searchQuery]);
 
   const mod = MODULES[moduleIdx];
+  const ManagementScreen = MANAGEMENT_SCREENS[mod.id];
   const activeTab = mod.tabs[tabIdx];
   const TabContent = CONTENT_MAP[mod.id]?.[activeTab];
 
@@ -637,6 +642,8 @@ function PortEngineerPortalShell() {
             </div>
           ) : mod.id === 'inbox' ? (
             <LiveInboxScreen />
+          ) : ManagementScreen ? (
+            <ManagementScreen />
           ) : (
             <>
               <div className="bc">
