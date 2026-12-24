@@ -752,13 +752,15 @@
       "id": "crew-025",
       "name": "I. Silva",
       "rank": "Bosun",
-      "vessel": "MV Orient Harvest"
+      "vessel": "MV Orient Harvest",
+      "signOffOn": "2026-12-29"
     },
     {
       "id": "crew-026",
       "name": "C. Mendes",
       "rank": "AB",
-      "vessel": "MV Orient Harvest"
+      "vessel": "MV Orient Harvest",
+      "signOffOn": "2026-12-29"
     },
     {
       "id": "crew-027",
@@ -2190,6 +2192,108 @@
         "payDate": "2026-11-30",
         "approvedInCrewing": "Crewing Superintendent — K. Andersen",
         "crewingNotes": "Includes 2 sign-offs at Singapore."
+      },
+      "documents": [],
+      "history": [
+        {
+          "role": "CREW",
+          "name": "Senior Crewing Officer — M. Reyes",
+          "text": "Wage sheet submitted from the Crewing portal",
+          "at": "2026-12-24T03:58:29.117Z"
+        },
+        {
+          "role": "PAYR",
+          "name": "Ramon Cruz",
+          "text": "Crew paid — payslips sent to every crew member",
+          "at": "2026-12-24T03:58:29.117Z"
+        }
+      ]
+    },
+    {
+      "id": "CPY-2026-000",
+      "workflow": "WF-CPAY",
+      "step": 4,
+      "status": "Closed",
+      "title": "Crew payroll November 2026 — MV Orient Harvest (4 crew)",
+      "vessel": "MV Orient Harvest",
+      "createdAt": "2026-12-24T03:58:29.117Z",
+      "updatedAt": "2026-12-24T03:58:29.117Z",
+      "raisedBy": {
+        "role": "CREW",
+        "name": "Senior Crewing Officer — M. Reyes"
+      },
+      "owner": null,
+      "dueAt": null,
+      "data": {
+        "vessel": "MV Orient Harvest",
+        "period": "2026-11",
+        "crewCount": 4,
+        "basicWages": 13275,
+        "grossPay": 13275,
+        "deductions": 285,
+        "netPay": 12990,
+        "allotments": 8900,
+        "masterCash": 1050,
+        "payDate": "2026-11-30",
+        "approvedInCrewing": "Crewing Superintendent — K. Andersen",
+        "crewingNotes": "",
+        "crew": [
+          {
+            "crewId": "crew-023",
+            "name": "N. Ferrer",
+            "rank": "Chief Officer",
+            "grossPay": 5200,
+            "deductions": 120,
+            "allotments": 3000,
+            "masterCash": 300,
+            "carriedOver": 0,
+            "loanDeducted": 0,
+            "signOffOn": null,
+            "loanUnpaid": 0
+          },
+          {
+            "crewId": "crew-024",
+            "name": "O. Ramos",
+            "rank": "2nd Engineer",
+            "grossPay": 4600,
+            "deductions": 90,
+            "allotments": 2800,
+            "masterCash": 200,
+            "carriedOver": 0,
+            "loanDeducted": 0,
+            "signOffOn": null,
+            "loanUnpaid": 0
+          },
+          {
+            "crewId": "crew-025",
+            "name": "I. Silva",
+            "rank": "Bosun",
+            "grossPay": 1440,
+            "deductions": 40,
+            "allotments": 1200,
+            "masterCash": 350,
+            "carriedOver": 150,
+            "loanDeducted": 0,
+            "signOffOn": null,
+            "loanUnpaid": 0
+          },
+          {
+            "crewId": "crew-026",
+            "name": "C. Mendes",
+            "rank": "AB",
+            "grossPay": 2035,
+            "deductions": 35,
+            "allotments": 1900,
+            "masterCash": 200,
+            "carriedOver": 100,
+            "loanDeducted": 0,
+            "signOffOn": null,
+            "loanUnpaid": 0
+          }
+        ],
+        "carriedOver": 250,
+        "loanDeducted": 0,
+        "loanUnpaid": 0
       },
       "documents": [],
       "history": [

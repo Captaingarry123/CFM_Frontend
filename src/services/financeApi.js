@@ -16,7 +16,10 @@
  *              Finance, because a position does not receive every record
  *     missing  names of data that is not connected, e.g. ['vendors', 'departments']
  *   GET  /finance/departments/:name      'budgets' or 'payables', rows or null
- *   GET  /finance/wage-sheets            for Crewing: { items: [{ id, vessel, period, step, status, returnReason, owner }] }
+ *   GET  /finance/wage-sheets?period=    for Crewing: { items: [{ id, vessel, period, step, status, returnReason, owner }],
+ *                                        loans: [{ crewId, openLoan, signOffOn }] }, everybody with an open loan or a
+ *                                        sign-off date. openLoan is carriedOver less loanDeducted on the sheets of
+ *                                        earlier months; signOffOn comes from the sign-off record, or is null
  *   POST /finance/wage-sheets            from Crewing, see payroll/wageSheets.js; a returned sheet is sent again the same way
  *   POST /finance/forms/:formId          { recordId, action, note, values } -> { message }
  *
@@ -57,8 +60,13 @@ export const submitForm = (formId, { record, action, note, values }) =>
   call(apiV2.post(`/finance/forms/${formId}`, { recordId: record?.id, action, note, values }), 'Could not save.');
 
 /** For the Crewing portal: the wage sheets it sent, and sending one. The server adds up the approved records again. */
-export const loadWageSheets = async () =>
-  (await call(apiV2.get('/finance/wage-sheets'), 'Could not load the wage sheets sent to Finance.')).items;
+export async function loadWageSheets(period) {
+  const { items, loans = [] } = await call(
+    apiV2.get('/finance/wage-sheets', { params: { period } }),
+    'Could not load the wage sheets sent to Finance.'
+  );
+  return { items, loans };
+}
 export const sendWageSheet = (sheet) => call(apiV2.post('/finance/wage-sheets', sheet), 'Could not send the wage sheet to Finance.');
 
 const financeApi = { loadWorkspace, refreshWorkspace: loadWorkspace, loadDepartment, submitForm, supportsForm: isFormFor };

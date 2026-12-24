@@ -5,6 +5,8 @@
  * at a time. Finance needs one sheet per vessel and month, and only when every
  * record on it is approved.
  */
+import { formatMoney } from '../risk/rules';
+
 /** "2026-12" from any way a period was written. */
 export function monthOf(period) {
   const value = String(period || '').trim();
@@ -19,9 +21,7 @@ const sumOf = (list, read) => list.reduce((total, item) => total + amount(read(i
 
 /** Offered in the deductions of a wage entry, so advances are written the same way by everyone. */
 export const CASH_ADVANCE = 'Cash advance on board';
-/** For cash above somebody's wages: it is deducted a month later and was not drawn this month. */
-export const CARRIED_OVER = 'Carried over from last month';
-const isCashAdvance = ({ type }) => /cash|advance/i.test(type || '') && !/carried/i.test(type);
+const isCashAdvance = ({ type }) => /cash|advance/i.test(type || '');
 
 const LEFT_OUT = ['rejected', 'cancelled'];
 const APPROVED = ['approved', 'processed'];
@@ -31,29 +31,41 @@ const cashDrawnBy = (record) => sumOf((record.deductionLines || []).filter(isCas
 const allotmentsOf = (record) =>
   amount(record.allotmentLines?.length ? sumOf(record.allotmentLines, (line) => line.amount) : record.allotmentAmount);
 
+const idOf = (record) => record.crewMemberId || record.crew || null;
+
 /**
  * One person on the sheet. Cash is only covered by the wages that are left after
- * other deductions and the allotment; what is above that is carried to next month.
+ * other deductions and the allotment; what is above that is a new loan.
  *
- * `carriedOver` is never negative: it is what the crew member owes after this month.
- * It is added back to this month's bank payment (see wagesByBank), because this cash
- * was not covered by their wages. It lowers their pay next month, as a deduction.
+ *   carriedOver   the new loan of this month, never negative. It is added back to the
+ *                 bank payment (see wagesByBank): their wages did not cover this cash.
+ *   loanDeducted  what is taken now for loans of earlier months; part of `deductions`.
+ *                 Never more than is left, so the allotment is always paid in full.
+ *   loanUnpaid    on the final pay only: what they still owe when they leave.
+ *
+ * `loan` is { openLoan, signOffOn } from Finance, or undefined.
  */
-function crewLine(record) {
+function crewLine(record, { openLoan, signOffOn } = {}, period = '') {
   const masterCash = cashDrawnBy(record);
   const deductions = amount(record.deductions) - masterCash;
   const allotments = allotmentsOf(record);
   const available = Math.max(0, amount(record.gross) - deductions - allotments);
+  const carriedOver = Math.max(0, masterCash - available);
+  const loanDeducted = Math.min(amount(openLoan), Math.max(0, available - masterCash));
+  const isFinalPay = Boolean(signOffOn) && monthOf(signOffOn) <= period;
   return {
     recordId: record.payrollId || record.id,
-    crewId: record.crewMemberId || record.crew || null,
+    crewId: idOf(record),
     name: record.crewMember,
     rank: record.crewRank,
     grossPay: amount(record.gross),
-    deductions,
+    deductions: deductions + loanDeducted,
     allotments,
     masterCash,
-    carriedOver: Math.max(0, masterCash - available),
+    carriedOver,
+    loanDeducted,
+    signOffOn: isFinalPay ? signOffOn : null,
+    loanUnpaid: isFinalPay ? amount(openLoan) - loanDeducted + carriedOver : 0,
   };
 }
 
@@ -66,7 +78,7 @@ function problemOf(records, currency) {
   const crew = new Set(records.map((record) => record.crewMemberId || record.crewMember));
   if (crew.size < records.length) return 'Somebody is on the sheet twice';
   // The sheet is paid as one amount, so a minus on one person would come out of the pay of the others.
-  const short = records.map(crewLine).find((line) => line.deductions + line.allotments > line.grossPay);
+  const short = records.map((record) => crewLine(record)).find((line) => line.deductions + line.allotments > line.grossPay);
   return short ? `${short.name}: deductions and allotment are more than the wages. Move the rest to next month` : '';
 }
 
@@ -74,8 +86,10 @@ function problemOf(records, currency) {
  * One sheet per vessel and currency. `problem` says why it cannot be sent, or ''.
  * Cash drawn on board is taken out of the deductions: Finance shows it on its own,
  * compares it with the list the Master signed, and leaves it out of the bank payment.
+ * `loans` is [{ crewId, openLoan, signOffOn }]: everybody with an open loan or a sign-off.
  */
-export function wageSheetsOf(records, period) {
+export function wageSheetsOf(records, period, loans = []) {
+  const loanOf = (record) => loans.find(({ crewId }) => crewId && crewId === idOf(record));
   const groups = new Map();
   records
     .filter((record) => record.vesselName && !LEFT_OUT.includes(record.status))
@@ -87,7 +101,7 @@ export function wageSheetsOf(records, period) {
   return [...groups.entries()]
     .map(([key, crewRecords]) => {
       const [vessel, currency] = key.split('|');
-      const crew = crewRecords.map(crewLine);
+      const crew = crewRecords.map((record) => crewLine(record, loanOf(record), period));
       const total = (name) => sumOf(crew, (line) => line[name]);
       return {
         key,
@@ -105,9 +119,15 @@ export function wageSheetsOf(records, period) {
           netPay: total('grossPay') - total('deductions'),
           masterCash: total('masterCash'),
           carriedOver: total('carriedOver'),
+          loanDeducted: total('loanDeducted'),
+          loanUnpaid: total('loanUnpaid'),
           allotments: total('allotments'),
         },
       };
     })
     .sort((a, b) => a.sheet.vessel.localeCompare(b.sheet.vessel));
 }
+
+/** "I. Silva $150, C. Mendes $25" for the people with this amount on the sheet, or ''. */
+export const peopleWith = (crew, name) =>
+  (crew || []).filter((line) => line[name] > 0).map((line) => `${line.name} ${formatMoney(line[name])}`).join(', ');

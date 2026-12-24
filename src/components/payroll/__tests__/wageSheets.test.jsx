@@ -3,7 +3,7 @@ import React from 'react';
 import '@testing-library/jest-dom';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { wagesByBank } from '../../finance/rules';
-import { CARRIED_OVER, monthOf, wageSheetsOf } from '../wageSheets';
+import { monthOf, wageSheetsOf } from '../wageSheets';
 import WageSheetsToFinance from '../WageSheetsToFinance';
 
 jest.mock('../../../utils/api', () => ({ api: { get: jest.fn(), post: jest.fn() } }));
@@ -20,15 +20,30 @@ test('cash drawn on board is shown on its own, not hidden in the deductions', ()
   expect(sheet).toMatchObject({ crewCount: 2, grossPay: 2000, deductions: 100, netPay: 1900, masterCash: 400, allotments: 800, carriedOver: 0 });
 });
 
-test('cash above the wages left after the allotment is carried to next month', () => {
+test('cash above the wages left after the allotment is a loan, taken out of the next pay', () => {
   // 1000 wages, 50 union and 900 allotment leave 50 for the 200 drawn in cash.
   const [{ sheet, problem }] = wageSheetsOf([wage({ allotmentAmount: 900 }), cook()], '2026-12');
   expect(problem).toBe('');
   expect(sheet).toMatchObject({ carriedOver: 150, crew: [{ name: 'Bosun', carriedOver: 150 }, { name: 'Cook', carriedOver: 0 }] });
   // The bank still owes the allotment of 900 and the 750 of the Cook, all of it.
   expect(wagesByBank(sheet)).toBe(1650);
-  const [next] = wageSheetsOf([wage({ deductions: 150, deductionLines: [{ type: CARRIED_OVER, amount: 150 }] })], '2027-01');
-  expect(next.sheet).toMatchObject({ masterCash: 0, deductions: 150 });
+  const [next] = wageSheetsOf([wage({ crewMemberId: 'c1' }), cook()], '2027-01', [{ crewId: 'c1', openLoan: 150, signOffOn: null }]);
+  expect(next.sheet).toMatchObject({ loanDeducted: 150, deductions: 250, netPay: 1750, carriedOver: 0, loanUnpaid: 0 });
+});
+
+test('a loan comes out of the final pay, and what that does not cover is shown', () => {
+  // After union, allotment and cash there is 350 left.
+  const finalPay = (openLoan, values, signOffOn = '2026-12-20') =>
+    wageSheetsOf([wage({ crewMemberId: 'c1', ...values })], '2026-12', [{ crewId: 'c1', openLoan, signOffOn }])[0];
+  expect(finalPay(300).sheet).toMatchObject({ loanDeducted: 300, loanUnpaid: 0 });
+  const { sheet, problem } = finalPay(500);
+  expect(problem).toBe('');
+  expect(sheet).toMatchObject({ loanDeducted: 350, loanUnpaid: 150 });
+  expect(wagesByBank(sheet)).toBe(400); // the allotment is still paid
+  // Cash of the last month that the wages do not cover is owed too.
+  expect(finalPay(100, { allotmentAmount: 900 }).sheet).toMatchObject({ loanDeducted: 0, carriedOver: 150, loanUnpaid: 250 });
+  // Whoever stays on board pays the rest later.
+  expect(finalPay(500, {}, '2027-02-01').sheet).toMatchObject({ loanDeducted: 350, loanUnpaid: 0 });
 });
 
 test('a sheet is held back until it is complete', () => {
@@ -49,7 +64,7 @@ test('months are read from every way they were written', () => {
 
 const api = (changes) => ({
   loadWageRecords: async () => [wage()],
-  loadWageSheets: async () => [],
+  loadWageSheets: async () => ({ items: [], loans: [] }),
   sendWageSheet: jest.fn(async () => ({ message: 'CPY-1 sent' })),
   ...changes,
 });

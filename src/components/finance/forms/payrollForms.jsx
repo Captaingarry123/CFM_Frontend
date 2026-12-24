@@ -5,6 +5,8 @@
 import React from 'react';
 import { dayFromToday, formatMoney } from '../../risk/rules';
 import { readOnly, reason } from '../../risk/forms/options';
+import { peopleWith } from '../../payroll/wageSheets';
+import { Notice } from '../../risk/parts';
 import CrewAdvances from '../CrewAdvances';
 import { cashDifference } from '../crewCash';
 import { isSameAmount, shortageOf, wagesByBank } from '../rules';
@@ -23,10 +25,20 @@ const totalsAgree = ({ grossPay, deductions, netPay }) => isSameAmount(grossPay 
 const drawnOnBoard = shownMoney('Of which cash drawn on board', 'masterCash');
 const payByBank = readOnly('To pay by bank', ({ record }) => formatMoney(wagesByBank(record.data)));
 /** Cash above somebody's own wages is a loan. The bank payment of the others stays whole. */
-const loans = readOnly('Cash above earned wages, carried to next month', ({ record: { data } }) => {
-  const people = (data.crew || []).filter((line) => line.carriedOver > 0);
-  return people.map((line) => `${line.name} ${formatMoney(line.carriedOver)}`).join(', ') || 'None';
-});
+const loans = readOnly('Cash above earned wages (new loan)', ({ record }) => peopleWith(record.data.crew, 'carriedOver') || 'None');
+const loansDeducted = readOnly('Earlier loans, taken out of this pay', ({ record }) => peopleWith(record.data.crew, 'loanDeducted') || 'None');
+/** After the final pay there are no wages left to take a loan from. */
+const loansUnpaid = {
+  type: 'content',
+  name: 'loansUnpaid',
+  label: 'Loans at sign-off',
+  when: ({ record }) => record.data.loanUnpaid > 0,
+  render: ({ record }) => (
+    <Notice tone="warning">
+      {`Signs off and still owes: ${peopleWith(record.data.crew, 'loanUnpaid')}. The final pay does not cover it, so decide how it is recovered.`}
+    </Notice>
+  ),
+};
 const cashAccountOf = ({ model, record }) => model.approvedCashAccount(record.vessel, record.data.period);
 
 const GROSS_PARTS = [['basicWages', 'basic'], ['allowances', 'allowances'], ['overtime', 'OT'], ['leavePay', 'leave']];
@@ -67,10 +79,12 @@ const payrollForms = {
           shownMoney('Of which allotments', 'allotments'),
           drawnOnBoard,
           loans,
+          loansDeducted,
           payByBank,
           payDate,
           shown('Approved in Crewing by', 'approvedInCrewing'),
           shown('Crewing notes', 'crewingNotes'),
+          loansUnpaid,
         ],
       },
       {
@@ -107,13 +121,19 @@ const payrollForms = {
     title: 'Approve Crew Payroll',
     icon: 'fa-stamp',
     sections: [
-      { title: 'Payroll', fields: [vesselAndPeriod, crew, netPayable, drawnOnBoard, loans, payByBank, shown('Payroll check', 'differences')] },
+      {
+        title: 'Payroll',
+        fields: [
+          vesselAndPeriod, crew, netPayable, drawnOnBoard, loans, loansDeducted, payByBank, shown('Payroll check', 'differences'),
+          loansUnpaid,
+        ],
+      },
       {
         title: 'Decision',
         fields: [
           checklist('payrollBudgetCheck', ['Within the crew wages budget, or variance explained']),
           {
-            ...checklist('loanCheck', ['I approve the cash above earned wages as a loan, to be deducted next month']),
+            ...checklist('loanCheck', ['I approve the cash above earned wages as a loan, to be taken out of the next pay']),
             label: 'Cash above earned wages',
             when: ({ record }) => record.data.carriedOver > 0,
           },

@@ -425,11 +425,28 @@ function sendWageSheet(state, { note, ...sheet }) {
   return describeMove(earlier, act(state, CREWING_OFFICER, earlier, 'wage-sheet', 'submit', values));
 }
 
+/** What each crew member still owes from the sheets of earlier months, and when they sign off. */
+function loansBefore(state, sheets, period) {
+  const lines = sheets
+    .filter(({ status, data }) => status !== 'Rejected' && data.period < period)
+    .flatMap(({ data }) => data.crew || []);
+  return state.crew
+    .map(({ id, signOffOn = null }) => ({
+      crewId: id,
+      openLoan: sumOf(lines.filter(({ crewId }) => crewId === id), (line) => line.carriedOver - line.loanDeducted),
+      signOffOn,
+    }))
+    .filter(({ openLoan, signOffOn }) => openLoan > 0 || signOffOn);
+}
+
 const crewingApiOf = (state) => ({
-  loadWageSheets: async () =>
-    state.records
-      .filter(({ workflow }) => workflow === 'WF-CPAY')
-      .map(({ id, vessel, data, step, status, returnReason, owner }) => ({ id, vessel, period: data.period, step, status, returnReason, owner })),
+  loadWageSheets: async (period) => {
+    const sheets = state.records.filter(({ workflow }) => workflow === 'WF-CPAY');
+    return {
+      items: sheets.map(({ id, vessel, data, step, status, returnReason, owner }) => ({ id, vessel, period: data.period, step, status, returnReason, owner })),
+      loans: loansBefore(state, sheets, period),
+    };
+  },
   sendWageSheet: async (sheet) => ({ message: sendWageSheet(state, sheet) }),
 });
 

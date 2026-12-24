@@ -12,7 +12,7 @@ import PortalKpiCard, { PortalKpiRow } from '../shared/PortalKpiCard';
 import useLiveSocketRefresh from '../../hooks/useLiveSocketRefresh';
 import { PAYROLL_REFRESH_EVENTS, PAYROLL_LIVE_DEBOUNCE_MS, subscribeToLiveEvents, LIVE_EVENTS } from '../../services/socket';
 import WageSheetsToFinance from './WageSheetsToFinance';
-import { CARRIED_OVER, CASH_ADVANCE, monthOf } from './wageSheets';
+import { CASH_ADVANCE, monthOf } from './wageSheets';
 import LiveSocketBadge from '../common/LiveSocketBadge';
 import { loadClientCrewList } from '../../services/clientCrewWiring';
 import { appConfirm } from '../../utils/appDialog';
@@ -1754,7 +1754,7 @@ export default function WagePayrollScreen({
                 <div className="co-modal-section-title">Deductions</div>
                 <Btn onClick={() => setEntryForm((p) => ({ ...p, deductionLines: [...p.deductionLines, emptyDeduction()] }))}>Add Deduction</Btn>
               </div>
-              <datalist id="payroll-deduction-types"><option value={CASH_ADVANCE} /><option value={CARRIED_OVER} /></datalist>
+              <datalist id="payroll-deduction-types"><option value={CASH_ADVANCE} /></datalist>
               {entryForm.deductionLines.map((line, i) => (
                 <div key={`d-${i}`} className="payroll-line">
                   <div className="fi"><input placeholder="Deduction Type" list="payroll-deduction-types" value={line.type} onChange={(e) => setEntryForm((p) => { const next = [...p.deductionLines]; next[i] = { ...next[i], type: e.target.value }; return { ...p, deductionLines: next }; })} /></div>
