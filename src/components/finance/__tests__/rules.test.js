@@ -66,7 +66,11 @@ test('every step done by Finance has a form, and every form on a tile exists', (
 
 describe('cash on board', () => {
   const { validate } = vesselCashForms['master-account'];
-  const model = (records = [], balance = 1000) => ({ ofWorkflow: () => records, cashOnBoard: () => balance });
+  const model = (records = [], balance = 1000) => ({
+    ofWorkflow: () => records,
+    cashOnBoard: () => balance,
+    approvalRules: { amounts: [{ id: 'crew-advance', limit: 300 }] },
+  });
   const month = {
     vessel: 'MV A', period: '2026-12', advances: [{ name: 'Bosun', rank: '', amount: '300' }], shipExpenses: '100', cashLeft: '600', cashDifference: '',
   };
@@ -81,6 +85,24 @@ describe('cash on board', () => {
     expect(validate(month, { model: model([], 300) })).toContain('More cash');
     expect(validate({ ...month, advances: [{ name: ' ', amount: '5' }] }, { model: model() })).toContain('name');
     expect(validate(month, { model: { ...model(), cashOnBoard: () => undefined } })).toContain('not known');
+  });
+
+  test('a person above the monthly limit needs a reason, also when it is spread over lines', () => {
+    const lines = (...amounts) => ({ ...month, cashLeft: String(900 - amounts.reduce((sum, item) => sum + Number(item.amount), 0)), advances: amounts });
+    const bosun = (amount, reason) => ({ name: 'Bosun', rank: '', amount, reason });
+    expect(validate(lines(bosun('200'), { name: 'bosun ', amount: '150' }), { model: model() })).toContain('company limit of $300');
+    expect(validate(lines(bosun('200', 'Emergency'), { name: 'bosun ', amount: '150' }), { model: model() })).toBe('');
+    const noLimit = { ...model(), approvalRules: { amounts: [] } };
+    expect(validate(lines(bosun('800')), { model: noLimit })).toBe('');
+  });
+
+  test('a request above the limit for each crew member needs a reason before the cash is sent', () => {
+    const check = vesselCashForms['cash-to-master'].validate;
+    const request = { crewAdvances: '6000', crewDrawing: '20', shipCash: '', deliverOn: dayFromToday(3) };
+    expect(check(request, { model: model() })).toBe('');
+    expect(check({ ...request, crewAdvances: '6001' }, { model: model() })).toContain('$300 for each crew member');
+    expect(check({ ...request, crewAdvances: '6001', aboveLimitReason: 'Two months' }, { model: model() })).toBe('');
+    expect(check({ ...request, crewDrawing: '' }, { model: model() })).toContain('how many crew');
   });
 
   test('one account per vessel and month, one open at a time', () => {

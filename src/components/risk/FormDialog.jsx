@@ -336,7 +336,7 @@ function Lines({ field, labelId, lines, onChange }) {
               aria-label={`${label}, row ${index + 1}`}
               placeholder={label}
               className={CONTROL}
-              value={line[name]}
+              value={line[name] ?? ''}
               onChange={(event) => change(index, name, event.target.value)}
             />
           ))}

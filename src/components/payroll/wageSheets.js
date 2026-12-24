@@ -32,6 +32,8 @@ function problemOf(records, currency) {
   if (paid) return `${paid} already marked as paid`;
   const waiting = records.filter(({ status }) => !APPROVED.includes(status)).length;
   if (waiting) return `${waiting} not approved yet`;
+  const overdrawn = records.find((record) => amount(record.deductions) > amount(record.gross));
+  if (overdrawn) return `${overdrawn.crewMember}: deductions are more than the wages. Move the rest to next month`;
   const crew = new Set(records.map((record) => record.crewMemberId || record.crewMember));
   return crew.size < records.length ? 'Somebody is on the sheet twice' : '';
 }

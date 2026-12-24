@@ -161,7 +161,7 @@ test('a bank account change takes effect after both signatures and the bank', as
 /* ---------- cash on board ---------- */
 
 const cashRequest = {
-  vessel: 'MV Bengal Trader', requestedBy: 'Capt. A. Roy', crewAdvances: '4000', shipCash: '', port: 'Chennai', portAgent: 'Agency', deliverOn: dayFromToday(5),
+  vessel: 'MV Bengal Trader', requestedBy: 'Capt. A. Roy', crewAdvances: '4000', crewDrawing: '20', shipCash: '', port: 'Chennai', portAgent: 'Agency', deliverOn: dayFromToday(5),
 };
 const onBoard = (workspace, vessel) => workspace.vesselCash.find((item) => item.vessel === vessel).balance;
 

@@ -12,7 +12,9 @@ import React from 'react';
 import { dayFromToday, formatMoney, isOpen } from '../../risk/rules';
 import { readOnly } from '../../risk/forms/options';
 import CrewAdvances from '../CrewAdvances';
-import { cashAccount, isCashOnTheWay, isSameAmount, periodAt, shortageOf, sumOf } from '../rules';
+import {
+  advancesAboveLimit, cashAccount, crewAdvanceLimit, isCashOnTheWay, isSameAmount, periodAt, shortageOf, sumOf,
+} from '../rules';
 import {
   accountOptions, amount, calculation, checklist, choice, date, decide, decisionReason, document, longText, optional, periodOptions,
   returnReason, shown, shownDate, shownMoney, text, vesselAndPeriod, vesselOptions,
@@ -29,6 +31,18 @@ const onBoard = (model, vessel) => {
 const requested = ({ crewAdvances, shipCash }) => (Number(crewAdvances) || 0) + (Number(shipCash) || 0);
 const paidToAgent = ({ agentFee }, record) => Number(record.data.total) + (Number(agentFee) || 0);
 
+/** Asked before the cash is sent, because on board it is too late to refuse it. */
+function requestProblem(values, { model }) {
+  if (requested(values) <= 0) return 'Enter the amount the Master asks for';
+  if (values.deliverOn < dayFromToday()) return 'The delivery date is in the past';
+  if (Number(values.crewAdvances) > 0 && !(Number(values.crewDrawing) >= 1)) return 'Enter how many crew members draw cash';
+  const limit = crewAdvanceLimit(model.approvalRules);
+  if (limit === null || values.aboveLimitReason) return '';
+  return Number(values.crewAdvances) > values.crewDrawing * limit
+    ? `This is more than ${formatMoney(limit)} for each crew member — explain why; the Financial Controller will see it`
+    : '';
+}
+
 const cashNow = ({ model }, { vessel }) => {
   const onTheWay = model.ofWorkflow('WF-CTM').filter((record) => record.vessel === vessel && isCashOnTheWay(record));
   return [
@@ -44,6 +58,13 @@ const request = [
   readOnly('Used for', ({ record: { data } }) =>
     `${formatMoney(data.crewAdvances)} crew advances · ${formatMoney(data.shipCash)} ship's expenses`
   ),
+  readOnly('For each crew member', ({ model, record: { data } }) => {
+    if (!data.crewDrawing) return '—';
+    const limit = crewAdvanceLimit(model.approvalRules);
+    const each = `${formatMoney(data.crewAdvances / data.crewDrawing)} for ${data.crewDrawing} crew`;
+    return limit === null ? each : `${each} (company limit ${formatMoney(limit)} a month)`;
+  }),
+  shown('Why above the limit', 'aboveLimitReason'),
   readOnly('Cash on board now (book)', ({ model, record }) => onBoard(model, record.vessel)),
   readOnly('Port / agent', ({ record: { data } }) => `${data.port} · ${data.portAgent}`),
   shownDate('Delivery on board', 'deliverOn'),
@@ -55,6 +76,7 @@ const ADVANCE_COLUMNS = [
   { name: 'name', label: 'Crew member', type: 'text' },
   { name: 'rank', label: 'Rank', type: 'text' },
   { name: 'amount', label: 'Advance USD', type: 'number' },
+  { name: 'reason', label: 'Reason, if above the limit', type: 'text' },
 ];
 
 function monthOnBoard({ model }, values) {
@@ -70,6 +92,13 @@ function monthOnBoard({ model }, values) {
 
 const isAdvanceComplete = ({ name, amount: advance }) => name.trim() && Number(advance) > 0;
 
+/** The first line above the limit without a reason. Several lines of one person need the reason once. */
+function unexplainedAdvance(advances, limit) {
+  const above = advancesAboveLimit(advances, limit);
+  const samePerson = (a, b) => a.name.trim().toLowerCase() === b.name.trim().toLowerCase();
+  return above.find((line) => !above.some((other) => samePerson(other, line) && other.reason?.trim()));
+}
+
 function cashAccountProblem(values, { model, record }) {
   const { vessel, period, advances, cashLeft, cashDifference } = values;
   const others = model.ofWorkflow('WF-MCA').filter((other) => other.vessel === vessel && other.id !== record?.id);
@@ -79,6 +108,9 @@ function cashAccountProblem(values, { model, record }) {
     return 'The cash account of this vessel for this month is already approved';
   }
   if (!advances.every(isAdvanceComplete)) return 'Every advance needs the name of the crew member and an amount';
+  const limit = crewAdvanceLimit(model.approvalRules);
+  const unexplained = unexplainedAdvance(advances, limit);
+  if (unexplained) return `${unexplained.name} drew more than the company limit of ${formatMoney(limit)} a month — give the reason on that line`;
 
   const opening = model.cashOnBoard(vessel);
   if (opening === undefined) return 'The cash on board of this vessel is not known yet, so this month has no starting balance';
@@ -108,7 +140,9 @@ const vesselCashForms = {
           text('requestedBy', 'Requested by (name of the Master)'),
           calculation('Cash on board', cashNow),
           amount('crewAdvances', 'For crew advances USD'),
+          amount('crewDrawing', 'How many crew members draw cash', optional),
           amount('shipCash', "For ship's expenses USD", optional),
+          longText('aboveLimitReason', 'If it is above the company limit for each crew member: why', optional),
           longText('denominations', 'Notes wanted (denominations)', optional),
           document("Master's request"),
         ],
@@ -118,10 +152,7 @@ const vesselCashForms = {
         fields: [text('port', 'Port'), text('portAgent', 'Port agent'), date('deliverOn', 'Delivery on board')],
       },
     ],
-    validate: (values) => {
-      if (requested(values) <= 0) return 'Enter the amount the Master asks for';
-      return values.deliverOn < dayFromToday() ? 'The delivery date is in the past' : '';
-    },
+    validate: requestProblem,
   },
 
   'cash-to-master-approval': {

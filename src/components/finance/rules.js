@@ -64,6 +64,20 @@ export function cashAccount(openingBalance, { advances = [], shipExpenses }) {
   return { advancesTotal, used, expectedCash: Number(openingBalance) - used };
 }
 
+/** What one crew member may draw in a month, set by the company, or null when it set none. */
+export const crewAdvanceLimit = (approvalRules) => findLimit(approvalRules, 'crew-advance')?.limit ?? null;
+
+/**
+ * Advances of people who drew more than the limit this month, all lines of a person
+ * together. The cash is already handed out, so it cannot be refused, only explained.
+ */
+export function advancesAboveLimit(advances, limit) {
+  if (limit === null) return [];
+  const person = ({ name }) => name.trim().toLowerCase();
+  const drawnBy = (line) => sumOf(advances.filter((other) => person(other) === person(line)), ({ amount }) => amount);
+  return advances.filter((line) => drawnBy(line) > limit);
+}
+
 /** Cash is counted in whole dollars. */
 export const isSameAmount = (a, b) => Math.abs(Number(a) - Number(b)) <= 1;
 

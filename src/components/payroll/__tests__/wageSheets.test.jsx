@@ -25,6 +25,7 @@ test('a sheet is held back until it is complete', () => {
   expect(problem(wage(), cook({ status: 'paid' }))).toContain('already marked as paid');
   expect(problem(wage(), wage({ id: 'W3' }))).toContain('twice');
   expect(problem(wage(), cook({ status: 'rejected' }))).toBe('');
+  expect(problem(wage({ deductions: 1001 }))).toContain('more than the wages');
   expect(problem(wage({ currency: 'EUR' }))).toContain('USD');
 });
 

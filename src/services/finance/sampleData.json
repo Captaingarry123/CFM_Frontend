@@ -24,6 +24,14 @@
       "currency": "USD",
       "within": "FC",
       "above": "FD"
+    },
+    {
+      "id": "crew-advance",
+      "what": "Cash advance on board, for each crew member and month",
+      "limit": 300,
+      "currency": "USD",
+      "within": "MASTER",
+      "above": "FC"
     }
   ],
   "people": [
@@ -1173,7 +1181,9 @@
         "portAgent": "Gulf Port Agency (demo)",
         "deliverOn": "2026-12-30",
         "total": 12000,
-        "owner": "Northgate Tankers Inc (demo)"
+        "owner": "Northgate Tankers Inc (demo)",
+        "crewDrawing": 24,
+        "aboveLimitReason": "Covers December and January, no port call before February"
       },
       "documents": [],
       "history": [
@@ -1214,7 +1224,8 @@
         "portAgent": "Straits Agency (demo)",
         "deliverOn": "2026-12-28",
         "total": 6000,
-        "owner": "Aurora Shipholding Ltd (demo)"
+        "owner": "Aurora Shipholding Ltd (demo)",
+        "crewDrawing": 22
       },
       "documents": [],
       "history": [
@@ -1271,7 +1282,8 @@
         "agentFee": 75,
         "agentReference": "TT-88120",
         "paidOn": "2026-12-23",
-        "owner": "Aurora Shipholding Ltd (demo)"
+        "owner": "Aurora Shipholding Ltd (demo)",
+        "crewDrawing": 20
       },
       "documents": [],
       "history": [
@@ -1322,31 +1334,32 @@
           {
             "name": "T. Navarro",
             "rank": "Chief Officer",
-            "amount": 500
+            "amount": 300
           },
           {
             "name": "K. Pillai",
             "rank": "2nd Engineer",
-            "amount": 650
+            "amount": 650,
+            "reason": "Family emergency, approved by the Master"
           },
           {
             "name": "B. Garcia",
             "rank": "AB",
-            "amount": 400
+            "amount": 250
           },
           {
             "name": "F. Lim",
             "rank": "Cook",
-            "amount": 350
+            "amount": 200
           }
         ],
         "shipExpenses": 240,
         "expenseNotes": "Taxi for ship's papers, fresh vegetables",
         "openingBalance": 3900,
-        "advancesTotal": 1900,
-        "total": 2140,
-        "expectedCash": 1760,
-        "cashLeft": 1740,
+        "advancesTotal": 1400,
+        "total": 1640,
+        "expectedCash": 2260,
+        "cashLeft": 2240,
         "cashDifference": "Two $10 notes damaged, not accepted by the agent",
         "owner": "Aurora Shipholding Ltd (demo)"
       },
@@ -1355,7 +1368,7 @@
         {
           "role": "VAC",
           "name": "Arjun Mehta",
-          "text": "Cash account entered — advances $1,900, counted $1,740",
+          "text": "Cash account entered — advances $1,400, counted $2,240",
           "at": "2026-12-24T03:58:29.117Z"
         }
       ]
@@ -1383,54 +1396,99 @@
           {
             "name": "L. Santos",
             "rank": "Chief Officer",
-            "amount": 600
+            "amount": 300
           },
           {
             "name": "R. Mendoza",
             "rank": "2nd Officer",
-            "amount": 500
+            "amount": 300
           },
           {
             "name": "A. Kumar",
             "rank": "Chief Engineer",
-            "amount": 900
+            "amount": 300
           },
           {
             "name": "J. Villanueva",
             "rank": "2nd Engineer",
-            "amount": 700
+            "amount": 300
           },
           {
             "name": "P. Reyes",
             "rank": "Bosun",
-            "amount": 800
+            "amount": 300
           },
           {
             "name": "D. Cruz",
             "rank": "AB",
-            "amount": 1000
+            "amount": 300
           },
           {
             "name": "M. Aquino",
             "rank": "AB",
-            "amount": 900
+            "amount": 300
           },
           {
             "name": "S. Nair",
             "rank": "Oiler",
-            "amount": 1100
+            "amount": 300
           },
           {
             "name": "E. Torres",
             "rank": "Cook",
-            "amount": 1500
+            "amount": 300
+          },
+          {
+            "name": "V. Rao",
+            "rank": "3rd Officer",
+            "amount": 300
+          },
+          {
+            "name": "H. Lopez",
+            "rank": "3rd Engineer",
+            "amount": 300
+          },
+          {
+            "name": "G. Perez",
+            "rank": "Electrician",
+            "amount": 300
+          },
+          {
+            "name": "I. Flores",
+            "rank": "OS",
+            "amount": 250
+          },
+          {
+            "name": "N. Gomez",
+            "rank": "OS",
+            "amount": 250
+          },
+          {
+            "name": "W. Castro",
+            "rank": "Wiper",
+            "amount": 250
+          },
+          {
+            "name": "Y. Medina",
+            "rank": "Fitter",
+            "amount": 250
+          },
+          {
+            "name": "O. Vargas",
+            "rank": "Messman",
+            "amount": 200
+          },
+          {
+            "name": "Q. Silva",
+            "rank": "AB",
+            "amount": 200
           }
         ],
         "shipExpenses": 350,
         "expenseNotes": "Port passes",
-        "openingBalance": 9800,
-        "advancesTotal": 8000,
-        "total": 8350,
+        "openingBalance": 6800,
+        "advancesTotal": 5000,
+        "total": 5350,
         "expectedCash": 1450,
         "cashLeft": 1450,
         "owner": "Aurora Shipholding Ltd (demo)"
@@ -1440,7 +1498,7 @@
         {
           "role": "VAC",
           "name": "Arjun Mehta",
-          "text": "Cash account entered — advances $8,000, counted $1,450",
+          "text": "Cash account entered — advances $5,000, counted $1,450",
           "at": "2026-12-24T03:58:29.117Z"
         },
         {
@@ -1573,7 +1631,7 @@
         "deductions": 4100,
         "netPay": 94300,
         "allotments": 61000,
-        "masterCash": 8000,
+        "masterCash": 5000,
         "payDate": "2026-12-30",
         "approvedInCrewing": "Crewing Superintendent — K. Andersen",
         "crewingNotes": "Includes 2 sign-offs at Singapore."
