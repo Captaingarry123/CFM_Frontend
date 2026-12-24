@@ -1,0 +1,897 @@
+[
+  {
+    "id": "WF-REQ",
+    "name": "Requisition to Purchase Order",
+    "short": "Requisition → PO",
+    "icon": "fa-cart-shopping",
+    "trigger": "Raised in the vessel PMS portal (job spares & services, stores & provisions) and approved by the Master — or raised by the office in the Technical portals (Tech Officer / Superintendent / Director: dry-dock, class, fleet stock, vessel request by email). Every step is signed with notes.",
+    "note": "Steps 1–2 and 14 happen in the vessel PMS portal. Provisions skip the Technical Superintendent. Technical approval and over-budget approval happen in the live Technical portals (Tech Superintendent below $50K, Tech Director from $50K). If the PO is over the vessel's OPEX budget line, Technical (budget owner) approves first. PO approval then follows the authority matrix (within the buyer's own limit with ≥ 3 quotes → no separate approval). Urgent single-quote orders always need the Procurement Manager. Steps 12–16 are done by Warehouse, Logistics, the vessel and Finance.",
+    "steps": [
+      {
+        "role": "VESSEL",
+        "action": "Raise requisition (PMS)",
+        "sla": "—"
+      },
+      {
+        "role": "MASTER",
+        "action": "Approve on board (PMS)",
+        "sla": "24h"
+      },
+      {
+        "role": "TSUPT",
+        "action": "Technical approval (Technical portal: < $50K Supt · ≥ $50K Director)",
+        "sla": "24h (Critical 4h)"
+      },
+      {
+        "role": "PM",
+        "action": "Assign buyer (fleet group)",
+        "sla": "8h"
+      },
+      {
+        "role": "BUY",
+        "action": "Send RFQ to vendors",
+        "sla": "24h (Critical 4h)"
+      },
+      {
+        "role": "PA",
+        "action": "Record vendor quotes",
+        "sla": "per RFQ due date"
+      },
+      {
+        "role": "BUY",
+        "action": "Compare quotes & recommend vendor",
+        "sla": "24h"
+      },
+      {
+        "role": "APPROVER",
+        "action": "Approve PO (budget & value)",
+        "sla": "24h"
+      },
+      {
+        "role": "BUY",
+        "action": "Issue PO to vendor",
+        "sla": "8h"
+      },
+      {
+        "role": "PA",
+        "action": "Vendor order confirmation",
+        "sla": "48h"
+      },
+      {
+        "role": "PA",
+        "action": "Expedite to dispatch",
+        "sla": "per delivery date"
+      },
+      {
+        "role": "QC",
+        "action": "Receive & inspect at hub (GRN)",
+        "sla": "24h"
+      },
+      {
+        "role": "LOG",
+        "action": "Plan & deliver to vessel (with port agent)",
+        "sla": "per vessel ETA"
+      },
+      {
+        "role": "VESSEL",
+        "action": "Confirm receipt on board (PMS)",
+        "sla": "24h"
+      },
+      {
+        "role": "INV",
+        "action": "3-way match (PO · GRN · invoice)",
+        "sla": "5d"
+      },
+      {
+        "role": "FIN",
+        "action": "Pay supplier",
+        "sla": "per payment terms"
+      }
+    ]
+  },
+  {
+    "id": "WF-VEN",
+    "name": "New Vendor Onboarding",
+    "short": "New Vendor",
+    "icon": "fa-handshake",
+    "trigger": "A buyer needs a supplier that is not on the approved vendor list",
+    "note": "No PO can be issued to a vendor that is not Approved. The Vendor Manager screens (sanctions, licence, bank, ownership, HSE), the Procurement Manager approves the categories, the Vendor Manager creates the vendor master record.",
+    "steps": [
+      {
+        "role": "BUY",
+        "action": "Request new vendor (business case)",
+        "sla": "—"
+      },
+      {
+        "role": "VEN",
+        "action": "KYC & sanctions screening",
+        "sla": "3d"
+      },
+      {
+        "role": "PM",
+        "action": "Approve vendor for the category",
+        "sla": "2d"
+      },
+      {
+        "role": "VEN",
+        "action": "Create vendor master & activate",
+        "sla": "1d"
+      }
+    ]
+  },
+  {
+    "id": "WF-TSK",
+    "name": "Task Assignment",
+    "short": "Task",
+    "icon": "fa-list-check",
+    "trigger": "A manager or buyer assigns work to someone in their team",
+    "note": "Close Out is done by the person who did the work; Close is done by the assigner after checking it.",
+    "steps": [
+      {
+        "role": "ASSIGNER",
+        "action": "Assign task",
+        "sla": "—"
+      },
+      {
+        "role": "ASSIGNEE",
+        "action": "Acknowledge",
+        "sla": "4h"
+      },
+      {
+        "role": "ASSIGNEE",
+        "action": "Do & close out",
+        "sla": "per due date"
+      },
+      {
+        "role": "ASSIGNER",
+        "action": "Verify & close",
+        "sla": "2d"
+      }
+    ]
+  },
+  {
+    "id": "WF-ESC",
+    "name": "Escalation",
+    "short": "Escalation",
+    "icon": "fa-arrow-up-right-from-square",
+    "trigger": "A decision is above your authority, or someone is not responding",
+    "note": "Every escalation needs a reason. The person it goes to can resolve it, return it for information, or escalate further (Buyer → Procurement Manager → Head of Procurement → CEO).",
+    "steps": [
+      {
+        "role": "RAISER",
+        "action": "Raise escalation",
+        "sla": "—"
+      },
+      {
+        "role": "ESCTO",
+        "action": "Acknowledge",
+        "sla": "4h"
+      },
+      {
+        "role": "ESCTO",
+        "action": "Resolve / decide",
+        "sla": "2d"
+      },
+      {
+        "role": "RAISER",
+        "action": "Confirm resolution",
+        "sla": "1d"
+      }
+    ]
+  },
+  {
+    "id": "WF-CON",
+    "name": "Contract / Framework Agreement",
+    "short": "Contract",
+    "icon": "fa-file-contract",
+    "trigger": "The Category Manager negotiates a framework, price agreement or service contract for a category",
+    "note": "Once active, the vendor's framework number lets buyers order from the agreed price list without 3 quotes (still within their PO limit and the vessel budget). Contracts above $1M, or escalated, go to the CEO.",
+    "steps": [
+      {
+        "role": "CAT",
+        "action": "Draft contract & price schedule",
+        "sla": "—"
+      },
+      {
+        "role": "VEN",
+        "action": "Vendor compliance check",
+        "sla": "2d"
+      },
+      {
+        "role": "HOP",
+        "action": "Approve contract",
+        "sla": "3d"
+      },
+      {
+        "role": "CAT",
+        "action": "Sign & activate",
+        "sla": "5d"
+      }
+    ]
+  },
+  {
+    "id": "WF-VPE",
+    "name": "Vendor Performance Evaluation",
+    "short": "Vendor review",
+    "icon": "fa-ranking-star",
+    "trigger": "Quarterly, or after a supply problem (late, wrong or defective goods, documents, price dispute, HSE)",
+    "note": "Suspension or blacklisting is decided by the Head of Procurement; any other result skips that step. The Vendor Manager then updates the vendor master and informs the vendor.",
+    "steps": [
+      {
+        "role": "VEN",
+        "action": "Evaluate vendor (weighted score)",
+        "sla": "—"
+      },
+      {
+        "role": "PM",
+        "action": "Review evaluation",
+        "sla": "3d"
+      },
+      {
+        "role": "HOP",
+        "action": "Decide status change (suspend / blacklist)",
+        "sla": "3d"
+      },
+      {
+        "role": "VEN",
+        "action": "Update vendor master & inform vendor",
+        "sla": "2d"
+      }
+    ]
+  },
+  {
+    "id": "WF-GDR",
+    "name": "Goods Discrepancy / Rejection (NCR)",
+    "short": "Discrepancy",
+    "icon": "fa-triangle-exclamation",
+    "trigger": "Receiving & QC finds short, damaged or wrong goods, or missing certificates",
+    "note": "The requisition is held at the hub until this is decided. A concession (use as is) closes it at once; a rejection goes to the buyer to settle with the vendor, then QC re-inspects. Every discrepancy counts in the vendor's performance evaluation.",
+    "steps": [
+      {
+        "role": "QC",
+        "action": "Raise discrepancy (from receipt)",
+        "sla": "—"
+      },
+      {
+        "role": "HUB",
+        "action": "Decide: return / concession / forward / hold",
+        "sla": "24h"
+      },
+      {
+        "role": "BUY",
+        "action": "Settle with the vendor (replacement / credit)",
+        "sla": "3d"
+      },
+      {
+        "role": "QC",
+        "action": "Re-inspect & close",
+        "sla": "2d"
+      }
+    ]
+  },
+  {
+    "id": "WF-ADJ",
+    "name": "Stock Adjustment",
+    "short": "Stock adjustment",
+    "icon": "fa-scale-unbalanced",
+    "trigger": "A count or check shows a difference against the system quantity",
+    "note": "Up to $1,000 the Hub Supervisor's adjustment is applied at once; above that the Warehouse Manager approves. Every adjustment needs the count sheet.",
+    "steps": [
+      {
+        "role": "HUB",
+        "action": "Raise adjustment (count sheet)",
+        "sla": "—"
+      },
+      {
+        "role": "WHM",
+        "action": "Approve adjustment (> $1,000)",
+        "sla": "2d"
+      }
+    ]
+  },
+  {
+    "id": "WF-WOF",
+    "name": "Stock Write-off",
+    "short": "Write-off",
+    "icon": "fa-trash-can",
+    "trigger": "Stock is damaged, expired, contaminated, obsolete or lost",
+    "note": "Warehouse Manager approves up to $10,000; above that the Head of Procurement also approves. Stock is removed only when disposal is recorded with its certificate.",
+    "steps": [
+      {
+        "role": "HUB",
+        "action": "Raise write-off (photos, reason)",
+        "sla": "—"
+      },
+      {
+        "role": "WHM",
+        "action": "Approve write-off",
+        "sla": "2d"
+      },
+      {
+        "role": "HOP",
+        "action": "Approve write-off (> $10,000)",
+        "sla": "3d"
+      },
+      {
+        "role": "HUB",
+        "action": "Dispose & record (certificate)",
+        "sla": "7d"
+      }
+    ]
+  },
+  {
+    "id": "WF-RDS",
+    "name": "Surplus Redistribution (hub → vessel)",
+    "short": "Transfer",
+    "icon": "fa-right-left",
+    "trigger": "A vessel needs an item that is lying as surplus in a hub",
+    "note": "Using surplus avoids a new purchase. A linked requisition that has no PO yet is cancelled as \"supplied from surplus\".",
+    "steps": [
+      {
+        "role": "WHM",
+        "action": "Create transfer order",
+        "sla": "—"
+      },
+      {
+        "role": "SK",
+        "action": "Pick, pack & dispatch from hub",
+        "sla": "24h"
+      },
+      {
+        "role": "LOG",
+        "action": "Forward & deliver to vessel",
+        "sla": "per vessel ETA"
+      },
+      {
+        "role": "HUB",
+        "action": "Close with signed delivery receipt",
+        "sla": "2d"
+      }
+    ]
+  },
+  {
+    "id": "WF-FRA",
+    "name": "Freight Cost Approval",
+    "short": "Freight approval",
+    "icon": "fa-truck-plane",
+    "trigger": "The delivery to a vessel will cost more than $2,500 (air freight, launch, special handling)",
+    "note": "The delivery is held until the Logistics Manager approves the freight; the Logistics Coordinator then completes it.",
+    "steps": [
+      {
+        "role": "LOG",
+        "action": "Request freight approval",
+        "sla": "—"
+      },
+      {
+        "role": "LOGM",
+        "action": "Approve freight cost",
+        "sla": "8h"
+      }
+    ]
+  },
+  {
+    "id": "WF-IVD",
+    "name": "Invoice Discrepancy",
+    "short": "Invoice dispute",
+    "icon": "fa-file-invoice",
+    "trigger": "The invoice does not match the PO and the goods received (price, quantity, charges, duplicate)",
+    "note": "Within ±2% or $100 the invoice matches automatically. Otherwise the buyer settles with the vendor; a higher price is accepted only with the Procurement Manager's approval. Finance pays only matched invoices.",
+    "steps": [
+      {
+        "role": "INV",
+        "action": "Raise invoice discrepancy",
+        "sla": "—"
+      },
+      {
+        "role": "BUY",
+        "action": "Settle with the vendor (credit / revised invoice)",
+        "sla": "3d"
+      },
+      {
+        "role": "PM",
+        "action": "Approve price variance (if accepted)",
+        "sla": "2d"
+      },
+      {
+        "role": "INV",
+        "action": "Re-match & release to Finance",
+        "sla": "1d"
+      }
+    ]
+  },
+  {
+    "id": "WF-ITM",
+    "name": "Catalogue / Master Data Change",
+    "short": "Catalogue change",
+    "icon": "fa-barcode",
+    "trigger": "A Category Manager or buyer needs a new item, a price update or a correction in the item master",
+    "note": "The Procurement Analyst (master data) checks IMPA / ISSA code, maker part number and the PMS link before applying.",
+    "steps": [
+      {
+        "role": "REQUESTER",
+        "action": "Request change",
+        "sla": "—"
+      },
+      {
+        "role": "ANA",
+        "action": "Verify & apply to item master",
+        "sla": "2d"
+      }
+    ]
+  },
+  {
+    "id": "WF-PCK",
+    "name": "Pick, Pack & Hand-over to Forwarder",
+    "short": "Pick & pack",
+    "icon": "fa-boxes-packing",
+    "trigger": "The Logistics Coordinator has planned (and, if needed, got approval for) a delivery to a vessel",
+    "note": "The requisition(s) are held at the hub until the storekeeper has picked, packed and handed the goods to the forwarder against a signed cargo receipt. The coordinator then records delivery on board.",
+    "steps": [
+      {
+        "role": "LOG",
+        "action": "Request pick & pack",
+        "sla": "—"
+      },
+      {
+        "role": "SK",
+        "action": "Pick & pack",
+        "sla": "8h"
+      },
+      {
+        "role": "SK",
+        "action": "Hand over to forwarder (dispatch)",
+        "sla": "per planned date"
+      }
+    ]
+  },
+  {
+    "id": "WF-LND",
+    "name": "Goods Landed from Vessel",
+    "short": "Landed goods",
+    "icon": "fa-dolly",
+    "trigger": "A vessel lands spares or stores at a hub (surplus, after refit, exchange, vessel sale)",
+    "note": "The storekeeper records what arrived with the landing note; the Hub Supervisor classifies it and it goes into hub stock.",
+    "steps": [
+      {
+        "role": "SK",
+        "action": "Record landed goods",
+        "sla": "—"
+      },
+      {
+        "role": "HUB",
+        "action": "Classify & put into stock",
+        "sla": "24h"
+      }
+    ]
+  },
+  {
+    "id": "WF-CC",
+    "name": "Cycle Count",
+    "short": "Stock count",
+    "icon": "fa-list-ol",
+    "trigger": "Count plan (monthly ABC cycle), spot check or year-end stock-take",
+    "note": "The Inventory Controller plans; the storekeeper counts (blind — without seeing the system quantity); the controller reviews. Variances become stock adjustments: up to $1,000 applied at once, above that approved by the Warehouse Manager.",
+    "steps": [
+      {
+        "role": "INVC",
+        "action": "Plan count",
+        "sla": "—"
+      },
+      {
+        "role": "SK",
+        "action": "Count",
+        "sla": "per due date"
+      },
+      {
+        "role": "INVC",
+        "action": "Review variances",
+        "sla": "2d"
+      }
+    ]
+  },
+  {
+    "id": "WF-PAY",
+    "name": "Payment Run",
+    "short": "Payment run",
+    "icon": "fa-money-check-dollar",
+    "trigger": "Matched invoices are coming due",
+    "note": "Only matched invoices can go into a run. Up to $50,000 the Procurement Manager approves; above that the Head of Procurement also approves. Finance releases the payment; the Invoice Controller confirms remittance and the requisitions close.",
+    "steps": [
+      {
+        "role": "INV",
+        "action": "Prepare payment run",
+        "sla": "—"
+      },
+      {
+        "role": "PM",
+        "action": "Approve payment run",
+        "sla": "1d"
+      },
+      {
+        "role": "HOP",
+        "action": "Approve payment run (above $50,000)",
+        "sla": "1d"
+      },
+      {
+        "role": "FIN",
+        "action": "Release payment (Finance)",
+        "sla": "per value date"
+      },
+      {
+        "role": "INV",
+        "action": "Confirm remittance & close",
+        "sla": "1d"
+      }
+    ]
+  },
+  {
+    "id": "WF-NPI",
+    "name": "Invoice Without a PO",
+    "short": "No-PO invoice",
+    "icon": "fa-file-circle-question",
+    "trigger": "A vendor invoice arrives that does not quote a valid PO",
+    "note": "No PO, no pay: the buyer finds the PO or confirms there is none; a retrospective PO needs the Procurement Manager's approval.",
+    "steps": [
+      {
+        "role": "INV",
+        "action": "Register invoice without PO",
+        "sla": "—"
+      },
+      {
+        "role": "BUY",
+        "action": "Identify PO / requester",
+        "sla": "2d"
+      },
+      {
+        "role": "PM",
+        "action": "Approve retrospective PO",
+        "sla": "2d"
+      },
+      {
+        "role": "INV",
+        "action": "Match & close",
+        "sla": "1d"
+      }
+    ]
+  },
+  {
+    "id": "WF-SOA",
+    "name": "Vendor Statement Reconciliation",
+    "short": "Statement recon",
+    "icon": "fa-file-contract",
+    "trigger": "Monthly vendor statement, or a vendor chasing payment",
+    "note": "Any difference between the vendor statement and our open payables goes to the Vendor Manager to settle with the vendor.",
+    "steps": [
+      {
+        "role": "INV",
+        "action": "Reconcile vendor statement",
+        "sla": "—"
+      },
+      {
+        "role": "VEN",
+        "action": "Resolve differences with vendor",
+        "sla": "3d"
+      },
+      {
+        "role": "INV",
+        "action": "Close reconciliation",
+        "sla": "1d"
+      }
+    ]
+  },
+  {
+    "id": "WF-PDV",
+    "name": "Price Deviation Query",
+    "short": "Price query",
+    "icon": "fa-magnifying-glass-dollar",
+    "trigger": "A PO line is more than 10% above the catalogue standard price",
+    "note": "The buyer explains; the analyst accepts or refers it to the Category Manager for action (price update, contract, vendor review).",
+    "steps": [
+      {
+        "role": "ANA",
+        "action": "Raise price deviation query",
+        "sla": "—"
+      },
+      {
+        "role": "BUY",
+        "action": "Explain the price",
+        "sla": "2d"
+      },
+      {
+        "role": "ANA",
+        "action": "Review explanation",
+        "sla": "1d"
+      },
+      {
+        "role": "CAT",
+        "action": "Category action",
+        "sla": "5d"
+      }
+    ]
+  },
+  {
+    "id": "WF-BVA",
+    "name": "Budget Variance Alert",
+    "short": "Budget alert",
+    "icon": "fa-triangle-exclamation",
+    "trigger": "A vessel OPEX line is 80% or more used (actual + committed)",
+    "note": "The Procurement Manager sets an action plan and informs Technical (budget owner). At 100% or more the Head of Procurement acknowledges.",
+    "steps": [
+      {
+        "role": "ANA",
+        "action": "Raise budget variance alert",
+        "sla": "—"
+      },
+      {
+        "role": "PM",
+        "action": "Review & action plan",
+        "sla": "2d"
+      },
+      {
+        "role": "HOP",
+        "action": "Acknowledge (100% or more used)",
+        "sla": "2d"
+      },
+      {
+        "role": "ANA",
+        "action": "Close & monitor",
+        "sla": "—"
+      }
+    ]
+  },
+  {
+    "id": "WF-SAV",
+    "name": "Savings Initiative Sign-off",
+    "short": "Savings",
+    "icon": "fa-piggy-bank",
+    "trigger": "A renegotiation, new contract, standardisation or surplus use saves money",
+    "note": "Only savings confirmed by the Category Manager and signed off by the Head of Procurement count as reported savings.",
+    "steps": [
+      {
+        "role": "RAISER",
+        "action": "Log savings initiative",
+        "sla": "—"
+      },
+      {
+        "role": "CAT",
+        "action": "Confirm baseline & volume",
+        "sla": "3d"
+      },
+      {
+        "role": "HOP",
+        "action": "Sign off savings",
+        "sla": "3d"
+      }
+    ]
+  },
+  {
+    "id": "WF-RPT",
+    "name": "Monthly Procurement Report",
+    "short": "Monthly report",
+    "icon": "fa-file-lines",
+    "trigger": "Month end",
+    "note": "Built from live data by the analyst, reviewed by the Procurement Manager, approved and published by the Head of Procurement.",
+    "steps": [
+      {
+        "role": "ANA",
+        "action": "Prepare report",
+        "sla": "—"
+      },
+      {
+        "role": "PM",
+        "action": "Review report",
+        "sla": "2d"
+      },
+      {
+        "role": "HOP",
+        "action": "Approve & publish",
+        "sla": "2d"
+      }
+    ]
+  },
+  {
+    "id": "WF-NEG",
+    "name": "Price / Terms Negotiation",
+    "short": "Negotiation",
+    "icon": "fa-handshake-angle",
+    "trigger": "The buyer wants a better price, lead time or payment terms before recommending a vendor",
+    "note": "The requisition waits at quote comparison while a negotiation is open. The vendor answers in the Supplier Portal (or the buyer records the answer for vendors not on the portal). If the negotiation fails, the original quotation stands.",
+    "steps": [
+      {
+        "role": "BUY",
+        "action": "Send counter-offer",
+        "sla": "—"
+      },
+      {
+        "role": "SUP",
+        "action": "Vendor responds",
+        "sla": "2d"
+      },
+      {
+        "role": "BUY",
+        "action": "Accept, counter again, or keep original",
+        "sla": "1d"
+      }
+    ]
+  },
+  {
+    "id": "WF-SDU",
+    "name": "Vendor Document Update",
+    "short": "Vendor document",
+    "icon": "fa-file-shield",
+    "trigger": "A vendor uploads a renewed certificate, insurance, licence or bank letter in the Supplier Portal",
+    "note": "The Vendor Manager verifies the document before the vendor record is updated. Bank detail changes are always verified by call-back.",
+    "steps": [
+      {
+        "role": "SUP",
+        "action": "Upload document",
+        "sla": "—"
+      },
+      {
+        "role": "VEN",
+        "action": "Verify & update vendor record",
+        "sla": "2d"
+      }
+    ]
+  },
+  {
+    "id": "WF-RTA",
+    "name": "Risk Treatment Action",
+    "short": "Risk action",
+    "icon": "fa-shield-halved",
+    "trigger": "A risk is above appetite or an indicator turns red",
+    "note": "The Risk & Compliance Manager assigns an action to the risk owner (first line). The owner implements it with evidence; the Risk & Compliance Manager verifies it worked against the indicator.",
+    "steps": [
+      {
+        "role": "RISK",
+        "action": "Assign treatment action",
+        "sla": "—"
+      },
+      {
+        "role": "OWNER",
+        "action": "Implement action (risk owner)",
+        "sla": "per due date"
+      },
+      {
+        "role": "RISK",
+        "action": "Verify effectiveness",
+        "sla": "5d"
+      }
+    ]
+  },
+  {
+    "id": "WF-KCH",
+    "name": "Indicator Limit Change",
+    "short": "Indicator limit",
+    "icon": "fa-sliders",
+    "trigger": "An indicator's amber/red limits no longer fit (too sensitive or too lax)",
+    "note": "The Risk Analyst proposes with a reason; the Risk & Compliance Manager approves before the limit changes.",
+    "steps": [
+      {
+        "role": "RAN",
+        "action": "Propose change",
+        "sla": "—"
+      },
+      {
+        "role": "RISK",
+        "action": "Approve change",
+        "sla": "3d"
+      }
+    ]
+  },
+  {
+    "id": "WF-RRP",
+    "name": "Monthly Risk Report",
+    "short": "Risk report",
+    "icon": "fa-file-lines",
+    "trigger": "Month end",
+    "note": "The Risk Analyst drafts from live data; the Risk & Compliance Manager reviews, finalises and publishes to the MD.",
+    "steps": [
+      {
+        "role": "RAN",
+        "action": "Prepare draft",
+        "sla": "—"
+      },
+      {
+        "role": "RISK",
+        "action": "Review & publish",
+        "sla": "3d"
+      }
+    ]
+  },
+  {
+    "id": "WF-SCR",
+    "name": "Sanctions / KYC Screening",
+    "short": "Vendor screening",
+    "icon": "fa-user-shield",
+    "trigger": "New vendor, annual re-screening, ownership change or a sanctions update",
+    "note": "Clear results close at once. A possible or true match goes to the Risk & Compliance Manager, who can suspend or blacklist the vendor.",
+    "steps": [
+      {
+        "role": "CMP",
+        "action": "Screen vendor",
+        "sla": "—"
+      },
+      {
+        "role": "RISK",
+        "action": "Decide on the match",
+        "sla": "1d"
+      },
+      {
+        "role": "CMP",
+        "action": "Update vendor record",
+        "sla": "1d"
+      }
+    ]
+  },
+  {
+    "id": "WF-GFT",
+    "name": "Gifts, Hospitality & Conflict of Interest",
+    "short": "Gift / interest",
+    "icon": "fa-gift",
+    "trigger": "An employee receives or is offered a gift or hospitality, or has a conflict of interest",
+    "note": "Every declaration is reviewed by Compliance. Above $250, or any conflict of interest, the Risk & Compliance Manager approves.",
+    "steps": [
+      {
+        "role": "RAISER",
+        "action": "Declare",
+        "sla": "—"
+      },
+      {
+        "role": "CMP",
+        "action": "Review declaration",
+        "sla": "3d"
+      },
+      {
+        "role": "RISK",
+        "action": "Approve (above $250 or conflict)",
+        "sla": "3d"
+      }
+    ]
+  },
+  {
+    "id": "WF-DPR",
+    "name": "Personal Data Request / Breach",
+    "short": "Data protection",
+    "icon": "fa-user-lock",
+    "trigger": "A crew member or employee asks for their data, or personal data is lost or sent to the wrong person",
+    "note": "Requests are answered within 30 days. A breach is assessed within 72 hours with the Risk & Compliance Manager (authority notification).",
+    "steps": [
+      {
+        "role": "CMP",
+        "action": "Record & assess",
+        "sla": "—"
+      },
+      {
+        "role": "RISK",
+        "action": "Review breach",
+        "sla": "1d"
+      },
+      {
+        "role": "CMP",
+        "action": "Respond & close",
+        "sla": "per deadline"
+      }
+    ]
+  },
+  {
+    "id": "WF-RREC",
+    "name": "Recommendation to the Risk & Compliance Manager",
+    "short": "Recommendation",
+    "icon": "fa-lightbulb",
+    "trigger": "The Risk Analyst or Compliance Officer finds something that needs a decision or a treatment action",
+    "note": "The Analyst or Compliance Officer recommends with the evidence; the Risk & Compliance Manager decides and, if agreed, assigns the treatment action to the risk owner.",
+    "steps": [
+      {
+        "role": "RAISER",
+        "action": "Recommend",
+        "sla": "—"
+      },
+      {
+        "role": "RISK",
+        "action": "Decide",
+        "sla": "2d"
+      }
+    ]
+  }
+]
