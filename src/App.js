@@ -52,6 +52,9 @@ import { RankPortalClientRoutes } from './pages/shared/rankPortalRouting';
 import { useMaintenanceStatus, isSuperAdminUser, usePortalSectionPermission } from './utils/portalConfigHelper';
 // Starter portal for developers. Only routed in `npm start` (development), never in production builds.
 const TemplatePortal = lazy(() => import('./portals/_template'));
+const RiskCompliancePortal = lazy(() => import('./portals/risk'));
+// Written as a constant so that the sample data is left out of the production build.
+const RiskPreview = process.env.NODE_ENV === 'development' ? lazy(() => import('./portals/risk/preview')) : null;
 // New client admin panel on the v2 backend, with its own sign-in. The old admin panel
 // (/admin) stays until this one is proven in the pilot; then the old one is removed.
 const ClientAdminPortal = lazy(() => import('./portals/admin/client-admin'));
@@ -943,6 +946,8 @@ function App() {
               {process.env.NODE_ENV === 'development' && (
                 <Route path="/dev/portal-template/*" element={<TemplatePortal />} />
               )}
+              <Route path="/risk-compliance/*" element={<RiskCompliancePortal />} />
+              {RiskPreview && <Route path="/dev/risk/*" element={<RiskPreview />} />}
               <Route path="/client-admin/*" element={<ClientAdminPortal />} />
               <Route path="/forms/*" element={<FormsPortal />} />
               {/* Public Routes */}

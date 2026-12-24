@@ -21,11 +21,14 @@
  *   screens      { 'crew-db': CrewDatabaseScreen, ... } — one React component per nav id
  *   defaultScreen  nav id to open first
  *   profile      props for RankProfileView ({ loginRole, chips, stats }); omit to hide the profile page
- *   topbarActions  optional extra buttons rendered in the top bar
- *   account      optional { displayName, roleLabel, onLogout } for portals that sign in
- *                with their own session instead of the shared AuthContext (the new
- *                client admin panel uses the v2 API login). Omit for normal portals.
- *   showNotifications  default true; false hides the bell (it reads the old API)
+ *   topbarActions  optional extra buttons rendered in the top bar: an element, or a
+ *                  function ({ goTo }) => element when a button opens a screen
+ *   Provider       optional component wrapped around the portal, for data its screens share
+ *   useNavBadges   optional hook returning { [navId]: number }, shown next to the nav
+ *                  labels; it runs inside Provider
+ *   account        optional { displayName, roleLabel, onLogout } for portals that sign in to the
+ *                  new backend with its own login instead of the shared AuthContext
+ *   showNotifications  default true; false hides the bell, which reads the old backend
  *
  * WHAT IT HANDLES FOR YOU: URL routing per screen (/basePath/:screenId),
  * hiding screens the super-admin has switched off for this portal, sidebar
@@ -47,6 +50,7 @@ import AppErrorBoundary from '../components/common/AppErrorBoundary';
 import './PortalShell.css';
 
 const PROFILE_SCREEN_ID = 'profile';
+const useNoBadges = () => ({});
 
 const initialsOf = (name = '') => {
   const parts = String(name).trim().split(/\s+/).filter(Boolean);
@@ -54,7 +58,11 @@ const initialsOf = (name = '') => {
   return (parts[0]?.slice(0, 2) || 'DX').toUpperCase();
 };
 
-function ShellFrame({ portalId, title, basePath, nav, screens, defaultScreen, profile, topbarActions, account, showNotifications = true }) {
+function ShellFrame({
+  portalId, title, basePath, nav, screens, defaultScreen, profile, topbarActions, useNavBadges = useNoBadges,
+  account, showNotifications = true,
+}) {
+  const badges = useNavBadges();
   const { user, logout } = useAuth();
   const notificationUnread = useNotificationUnread();
   const bellRef = useRef(null);
@@ -163,7 +171,12 @@ function ShellFrame({ portalId, title, basePath, nav, screens, defaultScreen, pr
                   <span className="ni-icon" aria-hidden="true">
                     <i className={item.icon} />
                   </span>
-                  <span className="ni-label">{item.label}</span>
+                  <span className="ni-label">
+                    {item.label}
+                    {badges[item.id] ? (
+                      <span className="!ml-2 rounded-full bg-dx-brand !px-1.5 !text-[10px] font-semibold text-white">{badges[item.id]}</span>
+                    ) : null}
+                  </span>
                 </button>
               ))}
             </React.Fragment>
@@ -217,19 +230,19 @@ function ShellFrame({ portalId, title, basePath, nav, screens, defaultScreen, pr
               if (result.screenId && screens[result.screenId]) navigate(result.screenId);
             }}
           />
-          {topbarActions}
+          {typeof topbarActions === 'function' ? topbarActions({ goTo: navigate }) : topbarActions}
           {showNotifications ? (
-          <button
-            ref={bellRef}
-            type="button"
-            className="tbtn blue"
-            onClick={() => setPanelOpen((o) => !o)}
-            title="Notifications"
-            aria-expanded={panelOpen}
-          >
-            <i className="fa-solid fa-bell" aria-hidden="true" />
-            <span className="tbtn-label">{notificationUnread ?? '—'}</span>
-          </button>
+            <button
+              ref={bellRef}
+              type="button"
+              className="tbtn blue"
+              onClick={() => setPanelOpen((o) => !o)}
+              title="Notifications"
+              aria-expanded={panelOpen}
+            >
+              <i className="fa-solid fa-bell" aria-hidden="true" />
+              <span className="tbtn-label">{notificationUnread ?? '—'}</span>
+            </button>
           ) : null}
           {showNotifications ? (
             <NotificationQuickPanel open={panelOpen} onClose={() => setPanelOpen(false)} anchorRef={bellRef} />
@@ -254,9 +267,14 @@ function ShellFrame({ portalId, title, basePath, nav, screens, defaultScreen, pr
  * Turns a portal definition into the component App.js mounts.
  * Usage: export default definePortal({ portalId, title, basePath, nav, screens, defaultScreen, profile });
  */
-export function definePortal(config) {
+export function definePortal({ Provider = React.Fragment, ...config }) {
   const Shell = () => <ShellFrame {...config} />;
-  const Portal = () => <RankScreenRoutes defaultScreen={config.defaultScreen} Shell={Shell} />;
+  // Provider sits above the routes so that shared data survives moving between screens.
+  const Portal = () => (
+    <Provider>
+      <RankScreenRoutes defaultScreen={config.defaultScreen} Shell={Shell} />
+    </Provider>
+  );
   Portal.displayName = `Portal(${config.portalId})`;
   return Portal;
 }
