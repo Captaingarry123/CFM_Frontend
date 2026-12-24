@@ -23,7 +23,9 @@ export const getFormRecord = (id) => data(apiV2.get(`/forms/records/${id}`));
 /** Starts a draft. body: { templateId, vesselId?, values?, raisedFromRecordId? } */
 export const startFormRecord = (body) => data(apiV2.post('/forms/records', body));
 export const saveFormRecord = (id, values) => data(apiV2.patch(`/forms/records/${id}`, { values }));
-export const submitFormRecord = (id, comment) => data(apiV2.post(`/forms/records/${id}/submit`, comment ? { comment } : {}));
+/** differentFrom: { recordIds, reason }, the answer when an incident looks like one already reported (see duplicatesIn). */
+export const submitFormRecord = (id, comment, differentFrom) =>
+  data(apiV2.post(`/forms/records/${id}/submit`, { ...(comment ? { comment } : {}), ...(differentFrom ? { differentFrom } : {}) }));
 export const acceptFormRecord = (id, comment) => data(apiV2.post(`/forms/records/${id}/accept`, comment ? { comment } : {}));
 export const returnFormRecord = (id, comment) => data(apiV2.post(`/forms/records/${id}/return`, { comment }));
 export const forwardFormRecord = (id, userId, note) => data(apiV2.post(`/forms/records/${id}/forward`, { userId, note }));

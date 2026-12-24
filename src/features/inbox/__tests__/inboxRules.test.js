@@ -91,3 +91,21 @@ test('an action is ready only with its required answers, note and evidence', () 
     action: 'implemented', values: { result: 'implemented', workDone: 'Done' }, evidence: [{ name: 'photo.jpg' }],
   });
 });
+
+test('forms of others, returned to their author and finished ones are in the lists, once', () => {
+  const sent = (over) => ({
+    id: 'f2', reference: 'QHS-INC-26-000001', status: 'submitted', template: { title: 'Incident report' }, values: { title: 'Winch failure' },
+    vessel: { name: 'MV Test' }, createdBy: { name: 'Anna Lee' }, waitingOn: { roleName: 'Safety Manager', step: 1, of: 2 }, ...over,
+  });
+  const rows = inboxRows({
+    inbox: { waitingForms: [{ ...form, id: 'f3', subject: 'Oil on deck', vesselName: 'MV Two', from: 'Ben Roy' }] },
+    openForms: [sent(), sent({ id: 'f3' }), sent({ id: 'f4', status: 'returned', waitingOn: null })],
+    closedForms: [sent({ id: 'f5', status: 'void', waitingOn: null, updatedAt: '2026-12-01T00:00:00Z' }), sent({ id: 'f6', status: 'closed', updatedAt: '2026-12-05T00:00:00Z' })],
+  });
+  expect(rows.waiting).toMatchObject([{ id: 'f3', subject: 'Oil on deck', vessel: 'MV Two', from: 'Ben Roy', type: 'Garbage handover' }]);
+  expect(rows.inProgress).toMatchObject([
+    { id: 'f2', kind: 'form', subject: 'Winch failure', type: 'Incident report', with: 'Safety Manager', step: 'Review step 1 of 2' },
+    { id: 'f4', with: 'Anna Lee', step: 'Returned to its author' },
+  ]);
+  expect(rows.completed.map((r) => [r.id, r.outcome])).toEqual([['f6', 'Closed'], ['f5', 'Cancelled']]);
+});

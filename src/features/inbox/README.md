@@ -4,7 +4,7 @@ One inbox for every portal, ship and office, on the new backend (`GET /api/v2/in
 
 | File | What |
 |---|---|
-| `LiveInboxScreen.jsx` | The screen, laid out like the QHSE inbox: figures, then the cards Waiting on me, Submitted or acted on by me, and Completed, each with search and A4 / Excel export. Asks for the new login when nobody is signed in to the new backend |
+| `LiveInboxScreen.jsx` | The screen, laid out like the QHSE inbox: figures, then the cards Waiting on me, In progress with other people, and Completed, each with search and A4 / Excel export. Asks for the new login when nobody is signed in to the new backend |
 | `WorkflowRecordView.jsx` | One task, escalation, declaration or action: details, history thread, and the steps this person may take |
 | `useLiveInbox.js` | Loads the inbox and what is in progress every 30 seconds while the tab is visible; finished records when the screen opens and after an action |
 | `inboxRules.js` | Pure rules (one row shape, filters, which questions a step asks), tested in `__tests__` |

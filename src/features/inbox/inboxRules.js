@@ -37,16 +37,32 @@ function formRow(f) {
     kind: 'form',
     id: f.id,
     reference: f.ref || '',
-    subject: f.title || '',
-    type: 'Form',
-    vessel: '',
-    from: '',
+    subject: f.subject || f.title || '',
+    type: f.subject ? f.title : 'Form',
+    vessel: f.vesselName || '',
+    from: f.from || '',
+    raisedAt: f.raisedAt || null,
     with: '',
     step: typeof f.step === 'number' ? `Review step ${f.step}` : f.step || 'Review',
     dueAt: f.dueAt || null,
     overdue: Boolean(f.overdue),
   };
 }
+
+/** A form that is with somebody else or finished. The hub sends it in another shape than the inbox. */
+function formRecordRow(r) {
+  const title = r.template?.title || '';
+  const own = r.values?.title;
+  return {
+    ...formRow({ id: r.id, ref: r.reference, title, subject: own, vesselName: r.vessel?.name, from: r.createdBy?.name, raisedAt: r.submittedAt }),
+    step: r.status === 'returned' ? 'Returned to its author' : r.waitingOn ? `Review step ${r.waitingOn.step} of ${r.waitingOn.of}` : '',
+    with: r.status === 'returned' ? r.createdBy?.name || '' : r.waitingOn?.roleName || '',
+    updatedAt: r.updatedAt || null,
+    outcome: { closed: 'Closed', void: 'Cancelled' }[r.status] || '',
+  };
+}
+
+const latestFirst = (a, b) => new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0);
 
 /** Overdue first, then the earliest due date; items without a due date last. */
 function byUrgency(a, b) {
@@ -57,20 +73,22 @@ function byUrgency(a, b) {
 
 /**
  * Everything the screen shows, as three lists of rows: what waits on me, what I
- * raised or acted on that is now with somebody else, and what is finished.
+ * am involved in that is now with somebody else, and what is finished.
  *
  * WHY `raisedOnly`: the server gives some roles the records of every department.
  * Their inbox would otherwise fill with work they never touched.
  */
-export function inboxRows({ inbox, open, closed } = {}, { userId, raisedOnly = false } = {}) {
+export function inboxRows({ inbox, open, closed, openForms, closedForms } = {}, { userId, raisedOnly = false } = {}) {
   const waiting = [...(inbox?.waitingForMe || []).map(recordRow), ...(inbox?.waitingForms || []).map(formRow)].sort(byUrgency);
   const waitingKeys = new Set(waiting.map((r) => r.key));
   const mine = (r) => !raisedOnly || r.raisedBy?.id === userId;
   return {
     waiting,
     // Without the longer list (it could not be loaded) what I raised is still known.
-    inProgress: (open ? open.filter(mine) : inbox?.raisedByMe || []).map(recordRow).filter((r) => !waitingKeys.has(r.key)),
-    completed: (closed || []).filter(mine).map(recordRow).sort((a, b) => new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0)),
+    inProgress: [...(open ? open.filter(mine) : inbox?.raisedByMe || []).map(recordRow), ...(openForms || []).map(formRecordRow)]
+      .filter((r) => !waitingKeys.has(r.key))
+      .sort(latestFirst),
+    completed: [...(closed || []).filter(mine).map(recordRow), ...(closedForms || []).map(formRecordRow)].sort(latestFirst),
   };
 }
 

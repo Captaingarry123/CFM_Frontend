@@ -1,8 +1,8 @@
 import React from 'react';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import LiveInboxScreen from '../LiveInboxScreen';
 import { SIGNED_OUT_EVENT, clearSession, setSession } from '../../../services/v2/apiV2Client';
-import { actOnWorkflowRecord, getInbox, getWorkflowRecord, listWorkflowRecords } from '../../../services/v2/inboxApi';
+import { actOnWorkflowRecord, getInbox, getWorkflowRecord, listInvolvedForms, listWorkflowRecords } from '../../../services/v2/inboxApi';
 import { getMe } from '../../../services/v2/clientAdminApi';
 import { REFRESH_MS } from '../useLiveInbox';
 
@@ -25,6 +25,7 @@ beforeEach(() => {
   getMe.mockResolvedValue({ roleName: 'Port Captain' });
   getInbox.mockResolvedValue({ waitingForMe: [task], waitingForms: [], raisedByMe: [], counts: { waiting: 1, overdue: 0 } });
   listWorkflowRecords.mockResolvedValue([]);
+  listInvolvedForms.mockResolvedValue([]);
   getWorkflowRecord.mockResolvedValue(detail);
   setSession('token', { id: 'u1', fullName: 'Ben Roy' });
 });
@@ -57,7 +58,7 @@ test('shows what is with others and what is finished, and the inbox still opens 
   const { unmount } = render(<LiveInboxScreen />);
   expect(await screen.findByText('Order new ropes')).toBeInTheDocument();
   expect(await screen.findByText('Paint the hatch')).toBeInTheDocument();
-  expect(screen.getByRole('heading', { name: 'Submitted or acted on by me, in progress (1)' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'In progress with other people (1)' })).toBeInTheDocument();
   unmount();
   listWorkflowRecords.mockRejectedValue(new Error('offline'));
   render(<LiveInboxScreen />);
@@ -95,7 +96,7 @@ test('goes back to the sign-in when the server ends the session', async () => {
   render(<LiveInboxScreen />);
   await screen.findByText('Check the crane certificate');
   act(() => { window.dispatchEvent(new CustomEvent(SIGNED_OUT_EVENT)); });
-  await waitFor(() => expect(screen.getByLabelText('Password')).toBeInTheDocument());
+  expect(await screen.findByLabelText('Password')).toBeInTheDocument();
   expect(screen.queryByText('Check the crane certificate')).not.toBeInTheDocument();
 });
 

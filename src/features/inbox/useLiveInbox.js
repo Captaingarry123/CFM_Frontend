@@ -8,12 +8,12 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { v2ErrorMessage } from '../../services/v2/apiV2Client';
-import { getInbox, listWorkflowRecords } from '../../services/v2/inboxApi';
+import { getInbox, listInvolvedForms, listWorkflowRecords } from '../../services/v2/inboxApi';
 
 export const REFRESH_MS = 30000;
 
 const CLOSED = ['done', 'rejected', 'cancelled'];
-/** The two lists below the inbox are extra: when one fails, the inbox itself still shows. */
+/** The lists below the inbox are extra: when one fails, the inbox itself still shows. */
 const orNull = (promise) => promise.catch(() => null);
 const loadClosed = async () => {
   const lists = await Promise.all(CLOSED.map((status) => orNull(listWorkflowRecords(status, 50))));
@@ -21,7 +21,7 @@ const loadClosed = async () => {
 };
 
 export default function useLiveInbox() {
-  const [state, setState] = useState({ inbox: null, open: null, closed: null, error: '', updatedAt: null });
+  const [state, setState] = useState({ inbox: null, open: null, closed: null, openForms: null, closedForms: null, error: '', updatedAt: null });
   const latest = useRef(0);
   const mounted = useRef(false);
 
@@ -32,10 +32,11 @@ export default function useLiveInbox() {
     if (withClosed) {
       // On its own, so that a poll that starts meanwhile does not throw the answer away.
       loadClosed().then((closed) => closed && mounted.current && setState((s) => ({ ...s, closed })));
+      orNull(listInvolvedForms(false, 50)).then((closedForms) => closedForms && mounted.current && setState((s) => ({ ...s, closedForms })));
     }
     try {
-      const [inbox, open] = await Promise.all([getInbox(), orNull(listWorkflowRecords('open'))]);
-      if (isLatest()) setState((s) => ({ ...s, inbox, open, error: '', updatedAt: new Date() }));
+      const [inbox, open, openForms] = await Promise.all([getInbox(), orNull(listWorkflowRecords('open')), orNull(listInvolvedForms(true))]);
+      if (isLatest()) setState((s) => ({ ...s, inbox, open, openForms, error: '', updatedAt: new Date() }));
     } catch (e) {
       // Keep the last list on screen; the message says it may be out of date.
       if (isLatest()) setState((s) => ({ ...s, error: v2ErrorMessage(e, 'Could not load the inbox') }));
