@@ -65,3 +65,29 @@ test('a crashing screen shows the error message, not a blank page, and the sideb
   expect(screen.getByText('home screen')).toBeInTheDocument();
   console.error.mockRestore();
 });
+
+test('badges, top bar buttons and shared data reach the shell', () => {
+  const Count = React.createContext(0);
+  const Portal = definePortal({
+    portalId: 'test',
+    title: 'Test Portal',
+    basePath: '/client/test',
+    defaultScreen: 'home',
+    nav: [{ category: 'Main', items: [{ id: 'home', label: 'Home', icon: 'x' }, { id: 'second', label: 'Second', icon: 'x' }] }],
+    screens: { home: Home, second: Second },
+    Provider: ({ children }) => <Count.Provider value={3}>{children}</Count.Provider>,
+    useNavBadges: () => ({ home: React.useContext(Count), second: 0 }),
+    topbarActions: ({ goTo }) => <button type="button" onClick={() => goTo('second')}>shortcut</button>,
+  });
+  render(
+    <MemoryRouter initialEntries={['/client/test/home']}>
+      <Routes>
+        <Route path="/client/test/*" element={<Portal />} />
+      </Routes>
+    </MemoryRouter>
+  );
+  expect(screen.getByTitle('Home')).toHaveTextContent('Home3');
+  expect(screen.getByTitle('Second')).toHaveTextContent(/^Second$/); // nothing waiting: no "0"
+  fireEvent.click(screen.getByText('shortcut'));
+  expect(screen.getByText('second screen')).toBeInTheDocument();
+});
