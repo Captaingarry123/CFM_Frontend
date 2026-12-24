@@ -20,7 +20,8 @@ import {
 } from '../../services/v2/formsApi';
 import { Button, Field, TextArea, TextInput } from '../client-admin/parts';
 import FieldInput from './FieldInput';
-import { cleanValues, groupBySection, historyLabel, statusText } from './formRules';
+import DuplicateQuestion from './DuplicateQuestion';
+import { cleanValues, duplicatesIn, groupBySection, historyLabel, statusText } from './formRules';
 
 const fmt = (iso) => (iso ? new Date(iso).toLocaleString() : '—');
 
@@ -84,6 +85,7 @@ export default function RecordView({ recordId, onClose, onChanged, onRaise }) {
   const [comment, setComment] = useState('');
   const [busy, setBusy] = useState(false);
   const [showForward, setShowForward] = useState(false);
+  const [found, setFound] = useState(null); // reports that may be the same incident
 
   const load = useCallback(() => {
     getFormRecord(recordId)
@@ -103,10 +105,13 @@ export default function RecordView({ recordId, onClose, onChanged, onRaise }) {
       await fn();
       if (okMessage) toast.success(okMessage);
       setComment('');
+      setFound(null);
       load();
       onChanged?.();
     } catch (e) {
-      toast.error(v2ErrorMessage(e, 'Could not complete the action'));
+      const duplicates = duplicatesIn(e);
+      setFound(duplicates);
+      if (!duplicates) toast.error(v2ErrorMessage(e, 'Could not complete the action'));
     } finally {
       setBusy(false);
     }
@@ -114,6 +119,11 @@ export default function RecordView({ recordId, onClose, onChanged, onRaise }) {
 
   if (!rec) return <p className="!p-4 !text-xs !text-dx-muted">Loading…</p>;
   const editing = rec.canEdit;
+  const submit = (differentFrom) => run(async () => {
+    await saveFormRecord(rec.id, cleanValues(values));
+    await submitFormRecord(rec.id, comment.trim() || undefined, differentFrom);
+  }, 'Submitted');
+  const cancelAsRepeat = () => run(() => voidFormRecord(rec.id, `Same incident as ${found.matches.map((m) => m.reference).join(', ')}`), 'Cancelled');
 
   return (
     <section className="!space-y-3 !p-4 !text-dx-text">
@@ -158,6 +168,9 @@ export default function RecordView({ recordId, onClose, onChanged, onRaise }) {
         </div>
       ))}
 
+      {found ? (
+        <DuplicateQuestion found={found} busy={busy} onBack={() => setFound(null)} onSame={cancelAsRepeat} onDifferent={submit} />
+      ) : null}
       <div className="flex flex-wrap items-end gap-2 print:hidden">
         {editing || rec.canReview || !['draft', 'void'].includes(rec.status) ? (
           <div className="min-w-[280px] flex-1">
@@ -171,10 +184,7 @@ export default function RecordView({ recordId, onClose, onChanged, onRaise }) {
             <Button kind="secondary" disabled={busy} onClick={() => run(() => saveFormRecord(rec.id, cleanValues(values)), 'Saved')}>Save</Button>
             <Button
               disabled={busy}
-              onClick={() => run(async () => {
-                await saveFormRecord(rec.id, cleanValues(values));
-                await submitFormRecord(rec.id, comment.trim() || undefined);
-              }, 'Submitted')}
+              onClick={() => submit()}
             >
               Submit
             </Button>

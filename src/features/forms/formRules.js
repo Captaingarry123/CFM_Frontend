@@ -85,6 +85,50 @@ export function cleanValues(values) {
   return out;
 }
 
+const isBlank = (v) => v === undefined || v === null || (typeof v === 'string' && !v.trim()) || (Array.isArray(v) && !v.length);
+
+/** Labels of the required questions without an answer. The server checks again. */
+export const missingFields = (fields, values) => fields.filter((f) => f.required && isBlank(values[f.key])).map((f) => f.label);
+
+/**
+ * The reports the server found when an incident looks like one already reported, or null
+ * for any other error. repeat = the same incident for certain, which cannot be sent.
+ */
+export function duplicatesIn(error) {
+  const body = error?.response?.data;
+  if (!['possible_duplicate', 'incident_already_reported'].includes(body?.error)) return null;
+  return { repeat: body.error === 'incident_already_reported', matches: body.details?.matches || [] };
+}
+
+/**
+ * Date-times are typed and shown in local time, unless the question itself asks for UTC,
+ * as reports from ships do: then the clock on the form is UTC for everybody.
+ */
+export const asksUtc = (field) => /\bUTC\b/.test(field.label);
+
+const pad = (n) => String(n).padStart(2, '0');
+
+/** Saved time to the value of a datetime-local input. */
+export function toInputTime(field, iso) {
+  const d = new Date(iso);
+  if (!iso || Number.isNaN(d.getTime())) return '';
+  if (asksUtc(field)) return d.toISOString().slice(0, 16);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+/** Value of a datetime-local input to the time that is saved. */
+export function fromInputTime(field, value) {
+  const d = new Date(asksUtc(field) ? `${value}Z` : value);
+  return value && !Number.isNaN(d.getTime()) ? d.toISOString() : undefined;
+}
+
+/** "24 Dec 2026, 14:30 UTC", the same for ship and office. */
+export function utcText(iso) {
+  const d = new Date(iso);
+  if (!iso || Number.isNaN(d.getTime())) return '';
+  return `${d.toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })} UTC`;
+}
+
 /** Department tabs of the hub. Vessel forms are grouped by category; office forms by department. */
 export function hubTabs(templates, side) {
   const key = (t) => (side === 'vessel' ? t.category : t.departmentCode);

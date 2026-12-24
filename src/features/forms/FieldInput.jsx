@@ -9,6 +9,7 @@
 import React from 'react';
 import { Select } from '../../ui';
 import { TextArea, TextInput } from '../client-admin/parts';
+import { asksUtc, fromInputTime, toInputTime, utcText } from './formRules';
 
 const CHECK = [
   { value: 'yes', label: 'Yes' },
@@ -25,7 +26,7 @@ export function valueText(field, value) {
     case 'multiselect':
       return value.join(', ');
     case 'datetime':
-      return new Date(value).toLocaleString();
+      return asksUtc(field) ? utcText(value) : new Date(value).toLocaleString();
     case 'number':
       return field.unit ? `${value} ${field.unit}` : String(value);
     default:
@@ -127,7 +128,7 @@ export default function FieldInput({ field, value, onChange, readOnly }) {
   if (field.type === 'table') control = <TableInput field={field} value={value} onChange={onChange} readOnly={readOnly} />;
   else if (field.type === 'checklist') control = <ChecklistInput field={field} value={value} onChange={onChange} readOnly={readOnly} />;
   else if (readOnly) control = <span className="whitespace-pre-wrap text-dx-text">{valueText(field, value)}</span>;
-  else if (field.type === 'textarea') control = <TextArea rows={3} value={value} onChange={onChange} />;
+  else if (field.type === 'textarea') control = <TextArea rows={3} value={value} onChange={onChange} aria-label={field.label} />;
   else if (field.type === 'select') {
     control = <Select value={value ?? ''} onChange={onChange} options={[{ value: '', label: 'Choose' }, ...field.options]} />;
   } else if (field.type === 'yesno') {
@@ -152,14 +153,15 @@ export default function FieldInput({ field, value, onChange, readOnly }) {
     );
   } else {
     const type = { number: 'number', date: 'date', time: 'time', datetime: 'datetime-local' }[field.type] || 'text';
-    const shown = field.type === 'datetime' && value ? String(value).slice(0, 16) : value;
+    const shown = field.type === 'datetime' ? toInputTime(field, value) : value;
     control = (
       <TextInput
         type={type}
         value={shown}
+        aria-label={field.label}
         onChange={(v) => {
           if (field.type === 'number') onChange(v === '' ? undefined : Number(v));
-          else if (field.type === 'datetime') onChange(v ? new Date(v).toISOString() : undefined);
+          else if (field.type === 'datetime') onChange(fromInputTime(field, v));
           else onChange(v);
         }}
       />

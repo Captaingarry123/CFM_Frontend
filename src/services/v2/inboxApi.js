@@ -19,6 +19,13 @@ export const getInbox = () => data(apiV2.get('/inbox'));
 export const listWorkflowRecords = (status, pageSize = 200) =>
   data(apiV2.get('/workflow-records', { params: { status, pageSize } })).then((r) => r.items);
 
+/**
+ * Forms this person wrote, acted on or was sent, or that their position reviews.
+ * open: still being reviewed (true) or closed and cancelled (false). Latest change first.
+ */
+export const listInvolvedForms = (open, pageSize = 200) =>
+  data(apiV2.get('/forms/records', { params: { involvesMe: 'true', open: String(open), pageSize } })).then((r) => r.items);
+
 /** One record with its history and the actions this person may take on it now. */
 export const getWorkflowRecord = (id) => data(apiV2.get(`/workflow-records/${id}`));
 

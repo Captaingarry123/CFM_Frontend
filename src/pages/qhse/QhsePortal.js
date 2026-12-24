@@ -40,6 +40,7 @@ import { isSectionPermitted } from '../../utils/portalConfigHelper';
 import { QHSE_ROLES_LIST, QHSE_ROLE_SPECS } from './qhseConfig';
 import LiveInboxScreen from '../../features/inbox/LiveInboxScreen';
 import { DepartmentReportsScreen } from '../../features/management';
+import IncidentReport from '../../features/forms/IncidentReport';
 import QhseRankProfilePage from './shared/components/QhseRankProfilePage';
 import './QhsePortal.css';
 import { VesselOptionList } from '../../hooks/useLiveOptions';
@@ -704,103 +705,10 @@ const QhsePortal = ({ defaultRole }) => {
         </div>
       </div>
 
-      {/* ========================================================================= */}
-      {/* MODAL 1: REPORT INCIDENT / NEAR MISS                                      */}
-      {/* ========================================================================= */}
+      {/* MODAL 1: REPORT INCIDENT / NEAR MISS. Saved in the new backend. */}
       {activeModal === 'incident' && (
         <div className="qhse-modal-overlay">
-          <div className="qhse-modal-box">
-            <div className="qhse-modal-header">
-              <div className="flex items-center gap-2">
-                <ShieldAlert className="w-5 h-5 text-rose-500" />
-                <h3>Log Safety Incident / Near-Miss Report</h3>
-              </div>
-              <button className="qhse-modal-close-btn" onClick={() => setActiveModal(null)}>
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                setActiveModal(null);
-                showToast('Incident logged successfully and dispatched to DPA & Safety Manager.');
-              }}
-              className="qhse-modal-body"
-            >
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="qhse-form-group">
-                  <label>Vessel Affected</label>
-                  <select className="qhse-form-input" required defaultValue="MV Pacific Star">
-                    <VesselOptionList />
-                  </select>
-                </div>
-                <div className="qhse-form-group">
-                  <label>Event Date & Time (UTC)</label>
-                  <input
-                    className="qhse-form-input"
-                    type="datetime-local"
-                    required
-                    defaultValue={new Date().toISOString().slice(0, 16)}
-                  />
-                </div>
-                <div className="qhse-form-group">
-                  <label>Severity Category</label>
-                  <select className="qhse-form-input" required defaultValue="Medium">
-                    <option value="Low">Low (First Aid / Minor Property)</option>
-                    <option value="Medium">Medium (Near Miss / Restricted Work)</option>
-                    <option value="High">High (Lost Time Injury / Hull Damage)</option>
-                    <option value="Critical">Critical (Pollution / Major Equipment Failure)</option>
-                  </select>
-                </div>
-                <div className="qhse-form-group">
-                  <label>Location on Vessel</label>
-                  <input
-                    className="qhse-form-input"
-                    type="text"
-                    placeholder="e.g. Engine Room 2nd Deck, Mooring Station Aft"
-                    required
-                    defaultValue="Main Deck Mooring Winch #2"
-                  />
-                </div>
-              </div>
-
-              <div className="qhse-form-group">
-                <label>Incident Summary & Title</label>
-                <input
-                  className="qhse-form-input"
-                  type="text"
-                  placeholder="Brief descriptive summary"
-                  required
-                  defaultValue="Hydraulic line pressure drop during mooring operation"
-                />
-              </div>
-
-              <div className="qhse-form-group">
-                <label>Detailed Description of Event & Immediate Actions Taken</label>
-                <textarea
-                  className="qhse-form-input"
-                  rows="4"
-                  placeholder="Describe exact sequence of events, personnel involved, and containment actions..."
-                  required
-                  defaultValue="During unmooring operations, an unexpected pressure drop occurred on winch #2. The operation was immediately halted and area cordoned off. No personnel were injured. Hydraulic isolation valves shut."
-                />
-              </div>
-
-              <div className="qhse-form-group">
-                <label>Designated Investigator / Coordinator</label>
-                <input className="qhse-form-input" type="text" defaultValue="Safety Superintendent / Master" />
-              </div>
-
-              <div className="qhse-modal-footer">
-                <button type="button" className="qhse-btn-cancel" onClick={() => setActiveModal(null)}>
-                  Cancel
-                </button>
-                <button type="submit" className="qhse-btn-submit">
-                  Submit & Notify Safety Team
-                </button>
-              </div>
-            </form>
-          </div>
+          <IncidentReport onClose={() => setActiveModal(null)} />
         </div>
       )}
 
