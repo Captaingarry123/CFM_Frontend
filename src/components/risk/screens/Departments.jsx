@@ -510,14 +510,18 @@ export function HubStockScreen() {
 /* ---------- vendors ---------- */
 
 export function VendorsScreen() {
-  const { model, openForm, openItem } = useWorkspace();
+  const { model, openForm, openItem, can } = useWorkspace();
   const { reference, step, status, buttons } = useRecordColumns();
   const canScreen = model.me.role === COMPLIANCE_OFFICER;
   return (
     <Screen
       title="Vendors"
       subtitle='Approved vendor list. POs can only go to Approved vendors; "On watch" needs PM sign-off on each PO.'
-      actions={<Button primary icon="fa-handshake" onClick={() => openForm('vendor-request')}>Request new vendor</Button>}
+      actions={
+        can('vendor-request') ? (
+          <Button primary icon="fa-handshake" onClick={() => openForm('vendor-request')}>Request new vendor</Button>
+        ) : null
+      }
     >
       <Card title="Approved vendor list">
         <RecordTable

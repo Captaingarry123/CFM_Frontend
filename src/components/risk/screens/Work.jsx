@@ -3,7 +3,7 @@ import React from 'react';
 import { Button, Card, Figures, Note, RecordTable, Screen } from '../parts';
 import { textColumn, useRecordColumns } from '../recordColumns';
 import { assigneeOptions } from '../forms';
-import { CREATE_TILES, isOtherDepartment, RISK_MANAGER } from '../roles';
+import { isOtherDepartment, RISK_MANAGER } from '../roles';
 import { beforeDash, formatDate, isOpen, isSamePerson } from '../rules';
 import { useWorkspace } from '../workspaceContext';
 
@@ -100,7 +100,7 @@ export function TasksScreen() {
   const { model, openForm } = useWorkspace();
   const { reference, title, step, status, buttons } = useRecordColumns();
   const tasks = model.ofWorkflow('WF-TSK');
-  const canAssign = assigneeOptions({ model, me: model.me }).length > 0;
+  const canAssign = assigneeOptions({ model }).length > 0;
   const columns = [
     reference,
     { ...title, label: 'Task' },
@@ -128,7 +128,8 @@ export function TasksScreen() {
   );
 }
 
-export function EscalationsScreen() {
+/** `path` says who an escalation goes to in this department. */
+export function EscalationsScreen({ path = 'Buyer → Procurement Manager → Head of Procurement → CEO' }) {
   const { model, openForm } = useWorkspace();
   const { reference, title, step, status, buttons } = useRecordColumns();
   const list = model.ofWorkflow('WF-ESC');
@@ -148,7 +149,7 @@ export function EscalationsScreen() {
   return (
     <Screen
       title="Escalations"
-      subtitle="Buyer → Procurement Manager → Head of Procurement → CEO. Every escalation needs a reason."
+      subtitle={`${path}. Every escalation needs a reason.`}
       actions={<Button icon="fa-arrow-up" onClick={() => openForm('escalation')}>Raise escalation</Button>}
     >
       <Card title="To me">
@@ -164,11 +165,11 @@ export function EscalationsScreen() {
 /* ---------- create ---------- */
 
 export function CreateScreen() {
-  const { model, openForm, can } = useWorkspace();
+  const { department, model, openForm, can } = useWorkspace();
   return (
     <Screen title="Create" subtitle="Start a new record.">
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {(CREATE_TILES[model.me.role] || []).map((tile) => (
+        {(department.createTiles[model.me.role] || []).map((tile) => (
           <button
             key={tile.form}
             type="button"

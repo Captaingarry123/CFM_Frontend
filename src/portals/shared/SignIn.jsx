@@ -21,7 +21,7 @@ export function SignInCard({ title, children }) {
   );
 }
 
-export default function SignIn({ notice, onSignedIn }) {
+export default function SignIn({ title, notice, onSignedIn }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -40,7 +40,7 @@ export default function SignIn({ notice, onSignedIn }) {
   };
 
   return (
-    <SignInCard title="Risk & Compliance">
+    <SignInCard title={title}>
       <form onSubmit={submit} className="!space-y-4">
         {notice ? <Notice>{notice}</Notice> : <Note>Sign in with your DexCentral email and password.</Note>}
         <label className="block !text-xs font-medium">

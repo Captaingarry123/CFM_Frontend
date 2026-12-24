@@ -3,15 +3,15 @@
  * new vendor requests. See riskForms.js for how a form is described.
  */
 import { formatDate } from '../rules';
-import { roleLabel, RISK_MANAGER } from '../roles';
+import { roleLabel } from '../roles';
 import { readOnly, reason, riskOptions, riskOwnerOptions } from './options';
 
 const PRIORITIES = ['Normal', 'High', 'Critical'];
 
 const personOption = ({ id, role, name }) => ({ value: id, label: `${name} — ${roleLabel(role)}` });
 
-/** Only the Risk & Compliance Manager assigns work. */
-export const assigneeOptions = ({ model, me }) => (me.role === RISK_MANAGER ? model.assignees.map(personOption) : []);
+/** Empty for a position that does not assign work. */
+export const assigneeOptions = ({ model }) => (model.canAssignTasks ? model.assignees.map(personOption) : []);
 
 /** Escalations only go up, so the list holds people more senior than the reader. */
 const escalationOptions = ({ model }) => model.escalationTargets.map(personOption);

@@ -1,5 +1,5 @@
 /**
- * Shared state of the Risk & Compliance portals.
+ * Shared state of a department's portals. Risk & Compliance was the first to use it.
  *
  * WHY: a step done in one dialog changes the inbox, the badges, the register and
  * the dashboard at once. All of them read from this one place, and after every
@@ -11,8 +11,6 @@
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import riskApi from '../../services/riskApi';
-import { buildModel } from './model';
 import { useWorkspace, WorkspaceContext } from './workspaceContext';
 import FormDialog from './FormDialog';
 import RecordDialog from './RecordDialog';
@@ -23,9 +21,9 @@ import { Button, Dialog, Note } from './parts';
 /** Colleagues work on the same records, so an open screen asks for news once a minute. */
 const REFRESH_EVERY = 60 * 1000;
 
-export function RiskWorkspaceProvider({ api = riskApi, isSample = false, children }) {
+export function RiskWorkspaceProvider({ department, api, isSample = false, children }) {
   const [workspace, setWorkspace] = useState(null);
-  const model = useMemo(() => workspace && buildModel(workspace), [workspace]);
+  const model = useMemo(() => workspace && department.buildModel(workspace), [workspace, department]);
   const [loadError, setLoadError] = useState('');
   const [openWindow, setOpenWindow] = useState(null);
   const [focus, setFocus] = useState({});
@@ -95,6 +93,7 @@ export function RiskWorkspaceProvider({ api = riskApi, isSample = false, childre
 
   const value = useMemo(
     () => ({
+      department,
       model,
       loadError,
       isSample,
@@ -109,7 +108,7 @@ export function RiskWorkspaceProvider({ api = riskApi, isSample = false, childre
       loadDepartment: api.loadDepartment,
       loadRecord: api.loadRecord,
     }),
-    [model, loadError, isSample, focus, reload, focusOn, openForm, openRecord, openItem, submit, can, api]
+    [department, model, loadError, isSample, focus, reload, focusOn, openForm, openRecord, openItem, submit, can, api]
   );
 
   return (

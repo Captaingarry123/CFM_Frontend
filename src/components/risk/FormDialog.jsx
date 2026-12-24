@@ -1,5 +1,5 @@
 /**
- * Draws and submits any form described in ./forms.
+ * Draws and submits any form of the department (see department.js).
  *
  * Rules that hold for every form, as agreed for the whole department:
  *  - completing a workflow step always needs a note, kept in the history;
@@ -8,7 +8,6 @@
  *  - the first problem is shown next to its field and gets the focus.
  */
 import React, { useId, useRef, useState } from 'react';
-import { FORMS } from './forms';
 import { printRiskReport } from './riskReport';
 import { stepLabel, workflowOf } from './rules';
 import { Button, Dialog, Note, Notice, Stack } from './parts';
@@ -25,6 +24,8 @@ const STEP_NOTE = {
 };
 const REASON_WORDS = { return: 'Return', reject: 'Reject / Cancel', escalate: 'Escalate', withdraw: 'Withdraw', cancel: 'Cancel' };
 
+/** Shown, not asked. `content` is a table or a calculation that follows what is typed. */
+const isShownOnly = (field) => field.type === 'readonly' || field.type === 'content';
 const isEmpty = (value) => (Array.isArray(value) ? value.length === 0 : !String(value ?? '').trim());
 const optionsOf = (field, context) =>
   (typeof field.options === 'function' ? field.options(context) : field.options || []).map((option) =>
@@ -35,7 +36,7 @@ function startingValues(sections, start) {
   const values = {};
   sections.forEach((section) =>
     section.fields.forEach((field) => {
-      if (field.type === 'readonly') return;
+      if (isShownOnly(field)) return;
       const given = start[field.name];
       values[field.name] = given ?? (field.type === 'checks' || field.type === 'files' ? [] : '');
     })
@@ -72,8 +73,8 @@ function fieldsToShow({ fields }, form, context, hiddenButtons) {
 
 /** `record` is given when the form completes a step, and missing when it starts something. */
 export default function FormDialog({ form: formId, record = null, item, preset, onClose }) {
-  const { model, submit, openForm } = useWorkspace();
-  const form = FORMS[formId];
+  const { department, model, submit, openForm } = useWorkspace();
+  const form = department.forms[formId];
   const context = { model, me: model.me, record, item };
   const isStep = Boolean(record);
   const hiddenButtons = record?.hiddenButtons || [];
@@ -101,7 +102,7 @@ export default function FormDialog({ form: formId, record = null, item, preset, 
     const problems = {};
     sections.forEach((section) =>
       section.fields.forEach((field) => {
-        if (field.type === 'readonly' || !isEmpty(values[field.name])) return;
+        if (isShownOnly(field) || !isEmpty(values[field.name])) return;
         if (field.requiredFor?.includes(action.id)) {
           problems[field.name] =
             field.type === 'select' ? 'Please choose a person' : `A reason is required to ${action.label} — it is kept in the history`;
@@ -184,6 +185,7 @@ export default function FormDialog({ form: formId, record = null, item, preset, 
                     key={field.name}
                     field={field}
                     context={context}
+                    values={values}
                     value={values[field.name]}
                     error={errors[field.name]}
                     onChange={(value) => setValue(field.name, value)}
@@ -201,7 +203,7 @@ export default function FormDialog({ form: formId, record = null, item, preset, 
 
 const CONTROL = 'w-full rounded-[var(--dx-radius-sm)] border border-dx-border-strong bg-dx-surface !px-3 !py-1.5 !text-[13px]';
 
-function Field({ field, context, value, error, onChange }) {
+function Field({ field, context, values, value, error, onChange }) {
   const id = useId();
   const wide = field.type === 'textarea' || field.type === 'checks';
   const hint =
@@ -209,6 +211,15 @@ function Field({ field, context, value, error, onChange }) {
     (field.requiredFor
       ? `Required to ${field.requiredFor.map((action) => REASON_WORDS[action]).join(', ')} — kept in the history`
       : '');
+
+  if (field.type === 'content') {
+    return (
+      <div className="sm:col-span-2">
+        <div className="!mb-1 !text-xs text-dx-muted">{field.label}</div>
+        {field.render(context, values)}
+      </div>
+    );
+  }
 
   if (field.type === 'readonly') {
     const shown = field.value(context);

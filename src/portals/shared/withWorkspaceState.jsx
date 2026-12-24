@@ -16,7 +16,7 @@ export function withWorkspaceState(ScreenComponent, { title, needs } = {}) {
 
     if (!model) {
       return (
-        <Screen title="Risk & Compliance">
+        <Screen title={title}>
           {loadError ? (
             <Card>
               <Paragraph>{loadError}</Paragraph>
