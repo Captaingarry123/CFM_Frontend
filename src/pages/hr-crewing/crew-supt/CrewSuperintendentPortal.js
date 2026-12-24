@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../../../contexts/AuthContext';
 import { isSectionPermitted } from '../../../utils/portalConfigHelper';
 import { RankScreenRoutes, useRankScreenNav } from '../../shared/rankPortalRouting';
-import { BASE_PATH, DEFAULT_PAGE_ID, SCREEN_IDS } from './portals/routes';
+import { BASE_PATH, DEFAULT_PAGE_ID, SCREEN_ALIASES, SCREEN_IDS } from './portals/routes';
 import { api } from '../../../utils/api';
 import portalNav from './shared/portalNav.json';
 import portalScreensStructured from './shared/portalScreensStructured.json';
@@ -37,6 +37,7 @@ import RetentionAttritionScreen from '../../../components/kpi/RetentionAttrition
 import RbacHierarchyScreen from '../../../components/hierarchy/RbacHierarchyScreen';
 import CommunicationsInboxScreen from '../../../components/messages/CommunicationsInboxScreen';
 import AssignmentsContractsScreen from '../../../components/assignments/AssignmentsContractsScreen';
+import ContractsSwitch from '../../../features/contracts/ContractsSwitch';
 import CrewChangePlanningScreen from '../../../components/crewchanges/CrewChangePlanningScreen';
 import EscalationNotificationsScreen, { useNotificationUnread } from '../../../components/notifications/EscalationNotificationsScreen';
 import './CrewSuperintendentPortal.css';
@@ -102,12 +103,10 @@ const SCREEN_ICONS = {
   's-wages': 'fa-solid fa-money-bill-wave',
   's-mlc': 'fa-solid fa-scale-balanced',
   's-stcw': 'fa-solid fa-certificate',
-  's-flagpsc': 'fa-solid fa-flag',
   's-safety': 'fa-solid fa-shield-halved',
   's-dpa': 'fa-solid fa-user-shield',
   's-kpi': 'fa-solid fa-chart-line',
   's-perf': 'fa-solid fa-star-half-stroke',
-  's-vessel-perf': 'fa-solid fa-ship',
   's-reports': 'fa-solid fa-file-export',
   's-retention': 'fa-solid fa-person-walking-arrow-loop-left',
   's-recruit': 'fa-solid fa-user-plus',
@@ -115,8 +114,6 @@ const SCREEN_ICONS = {
   's-competency': 'fa-solid fa-puzzle-piece',
   's-travel': 'fa-solid fa-plane',
   's-accommodation': 'fa-solid fa-building',
-  's-travel-approvals': 'fa-solid fa-plane-circle-check',
-  's-skynav': 'fa-solid fa-plane-departure',
   's-expenses': 'fa-solid fa-receipt',
   's-tasks': 'fa-solid fa-clipboard-list',
   's-agent-monitor': 'fa-solid fa-tower-broadcast',
@@ -150,6 +147,7 @@ function CrewSuperintendentPortalShell() {
     defaultScreen: DEFAULT_PAGE_ID,
     basePath: BASE_PATH,
     persistKey: ACTIVE_SCREEN_STORAGE_KEY,
+    aliases: SCREEN_ALIASES,
   });
   const setActiveScreen = nav;
   const [showProfile, setShowProfile] = useState(false);
@@ -533,7 +531,7 @@ function CrewSuperintendentPortalShell() {
               />
             ) : activeScreen === 's-joining' ? (
               <JoiningFormalitiesScreen title="Onboarding / Joining Formalities" readOnly />
-            ) : activeScreen === 's-mlc' || activeScreen === 's-flagpsc' ? (
+            ) : activeScreen === 's-mlc' ? (
               <ComplianceReadinessScreen title="STCW / MLC / Flag / PSC Compliance" />
             ) : activeScreen === 's-manning' || activeScreen === 's-pool' ? (
               <ManningPlanScreen
@@ -593,23 +591,11 @@ function CrewSuperintendentPortalShell() {
                 title="Expense & Invoice Oversight"
                 subtitle="Pending and approved expenses from the shared budget module."
               />
-            ) : activeScreen === 's-travel' || activeScreen === 's-travel-approvals' || activeScreen === 's-skynav' ? (
+            ) : activeScreen === 's-travel' ? (
               <TravelLogisticsScreen
                 canWrite={false}
-                initialSection={
-                  activeScreen === 's-travel-approvals'
-                    ? 'approvals'
-                    : activeScreen === 's-skynav'
-                      ? 'skynav'
-                      : 'overview'
-                }
-                title={
-                  activeScreen === 's-travel-approvals'
-                    ? 'Travel Approvals'
-                    : activeScreen === 's-skynav'
-                      ? 'SkyNav Book Flight'
-                      : 'Travel & Logistics'
-                }
+                initialSection="overview"
+                title="Travel & Logistics"
                 subtitle="View travel bookings and logistics (read-only)."
               />
             ) : activeScreen === RETENTION_SCREEN_ID ? (
@@ -618,9 +604,9 @@ function CrewSuperintendentPortalShell() {
               <CoDashboardScreen screenRootId={DASH_SCREEN_ID} onKpisLoaded={handleKpisLoaded} />
             ) : activeScreen === KPI_SCREEN_ID ? (
               <KpiDashboardScreen screenRootId={KPI_SCREEN_ID} onKpisLoaded={handleKpisLoaded} />
-            ) : activeScreen === 's-vessel-perf' || activeScreen === 's-reports' ? (
+            ) : activeScreen === 's-reports' ? (
               <ReportsAnalyticsScreen
-                title={activeScreen === 's-vessel-perf' ? 'Vessel Performance' : 'Reports & Analytics'}
+                title="Reports & Analytics"
                 subtitle="Dashboard, monthly trends, and vessel performance reports."
               />
             ) : activeScreen === 's-tasks' ? (
@@ -682,11 +668,16 @@ function CrewSuperintendentPortalShell() {
                 screenRootId="s-rotation"
               />
             ) : activeScreen === 's-contracts' ? (
-              <AssignmentsContractsScreen
-                preset="rotation"
-                canWrite={false}
-                defaultSection="contracts"
-                screenRootId="s-contracts"
+              <ContractsSwitch
+                role="crew-supt"
+                legacy={
+                  <AssignmentsContractsScreen
+                    preset="rotation"
+                    canWrite={false}
+                    defaultSection="contracts"
+                    screenRootId="s-contracts"
+                  />
+                }
               />
             ) : activeScreen === 's-hierarchy' ? (
               <RbacHierarchyScreen

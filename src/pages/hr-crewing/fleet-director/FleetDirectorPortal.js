@@ -5,7 +5,7 @@ import { isSectionPermitted } from '../../../utils/portalConfigHelper';
 import { useNavigate } from 'react-router-dom';
 import { RankScreenRoutes, useRankScreenNav } from '../../shared/rankPortalRouting';
 import { BASE_PATH, DEFAULT_PAGE_ID, SCREEN_IDS } from './portals/routes';
-import { api, getFullApiUrl } from '../../../utils/api';
+import { api } from '../../../utils/api';
 import UnifiedProfileCard from '../../../components/UnifiedProfileCard';
 import { buildRankProfileInfoCards, rankProfileSubtitle } from '../../../components/buildRankProfileInfoCards';
 import { fetchFleetVesselsStats } from '../../../services/fleetVesselsApi';
@@ -39,12 +39,6 @@ import {
 import { useStaffVesselLiveSync } from '../../../hooks/useStaffVesselLiveSync';
 import { connectionLabel, useLiveVesselPositions } from '../../../hooks/useLiveVesselPositions';
 import CrewChangeActionModal from '../../../components/CrewChangeActionModal';
-import {
-  loadCertificates,
-  paintCertificatesTable,
-  paintLoadingTable as paintCertLoading,
-  computeCertificateStats,
-} from '../../../services/assignmentsWiring';
 import { listApprovals } from '../../../services/crewChangesApi';
 import KpiDashboardScreen from '../crewing-officer/pages/KpiDashboardScreen';
 import StrategicKpiTable from '../../../components/kpi/StrategicKpiTable';
@@ -86,18 +80,6 @@ const FD_PORTAL_SCREENS = new Set([
   'profile',
 ]);
 
-function readStoredFleetScreen() {
-  if (typeof window === 'undefined') return 'dashboard';
-  const fromHash = window.location.hash.replace(/^#/, '').trim();
-  if (fromHash && FD_PORTAL_SCREENS.has(fromHash)) return fromHash;
-  try {
-    const saved = sessionStorage.getItem(FD_SCREEN_STORAGE_KEY);
-    if (saved && FD_PORTAL_SCREENS.has(saved)) return saved;
-  } catch {
-    /* ignore storage errors */
-  }
-  return 'dashboard';
-}
 
 function persistFleetScreen(screenId) {
   if (typeof window === 'undefined' || !FD_PORTAL_SCREENS.has(screenId)) return;
@@ -142,7 +124,6 @@ function FleetDirectorPortalShell() {
 
   const [profileImageUrl, setProfileImageUrl] = useState(user?.profileImageUrl || '');
   const [profileBannerUrl, setProfileBannerUrl] = useState(user?.profileBannerUrl || '');
-  const [isBannerPickerOpen, setIsBannerPickerOpen] = useState(false);
   const [toast, setToast] = useState(null);
   const [mapLoaded, setMapLoaded] = useState(false);
   const [mapStyle, setMapStyle] = useState('default');
@@ -178,8 +159,6 @@ function FleetDirectorPortalShell() {
   const worldMarkersRef = useRef([]);
   const worldMapHasFitRef = useRef(false);
   const locationNamesRef = useRef({});
-  const avatarInputRef = useRef(null);
-  const bannerInputRef = useRef(null);
 
   const vesselsPerPage = 6;
 
@@ -231,7 +210,6 @@ function FleetDirectorPortalShell() {
   const [dryDockList, setDryDockList] = useState([]);
   const [dryDockLoading, setDryDockLoading] = useState(false);
   const [dryDockSearch, setDryDockSearch] = useState('');
-  const [showAddDryDockModal, setShowAddDryDockModal] = useState(false);
   const [dryDockForm, setDryDockForm] = useState({
     vesselId: '',
     description: '',
@@ -554,24 +532,6 @@ function FleetDirectorPortalShell() {
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
   }, [activeScreen, refreshVesselPositions]);
 
-  const predefinedBanners = [
-    { id: 1, name: 'Crystal Coast Aerial', url: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1600&q=80' },
-    { id: 2, name: 'Deep Sea Horizon', url: 'https://images.unsplash.com/photo-1439405326854-014607f694d7?auto=format&fit=crop&w=1600&q=80' },
-    { id: 3, name: 'Tropical Island Shore', url: 'https://images.unsplash.com/photo-1506929194757-81d7017f5499?auto=format&fit=crop&w=1600&q=80' },
-    { id: 4, name: 'Sunset Marine Voyage', url: 'https://images.unsplash.com/photo-1517373116369-9bdb8ccddedc?auto=format&fit=crop&w=1600&q=80' },
-    { id: 5, name: 'Golden Sand Serenity', url: 'https://images.unsplash.com/photo-1473116763249-2faaef81ccda?auto=format&fit=crop&w=1600&q=80' },
-    { id: 6, name: 'Modern Cruise Liner', url: 'https://images.unsplash.com/photo-1548574505-5e239809ee19?auto=format&fit=crop&w=1600&q=80' },
-    { id: 7, name: 'Turquoise Bay Morning', url: 'https://images.unsplash.com/photo-1519046904884-53103b34b206?auto=format&fit=crop&w=1600&q=80' },
-    { id: 8, name: 'Coastal Lighthouse', url: 'https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?auto=format&fit=crop&w=1600&q=80' },
-    { id: 9, name: 'Azure Marine Reef', url: 'https://images.unsplash.com/photo-1544551763-47a0170c923f?auto=format&fit=crop&w=1600&q=80' },
-    { id: 10, name: 'Luxury Yacht Deck', url: 'https://images.unsplash.com/photo-1567899378494-47b22a2ae96a?auto=format&fit=crop&w=1600&q=80' },
-    { id: 11, name: 'Rocky Cliff Coast', url: 'https://images.unsplash.com/photo-1504109586057-7a2ae83d1338?auto=format&fit=crop&w=1600&q=80' },
-    { id: 12, name: 'Pacific Blue Waves', url: 'https://images.unsplash.com/photo-1505118380757-91f5f5632de0?auto=format&fit=crop&w=1600&q=80' },
-    { id: 13, name: 'Majestic Ship Bow', url: 'https://images.unsplash.com/photo-1494412574743-0194856f038f?auto=format&fit=crop&w=1600&q=80' },
-    { id: 14, name: 'Surf Coast Sunrise', url: 'https://images.unsplash.com/photo-1502680390469-be75c86b636f?auto=format&fit=crop&w=1600&q=80' },
-    { id: 15, name: 'Resort Beach View', url: 'https://images.unsplash.com/photo-1499793983690-e29da59ef1c2?auto=format&fit=crop&w=1600&q=80' },
-    { id: 16, name: 'Ocean Starry Night', url: 'https://images.unsplash.com/photo-1502481851512-e9e2529bbbf9?auto=format&fit=crop&w=1600&q=80' }
-  ];
 
   const handleAvatarUpload = async (e) => {
     const file = e.target.files[0];
@@ -621,7 +581,6 @@ function FleetDirectorPortalShell() {
       if (resp.status === 200) {
         setProfileBannerUrl(url);
         setUser(prev => ({ ...prev, profileBannerUrl: url }));
-        setIsBannerPickerOpen(false);
         showToast('Background theme selected!');
       }
     } catch (err) {

@@ -8,6 +8,7 @@ import { useUiStore } from './stores/uiStore'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useLockViewport } from '../shared/hooks/useLockViewport'
 import './SafetyAssistantPortal.css'
+import { DataService } from './shared/services/DataService'
 
 const SCREENS = [
   'dash', 'inbox', 'create', 'workflows', 'escmatrix', 'hierarchy',

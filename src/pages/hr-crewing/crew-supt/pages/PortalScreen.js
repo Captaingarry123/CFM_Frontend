@@ -9,20 +9,11 @@ import {
   decideApproval,
   fetchApprovalInbox,
   fetchApprovalHistory,
-  fetchCrewChangesForTab,
-  fetchCrewChangeHistory,
-  fetchLiveCrewChangesForPlanning,
   paintApprovalTable,
-  paintCrewChangeTable,
-  paintCrewChangeSelects,
-  paintCrewChangeCalendar,
   getCalendarDayItems,
   isBackendCrewChangeId,
-  isSignOnOffRecord,
   crewChangeTableTabIndex,
-  highlightCrewChangeRow,
   paintLoadingTable,
-  updateCrewChangeStatCards,
   readDecisionFromApprovalForm,
   getLocalSignOnOff,
   deleteSignOnOffRecord,
@@ -30,19 +21,14 @@ import {
 } from '../../../../services/crewChangeWiring';
 import coPortalModals from '../../crewing-officer/shared/portalModals.json';
 import HandoverNotesModal from '../../../../components/HandoverNotesModal';
-import { fetchFilteredDrills, paintDrillScheduleTable, addLiveScheduledDrill, getLiveDrillRecords } from '../../../../services/drillScheduleWiring';
+import { fetchFilteredDrills, paintDrillScheduleTable } from '../../../../services/drillScheduleWiring';
 import CrewChangeCalendarDayModal from '../../../../components/CrewChangeCalendarDayModal';
 import SignOnOffViewModal from '../../../../components/SignOnOffViewModal';
 import { LIVE_EVENTS, subscribeToLiveEvents, subscribeToPortalLiveRefresh } from '../../../../services/socket';
 import {
-  loadActiveAssignments,
-  loadExpiringAssignments,
-  loadRotationAssignments,
   loadCertificates,
   loadCriticalCertificates,
   loadExpiringCertificates,
-  paintAssignmentsTable,
-  paintBackToBackPairs,
   paintCertificatesTable,
 } from '../../../../services/assignmentsWiring';
 import { submitCrewChange, getApproval } from '../../../../services/crewChangesApi';
@@ -54,7 +40,6 @@ import {
   formatApprovalItemReference,
   findApprovalInCollections,
 } from '../../../../services/approvalWiring';
-import { CmGanttPlannerScreen } from '../../../CmGanttPlannerScreen';
 import { appConfirm } from '../../../../utils/appDialog';
 import { api } from '../../../../utils/api';
 
@@ -65,75 +50,6 @@ const decodeHtml = (value = '') =>
     .replace(/&mdash;/g, '—')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>');
-
-const getInitials = (name = '') =>
-  String(name)
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() || '')
-    .join('') || 'NA';
-
-const getStatusBadgeClass = (status = '') => {
-  const normalized = String(status).toLowerCase();
-  if (normalized.includes('on board')) return 'b-green';
-  if (normalized.includes('pool')) return 'b-blue';
-  if (normalized.includes('leave') || normalized.includes('deploy')) return 'b-gold';
-  return 'b-blue';
-};
-
-const toCamelCaseStyleProp = (prop = '') =>
-  String(prop)
-    .trim()
-    .replace(/-([a-z])/g, (_, char) => char.toUpperCase());
-
-const parseInlineStyleToObject = (styleText = '') => {
-  if (!styleText || typeof styleText !== 'string') return null;
-  const result = {};
-
-  styleText.split(';').forEach((rule) => {
-    if (!rule.trim()) return;
-    const [rawProp, ...rawValueParts] = rule.split(':');
-    const prop = toCamelCaseStyleProp(rawProp || '');
-    const value = rawValueParts.join(':').trim();
-    if (!prop || !value) return;
-    result[prop] = value;
-  });
-
-  return Object.keys(result).length ? result : null;
-};
-
-const readCellText = (row, index) =>
-  String(row?.querySelectorAll('td')?.[index]?.textContent || '')
-    .replace(/\s+/g, ' ')
-    .trim();
-
-const extractCrewProfileFromRow = (row) => {
-  if (!row) return null;
-
-  const avatar = row.querySelector('.staff-ava');
-  const name = readCellText(row, 2);
-  const vessel = readCellText(row, 4);
-  const normalizedVessel = !vessel || vessel === '—' ? 'In Pool' : vessel;
-  const statusBadge = row.querySelector('td:nth-child(11) .b');
-  const status = statusBadge?.textContent?.trim() || readCellText(row, 10) || 'In Pool';
-
-  return {
-    crewId: readCellText(row, 1),
-    name,
-    rank: readCellText(row, 3),
-    vessel: normalizedVessel,
-    nationality: readCellText(row, 5),
-    age: readCellText(row, 6),
-    contractEnd: readCellText(row, 7),
-    performance: readCellText(row, 9),
-    status,
-    statusClass: getStatusBadgeClass(status),
-    initials: (avatar?.textContent || '').trim() || getInitials(name),
-    avatarStyle: parseInlineStyleToObject(avatar?.getAttribute('style') || ''),
-  };
-};
 
 const PROFILE_VIEW_TABS = [
   { key: 'certificates', label: 'Certificates' },
@@ -489,29 +405,17 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
   const [newDisciplinaryRecordOpen, setNewDisciplinaryRecordOpen] = useState(false);
   const [newDisciplinaryRecordFormHtml, setNewDisciplinaryRecordFormHtml] = useState('');
   const [newRetentionProgramOpen, setNewRetentionProgramOpen] = useState(false);
-  const [newRetentionProgramFormHtml, setNewRetentionProgramFormHtml] = useState('');
   const [newExitInterviewOpen, setNewExitInterviewOpen] = useState(false);
-  const [newExitInterviewFormHtml, setNewExitInterviewFormHtml] = useState('');
   const [newRequisitionOpen, setNewRequisitionOpen] = useState(false);
   const [newRequisitionFormHtml, setNewRequisitionFormHtml] = useState('');
   const [addCourseOpen, setAddCourseOpen] = useState(false);
-  const [addCourseFormHtml, setAddCourseFormHtml] = useState('');
   const [newDevPlanOpen, setNewDevPlanOpen] = useState(false);
-  const [newDevPlanFormHtml, setNewDevPlanFormHtml] = useState('');
   const [newCompetencyAssessmentOpen, setNewCompetencyAssessmentOpen] = useState(false);
-  const [newCompetencyAssessmentFormHtml, setNewCompetencyAssessmentFormHtml] = useState('');
   const [newVisaApplicationOpen, setNewVisaApplicationOpen] = useState(false);
-  const [newVisaApplicationFormHtml, setNewVisaApplicationFormHtml] = useState('');
   const [travelRejectionFormOpen, setTravelRejectionFormOpen] = useState(false);
-  const [selectedTravelRef, setSelectedTravelRef] = useState('');
-  const [travelRejectionFormHtml, setTravelRejectionFormHtml] = useState('');
   const [travelBudgetAdjustmentOpen, setTravelBudgetAdjustmentOpen] = useState(false);
-  const [travelBudgetAdjustmentFormHtml, setTravelBudgetAdjustmentFormHtml] = useState('');
   const [invoiceApprovalFormOpen, setInvoiceApprovalFormOpen] = useState(false);
-  const [selectedInvoiceRef, setSelectedInvoiceRef] = useState('');
-  const [invoiceApprovalFormHtml, setInvoiceApprovalFormHtml] = useState('');
   const [submitExpenseClaimOpen, setSubmitExpenseClaimOpen] = useState(false);
-  const [submitExpenseClaimFormHtml, setSubmitExpenseClaimFormHtml] = useState('');
   const [newCircularOpen, setNewCircularOpen] = useState(false);
   const [newCircularFormHtml, setNewCircularFormHtml] = useState('');
   const [newAnnouncementOpen, setNewAnnouncementOpen] = useState(false);
@@ -649,9 +553,7 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
     }
     if (screenId !== 's-retention') {
       setNewRetentionProgramOpen(false);
-      setNewRetentionProgramFormHtml('');
       setNewExitInterviewOpen(false);
-      setNewExitInterviewFormHtml('');
     }
     if (screenId !== 's-recruit') {
       setNewRequisitionOpen(false);
@@ -659,31 +561,21 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
     }
     if (screenId !== 's-training') {
       setAddCourseOpen(false);
-      setAddCourseFormHtml('');
       setNewDevPlanOpen(false);
-      setNewDevPlanFormHtml('');
     }
     if (screenId !== 's-competency') {
       setNewCompetencyAssessmentOpen(false);
-      setNewCompetencyAssessmentFormHtml('');
     }
     if (screenId !== 's-travel') {
       setNewVisaApplicationOpen(false);
-      setNewVisaApplicationFormHtml('');
     }
     if (screenId !== 's-travel-approvals') {
       setTravelRejectionFormOpen(false);
-      setSelectedTravelRef('');
-      setTravelRejectionFormHtml('');
       setTravelBudgetAdjustmentOpen(false);
-      setTravelBudgetAdjustmentFormHtml('');
     }
     if (screenId !== 's-expenses') {
       setInvoiceApprovalFormOpen(false);
-      setSelectedInvoiceRef('');
-      setInvoiceApprovalFormHtml('');
       setSubmitExpenseClaimOpen(false);
-      setSubmitExpenseClaimFormHtml('');
     }
     if (screenId !== 's-vessel-ops') {
       setScheduleDrillOpen(false);
@@ -713,18 +605,6 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
     }
   }, [screenId, structure, activeTabIndex]);
 
-  useEffect(() => {
-    if (screenId !== 's-crew-profiles' || !structure?.hasTabs) return;
-    const blockedCrewProfileTabs = new Set(['profile view', 'documents', 'service history']);
-    const visibleCrewTabs = (structure.tabs || []).filter(
-      (tab) => !blockedCrewProfileTabs.has(decodeHtml(tab.label).toLowerCase().trim())
-    );
-    if (!visibleCrewTabs.length) return;
-    const isActiveVisible = visibleCrewTabs.some((tab) => tab.index === activeTabIndex);
-    if (!isActiveVisible) {
-      setActiveTabIndex(visibleCrewTabs[0].index);
-    }
-  }, [screenId, structure, activeTabIndex]);
 
   useEffect(() => {
     let cancelled = false;
@@ -777,45 +657,8 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
           return;
         }
 
-        if (screenId === 's-crewchange') {
-          const { upcoming, history, calendar } = await fetchLiveCrewChangesForPlanning();
-          if (cancelled) return;
-          updateCrewChangeStatCards(root, calendar, { upcoming, history });
-          paintCrewChangeSelects(root, calendar);
-          if (activeTabIndex === 0) paintCrewChangeTable(panel(), upcoming);
-          else if (activeTabIndex === 1) paintCrewChangeCalendar(panel(), calendar);
-          else if (activeTabIndex === 3) paintCrewChangeTable(panel(), history);
-          enhanceTables(panel(), { force: true });
-          return;
-        }
 
-        if (screenId === 's-contracts') {
-          const items = activeTabIndex === 2
-            ? await loadExpiringAssignments(90)
-            : await loadActiveAssignments();
-          if (cancelled) return;
-          const contracts = items.filter((c) => c.source !== 'deployment');
-          paintAssignmentsTable(
-            panel(),
-            contracts,
-            activeTabIndex === 2 ? 'expiring' : 'active'
-          );
-          enhanceTables(panel(), { force: true });
-          return;
-        }
 
-        if (screenId === 's-rotation') {
-          if (activeTabIndex === 1) return;
-          const items = await loadRotationAssignments();
-          if (cancelled) return;
-          if (activeTabIndex === 2) {
-            paintBackToBackPairs(panel(), items);
-            return;
-          }
-          paintAssignmentsTable(panel(), items, 'rotation');
-          enhanceTables(panel(), { force: true });
-          return;
-        }
 
         if (screenId === 's-stcw' || screenId === 's-expiry') {
           let filtered;
@@ -1006,44 +849,6 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
     return () => body.removeEventListener('click', onClick);
   }, [approvalFormOpen, crewChangeFormOpen, selectedApprovalId]);
 
-  useEffect(() => {
-    if (!pendingTableView || screenId !== 's-crewchange') return undefined;
-    if (activeTabIndex !== pendingTableView.tab) return undefined;
-
-    let cancelled = false;
-    let attempts = 0;
-
-    const openView = (id, item) => {
-      if (isBackendCrewChangeId(id)) {
-        setDetailCcId(id);
-      } else if (isSignOnOffRecord(item)) {
-        setSooViewRecord(item);
-      } else {
-        toast.error('Unable to open this crew change record.');
-      }
-      setPendingTableView(null);
-    };
-
-    const tryOpenFromMainTable = () => {
-      if (cancelled) return;
-      const root = panelRef.current;
-      const { id, item } = pendingTableView;
-      const rowFound = root ? highlightCrewChangeRow(root, id) : false;
-
-      if (!rowFound && attempts < 20) {
-        attempts += 1;
-        window.setTimeout(tryOpenFromMainTable, 100);
-        return;
-      }
-
-      openView(id, item);
-    };
-
-    window.setTimeout(tryOpenFromMainTable, 100);
-    return () => {
-      cancelled = true;
-    };
-  }, [pendingTableView, activeTabIndex, screenId, ccRefreshTick]);
 
   useEffect(() => {
     const root = panelRef.current;
@@ -1308,54 +1113,7 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
 
       if (!onNavigate) return;
 
-      if (screenId === 's-crewchange') {
-        const actionBtn = event.target.closest('button.tbtn');
-        if (actionBtn && root.contains(actionBtn)) {
-          const actionText = String(actionBtn.textContent || '').toLowerCase().trim();
-          if (actionText.includes('new crew change') || actionText.includes('plan new')) {
-            event.preventDefault();
-            setCrewChangeFormOpen(true);
-            return;
-          }
-        }
-      }
 
-      if (screenId === 's-crew-profiles') {
-        const actionBtn = event.target.closest('button.tbtn');
-        if (actionBtn && root.contains(actionBtn)) {
-          const actionText = String(actionBtn.textContent || '').toLowerCase().trim();
-          if (actionText.includes('view profile')) {
-            event.preventDefault();
-            const row = actionBtn.closest('tr');
-            const crewId = readCellText(row, 1);
-            if (crewId) {
-              onNavigate('s-crew-profile-detail', { crewId });
-            }
-            return;
-          }
-          if (actionText.includes('add new crew')) {
-            event.preventDefault();
-            setCrewFormOpen(true);
-            return;
-          }
-          if (actionText.includes('edit profile')) {
-            event.preventDefault();
-            setEditCrewProfileOpen(true);
-            return;
-          }
-          if (actionText.includes('upload document')) {
-            event.preventDefault();
-            setUploadDocumentOpen(true);
-            return;
-          }
-          if (actionText.includes('cancel')) {
-            event.preventDefault();
-            setEditCrewProfileOpen(false);
-            setUploadDocumentOpen(false);
-            return;
-          }
-        }
-      }
 
       if (screenId === 's-onboard') {
         const actionBtn = event.target.closest('button.tbtn');
@@ -1392,97 +1150,9 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
         }
       }
 
-      if (screenId === 's-contracts') {
-        const actionBtn = event.target.closest('button.tbtn');
-        if (actionBtn && root.contains(actionBtn)) {
-          const actionText = String(actionBtn.textContent || '').toLowerCase().trim();
-          if (actionText.includes('new contract')) {
-            event.preventDefault();
-            setNewContractOpen(true);
-            return;
-          }
-          if (actionText.includes('cancel')) {
-            event.preventDefault();
-            setNewContractOpen(false);
-            return;
-          }
-        }
-      }
 
-      if (screenId === 's-wages') {
-        const actionBtn = event.target.closest('button.tbtn');
-        if (actionBtn && root.contains(actionBtn)) {
-          const actionText = String(actionBtn.textContent || '').toLowerCase().trim();
-          if (actionText.includes('new allotment')) {
-            event.preventDefault();
-            setNewAllotmentOpen(true);
-            return;
-          }
-          if (actionText.includes('new adjustment')) {
-            event.preventDefault();
-            setNewAdjustmentOpen(true);
-            return;
-          }
-          if (actionText.includes('cancel')) {
-            event.preventDefault();
-            if (newAdjustmentOpen) setNewAdjustmentOpen(false);
-            if (newAllotmentOpen) setNewAllotmentOpen(false);
-            return;
-          }
-        }
-      }
 
-      if (screenId === 's-mlc') {
-        const actionBtn = event.target.closest('button.tbtn');
-        if (actionBtn && root.contains(actionBtn)) {
-          const actionText = String(actionBtn.textContent || '').toLowerCase().trim();
-          if (actionText.includes('log deficiency')) {
-            event.preventDefault();
-            setLogDeficiencyOpen(true);
-            return;
-          }
-          if (actionText.includes('new corrective action')) {
-            event.preventDefault();
-            setNewCorrectiveActionOpen(true);
-            return;
-          }
-          if (actionText.includes('schedule inspection')) {
-            event.preventDefault();
-            setScheduleInspectionOpen(true);
-            return;
-          }
-          if (actionText.includes('add dmlc item')) {
-            event.preventDefault();
-            setDmlcReviewOpen(true);
-            return;
-          }
-          if (actionText.includes('cancel')) {
-            event.preventDefault();
-            setDmlcReviewOpen(false);
-            setScheduleInspectionOpen(false);
-            setNewCorrectiveActionOpen(false);
-            setLogDeficiencyOpen(false);
-            return;
-          }
-        }
-      }
 
-      if (screenId === 's-flagpsc') {
-        const actionBtn = event.target.closest('button.tbtn');
-        if (actionBtn && root.contains(actionBtn)) {
-          const actionText = String(actionBtn.textContent || '').toLowerCase().trim();
-          if (actionText.includes('log deficiency')) {
-            event.preventDefault();
-            setLogDeficiencyOpen(true);
-            return;
-          }
-          if (actionText.includes('cancel')) {
-            event.preventDefault();
-            setLogDeficiencyOpen(false);
-            return;
-          }
-        }
-      }
 
       if (screenId === 's-safety') {
         const actionBtn = event.target.closest('button.tbtn');
@@ -1553,28 +1223,6 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
         }
       }
 
-      if (screenId === 's-retention') {
-        const actionBtn = event.target.closest('button.tbtn');
-        if (actionBtn && root.contains(actionBtn)) {
-          const actionText = String(actionBtn.textContent || '').toLowerCase().trim();
-          if (actionText.includes('new program')) {
-            event.preventDefault();
-            setNewRetentionProgramOpen(true);
-            return;
-          }
-          if (actionText.includes('new exit interview')) {
-            event.preventDefault();
-            setNewExitInterviewOpen(true);
-            return;
-          }
-          if (actionText.includes('cancel')) {
-            event.preventDefault();
-            setNewRetentionProgramOpen(false);
-            setNewExitInterviewOpen(false);
-            return;
-          }
-        }
-      }
 
       if (screenId === 's-recruit') {
         const actionBtn = event.target.closest('button.tbtn');
@@ -1593,149 +1241,12 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
         }
       }
 
-      if (screenId === 's-training') {
-        const actionBtn = event.target.closest('button.tbtn');
-        if (actionBtn && root.contains(actionBtn)) {
-          const actionText = String(actionBtn.textContent || '').toLowerCase().trim();
-          if (actionText.includes('add course')) {
-            event.preventDefault();
-            setAddCourseOpen(true);
-            return;
-          }
-          if (actionText.includes('new dev plan')) {
-            event.preventDefault();
-            setNewDevPlanOpen(true);
-            return;
-          }
-          if (actionText.includes('cancel')) {
-            event.preventDefault();
-            setAddCourseOpen(false);
-            setNewDevPlanOpen(false);
-            return;
-          }
-        }
-      }
 
-      if (screenId === 's-competency') {
-        const actionBtn = event.target.closest('button.tbtn');
-        if (actionBtn && root.contains(actionBtn)) {
-          const actionText = String(actionBtn.textContent || '').toLowerCase().trim();
-          if (actionText.includes('new assessment')) {
-            event.preventDefault();
-            setNewCompetencyAssessmentOpen(true);
-            return;
-          }
-          if (actionText.includes('cancel')) {
-            event.preventDefault();
-            setNewCompetencyAssessmentOpen(false);
-            return;
-          }
-        }
-      }
 
-      if (screenId === 's-travel') {
-        const actionBtn = event.target.closest('button.tbtn');
-        if (actionBtn && root.contains(actionBtn)) {
-          const actionText = String(actionBtn.textContent || '').toLowerCase().trim();
-          if (actionText.includes('new visa application')) {
-            event.preventDefault();
-            setNewVisaApplicationOpen(true);
-            return;
-          }
-          if (actionText.includes('cancel')) {
-            event.preventDefault();
-            setNewVisaApplicationOpen(false);
-            return;
-          }
-        }
-      }
 
-      if (screenId === 's-travel-approvals') {
-        const actionBtn = event.target.closest('button.tbtn');
-        if (actionBtn && root.contains(actionBtn)) {
-          const actionText = String(actionBtn.textContent || '').toLowerCase().trim();
-          if (actionText.includes('request additional budget')) {
-            event.preventDefault();
-            setTravelBudgetAdjustmentOpen(true);
-            return;
-          }
-          if (actionText.includes('reject') && !actionText.includes('booking')) {
-            event.preventDefault();
-            const row = actionBtn.closest('tr');
-            const travelRef = row?.querySelector('td')?.textContent?.trim() || '';
-            setSelectedTravelRef(travelRef);
-            setTravelRejectionFormOpen(true);
-            return;
-          }
-          if (actionText.includes('reject booking') || actionText.includes('cancel')) {
-            event.preventDefault();
-            setTravelRejectionFormOpen(false);
-            setTravelBudgetAdjustmentOpen(false);
-            return;
-          }
-        }
-      }
 
-      if (screenId === 's-skynav') {
-        const actionBtn = event.target.closest('button, a, [role="button"]');
-        if (actionBtn && root.contains(actionBtn)) {
-          const actionText = String(actionBtn.textContent || '').toLowerCase().trim();
-          if (actionText.includes('open skynav portal')) {
-            event.preventDefault();
-            window.open('https://sky-nav.net/', '_blank', 'noopener,noreferrer');
-            return;
-          }
-        }
-      }
 
-      if (screenId === 's-expenses') {
-        const actionBtn = event.target.closest('button.tbtn');
-        if (actionBtn && root.contains(actionBtn)) {
-          const actionText = String(actionBtn.textContent || '').toLowerCase().trim();
-          if (actionText.includes('submit expense')) {
-            event.preventDefault();
-            setSubmitExpenseClaimOpen(true);
-            return;
-          }
-          if (actionText.includes('approve') && !actionText.includes('approve all') && !actionText.includes('batch approve')) {
-            event.preventDefault();
-            const row = actionBtn.closest('tr');
-            const invoiceRef = row?.querySelector('td')?.textContent?.trim() || '';
-            setSelectedInvoiceRef(invoiceRef);
-            setInvoiceApprovalFormOpen(true);
-            return;
-          }
-          if (actionText.includes('cancel')) {
-            event.preventDefault();
-            setInvoiceApprovalFormOpen(false);
-            setSubmitExpenseClaimOpen(false);
-            return;
-          }
-        }
-      }
 
-      if (screenId === 's-comms') {
-        const actionBtn = event.target.closest('button.tbtn');
-        if (actionBtn && root.contains(actionBtn)) {
-          const actionText = String(actionBtn.textContent || '').toLowerCase().trim();
-          if (actionText.includes('new circular')) {
-            event.preventDefault();
-            setNewCircularOpen(true);
-            return;
-          }
-          if (actionText.includes('new announcement')) {
-            event.preventDefault();
-            setNewAnnouncementOpen(true);
-            return;
-          }
-          if (actionText.includes('cancel')) {
-            event.preventDefault();
-            setNewCircularOpen(false);
-            setNewAnnouncementOpen(false);
-            return;
-          }
-        }
-      }
 
       if (screenId === 's-vessel-ops') {
         const actionBtn = event.target.closest('button.tbtn, button');
@@ -1900,89 +1411,9 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
     }
   }, [screenId, activeTabIndex]);
 
-  useEffect(() => {
-    if (screenId !== 's-mlc') return;
-    const root = panelRef.current;
-    if (!root) return;
 
-    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
-    const dmlcHeading = headingEls.find((el) =>
-      String(el.textContent || '').toLowerCase().includes('dmlc review form')
-    );
-    const dmlcCard = dmlcHeading?.closest('.card');
-    const dmlcDivider =
-      dmlcCard?.previousElementSibling?.classList?.contains('section-divider')
-        ? dmlcCard.previousElementSibling
-        : null;
 
-    if (!dmlcCard) return;
-    if (!dmlcReviewFormHtml) setDmlcReviewFormHtml(dmlcCard.innerHTML);
-    dmlcCard.style.display = 'none';
-    if (dmlcDivider) dmlcDivider.style.display = 'none';
-  }, [screenId, activeTabIndex, dmlcReviewFormHtml]);
 
-  useEffect(() => {
-    if (screenId !== 's-mlc') return;
-    const root = panelRef.current;
-    if (!root) return;
-
-    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
-    const scheduleHeading = headingEls.find((el) =>
-      String(el.textContent || '').toLowerCase().includes('schedule new inspection')
-    );
-    const scheduleCard = scheduleHeading?.closest('.card');
-    const scheduleDivider =
-      scheduleCard?.previousElementSibling?.classList?.contains('section-divider')
-        ? scheduleCard.previousElementSibling
-        : null;
-
-    if (!scheduleCard) return;
-    if (!scheduleInspectionFormHtml) setScheduleInspectionFormHtml(scheduleCard.innerHTML);
-    scheduleCard.style.display = 'none';
-    if (scheduleDivider) scheduleDivider.style.display = 'none';
-  }, [screenId, activeTabIndex, scheduleInspectionFormHtml]);
-
-  useEffect(() => {
-    if (screenId !== 's-mlc') return;
-    const root = panelRef.current;
-    if (!root) return;
-
-    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
-    const correctiveActionHeading = headingEls.find((el) =>
-      String(el.textContent || '').toLowerCase().includes('new corrective action')
-    );
-    const correctiveActionCard = correctiveActionHeading?.closest('.card');
-    const correctiveActionDivider =
-      correctiveActionCard?.previousElementSibling?.classList?.contains('section-divider')
-        ? correctiveActionCard.previousElementSibling
-        : null;
-
-    if (!correctiveActionCard) return;
-    if (!newCorrectiveActionFormHtml) setNewCorrectiveActionFormHtml(correctiveActionCard.innerHTML);
-    correctiveActionCard.style.display = 'none';
-    if (correctiveActionDivider) correctiveActionDivider.style.display = 'none';
-  }, [screenId, activeTabIndex, newCorrectiveActionFormHtml]);
-
-  useEffect(() => {
-    if (!['s-mlc', 's-flagpsc'].includes(screenId)) return;
-    const root = panelRef.current;
-    if (!root) return;
-
-    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
-    const logDefHeading = headingEls.find((el) =>
-      String(el.textContent || '').toLowerCase().includes('log new crew deficiency')
-    );
-    const logDefCard = logDefHeading?.closest('.card');
-    const logDefDivider =
-      logDefCard?.previousElementSibling?.classList?.contains('section-divider')
-        ? logDefCard.previousElementSibling
-        : null;
-
-    if (!logDefCard) return;
-    if (!logDeficiencyFormHtml) setLogDeficiencyFormHtml(logDefCard.innerHTML);
-    logDefCard.style.display = 'none';
-    if (logDefDivider) logDefDivider.style.display = 'none';
-  }, [screenId, activeTabIndex, logDeficiencyFormHtml]);
 
   useEffect(() => {
     if (screenId !== 's-safety') return;
@@ -2110,47 +1541,7 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
     if (disciplinaryDivider) disciplinaryDivider.style.display = 'none';
   }, [screenId, activeTabIndex, newDisciplinaryRecordFormHtml]);
 
-  useEffect(() => {
-    if (screenId !== 's-retention') return;
-    const root = panelRef.current;
-    if (!root) return;
 
-    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
-    const retentionHeading = headingEls.find((el) =>
-      String(el.textContent || '').toLowerCase().includes('create retention program')
-    );
-    const retentionCard = retentionHeading?.closest('.card');
-    const retentionDivider =
-      retentionCard?.previousElementSibling?.classList?.contains('section-divider')
-        ? retentionCard.previousElementSibling
-        : null;
-
-    if (!retentionCard) return;
-    if (!newRetentionProgramFormHtml) setNewRetentionProgramFormHtml(retentionCard.innerHTML);
-    retentionCard.style.display = 'none';
-    if (retentionDivider) retentionDivider.style.display = 'none';
-  }, [screenId, activeTabIndex, newRetentionProgramFormHtml]);
-
-  useEffect(() => {
-    if (screenId !== 's-retention') return;
-    const root = panelRef.current;
-    if (!root) return;
-
-    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
-    const exitInterviewHeading = headingEls.find((el) =>
-      String(el.textContent || '').toLowerCase().includes('conduct exit interview')
-    );
-    const exitInterviewCard = exitInterviewHeading?.closest('.card');
-    const exitInterviewDivider =
-      exitInterviewCard?.previousElementSibling?.classList?.contains('section-divider')
-        ? exitInterviewCard.previousElementSibling
-        : null;
-
-    if (!exitInterviewCard) return;
-    if (!newExitInterviewFormHtml) setNewExitInterviewFormHtml(exitInterviewCard.innerHTML);
-    exitInterviewCard.style.display = 'none';
-    if (exitInterviewDivider) exitInterviewDivider.style.display = 'none';
-  }, [screenId, activeTabIndex, newExitInterviewFormHtml]);
 
   useEffect(() => {
     if (screenId !== 's-recruit') return;
@@ -2173,173 +1564,13 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
     if (requisitionDivider) requisitionDivider.style.display = 'none';
   }, [screenId, activeTabIndex, newRequisitionFormHtml]);
 
-  useEffect(() => {
-    if (screenId !== 's-training') return;
-    const root = panelRef.current;
-    if (!root) return;
 
-    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
-    const addCourseHeading = headingEls.find((el) =>
-      String(el.textContent || '').toLowerCase().includes('schedule training enrollment')
-    );
-    const addCourseCard = addCourseHeading?.closest('.card');
-    const addCourseDivider =
-      addCourseCard?.previousElementSibling?.classList?.contains('section-divider')
-        ? addCourseCard.previousElementSibling
-        : null;
 
-    if (!addCourseCard) return;
-    if (!addCourseFormHtml) setAddCourseFormHtml(addCourseCard.innerHTML);
-    addCourseCard.style.display = 'none';
-    if (addCourseDivider) addCourseDivider.style.display = 'none';
-  }, [screenId, activeTabIndex, addCourseFormHtml]);
 
-  useEffect(() => {
-    if (screenId !== 's-training') return;
-    const root = panelRef.current;
-    if (!root) return;
 
-    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
-    const devPlanHeading = headingEls.find((el) =>
-      String(el.textContent || '').toLowerCase().includes('create development plan')
-    );
-    const devPlanCard = devPlanHeading?.closest('.card');
-    const devPlanDivider =
-      devPlanCard?.previousElementSibling?.classList?.contains('section-divider')
-        ? devPlanCard.previousElementSibling
-        : null;
 
-    if (!devPlanCard) return;
-    if (!newDevPlanFormHtml) setNewDevPlanFormHtml(devPlanCard.innerHTML);
-    devPlanCard.style.display = 'none';
-    if (devPlanDivider) devPlanDivider.style.display = 'none';
-  }, [screenId, activeTabIndex, newDevPlanFormHtml]);
 
-  useEffect(() => {
-    if (screenId !== 's-competency') return;
-    const root = panelRef.current;
-    if (!root) return;
 
-    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
-    const competencyHeading = headingEls.find((el) =>
-      String(el.textContent || '').toLowerCase().includes('conduct competency assessment')
-    );
-    const competencyCard = competencyHeading?.closest('.card');
-    const competencyDivider =
-      competencyCard?.previousElementSibling?.classList?.contains('section-divider')
-        ? competencyCard.previousElementSibling
-        : null;
-
-    if (!competencyCard) return;
-    if (!newCompetencyAssessmentFormHtml) setNewCompetencyAssessmentFormHtml(competencyCard.innerHTML);
-    competencyCard.style.display = 'none';
-    if (competencyDivider) competencyDivider.style.display = 'none';
-  }, [screenId, activeTabIndex, newCompetencyAssessmentFormHtml]);
-
-  useEffect(() => {
-    if (screenId !== 's-travel') return;
-    const root = panelRef.current;
-    if (!root) return;
-
-    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
-    const visaAppHeading = headingEls.find((el) =>
-      String(el.textContent || '').toLowerCase().includes('visa application form')
-    );
-    const visaAppCard = visaAppHeading?.closest('.card');
-    const visaAppDivider =
-      visaAppCard?.previousElementSibling?.classList?.contains('section-divider')
-        ? visaAppCard.previousElementSibling
-        : null;
-
-    if (!visaAppCard) return;
-    if (!newVisaApplicationFormHtml) setNewVisaApplicationFormHtml(visaAppCard.innerHTML);
-    visaAppCard.style.display = 'none';
-    if (visaAppDivider) visaAppDivider.style.display = 'none';
-  }, [screenId, activeTabIndex, newVisaApplicationFormHtml]);
-
-  useEffect(() => {
-    if (screenId !== 's-travel-approvals') return;
-    const root = panelRef.current;
-    if (!root) return;
-
-    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
-    const rejectionHeading = headingEls.find((el) =>
-      String(el.textContent || '').toLowerCase().includes('travel rejection form')
-    );
-    const rejectionCard = rejectionHeading?.closest('.card');
-    const rejectionDivider =
-      rejectionCard?.previousElementSibling?.classList?.contains('section-divider')
-        ? rejectionCard.previousElementSibling
-        : null;
-
-    if (!rejectionCard) return;
-    if (!travelRejectionFormHtml) setTravelRejectionFormHtml(rejectionCard.innerHTML);
-    rejectionCard.style.display = 'none';
-    if (rejectionDivider) rejectionDivider.style.display = 'none';
-  }, [screenId, activeTabIndex, travelRejectionFormHtml]);
-
-  useEffect(() => {
-    if (screenId !== 's-travel-approvals') return;
-    const root = panelRef.current;
-    if (!root) return;
-
-    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
-    const budgetAdjustmentHeading = headingEls.find((el) =>
-      String(el.textContent || '').toLowerCase().includes('adjust vessel travel budget')
-    );
-    const budgetAdjustmentCard = budgetAdjustmentHeading?.closest('.card');
-    const budgetAdjustmentDivider =
-      budgetAdjustmentCard?.previousElementSibling?.classList?.contains('section-divider')
-        ? budgetAdjustmentCard.previousElementSibling
-        : null;
-
-    if (!budgetAdjustmentCard) return;
-    if (!travelBudgetAdjustmentFormHtml) setTravelBudgetAdjustmentFormHtml(budgetAdjustmentCard.innerHTML);
-    budgetAdjustmentCard.style.display = 'none';
-    if (budgetAdjustmentDivider) budgetAdjustmentDivider.style.display = 'none';
-  }, [screenId, activeTabIndex, travelBudgetAdjustmentFormHtml]);
-
-  useEffect(() => {
-    if (screenId !== 's-expenses') return;
-    const root = panelRef.current;
-    if (!root) return;
-
-    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
-    const invoiceApprovalHeading = headingEls.find((el) =>
-      String(el.textContent || '').toLowerCase().includes('invoice approval action')
-    );
-    const invoiceApprovalCard = invoiceApprovalHeading?.closest('.card');
-    const invoiceApprovalDivider =
-      invoiceApprovalCard?.previousElementSibling?.classList?.contains('section-divider')
-        ? invoiceApprovalCard.previousElementSibling
-        : null;
-
-    if (!invoiceApprovalCard) return;
-    if (!invoiceApprovalFormHtml) setInvoiceApprovalFormHtml(invoiceApprovalCard.innerHTML);
-    invoiceApprovalCard.style.display = 'none';
-    if (invoiceApprovalDivider) invoiceApprovalDivider.style.display = 'none';
-  }, [screenId, activeTabIndex, invoiceApprovalFormHtml]);
-
-  useEffect(() => {
-    if (screenId !== 's-expenses') return;
-    const root = panelRef.current;
-    if (!root) return;
-
-    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
-    const submitExpenseHeading = headingEls.find((el) =>
-      String(el.textContent || '').toLowerCase().includes('submit expense claim')
-    );
-    const submitExpenseCard = submitExpenseHeading?.closest('.card');
-    const submitExpenseDivider =
-      submitExpenseCard?.previousElementSibling?.classList?.contains('section-divider')
-        ? submitExpenseCard.previousElementSibling
-        : null;
-
-    if (!submitExpenseCard) return;
-    if (!submitExpenseClaimFormHtml) setSubmitExpenseClaimFormHtml(submitExpenseCard.innerHTML);
-    submitExpenseCard.style.display = 'none';
-    if (submitExpenseDivider) submitExpenseDivider.style.display = 'none';
-  }, [screenId, activeTabIndex, submitExpenseClaimFormHtml]);
 
   useEffect(() => {
     if (screenId !== 's-rejection-reports') return;
@@ -2361,35 +1592,6 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
     if (aiPatternDivider) aiPatternDivider.style.display = 'none';
   }, [screenId, activeTabIndex]);
 
-  useEffect(() => {
-    if (screenId !== 's-mlc') return;
-    const root = panelRef.current;
-    if (!root) return;
-
-    const actionButtons = Array.from(root.querySelectorAll('button.tbtn'));
-    actionButtons.forEach((btn) => {
-      const lowerText = String(btn.textContent || '').toLowerCase();
-      let iconClass = '';
-      let label = '';
-
-      if (lowerText.includes('new corrective action')) {
-        iconClass = 'fa-screwdriver-wrench';
-        label = 'New Corrective Action';
-      } else if (lowerText.includes('schedule inspection')) {
-        iconClass = 'fa-calendar-plus';
-        label = 'Schedule Inspection';
-      } else if (lowerText.includes('add dmlc item')) {
-        iconClass = 'fa-clipboard-check';
-        label = 'Add DMLC Item';
-      } else if (lowerText.includes('log deficiency')) {
-        iconClass = 'fa-clipboard-list';
-        label = 'Log Deficiency';
-      }
-
-      if (!iconClass || !label) return;
-      btn.innerHTML = `<i class="fa-solid ${iconClass}"></i> ${label}`;
-    });
-  }, [screenId, activeTabIndex, newCorrectiveActionOpen, scheduleInspectionOpen]);
 
   useEffect(() => {
     if (screenId !== 's-safety') return;
@@ -2624,21 +1826,6 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
     };
   }, [screenId, activeTabIndex, newAppraisalOpen]);
 
-  useEffect(() => {
-    if (screenId !== 's-retention') return;
-    const root = panelRef.current;
-    if (!root) return;
-
-    const actionButtons = Array.from(root.querySelectorAll('button.tbtn'));
-    actionButtons.forEach((btn) => {
-      const lowerText = String(btn.textContent || '').toLowerCase();
-      if (lowerText.includes('new program')) {
-        btn.textContent = '+ New Program';
-      } else if (lowerText.includes('new exit interview')) {
-        btn.textContent = '+ New Exit Interview';
-      }
-    });
-  }, [screenId, activeTabIndex, newRetentionProgramOpen, newExitInterviewOpen]);
 
   useEffect(() => {
     if (screenId !== 's-recruit') return;
@@ -2654,81 +1841,10 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
     });
   }, [screenId, activeTabIndex, newRequisitionOpen]);
 
-  useEffect(() => {
-    if (screenId !== 's-training') return;
-    const root = panelRef.current;
-    if (!root) return;
 
-    const actionButtons = Array.from(root.querySelectorAll('button.tbtn'));
-    actionButtons.forEach((btn) => {
-      const lowerText = String(btn.textContent || '').toLowerCase();
-      if (lowerText.includes('add course')) {
-        btn.textContent = '+ Add Course';
-      } else if (lowerText.includes('new dev plan')) {
-        btn.textContent = '+ New Dev Plan';
-      }
-    });
-  }, [screenId, activeTabIndex, addCourseOpen, newDevPlanOpen]);
 
-  useEffect(() => {
-    if (screenId !== 's-competency') return;
-    const root = panelRef.current;
-    if (!root) return;
 
-    const actionButtons = Array.from(root.querySelectorAll('button.tbtn'));
-    actionButtons.forEach((btn) => {
-      const lowerText = String(btn.textContent || '').toLowerCase();
-      if (lowerText.includes('new assessment')) {
-        btn.textContent = '+ New Assessment';
-      }
-    });
-  }, [screenId, activeTabIndex, newCompetencyAssessmentOpen]);
 
-  useEffect(() => {
-    if (!['s-expenses', 's-tasks'].includes(screenId)) return;
-    const root = panelRef.current;
-    if (!root) return;
-
-    const actionButtons = Array.from(root.querySelectorAll('button.tbtn'));
-    actionButtons.forEach((btn) => {
-      const plusIcon = btn.querySelector('i[class*="fa-plus"]');
-      if (!plusIcon) return;
-
-      const rawLabel = String(btn.textContent || '');
-      const normalizedLabel = rawLabel.replace(/^\s*\+\s*/, '').replace(/\s{2,}/g, ' ').trim();
-      if (!normalizedLabel || normalizedLabel === rawLabel.trim()) return;
-
-      const iconClass = plusIcon.getAttribute('class') || 'fa-solid fa-plus';
-      btn.innerHTML = `<i class="${iconClass}"></i> ${normalizedLabel}`;
-    });
-  }, [screenId, activeTabIndex, submitExpenseClaimOpen]);
-
-  useEffect(() => {
-    if (screenId !== 's-travel') return;
-    const root = panelRef.current;
-    if (!root) return;
-
-    const actionButtons = Array.from(root.querySelectorAll('button.tbtn'));
-    actionButtons.forEach((btn) => {
-      const lowerText = String(btn.textContent || '').toLowerCase();
-      if (lowerText.includes('new visa application')) {
-        btn.textContent = '+ New Visa Application';
-      }
-    });
-  }, [screenId, activeTabIndex, newVisaApplicationOpen]);
-
-  useEffect(() => {
-    if (screenId !== 's-flagpsc') return;
-    const root = panelRef.current;
-    if (!root) return;
-
-    const actionButtons = Array.from(root.querySelectorAll('button.tbtn'));
-    actionButtons.forEach((btn) => {
-      const lowerText = String(btn.textContent || '').toLowerCase();
-      if (!lowerText.includes('log deficiency')) return;
-      btn.innerHTML = '<i class="fa-solid fa-clipboard-list"></i> Log Deficiency';
-    });
-  }, [screenId, activeTabIndex, logDeficiencyOpen]);
 
   useEffect(() => {
     if (screenId !== 's-approvals') return;
@@ -2839,160 +1955,12 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
     actionsContainer.insertBefore(triggerBtn, aiGapAnalysisBtn);
   }, [screenId, activeTabIndex, gapResolutionOpen]);
 
-  useEffect(() => {
-    if (screenId !== 's-crew-profiles') return;
-    const root = panelRef.current;
-    if (!root) return;
 
-    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
-    const filterHeading = headingEls.find((el) =>
-      String(el.textContent || '').toLowerCase().includes('crew search')
-    );
-    const filterCard = filterHeading?.closest('.card');
-    const filterDivider =
-      filterCard?.nextElementSibling?.classList?.contains('section-divider')
-        ? filterCard.nextElementSibling
-        : null;
 
-    if (!filterCard) return;
-    filterCard.style.display = 'none';
-    if (filterDivider) filterDivider.style.display = 'none';
-  }, [screenId, activeTabIndex]);
 
-  useEffect(() => {
-    if (screenId !== 's-contracts') return;
-    const root = panelRef.current;
-    if (!root) return;
 
-    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
-    const contractHeading = headingEls.find((el) =>
-      String(el.textContent || '').toLowerCase().includes('new manning agency contract')
-    );
-    const contractCard = contractHeading?.closest('.card');
-    const contractDivider =
-      contractCard?.previousElementSibling?.classList?.contains('section-divider')
-        ? contractCard.previousElementSibling
-        : null;
 
-    if (!contractCard) return;
-    if (!newContractFormHtml) setNewContractFormHtml(contractCard.innerHTML);
-    contractCard.style.display = 'none';
-    if (contractDivider) contractDivider.style.display = 'none';
-  }, [screenId, activeTabIndex, newContractFormHtml]);
 
-  useEffect(() => {
-    if (screenId !== 's-contracts') return;
-    const root = panelRef.current;
-    if (!root) return;
-
-    const actionButtons = Array.from(root.querySelectorAll('button.tbtn'));
-    actionButtons.forEach((btn) => {
-      const lowerText = String(btn.textContent || '').toLowerCase();
-      let iconClass = '';
-      let label = '';
-
-      if (lowerText.includes('new contract')) {
-        iconClass = 'fa-file-signature';
-        label = 'New Contract';
-      } else if (lowerText.includes('new cba')) {
-        iconClass = 'fa-scale-balanced';
-        label = 'New CBA';
-      } else if (lowerText.includes('new template')) {
-        iconClass = 'fa-file-lines';
-        label = 'New Template';
-      }
-
-      if (!iconClass || !label) return;
-      btn.innerHTML = `<i class="fa-solid ${iconClass}"></i> ${label}`;
-    });
-  }, [screenId, activeTabIndex, newContractOpen]);
-
-  useEffect(() => {
-    if (screenId !== 's-wages') return;
-    const root = panelRef.current;
-    if (!root) return;
-
-    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
-    const allotmentHeading = headingEls.find((el) => {
-      const text = String(el.textContent || '').toLowerCase();
-      return text.includes('new / edit allotment') || text.includes('new/edit allotment');
-    });
-    const allotmentCard = allotmentHeading?.closest('.card');
-    const allotmentDivider =
-      allotmentCard?.previousElementSibling?.classList?.contains('section-divider')
-        ? allotmentCard.previousElementSibling
-        : null;
-
-    if (!allotmentCard) return;
-    if (!newAllotmentFormHtml) setNewAllotmentFormHtml(allotmentCard.innerHTML);
-    allotmentCard.style.display = 'none';
-    if (allotmentDivider) allotmentDivider.style.display = 'none';
-  }, [screenId, activeTabIndex, newAllotmentFormHtml]);
-
-  useEffect(() => {
-    if (screenId !== 's-wages') return;
-    const root = panelRef.current;
-    if (!root) return;
-
-    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
-    const adjustmentHeading = headingEls.find((el) =>
-      String(el.textContent || '').toLowerCase().includes('submit wage adjustment')
-    );
-    const adjustmentCard = adjustmentHeading?.closest('.card');
-    const adjustmentDivider =
-      adjustmentCard?.previousElementSibling?.classList?.contains('section-divider')
-        ? adjustmentCard.previousElementSibling
-        : null;
-
-    if (!adjustmentCard) return;
-    if (!newAdjustmentFormHtml) setNewAdjustmentFormHtml(adjustmentCard.innerHTML);
-    adjustmentCard.style.display = 'none';
-    if (adjustmentDivider) adjustmentDivider.style.display = 'none';
-  }, [screenId, activeTabIndex, newAdjustmentFormHtml]);
-
-  useEffect(() => {
-    if (screenId !== 's-crew-profiles') return;
-    const root = panelRef.current;
-    if (!root) return;
-
-    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
-    const editHeading = headingEls.find((el) =>
-      String(el.textContent || '').toLowerCase().includes('edit crew profile')
-    );
-    const editCard = editHeading?.closest('.card');
-    const editDivider =
-      editCard?.previousElementSibling?.classList?.contains('section-divider')
-        ? editCard.previousElementSibling
-        : null;
-
-    if (!editCard) return;
-
-    if (!editCrewProfileFormHtml) setEditCrewProfileFormHtml(editCard.innerHTML);
-    editCard.style.display = 'none';
-    if (editDivider) editDivider.style.display = 'none';
-  }, [screenId, activeTabIndex, editCrewProfileFormHtml]);
-
-  useEffect(() => {
-    if (screenId !== 's-crew-profiles') return;
-    const root = panelRef.current;
-    if (!root) return;
-
-    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
-    const uploadHeading = headingEls.find((el) =>
-      String(el.textContent || '').toLowerCase().includes('upload new document')
-    );
-    const uploadCard = uploadHeading?.closest('.card');
-    const uploadDivider =
-      uploadCard?.previousElementSibling?.classList?.contains('section-divider')
-        ? uploadCard.previousElementSibling
-        : null;
-
-    if (!uploadCard) return;
-
-    if (!uploadDocumentFormHtml) setUploadDocumentFormHtml(uploadCard.innerHTML);
-    uploadCard.style.display = 'none';
-    if (uploadDivider) uploadDivider.style.display = 'none';
-  }, [screenId, activeTabIndex, uploadDocumentFormHtml]);
 
   useEffect(() => {
     const root = panelRef.current;
@@ -3110,75 +2078,9 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
     }
   }, [approvalFormOpen, screenId, selectedApprovalId, selectedApprovalLabel, approvalFormHtml]);
 
-  useEffect(() => {
-    if (!travelRejectionFormOpen || screenId !== 's-travel-approvals') return;
-    const modalBody = modalBodyRef.current;
-    if (!modalBody) return;
 
-    const selectRefField = modalBody.querySelector('select.fi');
-    if (selectRefField && selectedTravelRef) {
-      const matchingOption = Array.from(selectRefField.options || []).find((opt) =>
-        String(opt.textContent || '').includes(selectedTravelRef)
-      );
-      if (matchingOption) selectRefField.value = matchingOption.value;
-    }
-  }, [travelRejectionFormOpen, screenId, selectedTravelRef, travelRejectionFormHtml]);
 
-  useEffect(() => {
-    if (!invoiceApprovalFormOpen || screenId !== 's-expenses') return;
-    const modalBody = modalBodyRef.current;
-    if (!modalBody) return;
 
-    const selectInvoiceField = modalBody.querySelector('select.fi');
-    if (selectInvoiceField && selectedInvoiceRef) {
-      const matchingOption = Array.from(selectInvoiceField.options || []).find((opt) =>
-        String(opt.textContent || '').includes(selectedInvoiceRef)
-      );
-      if (matchingOption) selectInvoiceField.value = matchingOption.value;
-    }
-  }, [invoiceApprovalFormOpen, screenId, selectedInvoiceRef, invoiceApprovalFormHtml]);
-
-  useEffect(() => {
-    if (screenId !== 's-comms') return;
-    const root = panelRef.current;
-    if (!root) return;
-
-    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
-    const circularHeading = headingEls.find((el) =>
-      String(el.textContent || '').toLowerCase().includes('issue fleet circular')
-    );
-    const circularCard = circularHeading?.closest('.card');
-    const circularDivider =
-      circularCard?.previousElementSibling?.classList?.contains('section-divider')
-        ? circularCard.previousElementSibling
-        : null;
-
-    if (!circularCard) return;
-    if (!newCircularFormHtml) setNewCircularFormHtml(circularCard.innerHTML);
-    circularCard.style.display = 'none';
-    if (circularDivider) circularDivider.style.display = 'none';
-  }, [screenId, activeTabIndex, newCircularFormHtml]);
-
-  useEffect(() => {
-    if (screenId !== 's-comms') return;
-    const root = panelRef.current;
-    if (!root) return;
-
-    const headingEls = Array.from(root.querySelectorAll('.card .ch h3'));
-    const announcementHeading = headingEls.find((el) =>
-      String(el.textContent || '').toLowerCase().includes('post announcement')
-    );
-    const announcementCard = announcementHeading?.closest('.card');
-    const announcementDivider =
-      announcementCard?.previousElementSibling?.classList?.contains('section-divider')
-        ? announcementCard.previousElementSibling
-        : null;
-
-    if (!announcementCard) return;
-    if (!newAnnouncementFormHtml) setNewAnnouncementFormHtml(announcementCard.innerHTML);
-    announcementCard.style.display = 'none';
-    if (announcementDivider) announcementDivider.style.display = 'none';
-  }, [screenId, activeTabIndex, newAnnouncementFormHtml]);
 
   const anyFormModalOpen = approvalFormOpen || crewFormOpen || crewChangeFormOpen
     || editCrewProfileOpen || uploadDocumentOpen || planReliefOpen || welfareConcernOpen
@@ -3362,16 +2264,8 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
     selectedApprovalId,
   ]);
 
-  if (screenId === 's-retention') return null;
   if (!structure) return null;
 
-  if (screenId === 's-gantt') {
-    return (
-      <div className="screen active" id={screenId} ref={panelRef}>
-        <CmGanttPlannerScreen screenRootId={screenId} />
-      </div>
-    );
-  }
 
   if (!structure.hasTabs) {
     return (
@@ -3386,12 +2280,6 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
   if (screenId === 's-fleet') {
     tabs
       .filter((tab) => decodeHtml(tab.label).toLowerCase().includes('vessel manning'))
-      .forEach((tab) => hiddenTabIndexes.add(tab.index));
-  }
-  if (screenId === 's-crew-profiles') {
-    const blockedCrewProfileTabs = new Set(['profile view', 'documents', 'service history']);
-    tabs
-      .filter((tab) => blockedCrewProfileTabs.has(decodeHtml(tab.label).toLowerCase().trim()))
       .forEach((tab) => hiddenTabIndexes.add(tab.index));
   }
   const visibleTabs = tabs.filter((tab) => !hiddenTabIndexes.has(tab.index));
@@ -3535,123 +2423,6 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
         )}
       </SuptFormModal>
 
-      <SuptFormModal
-        open={screenId === 's-crew-profiles' && crewFormOpen}
-        onClose={() => setCrewFormOpen(false)}
-        title="Add New Crew"
-        iconClass="fa-solid fa-user-plus"
-        closeLabel="Close add new crew form"
-      >
-        <div>
-              <div className="form-row">
-                <div className="fg">
-                  <label className="fl">Name / ID</label>
-                  <input type="text" className="fi" placeholder="Search by name, ID or CDC number" />
-                </div>
-                <div className="fg">
-                  <label className="fl">Rank</label>
-                  <select className="fi">
-                    <option>All Ranks</option>
-                    <option>Master</option>
-                    <option>C/O</option>
-                    <option>2/O</option>
-                    <option>3/O</option>
-                    <option>C/E</option>
-                    <option>2/E</option>
-                    <option>3/E</option>
-                    <option>ETO</option>
-                    <option>AB</option>
-                  </select>
-                </div>
-                <div className="fg">
-                  <label className="fl">Vessel</label>
-                  <select className="fi">
-                    <option>All Vessels</option>
-                    <option>MV Pacific Star</option>
-                    <option>MT Horizon</option>
-                    <option>MV Atlas</option>
-                    <option>MT Voyager</option>
-                    <option>In Pool</option>
-                  </select>
-                </div>
-              </div>
-              <div className="form-row">
-                <div className="fg">
-                  <label className="fl">Nationality</label>
-                  <select className="fi">
-                    <option>All</option>
-                    <option>Filipino</option>
-                    <option>Indian</option>
-                    <option>Ukrainian</option>
-                    <option>Russian</option>
-                    <option>Indonesian</option>
-                  </select>
-                </div>
-                <div className="fg">
-                  <label className="fl">Status</label>
-                  <select className="fi">
-                    <option>All</option>
-                    <option>On Board</option>
-                    <option>In Pool</option>
-                    <option>On Leave</option>
-                    <option>Pre-Deployment</option>
-                  </select>
-                </div>
-                <div className="fg">
-                  <label className="fl">Department</label>
-                  <select className="fi">
-                    <option>All</option>
-                    <option>Deck</option>
-                    <option>Engine</option>
-                    <option>Catering</option>
-                    <option>Navigation</option>
-                  </select>
-                </div>
-              </div>
-              <div className="form-row">
-                <div className="fg">
-                  <label className="fl">Contract Expiry</label>
-                  <select className="fi">
-                    <option>All</option>
-                    <option>Expiring 30 days</option>
-                    <option>Expiring 60 days</option>
-                    <option>Expiring 90 days</option>
-                    <option>Expired</option>
-                  </select>
-                </div>
-                <div className="fg">
-                  <label className="fl">Certificate Status</label>
-                  <select className="fi">
-                    <option>All</option>
-                    <option>All Valid</option>
-                    <option>Expiring Soon</option>
-                    <option>Expired Certs</option>
-                  </select>
-                </div>
-                <div className="fg">
-                  <label className="fl">Performance Rating</label>
-                  <select className="fi">
-                    <option>All</option>
-                    <option>4.5+ Excellent</option>
-                    <option>4.0+ Good</option>
-                    <option>3.0+ Satisfactory</option>
-                    <option>Below 3.0</option>
-                  </select>
-                </div>
-              </div>
-              <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-                <button type="button" className="tbtn pri">
-                  <i className="fa-solid fa-floppy-disk" /> Save Crew
-                </button>
-                <button type="button" className="tbtn blue">
-                  <i className="fa-solid fa-file-import" /> Bulk Import
-                </button>
-                <button type="button" className="tbtn" onClick={() => setCrewFormOpen(false)}>
-                  <i className="fa-solid fa-xmark" /> Cancel
-                </button>
-              </div>
-        </div>
-      </SuptFormModal>
 
       <SuptFormModal
         open={
@@ -3672,25 +2443,7 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
         />
       </SuptFormModal>
 
-      <SuptFormModal
-        open={screenId === 's-crew-profiles' && editCrewProfileOpen && !!editCrewProfileFormHtml}
-        onClose={() => setEditCrewProfileOpen(false)}
-        title="Edit Crew Profile"
-        iconClass="fa-solid fa-user-pen"
-        closeLabel="Close edit crew profile form"
-      >
-        <div dangerouslySetInnerHTML={{ __html: editCrewProfileFormHtml }} />
-      </SuptFormModal>
 
-      <SuptFormModal
-        open={screenId === 's-crew-profiles' && uploadDocumentOpen && !!uploadDocumentFormHtml}
-        onClose={() => setUploadDocumentOpen(false)}
-        title="Upload New Document"
-        iconClass="fa-solid fa-cloud-arrow-up"
-        closeLabel="Close upload document form"
-      >
-        <div dangerouslySetInnerHTML={{ __html: uploadDocumentFormHtml }} />
-      </SuptFormModal>
 
       <SuptFormModal
         open={screenId === 's-onboard' && planReliefOpen && !!planReliefFormHtml}
@@ -3722,75 +2475,12 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
         <div dangerouslySetInnerHTML={{ __html: gapResolutionFormHtml }} />
       </SuptFormModal>
 
-      <SuptFormModal
-        open={screenId === 's-contracts' && newContractOpen && !!newContractFormHtml}
-        onClose={() => setNewContractOpen(false)}
-        title="New Manning Agency Contract"
-        iconClass="fa-solid fa-file-signature"
-        closeLabel="Close new contract form"
-      >
-        <div dangerouslySetInnerHTML={{ __html: newContractFormHtml }} />
-      </SuptFormModal>
 
-      <SuptFormModal
-        open={screenId === 's-wages' && newAllotmentOpen && !!newAllotmentFormHtml}
-        onClose={() => setNewAllotmentOpen(false)}
-        title="New / Edit Allotment"
-        iconClass="fa-solid fa-wallet"
-        closeLabel="Close allotment form"
-      >
-        <div dangerouslySetInnerHTML={{ __html: newAllotmentFormHtml }} />
-      </SuptFormModal>
 
-      <SuptFormModal
-        open={screenId === 's-wages' && newAdjustmentOpen && !!newAdjustmentFormHtml}
-        onClose={() => setNewAdjustmentOpen(false)}
-        title="Submit Wage Adjustment"
-        iconClass="fa-solid fa-file-invoice-dollar"
-        closeLabel="Close wage adjustment form"
-      >
-        <div dangerouslySetInnerHTML={{ __html: newAdjustmentFormHtml }} />
-      </SuptFormModal>
 
-      <SuptFormModal
-        open={screenId === 's-mlc' && dmlcReviewOpen && !!dmlcReviewFormHtml}
-        onClose={() => setDmlcReviewOpen(false)}
-        title="DMLC Review Form"
-        iconClass="fa-solid fa-clipboard-check"
-        closeLabel="Close DMLC review form"
-      >
-        <div dangerouslySetInnerHTML={{ __html: dmlcReviewFormHtml }} />
-      </SuptFormModal>
 
-      <SuptFormModal
-        open={screenId === 's-mlc' && scheduleInspectionOpen && !!scheduleInspectionFormHtml}
-        onClose={() => setScheduleInspectionOpen(false)}
-        title="Schedule New Inspection"
-        iconClass="fa-solid fa-calendar-plus"
-        closeLabel="Close schedule new inspection form"
-      >
-        <div dangerouslySetInnerHTML={{ __html: scheduleInspectionFormHtml }} />
-      </SuptFormModal>
 
-      <SuptFormModal
-        open={screenId === 's-mlc' && newCorrectiveActionOpen && !!newCorrectiveActionFormHtml}
-        onClose={() => setNewCorrectiveActionOpen(false)}
-        title="New Corrective Action"
-        iconClass="fa-solid fa-screwdriver-wrench"
-        closeLabel="Close new corrective action form"
-      >
-        <div dangerouslySetInnerHTML={{ __html: newCorrectiveActionFormHtml }} />
-      </SuptFormModal>
 
-      <SuptFormModal
-        open={['s-mlc', 's-flagpsc'].includes(screenId) && logDeficiencyOpen && !!logDeficiencyFormHtml}
-        onClose={() => setLogDeficiencyOpen(false)}
-        title="Log New Crew Deficiency"
-        iconClass="fa-solid fa-clipboard-list"
-        closeLabel="Close log new crew deficiency form"
-      >
-        <div dangerouslySetInnerHTML={{ __html: logDeficiencyFormHtml }} />
-      </SuptFormModal>
 
       <SuptFormModal
         open={screenId === 's-safety' && reportIncidentOpen && !!reportIncidentFormHtml}
@@ -3853,25 +2543,7 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
         <div dangerouslySetInnerHTML={{ __html: newDisciplinaryRecordFormHtml }} />
       </SuptFormModal>
 
-      <SuptFormModal
-        open={screenId === 's-retention' && newRetentionProgramOpen && !!newRetentionProgramFormHtml}
-        onClose={() => setNewRetentionProgramOpen(false)}
-        title="Create Retention Program"
-        iconClass="fa-solid fa-hand-holding-heart"
-        closeLabel="Close create retention program form"
-      >
-        <div dangerouslySetInnerHTML={{ __html: newRetentionProgramFormHtml }} />
-      </SuptFormModal>
 
-      <SuptFormModal
-        open={screenId === 's-retention' && newExitInterviewOpen && !!newExitInterviewFormHtml}
-        onClose={() => setNewExitInterviewOpen(false)}
-        title="Conduct Exit Interview"
-        iconClass="fa-solid fa-user-pen"
-        closeLabel="Close conduct exit interview form"
-      >
-        <div dangerouslySetInnerHTML={{ __html: newExitInterviewFormHtml }} />
-      </SuptFormModal>
 
       <SuptFormModal
         open={screenId === 's-recruit' && newRequisitionOpen && !!newRequisitionFormHtml}
@@ -3883,107 +2555,15 @@ const PortalScreen = ({ screenId, structure, onNavigate }) => {
         <div dangerouslySetInnerHTML={{ __html: newRequisitionFormHtml }} />
       </SuptFormModal>
 
-      <SuptFormModal
-        open={screenId === 's-training' && addCourseOpen && !!addCourseFormHtml}
-        onClose={() => setAddCourseOpen(false)}
-        title="Schedule Training Enrollment"
-        iconClass="fa-solid fa-graduation-cap"
-        closeLabel="Close schedule training enrollment form"
-      >
-        <div dangerouslySetInnerHTML={{ __html: addCourseFormHtml }} />
-      </SuptFormModal>
 
-      <SuptFormModal
-        open={screenId === 's-training' && newDevPlanOpen && !!newDevPlanFormHtml}
-        onClose={() => setNewDevPlanOpen(false)}
-        title="Create Development Plan"
-        iconClass="fa-solid fa-route"
-        closeLabel="Close create development plan form"
-      >
-        <div dangerouslySetInnerHTML={{ __html: newDevPlanFormHtml }} />
-      </SuptFormModal>
 
-      <SuptFormModal
-        open={screenId === 's-competency' && newCompetencyAssessmentOpen && !!newCompetencyAssessmentFormHtml}
-        onClose={() => setNewCompetencyAssessmentOpen(false)}
-        title="Conduct Competency Assessment"
-        iconClass="fa-solid fa-clipboard-check"
-        closeLabel="Close conduct competency assessment form"
-      >
-        <div dangerouslySetInnerHTML={{ __html: newCompetencyAssessmentFormHtml }} />
-      </SuptFormModal>
 
-      <SuptFormModal
-        open={screenId === 's-travel' && newVisaApplicationOpen && !!newVisaApplicationFormHtml}
-        onClose={() => setNewVisaApplicationOpen(false)}
-        title="Visa Application Form"
-        iconClass="fa-solid fa-passport"
-        closeLabel="Close visa application form"
-      >
-        <div dangerouslySetInnerHTML={{ __html: newVisaApplicationFormHtml }} />
-      </SuptFormModal>
 
-      <SuptFormModal
-        open={screenId === 's-travel-approvals' && travelRejectionFormOpen && !!travelRejectionFormHtml}
-        onClose={() => setTravelRejectionFormOpen(false)}
-        title="Travel Rejection Form"
-        iconClass="fa-solid fa-circle-xmark"
-        closeLabel="Close travel rejection form"
-        bodyRef={modalBodyRef}
-      >
-        <div dangerouslySetInnerHTML={{ __html: travelRejectionFormHtml }} />
-      </SuptFormModal>
 
-      <SuptFormModal
-        open={screenId === 's-travel-approvals' && travelBudgetAdjustmentOpen && !!travelBudgetAdjustmentFormHtml}
-        onClose={() => setTravelBudgetAdjustmentOpen(false)}
-        title="Adjust Vessel Travel Budget"
-        iconClass="fa-solid fa-wallet"
-        closeLabel="Close adjust vessel travel budget form"
-      >
-        <div dangerouslySetInnerHTML={{ __html: travelBudgetAdjustmentFormHtml }} />
-      </SuptFormModal>
 
-      <SuptFormModal
-        open={screenId === 's-expenses' && invoiceApprovalFormOpen && !!invoiceApprovalFormHtml}
-        onClose={() => setInvoiceApprovalFormOpen(false)}
-        title="Invoice Approval Action"
-        iconClass="fa-solid fa-file-invoice-dollar"
-        closeLabel="Close invoice approval action form"
-        bodyRef={modalBodyRef}
-      >
-        <div dangerouslySetInnerHTML={{ __html: invoiceApprovalFormHtml }} />
-      </SuptFormModal>
 
-      <SuptFormModal
-        open={screenId === 's-expenses' && submitExpenseClaimOpen && !!submitExpenseClaimFormHtml}
-        onClose={() => setSubmitExpenseClaimOpen(false)}
-        title="Submit Expense Claim"
-        iconClass="fa-solid fa-receipt"
-        closeLabel="Close submit expense claim form"
-      >
-        <div dangerouslySetInnerHTML={{ __html: submitExpenseClaimFormHtml }} />
-      </SuptFormModal>
 
-      <SuptFormModal
-        open={screenId === 's-comms' && newCircularOpen && !!newCircularFormHtml}
-        onClose={() => setNewCircularOpen(false)}
-        title="Issue Fleet Circular"
-        iconClass="fa-solid fa-bullhorn"
-        closeLabel="Close issue fleet circular form"
-      >
-        <div dangerouslySetInnerHTML={{ __html: newCircularFormHtml }} />
-      </SuptFormModal>
 
-      <SuptFormModal
-        open={screenId === 's-comms' && newAnnouncementOpen && !!newAnnouncementFormHtml}
-        onClose={() => setNewAnnouncementOpen(false)}
-        title="Post Announcement"
-        iconClass="fa-solid fa-bullhorn"
-        closeLabel="Close post announcement form"
-      >
-        <div dangerouslySetInnerHTML={{ __html: newAnnouncementFormHtml }} />
-      </SuptFormModal>
 
       {/* Schedule New Drill Modal */}
       <SuptFormModal

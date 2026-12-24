@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { FLEET_VESSELS } from '../shared/dpaData';
+import { VesselOptionList } from '../../../../hooks/useLiveOptions';
 
 export const DpaActionModals = ({
   activeModal,
@@ -309,7 +309,7 @@ export const DpaActionModals = ({
                   <label>Vessel *</label>
                   <select className="fc" required onChange={(e) => handleChange('vessel', e.target.value)}>
                     <option value="">— Select Vessel —</option>
-                    {FLEET_VESSELS.map((v) => <option key={v} value={v}>{v}</option>)}
+                    <VesselOptionList />
                   </select>
                 </div>
                 <div className="fgroup">
@@ -365,7 +365,7 @@ export const DpaActionModals = ({
                   <label>Target Vessel *</label>
                   <select className="fc" required onChange={(e) => handleChange('vessel', e.target.value)}>
                     <option value="All Fleet">All Fleet</option>
-                    {FLEET_VESSELS.map((v) => <option key={v} value={v}>{v}</option>)}
+                    <VesselOptionList />
                   </select>
                 </div>
                 <div className="fgroup">
@@ -415,7 +415,7 @@ export const DpaActionModals = ({
                   <label>Vessel *</label>
                   <select className="fc" required onChange={(e) => handleChange('vessel', e.target.value)}>
                     <option value="All Fleet">All Fleet</option>
-                    {FLEET_VESSELS.map((v) => <option key={v} value={v}>{v}</option>)}
+                    <VesselOptionList />
                   </select>
                 </div>
                 <div className="fgroup">
@@ -451,7 +451,7 @@ export const DpaActionModals = ({
                   <label>Vessel *</label>
                   <select className="fc" required onChange={(e) => handleChange('vessel', e.target.value)}>
                     <option value="">— Select Vessel —</option>
-                    {FLEET_VESSELS.map((v) => <option key={v} value={v}>{v}</option>)}
+                    <VesselOptionList />
                   </select>
                 </div>
                 <div className="fgroup">

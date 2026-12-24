@@ -31,21 +31,12 @@ import {
   routeOf,
 } from '../../../../services/travelWiring';
 import toast from 'react-hot-toast';
+import { CrewOptionList, VesselOptionList } from '../../../../hooks/useLiveOptions';
 
 const TRAVEL_TABS = ['Active Bookings', 'Book Travel', 'Crew Itinerary Builder', 'Issued Itineraries', 'History'];
 
-const CREW_OPTIONS = [
-  '2/E Ramesh K. — Joining MV Neptune',
-  'AB D. Nair — Joining MV Horizon',
-  'Fitter S. Rao — Joining MV Oceanic Star',
-  '3/E P. Joshi — Joining Platform Alpha',
-  'C/O V. Menon — Joining Platform Alpha',
-  '3/O K. Iyer — Leaving MV Pacific Voyager',
-  'Cook R. D\'Souza — Leaving MV Neptune',
-];
-
 const emptyBooking = {
-  crewMember: '2/E Ramesh K. — Joining MV Neptune',
+  crewMember: '',
   travelDate: '',
   from: '',
   to: '',
@@ -56,9 +47,9 @@ const emptyBooking = {
 };
 
 const emptyItinerary = {
-  crewMember: '2/E Ramesh K. — Joining MV Neptune',
+  crewMember: '',
   itineraryType: 'Joining — Home to Vessel/Platform',
-  vesselName: 'MV Neptune — Singapore',
+  vesselName: '',
   pickupAddress: '',
   pickupDate: '',
   pickupTime: '',
@@ -415,7 +406,7 @@ SCREEN_REGISTRY['s-travel'] = function TravelScreen({ getTab, setTab, openModal 
         <FormRow>
           <Field label="Crew Member">
             <select value={bookingForm.crewMember} onChange={setBook('crewMember')}>
-              {CREW_OPTIONS.map((opt) => <option key={opt}>{opt}</option>)}
+              <option value="">Select crew member</option><CrewOptionList />
             </select>
           </Field>
           <Field label="Travel Type">
@@ -458,7 +449,7 @@ SCREEN_REGISTRY['s-travel'] = function TravelScreen({ getTab, setTab, openModal 
           <FormRow>
             <Field label="Crew Member">
               <select value={itinForm.crewMember} onChange={setItin('crewMember')}>
-                {CREW_OPTIONS.map((opt) => <option key={opt}>{opt}</option>)}
+                <option value="">Select crew member</option><CrewOptionList />
               </select>
             </Field>
             <Field label="Itinerary Type">
@@ -471,13 +462,8 @@ SCREEN_REGISTRY['s-travel'] = function TravelScreen({ getTab, setTab, openModal 
             </Field>
             <Field label="Vessel / Platform">
               <select value={itinForm.vesselName} onChange={setItin('vesselName')}>
-                <option>MV Neptune — Singapore</option>
-                <option>MV Horizon — Fujairah</option>
-                <option>MV Oceanic Star — Jebel Ali</option>
-                <option>MV Pacific Voyager — Mumbai</option>
-                <option>MV Atlantic Pride — Chennai</option>
-                <option>Platform Alpha — Offshore</option>
-                <option>Platform Bravo — Offshore</option>
+                <option value="">Select vessel</option>
+                <VesselOptionList />
               </select>
             </Field>
           </FormRow>
@@ -1113,84 +1099,6 @@ SCREEN_REGISTRY['s-reports'] = function ReportsScreen() {
     <Card>
       <CardHeader title="Reports & Analytics" icon="fa-chart-bar" iconColor="var(--ca-pp)" />
       <ReportsAnalyticsScreen embedded />
-    </Card>
-  );
-};
-
-/* ----------- Upward Links ----------- */
-SCREEN_REGISTRY['s-uplinks'] = function UplinksScreen({ getTab, setTab }) {
-  const t = getTab('upl2');
-  return (
-    <Card>
-      <CardHeader title="Upward Links — CO & Superintendent" icon="fa-arrow-up" iconColor="var(--ca-brand)" />
-      <Tabs tabs={['Incoming Tasks', 'Respond / Acknowledge', 'Policies & Circulars']} current={t} onChange={(i) => setTab('upl2', i)} />
-      <TabPanel active={t === 0}>
-        <InfoBar icon="fa-arrow-up">Tasks and directives received from CO (Priya Sharma, L7) and Superintendent (Capt. Nair, L6). Acknowledge, process, and report back.</InfoBar>
-        <Table>
-          <tbody>
-            <tr><th>From</th><th>Level</th><th>Task / Directive</th><th>Type</th><th>Date</th><th>Priority</th><th>Status</th><th>Action</th></tr>
-            <tr><td>CO — Priya Sharma</td><td>L7</td><td>Prepare SIRE documentation bundle — MV Horizon</td><td><Badge tone="bl">Directive</Badge></td><td>May 27</td><td><Badge tone="rd">High</Badge></td><td><Badge tone="yl">In Progress</Badge></td><td><Btn tone="s" sm>Update</Btn></td></tr>
-            <tr><td>CO — Priya Sharma</td><td>L7</td><td>Upload Capt. Mehta COC renewal — urgent</td><td><Badge tone="yl">Task</Badge></td><td>May 28</td><td><Badge tone="rd">Urgent</Badge></td><td><Badge tone="yl">In Progress</Badge></td><td><Btn tone="s" sm>Complete</Btn></td></tr>
-            <tr><td>Supt — Capt. Nair</td><td>L6</td><td>Collect all docs for internal ISM audit — MV Neptune</td><td><Badge tone="pp">Task</Badge></td><td>May 26</td><td><Badge tone="yl">Medium</Badge></td><td><Badge tone="bl">Acknowledged</Badge></td><td><Btn tone="s" sm>Update</Btn></td></tr>
-            <tr><td>Supt — Capt. Nair</td><td>L6</td><td>New company policy: All medicals must be uploaded within 48hrs</td><td><Badge tone="gn">Policy</Badge></td><td>May 20</td><td><Badge tone="bl">Info</Badge></td><td><Badge tone="gn">Noted</Badge></td><td><Btn tone="s" sm>View</Btn></td></tr>
-          </tbody>
-        </Table>
-      </TabPanel>
-      <TabPanel active={t === 1}>
-        <h4>Acknowledge / Respond</h4>
-        <FormRow>
-          <Field label="Select Task"><select><option>SIRE docs — MV Horizon (CO directive)</option><option>COC upload — Capt. Mehta (CO task)</option><option>ISM audit docs — MV Neptune (Supt task)</option></select></Field>
-          <Field label="Response"><select><option>Acknowledged — will complete by deadline</option><option>In Progress — update</option><option>Completed</option><option>Need Clarification</option><option>Request Extension</option></select></Field>
-        </FormRow>
-        <FormRow><Field label="Notes"><textarea placeholder="Progress update or response details..." /></Field></FormRow>
-        <FormRow><Field label="Attach Evidence"><input type="file" accept=".pdf,.jpg,.png" /></Field></FormRow>
-        <div style={{ marginTop: 10 }}><Btn tone="p" icon="fa-check">Submit Response</Btn></div>
-      </TabPanel>
-      <TabPanel active={t === 2}>
-        <h4>Policies &amp; Circulars from Management</h4>
-        <Table>
-          <tbody>
-            <tr><th>Circular</th><th>From</th><th>Date</th><th>Category</th><th>Status</th><th>Action</th></tr>
-            <tr><td>Medical upload 48hr policy</td><td>Supt (L6)</td><td>May 20</td><td>Document Control</td><td><Badge tone="gn">Noted</Badge></td><td><Btn tone="s" sm>View</Btn></td></tr>
-            <tr><td>New flag endorsement process for Marshall Islands</td><td>CO (L7)</td><td>May 15</td><td>Flag State</td><td><Badge tone="gn">Noted</Badge></td><td><Btn tone="s" sm>View</Btn></td></tr>
-            <tr><td>Updated SIRE 2.0 VIQ checklist</td><td>DPA (L4)</td><td>May 10</td><td>Audit</td><td><Badge tone="gn">Noted</Badge></td><td><Btn tone="s" sm>View</Btn></td></tr>
-          </tbody>
-        </Table>
-      </TabPanel>
-    </Card>
-  );
-};
-
-/* ----------- Downward Links ----------- */
-SCREEN_REGISTRY['s-downlinks'] = function DownlinksScreen({ getTab, setTab }) {
-  const t = getTab('dnl');
-  return (
-    <Card>
-      <CardHeader title="Downward Links — Assistants" icon="fa-arrow-down" iconColor="var(--ca-text2)" />
-      <Tabs tabs={['Delegated Tasks', 'Assign Task']} current={t} onChange={(i) => setTab('dnl', i)} />
-      <TabPanel active={t === 0}>
-        <InfoBar tone="yl" icon="fa-info-circle">As Level 9, you are near the base of the RBAC hierarchy. Downward delegation is limited to temporary assistants, interns, or contract scanning staff if available.</InfoBar>
-        <Table>
-          <tbody>
-            <tr><th>Person</th><th>Role</th><th>Task Assigned</th><th>Due</th><th>Status</th><th>Action</th></tr>
-            <tr><td>Intern — Arun K.</td><td>Document Scanning</td><td>Scan Q1 expired medicals for archiving</td><td>May 31</td><td><Badge tone="yl">In Progress</Badge></td><td><Btn tone="s" sm>Check</Btn></td></tr>
-            <tr><td>Contract Staff — Mary T.</td><td>Data Entry</td><td>Update crew contact details from shore leave forms</td><td>May 30</td><td><Badge tone="gn">Completed</Badge></td><td><Btn tone="s" sm>Verify</Btn></td></tr>
-          </tbody>
-        </Table>
-      </TabPanel>
-      <TabPanel active={t === 1}>
-        <h4>Assign Task to Assistant</h4>
-        <FormRow>
-          <Field label="Assign To"><select><option>Intern — Arun K.</option><option>Contract Staff — Mary T.</option></select></Field>
-          <Field label="Task Category"><select><option>Document Scanning</option><option>Data Entry</option><option>Filing / Archiving</option><option>Photocopying</option><option>Courier / Dispatch</option></select></Field>
-        </FormRow>
-        <FormRow><Field label="Task Description"><textarea placeholder="Describe the task..." /></Field></FormRow>
-        <FormRow>
-          <Field label="Deadline"><input type="date" /></Field>
-          <Field label="Priority"><select><option>Normal</option><option>High</option><option>Low</option></select></Field>
-        </FormRow>
-        <div style={{ marginTop: 10 }}><Btn tone="p" icon="fa-paper-plane">Assign Task</Btn></div>
-      </TabPanel>
     </Card>
   );
 };

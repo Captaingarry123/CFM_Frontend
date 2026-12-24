@@ -24,15 +24,6 @@ export const QHSE_ROLES_LIST = [
   { id: 'env-compliance-officer', label: 'Environment Compliance Officer', fullName: 'Environment Compliance Officer', icon: 'Leaf', tone: 'success' },
 ];
 
-export const QHSE_FLEET_VESSELS = [
-  { id: 'v-101', name: 'MV Pacific Star', type: 'Bulk Carrier', imo: '9845123', flag: 'Panama', dwt: 82000, cii: 'A', sire: 'Approved', psc: 'Zero Deficiency' },
-  { id: 'v-102', name: 'MT Oceanic Pride', type: 'Crude Oil Tanker', imo: '9765431', flag: 'Marshall Islands', dwt: 115000, cii: 'B', sire: 'Approved', psc: 'Zero Deficiency' },
-  { id: 'v-103', name: 'MV Crystal Bay', type: 'Container Ship', imo: '9821345', flag: 'Singapore', dwt: 68000, cii: 'B', sire: 'N/A', psc: 'Action Code 17' },
-  { id: 'v-104', name: 'MT Horizon Pioneer', type: 'Chemical Tanker', imo: '9912048', flag: 'Liberia', dwt: 49000, cii: 'A', sire: 'Approved', psc: 'Zero Deficiency' },
-  { id: 'v-105', name: 'MV Dragon Bulk', type: 'Bulk Carrier', imo: '9834567', flag: 'Panama', dwt: 64000, cii: 'C', sire: 'N/A', psc: 'Zero Deficiency' },
-  { id: 'v-106', name: 'MT Baltic Voyager', type: 'Product Tanker', imo: '9798124', flag: 'Cyprus', dwt: 50000, cii: 'B', sire: 'Approved', psc: 'Zero Deficiency' },
-];
-
 export const QHSE_ROLE_SPECS = {
   'dpa': {
     title: 'Designated Person Ashore (DPA) Portal',
