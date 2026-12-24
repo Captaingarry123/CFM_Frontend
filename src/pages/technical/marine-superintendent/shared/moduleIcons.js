@@ -14,6 +14,8 @@ import {
   Fuel,
   HardHat,
   Inbox,
+  Banknote,
+  Timer,
   Landmark,
   Search,
   Shield,
@@ -25,6 +27,9 @@ const ICON_SIZE = 14;
 export const MODULE_ICONS = {
   'ms-portal': Shield,
   inbox: Inbox,
+  'dept-reports': ClipboardList,
+  'spend-requests': Banknote,
+  'off-hire': Timer,
   inspections: Search,
   audits: ClipboardList,
   ncr: AlertOctagon,

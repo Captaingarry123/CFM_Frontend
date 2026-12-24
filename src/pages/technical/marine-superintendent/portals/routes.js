@@ -5,6 +5,9 @@ export const DEFAULT_PAGE_ID = "ms-portal";
 export const SCREEN_IDS = [
   "ms-portal",
   "inbox",
+  "dept-reports",
+  "spend-requests",
+  "off-hire",
   "inspections",
   "audits",
   "ncr",

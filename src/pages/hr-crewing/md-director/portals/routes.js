@@ -10,6 +10,8 @@ export const SCREEN_IDS = [
   "approvals",
   "policies-approvals",
   "direct-reports",
+  "spend-requests",
+  "off-hire",
   "board-reports",
   "fleet-overview",
   "crew-overview",

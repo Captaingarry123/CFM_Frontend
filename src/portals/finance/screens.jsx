@@ -14,8 +14,12 @@ import { GiftsInterestsScreen } from '../../components/risk/screens/Compliance';
 import { ReleasedToFinanceScreen, VendorsScreen, VesselBudgetsScreen } from '../../components/risk/screens/Departments';
 import { SettingsScreen, WorkflowsScreen } from '../../components/risk/screens/Reference';
 import LiveInboxScreen from '../../features/inbox/LiveInboxScreen';
+import { DepartmentReportsScreen, SpendingRequestsScreen } from '../../features/management';
 
 const ESCALATION_PATH = 'Finance team → Financial Controller → Finance Director → Managing Director';
+
+const Reports = () => <DepartmentReportsScreen showSignOut={false} />;
+const Spending = () => <SpendingRequestsScreen showSignOut={false} />;
 
 const screens = {
   payments: PaymentsScreen,
@@ -39,6 +43,8 @@ const screens = {
   'month-end': MonthEndScreen,
 
   inbox: InboxScreen,
+  'dept-reports': Reports,
+  'spend-requests': Spending,
   tasks: TasksScreen,
   escalations: () => <EscalationsScreen path={ESCALATION_PATH} />,
   'gifts-interests': () => <GiftsInterestsScreen subtitle="Your declarations." />,
@@ -69,6 +75,9 @@ export const SCREEN_NEEDS = {
  */
 export const SCREEN_FALLBACKS = {
   inbox: () => <LiveInboxScreen showSignOut={false} />,
+  // These two never use the finance workspace, so they work without it.
+  'dept-reports': Reports,
+  'spend-requests': Spending,
 };
 
 export default screens;

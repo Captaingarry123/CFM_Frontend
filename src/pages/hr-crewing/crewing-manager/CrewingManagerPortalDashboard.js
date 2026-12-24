@@ -15,6 +15,7 @@ import { CollapsibleNotice } from '../../qhse/dpa/components/DPAPortalModals';
 import EscalationNotificationsScreen from '../../../components/notifications/EscalationNotificationsScreen';
 import { renderAiScreen } from './pages/CrewingManagerAIScreens';
 import LiveInboxScreen from '../../../features/inbox/LiveInboxScreen';
+import { DepartmentReportsScreen, SpendingRequestsScreen } from '../../../features/management';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
 import PortalSidebarLogo from '../../../components/PortalSidebarLogo';
 import PortalGlobalSearch from '../../../components/shared/PortalGlobalSearch';
@@ -506,7 +507,7 @@ const portalStyles = `
 `;
 
 const menu = [
-  { label: 'Strategic Overview', items: [{ id: 's-dash', icon: 'gauge-high', text: 'Dashboard', badge: 'Live', badgeClass: 'bl' }, { id: 's-inbox', icon: 'inbox', text: 'Live Inbox' }, { id: 's-kpi', icon: 'chart-line', text: 'KPI Dashboard' }, { id: 's-approvals', icon: 'clipboard-check', text: 'Approval Queue' }, { id: 's-staff', icon: 'users-gear', text: 'Staff Activity Monitor' }] },
+  { label: 'Strategic Overview', items: [{ id: 's-dash', icon: 'gauge-high', text: 'Dashboard', badge: 'Live', badgeClass: 'bl' }, { id: 's-inbox', icon: 'inbox', text: 'Live Inbox' }, { id: 's-dept-reports', icon: 'clipboard-list', text: 'Department Reports' }, { id: 's-spend-requests', icon: 'money-bill', text: 'Spending Requests' }, { id: 's-kpi', icon: 'chart-line', text: 'KPI Dashboard' }, { id: 's-approvals', icon: 'clipboard-check', text: 'Approval Queue' }, { id: 's-staff', icon: 'users-gear', text: 'Staff Activity Monitor' }] },
   { label: 'Fleet & Manning', items: [{ id: 's-gantt', icon: 'bars-staggered', text: 'Gantt Planner' }, { id: 's-crewmatrix', icon: 'table-cells', text: 'Crew Matrix & Budget' }, { id: 's-manning', icon: 'ship', text: 'Vessel Manning Status' }, { id: 's-manning-detail', icon: 'users-rectangle', text: 'Vessel Manning Detail' }, { id: 's-pool', icon: 'database', text: 'Crew Pool (View)' }, { id: 's-profile', icon: 'id-card', text: 'Crew Profile (View)' }] },
   { label: 'Operations Oversight', items: [{ id: 's-crewchange', icon: 'right-left', text: 'Crew Changes', badge: '12' }, { id: 's-rotation', icon: 'rotate', text: 'Crew Rotation Planning' }, { id: 's-signon', icon: 'arrow-right-to-bracket', text: 'Sign-On / Sign-Off' }, { id: 's-contract', icon: 'file-signature', text: 'Contracts (Review)' }] },
   { label: 'Documents & Compliance', items: [{ id: 's-certdoc', icon: 'certificate', text: 'Certificates & Docs' }, { id: 's-certexpiry', icon: 'clock-rotate-left', text: 'Certificate Expiry', badge: '28', badgeClass: 'w' }, { id: 's-training', icon: 'graduation-cap', text: 'Training & Competency' }, { id: 's-psc', icon: 'passport', text: 'STCW / MLC / Flag / PSC' }, { id: 's-flag', icon: 'flag', text: 'Flag State Compliance' }] },
@@ -521,6 +522,8 @@ const menu = [
 const titles = {
   's-dash': 'Dashboard',
   's-inbox': 'Live Inbox',
+  's-dept-reports': 'Department Reports',
+  's-spend-requests': 'Spending Requests',
   's-kpi': 'KPI Dashboard',
   's-fleet-vessels': 'Fleet Vessels Database',
   's-approvals': 'Approval Queue',
@@ -571,6 +574,8 @@ const titles = {
 const icons = {
   's-dash': 'gauge-high',
   's-inbox': 'inbox',
+  's-dept-reports': 'clipboard-list',
+  's-spend-requests': 'money-bill',
   's-kpi': 'chart-line',
   's-fleet-vessels': 'ship',
   's-approvals': 'clipboard-check',
@@ -2037,6 +2042,8 @@ function CrewingManagerPortalDashboardShell() {
                 )}
 
                 {activeScreen === 's-inbox' && <LiveInboxScreen />}
+                {activeScreen === 's-dept-reports' && <DepartmentReportsScreen />}
+                {activeScreen === 's-spend-requests' && <SpendingRequestsScreen />}
 
                 {activeScreen === 's-dash' && (
 
@@ -3697,7 +3704,7 @@ function CrewingManagerPortalDashboardShell() {
 
                 {renderAiScreen({ activeScreen, setOpenModal })}
 
-                {!['s-dash', 's-inbox', 's-kpi', 's-account', 's-fleet-vessels', 's-approvals', 's-staff', 's-gantt', 's-crewmatrix', 's-manning', 's-manning-detail', 's-pool', 's-profile', 's-profile-detail', 's-crewchange', 's-rotation', 's-signon', 's-contract', 's-certdoc', 's-certexpiry', 's-training', 's-psc', 's-flag', 's-budget', 's-wage', 's-travel', 's-manningagent', 's-portagent', 's-leave', 's-medical', 's-provisions', 's-complaints', 's-meetings', 's-discipline', 's-recruit', 's-appraisal', 's-insurance', 's-policy', 's-comms', 's-reports', 's-escalation', 's-audit', 's-settings', 's-ai-match'].includes(activeScreen) && (
+                {!['s-dash', 's-inbox', 's-dept-reports', 's-spend-requests', 's-kpi', 's-account', 's-fleet-vessels', 's-approvals', 's-staff', 's-gantt', 's-crewmatrix', 's-manning', 's-manning-detail', 's-pool', 's-profile', 's-profile-detail', 's-crewchange', 's-rotation', 's-signon', 's-contract', 's-certdoc', 's-certexpiry', 's-training', 's-psc', 's-flag', 's-budget', 's-wage', 's-travel', 's-manningagent', 's-portagent', 's-leave', 's-medical', 's-provisions', 's-complaints', 's-meetings', 's-discipline', 's-recruit', 's-appraisal', 's-insurance', 's-policy', 's-comms', 's-reports', 's-escalation', 's-audit', 's-settings', 's-ai-match'].includes(activeScreen) && (
                   <div className="card">
                     <div className="ch"><h3>{pageTitle}</h3></div>
                     <div className="placeholder">This screen is wired with full navigation and will be rendered in the same layout block-by-block next. AI screens are split into a separate file as requested.</div>

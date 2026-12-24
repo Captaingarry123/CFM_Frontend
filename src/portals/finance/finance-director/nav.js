@@ -5,6 +5,8 @@ const nav = [
     items: [
       { id: 'dashboard', label: 'Dashboard', icon: 'fa-solid fa-gauge-high' },
       { id: 'inbox', label: 'Live Inbox', icon: 'fa-solid fa-inbox' },
+      { id: 'dept-reports', label: 'Department Reports', icon: 'fa-solid fa-clipboard-list' },
+      { id: 'spend-requests', label: 'Spending Requests', icon: 'fa-solid fa-money-bill' },
       { id: 'payments', label: 'Payments to Release', icon: 'fa-solid fa-money-check-dollar' },
       { id: 'fund-transfers', label: 'Fund Transfers', icon: 'fa-solid fa-right-left' },
       { id: 'bank-account-changes', label: 'Bank Account Changes', icon: 'fa-solid fa-building-columns' },

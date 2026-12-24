@@ -6,6 +6,7 @@
 export const TITLES = {
   dash: ['fa-gauge-high', 'Dashboard'],
   inbox: ['fa-inbox', 'Live Inbox'],
+  'dept-reports': ['fa-clipboard-list', 'Department Reports'],
   tasks: ['fa-list-check', 'Tasks to Managers'],
   create: ['fa-square-plus', 'Create Record'],
   ism: ['fa-certificate', 'ISM Compliance'],

@@ -22,6 +22,7 @@ import './HRDirectorPortal.css';
 import '../../../components/shared/hrPortalSpacing.css';
 import { CollapsibleNotice } from '../../qhse/dpa/components/DPAPortalModals';
 import LiveInboxScreen from '../../../features/inbox/LiveInboxScreen';
+import { DepartmentReportsScreen, SpendingRequestsScreen } from '../../../features/management';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
 import PortalGlobalSearch from '../../../components/shared/PortalGlobalSearch';
 import EscalationNotificationsScreen from '../../../components/notifications/EscalationNotificationsScreen';
@@ -861,6 +862,8 @@ function HRDirectorPortalShell() {
   const screenTitles = {
     'dashboard': { icon: 'fa-gauge-high', title: 'Dashboard' },
     'inbox': { icon: 'fa-inbox', title: 'Live Inbox' },
+    'dept-reports': { icon: 'fa-clipboard-list', title: 'Department Reports' },
+    'spend-requests': { icon: 'fa-money-bill', title: 'Spending Requests' },
     'profile': { icon: 'fa-user-circle', title: 'My Profile' },
     'crew-db': { icon: 'fa-users', title: 'Crew Database' },
     'crew-profile-detail': { icon: 'fa-id-card', title: 'Crew Profile Details' },
@@ -2963,6 +2966,8 @@ function HRDirectorPortalShell() {
       );
       case 'dashboard': return renderDashboard();
       case 'inbox': return <LiveInboxScreen />;
+      case 'dept-reports': return <DepartmentReportsScreen />;
+      case 'spend-requests': return <SpendingRequestsScreen />;
       case 'crew-db': return renderCrewDB();
       case 'crew-profile-detail': return renderCrewProfileDetail();
       case 'recruitment': return renderRecruitment();
@@ -3073,9 +3078,11 @@ function HRDirectorPortalShell() {
         />
 
         <div className="sb-content">
-          {['dashboard', 'inbox', 'crew-db'].some(canShow) && <div className="sbl">Overview</div>}
+          {['dashboard', 'inbox', 'dept-reports', 'spend-requests', 'crew-db'].some(canShow) && <div className="sbl">Overview</div>}
           {canShow('dashboard') && <div className={`ni ${activeScreen === 'dashboard' ? 'active' : ''}`} onClick={() => nav('dashboard')}><i className="fa-solid fa-gauge-high"></i> <span>Dashboard</span></div>}
           {canShow('inbox') && <div className={`ni ${activeScreen === 'inbox' ? 'active' : ''}`} onClick={() => nav('inbox')}><i className="fa-solid fa-inbox"></i> <span>Live Inbox</span></div>}
+          {canShow('dept-reports') && <div className={`ni ${activeScreen === 'dept-reports' ? 'active' : ''}`} onClick={() => nav('dept-reports')}><i className="fa-solid fa-clipboard-list"></i> <span>Department Reports</span></div>}
+          {canShow('spend-requests') && <div className={`ni ${activeScreen === 'spend-requests' ? 'active' : ''}`} onClick={() => nav('spend-requests')}><i className="fa-solid fa-money-bill"></i> <span>Spending Requests</span></div>}
           {canShow('crew-db') && <div className={`ni ${activeScreen === 'crew-db' || activeScreen === 'crew-profile-detail' ? 'active' : ''}`} onClick={() => nav('crew-db')}><i className="fa-solid fa-users"></i> <span>Crew Database</span></div>}
 
           {['recruitment', 'onboarding'].some(canShow) && <div className="sbl">Talent Acquisition</div>}

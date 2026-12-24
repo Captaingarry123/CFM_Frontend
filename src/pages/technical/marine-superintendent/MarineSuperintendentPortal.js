@@ -7,6 +7,7 @@ import toast from 'react-hot-toast';
 import { Anchor, ChevronLeft, ChevronRight, Cog } from 'lucide-react';
 import { useAuth } from '../../../contexts/AuthContext';
 import LiveInboxScreen from '../../../features/inbox/LiveInboxScreen';
+import { MANAGEMENT_SCREENS } from '../../../features/management';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
 import PortalSidebarLogo from '../../../components/PortalSidebarLogo';
 import UnifiedProfileCard from '../../../components/UnifiedProfileCard';
@@ -45,6 +46,7 @@ function MarineSuperintendentPortalShell() {
     basePath: BASE_PATH,
   });
   const currentModule = activeScreen === 'profile' ? 'ms-portal' : activeScreen;
+  const ManagementScreen = MANAGEMENT_SCREENS[currentModule];
   const showProfile = activeScreen === 'profile';
   const [currentTab, setCurrentTab] = useState(0);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -429,6 +431,8 @@ function MarineSuperintendentPortalShell() {
             </div>
           ) : currentModule === 'inbox' ? (
             <LiveInboxScreen />
+          ) : ManagementScreen ? (
+            <ManagementScreen />
           ) : (
             <ModuleContent
               activeModule={activeModule}

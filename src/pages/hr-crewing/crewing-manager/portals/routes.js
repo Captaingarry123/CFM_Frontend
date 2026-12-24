@@ -5,6 +5,8 @@ export const DEFAULT_PAGE_ID = "s-dash";
 export const SCREEN_IDS = [
   "s-dash",
   "s-inbox",
+  "s-dept-reports",
+  "s-spend-requests",
   "s-kpi",
   "s-fleet-vessels",
   "s-approvals",

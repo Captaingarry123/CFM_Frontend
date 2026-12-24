@@ -39,12 +39,15 @@ import { useAuth } from '../../contexts/AuthContext';
 import { isSectionPermitted } from '../../utils/portalConfigHelper';
 import { QHSE_ROLES_LIST, QHSE_ROLE_SPECS } from './qhseConfig';
 import LiveInboxScreen from '../../features/inbox/LiveInboxScreen';
+import { DepartmentReportsScreen } from '../../features/management';
 import QhseRankProfilePage from './shared/components/QhseRankProfilePage';
 import './QhsePortal.css';
 import { VesselOptionList } from '../../hooks/useLiveOptions';
 
 const PROFILE_MODULE = { id: 'my-profile', name: 'My Profile', icon: 'User', tabs: [] };
 const INBOX_MODULE = { id: 'inbox', name: 'Live Inbox', icon: 'Inbox', tabs: [] };
+/** Only the QHSE manager reports to the management; the coordinators report to the QHSE manager in their own screens. */
+const REPORTS_MODULE = { id: 'dept-reports', name: 'Department Reports', icon: 'FileText', tabs: [] };
 
 const PLACEHOLDER_PROFILE = {
   'qhse-manager': {
@@ -187,8 +190,8 @@ const QhsePortal = ({ defaultRole }) => {
 
   const modulesWithProfile = useMemo(() => {
     const [first, ...others] = currentSpec?.modules || [];
-    return [...(first ? [first] : []), INBOX_MODULE, ...others, PROFILE_MODULE];
-  }, [currentSpec]);
+    return [...(first ? [first] : []), INBOX_MODULE, ...(activeRole === 'qhse-manager' ? [REPORTS_MODULE] : []), ...others, PROFILE_MODULE];
+  }, [currentSpec, activeRole]);
 
   const permittedModules = useMemo(() => {
     return modulesWithProfile.filter((m) => isPermitted(m.id));
@@ -542,6 +545,8 @@ const QhsePortal = ({ defaultRole }) => {
             <section>
               {currentModule?.id === INBOX_MODULE.id ? (
                 <LiveInboxScreen />
+              ) : currentModule?.id === REPORTS_MODULE.id ? (
+                <DepartmentReportsScreen />
               ) : currentModule?.id === PROFILE_MODULE.id ? (
                 <div className="qhse-profile-host">
                   <QhseRankProfilePage

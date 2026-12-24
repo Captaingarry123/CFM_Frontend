@@ -56,6 +56,7 @@ import {
   INITIAL_ESCALATIONS,
 } from './shared/dpaData';
 import DpaInboxScreen from './pages/DpaInboxScreen';
+import { DepartmentReportsScreen } from '../../../features/management';
 import DpaTasksScreen from './pages/DpaTasksScreen';
 import DpaCreateRecordScreen from './pages/DpaCreateRecordScreen';
 import DpaWorkflowsScreen from './pages/DpaWorkflowsScreen';
@@ -113,7 +114,7 @@ const DPA_ALLOWED_SCREENS = new Set([
   'dash', 'ism', 'sms', 'doc-control', 'incidents', 'near-miss', 'safety-obs', 'risk', 'drills', 'emergency',
   'ncr', 'int-audit', 'ext-audit', 'capa', 'psc', 'flag', 'compliance', 'manning', 'class', 'fleet-vessels', 'vessel-board', 'inspections', 'vessel-certs',
   'safety-equip', 'environmental', 'crew-comp', 'mgmt-review', 'kpi-analytics', 'reports', 'budget', 'approvals',
-  'escalation', 'settings', 'profile', 'audit-log', 'grievance-mlc', 'inbox', 'tasks', 'create', 'workflows', 'escmatrix', 'allocations', 'topups', 'spend', 'releases', 'ledger'
+  'escalation', 'settings', 'profile', 'audit-log', 'grievance-mlc', 'inbox', 'dept-reports', 'tasks', 'create', 'workflows', 'escmatrix', 'allocations', 'topups', 'spend', 'releases', 'ledger'
 ]);
 
 const DPA_TABS_DEFAULT = {
@@ -1031,6 +1032,17 @@ function DPAPortalShell() {
                   <i className="fa-solid fa-inbox"></i> Live Inbox {waitingOnMeCount > 0 ? <span className="nb" style={{ marginLeft: 'auto' }}>{waitingOnMeCount}</span> : null}
                 </div>
               )}
+              {isPermitted('dept-reports') && (
+                <div
+                  className={`ni ${activeScreen === 'dept-reports' ? 'active' : ''}`}
+                  onClick={() => nav('dept-reports')}
+                  onKeyDown={(e) => e.key === 'Enter' && nav('dept-reports')}
+                  role="button"
+                  tabIndex={0}
+                >
+                  <i className="fa-solid fa-clipboard-list"></i> Department Reports
+                </div>
+              )}
               {isPermitted('tasks') && (
                 <div
                   className={`ni ${activeScreen === 'tasks' ? 'active' : ''}`}
@@ -1573,6 +1585,7 @@ function DPAPortalShell() {
                                                                     activeScreen === 'approvals' ? 'fa-stamp' :
                                                                       activeScreen === 'escalation' ? 'fa-arrow-up-right-from-square' :
                                                                         activeScreen === 'inbox' ? 'fa-inbox' :
+                                                                        activeScreen === 'dept-reports' ? 'fa-clipboard-list' :
                                                                           activeScreen === 'tasks' ? 'fa-list-check' :
                                                                             activeScreen === 'create' ? 'fa-square-plus' :
                                                                               activeScreen === 'workflows' ? 'fa-diagram-project' :
@@ -1641,6 +1654,8 @@ function DPAPortalShell() {
                     ? 'Manning Status'
                   : activeScreen === 'inbox'
                     ? 'Live Inbox'
+                  : activeScreen === 'dept-reports'
+                    ? 'Department Reports'
                   : activeScreen === 'tasks'
                     ? 'Tasks to Managers'
                   : activeScreen === 'create'
@@ -3001,6 +3016,8 @@ function DPAPortalShell() {
               )}
             />
           )}
+
+          {activeScreen === 'dept-reports' && <DepartmentReportsScreen />}
 
           {/* ==================== LIVE INBOX SCREEN ==================== */}
           {activeScreen === 'inbox' && (
