@@ -1,5 +1,5 @@
 /** Numbers next to the sidebar items: how much is waiting on me behind each screen. */
-import { useWorkspace } from '../../components/risk/RiskWorkspace';
+import { useWorkspace } from '../../components/risk/workspaceContext';
 import { isPast } from '../../components/risk/rules';
 
 const WORKFLOW_BEHIND = {

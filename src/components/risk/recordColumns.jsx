@@ -13,7 +13,7 @@ import { Badge, Button, ButtonRow, LinkButton } from './parts';
 import { roleLabel } from './roles';
 import { stepFormOf } from './forms';
 import { formatTime, lastAction, statusOf, stepLabel, timeLeft, workflowOf } from './rules';
-import { useWorkspace } from './RiskWorkspace';
+import { useWorkspace } from './workspaceContext';
 
 export const badgeColumn = (key, label, describe) => ({
   key,
@@ -52,7 +52,8 @@ export function useRecordColumns() {
     timeLeft: badgeColumn('timeLeft', 'SLA', (record) => timeLeft(record)),
     lastAction: textColumn('lastAction', 'Last action', (record) => {
       const entry = lastAction(record);
-      return entry ? `${roleLabel(entry.role)} · ${formatTime(entry.at)}` : '—';
+      // Lists from the server come without history; the time of the last change is still known.
+      return entry ? `${roleLabel(entry.role)} · ${formatTime(entry.at)}` : formatTime(record.updatedAt);
     }),
     buttons: buttonsColumn((record) => <RecordButtons record={record} />),
   };

@@ -11,7 +11,7 @@ import React from 'react';
 import { Badge, Button, Card, Dialog, FieldList, Note, Stack, Timeline } from '../parts';
 import { RISK_MANAGER, roleLabel } from '../roles';
 import { formatTime } from '../rules';
-import { useWorkspace } from '../RiskWorkspace';
+import { useWorkspace } from '../workspaceContext';
 
 /**
  * Props:
@@ -26,7 +26,7 @@ export default function ItemFrame({
   title, icon, badge, fields = [], children, onClose,
   noteKey, about, riskId, suggestion, indicatorId, buttons, canAct = true,
 }) {
-  const { model, openForm } = useWorkspace();
+  const { model, openForm, can } = useWorkspace();
   const notes = model.notesOn(noteKey);
   const isManager = model.me.role === RISK_MANAGER;
 
@@ -39,7 +39,7 @@ export default function ItemFrame({
         <>
           <Button onClick={onClose}>Close</Button>
           {buttons}
-          {canAct && isManager ? (
+          {canAct && isManager && can('treatment-action') ? (
             <Button
               primary
               icon="fa-shield-halved"
@@ -57,9 +57,11 @@ export default function ItemFrame({
               Recommend to Risk Manager
             </Button>
           ) : null}
-          <Button icon="fa-note-sticky" onClick={() => openForm('note', { item: { id: noteKey, about } })}>
-            Add note
-          </Button>
+          {can('note') ? (
+            <Button icon="fa-note-sticky" onClick={() => openForm('note', { item: { id: noteKey, about } })}>
+              Add note
+            </Button>
+          ) : null}
         </>
       }
     >
@@ -67,20 +69,22 @@ export default function ItemFrame({
         {badge ? <Badge tone={badge.tone}>{badge.label}</Badge> : null}
         <FieldList fields={fields} />
         {children}
-        <Card title={`Notes (${notes.length})`}>
-          {notes.length ? (
-            <Timeline
-              entries={notes.map((note) => ({
-                who: `${note.by} · ${roleLabel(note.role)}`,
-                when: formatTime(note.at),
-                text: note.text,
-                files: note.files,
-              }))}
-            />
-          ) : (
-            <Note>No notes yet.</Note>
-          )}
-        </Card>
+        {model.has('notes') ? (
+          <Card title={`Notes (${notes.length})`}>
+            {notes.length ? (
+              <Timeline
+                entries={notes.map((note) => ({
+                  who: `${note.by} · ${roleLabel(note.role)}`,
+                  when: formatTime(note.at),
+                  text: note.text,
+                  files: note.files,
+                }))}
+              />
+            ) : (
+              <Note>No notes yet.</Note>
+            )}
+          </Card>
+        ) : null}
       </Stack>
     </Dialog>
   );

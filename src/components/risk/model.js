@@ -17,7 +17,8 @@ import {
 const byId = (list) => new Map(list.map((item) => [item.id, item]));
 
 export function buildModel(workspace) {
-  const { me, records } = workspace;
+  const { me, records, missing = [] } = workspace;
+  const has = (name) => !missing.includes(name);
   const ofWorkflow = (id) => records.filter((record) => record.workflow === id);
 
   const indicators = workspace.indicators.map((item) => ({ ...item, level: indicatorLevel(item) }));
@@ -50,6 +51,13 @@ export function buildModel(workspace) {
     vendorsDue: workspace.vendors.filter(isScreeningDue),
     bankChanges: ofWorkflow('WF-SDU').filter((record) => /Bank/.test(record.data.documentType || '')),
     lastSnapshot: workspace.snapshots[0] || null,
+
+    /** False for data the server cannot give yet. Screens say so instead of showing an empty list. */
+    has,
+    /** A figure, or a dash when the data behind it is missing: unknown is not zero. */
+    figure: (name, value) => (has(name) ? value : '—'),
+    /** An indicator that never had a value has no history to base a limit on, unless no indicator has one yet. */
+    canProposeLimit: (indicator) => indicator.level !== 'none' || !has('indicatorValues'),
 
     ofWorkflow,
     findRecord: (id) => recordsById.get(id),

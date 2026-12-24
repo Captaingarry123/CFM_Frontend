@@ -7,8 +7,9 @@
 import riskForms from './riskForms';
 import complianceForms from './complianceForms';
 import workForms from './workForms';
+import serverForms from './serverForms';
 
-export const FORMS = { ...riskForms, ...complianceForms, ...workForms };
+export const FORMS = { ...riskForms, ...complianceForms, ...workForms, ...serverForms };
 
 /** One entry per step. Step 0 is the starting form, reused when a record is returned to its sender. */
 const STEP_FORMS = {
@@ -24,5 +25,7 @@ const STEP_FORMS = {
   'WF-SDU': [null, 'bank-letter-check'],
 };
 
-export const stepFormOf = (record) => STEP_FORMS[record.workflow]?.[record.step] || null;
+/** The server may name the form itself (`record.form`), because some of its steps are finer than the prototype's. */
+export const stepFormOf = (record) =>
+  record.form === undefined ? STEP_FORMS[record.workflow]?.[record.step] || null : record.form;
 export { assigneeOptions } from './workForms';

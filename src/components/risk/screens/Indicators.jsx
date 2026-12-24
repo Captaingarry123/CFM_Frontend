@@ -4,7 +4,7 @@ import { Button, Card, Emphasis, Figures, RecordTable, Screen } from '../parts';
 import { IndicatorButtons, levelColumn, useIndicatorColumns } from '../columns';
 import { buttonsColumn, textColumn, useRecordColumns } from '../recordColumns';
 import { changeSince, formatChange, formatDate, formatIndicator, formatReading } from '../rules';
-import { useWorkspace } from '../RiskWorkspace';
+import { useWorkspace } from '../workspaceContext';
 import { AssignActionButton } from './RiskButtons';
 
 const SOURCE_ORDER = [
@@ -23,7 +23,7 @@ export function IndicatorsScreen() {
   const { model, focus, focusOn } = useWorkspace();
   const columns = useIndicatorColumns({ onShowRecords: (id) => focusOn('indicator', id) });
   const selected = focus.indicator ? model.findIndicator(focus.indicator) : null;
-  const count = (level) => model.indicators.filter((item) => item.level === level).length;
+  const count = (level) => model.figure('indicatorValues', model.indicators.filter((item) => item.level === level).length);
 
   return (
     <Screen
@@ -36,7 +36,7 @@ export function IndicatorsScreen() {
           { label: 'Red', value: count('red'), detail: 'Indicators', tone: 'danger' },
           { label: 'Amber', value: count('amber'), detail: 'Indicators', tone: 'warning' },
           { label: 'Green', value: count('green'), detail: 'Indicators' },
-          { label: 'No data', value: count('none'), detail: 'Department not connected' },
+          { label: 'No data', value: model.indicators.filter((item) => item.level === 'none').length, detail: 'Department not connected' },
         ]}
       />
       {selected ? <RecordsBehind indicator={selected} onClose={() => focusOn('indicator', null)} /> : null}
@@ -75,7 +75,7 @@ export const changeColumn = (snapshot) => ({
 });
 
 export function IndicatorTrendsScreen() {
-  const { model, openForm } = useWorkspace();
+  const { model, openForm, can } = useWorkspace();
   const { lastSnapshot } = model;
   const since = lastSnapshot ? ` (${lastSnapshot.label}, ${formatDate(lastSnapshot.at)})` : '';
   return (
@@ -84,8 +84,10 @@ export function IndicatorTrendsScreen() {
       subtitle={`Today against the last snapshot${since}.`}
       actions={
         <>
-          <Button icon="fa-camera" onClick={() => openForm('snapshot')}>Take snapshot</Button>
-          <Button primary icon="fa-sliders" onClick={() => openForm('limit-change')}>Propose limit change</Button>
+          {can('snapshot') ? <Button icon="fa-camera" onClick={() => openForm('snapshot')}>Take snapshot</Button> : null}
+          {can('limit-change') ? (
+            <Button primary icon="fa-sliders" onClick={() => openForm('limit-change')}>Propose limit change</Button>
+          ) : null}
         </>
       }
     >
@@ -101,7 +103,7 @@ export function IndicatorTrendsScreen() {
             textColumn('now', 'Now', formatIndicator),
             changeColumn(lastSnapshot),
             levelColumn,
-            textColumn('limits', 'Limits', (item) => `${item.amber} / ${item.red}${item.limitsChanged ? ' (changed)' : ''}`),
+            textColumn('limits', 'Limits', (item) => `${item.amber ?? '—'} / ${item.red}${item.limitsChanged ? ' (changed)' : ''}`),
             buttonsColumn((item) => <IndicatorButtons item={item} withShortcuts />),
           ]}
         />

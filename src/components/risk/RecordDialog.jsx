@@ -9,7 +9,7 @@ import { recordFields } from './recordFields';
 import { roleLabel } from './roles';
 import { stepFormOf } from './forms';
 import { formatDate, formatMoney, formatTime, isOpen, statusOf, stepLabel, timeLeft, workflowOf } from './rules';
-import { useWorkspace } from './RiskWorkspace';
+import { useWorkspace } from './workspaceContext';
 
 const ITEM_COLUMNS = [
   { key: 'code', label: 'Code' },
@@ -47,22 +47,13 @@ const DOCUMENT_COLUMNS = [
   textColumn('at', 'When', (d) => formatTime(d.at)),
 ];
 
-export default function RecordDialog({ id, onClose }) {
+export default function RecordDialog({ record, onClose }) {
   const { model, openForm } = useWorkspace();
-  const record = model.findRecord(id);
-  if (!record) {
-    return (
-      <Dialog title={id} onClose={onClose} footer={<Button onClick={onClose}>Close</Button>}>
-        <Note>This record is not available to you.</Note>
-      </Dialog>
-    );
-  }
-
   const workflow = workflowOf(record);
   const status = statusOf(record, model.me);
   const time = timeLeft(record);
   const open = isOpen(record);
-  const form = model.isMine(record) ? stepFormOf(record) : null;
+  const form = model.isMine(record) && !record.blockedReason ? stepFormOf(record) : null;
   const quotes = [...(record.quotes || [])].sort((a, b) => a.totalUsd - b.totalUsd);
 
   return (
@@ -88,6 +79,7 @@ export default function RecordDialog({ id, onClose }) {
           {open ? <Note>{`Step ${record.step + 1}: ${stepLabel(record)} — ${record.owner?.name || '—'}`}</Note> : null}
         </div>
         {record.status === 'Returned' && record.returnReason ? <Notice tone="warning">{record.returnReason}</Notice> : null}
+        {record.blockedReason ? <Notice tone="warning">{record.blockedReason}</Notice> : null}
         <Card title={`Workflow — ${workflow.name}`}>
           <WorkflowTrail record={record} workflow={workflow} />
         </Card>
@@ -108,7 +100,7 @@ export default function RecordDialog({ id, onClose }) {
           </Card>
         ) : null}
         {record.documents?.length ? (
-          <Card title="Uploaded documents">
+          <Card title={model.has('files') ? 'Uploaded documents' : 'Documents (by name)'}>
             <RecordTable title={`Documents ${record.id}`} columns={DOCUMENT_COLUMNS} rows={record.documents} />
           </Card>
         ) : null}
@@ -127,11 +119,15 @@ export default function RecordDialog({ id, onClose }) {
 }
 
 function WorkflowTrail({ record, workflow }) {
-  const wasSkipped = (step) =>
-    record.history.some((entry) => entry.role === 'SYS' && entry.text.startsWith(`Skipped: ${step.action}`));
+  const isBehind = (index) => index < record.step || record.status === 'Closed';
+  // The server lists the steps that were taken; the sample writes a history line for a skipped one.
+  const wasSkipped = (step, index) =>
+    record.stepsTaken
+      ? isBehind(index) && !record.stepsTaken.includes(index)
+      : record.history.some((entry) => entry.role === 'SYS' && entry.text.startsWith(`Skipped: ${step.action}`));
   const stateOf = (step, index) => {
-    if (wasSkipped(step)) return { label: 'Skipped' };
-    if (index < record.step || record.status === 'Closed') return { label: 'Done', tone: 'success' };
+    if (wasSkipped(step, index)) return { label: 'Skipped' };
+    if (isBehind(index)) return { label: 'Done', tone: 'success' };
     if (index === record.step && isOpen(record)) return { label: 'Now', tone: 'brand' };
     return { label: 'Next' };
   };

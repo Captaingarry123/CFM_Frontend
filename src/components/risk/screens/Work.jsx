@@ -4,8 +4,8 @@ import { Button, Card, Figures, Note, RecordTable, Screen } from '../parts';
 import { textColumn, useRecordColumns } from '../recordColumns';
 import { assigneeOptions } from '../forms';
 import { CREATE_TILES, isOtherDepartment, RISK_MANAGER } from '../roles';
-import { beforeDash, formatDate, isOpen } from '../rules';
-import { useWorkspace } from '../RiskWorkspace';
+import { beforeDash, formatDate, isOpen, isSamePerson } from '../rules';
+import { useWorkspace } from '../workspaceContext';
 
 export function InboxScreen() {
   const { model, openForm } = useWorkspace();
@@ -119,10 +119,10 @@ export function TasksScreen() {
       actions={canAssign ? <Button primary icon="fa-user-plus" onClick={() => openForm('task')}>Assign task</Button> : null}
     >
       <Card title="Assigned to me">
-        <RecordTable title="Tasks assigned to me" rows={tasks.filter((record) => record.assignedTo?.name === model.me.name)} columns={columns} />
+        <RecordTable title="Tasks assigned to me" rows={tasks.filter((record) => isSamePerson(record.assignedTo, model.me))} columns={columns} />
       </Card>
       <Card title="Assigned by me">
-        <RecordTable title="Tasks assigned by me" rows={tasks.filter((record) => record.raisedBy?.name === model.me.name)} columns={columns} />
+        <RecordTable title="Tasks assigned by me" rows={tasks.filter((record) => isSamePerson(record.raisedBy, model.me))} columns={columns} />
       </Card>
     </Screen>
   );
@@ -132,9 +132,8 @@ export function EscalationsScreen() {
   const { model, openForm } = useWorkspace();
   const { reference, title, step, status, buttons } = useRecordColumns();
   const list = model.ofWorkflow('WF-ESC');
-  const { name } = model.me;
-  const toMe = list.filter((record) => record.assignedTo?.name === name);
-  const byMe = list.filter((record) => record.raisedBy?.name === name);
+  const toMe = list.filter((record) => isSamePerson(record.assignedTo, model.me));
+  const byMe = list.filter((record) => isSamePerson(record.raisedBy, model.me));
   const columns = [
     reference,
     { ...title, label: 'Subject' },
@@ -165,7 +164,7 @@ export function EscalationsScreen() {
 /* ---------- create ---------- */
 
 export function CreateScreen() {
-  const { model, openForm } = useWorkspace();
+  const { model, openForm, can } = useWorkspace();
   return (
     <Screen title="Create" subtitle="Start a new record.">
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -173,13 +172,15 @@ export function CreateScreen() {
           <button
             key={tile.form}
             type="button"
+            disabled={!can(tile.form)}
             onClick={() => openForm(tile.form)}
-            className="flex items-center gap-3 rounded-[var(--dx-radius)] border border-dx-border bg-dx-surface !p-4 text-left hover:bg-dx-surface-2"
+            className="flex items-center gap-3 rounded-[var(--dx-radius)] border border-dx-border bg-dx-surface !p-4 text-left hover:bg-dx-surface-2 disabled:opacity-60"
           >
             <i className={`fa-solid ${tile.icon} text-dx-brand`} aria-hidden="true" />
             <span>
               <strong className="block !text-[13px]">{tile.label}</strong>
-              {tile.detail ? <Note>{tile.detail}</Note> : null}
+              {can(tile.form) ? null : <Note>Not connected yet</Note>}
+              {can(tile.form) && tile.detail ? <Note>{tile.detail}</Note> : null}
             </span>
           </button>
         ))}

@@ -2,7 +2,7 @@
  * Choices shared by several forms. Values are ids, labels are for people, so a
  * renamed risk or vendor never breaks a saved record.
  */
-import { formatDate, formatIndicator, isPast, LEVEL_LABEL, riskLevel } from '../rules';
+import { formatDate, formatIndicator, formatMonth, isPast, LEVEL_LABEL, riskLevel } from '../rules';
 
 export const riskOptions = ({ model }) =>
   model.risks.map((risk) => ({
@@ -21,15 +21,17 @@ export const troubledIndicatorOptions = ({ model }) =>
 
 export const measuredIndicatorOptions = ({ model }) =>
   model.indicators
-    .filter((item) => item.level !== 'none')
+    .filter(model.canProposeLimit)
     .map((item) => ({
       value: item.id,
-      label: `${item.id} — ${item.name} (now ${formatIndicator(item)}; amber ${item.amber} / red ${item.red})`,
+      label: `${item.id} — ${item.name} (now ${formatIndicator(item)}; amber ${item.amber ?? '—'} / red ${item.red})`,
     }));
+
+const MANAGING_DIRECTOR = ['MD', 'md-director'];
 
 /** The Managing Director approves acceptance of risks but does not carry out actions. */
 export const riskOwnerOptions = ({ model }) =>
-  model.riskOwners.filter((owner) => owner.key !== 'MD').map((owner) => ({ value: owner.key, label: owner.label }));
+  model.riskOwners.filter((owner) => !MANAGING_DIRECTOR.includes(owner.key)).map((owner) => ({ value: owner.key, label: owner.label }));
 
 export const allOwnerOptions = ({ model }) => model.riskOwners.map((owner) => owner.label);
 
@@ -56,7 +58,18 @@ export const DATA_SOURCES = [
   'Operations',
 ];
 
-export const REPORT_PERIODS = ['This month', 'Quarter to date', 'Year to date'];
+const REPORT_PERIODS = ['This month', 'Quarter to date', 'Year to date'];
+
+/** The server files reports by calendar month; the sample keeps the periods of the prototype. */
+export function reportPeriodOptions({ model }) {
+  if (!model.isLive) return REPORT_PERIODS;
+  const today = new Date();
+  return [0, 1, 2].map((monthsAgo) => {
+    const month = new Date(today.getFullYear(), today.getMonth() - monthsAgo, 1);
+    const value = `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, '0')}`;
+    return { value, label: formatMonth(value) };
+  });
+}
 export const RISK_SCALE = ['1', '2', '3', '4', '5'];
 
 /* Fields that appear in the same form for every workflow. */

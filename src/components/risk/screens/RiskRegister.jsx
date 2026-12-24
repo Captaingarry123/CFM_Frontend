@@ -5,7 +5,7 @@ import { indicatorSummaryColumn, scoreColumn, useIndicatorColumns, dueColumn } f
 import { buttonsColumn, textColumn, useRecordColumns } from '../recordColumns';
 import { RiskDecisionButtons, riskFields } from '../items/riskItems';
 import { formatDate, isOpen, scoreOf } from '../rules';
-import { useWorkspace } from '../RiskWorkspace';
+import { useWorkspace } from '../workspaceContext';
 import { AssignActionButton, RiskButtons } from './RiskButtons';
 
 export default function RiskRegisterScreen() {

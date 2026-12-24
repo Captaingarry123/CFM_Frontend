@@ -6,9 +6,9 @@ import { DATA_SOURCES } from '../forms/options';
 import { connectionStatus } from '../items/riskItems';
 import { CONNECTIONS, ORGANISATION } from '../companyStructure';
 import { DUTIES, roleLabel } from '../roles';
-import { beforeDash, formatMoney, formatTime, positionOfStep } from '../rules';
+import { beforeDash, formatLimit, formatTime, positionOfStep } from '../rules';
 import workflowCatalogue from '../workflowCatalogue.json';
-import { useWorkspace } from '../RiskWorkspace';
+import { useWorkspace } from '../workspaceContext';
 
 /* ---------- data quality ---------- */
 
@@ -196,7 +196,7 @@ export function WorkflowsScreen() {
 
 export function SettingsScreen() {
   const { model } = useWorkspace();
-  const me = model.people.find((person) => person.role === model.me.role);
+  const me = model.people.find((person) => person.id === model.me.id);
   return (
     <Screen title="Settings & Access" subtitle="Your position and your access.">
       <TwoColumns>
@@ -227,6 +227,7 @@ function ApprovalLimits() {
       id: 'gifts',
       what: 'Gifts, hospitality & conflicts of interest',
       limit: gifts.limit,
+      currency: gifts.currency,
       within: roleLabel(gifts.reviewer),
       above: `${roleLabel(gifts.approver)} (own declaration: ${roleLabel(gifts.approverForOwn)})`,
     },
@@ -241,7 +242,7 @@ function ApprovalLimits() {
           rows={rows}
           columns={[
             { key: 'what', label: 'What' },
-            textColumn('limit', 'Limit', (rule) => formatMoney(rule.limit), { align: 'right' }),
+            textColumn('limit', 'Limit', formatLimit, { align: 'right' }),
             { key: 'within', label: 'Within the limit' },
             { key: 'above', label: 'Above the limit' },
           ]}

@@ -4,7 +4,6 @@
  * reports and team members.
  */
 import React from 'react';
-import { useAuth } from '../../../contexts/AuthContext';
 import ItemFrame from './ItemFrame';
 import { Button, Card, Note, RecordTable } from '../parts';
 import { badgeColumn, buttonsColumn, textColumn, useRecordColumns } from '../recordColumns';
@@ -15,6 +14,7 @@ import {
   formatDate,
   formatIndicator,
   formatMoney,
+  formatMonth,
   formatReading,
   formatScore,
   formatTime,
@@ -26,7 +26,7 @@ import {
   LEVEL_TONE,
   riskLevel,
 } from '../rules';
-import { useWorkspace } from '../RiskWorkspace';
+import { useWorkspace } from '../workspaceContext';
 
 const riskName = (model, id) => (id ? `${id} — ${model.findRisk(id)?.title || ''}` : '—');
 const levelOf = (item) => ({ label: LEVEL_LABEL[item.level], tone: LEVEL_TONE[item.level] });
@@ -110,7 +110,7 @@ export function IndicatorItem({ id, onClose }) {
               Open risk {item.riskId}
             </Button>
           ) : null}
-          {role === RISK_ANALYST && item.level !== 'none' ? (
+          {role === RISK_ANALYST && model.canProposeLimit(item) ? (
             <Button icon="fa-sliders" onClick={() => openForm('limit-change', { preset: { indicatorId: id } })}>
               Propose limit change
             </Button>
@@ -118,17 +118,19 @@ export function IndicatorItem({ id, onClose }) {
         </>
       }
     >
-      <Card title="Trend (snapshots)">
-        <RecordTable
-          title={`Trend ${id}`}
-          rows={trend}
-          columns={[
-            { key: 'date', label: 'Date' },
-            { key: 'label', label: 'Snapshot' },
-            { key: 'value', label: 'Value' },
-          ]}
-        />
-      </Card>
+      {model.has('snapshots') ? (
+        <Card title="Trend (snapshots)">
+          <RecordTable
+            title={`Trend ${id}`}
+            rows={trend}
+            columns={[
+              { key: 'date', label: 'Date' },
+              { key: 'label', label: 'Snapshot' },
+              { key: 'value', label: 'Value' },
+            ]}
+          />
+        </Card>
+      ) : null}
       {records.length ? <RecordsCard title="Records behind the number" records={records} /> : null}
       <ActionsCard title="Treatment actions" actions={model.actions.filter((record) => record.data.indicatorId === id)} />
       {limitChanges.length ? (
@@ -138,7 +140,7 @@ export function IndicatorItem({ id, onClose }) {
             rows={limitChanges}
             columns={[
               reference,
-              textColumn('proposed', 'Proposed', (record) => `amber ${record.data.amber} / red ${record.data.red}`),
+              textColumn('proposed', 'Proposed', (record) => `amber ${record.data.amber ?? '—'} / red ${record.data.red}`),
               status,
               buttons,
             ]}
@@ -153,6 +155,7 @@ export function IndicatorItem({ id, onClose }) {
 
 /** Facts of a risk; also used by the register. */
 export const riskFields = (risk, model) => [
+  ['Register status', risk.isProposed ? 'Proposed — waiting for approval' : null],
   ['Category', risk.category],
   ['Cause', risk.cause],
   ['Consequence', risk.consequence],
@@ -165,7 +168,9 @@ export const riskFields = (risk, model) => [
     'Last review',
     risk.review
       ? `${formatDate(risk.review.at)} by ${risk.review.by}, next ${formatDate(risk.review.nextReview)}`
-      : 'Not reviewed yet',
+      : risk.nextReview
+        ? `Next review ${formatDate(risk.nextReview)}`
+        : 'Not reviewed yet',
   ],
   [
     'Accepted',
@@ -176,15 +181,25 @@ export const riskFields = (risk, model) => [
 ];
 
 export function RiskDecisionButtons({ riskId }) {
-  const { openForm } = useWorkspace();
+  const { model, openForm, can } = useWorkspace();
+  const isProposed = model.findRisk(riskId).isProposed && can('risk-approval');
   return (
     <>
-      <Button icon="fa-scale-balanced" onClick={() => openForm('risk-review', { preset: { riskId } })}>
-        Review
-      </Button>
-      <Button icon="fa-handshake" onClick={() => openForm('risk-acceptance', { preset: { riskId } })}>
-        Accept risk
-      </Button>
+      {isProposed ? (
+        <Button icon="fa-stamp" onClick={() => openForm('risk-approval', { preset: { riskId } })}>
+          Approve
+        </Button>
+      ) : null}
+      {can('risk-review') ? (
+        <Button icon="fa-scale-balanced" onClick={() => openForm('risk-review', { preset: { riskId } })}>
+          Review
+        </Button>
+      ) : null}
+      {can('risk-acceptance') ? (
+        <Button icon="fa-handshake" onClick={() => openForm('risk-acceptance', { preset: { riskId } })}>
+          Accept risk
+        </Button>
+      ) : null}
     </>
   );
 }
@@ -469,11 +484,10 @@ export function LogItem({ id, onClose }) {
 
 export function PublishedReportItem({ id, onClose }) {
   const { model, openRecord } = useWorkspace();
-  const { user } = useAuth() || {};
   const report = model.publishedReports.find((item) => item.id === id);
   return (
     <ItemFrame
-      title={`Published risk report — ${report.period}`}
+      title={`Published risk report — ${formatMonth(report.period)}`}
       icon="fa-file-lines"
       onClose={onClose}
       canAct={false}
@@ -482,13 +496,13 @@ export function PublishedReportItem({ id, onClose }) {
       fields={[
         ['Published', `${formatTime(report.at)} by ${report.by}`],
         ['Drafted by', report.draftedBy],
-        ['Period', report.period],
+        ['Period', formatMonth(report.period)],
         ['Key messages', report.keyMessages],
         ['Workflow ref', report.recordId],
       ]}
       buttons={
         <>
-          <Button primary icon="fa-print" onClick={() => printRiskReport(model, report, user)}>
+          <Button primary icon="fa-print" onClick={() => printRiskReport(model, report)}>
             Open report (print / PDF)
           </Button>
           {model.findRecord(report.recordId) ? (
@@ -505,7 +519,7 @@ export function PublishedReportItem({ id, onClose }) {
 export function TeamMemberItem({ id, onClose }) {
   const { model, openForm } = useWorkspace();
   const { reference, workflow, title, step, timeLeft, buttons } = useRecordColumns();
-  const person = model.people.find((item) => item.role === id);
+  const person = model.people.find((item) => item.id === id);
   const waiting = model.records.filter((record) => isWaitingOn(record, person));
   const recent = model.riskLog.filter((entry) => entry.by === person.name).slice(0, 15);
   const iAmManager = model.me.role === RISK_MANAGER;
@@ -522,12 +536,12 @@ export function TeamMemberItem({ id, onClose }) {
         ['Position', roleLabel(person.role)],
         ['Waiting on them', waiting.length],
         ['Past SLA', waiting.filter(isOverdue).length],
-        ['Does', DUTIES[person.role].join(' · ')],
+        ['Does', DUTIES[person.role]?.join(' · ')],
       ]}
       buttons={
         <>
           {iAmManager && !isManager ? (
-            <Button primary icon="fa-user-plus" onClick={() => openForm('task', { preset: { assignee: person.role } })}>
+            <Button primary icon="fa-user-plus" onClick={() => openForm('task', { preset: { assignee: person.id } })}>
               Assign task
             </Button>
           ) : null}
@@ -547,13 +561,15 @@ export function TeamMemberItem({ id, onClose }) {
           emptyMessage="Nothing waiting"
         />
       </Card>
-      <Card title="Recent activity">
-        <RecordTable
-          title={`Recent activity ${person.name}`}
-          rows={recent}
-          columns={[textColumn('at', 'When', (entry) => formatTime(entry.at)), { key: 'text', label: 'What' }]}
-        />
-      </Card>
+      {model.has('riskLog') ? (
+        <Card title="Recent activity">
+          <RecordTable
+            title={`Recent activity ${person.name}`}
+            rows={recent}
+            columns={[textColumn('at', 'When', (entry) => formatTime(entry.at)), { key: 'text', label: 'What' }]}
+          />
+        </Card>
+      ) : null}
     </ItemFrame>
   );
 }

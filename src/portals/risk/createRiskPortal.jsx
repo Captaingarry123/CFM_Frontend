@@ -10,15 +10,18 @@ import React from 'react';
 import { definePortal } from '../../layout/PortalShell';
 import { RiskWorkspaceProvider } from '../../components/risk/RiskWorkspace';
 import { roleLabel } from '../../components/risk/roles';
-import screens from './screens';
+import screens, { SCREEN_NEEDS } from './screens';
 import { withWorkspaceState } from './withWorkspaceState';
 import { useNavBadges } from './useNavBadges';
 import RiskTopbarActions from './RiskTopbarActions';
 
-/** `extraScreens` holds the screens a portal does not share, such as its dashboard. */
-export function createRiskPortal({ portalId, role, nav, extraScreens, basePath, api, isSample = false }) {
+/**
+ * `extraScreens` holds the screens a portal does not share, such as its dashboard.
+ * `account` is who is signed in to the new backend; the sample preview has none.
+ */
+export function createRiskPortal({ portalId, role, nav, extraScreens, basePath, account, api, isSample = false }) {
   const all = { ...screens, ...extraScreens };
-  const ids = nav.flatMap((section) => section.items.map((item) => item.id));
+  const items = nav.flatMap((section) => section.items);
   const title = `${roleLabel(role)} Portal`;
 
   const WorkspaceProvider = ({ children }) => (
@@ -28,11 +31,14 @@ export function createRiskPortal({ portalId, role, nav, extraScreens, basePath, 
   return definePortal({
     portalId,
     title,
-    basePath: basePath || `/client/${portalId}`,
+    basePath,
+    account,
+    showNotifications: false, // the bell reads the old backend, where these people have no account
     defaultScreen: 'dashboard',
     nav,
-    screens: Object.fromEntries(ids.map((id) => [id, withWorkspaceState(all[id])])),
-    profile: { loginRole: portalId, chips: ['Risk & Compliance', roleLabel(role)], stats: [] },
+    screens: Object.fromEntries(
+      items.map(({ id, label }) => [id, withWorkspaceState(all[id], { title: label, needs: SCREEN_NEEDS[id] })])
+    ),
     Provider: WorkspaceProvider,
     useNavBadges,
     topbarActions: ({ goTo }) => <RiskTopbarActions goTo={goTo} />,

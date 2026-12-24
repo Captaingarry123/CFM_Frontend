@@ -8,22 +8,23 @@ import { readOnly, reason, riskOptions, riskOwnerOptions } from './options';
 
 const PRIORITIES = ['Normal', 'High', 'Critical'];
 
-const personOption = ({ role, name }) => ({ value: role, label: `${name} — ${roleLabel(role)}` });
+const personOption = ({ id, role, name }) => ({ value: id, label: `${name} — ${roleLabel(role)}` });
 
-/** Only the Risk & Compliance Manager assigns work: to the team and to owners who have an inbox. */
-export const assigneeOptions = ({ model, me }) =>
-  me.role === RISK_MANAGER
-    ? [
-        ...model.people.filter((person) => person.role !== me.role).map(personOption),
-        ...model.riskOwners.filter((owner) => owner.hasInbox).map((owner) => ({ value: owner.key, label: owner.label })),
-      ]
-    : [];
+/** Only the Risk & Compliance Manager assigns work. */
+export const assigneeOptions = ({ model, me }) => (me.role === RISK_MANAGER ? model.assignees.map(personOption) : []);
 
-/** One level up: the team escalates to its manager, the manager to the directors. */
-const escalationOptions = ({ model, me }) =>
-  me.role === RISK_MANAGER
-    ? model.riskOwners.filter((owner) => ['HOP', 'MD'].includes(owner.key)).map((owner) => ({ value: owner.key, label: owner.label }))
-    : model.people.filter((person) => person.role === RISK_MANAGER).map(personOption);
+/** Escalations only go up, so the list holds people more senior than the reader. */
+const escalationOptions = ({ model }) => model.escalationTargets.map(personOption);
+
+/** The server asks who takes over; the sample knows the next level itself. */
+const escalateFurtherTo = {
+  name: 'escalateTo',
+  label: 'Escalate further to',
+  type: 'select',
+  options: escalationOptions,
+  requiredFor: ['escalate'],
+  when: ({ model }) => model.isLive,
+};
 
 const shown = (label, name) => readOnly(label, ({ record }) => record.data[name]);
 
@@ -123,7 +124,7 @@ const workForms = {
         fields: [
           { name: 'task', label: 'Task', type: 'text', required: true },
           { name: 'assignee', label: 'Assign to', type: 'select', options: assigneeOptions, required: true },
-          { name: 'relatedRecord', label: 'Related record', type: 'text', placeholder: 'REQ-2026-…' },
+          { name: 'relatedRecord', label: 'Related record', type: 'text', placeholder: 'REQ-2026-…', maxLength: 40 },
           { name: 'dueDate', label: 'Due date', type: 'date', required: true },
           { name: 'priority', label: 'Priority', type: 'select', options: PRIORITIES },
           { name: 'instructions', label: 'Instructions', type: 'textarea' },
@@ -212,7 +213,7 @@ const workForms = {
             required: true,
           },
           { name: 'priority', label: 'Priority', type: 'select', options: PRIORITIES },
-          { name: 'relatedRecord', label: 'Related record', type: 'text', placeholder: 'REQ-2026-… / PO-2026-…' },
+          { name: 'relatedRecord', label: 'Related record', type: 'text', placeholder: 'REQ-2026-… / PO-2026-…', maxLength: 40 },
           { name: 'subject', label: 'Subject', type: 'text', required: true },
           { name: 'details', label: 'Details & decision needed', type: 'textarea', required: true },
         ],
@@ -232,6 +233,7 @@ const workForms = {
           shown('Details', 'details'),
           { name: 'acknowledgement', label: 'Note', type: 'textarea' },
           reason('Reason (return / escalate further)', 'return', 'escalate'),
+          escalateFurtherTo,
         ],
       },
     ],
@@ -259,6 +261,7 @@ const workForms = {
           },
           { name: 'resolution', label: 'Resolution', type: 'textarea', required: true },
           reason('Reason (escalate further)', 'escalate'),
+          escalateFurtherTo,
         ],
       },
     ],

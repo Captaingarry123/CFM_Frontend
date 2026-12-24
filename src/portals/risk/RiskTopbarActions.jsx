@@ -1,6 +1,6 @@
 /** Top bar shortcuts of the prototype: escalations, what is waiting on me, and help. */
 import React from 'react';
-import { useWorkspace } from '../../components/risk/RiskWorkspace';
+import { useWorkspace } from '../../components/risk/workspaceContext';
 
 export default function RiskTopbarActions({ goTo }) {
   const { model } = useWorkspace();

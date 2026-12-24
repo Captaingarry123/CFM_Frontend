@@ -26,6 +26,9 @@
  *   Provider       optional component wrapped around the portal, for data its screens share
  *   useNavBadges   optional hook returning { [navId]: number }, shown next to the nav
  *                  labels; it runs inside Provider
+ *   account        optional { displayName, roleLabel, onLogout } for portals that sign in to the
+ *                  new backend with its own login instead of the shared AuthContext
+ *   showNotifications  default true; false hides the bell, which reads the old backend
  *
  * WHAT IT HANDLES FOR YOU: URL routing per screen (/basePath/:screenId),
  * hiding screens the super-admin has switched off for this portal, sidebar
@@ -57,6 +60,7 @@ const initialsOf = (name = '') => {
 
 function ShellFrame({
   portalId, title, basePath, nav, screens, defaultScreen, profile, topbarActions, useNavBadges = useNoBadges,
+  account, showNotifications = true,
 }) {
   const badges = useNavBadges();
   const { user, logout } = useAuth();
@@ -108,8 +112,8 @@ function ShellFrame({
   const activeItem = allItems.find((i) => i.id === activeScreen);
   const isProfile = activeScreen === PROFILE_SCREEN_ID;
 
-  const displayName = user?.staffName || user?.fullName || user?.contactPerson || title;
-  const roleLabel = user?.staffDesignation || user?.designation || title;
+  const displayName = account?.displayName || user?.staffName || user?.fullName || user?.contactPerson || title;
+  const roleLabel = account?.roleLabel || user?.staffDesignation || user?.designation || title;
   const avatarUrl = user?.profileImageUrl || user?.photoUrl || '';
 
   const navigate = (id) => {
@@ -118,6 +122,10 @@ function ShellFrame({
   };
 
   const handleLogout = async () => {
+    if (account?.onLogout) {
+      await account.onLogout();
+      return;
+    }
     await logout();
     window.location.href = '/login';
   };
@@ -223,18 +231,22 @@ function ShellFrame({
             }}
           />
           {typeof topbarActions === 'function' ? topbarActions({ goTo: navigate }) : topbarActions}
-          <button
-            ref={bellRef}
-            type="button"
-            className="tbtn blue"
-            onClick={() => setPanelOpen((o) => !o)}
-            title="Notifications"
-            aria-expanded={panelOpen}
-          >
-            <i className="fa-solid fa-bell" aria-hidden="true" />
-            <span className="tbtn-label">{notificationUnread ?? '—'}</span>
-          </button>
-          <NotificationQuickPanel open={panelOpen} onClose={() => setPanelOpen(false)} anchorRef={bellRef} />
+          {showNotifications ? (
+            <button
+              ref={bellRef}
+              type="button"
+              className="tbtn blue"
+              onClick={() => setPanelOpen((o) => !o)}
+              title="Notifications"
+              aria-expanded={panelOpen}
+            >
+              <i className="fa-solid fa-bell" aria-hidden="true" />
+              <span className="tbtn-label">{notificationUnread ?? '—'}</span>
+            </button>
+          ) : null}
+          {showNotifications ? (
+            <NotificationQuickPanel open={panelOpen} onClose={() => setPanelOpen(false)} anchorRef={bellRef} />
+          ) : null}
         </div>
 
         <div id="content">

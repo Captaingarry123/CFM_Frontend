@@ -3,6 +3,7 @@
  * protection and regulatory changes. See riskForms.js for how a form is described.
  */
 import { dayFromToday, formatDate, formatMoney, isOpen, isPast } from '../rules';
+import { PARTY_TYPES, SCREENING_TRIGGERS } from '../../../services/risk/workflowMapping';
 import { allOwnerOptions, readOnly, reason, vendorOptions } from './options';
 
 const SCREENING_CHECKS = [
@@ -18,10 +19,14 @@ const DOCUMENT_CHECKS = [
   'Bank change confirmed by call-back to a known contact (bank letters only)',
 ];
 
+/** Without a vendor list the party is typed in; a started screening keeps the party it was started for. */
+const vendorsListed = ({ model }) => model.has('vendors');
+const partyTypedIn = ({ model, record }) => !model.has('vendors') && !record;
+
 const from = readOnly('Declared by', ({ record }) => record.raisedBy?.name);
 const declarationText = readOnly(
   'Type / party / value',
-  ({ record: { data } }) => `${data.declarationType} · ${data.party} · ${formatMoney(data.value)}`
+  ({ record: { data } }) => `${data.declarationType} · ${data.party} · ${formatMoney(data.value, data.currency)}`
 );
 const caseDue = ({ record }) => `${formatDate(record.data.dueDate)}${isPast(record.data.dueDate) ? ' — OVERDUE' : ''}`;
 
@@ -31,19 +36,28 @@ const complianceForms = {
     title: 'Screen Vendor (Sanctions / KYC)',
     icon: 'fa-user-shield',
     workflow: 'WF-SCR',
+    keepsReference: true,
     route: 'Clear → update record · match → Risk & Compliance Manager decides',
     lead: 'Check the vendor, its owners and directors. A possible or true match goes to the Risk & Compliance Manager.',
     sections: [
       {
         title: 'Vendor',
         fields: [
-          { name: 'vendorId', label: 'Vendor', type: 'select', options: vendorOptions, required: true },
+          { name: 'vendorId', label: 'Vendor', type: 'select', options: vendorOptions, required: true, when: vendorsListed },
+          { name: 'partyType', label: 'Kind of party', type: 'select', options: Object.keys(PARTY_TYPES), required: true, when: partyTypedIn },
+          { name: 'partyName', label: 'Company name', type: 'text', required: true, when: partyTypedIn },
+          { name: 'country', label: 'Country', type: 'text', when: partyTypedIn },
+          {
+            ...readOnly('Vendor', ({ record }) => record.data.vendorName),
+            when: ({ model, record }) => !model.has('vendors') && Boolean(record),
+          },
           {
             name: 'trigger',
             label: 'Reason',
             type: 'select',
-            options: ['Annual re-screening', 'New vendor', 'Ownership / director change', 'New sanctions package', 'Adverse news'],
+            options: ({ model }) => (model.isLive ? SCREENING_TRIGGERS : [...SCREENING_TRIGGERS, 'Adverse news']),
             required: true,
+            when: ({ model, record }) => !(model.isLive && record),
           },
         ],
       },
@@ -74,7 +88,10 @@ const complianceForms = {
           readOnly('Vendor', ({ record }) => record.data.vendorName),
           readOnly('Result', ({ record }) => record.data.result),
           readOnly('Details', ({ record }) => record.data.matchDetails),
-          readOnly('Open POs with this vendor', ({ model, record }) => model.findVendor(record.data.vendorId)?.openOrders),
+          {
+            ...readOnly('Open POs with this vendor', ({ model, record }) => model.findVendor(record.data.vendorId)?.openOrders),
+            when: vendorsListed,
+          },
         ],
       },
       {
@@ -184,7 +201,9 @@ const complianceForms = {
             type: 'select',
             options: ({ model }) => [...model.vendors.map((vendor) => vendor.name), 'Other (describe)'],
             required: true,
+            when: vendorsListed,
           },
+          { name: 'party', label: 'Vendor / partner', type: 'text', required: true, when: (context) => !vendorsListed(context) },
           { name: 'value', label: 'Estimated value USD', type: 'number', required: true },
           { name: 'date', label: 'Date', type: 'date', required: true },
           { name: 'description', label: 'Description', type: 'textarea', required: true },

@@ -7,21 +7,23 @@
  *
  * A form has: title, icon, sections of fields, and optionally
  *   workflow   the workflow it starts
- *   lead       one or two sentences on what happens
+ *   lead       one or two sentences on what happens, or (context) => text
  *   initial    (context) => starting values
  *   validate   (values, context) => message, or '' when fine
  *   actions    the buttons; 'submit' is assumed when missing
  *   next       (values, context) => another form to open after saving
+ *   keepsReference   the document reference is saved when the record starts
+ * A field may have `when`: (context) => false leaves it out.
  * `context` is { model, me, record, item }.
  */
-import { dayFromToday, formatDate, formatIndicator, formatMoney, HIGH_RISK_SCORE, isPast, LEVEL_LABEL } from '../rules';
+import { dayFromToday, formatDate, formatIndicator, formatMoney, formatMonth, HIGH_RISK_SCORE, isPast, LEVEL_LABEL } from '../rules';
 import {
   actionWithOwnerOptions,
   DATA_SOURCES,
   measuredIndicatorOptions,
   readOnly,
   reason,
-  REPORT_PERIODS,
+  reportPeriodOptions,
   RISK_SCALE,
   riskOptions,
   riskOwnerOptions,
@@ -43,7 +45,10 @@ const riskForms = {
     icon: 'fa-shield-halved',
     workflow: 'WF-RTA',
     route: 'Owner implements with evidence → Risk & Compliance verifies',
-    lead: "The action goes to the risk owner's Live Inbox in their portal. Owners in the QHSE, Technical or Crewing portals are recorded here on their behalf (those portals are not connected yet).",
+    lead: ({ model }) =>
+      model.isLive
+        ? "The action goes to the Live Inbox of everyone in the owner's position. It waits there if nobody has a login for that position yet."
+        : "The action goes to the risk owner's Live Inbox in their portal. Owners in the QHSE, Technical or Crewing portals are recorded here on their behalf (those portals are not connected yet).",
     initial: () => ({ dueDate: dayFromToday(14), priority: 'High' }),
     sections: [
       {
@@ -241,7 +246,7 @@ const riskForms = {
         title: 'Proposal',
         fields: [
           readOnly('Indicator', indicatorText),
-          readOnly('New limits', ({ record }) => `amber ${record.data.amber} / red ${record.data.red}`),
+          readOnly('New limits', ({ record }) => `amber ${record.data.amber ?? '—'} / red ${record.data.red}`),
           readOnly('Reason', ({ record }) => record.data.rationale),
         ],
       },
@@ -376,7 +381,7 @@ const riskForms = {
       {
         title: 'Draft',
         fields: [
-          { name: 'period', label: 'Period', type: 'select', options: REPORT_PERIODS, required: true },
+          { name: 'period', label: 'Period', type: 'select', options: reportPeriodOptions, required: true },
           { name: 'keyMessages', label: 'Key messages (draft)', type: 'textarea', required: true },
           { name: 'changes', label: 'What changed since last month', type: 'textarea', required: true },
           { name: 'overdueActions', label: 'Overdue actions and owners', type: 'textarea' },
@@ -393,7 +398,7 @@ const riskForms = {
       {
         title: 'Draft',
         fields: [
-          readOnly('Period', ({ record }) => record.data.period),
+          readOnly('Period', ({ record }) => formatMonth(record.data.period)),
           readOnly('Analyst draft', ({ record }) => record.data.keyMessages),
           readOnly('Changes since last month', ({ record }) => record.data.changes),
         ],
@@ -422,7 +427,7 @@ const riskForms = {
       {
         title: 'Report',
         fields: [
-          { name: 'period', label: 'Period', type: 'select', options: REPORT_PERIODS, required: true },
+          { name: 'period', label: 'Period', type: 'select', options: reportPeriodOptions, required: true },
           { name: 'keyMessages', label: 'Key messages for the MD', type: 'textarea', required: true },
         ],
       },

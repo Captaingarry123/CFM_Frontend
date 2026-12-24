@@ -3,7 +3,7 @@ import React from 'react';
 import { Bars, Button, Card, Emphasis, Figures, RecordTable, Screen, TwoColumns } from '../parts';
 import { badgeColumn, buttonsColumn, textColumn } from '../recordColumns';
 import { formatDate, formatMoney } from '../rules';
-import { useWorkspace } from '../RiskWorkspace';
+import { useWorkspace } from '../workspaceContext';
 
 const withoutPrefix = (label) => label.replace(/^(Cost of failure|At risk|Saved) — /, '');
 

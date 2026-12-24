@@ -9,44 +9,42 @@
  * It also owns the windows (form, record, item), because any screen can open any
  * of them and only one is shown at a time.
  */
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import riskApi from '../../services/riskApi';
 import { buildModel } from './model';
+import { useWorkspace, WorkspaceContext } from './workspaceContext';
 import FormDialog from './FormDialog';
 import RecordDialog from './RecordDialog';
 import ItemDialog from './items/ItemDialog';
+import FullRecord from './FullRecord';
+import { Button, Dialog, Note } from './parts';
 
-const WorkspaceContext = createContext(null);
-
-export function useWorkspace() {
-  const workspace = useContext(WorkspaceContext);
-  if (!workspace) throw new Error('useWorkspace must be used inside RiskWorkspaceProvider');
-  return workspace;
-}
-
-const messageOf = (error, fallback) => error?.response?.data?.message || fallback;
+/** Colleagues work on the same records, so an open screen asks for news once a minute. */
+const REFRESH_EVERY = 60 * 1000;
 
 export function RiskWorkspaceProvider({ api = riskApi, isSample = false, children }) {
-  const [model, setModel] = useState(null);
+  const [workspace, setWorkspace] = useState(null);
+  const model = useMemo(() => workspace && buildModel(workspace), [workspace]);
   const [loadError, setLoadError] = useState('');
   const [openWindow, setOpenWindow] = useState(null);
   const [focus, setFocus] = useState({});
   const latestLoad = useRef(0);
 
-  const reload = useCallback(async () => {
+  const load = useCallback(async (request) => {
     latestLoad.current += 1;
     const thisLoad = latestLoad.current;
     try {
-      const workspace = await api.loadWorkspace();
+      const answer = await request();
       // A slower, older answer must not overwrite a newer one.
       if (thisLoad !== latestLoad.current) return;
-      setModel(buildModel(workspace));
+      setWorkspace(answer);
       setLoadError('');
     } catch (error) {
-      if (thisLoad === latestLoad.current) setLoadError(messageOf(error, 'Could not load the risk and compliance data.'));
+      if (thisLoad === latestLoad.current) setLoadError(error.message);
     }
-  }, [api]);
+  }, []);
+  const reload = useCallback(() => load(api.loadWorkspace), [api, load]);
 
   useEffect(() => {
     reload();
@@ -54,6 +52,18 @@ export function RiskWorkspaceProvider({ api = riskApi, isSample = false, childre
       latestLoad.current += 1;
     };
   }, [reload]);
+
+  // Not while a window is open: the record under a half-filled form must not change.
+  const refreshes = Boolean(api.refreshWorkspace && workspace) && !openWindow;
+  useEffect(() => {
+    if (!refreshes) return undefined;
+    const timer = setInterval(() => !document.hidden && load(() => api.refreshWorkspace(workspace)), REFRESH_EVERY);
+    return () => clearInterval(timer);
+  }, [refreshes, api, load, workspace]);
+
+  /** Whether this position can use a form with the connected backend. */
+  const role = model?.me.role;
+  const can = useCallback((form) => !api.supportsForm || api.supportsForm(form, role), [api, role]);
 
   const closeWindow = useCallback(() => setOpenWindow(null), []);
   const openForm = useCallback(
@@ -73,13 +83,14 @@ export function RiskWorkspaceProvider({ api = riskApi, isSample = false, childre
         const { message } = await api.submitForm(form, request);
         toast.success(message);
       } catch (error) {
-        toast.error(messageOf(error, isSample ? error.message : 'Could not save. Please try again.'));
-        return false;
+        toast.error(error.message);
+        // Partly saved work must not be sent a second time; it continues from the inbox.
+        if (!error.isPartlySaved) return false;
       }
       await reload();
       return true;
     },
-    [api, isSample, reload]
+    [api, reload]
   );
 
   const value = useMemo(
@@ -94,9 +105,11 @@ export function RiskWorkspaceProvider({ api = riskApi, isSample = false, childre
       openRecord,
       openItem,
       submit,
+      can,
       loadDepartment: api.loadDepartment,
+      loadRecord: api.loadRecord,
     }),
-    [model, loadError, isSample, focus, reload, focusOn, openForm, openRecord, openItem, submit, api]
+    [model, loadError, isSample, focus, reload, focusOn, openForm, openRecord, openItem, submit, can, api]
   );
 
   return (
@@ -108,10 +121,31 @@ export function RiskWorkspaceProvider({ api = riskApi, isSample = false, childre
 }
 
 function OpenWindow({ window: { kind, form, recordId, item, preset, id, type, details }, onClose }) {
-  if (kind === 'form') {
-    // The key gives each form a clean start when one form leads to the next.
-    return <FormDialog key={`${form}-${recordId || ''}`} form={form} recordId={recordId} item={item} preset={preset} onClose={onClose} />;
+  const { can } = useWorkspace();
+  if (kind === 'form' && !can(form)) return <NotAvailable onClose={onClose} />;
+  if (kind === 'form' && recordId) {
+    return (
+      <FullRecord key={`${form}-${recordId}`} id={recordId} onClose={onClose}>
+        {(record) => <FormDialog form={form} record={record} preset={preset} onClose={onClose} />}
+      </FullRecord>
+    );
   }
-  if (kind === 'record') return <RecordDialog key={id} id={id} onClose={onClose} />;
+  // The key gives each form a clean start when one form leads to the next.
+  if (kind === 'form') return <FormDialog key={form} form={form} item={item} preset={preset} onClose={onClose} />;
+  if (kind === 'record') {
+    return (
+      <FullRecord key={id} id={id} onClose={onClose}>
+        {(record) => <RecordDialog record={record} onClose={onClose} />}
+      </FullRecord>
+    );
+  }
   return <ItemDialog key={`${type}-${details.id}`} type={type} details={details} onClose={onClose} />;
+}
+
+function NotAvailable({ onClose }) {
+  return (
+    <Dialog title="Not available" onClose={onClose} footer={<Button onClick={onClose}>Close</Button>}>
+      <Note>This is not connected to the server yet, or belongs to another position. Nothing was saved.</Note>
+    </Dialog>
+  );
 }

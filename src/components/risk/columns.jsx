@@ -7,7 +7,7 @@ import { Badge, Button, Emphasis, Note } from './parts';
 import { badgeColumn, buttonsColumn, textColumn } from './recordColumns';
 import { RISK_ANALYST, RISK_MANAGER } from './roles';
 import { formatDate, formatIndicator, formatLimits, isPast, LEVEL_LABEL, LEVEL_TONE, riskLevel } from './rules';
-import { useWorkspace } from './RiskWorkspace';
+import { useWorkspace } from './workspaceContext';
 
 export const scoreColumn = (label) =>
   badgeColumn('score', label, ({ score }) => {
@@ -89,7 +89,7 @@ export function IndicatorButtons({ item, withShortcuts = false }) {
   return (
     <>
       <Button small icon="fa-eye" onClick={() => openItem('indicator', { id: item.id })}>View</Button>
-      {withShortcuts && role === RISK_ANALYST && item.level !== 'none' ? (
+      {withShortcuts && role === RISK_ANALYST && model.canProposeLimit(item) ? (
         <Button small icon="fa-sliders" onClick={() => openForm('limit-change', { preset: { indicatorId: item.id } })}>Limit</Button>
       ) : null}
       {withShortcuts && role === RISK_MANAGER && item.level !== 'green' ? (

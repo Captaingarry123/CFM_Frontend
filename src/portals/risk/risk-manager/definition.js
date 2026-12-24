@@ -1,7 +1,7 @@
 /**
  * Risk & Compliance Manager. Sees the whole company risk picture, decides on it, and reads other departments without changing them.
  *
- * Kept apart from index.js so that the development preview can build the same
+ * Only a description, so that the development preview can build the same
  * portal with sample data.
  */
 import { CompanyRiskPictureScreen } from '../../../components/risk/screens/Dashboards';

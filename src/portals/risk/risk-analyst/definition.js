@@ -1,7 +1,7 @@
 /**
  * Risk Analyst. Keeps the indicators, the data behind them and the follow-up of actions in order, and drafts the monthly report.
  *
- * Kept apart from index.js so that the development preview can build the same
+ * Only a description, so that the development preview can build the same
  * portal with sample data.
  */
 import { RiskAnalystDashboard } from '../../../components/risk/screens/Dashboards';

@@ -2,10 +2,10 @@
  * Development preview of the three portals with sample data:
  *   /dev/risk/risk-compliance-manager, /dev/risk/risk-analyst, /dev/risk/compliance-officer
  *
- * WHY: the backend endpoints and the three login roles do not exist yet. The
- * portals share one set of sample data here, so a step finished in one of them
- * arrives in the next. Switch with the links at the top; a page reload starts
- * again. App.js mounts this in development only.
+ * WHY: shows every screen filled, including those the new backend has no data for
+ * yet, without a server or a login. The portals share one set of sample data, so
+ * a step finished in one of them arrives in the next. Switch with the links at the
+ * bottom; a page reload starts again. App.js mounts this in development only.
  */
 import React from 'react';
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom';

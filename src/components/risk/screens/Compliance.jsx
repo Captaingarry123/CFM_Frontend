@@ -4,9 +4,9 @@ import { Button, Card, Figures, RecordTable, Screen } from '../parts';
 import { dueColumn } from '../columns';
 import { badgeColumn, buttonsColumn, textColumn, useRecordColumns } from '../recordColumns';
 import { regulationStatus } from '../items/riskItems';
-import { beforeBracket, formatDate, formatMoney, isBreach, isOpen, isPast } from '../rules';
+import { beforeBracket, formatDate, formatLimit, formatMoney, isBreach, isOpen, isPast } from '../rules';
 import { roleLabel } from '../roles';
-import { useWorkspace } from '../RiskWorkspace';
+import { useWorkspace } from '../workspaceContext';
 
 export function VendorScreeningScreen() {
   const { model, openForm, openItem } = useWorkspace();
@@ -23,16 +23,16 @@ export function VendorScreeningScreen() {
     >
       <Figures
         items={[
-          { label: 'Due in 30 days / overdue', value: model.vendorsDue.length, detail: 'Vendors', tone: 'warning' },
+          { label: 'Due in 30 days / overdue', value: model.figure('vendors', model.vendorsDue.length), detail: 'Vendors', tone: 'warning' },
           { label: 'Matches under review', value: screenings.filter((record) => isOpen(record) && record.step === 1).length, tone: 'danger' },
-          { label: 'Suspended / blacklisted', value: model.vendors.filter((vendor) => /Suspend|Blacklist/.test(vendor.status)).length },
+          { label: 'Suspended / blacklisted', value: model.figure('vendors', model.vendors.filter((vendor) => /Suspend|Blacklist/.test(vendor.status)).length) },
         ]}
       />
       <Card title="Due for screening">
         <RecordTable
           title="Vendors due for screening"
           rows={model.vendorsDue}
-          emptyMessage="Nothing due"
+          emptyMessage={model.has('vendors') ? 'Nothing due' : 'Not connected yet: the vendor list comes from Purchasing'}
           columns={[
             { key: 'name', label: 'Vendor' },
             { key: 'status', label: 'Status' },
@@ -84,7 +84,7 @@ export function BankChangesScreen() {
             reference,
             textColumn('vendor', 'Vendor', (record) => record.data.vendorName),
             textColumn('uploadedBy', 'Uploaded by', (record) => record.raisedBy?.name),
-            textColumn('document', 'Document', (record) => record.data.documentNumber),
+            textColumn('document', model.isLive ? 'New account' : 'Document', (record) => record.data.documentNumber),
             step,
             status,
             buttons,
@@ -98,11 +98,13 @@ export function BankChangesScreen() {
 export function GiftsInterestsScreen() {
   const { model, openForm } = useWorkspace();
   const { reference, step, status, buttons } = useRecordColumns();
-  const { limit, approver } = model.approvalRules.gifts;
+  const { gifts } = model.approvalRules;
   return (
     <Screen
       title="Gifts, Hospitality & Conflicts of Interest"
-      subtitle={`Every declaration made by staff. Above ${formatMoney(limit)}, or any conflict, needs the ${roleLabel(approver)}.`}
+      subtitle={`Every declaration made by staff. ${
+        gifts.limit === null ? 'Your company has set no limit, so each one' : `Above ${formatLimit(gifts)}, or any conflict,`
+      } needs the ${roleLabel(gifts.approver)}.`}
       actions={<Button primary icon="fa-gift" onClick={() => openForm('gift-declaration')}>Declare</Button>}
     >
       <Card title="Declarations">
@@ -115,7 +117,7 @@ export function GiftsInterestsScreen() {
             textColumn('declaredBy', 'Declared by', (record) => record.raisedBy?.name),
             textColumn('type', 'Type', (record) => beforeBracket(record.data.declarationType)),
             textColumn('party', 'Party', (record) => record.data.party),
-            textColumn('value', 'Value', (record) => formatMoney(record.data.value), { align: 'right' }),
+            textColumn('value', 'Value', (record) => formatMoney(record.data.value, record.data.currency), { align: 'right' }),
             textColumn('assessment', 'Assessment', (record) => record.data.assessment),
             step,
             status,

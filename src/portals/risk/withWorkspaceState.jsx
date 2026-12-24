@@ -7,9 +7,10 @@
  */
 import React from 'react';
 import { Button, Card, Note, Notice, Paragraph, Screen } from '../../components/risk/parts';
-import { useWorkspace } from '../../components/risk/RiskWorkspace';
+import { useWorkspace } from '../../components/risk/workspaceContext';
 
-export function withWorkspaceState(ScreenComponent) {
+/** `needs` names the data a screen is useless without; see NOT_CONNECTED in riskApi.js. */
+export function withWorkspaceState(ScreenComponent, { title, needs } = {}) {
   return function WorkspaceScreen(props) {
     const { model, loadError, isSample, reload } = useWorkspace();
 
@@ -24,6 +25,16 @@ export function withWorkspaceState(ScreenComponent) {
           ) : (
             <Note>Loading…</Note>
           )}
+        </Screen>
+      );
+    }
+
+    if (needs && !model.has(needs)) {
+      return (
+        <Screen title={title}>
+          <Card title="Not connected yet">
+            <Paragraph>The new backend does not have this data yet. The screen is ready and fills in once it is connected.</Paragraph>
+          </Card>
         </Screen>
       );
     }

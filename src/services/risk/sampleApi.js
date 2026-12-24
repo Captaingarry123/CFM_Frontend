@@ -1,20 +1,20 @@
 /**
  * Sample version of riskApi, for development only.
  *
- * WHY: the backend has no Risk & Compliance endpoints yet, but the screens and
+ * WHY: the backend does not have the data of every screen yet, but the screens and
  * the hand-overs between the three positions still have to be tried out. This
- * file answers the same three calls from the fictional data of the approved
- * prototype and applies the same workflow rules the server will have to apply.
+ * file answers the same calls from the fictional data of the approved prototype
+ * and applies the workflow rules of that prototype.
  *
  * It is loaded only by src/portals/risk/preview.jsx, which App.js mounts in
  * development. It is never part of a production build, nothing is saved, and
  * reloading the page starts again.
  */
 import sampleData from './sampleData.json';
+import RECORD_TITLES from './recordTitles';
 import workflowCatalogue from '../../components/risk/workflowCatalogue.json';
 import { roleLabel } from '../../components/risk/roles';
 import {
-  beforeBracket,
   beforeDash,
   dayFromToday,
   formatDate,
@@ -47,9 +47,8 @@ function freshData() {
 }
 
 const now = () => new Date().toISOString();
-const shorten = (text, length) => (text.length > length ? `${text.slice(0, length - 1)}…` : text);
 
-/* ---------- workflow rules the server will own ---------- */
+/* ---------- workflow rules of the prototype ---------- */
 
 /** Where a returned record goes, when that is not simply the previous step. */
 const RETURN_TO = {
@@ -92,19 +91,6 @@ function dueAtOf(record) {
   return new Date(Date.now() + (HOURS_PER_STEP[record.step] || 24) * HOUR).toISOString();
 }
 
-/** Titles of records started from a form. */
-const TITLES = {
-  'WF-RTA': (v) => `Risk action — ${v.riskId}: ${shorten(v.action, 50)}`,
-  'WF-KCH': (v) => `Indicator limit — ${v.indicatorId}`,
-  'WF-RRP': (v) => `Risk report — ${v.period} (${new Date().toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })})`,
-  'WF-SCR': (v) => `Screening — ${v.vendorName}`,
-  'WF-GFT': (v) => `${beforeBracket(v.declarationType)} — ${v.party} (${formatMoney(v.value)})`,
-  'WF-DPR': (v) => `${beforeBracket(v.caseType)} — ${v.subject}`,
-  'WF-RREC': (v) => `Recommendation — ${shorten(v.about, 60)}`,
-  'WF-TSK': (v) => v.task,
-  'WF-ESC': (v) => v.subject,
-  'WF-VEN': (v) => `New vendor: ${v.vendorName}`,
-};
 const PREFIX = { 'WF-RREC': 'RRC' };
 
 /** What the history says after each form. `v` is the submitted form, `d` the whole record. */
@@ -148,6 +134,22 @@ const ownerName = (state, key) => riskOwner(state, key)?.name || key;
 function personIn(state, role) {
   const colleague = state.people.find((person) => person.role === role);
   return { role, name: colleague?.name || riskOwner(state, role)?.name || roleLabel(role) };
+}
+
+/** Who work can be given to, and who is one level up. A position has one person here, so its code is the id. */
+function peopleFor(state, me) {
+  const people = state.people.map((person) => ({ id: person.role, ...person }));
+  const isManager = me.role === 'RISK';
+  const directors = state.riskOwners.filter((owner) => ['HOP', 'MD'].includes(owner.key));
+  const asPerson = ({ key, name }) => ({ id: key, role: key, name });
+  return {
+    people,
+    assignees: [
+      ...people.filter((person) => person.role !== me.role),
+      ...state.riskOwners.filter((owner) => owner.hasInbox).map(asPerson),
+    ],
+    escalationTargets: isManager ? directors.map(asPerson) : people.filter((person) => person.role === 'RISK'),
+  };
 }
 
 function ownerOfStep(state, record) {
@@ -233,7 +235,7 @@ function startRecord(state, me, formId, workflow, values, note) {
     workflow,
     step: 0,
     status: 'In Progress',
-    title: TITLES[workflow](data),
+    title: RECORD_TITLES[workflow](data),
     vessel: null,
     createdAt: now(),
     raisedBy: { role: me.role, name: me.name },
@@ -482,17 +484,17 @@ export function createSampleApi(approvalRules) {
   return function apiFor(role) {
     const me = personIn(state, role);
 
-    const submit = (formId, { recordId, itemId, action, note, values: submitted }) => {
+    const submit = (formId, { record: shown, itemId, action, note, values: submitted }) => {
       const values = fileNames(submitted);
       if (REGISTER_FORMS[formId]) return REGISTER_FORMS[formId](state, me, values, itemId);
 
-      if (!recordId) {
+      if (!shown) {
         const record = startRecord(state, me, formId, STARTS[formId], values, note);
         AFTER_STEP[formId]?.(state, me, record, values);
         return describeMove(record, 'sent');
       }
 
-      const record = state.records.find((item) => item.id === recordId);
+      const record = state.records.find((item) => item.id === shown.id);
       if (!record || !isWaitingOn(record, me)) throw new Error('This record was changed in another portal — please reopen it');
       const done = moveRecord(state, me, record, formId, action, values, note);
       if (done === 'sent') AFTER_STEP[formId]?.(state, me, record, values);
@@ -503,7 +505,7 @@ export function createSampleApi(approvalRules) {
     return {
       loadWorkspace: async () => {
         const { capturedAt, departments, ...workspace } = state;
-        return copy({ ...workspace, me });
+        return copy({ ...workspace, ...peopleFor(state, me), me: { id: role, ...me } });
       },
       loadDepartment: async (name) => copy(state.departments[name]),
       submitForm: async (formId, request) => ({ message: submit(formId, request) }),

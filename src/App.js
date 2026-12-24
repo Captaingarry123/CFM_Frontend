@@ -52,9 +52,7 @@ import { RankPortalClientRoutes } from './pages/shared/rankPortalRouting';
 import { useMaintenanceStatus, isSuperAdminUser, usePortalSectionPermission } from './utils/portalConfigHelper';
 // Starter portal for developers. Only routed in `npm start` (development), never in production builds.
 const TemplatePortal = lazy(() => import('./portals/_template'));
-const RiskManagerPortal = lazy(() => import('./portals/risk/risk-manager'));
-const RiskAnalystPortal = lazy(() => import('./portals/risk/risk-analyst'));
-const ComplianceOfficerPortal = lazy(() => import('./portals/risk/compliance-officer'));
+const RiskCompliancePortal = lazy(() => import('./portals/risk'));
 // Written as a constant so that the sample data is left out of the production build.
 const RiskPreview = process.env.NODE_ENV === 'development' ? lazy(() => import('./portals/risk/preview')) : null;
 const MaintenanceModeScreen = lazy(() => import('./pages/MaintenanceModeScreen'));
@@ -480,21 +478,8 @@ const isQhseStaffUser = (user) => {
   );
 };
 
-// Risk & Compliance portals open on an exact login role. Matching on the designation
-// text would catch other people, for example the environment compliance officer.
-const RISK_PORTALS = {
-  'risk-compliance-manager': RiskManagerPortal,
-  'risk-analyst': RiskAnalystPortal,
-  'compliance-officer': ComplianceOfficerPortal,
-};
-
 const ClientRoutes = () => {
   const { user } = useAuth();
-
-  const RiskPortal = RISK_PORTALS[user?.loginRole];
-  if (RiskPortal) {
-    return <RankPortalClientRoutes slug={user.loginRole} defaultScreen="dashboard" Portal={RiskPortal} ChangePassword={StaffChangePassword} />;
-  }
 
   if (isFleetSafetyOfficerUser(user)) {
     return (
@@ -956,6 +941,7 @@ function App() {
               {process.env.NODE_ENV === 'development' && (
                 <Route path="/dev/portal-template/*" element={<TemplatePortal />} />
               )}
+              <Route path="/risk-compliance/*" element={<RiskCompliancePortal />} />
               {RiskPreview && <Route path="/dev/risk/*" element={<RiskPreview />} />}
               {/* Public Routes */}
               <Route path="/" element={<WebsiteHome />} />

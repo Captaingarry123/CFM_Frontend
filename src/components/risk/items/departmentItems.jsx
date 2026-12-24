@@ -10,7 +10,7 @@ import { badgeColumn, buttonsColumn, textColumn, useRecordColumns } from '../rec
 import { COMPLIANCE_OFFICER } from '../roles';
 import { formatDate, formatTime, isPast, vendorTone } from '../rules';
 import { QHSE_TYPES, qhseStatus, riskOfQhseRecord } from '../qhse';
-import { useWorkspace } from '../RiskWorkspace';
+import { useWorkspace } from '../workspaceContext';
 
 /* ---------- vendor ---------- */
 

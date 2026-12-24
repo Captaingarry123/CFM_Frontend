@@ -6,7 +6,7 @@
  * new detail is one line.
  */
 import { roleLabel } from './roles';
-import { formatDate, formatMoney } from './rules';
+import { formatDate, formatMoney, formatMonth, formatTime } from './rules';
 
 const DETAILS = [
   ['subject', 'Subject'],
@@ -15,9 +15,10 @@ const DETAILS = [
   ['caseType', 'Type'],
   ['declarationType', 'Type'],
   ['party', 'Party'],
-  ['value', 'Value', formatMoney],
+  ['value', 'Value', (value, model, data) => formatMoney(value, data.currency)],
   ['date', 'Date', formatDate],
   ['vendorName', 'Vendor'],
+  ['partyType', 'Kind of party'],
   ['documentType', 'Document'],
   ['documentNumber', 'Number'],
   ['issuedOn', 'Issued on', formatDate],
@@ -44,7 +45,7 @@ const DETAILS = [
   ['peopleAffected', 'People affected'],
   ['description', 'Description'],
   ['openBusiness', 'Open RFQs / POs'],
-  ['period', 'Period'],
+  ['period', 'Period', formatMonth],
   ['keyMessages', 'Key messages (draft)'],
   ['changes', 'What changed since last month'],
   ['overdueActions', 'Overdue actions and owners'],
@@ -62,6 +63,10 @@ const DETAILS = [
   ['comment', 'Comment'],
   ['breachRisk', 'Risk to the people affected'],
   ['containment', 'Containment done'],
+  ['recordsAffected', 'Records affected'],
+  ['calledNumber', 'Number called'],
+  ['contactName', 'Confirmed by'],
+  ['calledAt', 'Called at', formatTime],
   ['decision', 'Decision'],
   ['decisionReason', 'Decision reason'],
   ['resolution', 'Resolution'],
@@ -85,7 +90,7 @@ export function recordFields(record, model) {
     ...DETAILS.map(([name, label, format]) => {
       const value = record.data[name];
       if (value === undefined || value === null || value === '') return [label, null];
-      return [label, format ? format(value, model) : value];
+      return [label, format ? format(value, model, record.data) : value];
     }),
   ];
 }

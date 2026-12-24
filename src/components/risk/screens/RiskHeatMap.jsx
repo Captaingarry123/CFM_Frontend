@@ -2,7 +2,7 @@
 import React from 'react';
 import { Button, Card, Note, Screen, TwoColumns } from '../parts';
 import { riskLevel } from '../rules';
-import { useWorkspace } from '../RiskWorkspace';
+import { useWorkspace } from '../workspaceContext';
 import { RiskButtons } from './RiskButtons';
 
 const SCALE = [1, 2, 3, 4, 5];

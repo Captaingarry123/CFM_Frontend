@@ -8,14 +8,13 @@
  *  - the first problem is shown next to its field and gets the focus.
  */
 import React, { useId, useRef, useState } from 'react';
-import { useAuth } from '../../contexts/AuthContext';
 import { FORMS } from './forms';
 import { printRiskReport } from './riskReport';
 import { stepLabel, workflowOf } from './rules';
 import { Button, Dialog, Note, Notice, Stack } from './parts';
-import { useWorkspace } from './RiskWorkspace';
+import { useWorkspace } from './workspaceContext';
 
-const ACTIONS_WITH_REASON = ['return', 'reject', 'escalate'];
+const ACTIONS_WITH_REASON = ['return', 'reject', 'escalate', 'withdraw', 'cancel'];
 const DEFAULT_ACTIONS = [{ id: 'submit', label: 'Submit', primary: true }];
 const STEP_NOTE = {
   name: 'stepNote',
@@ -24,7 +23,7 @@ const STEP_NOTE = {
   required: true,
   hint: 'Required for every decision. For Return / Reject / Escalate, the reason field above is used instead.',
 };
-const REASON_WORDS = { return: 'Return', reject: 'Reject / Cancel', escalate: 'Escalate' };
+const REASON_WORDS = { return: 'Return', reject: 'Reject / Cancel', escalate: 'Escalate', withdraw: 'Withdraw', cancel: 'Cancel' };
 
 const isEmpty = (value) => (Array.isArray(value) ? value.length === 0 : !String(value ?? '').trim());
 const optionsOf = (field, context) =>
@@ -45,18 +44,46 @@ function startingValues(sections, start) {
   return { ...start, ...values };
 }
 
-export default function FormDialog({ form: formId, recordId, item, preset, onClose }) {
+/**
+ * Documents cannot be uploaded yet. A step keeps the name of the document instead;
+ * a new record has no place for it, so there the field is left out.
+ */
+function withoutUpload(field, keepsReference) {
+  if (field.type !== 'files') return field;
+  return (
+    keepsReference && {
+      ...field,
+      type: 'text',
+      hint: 'Uploading files is not connected yet. Give the name of the document and where it is kept.',
+    }
+  );
+}
+
+/** The fields that apply here: some depend on what is connected or on the buttons that are offered. */
+function fieldsToShow({ fields }, form, context, hiddenButtons) {
+  const { model, record } = context;
+  const keepsReference = Boolean(record) || Boolean(form.keepsReference);
+  return fields
+    .filter((field) => !field.when || field.when(context))
+    .filter((field) => !field.requiredFor?.every((action) => hiddenButtons.includes(action)))
+    .map((field) => (model.has('files') ? field : withoutUpload(field, keepsReference)))
+    .filter(Boolean);
+}
+
+/** `record` is given when the form completes a step, and missing when it starts something. */
+export default function FormDialog({ form: formId, record = null, item, preset, onClose }) {
   const { model, submit, openForm } = useWorkspace();
-  const { user } = useAuth() || {};
   const form = FORMS[formId];
-  const record = recordId ? model.findRecord(recordId) : null;
   const context = { model, me: model.me, record, item };
   const isStep = Boolean(record);
-  const sections = isStep ? [...form.sections, { title: 'Your notes', fields: [STEP_NOTE] }] : form.sections;
+  const hiddenButtons = record?.hiddenButtons || [];
+  const sections = [...form.sections, ...(isStep ? [{ title: 'Your notes', fields: [STEP_NOTE] }] : [])]
+    .map((section) => ({ ...section, fields: fieldsToShow(section, form, context, hiddenButtons) }))
+    .filter((section) => section.fields.length > 0);
 
   const [values, setValues] = useState(() =>
     // A returned record shows the earlier answers again, except files: a browser cannot refill a file field.
-    startingValues(sections, { ...form.initial?.(context), ...record?.data, evidence: [], ...preset })
+    startingValues(sections, { ...form.initial?.(context), ...record?.data, evidence: undefined, ...preset })
   );
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
@@ -75,8 +102,10 @@ export default function FormDialog({ form: formId, recordId, item, preset, onClo
     sections.forEach((section) =>
       section.fields.forEach((field) => {
         if (field.type === 'readonly' || !isEmpty(values[field.name])) return;
-        if (field.requiredFor?.includes(action.id)) problems[field.name] = `A reason is required to ${action.label} — it is kept in the history`;
-        else if (field.required && !needsReason) problems[field.name] = 'Please complete this field';
+        if (field.requiredFor?.includes(action.id)) {
+          problems[field.name] =
+            field.type === 'select' ? 'Please choose a person' : `A reason is required to ${action.label} — it is kept in the history`;
+        } else if (field.required && !needsReason) problems[field.name] = 'Please complete this field';
       })
     );
     return problems;
@@ -100,7 +129,7 @@ export default function FormDialog({ form: formId, recordId, item, preset, onClo
     const { stepNote, ...answers } = values;
     setSaving(true);
     const saved = await submit(formId, {
-      recordId,
+      record,
       itemId: item?.id,
       action: action.id,
       note: completesWork ? stepNote : undefined,
@@ -108,14 +137,15 @@ export default function FormDialog({ form: formId, recordId, item, preset, onClo
     });
     setSaving(false);
     if (!saved) return;
-    if (completesWork && form.printsReport) printRiskReport(model, form.printsReport(values, context), user);
+    if (completesWork && form.printsReport) printRiskReport(model, form.printsReport(values, context));
     const following = completesWork ? form.next?.(values, context) : null;
     if (following) openForm(following.form, { preset: following.preset });
     else onClose();
   };
 
   const workflow = record ? workflowOf(record) : workflowOf({ workflow: form.workflow });
-  const actions = form.actions || DEFAULT_ACTIONS;
+  const actions = (form.actions || DEFAULT_ACTIONS).filter((action) => !hiddenButtons.includes(action.id));
+  const lead = typeof form.lead === 'function' ? form.lead(context) : form.lead;
 
   return (
     <Dialog
@@ -127,7 +157,7 @@ export default function FormDialog({ form: formId, recordId, item, preset, onClo
           {form.route ? <Note>{form.route}</Note> : null}
           <Button onClick={onClose}>Cancel</Button>
           {actions.map((action) => (
-            <Button key={action.id} primary={action.primary} disabled={saving} onClick={() => run(action)}>
+            <Button key={action.id} primary={action.primary} disabled={saving || Boolean(record?.blockedReason)} onClick={() => run(action)}>
               {action.label}
             </Button>
           ))}
@@ -142,7 +172,8 @@ export default function FormDialog({ form: formId, recordId, item, preset, onClo
               {record ? ` · Step ${record.step + 1} of ${workflow.steps.length} — ${stepLabel(record)}` : ''}
             </Note>
           ) : null}
-          {form.lead ? <Notice>{form.lead}</Notice> : null}
+          {lead ? <Notice>{lead}</Notice> : null}
+          {record?.blockedReason ? <Notice tone="warning">{record.blockedReason}</Notice> : null}
           {record?.status === 'Returned' ? <Notice tone="warning">Returned to you: {record.returnReason}</Notice> : null}
           {sections.map((section, index) => (
             <fieldset key={section.title || index}>
@@ -256,6 +287,7 @@ function Control({ field, control, labelId, options, value, onChange }) {
           min={field.type === 'number' ? 0 : undefined}
           step={field.type === 'number' ? 'any' : undefined}
           placeholder={field.placeholder}
+          maxLength={field.maxLength}
           className={CONTROL}
           value={value}
           onChange={(event) => onChange(event.target.value)}

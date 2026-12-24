@@ -84,4 +84,22 @@ const screens = {
   settings: SettingsScreen,
 };
 
+/** Screens that have nothing to show without one kind of data. The others show what is known and a dash for the rest. */
+export const SCREEN_NEEDS = {
+  'losses-savings': 'money',
+  'loss-events': 'lossEvents',
+  'risk-log': 'riskLog',
+  'regulatory-changes': 'regulatoryChanges',
+  'supplier-portal': 'supplierPortalUsers',
+  'data-quality': 'dataChecks',
+  'data-sources': 'dataSources',
+  vendors: 'vendors',
+  qhse: 'departments',
+  'po-tracking': 'departments',
+  'vessel-budgets': 'departments',
+  'hub-stock': 'departments',
+  'goods-discrepancies': 'departments',
+  'released-to-finance': 'departments',
+};
+
 export default screens;

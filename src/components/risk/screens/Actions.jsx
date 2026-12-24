@@ -1,13 +1,12 @@
 /** Treatment actions and everything around them: follow-up, monthly reports, the team and the log. */
 import React from 'react';
-import { useAuth } from '../../../contexts/AuthContext';
 import { Button, Card, Figures, RecordTable, Screen } from '../parts';
 import { dueColumn } from '../columns';
 import { badgeColumn, buttonsColumn, textColumn, useRecordColumns } from '../recordColumns';
 import { printRiskReport } from '../riskReport';
 import { RISK_ANALYST, RISK_MANAGER, roleLabel } from '../roles';
-import { formatTime, isOpen, isOverdue, isPast, isWaitingOn, isWithinDays } from '../rules';
-import { useWorkspace } from '../RiskWorkspace';
+import { formatMonth, formatTime, isOpen, isOverdue, isPast, isWaitingOn, isWithinDays } from '../rules';
+import { useWorkspace } from '../workspaceContext';
 import { AssignActionButton } from './RiskButtons';
 
 export function TreatmentActionsScreen() {
@@ -17,7 +16,8 @@ export function TreatmentActionsScreen() {
   const closed = model.actions.filter((record) => !isOpen(record));
   const ownerText = (record) => {
     const owner = model.ownerOfRisk(record.data.ownerKey);
-    return owner.hasInbox ? owner.name : `${owner.name} (recorded here)`;
+    if (owner.hasInbox) return owner.name;
+    return `${owner.name} (${model.isLive ? 'no login yet' : 'recorded here'})`;
   };
   const columns = [
     reference,
@@ -52,22 +52,25 @@ export function TreatmentActionsScreen() {
 }
 
 export function ActionFollowUpScreen() {
-  const { model, openForm, openRecord } = useWorkspace();
+  const { model, openForm, openRecord, can } = useWorkspace();
   const { reference } = useRecordColumns();
+  const canChase = can('chase-owner');
   const list = model.actionsWithOwners;
   const isLate = (record) => isPast(record.data.dueDate);
   return (
     <Screen
       title="Action Follow-up"
       subtitle="Treatment actions with owners. Chase overdue ones; escalate to the Risk & Compliance Manager if an owner does not respond."
-      actions={<Button primary icon="fa-bell" onClick={() => openForm('chase-owner')}>Chase an owner</Button>}
+      actions={
+        canChase ? <Button primary icon="fa-bell" onClick={() => openForm('chase-owner')}>Chase an owner</Button> : null
+      }
     >
       <Figures
         items={[
           { label: 'With owners', value: list.length },
           { label: 'Overdue', value: list.filter(isLate).length, tone: 'danger' },
           { label: 'Due in 7 days', value: list.filter((record) => !isLate(record) && isWithinDays(record.data.dueDate, 7)).length, tone: 'warning' },
-          { label: 'Chased this month', value: list.filter((record) => record.data.timesChased).length },
+          { label: 'Chased this month', value: canChase ? list.filter((record) => record.data.timesChased).length : '—' },
         ]}
       />
       <Card title="Actions with owners">
@@ -81,11 +84,13 @@ export function ActionFollowUpScreen() {
             textColumn('owner', 'Owner', (record) => model.ownerOfRisk(record.data.ownerKey).name),
             textColumn('action', 'Action', (record) => record.data.action),
             dueColumn('due', 'Due', (record) => record.data.dueDate),
-            textColumn('chased', 'Chased', (record) => record.data.timesChased || 0, { align: 'right' }),
+            textColumn('chased', 'Chased', (record) => (canChase ? record.data.timesChased || 0 : '—'), { align: 'right' }),
             textColumn('updated', 'Last update', (record) => formatTime(record.updatedAt)),
             buttonsColumn((record) => (
               <>
-                <Button small primary onClick={() => openForm('chase-owner', { preset: { actionId: record.id } })}>Chase</Button>
+                {canChase ? (
+                  <Button small primary onClick={() => openForm('chase-owner', { preset: { actionId: record.id } })}>Chase</Button>
+                ) : null}
                 <Button small icon="fa-eye" onClick={() => openRecord(record.id)}>View</Button>
               </>
             )),
@@ -98,7 +103,6 @@ export function ActionFollowUpScreen() {
 
 export function RiskReportsScreen() {
   const { model, openForm, openItem } = useWorkspace();
-  const { user } = useAuth() || {};
   const { reference, step, status, buttons } = useRecordColumns();
   const isAnalyst = model.me.role === RISK_ANALYST;
   return (
@@ -120,7 +124,7 @@ export function RiskReportsScreen() {
           emptyMessage="None yet"
           columns={[
             reference,
-            textColumn('period', 'Period', (record) => record.data.period),
+            textColumn('period', 'Period', (record) => formatMonth(record.data.period)),
             textColumn('preparedBy', 'Prepared by', (record) => record.raisedBy?.name),
             step,
             status,
@@ -135,13 +139,13 @@ export function RiskReportsScreen() {
           emptyMessage="None yet"
           columns={[
             textColumn('at', 'When', (report) => formatTime(report.at)),
-            { key: 'period', label: 'Period' },
+            textColumn('period', 'Period', (report) => formatMonth(report.period)),
             { key: 'keyMessages', label: 'Key messages' },
             { key: 'by', label: 'Published by' },
             buttonsColumn((report) => (
               <>
                 <Button small icon="fa-eye" onClick={() => openItem('published-report', { id: report.id })}>View</Button>
-                <Button small icon="fa-print" onClick={() => printRiskReport(model, report, user)}>Open</Button>
+                <Button small icon="fa-print" onClick={() => printRiskReport(model, report)}>Open</Button>
               </>
             )),
           ]}
@@ -162,7 +166,7 @@ export function RiskTeamScreen() {
         <RecordTable
           title="Risk & Compliance team"
           rows={model.people}
-          rowKey={(person) => person.role}
+          rowKey={(person) => person.id}
           columns={[
             { key: 'name', label: 'Name' },
             textColumn('position', 'Position', (person) => roleLabel(person.role)),
@@ -173,9 +177,9 @@ export function RiskTeamScreen() {
             }),
             buttonsColumn((person) => (
               <>
-                <Button small icon="fa-eye" onClick={() => openItem('team-member', { id: person.role })}>View</Button>
+                <Button small icon="fa-eye" onClick={() => openItem('team-member', { id: person.id })}>View</Button>
                 {canAssignTo(person) ? (
-                  <Button small primary icon="fa-user-plus" onClick={() => openForm('task', { preset: { assignee: person.role } })}>
+                  <Button small primary icon="fa-user-plus" onClick={() => openForm('task', { preset: { assignee: person.id } })}>
                     Assign task
                   </Button>
                 ) : null}

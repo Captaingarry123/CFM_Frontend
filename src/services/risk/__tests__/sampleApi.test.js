@@ -25,7 +25,7 @@ const declareGift = async (value, employee = analyst) => {
 
 const reviewGift = (record) =>
   officer.submitForm('gift-review', {
-    recordId: record.id,
+    record,
     action: 'submit',
     note: 'Checked',
     values: { assessment: 'Acceptable', comment: 'Fine' },
@@ -83,17 +83,17 @@ test('an approved limit change alters the indicator, a rejected one does not', a
   };
   const current = async () => (await analyst.loadWorkspace()).indicators.find((item) => item.id === before.id);
 
-  await manager.submitForm('limit-approval', { recordId: (await propose()).id, action: 'reject', values: { reason: 'No' } });
+  await manager.submitForm('limit-approval', { record: await propose(), action: 'reject', values: { reason: 'No' } });
   expect((await current()).red).toBe(before.red);
 
-  await manager.submitForm('limit-approval', { recordId: (await propose()).id, action: 'submit', note: 'Agreed', values: {} });
+  await manager.submitForm('limit-approval', { record: await propose(), action: 'submit', note: 'Agreed', values: {} });
   expect(await current()).toMatchObject({ amber: 77, red: 99 });
 });
 
 test('a returned draft goes back to its author with the reason', async () => {
   await analyst.submitForm('report-draft', { values: { period: 'This month' } });
   const draft = await newest(manager, 'WF-RRP');
-  await manager.submitForm('report-publish', { recordId: draft.id, action: 'return', values: { reason: 'Add R01' } });
+  await manager.submitForm('report-publish', { record: draft, action: 'return', values: { reason: 'Add R01' } });
   const returned = await recordFrom(analyst, draft.id);
   expect(returned).toMatchObject({ status: 'Returned', returnReason: 'Add R01', step: 0 });
   expect(returned.owner.role).toBe('RAN');
@@ -102,7 +102,7 @@ test('a returned draft goes back to its author with the reason', async () => {
 test('a position cannot complete a step that belongs to another', async () => {
   const gift = await declareGift('500');
   await expect(
-    analyst.submitForm('gift-review', { recordId: gift.id, action: 'submit', values: {} })
+    analyst.submitForm('gift-review', { record: gift, action: 'submit', values: {} })
   ).rejects.toThrow('changed in another portal');
 });
 

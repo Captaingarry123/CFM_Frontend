@@ -20,7 +20,7 @@ import {
 } from '../rules';
 import { isQhseOpen, QHSE_TYPES, qhseStatus, riskOfQhseRecord } from '../qhse';
 import { cellText } from '../../../ui/report/reportExport';
-import { useWorkspace } from '../RiskWorkspace';
+import { useWorkspace } from '../workspaceContext';
 
 const sumOf = (rows, read) => rows.reduce((total, row) => total + (Number(read(row)) || 0), 0);
 const moneyColumn = (key, label) => textColumn(key, label, (row) => formatMoney(row[key]), { align: 'right' });

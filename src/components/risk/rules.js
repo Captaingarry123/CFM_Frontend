@@ -20,9 +20,10 @@ export const MEDIUM_RISK_SCORE = 8;
 
 /* ---------- formatting ---------- */
 
-export function formatMoney(value) {
+export function formatMoney(value, currency = 'USD') {
   const amount = Math.round(Number(value) || 0);
-  return `${amount < 0 ? '−$' : '$'}${Math.abs(amount).toLocaleString('en-US')}`;
+  const unit = currency === 'USD' ? '$' : `${currency} `;
+  return `${amount < 0 ? '−' : ''}${unit}${Math.abs(amount).toLocaleString('en-US')}`;
 }
 
 export function formatDate(value) {
@@ -52,6 +53,12 @@ export const isWithinDays = (day, days) => Boolean(day) && day <= dayFromToday(d
 
 /** "Clear — no hits" becomes "Clear". Long option texts are shortened in tables. */
 export const beforeDash = (text) => String(text || '').split(' —')[0];
+/** "2026-12" becomes "December 2026"; anything else is shown as it is. */
+export const formatMonth = (period) =>
+  /^\d{4}-\d{2}$/.test(period || '')
+    ? new Date(`${period}-01T00:00:00`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
+    : period;
+
 export const beforeBracket = (text) => String(text || '').split(' (')[0];
 
 /* ---------- workflow records ---------- */
@@ -65,9 +72,19 @@ export const stepLabel = (record) => workflowOf(record).steps[record.step]?.acti
 export const isOverdue = (record) =>
   isOpen(record) && Boolean(record.dueAt) && new Date(record.dueAt) < new Date();
 
-/** A step waits on a named person, so two people in one position don't both see it as theirs. */
-export const isWaitingOn = (record, person) =>
-  isOpen(record) && record.owner?.role === person.role && record.owner?.name === person.name;
+/** People are compared by id when both have one: two colleagues can share a name. */
+export const isSamePerson = (a, b) => Boolean(a && b) && (a.id && b.id ? a.id === b.id : a.name === b.name);
+
+/**
+ * A step waits on a named person, so two people in one position don't both see it
+ * as theirs. Only a step the server left open to the position (`anyone`) is shared.
+ */
+export function isWaitingOn(record, person) {
+  const { owner } = record;
+  if (!isOpen(record) || !owner) return false;
+  if (owner.anyone) return owner.role === person.role;
+  return owner.role === person.role && isSamePerson(owner, person);
+}
 
 /** Time left on the current step, in the words used by every portal ("4h left", "Overdue 2d"). */
 export function timeLeft(record, now = new Date()) {
@@ -101,15 +118,18 @@ export function lastAction(record) {
 
 const hasValue = (value) => value !== null && value !== undefined;
 
-/** red | amber | green | none. `worseWhen` says which direction is bad for this indicator. */
+/**
+ * red | amber | green | none. `worseWhen` says which direction is bad for this
+ * indicator. Some have no amber limit: they go from green straight to red.
+ */
 export function indicatorLevel({ value, amber, red, worseWhen }) {
   if (!hasValue(value)) return 'none';
   if (worseWhen === 'lower') {
     if (value <= red) return 'red';
-    return value < amber ? 'amber' : 'green';
+    return hasValue(amber) && value < amber ? 'amber' : 'green';
   }
   if (value >= red) return 'red';
-  return value >= amber ? 'amber' : 'green';
+  return hasValue(amber) && value >= amber ? 'amber' : 'green';
 }
 
 export const LEVEL_LABEL = { red: 'Red', amber: 'Amber', green: 'Green', none: 'No data' };
@@ -122,7 +142,7 @@ export function formatReading(value, unit = '') {
 export const formatIndicator = (indicator) => formatReading(indicator.value, indicator.unit);
 
 export function formatLimits(indicator) {
-  if (!hasValue(indicator.value)) return '—';
+  if (!hasValue(indicator.red)) return '—';
   const { amber, red, unit, worseWhen } = indicator;
   return `${worseWhen === 'lower' ? 'below ' : ''}${formatReading(amber, unit)} / ${formatReading(red, unit)}`;
 }
@@ -257,6 +277,10 @@ export const isOrderLate = (order) =>
   isOpen(order) && orderPlace(order) !== 'on-board' && isPast(order.requiredBy);
 
 /* ---------- approvals ---------- */
+
+/** Without a limit every amount needs approval, which must not read as "$0". */
+export const formatLimit = ({ limit, currency }) =>
+  hasValue(limit) ? formatMoney(limit, currency) : 'No limit set — every one needs approval';
 
 /**
  * The position that does a workflow step. Who reviews and approves a declaration
