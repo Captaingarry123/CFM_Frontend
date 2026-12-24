@@ -10,7 +10,7 @@
  *
  *   GET  /finance/workspace
  *     me, people, assignees, escalationTargets, approvalRules, records, fleet,
- *     accounts, movements, pettyCash, vesselCash, vendors, indicators (see buildFinanceModel),
+ *     accounts, movements, pettyCash, vesselCash, crew, vendors, indicators (see buildFinanceModel),
  *     totals   { paymentsAtFinance, paymentsValue, payrollOpen, cashCallsOpen,
  *                cashCallsOverdue, ownerInvoices, dueOut, expectedIn } for all of
  *              Finance, because a position does not receive every record

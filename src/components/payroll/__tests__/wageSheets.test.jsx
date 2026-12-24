@@ -2,7 +2,7 @@
 import React from 'react';
 import '@testing-library/jest-dom';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { monthOf, wageSheetsOf } from '../wageSheets';
+import { CARRIED_OVER, monthOf, wageSheetsOf } from '../wageSheets';
 import WageSheetsToFinance from '../WageSheetsToFinance';
 
 jest.mock('../../../utils/api', () => ({ api: { get: jest.fn(), post: jest.fn() } }));
@@ -16,7 +16,16 @@ const cook = (values) => wage({ id: 'W2', crewMember: 'Cook', ...values });
 test('cash drawn on board is shown on its own, not hidden in the deductions', () => {
   const [{ sheet, problem }] = wageSheetsOf([wage(), cook()], '2026-12');
   expect(problem).toBe('');
-  expect(sheet).toMatchObject({ crewCount: 2, grossPay: 2000, deductions: 100, netPay: 1900, masterCash: 400, allotments: 800, recordIds: ['W1', 'W2'] });
+  expect(sheet).toMatchObject({ crewCount: 2, grossPay: 2000, deductions: 100, netPay: 1900, masterCash: 400, allotments: 800, carriedOver: 0 });
+});
+
+test('cash above the wages left after the allotment is carried to next month', () => {
+  // 1000 wages, 50 union and 900 allotment leave 50 for the 200 drawn in cash.
+  const [{ sheet, problem }] = wageSheetsOf([wage({ allotmentAmount: 900 }), cook()], '2026-12');
+  expect(problem).toBe('');
+  expect(sheet).toMatchObject({ carriedOver: 150, crew: [{ name: 'Bosun', carriedOver: 150 }, { name: 'Cook', carriedOver: 0 }] });
+  const [next] = wageSheetsOf([wage({ deductions: 150, deductionLines: [{ type: CARRIED_OVER, amount: 150 }] })], '2027-01');
+  expect(next.sheet).toMatchObject({ masterCash: 0, deductions: 150 });
 });
 
 test('a sheet is held back until it is complete', () => {
@@ -25,7 +34,6 @@ test('a sheet is held back until it is complete', () => {
   expect(problem(wage(), cook({ status: 'paid' }))).toContain('already marked as paid');
   expect(problem(wage(), wage({ id: 'W3' }))).toContain('twice');
   expect(problem(wage(), cook({ status: 'rejected' }))).toBe('');
-  expect(problem(wage({ deductions: 1001 }))).toContain('more than the wages');
   expect(problem(wage({ currency: 'EUR' }))).toContain('USD');
 });
 

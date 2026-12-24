@@ -4,6 +4,7 @@
  * (inbox, tasks, vendors, gifts) read both.
  */
 import { indicatorLevel, isWaitingOn } from '../risk/rules';
+import { crewCashRows } from './crewCash';
 import { isOpenAccount } from './rules';
 
 const byId = (list) => new Map(list.map((item) => [item.id, item]));
@@ -14,6 +15,8 @@ const byId = (list) => new Map(list.map((item) => [item.id, item]));
  *   records         only what this person may see
  *   fleet           [{ vessel, fleetGroup, owner, managementFee, openOrders }], openOrders in USD
  *   accounts, movements, pettyCash, indicators, vendors
+ *                   (approvalRules.crewCash is the limit for cash on board, see crewCash.js)
+ *   crew            [{ id, name, rank, vessel }], everybody on board this month or last month
  *   vesselCash      [{ vessel, balance, countedOn }], the cash each Master holds, in USD
  *   missing         names of data that is not connected yet
  */
@@ -30,6 +33,10 @@ export function buildFinanceModel(workspace) {
     ...workspace,
     myFleet,
     vessels: myFleet.map(({ vessel }) => vessel),
+    approvalRules: {
+      ...workspace.approvalRules,
+      amounts: [...workspace.approvalRules.amounts, ...crewCashRows(workspace.approvalRules)],
+    },
     openAccounts: workspace.accounts.filter(isOpenAccount),
     indicators: workspace.indicators.map((item) => ({ ...item, level: indicatorLevel(item) })),
     waitingOnMe: records
@@ -46,6 +53,7 @@ export function buildFinanceModel(workspace) {
     accountName: (id) => accountsById.get(id)?.name || id,
     findVessel: (name) => fleet.find(({ vessel }) => vessel === name),
     vesselAccount: (name) => workspace.accounts.find((account) => account.vessel === name && isOpenAccount(account)),
+    crewOf: (name) => (workspace.crew || []).filter(({ vessel }) => vessel === name),
     cashOnBoard: (name) => (workspace.vesselCash || []).find(({ vessel }) => vessel === name)?.balance,
     approvedCashAccount: (vessel, period) =>
       records.find(

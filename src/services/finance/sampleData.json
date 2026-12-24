@@ -24,16 +24,13 @@
       "currency": "USD",
       "within": "FC",
       "above": "FD"
-    },
-    {
-      "id": "crew-advance",
-      "what": "Cash advance on board, for each crew member and month",
-      "limit": 300,
-      "currency": "USD",
-      "within": "MASTER",
-      "above": "FC"
     }
   ],
+  "crewCash": {
+    "basis": "month",
+    "perMonth": 300,
+    "perPortCall": 200
+  },
   "people": [
     {
       "id": "marcus-lindgren",
@@ -604,6 +601,572 @@
       "vessel": "LPG Global Horizon",
       "balance": 4800,
       "countedOn": "2026-11-30"
+    }
+  ],
+  "crew": [
+    {
+      "id": "crew-001",
+      "name": "L. Santos",
+      "rank": "Chief Officer",
+      "vessel": "MV Pacific Voyager"
+    },
+    {
+      "id": "crew-002",
+      "name": "R. Mendoza",
+      "rank": "2nd Officer",
+      "vessel": "MV Pacific Voyager"
+    },
+    {
+      "id": "crew-003",
+      "name": "A. Kumar",
+      "rank": "Chief Engineer",
+      "vessel": "MV Pacific Voyager"
+    },
+    {
+      "id": "crew-004",
+      "name": "J. Villanueva",
+      "rank": "2nd Engineer",
+      "vessel": "MV Pacific Voyager"
+    },
+    {
+      "id": "crew-005",
+      "name": "P. Reyes",
+      "rank": "Bosun",
+      "vessel": "MV Pacific Voyager"
+    },
+    {
+      "id": "crew-006",
+      "name": "D. Cruz",
+      "rank": "AB",
+      "vessel": "MV Pacific Voyager"
+    },
+    {
+      "id": "crew-007",
+      "name": "M. Aquino",
+      "rank": "AB",
+      "vessel": "MV Pacific Voyager"
+    },
+    {
+      "id": "crew-008",
+      "name": "S. Nair",
+      "rank": "Oiler",
+      "vessel": "MV Pacific Voyager"
+    },
+    {
+      "id": "crew-009",
+      "name": "E. Torres",
+      "rank": "Cook",
+      "vessel": "MV Pacific Voyager"
+    },
+    {
+      "id": "crew-010",
+      "name": "V. Rao",
+      "rank": "3rd Officer",
+      "vessel": "MV Pacific Voyager"
+    },
+    {
+      "id": "crew-011",
+      "name": "H. Lopez",
+      "rank": "3rd Engineer",
+      "vessel": "MV Pacific Voyager"
+    },
+    {
+      "id": "crew-012",
+      "name": "G. Perez",
+      "rank": "Electrician",
+      "vessel": "MV Pacific Voyager"
+    },
+    {
+      "id": "crew-013",
+      "name": "I. Flores",
+      "rank": "OS",
+      "vessel": "MV Pacific Voyager"
+    },
+    {
+      "id": "crew-014",
+      "name": "N. Gomez",
+      "rank": "OS",
+      "vessel": "MV Pacific Voyager"
+    },
+    {
+      "id": "crew-015",
+      "name": "W. Castro",
+      "rank": "Wiper",
+      "vessel": "MV Pacific Voyager"
+    },
+    {
+      "id": "crew-016",
+      "name": "Y. Medina",
+      "rank": "Fitter",
+      "vessel": "MV Pacific Voyager"
+    },
+    {
+      "id": "crew-017",
+      "name": "O. Vargas",
+      "rank": "Messman",
+      "vessel": "MV Pacific Voyager"
+    },
+    {
+      "id": "crew-018",
+      "name": "Q. Silva",
+      "rank": "AB",
+      "vessel": "MV Pacific Voyager"
+    },
+    {
+      "id": "crew-019",
+      "name": "T. Navarro",
+      "rank": "Chief Officer",
+      "vessel": "MV Java Spirit"
+    },
+    {
+      "id": "crew-020",
+      "name": "K. Pillai",
+      "rank": "2nd Engineer",
+      "vessel": "MV Java Spirit"
+    },
+    {
+      "id": "crew-021",
+      "name": "B. Garcia",
+      "rank": "AB",
+      "vessel": "MV Java Spirit"
+    },
+    {
+      "id": "crew-022",
+      "name": "F. Lim",
+      "rank": "Cook",
+      "vessel": "MV Java Spirit"
+    },
+    {
+      "id": "crew-023",
+      "name": "N. Ferrer",
+      "rank": "Chief Officer",
+      "vessel": "MV Orient Harvest"
+    },
+    {
+      "id": "crew-024",
+      "name": "O. Ramos",
+      "rank": "2nd Engineer",
+      "vessel": "MV Orient Harvest"
+    },
+    {
+      "id": "crew-025",
+      "name": "I. Silva",
+      "rank": "Bosun",
+      "vessel": "MV Orient Harvest"
+    },
+    {
+      "id": "crew-026",
+      "name": "C. Mendes",
+      "rank": "AB",
+      "vessel": "MV Orient Harvest"
+    },
+    {
+      "id": "crew-027",
+      "name": "H. Das",
+      "rank": "Chief Engineer",
+      "vessel": "MV Bengal Trader"
+    },
+    {
+      "id": "crew-028",
+      "name": "G. Costa",
+      "rank": "Cook",
+      "vessel": "MV Bengal Trader"
+    },
+    {
+      "id": "crew-029",
+      "name": "A. Roy",
+      "rank": "Master",
+      "vessel": "MV Bengal Trader"
+    },
+    {
+      "id": "crew-030",
+      "name": "B. Aziz",
+      "rank": "Master",
+      "vessel": "MT Gulf Pearl"
+    },
+    {
+      "id": "crew-031",
+      "name": "M. Bakker",
+      "rank": "Chief Engineer",
+      "vessel": "MT Gulf Pearl"
+    },
+    {
+      "id": "crew-032",
+      "name": "V. Chandra",
+      "rank": "2nd Officer",
+      "vessel": "MT Gulf Pearl"
+    },
+    {
+      "id": "crew-033",
+      "name": "K. Dimitrov",
+      "rank": "Bosun",
+      "vessel": "MT Gulf Pearl"
+    },
+    {
+      "id": "crew-034",
+      "name": "S. Estrada",
+      "rank": "Cook",
+      "vessel": "MT Gulf Pearl"
+    },
+    {
+      "id": "crew-035",
+      "name": "D. Fischer",
+      "rank": "Master",
+      "vessel": "MT Arabian Star"
+    },
+    {
+      "id": "crew-036",
+      "name": "P. Gupta",
+      "rank": "Chief Engineer",
+      "vessel": "MT Arabian Star"
+    },
+    {
+      "id": "crew-037",
+      "name": "Z. Hansen",
+      "rank": "2nd Officer",
+      "vessel": "MT Arabian Star"
+    },
+    {
+      "id": "crew-038",
+      "name": "L. Ivanov",
+      "rank": "Bosun",
+      "vessel": "MT Arabian Star"
+    },
+    {
+      "id": "crew-039",
+      "name": "T. Jansen",
+      "rank": "Cook",
+      "vessel": "MT Arabian Star"
+    },
+    {
+      "id": "crew-040",
+      "name": "E. Kaur",
+      "rank": "Master",
+      "vessel": "MT Hormuz Dawn"
+    },
+    {
+      "id": "crew-041",
+      "name": "R. Lopes",
+      "rank": "Chief Engineer",
+      "vessel": "MT Hormuz Dawn"
+    },
+    {
+      "id": "crew-042",
+      "name": "D. Mori",
+      "rank": "2nd Officer",
+      "vessel": "MT Hormuz Dawn"
+    },
+    {
+      "id": "crew-043",
+      "name": "P. Nkosi",
+      "rank": "Bosun",
+      "vessel": "MT Hormuz Dawn"
+    },
+    {
+      "id": "crew-044",
+      "name": "Z. Olsen",
+      "rank": "Cook",
+      "vessel": "MT Hormuz Dawn"
+    },
+    {
+      "id": "crew-045",
+      "name": "L. Popov",
+      "rank": "Master",
+      "vessel": "MT Pacific Star"
+    },
+    {
+      "id": "crew-046",
+      "name": "T. Quist",
+      "rank": "Chief Engineer",
+      "vessel": "MT Pacific Star"
+    },
+    {
+      "id": "crew-047",
+      "name": "E. Rahman",
+      "rank": "2nd Officer",
+      "vessel": "MT Pacific Star"
+    },
+    {
+      "id": "crew-048",
+      "name": "R. Sato",
+      "rank": "Bosun",
+      "vessel": "MT Pacific Star"
+    },
+    {
+      "id": "crew-049",
+      "name": "B. Tran",
+      "rank": "Cook",
+      "vessel": "MT Pacific Star"
+    },
+    {
+      "id": "crew-050",
+      "name": "M. Umar",
+      "rank": "Master",
+      "vessel": "MV Nordic Bridge"
+    },
+    {
+      "id": "crew-051",
+      "name": "V. Vega",
+      "rank": "Chief Engineer",
+      "vessel": "MV Nordic Bridge"
+    },
+    {
+      "id": "crew-052",
+      "name": "K. Wong",
+      "rank": "2nd Officer",
+      "vessel": "MV Nordic Bridge"
+    },
+    {
+      "id": "crew-053",
+      "name": "S. Yadav",
+      "rank": "Bosun",
+      "vessel": "MV Nordic Bridge"
+    },
+    {
+      "id": "crew-054",
+      "name": "E. Zaman",
+      "rank": "Cook",
+      "vessel": "MV Nordic Bridge"
+    },
+    {
+      "id": "crew-055",
+      "name": "R. Aziz",
+      "rank": "Master",
+      "vessel": "MV Baltic Crown"
+    },
+    {
+      "id": "crew-056",
+      "name": "B. Bakker",
+      "rank": "Chief Engineer",
+      "vessel": "MV Baltic Crown"
+    },
+    {
+      "id": "crew-057",
+      "name": "M. Chandra",
+      "rank": "2nd Officer",
+      "vessel": "MV Baltic Crown"
+    },
+    {
+      "id": "crew-058",
+      "name": "V. Dimitrov",
+      "rank": "Bosun",
+      "vessel": "MV Baltic Crown"
+    },
+    {
+      "id": "crew-059",
+      "name": "K. Estrada",
+      "rank": "Cook",
+      "vessel": "MV Baltic Crown"
+    },
+    {
+      "id": "crew-060",
+      "name": "S. Fischer",
+      "rank": "Master",
+      "vessel": "MV Rhine Express"
+    },
+    {
+      "id": "crew-061",
+      "name": "D. Gupta",
+      "rank": "Chief Engineer",
+      "vessel": "MV Rhine Express"
+    },
+    {
+      "id": "crew-062",
+      "name": "P. Hansen",
+      "rank": "2nd Officer",
+      "vessel": "MV Rhine Express"
+    },
+    {
+      "id": "crew-063",
+      "name": "Z. Ivanov",
+      "rank": "Bosun",
+      "vessel": "MV Rhine Express"
+    },
+    {
+      "id": "crew-064",
+      "name": "L. Jansen",
+      "rank": "Cook",
+      "vessel": "MV Rhine Express"
+    },
+    {
+      "id": "crew-065",
+      "name": "T. Kaur",
+      "rank": "Master",
+      "vessel": "MV Crystal Bay"
+    },
+    {
+      "id": "crew-066",
+      "name": "K. Lopes",
+      "rank": "Chief Engineer",
+      "vessel": "MV Crystal Bay"
+    },
+    {
+      "id": "crew-067",
+      "name": "S. Mori",
+      "rank": "2nd Officer",
+      "vessel": "MV Crystal Bay"
+    },
+    {
+      "id": "crew-068",
+      "name": "D. Nkosi",
+      "rank": "Bosun",
+      "vessel": "MV Crystal Bay"
+    },
+    {
+      "id": "crew-069",
+      "name": "P. Olsen",
+      "rank": "Cook",
+      "vessel": "MV Crystal Bay"
+    },
+    {
+      "id": "crew-070",
+      "name": "Z. Popov",
+      "rank": "Master",
+      "vessel": "MV Nordic Aurora"
+    },
+    {
+      "id": "crew-071",
+      "name": "L. Quist",
+      "rank": "Chief Engineer",
+      "vessel": "MV Nordic Aurora"
+    },
+    {
+      "id": "crew-072",
+      "name": "T. Rahman",
+      "rank": "2nd Officer",
+      "vessel": "MV Nordic Aurora"
+    },
+    {
+      "id": "crew-073",
+      "name": "E. Sato",
+      "rank": "Bosun",
+      "vessel": "MV Nordic Aurora"
+    },
+    {
+      "id": "crew-074",
+      "name": "R. Tran",
+      "rank": "Cook",
+      "vessel": "MV Nordic Aurora"
+    },
+    {
+      "id": "crew-075",
+      "name": "B. Umar",
+      "rank": "Master",
+      "vessel": "LNG Aurora"
+    },
+    {
+      "id": "crew-076",
+      "name": "M. Vega",
+      "rank": "Chief Engineer",
+      "vessel": "LNG Aurora"
+    },
+    {
+      "id": "crew-077",
+      "name": "V. Wong",
+      "rank": "2nd Officer",
+      "vessel": "LNG Aurora"
+    },
+    {
+      "id": "crew-078",
+      "name": "L. Yadav",
+      "rank": "Bosun",
+      "vessel": "LNG Aurora"
+    },
+    {
+      "id": "crew-079",
+      "name": "T. Zaman",
+      "rank": "Cook",
+      "vessel": "LNG Aurora"
+    },
+    {
+      "id": "crew-080",
+      "name": "E. Aziz",
+      "rank": "Master",
+      "vessel": "LNG Polar Spirit"
+    },
+    {
+      "id": "crew-081",
+      "name": "R. Bakker",
+      "rank": "Chief Engineer",
+      "vessel": "LNG Polar Spirit"
+    },
+    {
+      "id": "crew-082",
+      "name": "B. Chandra",
+      "rank": "2nd Officer",
+      "vessel": "LNG Polar Spirit"
+    },
+    {
+      "id": "crew-083",
+      "name": "M. Dimitrov",
+      "rank": "Bosun",
+      "vessel": "LNG Polar Spirit"
+    },
+    {
+      "id": "crew-084",
+      "name": "V. Estrada",
+      "rank": "Cook",
+      "vessel": "LNG Polar Spirit"
+    },
+    {
+      "id": "crew-085",
+      "name": "K. Fischer",
+      "rank": "Master",
+      "vessel": "LPG Coral Sea"
+    },
+    {
+      "id": "crew-086",
+      "name": "S. Gupta",
+      "rank": "Chief Engineer",
+      "vessel": "LPG Coral Sea"
+    },
+    {
+      "id": "crew-087",
+      "name": "D. Hansen",
+      "rank": "2nd Officer",
+      "vessel": "LPG Coral Sea"
+    },
+    {
+      "id": "crew-088",
+      "name": "P. Ivanov",
+      "rank": "Bosun",
+      "vessel": "LPG Coral Sea"
+    },
+    {
+      "id": "crew-089",
+      "name": "Z. Jansen",
+      "rank": "Cook",
+      "vessel": "LPG Coral Sea"
+    },
+    {
+      "id": "crew-090",
+      "name": "M. Kaur",
+      "rank": "Master",
+      "vessel": "LPG Global Horizon"
+    },
+    {
+      "id": "crew-091",
+      "name": "V. Lopes",
+      "rank": "Chief Engineer",
+      "vessel": "LPG Global Horizon"
+    },
+    {
+      "id": "crew-092",
+      "name": "K. Mori",
+      "rank": "2nd Officer",
+      "vessel": "LPG Global Horizon"
+    },
+    {
+      "id": "crew-093",
+      "name": "S. Nkosi",
+      "rank": "Bosun",
+      "vessel": "LPG Global Horizon"
+    },
+    {
+      "id": "crew-094",
+      "name": "D. Olsen",
+      "rank": "Cook",
+      "vessel": "LPG Global Horizon"
     }
   ],
   "records": [
@@ -1332,25 +1895,41 @@
         "period": "2026-12",
         "advances": [
           {
+            "crewId": "crew-019",
             "name": "T. Navarro",
             "rank": "Chief Officer",
-            "amount": 300
+            "date": "2026-12-07",
+            "amount": 300,
+            "currency": "USD",
+            "rate": ""
           },
           {
+            "crewId": "crew-020",
             "name": "K. Pillai",
             "rank": "2nd Engineer",
+            "date": "2026-12-07",
             "amount": 650,
+            "currency": "USD",
+            "rate": "",
             "reason": "Family emergency, approved by the Master"
           },
           {
+            "crewId": "crew-021",
             "name": "B. Garcia",
             "rank": "AB",
-            "amount": 250
+            "date": "2026-12-07",
+            "amount": 250,
+            "currency": "USD",
+            "rate": ""
           },
           {
+            "crewId": "crew-022",
             "name": "F. Lim",
             "rank": "Cook",
-            "amount": 200
+            "date": "2026-12-07",
+            "amount": 200,
+            "currency": "USD",
+            "rate": ""
           }
         ],
         "shipExpenses": 240,
@@ -1394,94 +1973,166 @@
         "period": "2026-12",
         "advances": [
           {
+            "crewId": "crew-001",
             "name": "L. Santos",
             "rank": "Chief Officer",
-            "amount": 300
+            "date": "2026-12-11",
+            "amount": 300,
+            "currency": "USD",
+            "rate": ""
           },
           {
+            "crewId": "crew-002",
             "name": "R. Mendoza",
             "rank": "2nd Officer",
-            "amount": 300
+            "date": "2026-12-11",
+            "amount": 300,
+            "currency": "USD",
+            "rate": ""
           },
           {
+            "crewId": "crew-003",
             "name": "A. Kumar",
             "rank": "Chief Engineer",
-            "amount": 300
+            "date": "2026-12-11",
+            "amount": 300,
+            "currency": "USD",
+            "rate": ""
           },
           {
+            "crewId": "crew-004",
             "name": "J. Villanueva",
             "rank": "2nd Engineer",
-            "amount": 300
+            "date": "2026-12-11",
+            "amount": 300,
+            "currency": "USD",
+            "rate": ""
           },
           {
+            "crewId": "crew-005",
             "name": "P. Reyes",
             "rank": "Bosun",
-            "amount": 300
+            "date": "2026-12-11",
+            "amount": 300,
+            "currency": "USD",
+            "rate": ""
           },
           {
+            "crewId": "crew-006",
             "name": "D. Cruz",
             "rank": "AB",
-            "amount": 300
+            "date": "2026-12-11",
+            "amount": 300,
+            "currency": "USD",
+            "rate": ""
           },
           {
+            "crewId": "crew-007",
             "name": "M. Aquino",
             "rank": "AB",
-            "amount": 300
+            "date": "2026-12-11",
+            "amount": 300,
+            "currency": "USD",
+            "rate": ""
           },
           {
+            "crewId": "crew-008",
             "name": "S. Nair",
             "rank": "Oiler",
-            "amount": 300
+            "date": "2026-12-11",
+            "amount": 300,
+            "currency": "USD",
+            "rate": ""
           },
           {
+            "crewId": "crew-009",
             "name": "E. Torres",
             "rank": "Cook",
-            "amount": 300
+            "date": "2026-12-11",
+            "amount": 300,
+            "currency": "USD",
+            "rate": ""
           },
           {
+            "crewId": "crew-010",
             "name": "V. Rao",
             "rank": "3rd Officer",
-            "amount": 300
+            "date": "2026-12-11",
+            "amount": 300,
+            "currency": "USD",
+            "rate": ""
           },
           {
+            "crewId": "crew-011",
             "name": "H. Lopez",
             "rank": "3rd Engineer",
-            "amount": 300
+            "date": "2026-12-11",
+            "amount": 300,
+            "currency": "USD",
+            "rate": ""
           },
           {
+            "crewId": "crew-012",
             "name": "G. Perez",
             "rank": "Electrician",
-            "amount": 300
+            "date": "2026-12-11",
+            "amount": 300,
+            "currency": "USD",
+            "rate": ""
           },
           {
+            "crewId": "crew-013",
             "name": "I. Flores",
             "rank": "OS",
-            "amount": 250
+            "date": "2026-12-11",
+            "amount": 250,
+            "currency": "USD",
+            "rate": ""
           },
           {
+            "crewId": "crew-014",
             "name": "N. Gomez",
             "rank": "OS",
-            "amount": 250
+            "date": "2026-12-11",
+            "amount": 250,
+            "currency": "USD",
+            "rate": ""
           },
           {
+            "crewId": "crew-015",
             "name": "W. Castro",
             "rank": "Wiper",
-            "amount": 250
+            "date": "2026-12-11",
+            "amount": 250,
+            "currency": "USD",
+            "rate": ""
           },
           {
+            "crewId": "crew-016",
             "name": "Y. Medina",
             "rank": "Fitter",
-            "amount": 250
+            "date": "2026-12-11",
+            "amount": 250,
+            "currency": "USD",
+            "rate": ""
           },
           {
+            "crewId": "crew-017",
             "name": "O. Vargas",
             "rank": "Messman",
-            "amount": 200
+            "date": "2026-12-11",
+            "amount": 200,
+            "currency": "USD",
+            "rate": ""
           },
           {
+            "crewId": "crew-018",
             "name": "Q. Silva",
             "rank": "AB",
-            "amount": 200
+            "date": "2026-12-11",
+            "amount": 200,
+            "currency": "USD",
+            "rate": ""
           }
         ],
         "shipExpenses": 350,

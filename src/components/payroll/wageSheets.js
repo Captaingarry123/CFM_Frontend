@@ -19,12 +19,39 @@ const sumOf = (list, read) => list.reduce((total, item) => total + amount(read(i
 
 /** Offered in the deductions of a wage entry, so advances are written the same way by everyone. */
 export const CASH_ADVANCE = 'Cash advance on board';
-const isCashAdvance = ({ type }) => /cash|advance/i.test(type || '');
+/** For cash above somebody's wages: it is deducted a month later and was not drawn this month. */
+export const CARRIED_OVER = 'Carried over from last month';
+const isCashAdvance = ({ type }) => /cash|advance/i.test(type || '') && !/carried/i.test(type);
 
 const LEFT_OUT = ['rejected', 'cancelled'];
 const APPROVED = ['approved', 'processed'];
 
 const cashDrawnBy = (record) => sumOf((record.deductionLines || []).filter(isCashAdvance), (line) => line.amount);
+
+const allotmentsOf = (record) =>
+  amount(record.allotmentLines?.length ? sumOf(record.allotmentLines, (line) => line.amount) : record.allotmentAmount);
+
+/**
+ * One person on the sheet. Cash is only covered by the wages that are left after
+ * other deductions and the allotment; what is above that is carried to next month.
+ */
+function crewLine(record) {
+  const masterCash = cashDrawnBy(record);
+  const deductions = amount(record.deductions) - masterCash;
+  const allotments = allotmentsOf(record);
+  const available = Math.max(0, amount(record.gross) - deductions - allotments);
+  return {
+    recordId: record.payrollId || record.id,
+    crewId: record.crewMemberId || record.crew || null,
+    name: record.crewMember,
+    rank: record.crewRank,
+    grossPay: amount(record.gross),
+    deductions,
+    allotments,
+    masterCash,
+    carriedOver: Math.max(0, masterCash - available),
+  };
+}
 
 function problemOf(records, currency) {
   if (currency !== 'USD') return `In ${currency}. Finance takes wage sheets in USD`;
@@ -32,8 +59,6 @@ function problemOf(records, currency) {
   if (paid) return `${paid} already marked as paid`;
   const waiting = records.filter(({ status }) => !APPROVED.includes(status)).length;
   if (waiting) return `${waiting} not approved yet`;
-  const overdrawn = records.find((record) => amount(record.deductions) > amount(record.gross));
-  if (overdrawn) return `${overdrawn.crewMember}: deductions are more than the wages. Move the rest to next month`;
   const crew = new Set(records.map((record) => record.crewMemberId || record.crewMember));
   return crew.size < records.length ? 'Somebody is on the sheet twice' : '';
 }
@@ -53,29 +78,27 @@ export function wageSheetsOf(records, period) {
     });
 
   return [...groups.entries()]
-    .map(([key, crew]) => {
+    .map(([key, crewRecords]) => {
       const [vessel, currency] = key.split('|');
-      const masterCash = sumOf(crew, cashDrawnBy);
-      const grossPay = sumOf(crew, (record) => record.gross);
-      const deductions = sumOf(crew, (record) => record.deductions) - masterCash;
+      const crew = crewRecords.map(crewLine);
+      const total = (name) => sumOf(crew, (line) => line[name]);
       return {
         key,
-        problem: problemOf(crew, currency),
+        problem: problemOf(crewRecords, currency),
         sheet: {
           vessel,
           period,
-          recordIds: crew.map((record) => record.payrollId || record.id),
+          crew,
           crewCount: crew.length,
-          basicWages: sumOf(crew, (record) => record.basicWage),
-          allowances: sumOf(crew, (record) => record.allowances),
-          overtime: sumOf(crew, (record) => record.overtimeAmount),
-          grossPay,
-          deductions,
-          netPay: grossPay - deductions,
-          masterCash,
-          allotments: sumOf(crew, (record) =>
-            record.allotmentLines?.length ? sumOf(record.allotmentLines, (line) => line.amount) : record.allotmentAmount
-          ),
+          basicWages: sumOf(crewRecords, (record) => record.basicWage),
+          allowances: sumOf(crewRecords, (record) => record.allowances),
+          overtime: sumOf(crewRecords, (record) => record.overtimeAmount),
+          grossPay: total('grossPay'),
+          deductions: total('deductions'),
+          netPay: total('grossPay') - total('deductions'),
+          masterCash: total('masterCash'),
+          carriedOver: total('carriedOver'),
+          allotments: total('allotments'),
         },
       };
     })

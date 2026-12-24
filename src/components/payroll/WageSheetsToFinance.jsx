@@ -12,7 +12,7 @@ import { dayFromToday, formatMoney, formatMonth, isOpen } from '../risk/rules';
 import { roleLabel } from '../risk/roles';
 import { loadWageSheets, sendWageSheet } from '../../services/financeApi';
 import { loadPayroll } from '../../services/payrollWiring';
-import { monthOf, wageSheetsOf } from './wageSheets';
+import { CARRIED_OVER, monthOf, wageSheetsOf } from './wageSheets';
 
 const PAGE_SIZE = 200; // the most the server sends at once
 
@@ -136,6 +136,7 @@ function SendDialog({ sheet, send, onClose, onSent }) {
   const [error, setError] = useState('');
   const [isSending, setIsSending] = useState(false);
   const id = useId();
+  const overdrawn = sheet.crew.filter((line) => line.carriedOver > 0);
 
   const submit = async () => {
     if (!payDate) {
@@ -177,6 +178,11 @@ function SendDialog({ sheet, send, onClose, onSent }) {
             ['Of which allotments', formatMoney(sheet.allotments)],
           ]}
         />
+        {overdrawn.length ? (
+          <Notice tone="warning">
+            {`More cash than wages left: ${overdrawn.map((line) => `${line.name} ${formatMoney(line.carriedOver)}`).join(', ')}. The Financial Controller has to approve this as a loan. Enter it next month as the deduction "${CARRIED_OVER}".`}
+          </Notice>
+        ) : null}
         <div>
           <label htmlFor={`${id}-date`} className="!mb-1 block !text-xs font-medium text-dx-muted">Pay date *</label>
           <input id={`${id}-date`} type="date" value={payDate} onChange={(event) => setPayDate(event.target.value)} />

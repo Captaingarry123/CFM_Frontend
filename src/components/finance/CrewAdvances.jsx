@@ -1,36 +1,47 @@
 /** Cash each crew member drew on board in a month, from the cash account the Master signed. */
 import React from 'react';
-import { Note, Notice, RecordTable } from '../risk/parts';
+import { Note, Notice, RecordTable, Stack } from '../risk/parts';
 import { textColumn } from '../risk/recordColumns';
-import { formatMoney } from '../risk/rules';
+import { formatDate, formatMoney } from '../risk/rules';
 import { useWorkspace } from '../risk/workspaceContext';
-import { advancesAboveLimit, crewAdvanceLimit } from './rules';
+import { crewCashRule, describeExcess, earlierAdvances, excessOf, isMaster, usdOf } from './crewCash';
+
+const paidOut = ({ currency, amount, rate }) => (currency && currency !== 'USD' ? `${currency} ${amount} at ${rate}` : '—');
 
 const COLUMNS = [
   { key: 'name', label: 'Crew member' },
   textColumn('rank', 'Rank', ({ rank }) => rank || '—'),
-  textColumn('amount', 'Advance', ({ amount }) => formatMoney(amount), { align: 'right' }),
-  textColumn('reason', 'Reason above the limit', ({ reason }) => reason || '—'),
+  textColumn('date', 'Date', ({ date }) => formatDate(date)),
+  textColumn('port', 'Port', ({ port }) => port || '—'),
+  textColumn('paidOut', 'Paid in other currency', paidOut),
+  textColumn('usd', 'Advance USD', (line) => formatMoney(usdOf(line)), { align: 'right' }),
+  textColumn('reason', 'Reason', ({ reason }) => reason || '—'),
 ];
 
 /** `account` is a record of the workflow "Master's Cash Account", or undefined when there is none yet. */
 export default function CrewAdvances({ account }) {
-  const limit = crewAdvanceLimit(useWorkspace().model.approvalRules);
+  const { model } = useWorkspace();
   if (!account) return <Note>There is no approved cash account from the Master for this month yet.</Note>;
-  const above = new Set(advancesAboveLimit(account.data.advances, limit).map(({ name }) => name));
+  const { advances, period, advancesTotal } = account.data;
+  const elsewhere = earlierAdvances(model.ofWorkflow('WF-MCA'), period, account.id);
+
   return (
-    <>
-      {above.size ? (
-        <Notice tone="warning">{`Above the company limit of ${formatMoney(limit)} a month: ${[...above].join(', ')}`}</Notice>
-      ) : null}
+    <Stack>
+      {excessOf(advances, crewCashRule(model.approvalRules), elsewhere).map((excess, index) => (
+        // eslint-disable-next-line react/no-array-index-key -- two advances of one person can read the same
+        <Notice key={index} tone="warning">
+          {`${describeExcess(excess)}. Reason: ${excess.reason || 'none given'}.`}
+          {isMaster(excess) ? " This is the Master's own advance, so the Financial Controller decides." : ''}
+        </Notice>
+      ))}
       <RecordTable
         title={`Crew advances ${account.vessel}`}
-        rows={account.data.advances}
-        rowKey={(line) => account.data.advances.indexOf(line)}
+        rows={advances}
+        rowKey={(line) => advances.indexOf(line)}
         columns={COLUMNS}
         emptyMessage="No advances this month"
       />
-      <Note>{`Total ${formatMoney(account.data.advancesTotal)} · ${account.id}`}</Note>
-    </>
+      <Note>{`Total ${formatMoney(advancesTotal)} · ${account.id}`}</Note>
+    </Stack>
   );
 }

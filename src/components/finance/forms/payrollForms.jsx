@@ -6,6 +6,7 @@ import React from 'react';
 import { dayFromToday, formatMoney } from '../../risk/rules';
 import { readOnly, reason } from '../../risk/forms/options';
 import CrewAdvances from '../CrewAdvances';
+import { cashDifference } from '../crewCash';
 import { isSameAmount, shortageOf, wagesByBank } from '../rules';
 import {
   accountOptions, checklist, choice, date, decide, decisionReason, document, longText, optional, returnReason,
@@ -21,6 +22,11 @@ const totalsAgree = ({ grossPay, deductions, netPay }) => isSameAmount(grossPay 
 
 const drawnOnBoard = shownMoney('Of which cash drawn on board', 'masterCash');
 const payByBank = readOnly('To pay by bank', ({ record }) => formatMoney(wagesByBank(record.data)));
+/** Cash above somebody's own wages is a loan. The bank payment of the others stays whole. */
+const loans = readOnly('Cash above earned wages, carried to next month', ({ record: { data } }) => {
+  const people = (data.crew || []).filter((line) => line.carriedOver > 0);
+  return people.map((line) => `${line.name} ${formatMoney(line.carriedOver)}`).join(', ') || 'None';
+});
 const cashAccountOf = ({ model, record }) => model.approvedCashAccount(record.vessel, record.data.period);
 
 const GROSS_PARTS = [['basicWages', 'basic'], ['allowances', 'allowances'], ['overtime', 'OT'], ['leavePay', 'leave']];
@@ -32,6 +38,10 @@ function wageSheetProblem(values, context) {
   const { data } = context.record;
   if (!totalsAgree(data)) return 'Totals do not agree — return the wage sheet to Crewing';
   const account = cashAccountOf(context);
+  const person = account && data.crew && cashDifference(data.crew, account.data.advances);
+  if (person) {
+    return `${person.name}: the wage sheet has ${formatMoney(person.onSheet)} cash drawn on board, the Master's signed list has ${formatMoney(person.onList)} — return the wage sheet to Crewing`;
+  }
   if (account && !isSameAmount(account.data.advancesTotal, data.masterCash || 0)) {
     return `The wage sheet has ${formatMoney(data.masterCash || 0)} cash drawn on board, the Master's signed list has ${formatMoney(account.data.advancesTotal)} — return the wage sheet to Crewing`;
   }
@@ -56,6 +66,7 @@ const payrollForms = {
           netPayable,
           shownMoney('Of which allotments', 'allotments'),
           drawnOnBoard,
+          loans,
           payByBank,
           payDate,
           shown('Approved in Crewing by', 'approvedInCrewing'),
@@ -96,10 +107,18 @@ const payrollForms = {
     title: 'Approve Crew Payroll',
     icon: 'fa-stamp',
     sections: [
-      { title: 'Payroll', fields: [vesselAndPeriod, crew, netPayable, drawnOnBoard, payByBank, shown('Payroll check', 'differences')] },
+      { title: 'Payroll', fields: [vesselAndPeriod, crew, netPayable, drawnOnBoard, loans, payByBank, shown('Payroll check', 'differences')] },
       {
         title: 'Decision',
-        fields: [checklist('payrollBudgetCheck', ['Within the crew wages budget, or variance explained']), decisionReason],
+        fields: [
+          checklist('payrollBudgetCheck', ['Within the crew wages budget, or variance explained']),
+          {
+            ...checklist('loanCheck', ['I approve the cash above earned wages as a loan, to be deducted next month']),
+            label: 'Cash above earned wages',
+            when: ({ record }) => record.data.carriedOver > 0,
+          },
+          decisionReason,
+        ],
       },
     ],
     actions: decide({ returnTo: 'Payroll', reject: true, label: 'Approve payroll' }),

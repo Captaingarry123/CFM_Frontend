@@ -150,6 +150,10 @@ function completeData(state, workflow, values) {
   if (workflow === 'WF-FBP') data.total = totalOf(values, BUDGET_PARTS);
   if (workflow === 'WF-CTM') data.total = totalOf(values, ['crewAdvances', 'shipCash']);
   if (workflow === 'WF-MCA') {
+    data.advances = values.advances.map((line) => {
+      const person = state.crew.find(({ id }) => id === line.crewId);
+      return { ...line, name: person?.name ?? line.name, rank: person?.rank ?? line.rank };
+    });
     const { advancesTotal, used, expectedCash } = cashAccount(cashOnBoard(state, values.vessel).balance, values);
     Object.assign(data, { openingBalance: cashOnBoard(state, values.vessel).balance, advancesTotal, total: used, expectedCash });
   }
@@ -380,7 +384,7 @@ const waitsForPaymentRun = (record) =>
   record.owner?.role === 'FIN' ? { ...record, owner: { role: 'PAYQ', name: 'Next payment run' } } : record;
 
 function freshState(approvalRules) {
-  const { approvalRules: financeLimits, ...finance } = asOfToday(financeData);
+  const { approvalRules: financeLimits, crewCash, ...finance } = asOfToday(financeData);
   const company = asOfToday(companyData);
   const orders = company.departments.purchaseOrders.filter(isOpen);
   return {
@@ -392,6 +396,7 @@ function freshState(approvalRules) {
     approvalRules: approvalRules || {
       ...company.approvalRules,
       amounts: [...company.approvalRules.amounts, ...financeLimits],
+      crewCash,
     },
     records: [...finance.records, ...company.records.filter(({ workflow }) => workflow === 'WF-REQ').map(waitsForPaymentRun)],
     bankChanges: company.records.filter(({ workflow, data }) => workflow === 'WF-SDU' && /Bank/.test(data.documentType)),
