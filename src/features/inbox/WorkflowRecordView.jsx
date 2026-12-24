@@ -77,6 +77,8 @@ function PersonPicker({ label, value, onChange }) {
   );
 }
 
+const INPUT_TYPE = { date: 'date', datetime: 'datetime-local' };
+
 function ActionField({ name, value, onChange }) {
   const def = ACTION_FIELDS[name];
   const label = def.optional ? `${def.label} (optional)` : def.label;
@@ -84,7 +86,7 @@ function ActionField({ name, value, onChange }) {
   if (def.type === 'person') return <PersonPicker label={label} value={value} onChange={onChange} />;
   return (
     <Field label={label}>
-      {def.type === 'text' ? <TextArea value={value} onChange={onChange} rows={3} /> : <TextInput type={def.type === 'date' ? 'date' : 'text'} value={value} onChange={onChange} />}
+      {def.type === 'text' ? <TextArea value={value} onChange={onChange} rows={3} /> : <TextInput type={INPUT_TYPE[def.type] || 'text'} value={value} onChange={onChange} />}
     </Field>
   );
 }
@@ -137,14 +139,14 @@ function Actions({ record, busy, onAct }) {
       )}
       {actions.length < record.myActions.length ? (
         <p className="!mt-2 !text-xs !text-dx-muted">
-          {actions.length ? 'The other choices for this step are' : 'This step is'} completed in the Risk &amp; Compliance portal.
+          {actions.length ? 'The other choices for this step are' : 'This step is'} completed on its own screen, in the portal of that department.
         </p>
       ) : null}
     </div>
   );
 }
 
-export default function WorkflowRecordView({ recordId, onClose, onChanged }) {
+export default function WorkflowRecordView({ recordId, onClose, onChanged, backLabel = 'Back to inbox' }) {
   const [record, setRecord] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -176,7 +178,7 @@ export default function WorkflowRecordView({ recordId, onClose, onChanged }) {
     return (
       <section className="!space-y-3 !p-4 !text-xs !text-dx-muted">
         <p role={error ? 'alert' : undefined}>{error || 'Loading…'}</p>
-        <Button kind="secondary" onClick={onClose}>Back to inbox</Button>
+        <Button kind="secondary" onClick={onClose}>{backLabel}</Button>
       </section>
     );
   }
@@ -201,7 +203,7 @@ export default function WorkflowRecordView({ recordId, onClose, onChanged }) {
         </div>
         <div className="flex gap-2 print:hidden">
           <Button kind="secondary" onClick={() => window.print()}>Print / PDF</Button>
-          <Button kind="secondary" onClick={onClose}>Back to inbox</Button>
+          <Button kind="secondary" onClick={onClose}>{backLabel}</Button>
         </div>
       </header>
 

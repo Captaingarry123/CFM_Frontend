@@ -3,43 +3,60 @@
  *
  * WHY polling: the new backend has no push channel yet. It asks again every 30
  * seconds, stops while the browser tab is hidden, and asks at once when the
- * person comes back to the tab.
+ * person comes back to the tab. Finished records hardly change, so they are only
+ * loaded when the screen opens and when the person asks for or does something.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { v2ErrorMessage } from '../../services/v2/apiV2Client';
-import { getInbox } from '../../services/v2/inboxApi';
+import { getInbox, listWorkflowRecords } from '../../services/v2/inboxApi';
 
 export const REFRESH_MS = 30000;
 
-export default function useLiveInbox() {
-  const [state, setState] = useState({ inbox: null, error: '', updatedAt: null });
-  const latest = useRef(0);
+const CLOSED = ['done', 'rejected', 'cancelled'];
+/** The two lists below the inbox are extra: when one fails, the inbox itself still shows. */
+const orNull = (promise) => promise.catch(() => null);
+const loadClosed = async () => {
+  const lists = await Promise.all(CLOSED.map((status) => orNull(listWorkflowRecords(status, 50))));
+  return lists.includes(null) ? null : lists.flat();
+};
 
-  const refresh = useCallback(async () => {
+export default function useLiveInbox() {
+  const [state, setState] = useState({ inbox: null, open: null, closed: null, error: '', updatedAt: null });
+  const latest = useRef(0);
+  const mounted = useRef(false);
+
+  const load = useCallback(async (withClosed) => {
     latest.current += 1;
     const request = latest.current;
+    const isLatest = () => mounted.current && request === latest.current;
+    if (withClosed) {
+      // On its own, so that a poll that starts meanwhile does not throw the answer away.
+      loadClosed().then((closed) => closed && mounted.current && setState((s) => ({ ...s, closed })));
+    }
     try {
-      const inbox = await getInbox();
-      if (request === latest.current) setState({ inbox, error: '', updatedAt: new Date() });
+      const [inbox, open] = await Promise.all([getInbox(), orNull(listWorkflowRecords('open'))]);
+      if (isLatest()) setState((s) => ({ ...s, inbox, open, error: '', updatedAt: new Date() }));
     } catch (e) {
       // Keep the last list on screen; the message says it may be out of date.
-      if (request === latest.current) setState((s) => ({ ...s, error: v2ErrorMessage(e, 'Could not load the inbox') }));
+      if (isLatest()) setState((s) => ({ ...s, error: v2ErrorMessage(e, 'Could not load the inbox') }));
     }
   }, []);
+  const refresh = useCallback(() => load(true), [load]);
 
   useEffect(() => {
+    mounted.current = true;
     refresh();
     const refreshIfVisible = () => {
-      if (!document.hidden) refresh();
+      if (!document.hidden) load(false);
     };
     const timer = setInterval(refreshIfVisible, REFRESH_MS);
     document.addEventListener('visibilitychange', refreshIfVisible);
     return () => {
-      latest.current += 1; // drop an answer that arrives after the screen has closed
+      mounted.current = false; // drop an answer that arrives after the screen has closed
       clearInterval(timer);
       document.removeEventListener('visibilitychange', refreshIfVisible);
     };
-  }, [refresh]);
+  }, [load, refresh]);
 
   return { ...state, refresh };
 }
