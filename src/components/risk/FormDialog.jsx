@@ -2,7 +2,8 @@
  * Draws and submits any form of the department (see department.js).
  *
  * Rules that hold for every form, as agreed for the whole department:
- *  - completing a workflow step always needs a note, kept in the history;
+ *  - completing a workflow step always needs a note, kept in the history, unless the
+ *    form already asks what was done (`ownNotes`), as the forms on board do;
  *  - returning, rejecting or escalating needs a reason instead, and does not ask
  *    for the other required fields, because the work is not being completed;
  *  - the first problem is shown next to its field and gets the focus.
@@ -79,7 +80,7 @@ export default function FormDialog({ form: formId, record = null, item, preset, 
   const context = { model, me: model.me, record, item };
   const isStep = Boolean(record);
   const hiddenButtons = record?.hiddenButtons || [];
-  const sections = [...form.sections, ...(isStep ? [{ title: 'Your notes', fields: [STEP_NOTE] }] : [])]
+  const sections = [...form.sections, ...(isStep && !form.ownNotes ? [{ title: 'Your notes', fields: [STEP_NOTE] }] : [])]
     .map((section) => ({ ...section, fields: fieldsToShow(section, form, context, hiddenButtons) }))
     .filter((section) => section.fields.length > 0);
 
@@ -110,7 +111,8 @@ export default function FormDialog({ form: formId, record = null, item, preset, 
         }
         if (!isEmpty(values[field.name])) return;
         if (field.requiredFor?.includes(action.id)) {
-          problems[field.name] =
+          if (!needsReason) problems[field.name] = 'Please complete this field';
+          else problems[field.name] =
             field.type === 'select' ? 'Please choose a person' : `A reason is required to ${action.label} — it is kept in the history`;
         } else if (field.required && !needsReason) problems[field.name] = 'Please complete this field';
       })
@@ -215,7 +217,7 @@ function Field({ field, context, values, value, error, onChange }) {
   const isGroup = field.type === 'checks' || field.type === 'lines';
   const hint =
     field.hint ||
-    (field.requiredFor
+    (field.requiredFor?.some((action) => REASON_WORDS[action])
       ? `Required to ${field.requiredFor.map((action) => REASON_WORDS[action]).join(', ')} — kept in the history`
       : '');
 

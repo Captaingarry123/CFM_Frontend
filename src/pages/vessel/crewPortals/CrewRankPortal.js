@@ -48,6 +48,8 @@ import BosunPortal from './bosun/BosunPortal';
 import ABOSPortal from './ab-os/ABOSPortal';
 import CookStewardPortal from './cook-steward/CookStewardPortal';
 import OilerWiperPortal from './oiler-wiper/OilerWiperPortal';
+import OnboardPortal from '../../../portals/onboard';
+import { definitionForRank } from '../../../portals/onboard/definitions';
 import './CrewRankPortal.css';
 import './shared/portalModalClickGuard.css';
 
@@ -372,7 +374,40 @@ function CrewRankPortalShell() {
   );
 }
 
+/** The crew login passes the session along and keeps a copy for when the page is reloaded. */
+function readCrewSession(location) {
+  if (location.state?.session) return location.state.session;
+  try {
+    return JSON.parse(sessionStorage.getItem('crewPortalSession') || 'null');
+  } catch {
+    return null;
+  }
+}
+
 export default function CrewRankPortal() {
+  const navigate = useNavigate();
+  const { tierId } = useParams();
+  const session = readCrewSession(useLocation());
+
+  // Newer ranks have portals built on PortalShell, which brings its own routes.
+  const definition = definitionForRank(session?.rank);
+  if (definition) {
+    const signOut = () => {
+      sessionStorage.removeItem('crewPortalSession');
+      toast.success(`Signed out · ${session.rank}`);
+      navigate('/vessel/dashboard/daily-crew-list', { replace: true });
+    };
+    return (
+      <OnboardPortal
+        key={definition.portalId}
+        definition={definition}
+        basePath={`/vessel/crew-portal/${tierId}`}
+        session={session}
+        onSignOut={signOut}
+      />
+    );
+  }
+
   return (
     <Routes>
       <Route index element={<Navigate to="s-dash" replace />} />
