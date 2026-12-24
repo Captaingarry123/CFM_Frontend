@@ -2,6 +2,7 @@
 import React from 'react';
 import '@testing-library/jest-dom';
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { wagesByBank } from '../../finance/rules';
 import { CARRIED_OVER, monthOf, wageSheetsOf } from '../wageSheets';
 import WageSheetsToFinance from '../WageSheetsToFinance';
 
@@ -24,6 +25,8 @@ test('cash above the wages left after the allotment is carried to next month', (
   const [{ sheet, problem }] = wageSheetsOf([wage({ allotmentAmount: 900 }), cook()], '2026-12');
   expect(problem).toBe('');
   expect(sheet).toMatchObject({ carriedOver: 150, crew: [{ name: 'Bosun', carriedOver: 150 }, { name: 'Cook', carriedOver: 0 }] });
+  // The bank still owes the allotment of 900 and the 750 of the Cook, all of it.
+  expect(wagesByBank(sheet)).toBe(1650);
   const [next] = wageSheetsOf([wage({ deductions: 150, deductionLines: [{ type: CARRIED_OVER, amount: 150 }] })], '2027-01');
   expect(next.sheet).toMatchObject({ masterCash: 0, deductions: 150 });
 });
@@ -35,6 +38,8 @@ test('a sheet is held back until it is complete', () => {
   expect(problem(wage(), wage({ id: 'W3' }))).toContain('twice');
   expect(problem(wage(), cook({ status: 'rejected' }))).toBe('');
   expect(problem(wage({ currency: 'EUR' }))).toContain('USD');
+  expect(problem(wage({ deductions: 1001, deductionLines: [] }))).toContain('more than the wages');
+  expect(problem(wage({ allotmentAmount: 951 }))).toContain('more than the wages');
 });
 
 test('months are read from every way they were written', () => {

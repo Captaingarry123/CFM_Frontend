@@ -34,6 +34,10 @@ const allotmentsOf = (record) =>
 /**
  * One person on the sheet. Cash is only covered by the wages that are left after
  * other deductions and the allotment; what is above that is carried to next month.
+ *
+ * `carriedOver` is never negative: it is what the crew member owes after this month.
+ * It is added back to this month's bank payment (see wagesByBank), because this cash
+ * was not covered by their wages. It lowers their pay next month, as a deduction.
  */
 function crewLine(record) {
   const masterCash = cashDrawnBy(record);
@@ -60,7 +64,10 @@ function problemOf(records, currency) {
   const waiting = records.filter(({ status }) => !APPROVED.includes(status)).length;
   if (waiting) return `${waiting} not approved yet`;
   const crew = new Set(records.map((record) => record.crewMemberId || record.crewMember));
-  return crew.size < records.length ? 'Somebody is on the sheet twice' : '';
+  if (crew.size < records.length) return 'Somebody is on the sheet twice';
+  // The sheet is paid as one amount, so a minus on one person would come out of the pay of the others.
+  const short = records.map(crewLine).find((line) => line.deductions + line.allotments > line.grossPay);
+  return short ? `${short.name}: deductions and allotment are more than the wages. Move the rest to next month` : '';
 }
 
 /**
