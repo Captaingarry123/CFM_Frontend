@@ -22,6 +22,11 @@
  * approves their own request, the company's approval limits, that an account has
  * the money, and that a vendor with an unverified bank change is not paid.
  * src/services/finance/sampleApi.js answers the same calls with sample data.
+ *
+ * These three calls say what the screens need, not how the server must be built.
+ * The workflow engine (/workflow-records, /inbox, /admin/approval-rules) will carry
+ * finance too; map its answers to this shape here, as riskApi.js does, and the
+ * screens do not change.
  */
 import { apiV2, v2ErrorMessage } from './v2/apiV2Client';
 import { isFormFor } from '../components/finance/forms';
