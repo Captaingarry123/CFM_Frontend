@@ -1,0 +1,34 @@
+/** Fictional wage records as Crewing keeps them, for the preview only: one vessel ready to send, one still waiting for an approval. */
+import { CASH_ADVANCE } from '../../components/payroll/wageSheets';
+
+const CREW = [
+  // vessel, name, rank, basic, overtime, deduction, cash advance, allotment, status
+  ['MV Orient Harvest', 'N. Ferrer', 'Chief Officer', 5200, 0, 120, 600, 3000, 'approved'],
+  ['MV Orient Harvest', 'O. Ramos', '2nd Engineer', 4600, 0, 90, 450, 2800, 'approved'],
+  ['MV Orient Harvest', 'I. Silva', 'Bosun', 1900, 520, 40, 300, 1200, 'approved'],
+  ['MV Orient Harvest', 'C. Mendes', 'AB', 1500, 610, 35, 250, 1000, 'approved'],
+  ['MV Bengal Trader', 'H. Das', 'Chief Engineer', 6100, 0, 150, 500, 4000, 'approved'],
+  ['MV Bengal Trader', 'G. Costa', 'Cook', 1450, 380, 30, 150, 900, 'pending_approval'],
+];
+
+export async function sampleWageRecords(period) {
+  return CREW.map(([vesselName, crewMember, crewRank, basicWage, overtimeAmount, deduction, advance, allotmentAmount, status], index) => ({
+    id: `WAGE-${index + 1}`,
+    kind: 'wage',
+    vesselName,
+    crewMember,
+    crewRank,
+    period,
+    currency: 'USD',
+    basicWage,
+    overtimeAmount,
+    gross: basicWage + overtimeAmount,
+    deductions: deduction + advance,
+    deductionLines: [
+      { type: 'Provident fund', amount: deduction },
+      { type: CASH_ADVANCE, amount: advance },
+    ],
+    allotmentAmount,
+    status,
+  }));
+}

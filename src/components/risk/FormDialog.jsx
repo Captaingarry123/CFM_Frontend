@@ -25,6 +25,7 @@ const STEP_NOTE = {
 const REASON_WORDS = { return: 'Return', reject: 'Reject / Cancel', escalate: 'Escalate', withdraw: 'Withdraw', cancel: 'Cancel' };
 
 /** Shown, not asked. `content` is a table or a calculation that follows what is typed. */
+const LISTS = ['checks', 'files', 'lines'];
 const isShownOnly = (field) => field.type === 'readonly' || field.type === 'content';
 const isEmpty = (value) => (Array.isArray(value) ? value.length === 0 : !String(value ?? '').trim());
 const optionsOf = (field, context) =>
@@ -38,7 +39,7 @@ function startingValues(sections, start) {
     section.fields.forEach((field) => {
       if (isShownOnly(field)) return;
       const given = start[field.name];
-      values[field.name] = given ?? (field.type === 'checks' || field.type === 'files' ? [] : '');
+      values[field.name] = given ?? (LISTS.includes(field.type) ? [] : '');
     })
   );
   // Keeps answers that have no field of their own, such as what a note is about.
@@ -210,7 +211,8 @@ const CONTROL = 'w-full rounded-[var(--dx-radius-sm)] border border-dx-border-st
 
 function Field({ field, context, values, value, error, onChange }) {
   const id = useId();
-  const wide = field.type === 'textarea' || field.type === 'checks';
+  const wide = ['textarea', 'checks', 'lines'].includes(field.type);
+  const isGroup = field.type === 'checks' || field.type === 'lines';
   const hint =
     field.hint ||
     (field.requiredFor
@@ -245,7 +247,7 @@ function Field({ field, context, values, value, error, onChange }) {
 
   return (
     <div className={wide ? 'sm:col-span-2' : ''}>
-      <label htmlFor={field.type === 'checks' ? undefined : id} id={`${id}-label`} className="!mb-1 block !text-xs font-medium text-dx-muted">
+      <label htmlFor={isGroup ? undefined : id} id={`${id}-label`} className="!mb-1 block !text-xs font-medium text-dx-muted">
         {field.label}
         {field.required ? <span className="text-dx-danger"> *</span> : null}
       </label>
@@ -293,6 +295,8 @@ function Control({ field, control, labelId, options, value, onChange }) {
           ))}
         </div>
       );
+    case 'lines':
+      return <Lines field={field} labelId={labelId} lines={value} onChange={onChange} />;
     case 'files':
       return <input {...control} type="file" multiple className={CONTROL} onChange={(event) => onChange([...event.target.files])} />;
     default:
@@ -310,4 +314,40 @@ function Control({ field, control, labelId, options, value, onChange }) {
         />
       );
   }
+}
+
+/** A list the person adds rows to. `field.columns` says what each row asks: { name, label, type }. */
+function Lines({ field, labelId, lines, onChange }) {
+  const change = (index, name, value) =>
+    onChange(lines.map((line, position) => (position === index ? { ...line, [name]: value } : line)));
+  const emptyLine = Object.fromEntries(field.columns.map(({ name }) => [name, '']));
+
+  return (
+    <div role="group" aria-labelledby={labelId} data-field={field.name} tabIndex={-1} className="!space-y-2">
+      {lines.map((line, index) => (
+        // eslint-disable-next-line react/no-array-index-key -- a row has no id until it is saved
+        <div key={index} className="flex items-center gap-2">
+          {field.columns.map(({ name, label, type }) => (
+            <input
+              key={name}
+              type={type}
+              min={type === 'number' ? 0 : undefined}
+              step={type === 'number' ? 'any' : undefined}
+              aria-label={`${label}, row ${index + 1}`}
+              placeholder={label}
+              className={CONTROL}
+              value={line[name]}
+              onChange={(event) => change(index, name, event.target.value)}
+            />
+          ))}
+          <Button
+            icon="fa-xmark"
+            aria-label={`Remove row ${index + 1}`}
+            onClick={() => onChange(lines.filter((_, position) => position !== index))}
+          />
+        </div>
+      ))}
+      <Button icon="fa-plus" onClick={() => onChange([...lines, emptyLine])}>{field.addLabel}</Button>
+    </div>
+  );
 }

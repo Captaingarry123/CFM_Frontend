@@ -17,15 +17,15 @@ import { HISTORY, TITLES } from './sampleWording';
 import { asOfToday, createSampleWorkflows, fileNames, now, SHARED_RETURN_TO } from '../sample/sampleWorkflows';
 import workflowCatalogue from '../../components/risk/workflowCatalogue.json';
 import { roleLabel } from '../../components/risk/roles';
-import { formatLimit, isOpen, isOverdue, isPast, isSamePerson, isWaitingOn, positionOfStep } from '../../components/risk/rules';
+import { dayFromToday, formatLimit, isOpen, isOverdue, isPast, isSamePerson, isWaitingOn, positionOfStep } from '../../components/risk/rules';
 import { isFormFor } from '../../components/finance/forms';
 import {
   FINANCE_DIRECTOR, FINANCIAL_CONTROLLER, VESSEL_ACCOUNTANT, ACCOUNTS_PAYABLE, TREASURY, CREW_PAYROLL, OWNERS_ACCOUNTS,
   BUDGET_ANALYST, ACCOUNTS_ASSISTANT,
 } from '../../components/finance/roles';
 import {
-  BUDGET_PARTS, CASH_CALL_PARTS, findLimit, isBelowMinimum, isCashCallDue, isInvoiceDue, isOpenAccount, isPaymentAtFinance,
-  isWagesDue, needsSecondApproval, STEP, sumOf, totalOf,
+  BUDGET_PARTS, CASH_CALL_PARTS, cashAccount, findLimit, isBelowMinimum, isCashCallDue, isCashToMasterDue, isInvoiceDue,
+  isOpenAccount, isPaymentAtFinance, isWagesDue, needsSecondApproval, STEP, sumOf, totalOf, wagesByBank,
 } from '../../components/finance/rules';
 
 const HOUR = 36e5;
@@ -39,9 +39,10 @@ const RETURN_TO = {
   'WF-PAY': { 3: 0 },
   'WF-OINV': { 2: 0 },
   'WF-BKA': { 3: 0 },
+  'WF-CTM': { 3: 1 },
 };
 
-const PREFIXES = { 'WF-CASH': 'CCL', 'WF-OINV': 'OIN' };
+const PREFIXES = { 'WF-CPAY': 'CPY', 'WF-CASH': 'CCL', 'WF-OINV': 'OIN' };
 
 function skipReason(state, { workflow, data }, step) {
   const { approvalRules } = state;
@@ -52,6 +53,9 @@ function skipReason(state, { workflow, data }, step) {
   }
   if (workflow === 'WF-TRF' && step === 2 && isEnough('fund-transfer', data.amount)) {
     return `${orLess('fund-transfer')} — Financial Controller approval is enough`;
+  }
+  if (workflow === 'WF-CTM' && step === STEP.cashToMasterDirector && isEnough('cash-to-master', data.total)) {
+    return `${orLess('cash-to-master')} — Financial Controller approval is enough`;
   }
   return '';
 }
@@ -64,6 +68,7 @@ function dayOf({ workflow, step, data }) {
   if (workflow === 'WF-CASH' && step >= STEP.cashCallIssue) return `${data.neededBy}T18:00:00`;
   if (workflow === 'WF-OINV' && step === STEP.invoiceSent) return `${data.dueDate}T18:00:00`;
   if (workflow === 'WF-CPAY' && step === 3) return `${data.payDate}T12:00:00`;
+  if (workflow === 'WF-CTM' && step === STEP.cashToMasterReceipt) return `${data.deliverOn}T18:00:00`;
   if (workflow === 'WF-PAY' && step === 4) return `${data.valueDate}T12:00:00`;
   if (workflow === 'WF-TSK' && step === 2) return `${data.dueDate}T18:00:00`;
   return null;
@@ -133,6 +138,7 @@ function colleaguesOf(state, me) {
 /* ---------- starting a record ---------- */
 
 const accountOf = (state, id) => state.accounts.find((account) => account.id === id);
+const cashOnBoard = (state, vessel) => state.vesselCash.find((item) => item.vessel === vessel);
 const chosenPerson = (values) => values.assignee || values.escalateTo;
 
 /** The facts the server looks up or adds up itself instead of trusting the form. */
@@ -142,6 +148,11 @@ function completeData(state, workflow, values) {
   if (vessel && workflow !== 'WF-EXP') data.owner = vessel.owner;
   if (workflow === 'WF-CASH') data.total = totalOf(values, CASH_CALL_PARTS);
   if (workflow === 'WF-FBP') data.total = totalOf(values, BUDGET_PARTS);
+  if (workflow === 'WF-CTM') data.total = totalOf(values, ['crewAdvances', 'shipCash']);
+  if (workflow === 'WF-MCA') {
+    const { advancesTotal, used, expectedCash } = cashAccount(cashOnBoard(state, values.vessel).balance, values);
+    Object.assign(data, { openingBalance: cashOnBoard(state, values.vessel).balance, advancesTotal, total: used, expectedCash });
+  }
   if (workflow === 'WF-BKA') data.accountName = accountOf(state, values.accountId)?.name;
   if (workflow === 'WF-TRF') {
     data.fromAccountName = accountOf(state, values.fromAccount).name;
@@ -160,6 +171,8 @@ const STARTS = {
   'budget-pack': 'WF-FBP',
   'expense-claim': 'WF-EXP',
   'petty-cash': 'WF-PCR',
+  'cash-to-master': 'WF-CTM',
+  'master-account': 'WF-MCA',
   journal: 'WF-JNL',
   'month-end': 'WF-MEC',
   task: 'WF-TSK',
@@ -246,7 +259,7 @@ const AFTER_STEP = {
   'bank-account-confirmation': changeAccount,
   'wages-release': (state, me, record) =>
     post(state, me, record, {
-      accountId: record.data.payFrom, direction: 'out', amount: record.data.netPay, description: `Crew wages & allotments — ${record.vessel}`,
+      accountId: record.data.payFrom, direction: 'out', amount: wagesByBank(record.data), description: `Crew wages & allotments — ${record.vessel}`,
     }),
   'cash-call-receipt': (state, me, record) =>
     post(state, me, record, {
@@ -260,6 +273,21 @@ const AFTER_STEP = {
     post(state, me, record, {
       accountId: record.data.payFrom, direction: 'out', amount: record.data.amount, description: `Expense claim — ${record.data.claimant}`,
     }),
+  'cash-to-master-payment': (state, me, record) => {
+    const { payFrom, total, agentFee, portAgent } = record.data;
+    post(state, me, record, {
+      accountId: payFrom, direction: 'out', amount: Number(total) + (Number(agentFee) || 0), description: `Cash to Master ${record.vessel} — ${portAgent}`,
+    });
+  },
+  'cash-to-master-receipt': (state, me, { vessel, data }) => {
+    cashOnBoard(state, vessel).balance += Number(data.cashReceived);
+  },
+  // Corrects the book by the difference that was counted: cash can have arrived since the account was entered.
+  'master-account-approval': (state, me, { vessel, data }) => {
+    const cash = cashOnBoard(state, vessel);
+    cash.balance += Number(data.cashLeft) - data.openingBalance;
+    cash.countedOn = dayFromToday();
+  },
   'petty-cash-release': (state, me, record) => {
     const { payFrom, amount, countedCash } = record.data;
     post(state, me, record, { accountId: payFrom, direction: 'out', amount, description: 'Petty cash top-up' });
@@ -270,15 +298,16 @@ const AFTER_STEP = {
 /* ---------- what a position receives ---------- */
 
 const EVERYTHING = [
-  'WF-CPAY', 'WF-CASH', 'WF-OWR', 'WF-OINV', 'WF-BKA', 'WF-TRF', 'WF-FBP', 'WF-EXP', 'WF-PCR', 'WF-JNL', 'WF-MEC',
+  'WF-CPAY', 'WF-CASH', 'WF-OWR', 'WF-OINV', 'WF-BKA', 'WF-TRF', 'WF-FBP', 'WF-EXP', 'WF-PCR', 'WF-CTM', 'WF-MCA', 'WF-JNL',
+  'WF-MEC',
 ];
 const WORKFLOWS_OF = {
   [FINANCE_DIRECTOR]: EVERYTHING,
   [FINANCIAL_CONTROLLER]: EVERYTHING,
-  [VESSEL_ACCOUNTANT]: ['WF-CASH', 'WF-OWR', 'WF-FBP', 'WF-JNL', 'WF-MEC', 'WF-CPAY'],
+  [VESSEL_ACCOUNTANT]: ['WF-CASH', 'WF-OWR', 'WF-FBP', 'WF-JNL', 'WF-MEC', 'WF-CPAY', 'WF-CTM', 'WF-MCA'],
   [ACCOUNTS_PAYABLE]: ['WF-EXP', 'WF-MEC'],
-  [TREASURY]: ['WF-CPAY', 'WF-CASH', 'WF-OINV', 'WF-BKA', 'WF-TRF', 'WF-PCR', 'WF-MEC'],
-  [CREW_PAYROLL]: ['WF-CPAY'],
+  [TREASURY]: ['WF-CPAY', 'WF-CASH', 'WF-OINV', 'WF-BKA', 'WF-TRF', 'WF-PCR', 'WF-CTM', 'WF-MEC'],
+  [CREW_PAYROLL]: ['WF-CPAY', 'WF-MCA'],
   [OWNERS_ACCOUNTS]: ['WF-CASH', 'WF-OINV'],
   [BUDGET_ANALYST]: ['WF-FBP', 'WF-OWR'],
   [ACCOUNTS_ASSISTANT]: ['WF-EXP', 'WF-PCR'],
@@ -318,7 +347,10 @@ function totalsOf({ records }) {
     cashCallsOpen: open('WF-CASH').length,
     cashCallsOverdue: open('WF-CASH').filter(isOverdue).length,
     ownerInvoices: sumOf(open('WF-OINV'), (record) => record.data.amount),
-    dueOut: paymentsValue + sumOf(records.filter(isWagesDue), (record) => record.data.netPay),
+    dueOut:
+      paymentsValue +
+      sumOf(records.filter(isWagesDue), (record) => wagesByBank(record.data)) +
+      sumOf(records.filter(isCashToMasterDue), (record) => record.data.total),
     expectedIn:
       sumOf(records.filter(isCashCallDue), (record) => record.data.total) +
       sumOf(records.filter(isInvoiceDue), (record) => record.data.amount),
@@ -373,6 +405,29 @@ const describeMove = (record, label) =>
     ? `${record.id} — ${label} → now with ${record.owner.name} (${roleLabel(record.owner.role)})`
     : `${record.id} — ${label} → ${record.status.toLowerCase()}`;
 
+/* ---------- the wage sheet Crewing sends ---------- */
+
+/** Not one of the nine positions: Crewing only sends wage sheets and sees where they are. */
+const CREWING_OFFICER = { role: 'CREW', name: 'Senior Crewing Officer — M. Reyes' };
+
+function sendWageSheet(state, { note, ...sheet }) {
+  const values = { ...sheet, crewingNotes: note, approvedInCrewing: 'Crewing Manager → HR Director' };
+  const earlier = state.records.find(
+    (record) => record.workflow === 'WF-CPAY' && record.status !== 'Rejected' && record.vessel === sheet.vessel && record.data.period === sheet.period
+  );
+  if (!earlier) return describeMove(start(state, CREWING_OFFICER, 'wage-sheet', 'WF-CPAY', values), 'sent');
+  if (!isWaitingOn(earlier, CREWING_OFFICER)) throw new Error('The wage sheet of this vessel for this month is already at Finance');
+  return describeMove(earlier, act(state, CREWING_OFFICER, earlier, 'wage-sheet', 'submit', values));
+}
+
+const crewingApiOf = (state) => ({
+  loadWageSheets: async () =>
+    state.records
+      .filter(({ workflow }) => workflow === 'WF-CPAY')
+      .map(({ id, vessel, data, step, status, returnReason, owner }) => ({ id, vessel, period: data.period, step, status, returnReason, owner })),
+  sendWageSheet: async (sheet) => ({ message: sendWageSheet(state, sheet) }),
+});
+
 /**
  * One set of data shared by all positions, so a step done by one arrives with the
  * next. `approvalRules` replaces the sample company's rules.
@@ -382,7 +437,7 @@ export function createSampleApi(approvalRules) {
   const copy = (value) => JSON.parse(JSON.stringify(value));
 
   /** `personId` picks one of several people in the same position. */
-  return function apiFor(role, personId) {
+  function apiFor(role, personId) {
     const person = state.people.find((item) => (personId ? item.id === personId : item.role === role));
     const me = { ...asPerson(person), fleetGroups: person.fleetGroups };
 
@@ -420,5 +475,8 @@ export function createSampleApi(approvalRules) {
       submitForm: async (formId, request) => ({ message: submit(formId, request) }),
       supportsForm: isFormFor,
     };
-  };
+  }
+
+  apiFor.crewing = crewingApiOf(state);
+  return apiFor;
 }

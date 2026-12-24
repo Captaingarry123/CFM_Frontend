@@ -10,6 +10,8 @@ import DepartmentPreview from '../shared/DepartmentPreview';
 import { createFinancePortal } from './createFinancePortal';
 import definitions from './definitions';
 import vesselAccountant from './vessel-accountant/definition';
+import WageSheetsToFinance from '../../components/payroll/WageSheetsToFinance';
+import { sampleWageRecords } from '../../services/finance/sampleWageRecords';
 
 const BASE_PATH = '/dev/finance';
 const apiFor = createSampleApi();
@@ -25,9 +27,14 @@ const preview = (definition, { slug = definition.portalId, label = roleLabel(def
   }),
 });
 
+/** The part of the Crewing portal that sends wage sheets to Finance, on the same sample data. */
+const crewingApi = { ...apiFor.crewing, loadWageRecords: sampleWageRecords };
+const CrewingWageSheets = () => <WageSheetsToFinance api={crewingApi} />;
+
 const portals = [
   ...definitions.map((definition) => preview(definition)),
   preview(vesselAccountant, { slug: 'vessel-accountant-2', label: 'Vessel Accountant (FG-3, FG-4)', personId: 'nina-kowalski' }),
+  { slug: 'crewing-wage-sheets', label: 'Crewing: wage sheets', Portal: CrewingWageSheets },
 ];
 
 export default function FinancePreview() {

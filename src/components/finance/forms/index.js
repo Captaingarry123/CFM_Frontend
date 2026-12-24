@@ -4,11 +4,12 @@ import payrollForms from './payrollForms';
 import ownerForms from './ownerForms';
 import treasuryForms from './treasuryForms';
 import ledgerForms from './ledgerForms';
+import vesselCashForms from './vesselCashForms';
 import { FORMS as SHARED_FORMS, stepFormOf as sharedStepFormOf } from '../../risk/forms';
 import workflowCatalogue from '../../risk/workflowCatalogue.json';
 import { ACCOUNTS_PAYABLE, FINANCE_DIRECTOR, FINANCIAL_CONTROLLER } from '../roles';
 
-const financeForms = { ...paymentForms, ...payrollForms, ...ownerForms, ...treasuryForms, ...ledgerForms };
+const financeForms = { ...paymentForms, ...payrollForms, ...ownerForms, ...treasuryForms, ...ledgerForms, ...vesselCashForms };
 
 /** Tasks, escalations, declarations and vendor requests use the same forms in every department. */
 const FORMS_FROM_RISK = [
@@ -36,6 +37,10 @@ const STEP_FORMS = {
   'WF-FBP': ['budget-pack', 'budget-pack-check', 'budget-pack-send'],
   'WF-EXP': ['expense-claim', 'expense-approval', 'expense-payment'],
   'WF-PCR': ['petty-cash', 'petty-cash-approval', 'petty-cash-release'],
+  'WF-CTM': [
+    'cash-to-master', 'cash-to-master-approval', 'cash-to-master-second-approval', 'cash-to-master-payment', 'cash-to-master-receipt',
+  ],
+  'WF-MCA': ['master-account', 'master-account-approval'],
   'WF-JNL': ['journal', 'journal-approval'],
   'WF-MEC': ['month-end', 'month-end-vessels', 'month-end-payables', 'month-end-banks', 'month-end-close', 'month-end-sign-off'],
 };

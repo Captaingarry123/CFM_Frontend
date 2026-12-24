@@ -974,6 +974,7 @@ function CrewingOfficerPortalShell() {
           ) : activeScreen === PAYROLL_SCREEN_ID ? (
             <WagePayrollScreen
               canWrite={!isSeniorOfficer}
+              canSendToFinance={isSeniorOfficer}
               preset={isSeniorOfficer ? 'senior' : 'officer'}
               title="Payroll & Wages"
               subtitle={

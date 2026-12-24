@@ -30,6 +30,9 @@ export const STEP = {
   wagesReleased: 4,
   cashCallIssue: 2,
   invoiceSent: 2,
+  cashToMasterDirector: 2,
+  cashToMasterPayment: 3,
+  cashToMasterReceipt: 4,
 };
 
 /** Paid by Finance, but not yet closed by Purchasing, no longer counts. */
@@ -40,6 +43,29 @@ export const isPaymentAtFinance = (record) =>
 export const isCashCallDue = (record) => record.workflow === 'WF-CASH' && isOpen(record) && record.step >= STEP.cashCallIssue;
 export const isInvoiceDue = (record) => record.workflow === 'WF-OINV' && isOpen(record) && record.step === STEP.invoiceSent;
 export const isWagesDue = (record) => record.workflow === 'WF-CPAY' && isOpen(record) && record.step < STEP.wagesReleased;
+
+/**
+ * What the bank still has to pay on a wage sheet. Cash drawn on board was already
+ * sent to the Master, so paying the full net wages would pay it twice.
+ */
+export const wagesByBank = ({ netPay, masterCash }) => Number(netPay) - (Number(masterCash) || 0);
+
+/* ---------- cash on board ---------- */
+
+const isCashToMaster = (record) => record.workflow === 'WF-CTM' && isOpen(record);
+export const isCashToMasterDue = (record) => isCashToMaster(record) && record.step <= STEP.cashToMasterPayment;
+/** Paid to the port agent, but the Master has not signed for it yet. */
+export const isCashOnTheWay = (record) => isCashToMaster(record) && record.step === STEP.cashToMasterReceipt;
+
+/** The month on board: what the Master started with, gave out, and should have left. */
+export function cashAccount(openingBalance, { advances = [], shipExpenses }) {
+  const advancesTotal = sumOf(advances, (line) => line.amount);
+  const used = advancesTotal + (Number(shipExpenses) || 0);
+  return { advancesTotal, used, expectedCash: Number(openingBalance) - used };
+}
+
+/** Cash is counted in whole dollars. */
+export const isSameAmount = (a, b) => Math.abs(Number(a) - Number(b)) <= 1;
 
 /* ---------- approval limits ---------- */
 

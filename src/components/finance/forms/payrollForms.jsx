@@ -2,9 +2,11 @@
  * Crew payroll. The wage sheet is prepared and approved in the Crewing portal;
  * here it is checked, approved, funded and confirmed as paid.
  */
+import React from 'react';
 import { dayFromToday, formatMoney } from '../../risk/rules';
 import { readOnly, reason } from '../../risk/forms/options';
-import { shortageOf } from '../rules';
+import CrewAdvances from '../CrewAdvances';
+import { isSameAmount, shortageOf, wagesByBank } from '../rules';
 import {
   accountOptions, checklist, choice, date, decide, decisionReason, document, longText, optional, returnReason,
   shown, shownDate, shownMoney, text, vesselAndPeriod,
@@ -15,7 +17,26 @@ const crew = shown('Crew', 'crewCount');
 const payDate = shownDate('Pay date', 'payDate');
 
 /** One dollar is left for rounding. */
-const totalsAgree = ({ grossPay, deductions, netPay }) => Math.abs(grossPay - deductions - netPay) <= 1;
+const totalsAgree = ({ grossPay, deductions, netPay }) => isSameAmount(grossPay - deductions, netPay);
+
+const drawnOnBoard = shownMoney('Of which cash drawn on board', 'masterCash');
+const payByBank = readOnly('To pay by bank', ({ record }) => formatMoney(wagesByBank(record.data)));
+const cashAccountOf = ({ model, record }) => model.approvedCashAccount(record.vessel, record.data.period);
+
+const GROSS_PARTS = [['basicWages', 'basic'], ['allowances', 'allowances'], ['overtime', 'OT'], ['leavePay', 'leave']];
+const grossParts = (data) =>
+  GROSS_PARTS.filter(([name]) => data[name]).map(([name, label]) => `${label} ${formatMoney(data[name])}`).join(', ');
+
+/** The wage sheet from Crewing and the signed list from the Master must say the same. */
+function wageSheetProblem(values, context) {
+  const { data } = context.record;
+  if (!totalsAgree(data)) return 'Totals do not agree — return the wage sheet to Crewing';
+  const account = cashAccountOf(context);
+  if (account && !isSameAmount(account.data.advancesTotal, data.masterCash || 0)) {
+    return `The wage sheet has ${formatMoney(data.masterCash || 0)} cash drawn on board, the Master's signed list has ${formatMoney(account.data.advancesTotal)} — return the wage sheet to Crewing`;
+  }
+  return '';
+}
 
 const payrollForms = {
   'wage-sheet-check': {
@@ -29,16 +50,27 @@ const payrollForms = {
           vesselAndPeriod,
           crew,
           readOnly('Gross (basic + OT + leave)', ({ record: { data } }) =>
-            `${formatMoney(data.grossPay)} (basic ${formatMoney(data.basicWages)}, OT ${formatMoney(data.overtime)}, leave ${formatMoney(data.leavePay)})`
+            `${formatMoney(data.grossPay)} (${grossParts(data)})`
           ),
           shownMoney('Deductions', 'deductions'),
           netPayable,
-          readOnly("Of which allotments / master's cash", ({ record: { data } }) =>
-            `${formatMoney(data.allotments)} allotments · ${formatMoney(data.masterCash)} master's cash`
-          ),
+          shownMoney('Of which allotments', 'allotments'),
+          drawnOnBoard,
+          payByBank,
           payDate,
           shown('Approved in Crewing by', 'approvedInCrewing'),
           shown('Crewing notes', 'crewingNotes'),
+        ],
+      },
+      {
+        title: "Cash drawn on board (Master's cash account)",
+        fields: [
+          {
+            type: 'content',
+            name: 'crewAdvances',
+            label: 'Advances the crew signed for',
+            render: (context) => <CrewAdvances account={cashAccountOf(context)} />,
+          },
         ],
       },
       {
@@ -49,14 +81,14 @@ const payrollForms = {
             'Overtime agrees with the hours records',
             'Allotment accounts unchanged — or changes verified by Compliance',
             'Totals agree (gross − deductions = net)',
+            "Cash drawn on board agrees with the Master's signed list",
           ]),
           longText('differences', 'Differences found', optional),
           reason('Reason (return to Crewing)', 'return'),
         ],
       },
     ],
-    validate: (values, { record }) =>
-      totalsAgree(record.data) ? '' : 'Totals do not agree — return the wage sheet to Crewing',
+    validate: wageSheetProblem,
     actions: decide({ returnTo: 'Crewing', label: 'Send to Financial Controller' }),
   },
 
@@ -64,7 +96,7 @@ const payrollForms = {
     title: 'Approve Crew Payroll',
     icon: 'fa-stamp',
     sections: [
-      { title: 'Payroll', fields: [vesselAndPeriod, crew, netPayable, shown('Payroll check', 'differences')] },
+      { title: 'Payroll', fields: [vesselAndPeriod, crew, netPayable, drawnOnBoard, payByBank, shown('Payroll check', 'differences')] },
       {
         title: 'Decision',
         fields: [checklist('payrollBudgetCheck', ['Within the crew wages budget, or variance explained']), decisionReason],
@@ -76,10 +108,10 @@ const payrollForms = {
   'wages-release': {
     title: 'Fund & Release Wages',
     icon: 'fa-vault',
-    lead: 'Pay wages and allotments from the vessel account (owner funds).',
+    lead: 'Pay wages and allotments from the vessel account (owner funds). Cash the crew drew on board is already paid and is left out.',
     initial: ({ model, record }) => ({ payFrom: model.vesselAccount(record.vessel)?.id }),
     sections: [
-      { title: 'Payroll', fields: [vesselAndPeriod, netPayable, payDate] },
+      { title: 'Payroll', fields: [vesselAndPeriod, netPayable, drawnOnBoard, payByBank, payDate] },
       {
         title: 'Release',
         fields: [
@@ -91,7 +123,7 @@ const payrollForms = {
       },
     ],
     validate: ({ payFrom }, { model, record }) =>
-      shortageOf(model.findAccount(payFrom), record.data.netPay, 'call cash from the owner or transfer funds first'),
+      shortageOf(model.findAccount(payFrom), wagesByBank(record.data), 'call cash from the owner or transfer funds first'),
     actions: decide({ returnTo: 'Financial Controller', label: 'Release wages' }),
   },
 

@@ -21,6 +21,7 @@ const SHORTCUTS = {
   [VESSEL_ACCOUNTANT]: [
     { form: 'cash-call', label: 'Prepare cash call' },
     { form: 'owner-report', label: "Owners' report" },
+    { form: 'cash-to-master', label: 'Cash to Master' },
   ],
   [TREASURY]: [{ form: 'transfer', label: 'Transfer funds' }],
   [OWNERS_ACCOUNTS]: [{ form: 'owner-invoice', label: 'Raise owner invoice' }],

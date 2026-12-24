@@ -11,6 +11,8 @@ import ScreenTabs from '../shared/ScreenTabs';
 import PortalKpiCard, { PortalKpiRow } from '../shared/PortalKpiCard';
 import useLiveSocketRefresh from '../../hooks/useLiveSocketRefresh';
 import { PAYROLL_REFRESH_EVENTS, PAYROLL_LIVE_DEBOUNCE_MS, subscribeToLiveEvents, LIVE_EVENTS } from '../../services/socket';
+import WageSheetsToFinance from './WageSheetsToFinance';
+import { CASH_ADVANCE, monthOf } from './wageSheets';
 import LiveSocketBadge from '../common/LiveSocketBadge';
 import { loadClientCrewList } from '../../services/clientCrewWiring';
 import { appConfirm } from '../../utils/appDialog';
@@ -104,14 +106,6 @@ const emptyEntry = {
   deductionLines: [emptyDeduction()],
   allotmentLines: [emptyAllotment()],
 };
-
-function toMonthValue(period) {
-  const value = String(period || '').trim();
-  if (/^\d{4}-\d{2}/.test(value)) return value.slice(0, 7);
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return value;
-  return `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, '0')}`;
-}
 
 function latestOpenDraft(rows, statuses = ['draft', 'changes_requested']) {
   return [...(Array.isArray(rows) ? rows : [])]
@@ -516,14 +510,16 @@ export default function WagePayrollScreen({
   subtitle = 'Payroll entries, wage overview, and payment history.',
   canWrite = false,
   canProcess = false,
+  canSendToFinance = false,
   preset = 'full',
   initialSection,
   embedded = false,
 }) {
   const sections = useMemo(() => {
     const presetTabs = PRESET_SECTIONS[preset] || PRESET_SECTIONS.full;
-    return canWrite ? presetTabs : presetTabs.filter((tab) => tab.id !== 'entry');
-  }, [preset, canWrite]);
+    const tabs = canWrite ? presetTabs : presetTabs.filter((tab) => tab.id !== 'entry');
+    return canSendToFinance ? [...tabs, { id: 'finance', label: 'Wage Sheets to Finance' }] : tabs;
+  }, [preset, canWrite, canSendToFinance]);
   const allowProcess = canProcess || (canWrite && preset === 'hr');
   const [section, setSection] = useState(initialSection || sections[0]?.id || 'overview');
   const [historySub, setHistorySub] = useState('payroll');
@@ -878,7 +874,7 @@ export default function WagePayrollScreen({
       crewRank: row.crewRank || '',
       vesselName: row.vesselName || '',
       vesselId: row.vessel || '',
-      period: toMonthValue(row.period),
+      period: monthOf(row.period),
       currency: row.currency || 'USD',
       grossAmount: row.gross ?? '',
       basicWage: row.basicWage ?? '',
@@ -1285,7 +1281,7 @@ export default function WagePayrollScreen({
           crewMemberId: draft.crewMemberId || draft.crew || '',
           crewRank: draft.crewRank || '',
           vesselName: draft.vesselName || '',
-          period: toMonthValue(draft.period),
+          period: monthOf(draft.period),
           overtimeHours: draft.overtimeHours ?? '',
           overtimeRate: draft.overtimeRate ?? '',
           notes: draft.notes || '',
@@ -1464,6 +1460,8 @@ export default function WagePayrollScreen({
               />
             </div>
           )}
+
+          {section === 'finance' && <WageSheetsToFinance />}
 
           {section === 'overtime-write' && (
             <div className="card">
@@ -1756,9 +1754,10 @@ export default function WagePayrollScreen({
                 <div className="co-modal-section-title">Deductions</div>
                 <Btn onClick={() => setEntryForm((p) => ({ ...p, deductionLines: [...p.deductionLines, emptyDeduction()] }))}>Add Deduction</Btn>
               </div>
+              <datalist id="payroll-deduction-types"><option value={CASH_ADVANCE} /></datalist>
               {entryForm.deductionLines.map((line, i) => (
                 <div key={`d-${i}`} className="payroll-line">
-                  <div className="fi"><input placeholder="Deduction Type" value={line.type} onChange={(e) => setEntryForm((p) => { const next = [...p.deductionLines]; next[i] = { ...next[i], type: e.target.value }; return { ...p, deductionLines: next }; })} /></div>
+                  <div className="fi"><input placeholder="Deduction Type" list="payroll-deduction-types" value={line.type} onChange={(e) => setEntryForm((p) => { const next = [...p.deductionLines]; next[i] = { ...next[i], type: e.target.value }; return { ...p, deductionLines: next }; })} /></div>
                   <div className="fi"><input placeholder="Description" value={line.description} onChange={(e) => setEntryForm((p) => { const next = [...p.deductionLines]; next[i] = { ...next[i], description: e.target.value }; return { ...p, deductionLines: next }; })} /></div>
                   <div className="fi"><input type="number" min="0" step="0.01" placeholder="Amount" value={line.amount} onChange={(e) => setEntryForm((p) => { const next = [...p.deductionLines]; next[i] = { ...next[i], amount: e.target.value }; return { ...p, deductionLines: next }; })} /></div>
                   <div className="fi"><input placeholder="Reference / remarks" value={line.remarks} onChange={(e) => setEntryForm((p) => { const next = [...p.deductionLines]; next[i] = { ...next[i], remarks: e.target.value }; return { ...p, deductionLines: next }; })} /></div>

@@ -25,13 +25,14 @@ const DETAILS = [
   // crew payroll
   ['crewCount', 'Crew'],
   ['basicWages', 'Basic wages', formatMoney],
+  ['allowances', 'Allowances', formatMoney],
   ['overtime', 'Overtime', formatMoney],
   ['leavePay', 'Leave pay', formatMoney],
   ['grossPay', 'Gross', formatMoney],
   ['deductions', 'Deductions', formatMoney],
   ['netPay', 'Net payable', formatMoney],
   ['allotments', 'Allotments', formatMoney],
-  ['masterCash', "Master's cash", formatMoney],
+  ['masterCash', 'Cash drawn on board', formatMoney],
   ['payDate', 'Pay date', formatDate],
   ['approvedInCrewing', 'Approved in Crewing by'],
   ['crewingNotes', 'Crewing notes'],
@@ -78,6 +79,28 @@ const DETAILS = [
   ['description', 'Description'],
   ['why', 'Reason'],
 
+  // cash to Master and the Master's cash account
+  ['requestedBy', 'Requested by (Master)'],
+  ['crewAdvances', 'For crew advances', formatMoney],
+  ['shipCash', "For ship's expenses", formatMoney],
+  ['port', 'Port'],
+  ['portAgent', 'Port agent'],
+  ['deliverOn', 'Delivery on board', formatDate],
+  ['denominations', 'Notes wanted'],
+  ['openingBalance', 'Cash on board before', formatMoney],
+  ['advances', 'Crew advances', (lines) => lines.map((line) => `${line.name} ${formatMoney(line.amount)}`).join(', ')],
+  ['advancesTotal', 'Crew advances in total', formatMoney],
+  ['shipExpenses', "Ship's expenses", formatMoney],
+  ['expenseNotes', "What the ship's expenses were"],
+  ['expectedCash', 'Cash that should be left', formatMoney],
+  ['cashLeft', 'Cash counted by the Master', formatMoney],
+  ['cashDifference', 'Why the count differs'],
+  ['agentFee', "Agent's fee", formatMoney],
+  ['agentReference', 'Payment to the agent'],
+  ['cashReceived', 'Cash received on board', formatMoney],
+  ['signedOn', 'Signed by the Master on', formatDate],
+  ['receiptDifference', 'Why the Master received a different amount'],
+
   // month-end close
   ['deadline', 'Close deadline', formatDate],
   ['instructions', 'Instructions'],
@@ -107,6 +130,7 @@ const DETAILS = [
   ['reportChecks', 'Checked in the review', list],
   ['invoiceChecks', 'Checked at approval', list],
   ['packChecks', 'Checked by the Vessel Accountant', list],
+  ['agentChecks', 'Checked before paying the agent', list],
   ['receiptChecks', 'Checked by the Accounts Assistant', list],
   ['vesselChecks', 'Vessel accounts', list],
   ['payablesChecks', 'Payables', list],
@@ -114,7 +138,8 @@ const DETAILS = [
 ];
 
 const FINANCE_WORKFLOWS = new Set([
-  'WF-PAY', 'WF-CPAY', 'WF-CASH', 'WF-OWR', 'WF-OINV', 'WF-BKA', 'WF-TRF', 'WF-FBP', 'WF-EXP', 'WF-PCR', 'WF-JNL', 'WF-MEC',
+  'WF-PAY', 'WF-CPAY', 'WF-CASH', 'WF-OWR', 'WF-OINV', 'WF-BKA', 'WF-TRF', 'WF-FBP', 'WF-EXP', 'WF-PCR', 'WF-CTM',
+  'WF-MCA', 'WF-JNL', 'WF-MEC',
 ]);
 
 export function recordFields(record, model) {

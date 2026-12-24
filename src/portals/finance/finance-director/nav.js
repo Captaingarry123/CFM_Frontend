@@ -8,6 +8,7 @@ const nav = [
       { id: 'payments', label: 'Payments to Release', icon: 'fa-solid fa-money-check-dollar' },
       { id: 'fund-transfers', label: 'Fund Transfers', icon: 'fa-solid fa-right-left' },
       { id: 'bank-account-changes', label: 'Bank Account Changes', icon: 'fa-solid fa-building-columns' },
+      { id: 'cash-to-master', label: 'Cash to Master', icon: 'fa-solid fa-ship' },
       { id: 'owner-reports', label: "Owners' Monthly Reports", icon: 'fa-solid fa-file-invoice' },
       { id: 'budget-packs', label: 'Budgets & Forecasts', icon: 'fa-solid fa-chart-pie' },
       { id: 'month-end', label: 'Month-End Close', icon: 'fa-solid fa-calendar-check' },

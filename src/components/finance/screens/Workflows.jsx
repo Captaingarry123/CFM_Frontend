@@ -1,8 +1,10 @@
 /** The finance lists that all work the same way; see WorkflowScreen.jsx. */
 import React from 'react';
-import { Notice } from '../../risk/parts';
-import { formatMoney } from '../../risk/rules';
+import { Button, Card, Notice, RecordTable } from '../../risk/parts';
+import { buttonsColumn, textColumn } from '../../risk/recordColumns';
+import { formatDate, formatMoney } from '../../risk/rules';
 import { useWorkspace } from '../../risk/workspaceContext';
+import { isCashOnTheWay, sumOf } from '../rules';
 import WorkflowScreen from './WorkflowScreen';
 
 export const BankAccountChangesScreen = () => (
@@ -29,9 +31,8 @@ export const CrewPayrollScreen = () => (
     title="Crew Payroll"
     subtitle="Wage sheets from Crewing (prepared by the Senior Crewing Officer, approved by the Crewing Superintendent). Finance checks, approves, funds and pays."
   >
-    {/* TODO(api): the Crewing portal has no "Submit wage sheet to Finance" yet; see WagePayrollScreen. */}
     <Notice>
-      Wage sheets are submitted from the <strong>Crewing portal</strong> (Senior Crewing Officer → Payroll Processing → Submit Wage Sheet
+      Wage sheets are submitted from the <strong>Crewing portal</strong> (Senior Crewing Officer → Payroll & Wages → Wage Sheets
       to Finance). Returned sheets go back to Crewing for correction.
     </Notice>
   </WorkflowScreen>
@@ -99,6 +100,50 @@ export function PettyCashScreen() {
     />
   );
 }
+
+export function CashToMasterScreen() {
+  const { model, can, openForm } = useWorkspace();
+  const onTheWay = (vessel) =>
+    sumOf(model.ofWorkflow('WF-CTM').filter((record) => isCashOnTheWay(record) && record.vessel === vessel), (record) => record.data.total);
+  const requestColumn = buttonsColumn(({ vessel }) => (
+    <Button small icon="fa-ship" onClick={() => openForm('cash-to-master', { preset: { vessel } })}>Send cash</Button>
+  ));
+  const columns = [
+    { key: 'vessel', label: 'Vessel' },
+    textColumn('balance', 'Cash on board', ({ balance }) => formatMoney(balance), { align: 'right' }),
+    textColumn('onTheWay', 'On the way', ({ vessel }) => formatMoney(onTheWay(vessel)), { align: 'right' }),
+    textColumn('countedOn', 'Last counted', ({ countedOn }) => formatDate(countedOn)),
+  ];
+
+  return (
+    <WorkflowScreen
+      workflow="WF-CTM"
+      title="Cash to Master"
+      subtitle="Cash sent to the vessel through the port agent, for crew advances and small ship's expenses."
+      newLabel="Register request"
+      moreFigures={[{ label: 'Cash on board', value: formatMoney(sumOf(model.vesselCash, ({ balance }) => balance)) }]}
+    >
+      <Card title="Cash held by the Masters">
+        <RecordTable
+          title="Cash held by the Masters"
+          rows={model.vesselCash}
+          rowKey={({ vessel }) => vessel}
+          columns={can('cash-to-master') ? [...columns, requestColumn] : columns}
+          searchable
+        />
+      </Card>
+    </WorkflowScreen>
+  );
+}
+
+export const MasterAccountsScreen = () => (
+  <WorkflowScreen
+    workflow="WF-MCA"
+    title="Master's Cash Accounts"
+    subtitle="Every month the Master sends the signed list of crew advances, the vouchers and the cash count. Payroll checks the advances against the wage sheet."
+    newLabel="Enter cash account"
+  />
+);
 
 export const JournalsScreen = () => (
   <WorkflowScreen
