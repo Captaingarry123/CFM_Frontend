@@ -8,4 +8,4 @@ export { default as Pagination } from './Pagination';
 export { default as Select } from './Select';
 export { default as usePagination, PAGE_SIZE_OPTIONS, DEFAULT_PAGE_SIZE } from './usePagination';
 export { default as ReportActions } from './report/ReportActions';
-export { buildReportPdf, downloadReportPdf, downloadReportExcel, printReport } from './report/reportExport';
+export { buildReportPdf, downloadReportPdf, downloadReportExcel, printReport, printSectionedReport } from './report/reportExport';
