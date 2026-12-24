@@ -1263,5 +1263,175 @@
         "sla": "1d"
       }
     ]
+  },
+  {
+    "id": "WF-PTW",
+    "name": "Permit to Work",
+    "short": "Permit to work",
+    "icon": "fa-file-signature",
+    "trigger": "Fitter, Welder or another crew member needs hot work, enclosed space entry, work at height or work on isolated systems.",
+    "note": "No work before the permit is issued. The Safety Officer can stop the work at any time; the permit then goes back to the requester and needs a new gas test. A permit is valid for 12 hours at most.",
+    "steps": [
+      {
+        "role": "RAISER",
+        "action": "Request permit",
+        "sla": "—"
+      },
+      {
+        "role": "SO",
+        "action": "Safety checks & issue",
+        "sla": "before the start time"
+      },
+      {
+        "role": "RAISER",
+        "action": "Work done — hand back",
+        "sla": "before the permit ends"
+      },
+      {
+        "role": "SO",
+        "action": "Inspect & close",
+        "sla": "—"
+      }
+    ]
+  },
+  {
+    "id": "WF-JOB",
+    "name": "Job card",
+    "short": "Job card",
+    "icon": "fa-wrench",
+    "trigger": "A work order of the 2nd Engineer in TechDex PMS, or a job the engineer gave verbally.",
+    "note": "The 2nd Engineer verifies the job and closes the work order in TechDex PMS. Spares are requisitioned there too.",
+    "steps": [
+      {
+        "role": "2E",
+        "action": "Assign the job (from PMS)",
+        "sla": "—"
+      },
+      {
+        "role": "ASSIGNEE",
+        "action": "Start job",
+        "sla": "—"
+      },
+      {
+        "role": "ASSIGNEE",
+        "action": "Complete job",
+        "sla": "job due date"
+      },
+      {
+        "role": "2E",
+        "action": "Verify in TechDex PMS",
+        "sla": "—"
+      }
+    ]
+  },
+  {
+    "id": "WF-HAZ",
+    "name": "Unsafe condition",
+    "short": "Unsafe condition",
+    "icon": "fa-triangle-exclamation",
+    "trigger": "Anybody on board sees something unsafe that must be fixed on board.",
+    "note": "It stays open until the Safety Officer has verified that it is fixed, also when it is reported to QHSE.",
+    "steps": [
+      {
+        "role": "RAISER",
+        "action": "Report unsafe condition",
+        "sla": "—"
+      },
+      {
+        "role": "SO",
+        "action": "Acknowledge & order the action",
+        "sla": "—"
+      },
+      {
+        "role": "SO",
+        "action": "Verify & close",
+        "sla": "target date"
+      }
+    ]
+  },
+  {
+    "id": "WF-INJ",
+    "name": "Injury / illness notice",
+    "short": "Injury notice",
+    "icon": "fa-user-injured",
+    "trigger": "The Ship's Medic treats a work-related injury, or somebody is not fully fit for duty.",
+    "note": "Carries fitness for duty only. The medical record stays with the Medic.",
+    "steps": [
+      {
+        "role": "MED",
+        "action": "Notify fitness for duty",
+        "sla": "—"
+      },
+      {
+        "role": "SO",
+        "action": "Acknowledge & follow up",
+        "sla": "—"
+      }
+    ]
+  },
+  {
+    "id": "WF-MED",
+    "name": "Medical consultation (confidential)",
+    "short": "Consultation",
+    "icon": "fa-user-doctor",
+    "trigger": "A crew member comes to the hospital.",
+    "note": "Only the Ship's Medic sees it. The Safety Officer gets a notice with fitness for duty.",
+    "steps": [
+      {
+        "role": "MED",
+        "action": "Consultation",
+        "sla": "—"
+      },
+      {
+        "role": "MED",
+        "action": "Follow-up",
+        "sla": "follow-up date"
+      }
+    ]
+  },
+  {
+    "id": "WF-RST",
+    "name": "Medicine restock request",
+    "short": "Medicine restock",
+    "icon": "fa-kit-medical",
+    "trigger": "Medicines are below the minimum of the medical chest list, expired or about to expire.",
+    "note": "The Master requisitions in TechDex PMS; requisitions only come from there.",
+    "steps": [
+      {
+        "role": "MED",
+        "action": "Request restock",
+        "sla": "—"
+      },
+      {
+        "role": "MASTER",
+        "action": "Requisition in TechDex PMS, until received on board",
+        "sla": "—"
+      }
+    ]
+  },
+  {
+    "id": "WF-QHS",
+    "name": "QHSE report from the vessel",
+    "short": "QHSE report",
+    "icon": "fa-shield-halved",
+    "trigger": "Incident, near miss, observation, drill, toolbox talk or another safety report from a crew member.",
+    "note": "A safety concern to the DPA skips the Master: every seafarer may contact the DPA directly.",
+    "steps": [
+      {
+        "role": "RAISER",
+        "action": "Send report",
+        "sla": "—"
+      },
+      {
+        "role": "MASTER",
+        "action": "Review & send to the office",
+        "sla": "—"
+      },
+      {
+        "role": "QHSE",
+        "action": "Review & close ashore",
+        "sla": "—"
+      }
+    ]
   }
 ]

@@ -38,7 +38,7 @@ export const CREW_TIERS = [
     accent: '#10b981',
     accentSoft: 'rgba(16, 185, 129, 0.10)',
     accentBorder: 'rgba(16, 185, 129, 0.25)',
-    ranks: ['2nd Officer', '3rd Engineer', '3rd Officer', 'Bosun']
+    ranks: ['2nd Officer', '3rd Engineer', '3rd Officer', 'Bosun', 'Safety Officer', "Ship's Medic"]
   },
   {
     id: 4,
@@ -48,7 +48,7 @@ export const CREW_TIERS = [
     accent: '#64748b',
     accentSoft: 'rgba(100, 116, 139, 0.10)',
     accentBorder: 'rgba(100, 116, 139, 0.25)',
-    ranks: ['AB/OS', 'Oiler/Wiper', 'Cook/Steward']
+    ranks: ['Fitter', 'Welder', 'AB/OS', 'Oiler/Wiper', 'Cook/Steward']
   }
 ];
 

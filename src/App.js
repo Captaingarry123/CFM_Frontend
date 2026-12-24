@@ -57,6 +57,7 @@ const FinancePortal = lazy(() => import('./portals/finance'));
 // Written as constants so that the sample data is left out of the production build.
 const RiskPreview = process.env.NODE_ENV === 'development' ? lazy(() => import('./portals/risk/preview')) : null;
 const FinancePreview = process.env.NODE_ENV === 'development' ? lazy(() => import('./portals/finance/preview')) : null;
+const OnboardPreview = process.env.NODE_ENV === 'development' ? lazy(() => import('./portals/onboard/preview')) : null;
 // New client admin panel on the v2 backend, with its own sign-in. The old admin panel
 // (/admin) stays until this one is proven in the pilot; then the old one is removed.
 const ClientAdminPortal = lazy(() => import('./portals/admin/client-admin'));
@@ -952,6 +953,7 @@ function App() {
               {RiskPreview && <Route path="/dev/risk/*" element={<RiskPreview />} />}
               <Route path="/finance/*" element={<FinancePortal />} />
               {FinancePreview && <Route path="/dev/finance/*" element={<FinancePreview />} />}
+              {OnboardPreview && <Route path="/dev/onboard/*" element={<OnboardPreview />} />}
               <Route path="/client-admin/*" element={<ClientAdminPortal />} />
               <Route path="/forms/*" element={<FormsPortal />} />
               {/* Public Routes */}
