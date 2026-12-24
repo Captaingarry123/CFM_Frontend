@@ -76,6 +76,7 @@ export function SendPanel({ title, problems, onSend, onClose, children }) {
       await onSend();
     } catch (e) {
       setError(v2ErrorMessage(e, 'Could not send'));
+    } finally {
       setBusy(false);
     }
   };

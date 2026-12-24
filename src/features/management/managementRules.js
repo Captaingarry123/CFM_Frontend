@@ -136,10 +136,17 @@ export function spendingProblems(v) {
     typeof v.inBudget !== 'boolean' && 'In the budget',
     !filled(v.reason) && 'Why it is needed',
     !filled(v.ifNotApproved) && 'What happens without it',
+    v.similar && !filled(v.separateReason, 5) && 'Why it is a separate purchase',
   ].filter(Boolean);
 }
 
-export function spendingBody({ title, vesselId, ...v }) {
+/** The server found similar requests that are only together above a limit. { similar } for the form, or null for any other error. */
+export function splitQuestion(error) {
+  const body = error?.response?.data;
+  return body?.error === 'possible_split' ? { similar: body.details } : null;
+}
+
+export function spendingBody({ title, vesselId, similar: _shown, ...v }) {
   return { workflow: 'MAR', title: title.trim(), ...(vesselId ? { vesselId } : {}), data: { ...clean(v), amount: Number(v.amount) } };
 }
 
