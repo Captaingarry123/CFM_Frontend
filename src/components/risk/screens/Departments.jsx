@@ -26,7 +26,7 @@ const sumOf = (rows, read) => rows.reduce((total, row) => total + (Number(read(r
 const moneyColumn = (key, label) => textColumn(key, label, (row) => formatMoney(row[key]), { align: 'right' });
 
 /** { data, error, retry }; `data` is undefined while loading and null when the department is not connected. */
-function useDepartment(name) {
+export function useDepartment(name) {
   const { loadDepartment } = useWorkspace();
   const [state, setState] = useState({ data: undefined, error: false });
   const [attempt, setAttempt] = useState(0);
@@ -45,7 +45,7 @@ function useDepartment(name) {
 }
 
 /** Shows loading and failure the same way on every department screen. */
-function DepartmentScreen({ department, children, ...screen }) {
+export function DepartmentScreen({ department, children, ...screen }) {
   const { data, error, retry } = useDepartment(department);
   if (error) {
     return (

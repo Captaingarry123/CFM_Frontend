@@ -102,7 +102,12 @@ export default function FormDialog({ form: formId, record = null, item, preset, 
     const problems = {};
     sections.forEach((section) =>
       section.fields.forEach((field) => {
-        if (isShownOnly(field) || !isEmpty(values[field.name])) return;
+        if (isShownOnly(field)) return;
+        if (field.allRequired && !needsReason && values[field.name].length < optionsOf(field, context).length) {
+          problems[field.name] = 'All checks are required';
+          return;
+        }
+        if (!isEmpty(values[field.name])) return;
         if (field.requiredFor?.includes(action.id)) {
           problems[field.name] =
             field.type === 'select' ? 'Please choose a person' : `A reason is required to ${action.label} — it is kept in the history`;

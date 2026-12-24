@@ -39,7 +39,7 @@ export function InboxScreen() {
   );
 }
 
-const subjectOf = (record) => (record.vessel ? `${record.vessel} — ${record.title}` : record.title);
+const subjectOf = ({ vessel, title }) => (vessel && !title.includes(vessel) ? `${vessel} — ${title}` : title);
 
 /* ---------- recommendations ---------- */
 
