@@ -62,14 +62,7 @@ import {
   Eye,
   RefreshCcw,
   PenSquare,
-  User,
-  Camera,
-  Mail,
-  Phone,
-  Building2,
-  BadgeCheck,
   Calendar,
-  AtSign,
   Sun,
   Moon,
   ListChecks,
@@ -161,13 +154,8 @@ function MDDirectorPortalShell() {
   const displayRole = resolveDisplayRole(user);
   const displayInitials = resolveInitials(user, displayName);
   const profileImageUrl = user?.profileImageUrl || user?.photoUrl || '';
-  const profileEmail = user?.email || '—';
-  const profilePhone = user?.phone || user?.phoneNumber || user?.mobile || user?.contactNumber || '—';
   const profileCompany = user?.companyName || user?.company?.name || user?.department || 'DexCentral Shipping';
-  const profileUsername = user?.username || user?.loginName || user?.staffId || '—';
   const profileStatus = user?.isActive !== false ? 'Active' : 'Inactive';
-  const profileCreatedAt = user?.createdAt ? new Date(user.createdAt).toLocaleString() : '—';
-  const profileLastLogin = user?.lastLogin ? new Date(user.lastLogin).toLocaleString() : '—';
   const profileAvatarEndpoint = userType === 'admin'
     ? '/admin/profile/avatar'
     : userType === 'vessel'
@@ -189,9 +177,6 @@ function MDDirectorPortalShell() {
     }
   };
 
-  const handleProfileAvatarClick = () => {
-    profileFileInputRef.current?.click();
-  };
 
   const handleProfileFileChange = async (event) => {
     const file = event.target.files?.[0];
@@ -228,18 +213,7 @@ function MDDirectorPortalShell() {
   };
 
   const [profileBannerUrl, setProfileBannerUrl] = useState(user?.profileBannerUrl || '');
-  const [isBannerPickerOpen, setIsBannerPickerOpen] = useState(false);
 
-  const predefinedBanners = [
-    { id: 1, name: 'Crystal Coast Aerial', url: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1600&q=80' },
-    { id: 2, name: 'Deep Sea Horizon', url: 'https://images.unsplash.com/photo-1439405326854-014607f694d7?auto=format&fit=crop&w=1600&q=80' },
-    { id: 3, name: 'Tropical Island Shore', url: 'https://images.unsplash.com/photo-1506929194757-81d7017f5499?auto=format&fit=crop&w=1600&q=80' },
-    { id: 4, name: 'Sunset Marine Voyage', url: 'https://images.unsplash.com/photo-1517373116369-9bdb8ccddedc?auto=format&fit=crop&w=1600&q=80' },
-    { id: 5, name: 'Golden Sand Serenity', url: 'https://images.unsplash.com/photo-1473116763249-2faaef81ccda?auto=format&fit=crop&w=1600&q=80' },
-    { id: 6, name: 'Modern Cruise Liner', url: 'https://images.unsplash.com/photo-1548574505-5e239809ee19?auto=format&fit=crop&w=1600&q=80' },
-    { id: 7, name: 'Turquoise Bay Morning', url: 'https://images.unsplash.com/photo-1519046904884-53103b34b206?auto=format&fit=crop&w=1600&q=80' },
-    { id: 8, name: 'Coastal Lighthouse', url: 'https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?auto=format&fit=crop&w=1600&q=80' }
-  ];
 
   const handleBannerUpload = async (event) => {
     const file = event.target.files?.[0];
@@ -273,7 +247,6 @@ function MDDirectorPortalShell() {
 
       const nextBannerUrl = response.data?.profileBannerUrl || '';
       setProfileBannerUrl(nextBannerUrl);
-      setIsBannerPickerOpen(false);
       toast.success('Background banner updated');
       await checkAuthStatus();
     } catch (error) {
@@ -292,7 +265,6 @@ function MDDirectorPortalShell() {
     try {
       await api.post(profileBannerPredefinedEndpoint, { bannerUrl });
       setProfileBannerUrl(bannerUrl);
-      setIsBannerPickerOpen(false);
       toast.success('Background theme selected');
       await checkAuthStatus();
     } catch (error) {
@@ -364,14 +336,12 @@ function MDDirectorPortalShell() {
   const [mdApprKind, setMdApprKind] = useState('all');
   const [mdPolicies, setMdPolicies] = useState([]);
   const [mdPolicyLogs, setMdPolicyLogs] = useState([]);
-  const [mdPolicyLoading, setMdPolicyLoading] = useState(false);
   const [mdVerifyingId, setMdVerifyingId] = useState(null);
   const [mdPolicyTab, setMdPolicyTab] = useState('active');
   const [mdPolicySearch, setMdPolicySearch] = useState('');
 
   const reloadMdPolicies = useCallback(async () => {
     try {
-      setMdPolicyLoading(true);
       const [listRes, logsRes] = await Promise.all([
         api.get('/policies?status=all'),
         api.get('/policies/changes'),
@@ -385,7 +355,6 @@ function MDDirectorPortalShell() {
     } catch (err) {
       console.error('[MD] load policies error:', err);
     } finally {
-      setMdPolicyLoading(false);
     }
   }, []);
 
@@ -698,12 +667,9 @@ function MDDirectorPortalShell() {
   const [originalBudgetData, setOriginalBudgetData] = useState({});
   const worldMapRef = useRef(null);
   const worldMarkersRef = useRef([]);
-  const worldMapHasFitRef = useRef(false);
   const worldTileLayerRef = useRef(null);
   const worldOverlayLayerRef = useRef(null);
   const topbarDropdownRef = useRef(null);
-  const profileFileInputRef = useRef(null);
-  const bannerInputRef = useRef(null);
 
   const allOpexData = [
     { month: "May '24", value: 3.82, color: "var(--accent)" },
@@ -800,8 +766,6 @@ function MDDirectorPortalShell() {
   const mapInPortCount = processedFleetMapData.filter((item) => item.status === "In Port").length;
   const mapIssueCount = processedFleetMapData.filter((item) => item.status === "Issue Alert").length;
   const mapDryDockCount = processedFleetMapData.filter((item) => item.status === "Dry Dock").length;
-  const sidebarFleetCount = processedFleetMapData.length || fleetVesselsList.length;
-  const sidebarFinancialValue = latestOpex ? `$${latestOpex.value.toFixed(1)}M` : '$0.0M';
   const fetchVesselStats = useCallback(async () => {
     try {
       setVesselStatsLoading(true);
@@ -878,30 +842,8 @@ function MDDirectorPortalShell() {
     if (marker) marker.openPopup();
   };
 
-  const openPolicyModal = (appOrId, subject, amount, escalator, desc) => {
-    if (appOrId && typeof appOrId === 'object') {
-      openApprovalReview(appOrId, 'approve-policy');
-      return;
-    }
-    setSelectedApproval({ id: appOrId, subject, amount, escalatedBy: escalator, desc, _rawId: null, modal: 'approve-policy' });
-    setPolicyData({ id: appOrId, subject, amount, escalator, desc });
-    openModal('approve-policy');
-  };
 
-  const openGenBudgetModal = (appOrId, subject, amount, escalator, desc, costCenter, vendor) => {
-    if (appOrId && typeof appOrId === 'object') {
-      openApprovalReview(appOrId, 'approve-genbudget');
-      return;
-    }
-    setSelectedApproval({ id: appOrId, subject, amount, escalatedBy: escalator, desc, costCenter, vendor, _rawId: null, modal: 'approve-genbudget' });
-    setBudgetData({ id: appOrId, subject, amount, escalator, desc, costCenter, vendor });
-    openModal('approve-genbudget');
-  };
 
-  const openOriginalBudgetModal = (id, subject, amount, escalator, desc, costCenter, vendor) => {
-    setOriginalBudgetData({ id, subject, amount, escalator, desc, costCenter, vendor });
-    openModal('view-original-budget');
-  };
 
   useEffect(() => {
     try {

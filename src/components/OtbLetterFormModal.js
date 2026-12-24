@@ -5,16 +5,7 @@ import { getClientVessels } from '../constants/clientFleet';
 import { formatDateShort } from '../services/crewChangeWiring';
 
 import { findPortalHost, isLightPortal } from '../utils/portalTheme';
-
-const DEFAULT_CREW_OPTIONS = [
-  'Andrei Kozlov — C/O',
-  'Michael Torres — AB',
-  'Pedro Garcia — 2/E',
-  'Paulo Garcia — AB',
-  'M. Cruz — AB',
-  'Fernando Lopez — 2/O',
-  'Ahmed Hassan — AB',
-];
+import { CrewOptionList } from '../hooks/useLiveOptions';
 
 const OTB_LOCAL_KEY = 'co-local-otb-letters';
 
@@ -199,11 +190,7 @@ export default function OtbLetterFormModal({ open, onClose, onGenerated }) {
                   <label>CREW MEMBER *</label>
                   <select value={crewMember} onChange={(e) => setCrewMember(e.target.value)}>
                     <option value="">Select Crew Member</option>
-                    {DEFAULT_CREW_OPTIONS.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
+                    <CrewOptionList />
                   </select>
                 </div>
 
