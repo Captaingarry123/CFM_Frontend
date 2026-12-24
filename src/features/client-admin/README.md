@@ -10,6 +10,7 @@ backend (`/api/v2`) through `src/services/v2/`, with their own sign-in.
 | Vessel Hub | One owner per vessel per area. Gaps, bulk assign, transfer with reason, workload. | `/api/v2/admin/vessel-hub`, `/api/v2/admin/vessel-assignments/*` |
 | Teams | Lead + members per department. A lead sees the team's vessels. | `/api/v2/admin/teams` |
 | Leave Cover | A colleague covers someone's vessels for fixed dates; switches back on its own. | `/api/v2/admin/leave-cover` |
+| Approval Limits | How much each position may approve, in and outside the budget, and the gift limit. The Managing Director confirms every change. | `/api/v2/admin/approval-rules`, workflow `APL` |
 | History (inside each edit panel) | Who changed what, when and why. Read-only. | `/api/v2/audit` |
 
 ## Run it locally

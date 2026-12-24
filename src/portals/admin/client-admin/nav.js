@@ -19,6 +19,10 @@ const nav = [
     ],
   },
   {
+    category: 'Company',
+    items: [{ id: 'approval-limits', label: 'Approval Limits', icon: 'fa-solid fa-scale-balanced' }],
+  },
+  {
     category: 'Forms',
     items: [{ id: 'forms-library', label: 'Forms Library', icon: 'fa-solid fa-file-lines' }],
   },
