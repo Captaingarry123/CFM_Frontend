@@ -60,6 +60,8 @@ const FinancePreview = process.env.NODE_ENV === 'development' ? lazy(() => impor
 // New client admin panel on the v2 backend, with its own sign-in. The old admin panel
 // (/admin) stays until this one is proven in the pilot; then the old one is removed.
 const ClientAdminPortal = lazy(() => import('./portals/admin/client-admin'));
+// Forms hub on the v2 backend, for every role, until each department portal is rebuilt and adds it to its own nav.
+const FormsPortal = lazy(() => import('./portals/forms'));
 const MaintenanceModeScreen = lazy(() => import('./pages/MaintenanceModeScreen'));
 
 // Lazy-loaded pages (code splitting for smaller initial bundle)
@@ -951,6 +953,7 @@ function App() {
               <Route path="/finance/*" element={<FinancePortal />} />
               {FinancePreview && <Route path="/dev/finance/*" element={<FinancePreview />} />}
               <Route path="/client-admin/*" element={<ClientAdminPortal />} />
+              <Route path="/forms/*" element={<FormsPortal />} />
               {/* Public Routes */}
               <Route path="/" element={<WebsiteHome />} />
               <Route path="/index.html" element={<Navigate to="/" replace />} />

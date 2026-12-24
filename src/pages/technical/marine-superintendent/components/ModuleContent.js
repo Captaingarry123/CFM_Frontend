@@ -6,7 +6,6 @@ import HtmlContent from './HtmlContent';
 import HistoryTable from './HistoryTable';
 import ModuleTabs from './ModuleTabs';
 import MsReviewModal from './MsReviewModal';
-import LogOrbEntryButton from './LogOrbEntryButton';
 import RaiseNcrButton from './RaiseNcrButton';
 import LogPscInspectionButton from './LogPscInspectionButton';
 
@@ -61,9 +60,8 @@ const ModuleContent = ({
 
       <div className="tabs-row">
         <ModuleTabs tabs={activeModule.tabs} currentTab={currentTab} onTabChange={onTabChange} />
-        {currentModule === 'env-rec' && currentTab === 0 && activeModule.access === 'FULL' && (
-          <LogOrbEntryButton />
-        )}
+        {/* No "Log ORB Entry" here: oil record book entries are made on board by the Chief
+            Engineer, never by the office. The superintendent reviews the ship's records. */}
         {currentModule === 'ncr' && currentTab === 0 && activeModule.access === 'FULL' && (
           <RaiseNcrButton />
         )}
