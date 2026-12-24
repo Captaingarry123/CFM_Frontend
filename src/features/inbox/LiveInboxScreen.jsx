@@ -1,6 +1,6 @@
 /**
- * Live Inbox: what is waiting on the person signed in, what they raised or acted
- * on that is now with somebody else, and what is finished.
+ * Live Inbox: what is waiting on the person signed in, what they are
+ * involved in that is now with somebody else, and what is finished.
  * One screen for every portal, ship and office.
  *
  * WHY this layout: it is the one of the QHSE portals, which Ganesh chose as the
@@ -70,7 +70,7 @@ const IN_PROGRESS = [...about, step('Now'), text('with', 'Now with'), due, butto
 const COMPLETED = [...about, badge('outcome', 'Outcome', (r) => r.outcome || '—'), { key: 'updated', label: 'Last action', render: (r) => dayText(r.updatedAt) }, button('View')];
 
 function Inbox({ user, showSignOut, onSignOut }) {
-  const { inbox, open, closed, error, updatedAt, refresh } = useLiveInbox();
+  const { inbox, open, closed, openForms, closedForms, error, updatedAt, refresh } = useLiveInbox();
   const [overdueOnly, setOverdueOnly] = useState(false);
   const [opened, setOpened] = useState(null);
   const [me, setMe] = useState(null);
@@ -85,8 +85,8 @@ function Inbox({ user, showSignOut, onSignOut }) {
 
   const raisedOnly = !me || READS_ALL.includes(me.departmentCode);
   const { waiting, inProgress, completed } = useMemo(
-    () => inboxRows({ inbox, open, closed }, { userId: user.id, raisedOnly }),
-    [inbox, open, closed, user.id, raisedOnly]
+    () => inboxRows({ inbox, open, closed, openForms, closedForms }, { userId: user.id, raisedOnly }),
+    [inbox, open, closed, openForms, closedForms, user.id, raisedOnly]
   );
 
   if (opened) {
@@ -143,13 +143,13 @@ function Inbox({ user, showSignOut, onSignOut }) {
               {...table}
             />
           </Card>
-          <Card title={`Submitted or acted on by me, in progress (${inProgress.length})`} icon="fa-paper-plane">
+          <Card title={`In progress with other people (${inProgress.length})`} icon="fa-paper-plane">
             <RecordTable
               title="In progress"
               columns={IN_PROGRESS}
               rows={inProgress}
               loading={!inbox}
-              emptyMessage="Nothing submitted by you is in progress"
+              emptyMessage="Nothing you are involved in is with other people"
               {...table}
             />
           </Card>

@@ -4,7 +4,8 @@
  *
  * WHY it says who is signed in: office computers are shared, and the old portal's
  * name in the corner can be somebody else's. When every portal uses the new login,
- * this gate can go. `showSignOut={false}` is for portals that already use it.
+ * this gate can go. `showSignOut={false}` is for portals that already use it,
+ * and `onCancel` for a dialog that must be able to close without signing in.
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import { SIGNED_OUT_EVENT, resumeSession } from '../../services/v2/apiV2Client';
@@ -24,7 +25,7 @@ const KEEP_LIGHT = [
 ].join(' ');
 
 /** `children` is a function that gets the person signed in. */
-export default function NewLoginGate({ title, intro, showSignOut = true, children }) {
+export default function NewLoginGate({ title, intro, showSignOut = true, onCancel, children }) {
   const [user, setUser] = useState(resumeSession);
   const [notice, setNotice] = useState('');
 
@@ -56,7 +57,10 @@ export default function NewLoginGate({ title, intro, showSignOut = true, childre
           <React.Fragment key={user.id}>{children(user)}</React.Fragment>
         </>
       ) : (
-        <SignInScreen embedded title={title} intro={intro} notice={notice} onSignedIn={setUser} />
+        <>
+          <SignInScreen embedded title={title} intro={intro} notice={notice} onSignedIn={setUser} />
+          {onCancel ? <div className="flex justify-center !pb-4"><Button kind="secondary" onClick={onCancel}>Cancel</Button></div> : null}
+        </>
       )}
     </div>
   );
