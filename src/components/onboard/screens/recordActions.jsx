@@ -2,9 +2,10 @@
 import React from 'react';
 import { Button } from '../../risk/parts';
 import { badgeColumn, buttonsColumn, RecordButtons, textColumn } from '../../risk/recordColumns';
+import { roleLabel } from '../../risk/roles';
 import { formatDate, formatTime, isOpen } from '../../risk/rules';
 import { useWorkspace } from '../../risk/workspaceContext';
-import { canStopPermit } from '../forms/permitForms';
+import { canSignPermit, canStopPermit } from '../forms/permitForms';
 import { FITTER, SAFETY_OFFICER, WELDER } from '../roles';
 import { ENCLOSED_SPACE, HOT_WORK, permitState } from '../rules';
 
@@ -39,6 +40,9 @@ export function OnboardButtons({ record }) {
       {needsPermit ? (
         <Button small icon="fa-file-signature" onClick={() => openForm('permit-request', { preset: permit })}>Request permit</Button>
       ) : null}
+      {me.role === SAFETY_OFFICER && canSignPermit(record) ? (
+        <Button small icon="fa-signature" onClick={() => openForm('permit-sign', { record })}>{`${roleLabel(record.owner.role)} signs here`}</Button>
+      ) : null}
       {me.role === SAFETY_OFFICER && canStopPermit(record) ? (
         <Button small icon="fa-hand" onClick={() => openForm('permit-stop', { record })}>Stop work</Button>
       ) : null}
@@ -59,6 +63,7 @@ export const PERMIT_COLUMNS = {
   by: textColumn('by', 'Requested by', ({ raisedBy }) => raisedBy.name),
   valid: textColumn('valid', 'Valid', validity),
   gas: textColumn('gas', 'O2 / LEL', ({ data }) => (data.oxygen ? `${data.oxygen}% / ${data.flammable}%` : '—')),
+  signed: textColumn('signed', 'Signed by', ({ data }) => data.signature?.name),
   state: badgeColumn('state', 'Permit', permitState),
 };
 

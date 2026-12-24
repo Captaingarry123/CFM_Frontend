@@ -1,9 +1,14 @@
 /**
- * Permit to work: request, gas test and issue, hand back, close, and stop work.
+ * Permit to work: request, gas test and safety checks, signature, hand back, close, and stop work.
  *
  * WHY the forms refuse and do not warn: a permit that can be issued on a bad gas
  * test or an uncalibrated detector is worse than no permit.
+ *
+ * WHY a PIN: the Safety Officer used to note who had authorised the permit, and
+ * anybody could note that. Now the signer proves who they are, in their own portal
+ * or on the Safety Officer's computer, which is often where they are standing.
  */
+import { roleLabel } from '../../risk/roles';
 import { formatTime } from '../../risk/rules';
 import { readOnly, reason } from '../../risk/forms/options';
 import { amount, checklist, choice, longText, optional, shown, text } from '../../risk/forms/fields';
@@ -11,6 +16,7 @@ import { handBackChecks, issueChecks } from '../checklists';
 import {
   checkState, ENCLOSED_SPACE, gasProblem, isDetectorUsable, oxygenLimits, PERMIT_STEP, PERMIT_TYPES, permitTimeProblem,
 } from '../rules';
+import { PERMIT_SIGNERS } from '../roles';
 import { crewOptions, todayAt } from './options';
 
 const permitType = ({ record }) => record.data.permitType;
@@ -20,7 +26,7 @@ const oxygenRange = (context) => {
   return `${min}–${max}%`;
 };
 
-const AUTHORISERS = ['Chief Engineer', 'Master'];
+const signerOptions = PERMIT_SIGNERS.map((role) => ({ value: role, label: roleLabel(role) }));
 const detectorOptions = ({ model }) =>
   model.detectors.map((detector) => ({
     value: detector.id,
@@ -32,8 +38,24 @@ function issueProblem(values, context) {
   const detector = model.detectors.find(({ id }) => id === values.detectorId);
   if (!isDetectorUsable(detector)) return `${detector.id} is not calibrated. Use another detector or calibrate it first`;
   if (permitTimeProblem(record.data)) return 'The time of this permit has passed. Return it, so that a new time is requested';
+  // The watch stands at the work and answers to the signer, so they are two people.
+  const watch = model.crew.find(({ id }) => id === record.data.watch);
+  if (watch?.rank === roleLabel(values.signBy)) return `The ${watch.rank} is the watch for this work. Choose the other signer`;
   return gasProblem(record.data.permitType, values);
 }
+
+const requested = (...more) => [
+  shown('Permit type', 'permitType'),
+  shown('Location', 'location'),
+  shown('Job', 'job'),
+  shown('Method / tools', 'method'),
+  readOnly('Valid', ({ record: { data } }) => `${formatTime(data.validFrom)} – ${formatTime(data.validTo)}`),
+  readOnly('Fire / standby watch', ({ model, record }) => model.nameOfCrew(record.data.watch)),
+  shown('Isolations & preparations', 'isolations'),
+  ...more,
+];
+const gasReadings = ({ record: { data } }) =>
+  `O2 ${data.oxygen}%, LEL ${data.flammable}%, H2S ${data.h2s} ppm, CO ${data.co} ppm${data.co2 ? `, CO2 ${data.co2}%` : ''}`;
 
 const permitForms = {
   'permit-request': {
@@ -41,7 +63,7 @@ const permitForms = {
     icon: 'fa-file-signature',
     workflow: 'WF-PTW',
     ownNotes: true,
-    lead: 'Goes to the Safety Officer, who tests the atmosphere, checks the safety measures and records the authorisation. Do not start work until the permit shows "Issued".',
+    lead: 'Goes to the Safety Officer, who tests the atmosphere and checks the safety measures. Then the Chief Engineer or the Master signs. Do not start work until the permit shows "Issued".',
     initial: () => ({ validFrom: todayAt('08:00'), validTo: todayAt('17:00') }),
     sections: [
       {
@@ -75,24 +97,16 @@ const permitForms = {
       permitTimeProblem(values) || (values.watch === me.id ? 'The watch must be somebody else than the person who does the work' : ''),
   },
 
-  'permit-issue': {
-    title: 'Safety Checks & Issue',
+  'permit-check': {
+    title: 'Safety Checks',
     icon: 'fa-shield-halved',
     ownNotes: true,
     lead: (context) =>
-      `Limits: O2 ${oxygenRange(context)}, LEL below 1%, H2S below 5 ppm, CO below 25 ppm${isEntry(context) ? ', CO2 below 0.5%' : ''}. Outside them the permit cannot be issued.`,
+      `Limits: O2 ${oxygenRange(context)}, LEL below 1%, H2S below 5 ppm, CO below 25 ppm${isEntry(context) ? ', CO2 below 0.5%' : ''}. Outside them the permit cannot be sent for signature.`,
     sections: [
       {
         title: 'Requested',
-        fields: [
-          shown('Permit type', 'permitType'),
-          shown('Location', 'location'),
-          shown('Job', 'job'),
-          shown('Method / tools', 'method'),
-          readOnly('Valid', ({ record: { data } }) => `${formatTime(data.validFrom)} – ${formatTime(data.validTo)}`),
-          readOnly('Fire / standby watch', ({ model, record }) => model.nameOfCrew(record.data.watch)),
-          shown('Isolations & preparations', 'isolations'),
-        ],
+        fields: requested(),
       },
       {
         title: 'Gas test',
@@ -106,10 +120,10 @@ const permitForms = {
         ],
       },
       {
-        title: 'Checks and authorisation',
+        title: 'Checks and signer',
         fields: [
           { ...checklist('issueChecks'), options: (context) => issueChecks(permitType(context)) },
-          choice('authorisedBy', 'Authorised by', AUTHORISERS),
+          choice('signBy', 'To be signed by', signerOptions),
           longText('conditions', 'Special conditions', optional),
           reason('Reason (return / decline)', 'return', 'reject'),
         ],
@@ -118,9 +132,51 @@ const permitForms = {
     actions: [
       { id: 'return', label: 'Return for information' },
       { id: 'reject', label: 'Decline' },
-      { id: 'submit', label: 'Issue permit', primary: true },
+      { id: 'submit', label: 'Send for signature', primary: true },
     ],
     validate: issueProblem,
+  },
+
+  /** Filled in by the signer, also when the Safety Officer has opened it for them. */
+  'permit-sign': {
+    title: 'Sign & Issue Permit',
+    icon: 'fa-signature',
+    ownNotes: true,
+    lead: ({ me, record, model }) => {
+      const { name, role } = record.owner;
+      const who = me.role === role ? 'Your signature issues the permit.' : `${name} (${roleLabel(role)}) types their own PIN here, in person. Never ask for it or type it for them.`;
+      return `${who} Work may start as soon as it is signed.${model.samplePin ? ` PIN for the sample data: ${model.samplePin}` : ''}`;
+    },
+    sections: [
+      { title: 'Requested', fields: requested(readOnly('Requested by', ({ record }) => record.raisedBy.name)) },
+      {
+        title: 'Checked by the Safety Officer',
+        fields: [
+          readOnly('Gas test', gasReadings),
+          readOnly('Gas test taken', ({ record }) => formatTime(record.data.testedAt)),
+          shown('Gas detector used', 'detectorId'),
+          shown('Special conditions', 'conditions'),
+        ],
+      },
+      {
+        title: 'Signature',
+        fields: [
+          checklist('signChecks', [
+            'I have read the permit and the safety checks',
+            'The gas test is recent and nothing has changed since',
+          ]),
+          reason('Reason (return / decline)', 'return', 'reject'),
+          text('pin', 'Sign-off PIN', { type: 'password', requiredFor: ['return', 'reject'], hint: 'Your own PIN. It is not stored with the permit.' }),
+        ],
+      },
+    ],
+    actions: [
+      { id: 'return', label: 'Return to the Safety Officer' },
+      { id: 'reject', label: 'Decline' },
+      { id: 'submit', label: 'Sign and issue', primary: true },
+    ],
+    validate: (values, { record }) =>
+      permitTimeProblem(record.data) ? 'The time of this permit has passed. Return it, so that a new time is requested' : '',
   },
 
   'permit-hand-back': {
@@ -170,6 +226,9 @@ const permitForms = {
     actions: [{ id: 'submit', label: 'Stop work', primary: true }],
   },
 };
+
+export const canSignPermit = (record) =>
+  record.workflow === 'WF-PTW' && record.step === PERMIT_STEP.sign && Boolean(record.owner);
 
 export const canStopPermit = (record) =>
   record.workflow === 'WF-PTW' && record.step === PERMIT_STEP.work && record.status !== 'Closed' && record.status !== 'Rejected';

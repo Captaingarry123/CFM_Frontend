@@ -8,6 +8,11 @@ export const WELDER = 'WLD';
 export const SAFETY_OFFICER = 'SO';
 export const MEDIC = 'MED';
 
+/** They sign permits to work. Their own portals are in pages/vessel/crewPortals. */
+export const CHIEF_ENGINEER = 'CE';
+export const MASTER = 'MASTER';
+export const PERMIT_SIGNERS = [CHIEF_ENGINEER, MASTER];
+
 /** Shown on Settings. */
 export const DUTIES = {
   [FITTER]: [
@@ -23,7 +28,7 @@ export const DUTIES = {
     'Reports unsafe conditions to the Safety Officer',
   ],
   [SAFETY_OFFICER]: [
-    'Tests the atmosphere, issues, stops and closes permits to work',
+    'Tests the atmosphere, sends permits to work for signature, stops work and closes permits',
     'Keeps the gas detectors calibrated',
     'Inspects life-saving and fire-fighting equipment',
     'Follows up unsafe conditions and injury notices',

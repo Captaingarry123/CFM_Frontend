@@ -88,18 +88,19 @@ export function PermitsScreen() {
   const permits = model.ofWorkflow('WF-PTW');
   const isRegister = model.me.role === SAFETY_OFFICER;
   const at = (step) => permits.filter((record) => isOpen(record) && record.step === step).length;
-  const { type, job, location, by, valid, gas, state } = PERMIT_COLUMNS;
+  const { type, job, location, by, valid, gas, signed, state } = PERMIT_COLUMNS;
   const title = isRegister ? 'Permit to Work Register' : 'Permits to Work';
   return (
     <Screen
       title={title}
-      subtitle={isRegister ? 'Gas test and safety checks before every issue; inspection before every closure.' : 'Do not start work until the permit shows "Issued".'}
+      subtitle={isRegister ? 'Gas test and safety checks, then the signature of the Chief Engineer or the Master. Inspection before every closure.' : 'Do not start work until the permit shows "Issued".'}
       actions={can('permit-request') ? <Button primary icon="fa-plus" onClick={() => openForm('permit-request')}>Request permit</Button> : null}
     >
       {isRegister ? (
         <Figures
           items={[
-            { label: 'To check', value: at(PERMIT_STEP.check), detail: 'Waiting for gas test and issue' },
+            { label: 'To check', value: at(PERMIT_STEP.check), detail: 'Waiting for the gas test' },
+            { label: 'To sign', value: at(PERMIT_STEP.sign), detail: 'With the Chief Engineer or Master' },
             { label: 'Active', value: permits.filter(isPermitActive).length, detail: 'Work in progress' },
             { label: 'To close', value: at(PERMIT_STEP.close), detail: 'Handed back' },
             { label: 'Closed', value: permits.filter(({ status }) => status === 'Closed').length },
@@ -112,7 +113,7 @@ export function PermitsScreen() {
           rows={permits}
           searchable
           emptyMessage="No permits"
-          columns={[reference, type, job, location, ...(isRegister ? [by] : []), valid, gas, state, onboardButtons]}
+          columns={[reference, type, job, location, ...(isRegister ? [by] : []), valid, gas, signed, state, onboardButtons]}
         />
       </Card>
     </Screen>

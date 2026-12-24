@@ -35,7 +35,7 @@ export const needsCheck = (item) => checkState(item).label !== 'OK';
 export const HOT_WORK = 'Hot work';
 export const ENCLOSED_SPACE = 'Enclosed space entry';
 export const PERMIT_TYPES = [HOT_WORK, ENCLOSED_SPACE, 'Work at height / overside', 'Work on pressure systems / isolation (LOTO)'];
-export const PERMIT_STEP = { request: 0, check: 1, work: 2, close: 3 };
+export const PERMIT_STEP = { request: 0, check: 1, sign: 2, work: 3, close: 4 };
 const LONGEST_PERMIT_HOURS = 12;
 
 export function permitTimeProblem({ validFrom, validTo }) {
@@ -72,6 +72,7 @@ export function permitState({ status, step, data }) {
   if (status === 'Rejected') return { label: 'Declined', tone: 'danger' };
   if (step === PERMIT_STEP.request) return { label: 'Returned, no work allowed', tone: 'warning' };
   if (step === PERMIT_STEP.check) return { label: 'Requested, no work allowed', tone: 'warning' };
+  if (step === PERMIT_STEP.sign) return { label: 'Waiting for signature, no work allowed', tone: 'warning' };
   if (step === PERMIT_STEP.close) return { label: 'Work completed', tone: 'brand' };
   const now = new Date();
   if (new Date(data.validTo) < now) return { label: 'Expired, stop work', tone: 'danger' };

@@ -16,6 +16,15 @@
  *     notice with fitness for duty and nothing else
  *   - the gas limits, the 12 hours and the calibration of the detector are checked
  *     again before a permit is issued, and stopping work clears the gas test
+ *   - a permit is issued only by the signature of the Chief Engineer or the Master
+ *     (`permit-sign`, values.pin). The PIN is theirs, also when the Safety Officer
+ *     sends the form from their own computer. It is checked against the sign-off PIN
+ *     of that person, locked after repeated mistakes, and never stored or logged.
+ *     There is no endpoint that only checks a PIN: this form does. People set theirs
+ *     with POST /me/pin { currentPassword, pin }.
+ *     Offline the ship's device checks it against its salted hash (valid 30 days),
+ *     and the server checks the signature again at sync. That offline part comes
+ *     with the sync layer; until then a permit can only be signed online
  *   - gas is only issued against a permit that is active at that moment
  *   - expired medicine is never given out, controlled drugs need a witness, and the
  *     controlled drugs register is written by the server

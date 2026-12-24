@@ -39,7 +39,7 @@ function workshopStats(model) {
   const jobs = openJobs(model);
   return [
     stat('Open jobs', jobs.length, `${count(jobs, ({ data }) => data.dueOn <= dayFromToday())} due today`, 'jobs'),
-    stat('My permits active', count(permits, isPermitActive), `${count(permits, (r) => isOpen(r) && r.step === PERMIT_STEP.check)} waiting for the Safety Officer`, 'permits'),
+    stat('My permits active', count(permits, isPermitActive), `${count(permits, (r) => isOpen(r) && [PERMIT_STEP.check, PERMIT_STEP.sign].includes(r.step))} not issued yet`, 'permits'),
   ];
 }
 
@@ -56,7 +56,7 @@ const STATS = {
   [SAFETY_OFFICER]: (model) => {
     const permits = model.ofWorkflow('WF-PTW').filter(isOpen);
     return [
-      stat('Permits to check', count(permits, ({ step }) => step === PERMIT_STEP.check), `${count(permits, ({ step }) => step === PERMIT_STEP.close)} to close`, 'permits'),
+      stat('Permits to check', count(permits, ({ step }) => step === PERMIT_STEP.check), `${count(permits, ({ step }) => step === PERMIT_STEP.sign)} to sign, ${count(permits, ({ step }) => step === PERMIT_STEP.close)} to close`, 'permits'),
       stat('Active permits', count(permits, isPermitActive), 'Work in progress', 'permits'),
       stat('LSA / FFA overdue', count(model.safetyEquipment, (item) => ['Overdue', 'Failed'].includes(checkState(item).label)), 'Overdue or failed', 'lsa'),
       stat('Unsafe conditions', count(model.ofWorkflow('WF-HAZ'), isOpen), 'Not fixed yet', 'hazards'),

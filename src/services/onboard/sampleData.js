@@ -3,7 +3,7 @@
  * For the development preview and the demo login only; see sampleApi.js.
  */
 import { dayFromToday } from '../../components/risk/rules';
-import { FITTER, MEDIC, SAFETY_OFFICER, WELDER } from '../../components/onboard/roles';
+import { CHIEF_ENGINEER, FITTER, MASTER, MEDIC, SAFETY_OFFICER, WELDER } from '../../components/onboard/roles';
 
 const HOUR = 36e5;
 const hoursAgo = (hours) => new Date(Date.now() - hours * HOUR).toISOString();
@@ -20,7 +20,8 @@ export const PEOPLE = {
   [WELDER]: { id: 'santos', role: WELDER, name: 'Mark Santos' },
   [SAFETY_OFFICER]: { id: 'okafor', role: SAFETY_OFFICER, name: 'Daniel Okafor' },
   [MEDIC]: { id: 'ivanova', role: MEDIC, name: 'Elena Ivanova (RN)' },
-  MASTER: { id: 'andersen', role: 'MASTER', name: 'Capt. Lars Andersen' },
+  [MASTER]: { id: 'andersen', role: MASTER, name: 'Capt. Lars Andersen' },
+  [CHIEF_ENGINEER]: { id: 'haugen', role: CHIEF_ENGINEER, name: 'Erik Haugen' },
   '2E': { id: 'chen', role: '2E', name: 'Chen Wei' },
   DPA: { id: 'dpa', role: 'DPA', name: 'Designated Person Ashore' },
   QHSE: { id: 'qhse', role: 'QHSE', name: 'QHSE office' },
@@ -162,12 +163,26 @@ const job = (number, title, assignee, step, ago, data) =>
 
 const BRACKET_JOB = 'Fabricate & fit new bracket for No.2 FO purifier feed pump';
 
+const DECK_JOB = 'Repair cracked weld — main deck handrail frame 42';
+const SLEEVE_JOB = 'Machine new shaft sleeve for bilge pump No.1 (Ø 42.00 mm)';
+
+/** Checked by the Safety Officer; only the signature is missing. */
+const permitToSign = (number, by, signer, data) =>
+  record(number, 'WF-PTW', `${data.permitType} — ${data.location}`, {
+    step: 2, by, owner: signer, ago: 1, told: `Requested: ${data.permitType} — ${data.location}`,
+    dueAt: new Date(localTime(1)).toISOString(),
+    data: {
+      ...data, validFrom: localTime(1), validTo: localTime(8),
+      oxygen: '20.9', flammable: '0', h2s: '0', co: '0', detectorId: 'GD-01', testedAt: hoursAgo(0.2), signBy: signer,
+    },
+  });
+
 const records = () => [
   job(1, BRACKET_JOB, FITTER, 1, 6, { area: 'Purifier room', workOrder: 'TDX-WO-60214', dueOn: dayFromToday(1), hotWork: 'Yes' }),
-  job(2, 'Machine new shaft sleeve for bilge pump No.1 (Ø 42.00 mm)', FITTER, 2, 30, {
+  job(2, SLEEVE_JOB, FITTER, 2, 30, {
     area: 'Workshop', workOrder: 'TDX-WO-60198', dueOn: dayFromToday(2), hotWork: 'No',
   }),
-  job(3, 'Repair cracked weld — main deck handrail frame 42', WELDER, 1, 4, {
+  job(3, DECK_JOB, WELDER, 1, 4, {
     area: 'Main deck, starboard', workOrder: 'TDX-WO-60220', dueOn: dayFromToday(0), hotWork: 'Yes',
   }),
   job(4, 'Weld doubler plate — ballast line DN150 pinhole (temporary repair)', WELDER, 1, 2, {
@@ -180,6 +195,14 @@ const records = () => [
       permitType: 'Hot work', job: BRACKET_JOB, location: 'Purifier room', validFrom: localTime(1), validTo: localTime(8),
       method: 'Oxy-acetylene cutting and SMAW welding', watch: 'kumar', isolations: 'Pump isolated and drained; FO lines blanked',
     },
+  }),
+  permitToSign(2, WELDER, MASTER, {
+    permitType: 'Hot work', job: DECK_JOB, location: 'Main deck, starboard, frame 42',
+    method: 'SMAW welding and grinding', watch: 'garcia', isolations: 'Area cleared; scuppers plugged; fire hose ready',
+  }),
+  permitToSign(3, FITTER, CHIEF_ENGINEER, {
+    permitType: 'Work on pressure systems / isolation (LOTO)', job: SLEEVE_JOB, location: 'Engine room, bilge pump No.1',
+    method: 'Hand tools, chain block', watch: 'kumar', isolations: 'Pump breaker locked and tagged; suction and discharge valves shut',
   }),
   record(1, 'WF-HAZ', 'Grinder tool rest gap more than 3 mm on bench grinder', {
     step: 1, by: FITTER, owner: SAFETY_OFFICER, ago: 20, told: 'Reported to the Safety Officer',

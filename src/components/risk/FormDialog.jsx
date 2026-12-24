@@ -111,7 +111,7 @@ export default function FormDialog({ form: formId, record = null, item, preset, 
         }
         if (!isEmpty(values[field.name])) return;
         if (field.requiredFor?.includes(action.id)) {
-          if (!needsReason) problems[field.name] = 'Please complete this field';
+          if (!needsReason || field.type === 'password') problems[field.name] = 'Please complete this field';
           else problems[field.name] =
             field.type === 'select' ? 'Please choose a person' : `A reason is required to ${action.label} — it is kept in the history`;
         } else if (field.required && !needsReason) problems[field.name] = 'Please complete this field';
@@ -312,6 +312,7 @@ function Control({ field, control, labelId, options, value, onChange }) {
           step={field.type === 'number' ? 'any' : undefined}
           placeholder={field.placeholder}
           maxLength={field.maxLength}
+          autoComplete={field.type === 'password' ? 'new-password' : undefined} // a shared computer must not offer to keep a PIN
           className={CONTROL}
           value={value}
           onChange={(event) => onChange(event.target.value)}

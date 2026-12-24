@@ -1,4 +1,6 @@
 import React from 'react';
+import { CHIEF_ENGINEER } from '../../../../../components/onboard/roles';
+import PermitsToSign from '../../../../../portals/onboard/PermitsToSign';
 import PortalInboxScreen from '../../shared/PortalInboxScreen';
 import PortalRestHoursScreen from '../../shared/PortalRestHoursScreen';
 import { PortalScreen } from '../../shared';
@@ -62,6 +64,7 @@ const SCREEN_MAP = {
 const SCREENS_WITH_HANDLERS = new Set(Object.keys(SCREEN_MAP));
 
 const ChiefEngineerPortalMainArea = ({
+  session,
   portalHandlers,
   contentRef,
   pageTitle,
@@ -78,6 +81,8 @@ const ChiefEngineerPortalMainArea = ({
       <div className="content" ref={contentRef}>
         {Object.entries(SCREEN_MAP).map(([screenId, ScreenComponent]) => (
           <PortalScreen key={screenId} id={screenId} screenId={screenId} activeScreen={activeScreen}>
+            {/* Only while open: every screen stays mounted, and this one asks the server for news. */}
+            {screenId === 's-ptw' && activeScreen === 's-ptw' ? <PermitsToSign session={session} role={CHIEF_ENGINEER} /> : null}
             {SCREENS_WITH_HANDLERS.has(screenId) ? (
               <ScreenComponent portalHandlers={portalHandlers} />
             ) : (

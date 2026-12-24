@@ -571,6 +571,7 @@ const ChiefEngineerPortal = ({ onSignOut, session }) => {
 
       <div className="ce-main-host">
         <ChiefEngineerPortalMainArea
+          session={session}
           portalHandlers={portalHandlers}
           contentRef={contentRef}
           pageTitle={pageTitle}
