@@ -4,36 +4,52 @@ import { Button, Card, Figures, Note, RecordTable, Screen } from '../parts';
 import { textColumn, useRecordColumns } from '../recordColumns';
 import { assigneeOptions } from '../forms';
 import { isOtherDepartment, RISK_MANAGER } from '../roles';
-import { beforeDash, formatDate, isOpen, isSamePerson } from '../rules';
+import { beforeDash, formatDate, isOpen, isOverdue, isSamePerson } from '../rules';
 import { useWorkspace } from '../workspaceContext';
 
+/** Laid out like the shared Live Inbox (features/inbox), with the figures and lists of this workspace. */
 export function InboxScreen() {
   const { model, openForm } = useWorkspace();
   const { reference, workflow, title, step, lastAction, timeLeft, status, buttons } = useRecordColumns();
-  const columns = [
+  const about = [
     reference,
+    { ...title, label: 'Record', render: subjectOf },
     { ...workflow, label: 'Workflow' },
     textColumn('priority', 'Priority', (record) => record.data.priority || 'Normal'),
-    { ...title, label: 'Subject', render: subjectOf },
-    step,
-    lastAction,
-    timeLeft,
-    status,
-    buttons,
   ];
-  const elsewhere = model.records.filter((record) => isOpen(record) && isOtherDepartment(record.owner?.role));
+  const columns = [...about, { ...step, label: 'Step' }, lastAction, { ...timeLeft, label: 'Due' }, status, buttons];
+  const others = model.records.filter((record) => isOpen(record) && !model.isMine(record));
+  const submitted = others.filter((record) => isSamePerson(record.raisedBy, model.me));
+  const elsewhere = others.filter((record) => isOtherDepartment(record.owner?.role));
+  const completed = model.records.filter((record) => !isOpen(record) && isSamePerson(record.raisedBy, model.me));
+  const overdue = model.waitingOnMe.filter((record) => isOverdue(record));
 
   return (
     <Screen
       title="Live Inbox"
-      subtitle="Everything waiting on you, oldest SLA first. Updates live from the other portals."
+      subtitle="Everything waiting on you, earliest due first. Updates live from the other portals."
       actions={<Button icon="fa-arrow-up" onClick={() => openForm('escalation')}>Escalate</Button>}
     >
-      <Card title={`Waiting on me (${model.waitingOnMe.length})`}>
-        <RecordTable title="Live inbox" rows={model.waitingOnMe} columns={columns} searchable emptyMessage="Inbox is clear" />
+      <Figures
+        columns={4}
+        items={[
+          { label: 'Waiting on me', value: model.waitingOnMe.length, tone: 'brand' },
+          { label: 'Overdue', value: overdue.length, detail: 'Of those waiting on me' },
+          { label: 'In progress', value: submitted.length, detail: 'Submitted by me' },
+          { label: 'Completed', value: completed.length, detail: 'Submitted by me' },
+        ]}
+      />
+      <Card title="Waiting on me" icon="fa-inbox">
+        <RecordTable title="Live inbox" rows={model.waitingOnMe} columns={columns} searchable emptyMessage="Nothing is waiting on you" />
       </Card>
-      <Card title={`With other departments — vessel (PMS), Technical, Finance, or held by another record (${elsewhere.length})`}>
+      <Card title={`Submitted by me, in progress (${submitted.length})`} icon="fa-paper-plane">
+        <RecordTable title="In progress" rows={submitted} columns={columns} searchable emptyMessage="Nothing submitted by you is in progress" />
+      </Card>
+      <Card title={`With other departments: vessel (PMS), Technical, Finance, or held by another record (${elsewhere.length})`}>
         <RecordTable title="With other departments" rows={elsewhere} columns={columns} />
+      </Card>
+      <Card title={`Completed, submitted by me (${completed.length})`} icon="fa-box-archive">
+        <RecordTable title="Completed" rows={completed} columns={[...about, lastAction, status, buttons]} searchable emptyMessage="None yet" />
       </Card>
     </Screen>
   );

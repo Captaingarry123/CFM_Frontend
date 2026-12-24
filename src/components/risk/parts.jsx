@@ -115,9 +115,10 @@ export function BulletList({ items }) {
 }
 
 /** Headline figures. A figure with `onOpen` is a shortcut to the screen behind it. */
-export function Figures({ items }) {
+export function Figures({ items, columns = 6 }) {
+  const wide = columns === 4 ? 'lg:grid-cols-4' : 'md:grid-cols-3 xl:grid-cols-6';
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+    <div className={`grid grid-cols-2 gap-3 ${wide}`}>
       {items.map(({ label, value, detail, tone, onOpen }) => {
         const Tile = onOpen ? 'button' : 'div';
         return (

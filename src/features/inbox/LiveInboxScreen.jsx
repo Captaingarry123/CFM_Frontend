@@ -1,7 +1,10 @@
 /**
- * Live Inbox: what is waiting on the person signed in, and what they raised that
- * is still open.
+ * Live Inbox: what is waiting on the person signed in, what they raised or acted
+ * on that is now with somebody else, and what is finished.
  * One screen for every portal, ship and office.
+ *
+ * WHY this layout: it is the one of the QHSE portals, which Ganesh chose as the
+ * model for all: figures on top, then one card per list with the same columns.
  *
  * WHY one shared screen: portals used to have their own inbox with their own
  * sample records, or none. This one shows the real records of the new backend,
@@ -14,55 +17,77 @@
  * the new login passes `showSignOut={false}`: its own Sign out does the same.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { DataTable } from '../../ui';
 import { SIGNED_OUT_EVENT, resumeSession } from '../../services/v2/apiV2Client';
 import { getMe } from '../../services/v2/clientAdminApi';
 import { signOut } from '../../services/v2/session';
-import { Button, Field, ScreenHeader, TextInput } from '../client-admin/parts';
+import { Badge, Button, Card, Figures, LinkButton, Note, RecordTable, Screen } from '../../components/risk/parts';
 import SignInScreen from '../client-admin/SignInScreen';
 import RecordView from '../forms/RecordView';
 import WorkflowRecordView from './WorkflowRecordView';
 import useLiveInbox from './useLiveInbox';
-import { dueText, filterRows, inboxRows } from './inboxRules';
+import { dayText, dueText, inboxRows } from './inboxRules';
 
-const text = (key) => ({ render: (r) => r[key] || '—', exportValue: (r) => r[key] });
-const due = { key: 'due', label: 'Due', width: '130px', render: dueText, exportValue: dueText };
-const shared = [
-  {
-    key: 'reference',
-    label: 'Reference',
-    width: '160px',
-    // A real button, so a row can be opened from the keyboard. The click reaches the row.
-    render: (r) => <button type="button" className="!p-0 text-left !text-dx-brand hover:underline">{r.reference || 'Open'}</button>,
-    exportValue: (r) => r.reference,
+// These departments are given the records of the whole company (see inboxRows).
+const READS_ALL = ['RSK', 'ADM'];
+
+const text = (key, label) => ({ key, label, render: (r) => r[key] || '—', exportValue: (r) => r[key] || '—' });
+const badge = (key, label, read, tone) => ({
+  key,
+  label,
+  render: (r) => (read(r) === '—' ? '—' : <Badge tone={tone}>{read(r)}</Badge>),
+  exportValue: read,
+});
+/** A main line with a small line below it. */
+const twoLines = (key, label, read) => ({
+  key,
+  label,
+  render: (r) => {
+    const [main, below] = read(r);
+    return <>{main || '—'}{below ? <div className="!text-[11px] !text-dx-muted">{below}</div> : null}</>;
   },
-  { key: 'subject', label: 'Subject', ...text('subject') },
-  { key: 'type', label: 'Type', ...text('type') },
-  { key: 'vessel', label: 'Vessel', ...text('vessel') },
+  exportValue: (r) => read(r).filter(Boolean).join(', ') || '—',
+});
+
+// The buttons need no handler of their own: the click reaches the row, which opens the
+// record. They are real buttons so that a row can be opened from the keyboard.
+const button = (label, primary) => ({
+  key: 'open',
+  label: 'Action',
+  export: false,
+  render: (r) => <Button small primary={primary} aria-label={`${label} ${r.reference || r.subject}`}>{label}</Button>,
+});
+const about = [
+  { key: 'reference', label: 'Ref', render: (r) => <LinkButton>{r.reference || 'Open'}</LinkButton>, exportValue: (r) => r.reference },
+  text('subject', 'Record'),
+  text('vessel', 'Vessel'),
+  text('type', 'Workflow'),
 ];
-const COLUMNS = {
-  waiting: [...shared, { key: 'from', label: 'From', ...text('from') }, { key: 'step', label: 'Your step', ...text('step') }, due],
-  raised: [...shared, { key: 'with', label: 'With', ...text('with') }, { key: 'step', label: 'Step', ...text('step') }, due],
-};
-const EMPTY = { waiting: 'Nothing is waiting on you', raised: 'Nothing you raised is still open' };
+const step = (label) => badge('step', label, (r) => r.step || '—', 'brand');
+const due = badge('due', 'Due', dueText);
+
+const WAITING = [...about, step('My step'), twoLines('from', 'From', (r) => [r.from, r.raisedAt && dayText(r.raisedAt)]), due, button('Act', true)];
+const IN_PROGRESS = [...about, step('Now'), text('with', 'Now with'), due, button('View')];
+const COMPLETED = [...about, badge('outcome', 'Outcome', (r) => r.outcome || '—'), { key: 'updated', label: 'Last action', render: (r) => dayText(r.updatedAt) }, button('View')];
 
 function Inbox({ user, showSignOut, onSignOut }) {
-  const { inbox, error, updatedAt, refresh } = useLiveInbox();
-  const [tab, setTab] = useState('waiting');
-  const [search, setSearch] = useState('');
+  const { inbox, open, closed, error, updatedAt, refresh } = useLiveInbox();
   const [overdueOnly, setOverdueOnly] = useState(false);
   const [opened, setOpened] = useState(null);
-  const [roleName, setRoleName] = useState('');
+  const [me, setMe] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
-    getMe().then((me) => !cancelled && setRoleName(me.roleName || '')).catch(() => {}); // the name alone is enough
+    getMe().then((m) => !cancelled && setMe(m)).catch(() => {}); // the name alone is enough
     return () => {
       cancelled = true;
     };
   }, []);
 
-  const rows = useMemo(() => inboxRows(inbox), [inbox]);
+  const raisedOnly = !me || READS_ALL.includes(me.departmentCode);
+  const { waiting, inProgress, completed } = useMemo(
+    () => inboxRows({ inbox, open, closed }, { userId: user.id, raisedOnly }),
+    [inbox, open, closed, user.id, raisedOnly]
+  );
 
   if (opened) {
     const close = () => { setOpened(null); refresh(); };
@@ -71,59 +96,69 @@ function Inbox({ user, showSignOut, onSignOut }) {
       : <WorkflowRecordView recordId={opened.id} onClose={close} onChanged={refresh} />;
   }
 
-  const tabs = [
-    { id: 'waiting', label: 'Waiting on me' },
-    { id: 'raised', label: 'Raised by me' },
-  ];
-  const shown = filterRows(rows[tab], { search, overdueOnly });
-  const filtered = Boolean(search.trim()) || overdueOnly;
-  const signedInAs = [user?.fullName, roleName].filter(Boolean).join(', ');
+  const overdue = waiting.filter((r) => r.overdue);
+  const table = { rowKey: (r) => r.key, onRowClick: setOpened, searchable: true };
+  const signedInAs = [user.fullName, me?.roleName].filter(Boolean).join(', ');
 
   return (
-    <section className="!space-y-3 !p-4 !text-dx-text">
-      <ScreenHeader title="Live Inbox" subtitle={signedInAs ? `Signed in as ${signedInAs}` : undefined}>
-        <span className="!text-xs !text-dx-muted">{updatedAt ? `Updated ${updatedAt.toLocaleTimeString()}` : ''}</span>
-        <Button kind="secondary" onClick={refresh}>Refresh</Button>
-        {showSignOut ? <Button kind="secondary" onClick={onSignOut}>Sign out of inbox</Button> : null}
-      </ScreenHeader>
-
-      <nav aria-label="Inbox lists" className="flex flex-wrap gap-1 border-b border-dx-border !text-xs">
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            aria-pressed={tab === t.id}
-            onClick={() => setTab(t.id)}
-            className={`-mb-px border-b-2 !px-3 !py-2 ${tab === t.id ? 'border-dx-brand font-semibold !text-dx-text' : 'border-transparent !text-dx-muted hover:!text-dx-text'}`}
-          >
-            {t.label}{inbox ? ` (${rows[t.id].length})` : ''}
-          </button>
-        ))}
-      </nav>
-
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="w-64">
-          <Field label="Search"><TextInput value={search} onChange={setSearch} placeholder="Reference, subject, vessel or person" /></Field>
-        </div>
-        <label className="flex h-8 items-center gap-2 !text-xs !text-dx-text">
-          <input type="checkbox" checked={overdueOnly} onChange={(e) => setOverdueOnly(e.target.checked)} />
-          Overdue only
-        </label>
-      </div>
-
-      {error ? <p role="alert" className="!text-xs !text-dx-danger">{inbox ? `This list may be out of date. ${error}` : error}</p> : null}
+    <Screen
+      title="Live Inbox"
+      subtitle={signedInAs ? `Signed in as ${signedInAs}` : undefined}
+      actions={
+        <>
+          {updatedAt ? <Note>Updated {updatedAt.toLocaleTimeString()}</Note> : null}
+          <Button icon="fa-rotate" onClick={refresh}>Refresh</Button>
+          {showSignOut ? <Button onClick={onSignOut}>Sign out of inbox</Button> : null}
+        </>
+      }
+    >
+      {error ? <p role="alert" className="!text-xs">{inbox ? `This list may be out of date. ${error}` : error}</p> : null}
       {inbox || !error ? (
-        <DataTable
-          columns={COLUMNS[tab]}
-          rows={shown}
-          rowKey={(r) => r.key}
-          loading={!inbox}
-          onRowClick={setOpened}
-          emptyMessage={filtered ? 'Nothing matches these filters' : EMPTY[tab]}
-          report={{ title: `Live Inbox: ${tabs.find((t) => t.id === tab).label}`, subtitle: signedInAs }}
-        />
+        <>
+          <Figures
+            columns={4}
+            items={[
+              { label: 'Waiting on me', value: inbox ? waiting.length : '—', detail: me?.roleName, tone: 'brand' },
+              { label: 'Overdue', value: inbox ? overdue.length : '—', detail: 'Of those waiting on me' },
+              { label: 'In progress', value: inbox ? inProgress.length : '—', detail: 'With other people' },
+              { label: 'Completed', value: closed ? completed.length : '—', detail: 'Latest records' },
+            ]}
+          />
+          <Card
+            title="Waiting on me"
+            icon="fa-inbox"
+            actions={
+              <label className="flex items-center gap-2 !text-xs">
+                <input type="checkbox" checked={overdueOnly} onChange={(e) => setOverdueOnly(e.target.checked)} />
+                Overdue only
+              </label>
+            }
+          >
+            <RecordTable
+              title="Waiting on me"
+              columns={WAITING}
+              rows={overdueOnly ? overdue : waiting}
+              loading={!inbox}
+              emptyMessage={overdueOnly ? 'Nothing is overdue' : 'Nothing is waiting on you'}
+              {...table}
+            />
+          </Card>
+          <Card title={`Submitted or acted on by me, in progress (${inProgress.length})`} icon="fa-paper-plane">
+            <RecordTable
+              title="In progress"
+              columns={IN_PROGRESS}
+              rows={inProgress}
+              loading={!inbox}
+              emptyMessage="Nothing submitted by you is in progress"
+              {...table}
+            />
+          </Card>
+          <Card title={`Completed, I took part (${completed.length})`} icon="fa-box-archive">
+            <RecordTable title="Completed" columns={COMPLETED} rows={completed} emptyMessage={closed ? 'None yet' : 'Not loaded'} {...table} />
+          </Card>
+        </>
       ) : null}
-    </section>
+    </Screen>
   );
 }
 

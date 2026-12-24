@@ -2,7 +2,7 @@ import React from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import LiveInboxScreen from '../LiveInboxScreen';
 import { SIGNED_OUT_EVENT, clearSession, setSession } from '../../../services/v2/apiV2Client';
-import { actOnWorkflowRecord, getInbox, getWorkflowRecord } from '../../../services/v2/inboxApi';
+import { actOnWorkflowRecord, getInbox, getWorkflowRecord, listWorkflowRecords } from '../../../services/v2/inboxApi';
 import { getMe } from '../../../services/v2/clientAdminApi';
 import { REFRESH_MS } from '../useLiveInbox';
 
@@ -24,6 +24,7 @@ const detail = {
 beforeEach(() => {
   getMe.mockResolvedValue({ roleName: 'Port Captain' });
   getInbox.mockResolvedValue({ waitingForMe: [task], waitingForms: [], raisedByMe: [], counts: { waiting: 1, overdue: 0 } });
+  listWorkflowRecords.mockResolvedValue([]);
   getWorkflowRecord.mockResolvedValue(detail);
   setSession('token', { id: 'u1', fullName: 'Ben Roy' });
 });
@@ -44,7 +45,23 @@ test('shows whose inbox it is and what is waiting', async () => {
   render(<LiveInboxScreen />);
   expect(await screen.findByText('Check the crane certificate')).toBeInTheDocument();
   expect(await screen.findByText('Signed in as Ben Roy, Port Captain')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Waiting on me (1)' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Waiting on me' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Act RSK-TSK-26-000001' })).toBeInTheDocument();
+});
+
+test('shows what is with others and what is finished, and the inbox still opens without them', async () => {
+  listWorkflowRecords.mockImplementation(async (status) => ({
+    open: [task, { ...task, id: 'r2', ref: 'RSK-TSK-26-000002', title: 'Order new ropes', owner: { name: 'Carla Diaz' } }],
+    done: [{ ...task, id: 'r3', ref: 'RSK-TSK-26-000003', title: 'Paint the hatch', status: 'done' }],
+  }[status] || []));
+  const { unmount } = render(<LiveInboxScreen />);
+  expect(await screen.findByText('Order new ropes')).toBeInTheDocument();
+  expect(await screen.findByText('Paint the hatch')).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Submitted or acted on by me, in progress (1)' })).toBeInTheDocument();
+  unmount();
+  listWorkflowRecords.mockRejectedValue(new Error('offline'));
+  render(<LiveInboxScreen />);
+  expect(await screen.findByText('Check the crane certificate')).toBeInTheDocument();
 });
 
 test('a step is sent with its answers and the thread shows the result', async () => {

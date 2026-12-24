@@ -1,4 +1,4 @@
-import { actionBody, answerRows, canAnswerHere, dueText, filterRows, inboxRows, isReady, words } from '../inboxRules';
+import { actionBody, answerRows, canAnswerHere, dueText, inboxRows, isReady, words } from '../inboxRules';
 
 const record = (over = {}) => ({
   id: 'r1', ref: 'RSK-TSK-26-000001', workflow: 'TSK', workflowName: 'Task', stepLabel: 'Do and close out', status: 'open',
@@ -8,25 +8,36 @@ const record = (over = {}) => ({
 const form = { source: 'form', id: 'f1', ref: 'V-26-1', title: 'Garbage handover', step: 'Master review, step 1 of 2', dueAt: null, overdue: false };
 
 test('records and forms become one list, overdue first and undated last', () => {
-  const rows = inboxRows({
-    waitingForMe: [record(), record({ id: 'r2', dueAt: '2026-12-28T00:00:00Z', overdue: true })],
-    waitingForms: [form],
-    raisedByMe: [record({ id: 'r3' })],
+  const { waiting } = inboxRows({
+    inbox: { waitingForMe: [record(), record({ id: 'r2', dueAt: '2026-12-28T00:00:00Z', overdue: true })], waitingForms: [form] },
   });
-  expect(rows.waiting.map((r) => r.key)).toEqual(['record:r2', 'record:r1', 'form:f1']);
-  expect(rows.raised.map((r) => r.with)).toEqual(['Ben Roy']);
-  expect(rows.waiting[2]).toMatchObject({ type: 'Form', step: 'Master review, step 1 of 2' });
+  expect(waiting.map((r) => r.key)).toEqual(['record:r2', 'record:r1', 'form:f1']);
+  expect(waiting[2]).toMatchObject({ type: 'Form', step: 'Master review, step 1 of 2' });
+});
+
+test('in progress is what I raised or acted on and that waits on somebody else', () => {
+  const inbox = { waitingForMe: [record()], raisedByMe: [record({ id: 'r3' })] };
+  const keys = (rows) => rows.inProgress.map((r) => r.key);
+  expect(keys(inboxRows({ inbox, open: [record(), record({ id: 'r3' }), record({ id: 'r4' })] }))).toEqual(['record:r3', 'record:r4']);
+  expect(keys(inboxRows({ inbox, open: null }))).toEqual(['record:r3']);
+});
+
+test('people who can read every record only see their own in the lists', () => {
+  const mine = record({ id: 'r5', raisedBy: { id: 'u1', name: 'Me' } });
+  const rows = inboxRows({ open: [record(), mine], closed: [record(), { ...mine, status: 'done' }] }, { userId: 'u1', raisedOnly: true });
+  expect(rows.inProgress.map((r) => r.id)).toEqual(['r5']);
+  expect(rows.completed).toMatchObject([{ id: 'r5', outcome: 'Closed' }]);
+});
+
+test('completed shows the latest change first', () => {
+  const { completed } = inboxRows({
+    closed: [record({ status: 'done', updatedAt: '2026-12-01T00:00:00Z' }), record({ id: 'r2', status: 'rejected', updatedAt: '2026-12-05T00:00:00Z' })],
+  });
+  expect(completed.map((r) => r.outcome)).toEqual(['Rejected', 'Closed']);
 });
 
 test('an inbox that has not loaded gives empty lists', () => {
-  expect(inboxRows(null)).toEqual({ waiting: [], raised: [] });
-});
-
-test('search covers reference, subject, vessel and people; overdue narrows further', () => {
-  const { waiting } = inboxRows({ waitingForMe: [record(), record({ id: 'r2', title: 'Other', overdue: true })] });
-  expect(filterRows(waiting, { search: ' anna ' })).toHaveLength(2);
-  expect(filterRows(waiting, { search: 'CRANE' }).map((r) => r.id)).toEqual(['r1']);
-  expect(filterRows(waiting, { overdueOnly: true }).map((r) => r.id)).toEqual(['r2']);
+  expect(inboxRows()).toEqual({ waiting: [], inProgress: [], completed: [] });
 });
 
 test('overdue is written in words', () => {
@@ -42,6 +53,17 @@ test('internal ids are left out of the details', () => {
     { key: 'accepted', label: 'Accepted', text: 'No' },
     { key: 'relatedRef', label: 'Related ref', text: 'X-1' },
   ]);
+});
+
+test('the figures of a department report each get a row', () => {
+  expect(answerRows({ figures: [{ key: 'tce', label: 'TCE per day', value: 14500 }] })).toEqual([
+    { key: 'figures.tce', label: 'TCE per day', text: '14500' },
+  ]);
+});
+
+test('a local date and time is sent with its time zone', () => {
+  const action = { id: 'end', fields: ['endedAt'] };
+  expect(actionBody(action, { values: { endedAt: '2026-12-24T08:30' } }).values.endedAt).toBe(new Date('2026-12-24T08:30').toISOString());
 });
 
 test('steps with specialist risk questions are not offered here', () => {

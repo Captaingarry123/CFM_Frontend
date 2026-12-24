@@ -32,16 +32,12 @@ import {
   Sun,
   Moon,
   LogOut,
-  ChevronDown,
   User,
   Inbox
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { isSectionPermitted } from '../../utils/portalConfigHelper';
-import {
-  QHSE_ROLES_LIST,
-  QHSE_ROLE_SPECS
-} from './qhseConfig';
+import { QHSE_ROLES_LIST, QHSE_ROLE_SPECS } from './qhseConfig';
 import LiveInboxScreen from '../../features/inbox/LiveInboxScreen';
 import QhseRankProfilePage from './shared/components/QhseRankProfilePage';
 import './QhsePortal.css';
@@ -51,36 +47,75 @@ const PROFILE_MODULE = { id: 'my-profile', name: 'My Profile', icon: 'User', tab
 const INBOX_MODULE = { id: 'inbox', name: 'Live Inbox', icon: 'Inbox', tabs: [] };
 
 const PLACEHOLDER_PROFILE = {
-  'qhse-manager': { portalName: 'QHSE Manager', loginRole: 'qhse-manager', accessLevel: 'L4 · QHSE Division', chips: ['QHSE', 'L4'] },
-  'vetting-coordinator': { portalName: 'Vetting Coordinator', loginRole: 'vetting-coordinator', accessLevel: 'L3 · QHSE Division', chips: ['QHSE', 'L3'] },
-  'psc-coordinator': { portalName: 'PSC Coordinator', loginRole: 'psc-coordinator', accessLevel: 'L3 · QHSE Division', chips: ['QHSE', 'L3'] },
-  'env-compliance-officer': { portalName: 'Environment Compliance Officer', loginRole: 'env-compliance-officer', accessLevel: 'L3 · QHSE Division', chips: ['QHSE', 'L3'] },
+  'qhse-manager': {
+    portalName: 'QHSE Manager',
+    loginRole: 'qhse-manager',
+    accessLevel: 'L4 · QHSE Division',
+    chips: ['QHSE', 'L4']
+  },
+  'vetting-coordinator': {
+    portalName: 'Vetting Coordinator',
+    loginRole: 'vetting-coordinator',
+    accessLevel: 'L3 · QHSE Division',
+    chips: ['QHSE', 'L3']
+  },
+  'psc-coordinator': {
+    portalName: 'PSC Coordinator',
+    loginRole: 'psc-coordinator',
+    accessLevel: 'L3 · QHSE Division',
+    chips: ['QHSE', 'L3']
+  },
+  'env-compliance-officer': {
+    portalName: 'Environment Compliance Officer',
+    loginRole: 'env-compliance-officer',
+    accessLevel: 'L3 · QHSE Division',
+    chips: ['QHSE', 'L3']
+  }
 };
 
 // Icon resolver helper
 const renderIcon = (name, className = 'w-4 h-4') => {
   switch (name) {
-    case 'ShieldAlert': return <ShieldAlert className={className} />;
-    case 'ShieldCheck': return <ShieldCheck className={className} />;
-    case 'Compass': return <Compass className={className} />;
-    case 'AlertTriangle': return <AlertTriangle className={className} />;
-    case 'ClipboardList': return <ClipboardList className={className} />;
-    case 'Award': return <Award className={className} />;
-    case 'FileCheck': return <FileCheck className={className} />;
-    case 'Anchor': return <Anchor className={className} />;
-    case 'Leaf': return <Leaf className={className} />;
-    case 'Layers': return <Layers className={className} />;
-    case 'Ship': return <Ship className={className} />;
-    case 'Calendar': return <Calendar className={className} />;
-    case 'Clock': return <Clock className={className} />;
-    case 'Inbox': return <Inbox className={className} />;
-    case 'User': return <User className={className} />;
-    default: return <FileText className={className} />;
+    case 'ShieldAlert':
+      return <ShieldAlert className={className} />;
+    case 'ShieldCheck':
+      return <ShieldCheck className={className} />;
+    case 'Compass':
+      return <Compass className={className} />;
+    case 'AlertTriangle':
+      return <AlertTriangle className={className} />;
+    case 'ClipboardList':
+      return <ClipboardList className={className} />;
+    case 'Award':
+      return <Award className={className} />;
+    case 'FileCheck':
+      return <FileCheck className={className} />;
+    case 'Anchor':
+      return <Anchor className={className} />;
+    case 'Leaf':
+      return <Leaf className={className} />;
+    case 'Layers':
+      return <Layers className={className} />;
+    case 'Ship':
+      return <Ship className={className} />;
+    case 'Calendar':
+      return <Calendar className={className} />;
+    case 'Clock':
+      return <Clock className={className} />;
+    case 'Inbox':
+      return <Inbox className={className} />;
+    case 'User':
+      return <User className={className} />;
+    default:
+      return <FileText className={className} />;
   }
 };
 
 const normalizeRoleKey = (rawRole = '') => {
-  const clean = String(rawRole).toLowerCase().trim().replace(/[_\s]+/g, '-');
+  const clean = String(rawRole)
+    .toLowerCase()
+    .trim()
+    .replace(/[_\s]+/g, '-');
   if (clean.includes('dpa') || clean.includes('designated-person')) return 'dpa';
   if (clean.includes('safety-manager')) return 'safety-manager';
   if (clean.includes('safety-supt') || clean.includes('safety-superintendent')) return 'safety-supt';
@@ -97,7 +132,7 @@ const QHSE_PLACEHOLDER_SLUGS = {
   'qhse-manager': 'qhse-manager',
   'vetting-coordinator': 'vetting-coordinator',
   'psc-coordinator': 'psc-coordinator',
-  'env-compliance-officer': 'env-compliance-officer',
+  'env-compliance-officer': 'env-compliance-officer'
 };
 
 const QhsePortal = ({ defaultRole }) => {
@@ -204,7 +239,7 @@ const QhsePortal = ({ defaultRole }) => {
     portalName: (currentSpec?.title || 'QHSE').replace(/ Portal$/i, ''),
     loginRole: activeRole,
     accessLevel: 'QHSE Division',
-    chips: ['QHSE'],
+    chips: ['QHSE']
   };
 
   const profileStats = useMemo(
@@ -212,7 +247,7 @@ const QhsePortal = ({ defaultRole }) => {
       (currentSpec?.kpis || []).slice(0, 4).map((kpi) => ({
         value: kpi.value,
         label: kpi.label,
-        icon: 'fa-solid fa-chart-line',
+        icon: 'fa-solid fa-chart-line'
       })),
     [currentSpec]
   );
@@ -244,443 +279,438 @@ const QhsePortal = ({ defaultRole }) => {
     setActiveModal('view-row');
   };
 
+  const isModulePage = ![INBOX_MODULE.id, PROFILE_MODULE.id].includes(currentModule?.id);
+
   return (
-    <div className={`qhse-portal-wrapper theme-${themeMode}`}>
+    <div className={`qhse-portal-wrapper theme-${themeMode}`} data-theme={themeMode}>
       {/* Toast Alert */}
       {toastMessage && (
-        <div className="qhse-toast">
+        <div className="fixed right-6 top-6 z-[100001] flex items-center gap-2 rounded-lg bg-slate-800 px-4 py-3 text-sm text-white shadow-lg">
           <CheckCircle2 className="w-5 h-5 text-emerald-400" />
           <span>{toastMessage}</span>
-          <button className="qhse-toast-close" onClick={() => setToastMessage(null)}>
+          <button onClick={() => setToastMessage(null)}>
             <X className="w-4 h-4" />
           </button>
         </div>
       )}
 
-      {/* Top Navigation Bar */}
-      <header className="qhse-topbar">
-        <div className="qhse-topbar-left">
-          <div className="qhse-logo-pill">
-            <span className="qhse-logo-dc">DexCentral</span>
-            <span className="qhse-logo-div">/</span>
-            <span className="qhse-logo-dept">QHSE Department</span>
-          </div>
-
-          <div className="qhse-role-badge" style={{ borderColor: currentSpec.colorTone }}>
-            <span className="qhse-badge-dot" style={{ backgroundColor: currentSpec.colorTone }}></span>
-            <span className="qhse-badge-text">{currentSpec.badge}</span>
+      {/* Module Sidebar / Selector */}
+      <aside className="qhse-sidebar">
+        <div className="qhse-sidebar-header">
+          <div>
+            <strong className="text-white">DexCentral</strong>
+            <div className="qhse-dept-pill">QHSE Department</div>
           </div>
         </div>
-
-        {/* Global Controls & User Info */}
-        <div className="qhse-topbar-right">
-          {/* Quick Role Switcher Dropdown */}
-          <div className="qhse-role-switcher-box">
-            <label htmlFor="qhse-active-role-select" className="qhse-control-label">Active Role:</label>
-            <div className="qhse-select-wrapper">
-              <select
-                id="qhse-active-role-select"
-                value={activeRole}
-                onChange={(e) => setActiveRole(e.target.value)}
-                className="qhse-role-select"
-              >
-                {QHSE_ROLES_LIST.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.label}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="qhse-select-caret w-4 h-4" />
-            </div>
-          </div>
-
-          {/* Vessel Fleet Selector */}
-          <div className="qhse-vessel-selector-box">
-            <label htmlFor="qhse-vessel-filter" className="qhse-control-label">Fleet Scope:</label>
-            <select
-              id="qhse-vessel-filter"
-              value={selectedVessel}
-              onChange={(e) => setSelectedVessel(e.target.value)}
-              className="qhse-vessel-select"
-            >
-              <option value="ALL">All fleet vessels</option>
-              <VesselOptionList />
-            </select>
-          </div>
-
-          {/* Theme Toggle */}
-          <button
-            type="button"
-            className="qhse-icon-btn"
-            onClick={toggleTheme}
-            title={`Switch to ${themeMode === 'dark' ? 'Light' : 'Dark'} Mode`}
-          >
-            {themeMode === 'dark' ? <Sun className="w-4 h-4 text-amber-300" /> : <Moon className="w-4 h-4 text-slate-700" />}
-          </button>
-
-          {/* Print / Export Report */}
-          <button
-            type="button"
-            className="qhse-icon-btn"
-            onClick={() => window.print()}
-            title="Print or Export PDF Report"
-          >
-            <Printer className="w-4 h-4" />
-          </button>
-
-          {/* Staff Profile Avatar */}
-          <div
-            className="qhse-user-info"
-            role="button"
-            tabIndex={0}
-            title="My Profile"
-            onClick={() => setActiveModuleId(PROFILE_MODULE.id)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault();
-                setActiveModuleId(PROFILE_MODULE.id);
-              }
-            }}
-          >
-            <div className="qhse-avatar" style={{ backgroundColor: currentSpec.colorTone }}>
-              {user?.staffName ? user.staffName.substring(0, 2).toUpperCase() : 'QH'}
-            </div>
-            <div className="qhse-user-text">
-              <span className="qhse-user-name">{user?.staffName || user?.fullName || 'QHSE Officer'}</span>
-              <span className="qhse-user-role">{currentSpec.title.replace(' Portal', '')}</span>
-            </div>
-            {logout && (
-              <button
-                type="button"
-                className="qhse-logout-btn"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  logout();
-                }}
-                title="Log Out"
-              >
-                <LogOut className="w-4 h-4" />
-              </button>
-            )}
-          </div>
+        <div className="qhse-role-banner-box">
+          <div className="qhse-role-banner-title">{currentSpec.badge}</div>
+          <div className="qhse-role-banner-sub">{currentSpec.title}</div>
         </div>
-      </header>
-
-      {/* Main Banner Header */}
-      <section className="qhse-hero-banner" style={{ background: currentSpec.gradient }}>
-        <div className="qhse-hero-content">
-          <div className="qhse-hero-badge-tag">
-            {renderIcon(QHSE_ROLES_LIST.find((r) => r.id === activeRole)?.icon, 'w-4 h-4 inline-block mr-1')}
-            <span>{currentSpec.badge}</span>
-          </div>
-          <h1 className="qhse-hero-title">{currentSpec.title}</h1>
-          <p className="qhse-hero-sub">{currentSpec.subTitle}</p>
-        </div>
-
-        {/* Action Buttons */}
-        <div className="qhse-hero-actions">
-          <button
-            type="button"
-            className="qhse-btn-primary"
-            onClick={() => setActiveModal('incident')}
-          >
-            <ShieldAlert className="w-4 h-4" />
-            <span>Report Incident / Near Miss</span>
-          </button>
-
-          <button
-            type="button"
-            className="qhse-btn-secondary"
-            onClick={() => setActiveModal('drill')}
-          >
-            <Activity className="w-4 h-4" />
-            <span>Log Emergency Drill</span>
-          </button>
-
-          <button
-            type="button"
-            className="qhse-btn-secondary"
-            onClick={() => setActiveModal('inspection')}
-          >
-            <FileCheck className="w-4 h-4" />
-            <span>Record PSC / Audit</span>
-          </button>
-
-          <button
-            type="button"
-            className="qhse-btn-outline"
-            onClick={() => setActiveModal('bulletin')}
-          >
-            <FileText className="w-4 h-4" />
-            <span>Issue Circular</span>
-          </button>
-        </div>
-      </section>
-
-      {/* Role Navigation Bar (Quick switcher between all 9 QHSE roles) */}
-      <nav className="qhse-role-strip" aria-label="QHSE Role Portals">
-        <div className="qhse-role-strip-inner">
-          {QHSE_ROLES_LIST.map((role) => {
-            const isActive = role.id === activeRole;
+        <ul className="qhse-nav-content m-0 list-none">
+          {permittedModules.map((mod) => {
+            const isModActive = mod.id === activeModuleId;
             return (
-              <button
-                key={role.id}
-                type="button"
-                className={`qhse-role-tab ${isActive ? 'is-active' : ''}`}
-                onClick={() => setActiveRole(role.id)}
-              >
-                {renderIcon(role.icon, 'w-4 h-4')}
-                <span className="qhse-role-tab-label">{role.label}</span>
-                {isActive && <span className="qhse-role-active-indicator" />}
-              </button>
+              <li key={mod.id}>
+                <button
+                  type="button"
+                  className={`qhse-nav-item ${isModActive ? 'active' : ''}`}
+                  onClick={() => {
+                    setActiveModuleId(mod.id);
+                    if (mod.tabs && mod.tabs.length > 0) {
+                      setActiveTab(mod.tabs[0]);
+                    }
+                  }}
+                >
+                  <span className="qhse-nav-icon">{renderIcon(mod.icon, 'w-4 h-4')}</span>
+                  <span>{mod.name}</span>
+                </button>
+              </li>
             );
           })}
+        </ul>
+
+        {/* Quick Fleet Safety Snapshot Box */}
+        <div className="qhse-sidebar-footer text-xs text-slate-300">
+          <div className="flex items-center gap-2 font-semibold">
+            <Anchor className="w-4 h-4 text-sky-400" />
+            <span>Fleet Safety Index</span>
+          </div>
+          <div className="flex flex-col gap-1">
+            <div className="flex justify-between gap-2">
+              <span>Vessels in Port</span>
+              <strong>7 Ships</strong>
+            </div>
+            <div className="flex justify-between gap-2">
+              <span>At Sea / Underway</span>
+              <strong>17 Ships</strong>
+            </div>
+            <div className="flex justify-between gap-2">
+              <span>Open NCRs (Fleet)</span>
+              <span className="text-emerald-400 font-bold">0 Overdue</span>
+            </div>
+            <div className="flex justify-between gap-2">
+              <span>PSC Detention (2026)</span>
+              <span className="text-emerald-400 font-bold">Zero (0)</span>
+            </div>
+          </div>
         </div>
-      </nav>
+      </aside>
 
-      {/* Role KPIs Grid */}
-      <section className="qhse-kpi-grid">
-        {currentSpec.kpis.map((kpi) => (
-          <div key={kpi.id} className={`qhse-kpi-card status-${kpi.status}`}>
-            <div className="qhse-kpi-header">
-              <span className="qhse-kpi-label">{kpi.label}</span>
-              <span className={`qhse-kpi-status-badge status-${kpi.status}`}>
-                {kpi.status.toUpperCase()}
-              </span>
-            </div>
-            <div className="qhse-kpi-value">{kpi.value}</div>
-            <div className="qhse-kpi-footer">
-              <span className="qhse-kpi-sub">{kpi.sub}</span>
-              <span className="qhse-kpi-change">{kpi.change}</span>
+      <div className="qhse-main-wrap">
+        {/* Top Navigation Bar */}
+        <header className="qhse-top-header">
+          <div className="qhse-header-left">
+            <div className="qhse-breadcrumb">
+              {renderIcon(currentModule?.icon, 'w-4 h-4')}
+              <span className="qhse-breadcrumb-highlight">{currentModule?.name}</span>
             </div>
           </div>
-        ))}
-      </section>
 
-      {/* Main Content Area: Module Navigation + Active Module Tables */}
-      <main className="qhse-main-layout">
-        {/* Module Sidebar / Selector */}
-        <aside className="qhse-sidebar">
-          <div className="qhse-sidebar-title">
-            <Layers className="w-4 h-4" />
-            <span>Department Modules</span>
+          {/* Global Controls & User Info */}
+          <div className="qhse-header-right">
+            {/* Quick Role Switcher Dropdown */}
+            <div className="flex items-center gap-2">
+              <label htmlFor="qhse-active-role-select" className="whitespace-nowrap text-xs">
+                Active Role:
+              </label>
+              <div className="flex items-center">
+                <select
+                  id="qhse-active-role-select"
+                  value={activeRole}
+                  onChange={(e) => setActiveRole(e.target.value)}
+                  className="qhse-role-switcher-select"
+                >
+                  {QHSE_ROLES_LIST.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Vessel Fleet Selector */}
+            <div className="flex items-center gap-2">
+              <label htmlFor="qhse-vessel-filter" className="whitespace-nowrap text-xs">
+                Fleet Scope:
+              </label>
+              <select
+                id="qhse-vessel-filter"
+                value={selectedVessel}
+                onChange={(e) => setSelectedVessel(e.target.value)}
+                className="qhse-vessel-filter-select"
+              >
+                <option value="ALL">All fleet vessels</option>
+                <VesselOptionList />
+              </select>
+            </div>
+
+            {/* Theme Toggle */}
+            <button
+              type="button"
+              className="qhse-btn-icon"
+              onClick={toggleTheme}
+              title={`Switch to ${themeMode === 'dark' ? 'Light' : 'Dark'} Mode`}
+            >
+              {themeMode === 'dark' ? <Sun className="w-4 h-4 text-amber-300" /> : <Moon className="w-4 h-4 text-slate-700" />}
+            </button>
+
+            {/* Print / Export Report */}
+            <button type="button" className="qhse-btn-icon" onClick={() => window.print()} title="Print or Export PDF Report">
+              <Printer className="w-4 h-4" />
+            </button>
+
+            {/* Staff Profile Avatar */}
+            <div
+              className="qhse-user-pill"
+              role="button"
+              tabIndex={0}
+              title="My Profile"
+              onClick={() => setActiveModuleId(PROFILE_MODULE.id)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  setActiveModuleId(PROFILE_MODULE.id);
+                }
+              }}
+            >
+              <div className="qhse-user-avatar" style={{ backgroundColor: currentSpec.colorTone }}>
+                {user?.staffName ? user.staffName.substring(0, 2).toUpperCase() : 'QH'}
+              </div>
+              <div className="qhse-user-text whitespace-nowrap">
+                <div>{user?.staffName || user?.fullName || 'QHSE Officer'}</div>
+                <div className="qhse-user-role">{currentSpec.title.replace(' Portal', '')}</div>
+              </div>
+              {logout && (
+                <button
+                  type="button"
+                  className="p-1"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    logout();
+                  }}
+                  title="Log Out"
+                >
+                  <LogOut className="w-4 h-4" />
+                </button>
+              )}
+            </div>
           </div>
-          <ul className="qhse-module-list">
-            {permittedModules.map((mod) => {
-              const isModActive = mod.id === activeModuleId;
-              return (
-                <li key={mod.id}>
-                  <button
-                    type="button"
-                    className={`qhse-module-btn ${isModActive ? 'is-active' : ''}`}
-                    onClick={() => {
-                      setActiveModuleId(mod.id);
-                      if (mod.tabs && mod.tabs.length > 0) {
-                        setActiveTab(mod.tabs[0]);
-                      }
-                    }}
-                  >
-                    <div className="qhse-module-btn-content">
-                      {renderIcon(mod.icon, 'w-4 h-4')}
-                      <span>{mod.name}</span>
-                    </div>
-                    <ChevronRight className="w-3.5 h-3.5 qhse-module-arrow" />
+        </header>
+
+        <div className="qhse-content-area">
+          {/* The inbox and the profile are pages of their own, as in the other QHSE portals. */}
+          {isModulePage ? (
+            <>
+              {/* Main Banner Header */}
+              <section className="qhse-hero-card shrink-0" style={{ background: currentSpec.gradient }}>
+                <div className="qhse-hero-info">
+                  <div className="qhse-hero-badge">
+                    {renderIcon(QHSE_ROLES_LIST.find((r) => r.id === activeRole)?.icon, 'w-4 h-4 inline-block mr-1')}
+                    <span>{currentSpec.badge}</span>
+                  </div>
+                  <h1>{currentSpec.title}</h1>
+                  <p>{currentSpec.subTitle}</p>
+                </div>
+
+                {/* Action Buttons */}
+                <div className="qhse-hero-actions">
+                  <button type="button" className="qhse-action-btn-primary" onClick={() => setActiveModal('incident')}>
+                    <ShieldAlert className="w-4 h-4" />
+                    <span>Report Incident / Near Miss</span>
                   </button>
-                </li>
-              );
-            })}
-          </ul>
 
-          {/* Quick Fleet Safety Snapshot Box */}
-          <div className="qhse-snapshot-card">
-            <div className="qhse-snapshot-header">
-              <Anchor className="w-4 h-4 text-sky-400" />
-              <span>Fleet Safety Index</span>
-            </div>
-            <div className="qhse-snapshot-body">
-              <div className="qhse-snapshot-row">
-                <span>Vessels in Port</span>
-                <strong>7 Ships</strong>
-              </div>
-              <div className="qhse-snapshot-row">
-                <span>At Sea / Underway</span>
-                <strong>17 Ships</strong>
-              </div>
-              <div className="qhse-snapshot-row">
-                <span>Open NCRs (Fleet)</span>
-                <span className="text-emerald-400 font-bold">0 Overdue</span>
-              </div>
-              <div className="qhse-snapshot-row">
-                <span>PSC Detention (2026)</span>
-                <span className="text-emerald-400 font-bold">Zero (0)</span>
-              </div>
-            </div>
-          </div>
-        </aside>
+                  <button type="button" className="qhse-action-btn-secondary" onClick={() => setActiveModal('drill')}>
+                    <Activity className="w-4 h-4" />
+                    <span>Log Emergency Drill</span>
+                  </button>
 
-        {/* Module Workspace Content */}
-        <section className="qhse-workspace">
-          {currentModule?.id === INBOX_MODULE.id ? (
-            <LiveInboxScreen />
-          ) : currentModule?.id === PROFILE_MODULE.id ? (
-            <div className="qhse-profile-host">
-              <QhseRankProfilePage
-                portalName={profileMeta.portalName}
-                loginRole={profileMeta.loginRole}
-                accessLevel={profileMeta.accessLevel}
-                chips={profileMeta.chips}
-                stats={profileStats}
-              />
-            </div>
-          ) : currentModule ? (
-            <div className="qhse-card">
-              {/* Module Header Bar */}
-              <div className="qhse-card-header">
-                <div className="qhse-card-title-group">
-                  <div className="qhse-card-title-icon" style={{ backgroundColor: `${currentSpec.colorTone}22`, color: currentSpec.colorTone }}>
-                    {renderIcon(currentModule.icon, 'w-5 h-5')}
-                  </div>
-                  <div>
-                    <h2 className="qhse-card-title">{currentModule.name}</h2>
-                    <p className="qhse-card-subtitle">
-                      Authorized view for {currentSpec.title} &middot; Real-time fleet synchronization
-                    </p>
-                  </div>
+                  <button type="button" className="qhse-action-btn-secondary" onClick={() => setActiveModal('inspection')}>
+                    <FileCheck className="w-4 h-4" />
+                    <span>Record PSC / Audit</span>
+                  </button>
+
+                  <button type="button" className="qhse-action-btn-secondary" onClick={() => setActiveModal('bulletin')}>
+                    <FileText className="w-4 h-4" />
+                    <span>Issue Circular</span>
+                  </button>
                 </div>
+              </section>
 
-                {/* Search & Actions */}
-                <div className="qhse-card-controls">
-                  <div className="qhse-search-input-wrap">
-                    <Search className="w-4 h-4 qhse-search-icon" />
-                    <input
-                      type="text"
-                      placeholder={`Search ${currentModule.name.toLowerCase()}...`}
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      className="qhse-search-input"
-                    />
-                    {searchQuery && (
-                      <button className="qhse-search-clear" onClick={() => setSearchQuery('')}>
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* Sub-Tabs Row */}
-              {currentModule.tabs && currentModule.tabs.length > 0 && (
-                <div className="qhse-subtabs-row">
-                  {currentModule.tabs.map((tab) => {
-                    const isTabActive = tab === activeTab;
+              {/* Role Navigation Bar (Quick switcher between all 9 QHSE roles) */}
+              <nav className="shrink-0" aria-label="QHSE Role Portals">
+                <div className="qhse-tabs-wrap">
+                  {QHSE_ROLES_LIST.map((role) => {
+                    const isActive = role.id === activeRole;
                     return (
                       <button
-                        key={tab}
+                        key={role.id}
                         type="button"
-                        className={`qhse-subtab-btn ${isTabActive ? 'is-active' : ''}`}
-                        onClick={() => setActiveTab(tab)}
+                        className={`qhse-tab-btn flex items-center gap-2 ${isActive ? 'active' : ''}`}
+                        onClick={() => setActiveRole(role.id)}
                       >
-                        {tab}
+                        {renderIcon(role.icon, 'w-4 h-4')}
+                        <span>{role.label}</span>
                       </button>
                     );
                   })}
                 </div>
-              )}
+              </nav>
 
-              {/* Data Table */}
-              <div className="qhse-table-container">
-                <table className="qhse-table">
-                  <thead>
-                    <tr>
-                      {currentModule.tableColumns.map((col, idx) => (
-                        <th key={idx}>{col}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredTableData.length > 0 ? (
-                      filteredTableData.map((row, rIdx) => (
-                        <tr key={rIdx}>
-                          <td className="font-semibold text-sky-400">{row.col1}</td>
-                          <td className="font-medium">{row.col2}</td>
-                          <td>{row.col3}</td>
-                          <td>
-                            <span className={`qhse-table-tag tag-${String(row.col4 || '').toLowerCase().replace(/[^a-z0-9]/g, '-')}`}>
-                              {row.col4}
-                            </span>
-                          </td>
-                          <td>{row.col5}</td>
-                          <td className="text-slate-400 text-xs">{row.col6}</td>
-                          <td>
-                            <button
-                              type="button"
-                              className="qhse-action-btn"
-                              onClick={() => handleRowAction(row, row.col7 || 'View')}
-                            >
-                              <span>{row.col7 || 'View'}</span>
-                              <ChevronRight className="w-3.5 h-3.5 inline ml-1" />
-                            </button>
-                          </td>
+              {/* Role KPIs Grid */}
+              <section className="qhse-kpi-grid shrink-0">
+                {currentSpec.kpis.map((kpi) => (
+                  <div key={kpi.id} className={`qhse-kpi-card status-${kpi.status}`}>
+                    <div className="qhse-kpi-top">
+                      <span className="qhse-kpi-label">{kpi.label}</span>
+                      <span className={`qhse-kpi-pill ${kpi.status}`}>{kpi.status.toUpperCase()}</span>
+                    </div>
+                    <div className="qhse-kpi-val">{kpi.value}</div>
+                    <div className="flex justify-between gap-2">
+                      <span className="qhse-kpi-sub">{kpi.sub}</span>
+                      <span className="qhse-kpi-change">{kpi.change}</span>
+                    </div>
+                  </div>
+                ))}
+              </section>
+            </>
+          ) : null}
+
+          {/* Main Content Area: Module Navigation + Active Module Tables */}
+          <main className="min-w-0 shrink-0">
+            {/* Module Workspace Content */}
+            <section>
+              {currentModule?.id === INBOX_MODULE.id ? (
+                <LiveInboxScreen />
+              ) : currentModule?.id === PROFILE_MODULE.id ? (
+                <div className="qhse-profile-host">
+                  <QhseRankProfilePage
+                    portalName={profileMeta.portalName}
+                    loginRole={profileMeta.loginRole}
+                    accessLevel={profileMeta.accessLevel}
+                    chips={profileMeta.chips}
+                    stats={profileStats}
+                  />
+                </div>
+              ) : currentModule ? (
+                <div className="qhse-module-section">
+                  {/* Module Header Bar */}
+                  <div className="qhse-module-header">
+                    <div className="qhse-module-title-box">
+                      <div
+                        className="rounded-lg p-2"
+                        style={{ backgroundColor: `${currentSpec.colorTone}22`, color: currentSpec.colorTone }}
+                      >
+                        {renderIcon(currentModule.icon, 'w-5 h-5')}
+                      </div>
+                      <div>
+                        <h2>{currentModule.name}</h2>
+                        <p className="qhse-kpi-sub">
+                          Authorized view for {currentSpec.title} &middot; Real-time fleet synchronization
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Search & Actions */}
+                    <div className="qhse-toolbar-filters">
+                      <div className="qhse-search-box">
+                        <Search className="w-4 h-4 shrink-0" />
+                        <input
+                          type="text"
+                          placeholder={`Search ${currentModule.name.toLowerCase()}...`}
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          className="qhse-search-input"
+                        />
+                        {searchQuery && (
+                          <button onClick={() => setSearchQuery('')}>
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Sub-Tabs Row */}
+                  {currentModule.tabs && currentModule.tabs.length > 0 && (
+                    <div className="qhse-tabs-wrap">
+                      {currentModule.tabs.map((tab) => {
+                        const isTabActive = tab === activeTab;
+                        return (
+                          <button
+                            key={tab}
+                            type="button"
+                            className={`qhse-tab-btn ${isTabActive ? 'active' : ''}`}
+                            onClick={() => setActiveTab(tab)}
+                          >
+                            {tab}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* Data Table */}
+                  <div className="qhse-table-responsive">
+                    <table className="qhse-data-table">
+                      <thead>
+                        <tr>
+                          {currentModule.tableColumns.map((col, idx) => (
+                            <th key={idx}>{col}</th>
+                          ))}
                         </tr>
-                      ))
-                    ) : (
-                      <tr>
-                        <td colSpan={currentModule.tableColumns.length} className="qhse-empty-table">
-                          <AlertCircle className="w-8 h-8 mx-auto text-slate-500 mb-2" />
-                          <p>No records found matching "{searchQuery || selectedVessel}"</p>
-                          <span className="text-xs text-slate-400">Try adjusting your search criteria or fleet scope filter</span>
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
+                      </thead>
+                      <tbody>
+                        {filteredTableData.length > 0 ? (
+                          filteredTableData.map((row, rIdx) => (
+                            <tr key={rIdx}>
+                              <td className="font-semibold text-sky-400">{row.col1}</td>
+                              <td className="font-medium">{row.col2}</td>
+                              <td>{row.col3}</td>
+                              <td>
+                                <span
+                                  className={`qhse-status-tag info tag-${String(row.col4 || '')
+                                    .toLowerCase()
+                                    .replace(/[^a-z0-9]/g, '-')}`}
+                                >
+                                  {row.col4}
+                                </span>
+                              </td>
+                              <td>{row.col5}</td>
+                              <td className="text-slate-400 text-xs">{row.col6}</td>
+                              <td>
+                                <button
+                                  type="button"
+                                  className="qhse-table-action-btn whitespace-nowrap"
+                                  onClick={() => handleRowAction(row, row.col7 || 'View')}
+                                >
+                                  <span>{row.col7 || 'View'}</span>
+                                  <ChevronRight className="w-3.5 h-3.5 inline ml-1" />
+                                </button>
+                              </td>
+                            </tr>
+                          ))
+                        ) : (
+                          <tr>
+                            <td colSpan={currentModule.tableColumns.length} className="text-center">
+                              <AlertCircle className="w-8 h-8 mx-auto text-slate-500 mb-2" />
+                              <p>No records found matching "{searchQuery || selectedVessel}"</p>
+                              <span className="text-xs text-slate-400">
+                                Try adjusting your search criteria or fleet scope filter
+                              </span>
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
 
-              {/* Table Footer */}
-              <div className="qhse-table-footer">
-                <div className="text-xs text-slate-400">
-                  Showing <strong>{filteredTableData.length}</strong> of <strong>{currentModule.tableData.length}</strong> entries &middot; Synchronized with DexCentral Cloud
+                  {/* Table Footer */}
+                  <div className="qhse-table-toolbar">
+                    <div className="text-xs text-slate-400">
+                      Showing <strong>{filteredTableData.length}</strong> of <strong>{currentModule.tableData.length}</strong>{' '}
+                      entries &middot; Synchronized with DexCentral Cloud
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        className="qhse-table-action-btn inline-flex items-center gap-1"
+                        onClick={() => showToast('Report data refreshed with latest vessel logs')}
+                      >
+                        <RefreshCw className="w-3.5 h-3.5" />
+                        <span>Refresh</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="qhse-table-action-btn inline-flex items-center gap-1"
+                        onClick={() => showToast('Exported CSV record to your downloads folder')}
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>Export CSV</span>
+                      </button>
+                    </div>
+                  </div>
                 </div>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    className="qhse-btn-sm"
-                    onClick={() => showToast('Report data refreshed with latest vessel logs')}
-                  >
-                    <RefreshCw className="w-3.5 h-3.5" />
-                    <span>Refresh</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="qhse-btn-sm"
-                    onClick={() => showToast('Exported CSV record to your downloads folder')}
-                  >
-                    <Download className="w-3.5 h-3.5" />
-                    <span>Export CSV</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="qhse-card p-8 text-center text-slate-400">
-              No module selected.
-            </div>
-          )}
-        </section>
-      </main>
+              ) : (
+                <div className="qhse-module-section p-8 text-center text-slate-400">No module selected.</div>
+              )}
+            </section>
+          </main>
+        </div>
+      </div>
 
       {/* ========================================================================= */}
       {/* MODAL 1: REPORT INCIDENT / NEAR MISS                                      */}
       {/* ========================================================================= */}
       {activeModal === 'incident' && (
         <div className="qhse-modal-overlay">
-          <div className="qhse-modal-card">
+          <div className="qhse-modal-box">
             <div className="qhse-modal-header">
               <div className="flex items-center gap-2">
                 <ShieldAlert className="w-5 h-5 text-rose-500" />
-                <h3 className="qhse-modal-title">Log Safety Incident / Near-Miss Report</h3>
+                <h3>Log Safety Incident / Near-Miss Report</h3>
               </div>
-              <button className="qhse-modal-close" onClick={() => setActiveModal(null)}>
+              <button className="qhse-modal-close-btn" onClick={() => setActiveModal(null)}>
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -690,22 +720,27 @@ const QhsePortal = ({ defaultRole }) => {
                 setActiveModal(null);
                 showToast('Incident logged successfully and dispatched to DPA & Safety Manager.');
               }}
-              className="qhse-modal-form"
+              className="qhse-modal-body"
             >
-              <div className="qhse-form-grid">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <div className="qhse-form-group">
                   <label>Vessel Affected</label>
-                  <select required defaultValue="MV Pacific Star">
+                  <select className="qhse-form-input" required defaultValue="MV Pacific Star">
                     <VesselOptionList />
                   </select>
                 </div>
                 <div className="qhse-form-group">
                   <label>Event Date & Time (UTC)</label>
-                  <input type="datetime-local" required defaultValue={new Date().toISOString().slice(0, 16)} />
+                  <input
+                    className="qhse-form-input"
+                    type="datetime-local"
+                    required
+                    defaultValue={new Date().toISOString().slice(0, 16)}
+                  />
                 </div>
                 <div className="qhse-form-group">
                   <label>Severity Category</label>
-                  <select required defaultValue="Medium">
+                  <select className="qhse-form-input" required defaultValue="Medium">
                     <option value="Low">Low (First Aid / Minor Property)</option>
                     <option value="Medium">Medium (Near Miss / Restricted Work)</option>
                     <option value="High">High (Lost Time Injury / Hull Damage)</option>
@@ -714,18 +749,31 @@ const QhsePortal = ({ defaultRole }) => {
                 </div>
                 <div className="qhse-form-group">
                   <label>Location on Vessel</label>
-                  <input type="text" placeholder="e.g. Engine Room 2nd Deck, Mooring Station Aft" required defaultValue="Main Deck Mooring Winch #2" />
+                  <input
+                    className="qhse-form-input"
+                    type="text"
+                    placeholder="e.g. Engine Room 2nd Deck, Mooring Station Aft"
+                    required
+                    defaultValue="Main Deck Mooring Winch #2"
+                  />
                 </div>
               </div>
 
               <div className="qhse-form-group">
                 <label>Incident Summary & Title</label>
-                <input type="text" placeholder="Brief descriptive summary" required defaultValue="Hydraulic line pressure drop during mooring operation" />
+                <input
+                  className="qhse-form-input"
+                  type="text"
+                  placeholder="Brief descriptive summary"
+                  required
+                  defaultValue="Hydraulic line pressure drop during mooring operation"
+                />
               </div>
 
               <div className="qhse-form-group">
                 <label>Detailed Description of Event & Immediate Actions Taken</label>
                 <textarea
+                  className="qhse-form-input"
                   rows="4"
                   placeholder="Describe exact sequence of events, personnel involved, and containment actions..."
                   required
@@ -735,14 +783,14 @@ const QhsePortal = ({ defaultRole }) => {
 
               <div className="qhse-form-group">
                 <label>Designated Investigator / Coordinator</label>
-                <input type="text" defaultValue="Safety Superintendent / Master" />
+                <input className="qhse-form-input" type="text" defaultValue="Safety Superintendent / Master" />
               </div>
 
               <div className="qhse-modal-footer">
-                <button type="button" className="qhse-btn-ghost" onClick={() => setActiveModal(null)}>
+                <button type="button" className="qhse-btn-cancel" onClick={() => setActiveModal(null)}>
                   Cancel
                 </button>
-                <button type="submit" className="qhse-btn-primary">
+                <button type="submit" className="qhse-btn-submit">
                   Submit & Notify Safety Team
                 </button>
               </div>
@@ -756,13 +804,13 @@ const QhsePortal = ({ defaultRole }) => {
       {/* ========================================================================= */}
       {activeModal === 'drill' && (
         <div className="qhse-modal-overlay">
-          <div className="qhse-modal-card">
+          <div className="qhse-modal-box">
             <div className="qhse-modal-header">
               <div className="flex items-center gap-2">
                 <Activity className="w-5 h-5 text-sky-400" />
-                <h3 className="qhse-modal-title">Record Fleet Emergency Drill</h3>
+                <h3>Record Fleet Emergency Drill</h3>
               </div>
-              <button className="qhse-modal-close" onClick={() => setActiveModal(null)}>
+              <button className="qhse-modal-close-btn" onClick={() => setActiveModal(null)}>
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -772,18 +820,18 @@ const QhsePortal = ({ defaultRole }) => {
                 setActiveModal(null);
                 showToast('Drill recorded and added to Fleet Drill Matrix compliance tracker.');
               }}
-              className="qhse-modal-form"
+              className="qhse-modal-body"
             >
-              <div className="qhse-form-grid">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <div className="qhse-form-group">
                   <label>Vessel</label>
-                  <select required defaultValue="MT Oceanic Pride">
+                  <select className="qhse-form-input" required defaultValue="MT Oceanic Pride">
                     <VesselOptionList />
                   </select>
                 </div>
                 <div className="qhse-form-group">
                   <label>Drill Category</label>
-                  <select required defaultValue="Abandon Ship">
+                  <select className="qhse-form-input" required defaultValue="Abandon Ship">
                     <option value="Abandon Ship">Abandon Ship Drill</option>
                     <option value="Fire Drill">Fire in Engine Room / Cargo Area</option>
                     <option value="Enclosed Space">Enclosed Space Entry & Rescue</option>
@@ -795,32 +843,45 @@ const QhsePortal = ({ defaultRole }) => {
                 </div>
                 <div className="qhse-form-group">
                   <label>Muster & Evacuation Time</label>
-                  <input type="text" placeholder="e.g. 7 minutes 30 seconds" required defaultValue="8 minutes" />
+                  <input
+                    className="qhse-form-input"
+                    type="text"
+                    placeholder="e.g. 7 minutes 30 seconds"
+                    required
+                    defaultValue="8 minutes"
+                  />
                 </div>
                 <div className="qhse-form-group">
                   <label>Master's Overall Score (Out of 100)</label>
-                  <input type="number" min="50" max="100" required defaultValue="96" />
+                  <input className="qhse-form-input" type="number" min="50" max="100" required defaultValue="96" />
                 </div>
               </div>
 
               <div className="qhse-form-group">
                 <label>Equipment Tested</label>
-                <input type="text" placeholder="e.g. Lifeboat engine started, emergency fire pump tested" required defaultValue="Port lifeboat lowered to water level, engine run forward and reverse, VHF sets tested." />
+                <input
+                  className="qhse-form-input"
+                  type="text"
+                  placeholder="e.g. Lifeboat engine started, emergency fire pump tested"
+                  required
+                  defaultValue="Port lifeboat lowered to water level, engine run forward and reverse, VHF sets tested."
+                />
               </div>
 
               <div className="qhse-form-group">
                 <label>Debriefing Notes & Improvements Identified</label>
                 <textarea
+                  className="qhse-form-input"
                   rows="3"
                   defaultValue="All 21 crew mustered with lifejackets and immersion suits within 6 minutes. Headcount verified. Drill concluded with satisfactory debrief on thermal protection."
                 />
               </div>
 
               <div className="qhse-modal-footer">
-                <button type="button" className="qhse-btn-ghost" onClick={() => setActiveModal(null)}>
+                <button type="button" className="qhse-btn-cancel" onClick={() => setActiveModal(null)}>
                   Cancel
                 </button>
-                <button type="submit" className="qhse-btn-primary">
+                <button type="submit" className="qhse-btn-submit">
                   Confirm & Archive Drill Log
                 </button>
               </div>
@@ -834,13 +895,13 @@ const QhsePortal = ({ defaultRole }) => {
       {/* ========================================================================= */}
       {activeModal === 'inspection' && (
         <div className="qhse-modal-overlay">
-          <div className="qhse-modal-card">
+          <div className="qhse-modal-box">
             <div className="qhse-modal-header">
               <div className="flex items-center gap-2">
                 <FileCheck className="w-5 h-5 text-emerald-400" />
-                <h3 className="qhse-modal-title">Record Port State Control (PSC) or Vetting Audit</h3>
+                <h3>Record Port State Control (PSC) or Vetting Audit</h3>
               </div>
-              <button className="qhse-modal-close" onClick={() => setActiveModal(null)}>
+              <button className="qhse-modal-close-btn" onClick={() => setActiveModal(null)}>
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -850,18 +911,18 @@ const QhsePortal = ({ defaultRole }) => {
                 setActiveModal(null);
                 showToast('Inspection report filed. PSC coordinator and Vetting team notified.');
               }}
-              className="qhse-modal-form"
+              className="qhse-modal-body"
             >
-              <div className="qhse-form-grid">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <div className="qhse-form-group">
                   <label>Vessel</label>
-                  <select required defaultValue="MV Crystal Bay">
+                  <select className="qhse-form-input" required defaultValue="MV Crystal Bay">
                     <VesselOptionList />
                   </select>
                 </div>
                 <div className="qhse-form-group">
                   <label>Inspection Regime</label>
-                  <select required defaultValue="Paris MoU">
+                  <select className="qhse-form-input" required defaultValue="Paris MoU">
                     <option value="Paris MoU">Paris MoU (Europe)</option>
                     <option value="Tokyo MoU">Tokyo MoU (Asia Pacific)</option>
                     <option value="USCG">United States Coast Guard (USCG)</option>
@@ -873,17 +934,23 @@ const QhsePortal = ({ defaultRole }) => {
                 </div>
                 <div className="qhse-form-group">
                   <label>Inspection Port</label>
-                  <input type="text" placeholder="e.g. Rotterdam, Singapore, Houston" required defaultValue="Port of Rotterdam" />
+                  <input
+                    className="qhse-form-input"
+                    type="text"
+                    placeholder="e.g. Rotterdam, Singapore, Houston"
+                    required
+                    defaultValue="Port of Rotterdam"
+                  />
                 </div>
                 <div className="qhse-form-group">
                   <label>Deficiencies Count</label>
-                  <input type="number" min="0" max="20" required defaultValue="0" />
+                  <input className="qhse-form-input" type="number" min="0" max="20" required defaultValue="0" />
                 </div>
               </div>
 
               <div className="qhse-form-group">
                 <label>Inspection Outcome</label>
-                <select required defaultValue="Clean Inspection (Nil Deficiency)">
+                <select className="qhse-form-input" required defaultValue="Clean Inspection (Nil Deficiency)">
                   <option value="Clean Inspection (Nil Deficiency)">Clean Inspection (Nil Deficiency) — Zero Code</option>
                   <option value="Code 17">Action Code 17 (Rectified Prior Departure)</option>
                   <option value="Code 16">Action Code 16 (Rectify within 14 Days)</option>
@@ -894,16 +961,17 @@ const QhsePortal = ({ defaultRole }) => {
               <div className="qhse-form-group">
                 <label>Inspector Findings / Auditor Remarks</label>
                 <textarea
+                  className="qhse-form-input"
                   rows="3"
                   defaultValue="Full verification of certificates, LSA/FFA equipment, ECDIS backup arrangements and oily water separator test performed with satisfactory result."
                 />
               </div>
 
               <div className="qhse-modal-footer">
-                <button type="button" className="qhse-btn-ghost" onClick={() => setActiveModal(null)}>
+                <button type="button" className="qhse-btn-cancel" onClick={() => setActiveModal(null)}>
                   Cancel
                 </button>
-                <button type="submit" className="qhse-btn-primary">
+                <button type="submit" className="qhse-btn-submit">
                   Save Inspection Record
                 </button>
               </div>
@@ -917,13 +985,13 @@ const QhsePortal = ({ defaultRole }) => {
       {/* ========================================================================= */}
       {activeModal === 'bulletin' && (
         <div className="qhse-modal-overlay">
-          <div className="qhse-modal-card">
+          <div className="qhse-modal-box">
             <div className="qhse-modal-header">
               <div className="flex items-center gap-2">
                 <FileText className="w-5 h-5 text-purple-400" />
-                <h3 className="qhse-modal-title">Broadcast Fleet Safety Circular</h3>
+                <h3>Broadcast Fleet Safety Circular</h3>
               </div>
-              <button className="qhse-modal-close" onClick={() => setActiveModal(null)}>
+              <button className="qhse-modal-close-btn" onClick={() => setActiveModal(null)}>
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -933,16 +1001,16 @@ const QhsePortal = ({ defaultRole }) => {
                 setActiveModal(null);
                 showToast('Safety Circular broadcasted to all 24 fleet vessels. Sign-off tracking active.');
               }}
-              className="qhse-modal-form"
+              className="qhse-modal-body"
             >
-              <div className="qhse-form-grid">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <div className="qhse-form-group">
                   <label>Circular Reference #</label>
-                  <input type="text" required defaultValue="SB-2026-06" />
+                  <input className="qhse-form-input" type="text" required defaultValue="SB-2026-06" />
                 </div>
                 <div className="qhse-form-group">
                   <label>Priority Level</label>
-                  <select required defaultValue="Urgent">
+                  <select className="qhse-form-input" required defaultValue="Urgent">
                     <option value="Normal">Normal Advisory</option>
                     <option value="Urgent">Urgent - Mandatory Drill / Check</option>
                     <option value="Critical">Immediate Fleet Action Required</option>
@@ -952,12 +1020,19 @@ const QhsePortal = ({ defaultRole }) => {
 
               <div className="qhse-form-group">
                 <label>Circular Topic / Subject</label>
-                <input type="text" placeholder="Title" required defaultValue="Enclosed Space Atmosphere Verification & Multi-Gas Meter Testing" />
+                <input
+                  className="qhse-form-input"
+                  type="text"
+                  placeholder="Title"
+                  required
+                  defaultValue="Enclosed Space Atmosphere Verification & Multi-Gas Meter Testing"
+                />
               </div>
 
               <div className="qhse-form-group">
                 <label>Mandatory Instructions for Masters & Chief Engineers</label>
                 <textarea
+                  className="qhse-form-input"
                   rows="4"
                   required
                   defaultValue="Effective immediately, all gas detector bump tests must be recorded with serial number verification. Entry permits must include 30-minute interval logging. Master countersignature mandatory."
@@ -965,10 +1040,10 @@ const QhsePortal = ({ defaultRole }) => {
               </div>
 
               <div className="qhse-modal-footer">
-                <button type="button" className="qhse-btn-ghost" onClick={() => setActiveModal(null)}>
+                <button type="button" className="qhse-btn-cancel" onClick={() => setActiveModal(null)}>
                   Cancel
                 </button>
-                <button type="submit" className="qhse-btn-primary">
+                <button type="submit" className="qhse-btn-submit">
                   Dispatch Broadcast to Fleet
                 </button>
               </div>
@@ -982,24 +1057,24 @@ const QhsePortal = ({ defaultRole }) => {
       {/* ========================================================================= */}
       {activeModal === 'view-row' && selectedRowData && (
         <div className="qhse-modal-overlay">
-          <div className="qhse-modal-card">
+          <div className="qhse-modal-box">
             <div className="qhse-modal-header">
               <div className="flex items-center gap-2">
                 <ClipboardList className="w-5 h-5 text-sky-400" />
-                <h3 className="qhse-modal-title">Record Details: {selectedRowData.row.col1}</h3>
+                <h3>Record Details: {selectedRowData.row.col1}</h3>
               </div>
-              <button className="qhse-modal-close" onClick={() => setActiveModal(null)}>
+              <button className="qhse-modal-close-btn" onClick={() => setActiveModal(null)}>
                 <X className="w-5 h-5" />
               </button>
             </div>
             <div className="qhse-modal-body">
-              <div className="qhse-detail-grid">
+              <div className="grid gap-4 sm:grid-cols-2">
                 {Object.entries(selectedRowData.row).map(([key, value], idx) => {
                   const colName = currentModule?.tableColumns[idx] || key;
                   return (
-                    <div key={key} className="qhse-detail-item">
-                      <span className="qhse-detail-label">{colName}</span>
-                      <span className="qhse-detail-value">{value}</span>
+                    <div key={key} className="flex flex-col">
+                      <span className="qhse-form-label">{colName}</span>
+                      <span className="text-sm">{value}</span>
                     </div>
                   );
                 })}
@@ -1011,12 +1086,12 @@ const QhsePortal = ({ defaultRole }) => {
               </div>
             </div>
             <div className="qhse-modal-footer">
-              <button type="button" className="qhse-btn-ghost" onClick={() => setActiveModal(null)}>
+              <button type="button" className="qhse-btn-cancel" onClick={() => setActiveModal(null)}>
                 Close
               </button>
               <button
                 type="button"
-                className="qhse-btn-primary"
+                className="qhse-btn-submit"
                 onClick={() => {
                   setActiveModal(null);
                   showToast(`Action "${selectedRowData.actionName}" executed successfully.`);
