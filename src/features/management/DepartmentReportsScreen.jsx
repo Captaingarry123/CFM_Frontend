@@ -10,7 +10,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Badge, Button, Card, Figures, LinkButton, RecordTable, Screen } from '../../components/risk/parts';
 import { v2ErrorMessage } from '../../services/v2/apiV2Client';
-import { getDepartmentReports, raiseRecord } from '../../services/v2/managementApi';
+import { getDepartmentReports, listRecords, raiseRecord } from '../../services/v2/managementApi';
 import WorkflowRecordView from '../inbox/WorkflowRecordView';
 import NewLoginGate from '../shared/NewLoginGate';
 import { Field, TextArea, TextInput } from '../client-admin/parts';
@@ -26,11 +26,42 @@ const COLUMNS = [
   { key: 'from', label: 'From', ...cell((r) => [r.from.roleName, r.from.names.join(', ')].filter(Boolean).join(': ')) },
   { key: 'to', label: 'To', ...cell((r) => r.to?.roleName) },
   { key: 'period', label: 'Period', ...cell((r) => periodText(r.period)) },
-  { key: 'due', label: 'Due', ...cell((r) => date(r.dueAt)) },
+  { key: 'due', label: 'Due', render: (r) => <span className="whitespace-nowrap">{date(r.dueAt)}</span>, exportValue: (r) => date(r.dueAt) },
   { key: 'status', label: 'Status', render: (r) => <Badge tone={STATUS_TONE[r.status]}>{REPORT_STATUS[r.status]}</Badge>, exportValue: (r) => REPORT_STATUS[r.status] },
   { key: 'rating', label: 'Overall', ...cell((r) => r.record?.rating && labelOf(RATINGS, r.record.rating)) },
   { key: 'headline', label: 'Main message', ...cell((r) => r.record?.headline) },
 ];
+
+const HISTORY = [
+  { key: 'title', label: 'Report', render: (r) => <LinkButton>{r.title}</LinkButton>, exportValue: (r) => r.title },
+  { key: 'ref', label: 'Reference', ...cell((r) => r.ref) },
+  { key: 'by', label: 'Sent by', ...cell((r) => r.raisedBy?.name) },
+  { key: 'sent', label: 'Sent', ...cell((r) => date(r.createdAt)) },
+  { key: 'rating', label: 'Overall', ...cell((r) => labelOf(RATINGS, r.data.rating)) },
+  { key: 'headline', label: 'Main message', ...cell((r) => r.data.headline) },
+];
+
+/** Every accepted report this person may read, newest first. Loaded only when its tab is opened. */
+function History({ onOpen }) {
+  const [list, setList] = useState(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let cancelled = false;
+    listRecords('DRP', 'done')
+      .then((r) => !cancelled && setList(r))
+      .catch((e) => !cancelled && setError(v2ErrorMessage(e, 'Could not load the accepted reports')));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  if (error) return <p role="alert" className="!text-xs">{error}</p>;
+  return (
+    <>
+      {list && list.total > list.items.length ? <p className="!text-xs">Showing the latest {list.items.length} of {list.total}.</p> : null}
+      <RecordTable title={`${TITLE}: accepted`} columns={HISTORY} rows={list?.items || []} loading={!list} searchable onRowClick={(r) => onOpen(r.id)} emptyMessage="No accepted reports yet" />
+    </>
+  );
+}
 
 function ReportForm({ report, onSent, onClose }) {
   const [v, setV] = useState({ period: report.periods[0], figures: {} });
@@ -79,6 +110,7 @@ function Reports() {
   }
 
   const items = board?.items || [];
+  const history = tab === 'history';
   const view = views.find((x) => x.id === tab) || views[0];
   const toReview = views.find((x) => x.id === 'review')?.rows || [];
   const count = (rows, status) => (board ? countOf(rows, status) : '—');
@@ -113,17 +145,26 @@ function Reports() {
           />
           <Card>
             <div className="!space-y-3">
-              {views.length > 1 ? <Tabs label="Report lists" tabs={views.map((x) => ({ id: x.id, label: `${x.label} (${x.rows.length})` }))} value={view.id} onChange={setTab} /> : null}
-              <RecordTable
-                title={view ? `${TITLE}: ${view.label}` : TITLE}
-                columns={COLUMNS}
-                rows={view?.rows || []}
-                rowKey={(r) => r.id}
-                loading={!board}
-                searchable
-                onRowClick={(r) => r.record?.id && setOpenedId(r.record.id)}
-                emptyMessage="Your position does not send or receive reports"
+              <Tabs
+                label="Report lists"
+                tabs={[...views.map((x) => ({ id: x.id, label: `${x.label} (${x.rows.length})` })), { id: 'history', label: 'Accepted, all periods' }]}
+                value={history ? 'history' : view?.id}
+                onChange={setTab}
               />
+              {history ? (
+                <History onOpen={setOpenedId} />
+              ) : (
+                <RecordTable
+                  title={view ? `${TITLE}: ${view.label}` : TITLE}
+                  columns={COLUMNS}
+                  rows={view?.rows || []}
+                  rowKey={(r) => r.id}
+                  loading={!board}
+                  searchable
+                  onRowClick={(r) => r.record?.id && setOpenedId(r.record.id)}
+                  emptyMessage="Your position does not send or receive reports"
+                />
+              )}
             </div>
           </Card>
         </>

@@ -93,7 +93,15 @@ const keyWords = (key) => words(key.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLow
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+const ISO_TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d/;
+/** Answers picked from a list: the backend stores "machinery-breakdown". */
+const CODES = ['cause', 'eventType', 'kind', 'rating'];
+/** Names of keys that would read badly, and keys that say nothing to a person. */
+const LABELS = { inBudget: 'In the budget', ifNotApproved: 'What happens without it', reason: 'Why it is needed', headline: 'Main message', rating: 'Overall' };
+const HIDDEN = ['reportKey'];
+
 function answerText(value) {
+  if (typeof value === 'string' && ISO_TIME.test(value)) return new Date(value).toLocaleString();
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
   if (Array.isArray(value)) return value.map(answerText).filter(Boolean).join(', ');
   if (value && typeof value === 'object') return '';
@@ -106,11 +114,11 @@ const figureRows = (figures) => figures.map((f) => ({ key: `figures.${f.key}`, l
 /** What was filled in, as label and text. Internal ids are left out: people are named elsewhere. */
 export function answerRows(data) {
   return Object.entries(data || {})
-    .filter(([, v]) => !(typeof v === 'string' && UUID.test(v)))
+    .filter(([key, v]) => !HIDDEN.includes(key) && !(typeof v === 'string' && UUID.test(v)))
     .flatMap(([key, v]) => {
       if (key === 'figures' && Array.isArray(v)) return figureRows(v);
-      const isTime = ACTION_FIELDS[key]?.type === 'datetime' && v;
-      return [{ key, label: ACTION_FIELDS[key]?.label || keyWords(key), text: isTime ? new Date(v).toLocaleString() : answerText(v) }];
+      const text = CODES.includes(key) ? words(v) : answerText(v);
+      return [{ key, label: ACTION_FIELDS[key]?.label || LABELS[key] || keyWords(key), text }];
     })
     .filter((r) => r.text);
 }
