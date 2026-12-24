@@ -9,6 +9,11 @@
           "label": "Dashboard"
         },
         {
+          "id": "s-inbox",
+          "icon": "fa-solid fa-inbox",
+          "label": "Live Inbox"
+        },
+        {
           "id": "s-mytasks",
           "icon": "fa-solid fa-inbox",
           "label": "My Tasks (from Superintendent)"
@@ -323,6 +328,7 @@
   ],
   "titles": {
     "s-dash": "Dashboard — Crewing Officer",
+    "s-inbox": "Live Inbox",
     "s-notifications": "Notifications & Alerts",
     "s-mytasks": "My Tasks from Superintendent",
     "s-crewdb": "Crew Database",

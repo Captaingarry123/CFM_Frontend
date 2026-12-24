@@ -1,4 +1,5 @@
 import React from 'react';
+import PortalInboxScreen from '../../shared/PortalInboxScreen';
 import PortalRestHoursScreen from '../../shared/PortalRestHoursScreen';
 import PortalMyProfileScreen from '../../shared/PortalMyProfileScreen';
 import { PortalScreen } from '../../shared';
@@ -107,6 +108,7 @@ const ThirdOfficerPortalMainArea = ({
           </PortalScreen>
         ))}
 
+        <PortalInboxScreen activeScreen={activeScreen} />
         <PortalRestHoursScreen portalHandlers={portalHandlers} />
 
         <PortalMyProfileScreen

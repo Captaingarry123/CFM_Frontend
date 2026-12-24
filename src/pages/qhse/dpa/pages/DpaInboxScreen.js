@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import LiveInboxScreen from '../../../../features/inbox/LiveInboxScreen';
 
 export const DpaInboxScreen = ({
   inboxItems = [],
@@ -39,11 +40,12 @@ export const DpaInboxScreen = ({
 
   return (
     <div className="screen active" id="s-inbox">
+      <LiveInboxScreen />
       <div className="sh">
         <div>
-          <h2>Live Inbox</h2>
+          <h2>Sample records</h2>
           <div className="sub">
-            Records routed to you from every QHSE portal. Click a reference for its audit trail.
+            For trying out the workflow. They are kept in this browser only and are not saved to the server.
           </div>
         </div>
         <div className="sh-actions">

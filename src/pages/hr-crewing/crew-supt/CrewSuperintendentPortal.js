@@ -42,6 +42,7 @@ import CrewChangePlanningScreen from '../../../components/crewchanges/CrewChange
 import EscalationNotificationsScreen, { useNotificationUnread } from '../../../components/notifications/EscalationNotificationsScreen';
 import './CrewSuperintendentPortal.css';
 import '../../../components/shared/hrPortalSpacing.css';
+import LiveInboxScreen from '../../../features/inbox/LiveInboxScreen';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
 import PortalGlobalSearch from '../../../components/shared/PortalGlobalSearch';
 import LiveCrewProfileDirectory from '../../../components/portal/LiveCrewProfileDirectory';
@@ -80,6 +81,7 @@ const getUserInitials = (name) => {
 
 const SCREEN_ICONS = {
   's-dash': 'fa-solid fa-gauge-high',
+  's-inbox': 'fa-solid fa-inbox',
   's-hierarchy': 'fa-solid fa-sitemap',
   's-approvals': 'fa-solid fa-clipboard-check',
   's-worldmap': 'fa-solid fa-earth-americas',
@@ -234,7 +236,8 @@ function CrewSuperintendentPortalShell() {
     activeScreen === 's-budget' ||
     activeScreen === 's-expenses' ||
     activeScreen === 's-grievance-esc' ||
-    activeScreen === 's-meetings'
+    activeScreen === 's-meetings' ||
+    activeScreen === 's-inbox'
       ? null
       : portalScreensStructured[activeScreen] || portalScreensStructured['s-dash'];
 
@@ -502,6 +505,8 @@ function CrewSuperintendentPortalShell() {
           <div key={showProfile ? 'profile' : activeScreen} className="supt-content-pane">
             {showProfile ? (
               <RankProfileView portalName="Crewing Superintendent" loginRole="crewing-superintendent" chips={PROFILE_CHIPS} stats={PROFILE_STATS} onOpenSettings={() => handleNavigate('s-audit')} />
+            ) : activeScreen === 's-inbox' ? (
+              <LiveInboxScreen />
             ) : activeScreen === FLEET_VESSELS_SCREEN_ID ? (
               <CmFleetVesselsDatabaseScreen
                 activeTabs={activeTabs}

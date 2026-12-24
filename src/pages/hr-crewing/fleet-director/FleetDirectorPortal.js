@@ -19,6 +19,7 @@ import CertificatesExpiryScreen from '../../../components/certificates/Certifica
 import AuditActivityHistoryScreen from '../../../components/audit/AuditActivityHistoryScreen';
 import TasksDelegationScreen from '../../../components/tasks/TasksDelegationScreen';
 import { CmFleetVesselsDatabaseScreen } from '../../CmFleetVesselsDatabaseScreen';
+import LiveInboxScreen from '../../../features/inbox/LiveInboxScreen';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
 import PortalSidebarLogo from '../../../components/PortalSidebarLogo';
 import PortalGlobalSearch from '../../../components/shared/PortalGlobalSearch';
@@ -55,6 +56,7 @@ const FD_SCREEN_STORAGE_KEY = 'fleet_director_active_screen';
 
 const FD_PORTAL_SCREENS = new Set([
   'dashboard',
+  'inbox',
   'fleet-vessels',
   'vessel-overview',
   'vessel-drilldown',
@@ -1066,10 +1068,14 @@ function FleetDirectorPortalShell() {
         />
 
         <div className="sb-content">
-          {!sidebarCollapsed && ['dashboard', 'vessel-overview', 'vessel-drilldown', 'crew-changes', 'approvals'].some(canShow) && <div className="sbl">My Portal</div>}
+          {!sidebarCollapsed && ['dashboard', 'inbox', 'vessel-overview', 'vessel-drilldown', 'crew-changes', 'approvals'].some(canShow) && <div className="sbl">My Portal</div>}
           {canShow('dashboard') && <div className={`ni ${activeScreen === 'dashboard' ? 'active' : ''}`} onClick={() => nav('dashboard')} title="Fleet Dashboard">
             <i className="fa-solid fa-gauge-high"></i>
             <span className="ni-text">Fleet Dashboard</span>
+          </div>}
+          {canShow('inbox') && <div className={`ni ${activeScreen === 'inbox' ? 'active' : ''}`} onClick={() => nav('inbox')} title="Live Inbox">
+            <i className="fa-solid fa-inbox"></i>
+            <span className="ni-text">Live Inbox</span>
           </div>}
           {canShow('vessel-overview') && <div className={`ni ${activeScreen === 'vessel-overview' ? 'active' : ''}`} onClick={() => nav('vessel-overview')} title="Vessel Overview">
             <i className="fa-solid fa-ship"></i>
@@ -1192,7 +1198,7 @@ function FleetDirectorPortalShell() {
         <div id="topbar">
           <div id="pg-title">
             <i className="fa-solid fa-compass ic"></i>
-            <span id="pg-text">{activeScreen === 'dashboard' ? 'Fleet Dashboard' : activeScreen.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())}</span>
+            <span id="pg-text">{activeScreen === 'dashboard' ? 'Fleet Dashboard' : activeScreen === 'inbox' ? 'Live Inbox' : activeScreen.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())}</span>
           </div>
           <PortalGlobalSearch
             className="sb2"
@@ -1237,6 +1243,7 @@ function FleetDirectorPortalShell() {
         </div>
 
         <div id="content">
+          {activeScreen === 'inbox' && <LiveInboxScreen />}
 
           {/* SCREEN 1: FLEET DASHBOARD */}
           <div className={`screen ${activeScreen === 'dashboard' ? 'active' : ''}`} id="sc-dashboard">

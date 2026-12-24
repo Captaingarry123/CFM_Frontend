@@ -69,6 +69,7 @@ import {
   FileCheck,
   Plus,
   Trash2,
+  Inbox,
 } from "lucide-react";
 import "./MDDirectorPortal.css";
 import "../../../components/shared/hrPortalSpacing.css";
@@ -76,6 +77,7 @@ import "../../../components/shared/PortalApprovalActions.css";
 import { CollapsibleNotice } from "../../qhse/dpa/components/DPAPortalModals";
 import ComplianceReadinessScreen from "../../../components/compliance/ComplianceReadinessScreen";
 import { CmFleetVesselsDatabaseScreen } from "../../CmFleetVesselsDatabaseScreen";
+import LiveInboxScreen from "../../../features/inbox/LiveInboxScreen";
 import PortalLogoutButton from "../../../components/PortalLogoutButton";
 import PortalSidebarLogo from "../../../components/PortalSidebarLogo";
 import AuditActivityHistoryScreen from "../../../components/audit/AuditActivityHistoryScreen";
@@ -86,6 +88,7 @@ import { connectionLabel, useLiveVesselPositions } from "../../../hooks/useLiveV
 
 const SCREEN_TITLES = {
   dashboard: 'Executive Dashboard',
+  inbox: 'Live Inbox',
   financials: 'Financial Overview',
   payroll: 'Payroll Visibility',
   approvals: 'Approvals Center',
@@ -1310,8 +1313,9 @@ function MDDirectorPortalShell() {
         />
 
         <div className="sb-content">
-        {!sidebarCollapsed && ['dashboard', 'financials', 'approvals', 'policies-approvals', 'direct-reports', 'board-reports'].some(canShow) && <div className="sbl">My Portal</div>}
+        {!sidebarCollapsed && ['dashboard', 'inbox', 'financials', 'approvals', 'policies-approvals', 'direct-reports', 'board-reports'].some(canShow) && <div className="sbl">My Portal</div>}
         {canShow('dashboard') && <div {...getSidebarItemProps('dashboard')} title="Executive Dashboard"><Gauge size={15} strokeWidth={2.2} /><span className="ni-label">Executive Dashboard</span></div>}
+        {canShow('inbox') && <div {...getSidebarItemProps('inbox')} title="Live Inbox"><Inbox size={15} strokeWidth={2.2} /><span className="ni-label">Live Inbox</span></div>}
         {canShow('financials') && <div {...getSidebarItemProps('financials')} title="Financial Overview"><PieChart size={15} strokeWidth={2.2} /><span className="ni-label">Financial Overview</span></div>}
         {(canShow('payroll') || canShow('financials')) && <div {...getSidebarItemProps('payroll')} title="Payroll Visibility"><Wallet size={15} strokeWidth={2.2} /><span className="ni-label">Payroll Visibility</span></div>}
         {canShow('approvals') && <div {...getSidebarItemProps('approvals')} title="Approvals Center"><ClipboardCheck size={15} strokeWidth={2.2} /><span className="ni-label">Approvals Center</span></div>}
@@ -1460,6 +1464,7 @@ function MDDirectorPortalShell() {
         </div>
 
         <div id="content">
+          {activeScreen === 'inbox' && <LiveInboxScreen />}
 
           {/*  ═══════════════════════════════════════════════════
      SCREEN 1: EXECUTIVE DASHBOARD

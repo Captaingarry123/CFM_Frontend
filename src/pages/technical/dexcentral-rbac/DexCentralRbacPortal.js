@@ -12,6 +12,7 @@ import {
   Users,
   KeyRound,
   History,
+  Inbox,
   Settings,
   ChevronLeft,
   ChevronRight,
@@ -22,12 +23,14 @@ import {
   LayoutGrid
 } from 'lucide-react';
 import '../../hr-crewing/md-director/MDDirectorPortal.css';
+import LiveInboxScreen from '../../../features/inbox/LiveInboxScreen';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
 import PortalSidebarLogo from '../../../components/PortalSidebarLogo';
 import AuditActivityHistoryScreen from '../../../components/audit/AuditActivityHistoryScreen';
 
 const SCREEN_TITLES = {
   dashboard: 'RBAC Dashboard',
+  inbox: 'Live Inbox',
   roles: 'Roles & Permissions',
   'user-access': 'User Access',
   matrix: 'Access Matrix',
@@ -100,6 +103,10 @@ function DexCentralRbacPortalShell() {
           <div {...getSidebarItemProps('dashboard')} title="RBAC Dashboard">
             <Gauge size={15} strokeWidth={2.2} />
             <span className="ni-label">Dashboard</span>
+          </div>
+          <div {...getSidebarItemProps('inbox')} title="Live Inbox">
+            <Inbox size={15} strokeWidth={2.2} />
+            <span className="ni-label">Live Inbox</span>
           </div>
           <div {...getSidebarItemProps('roles')} title="Roles & Permissions">
             <ShieldCheck size={15} strokeWidth={2.2} />
@@ -232,6 +239,8 @@ function DexCentralRbacPortalShell() {
               </p>
             </div>
           </div>
+
+          {activeScreen === 'inbox' && <LiveInboxScreen />}
 
           {activeScreen === 'audit-log' && (
             <div className={`screen ${isScreenActive('audit-log') ? 'active' : ''}`} id="sc-audit-log">

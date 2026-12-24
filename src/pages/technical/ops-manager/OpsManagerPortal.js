@@ -10,9 +10,10 @@ import {
   ChevronLeft, ChevronRight, Search, Bell, Sun,
   Anchor, Ship, Fuel, BarChart2, FileText, Eye, ShoppingCart,
   DollarSign, BookOpen, ClipboardCheck, AlertOctagon, Flag,
-  Layers, Activity, Wrench, AlertTriangle, X
+  Layers, Activity, Wrench, AlertTriangle, X, Inbox,
 } from 'lucide-react';
 import './OpsManagerPortal.css';
+import LiveInboxScreen from '../../../features/inbox/LiveInboxScreen';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
 import PortalSidebarLogo from '../../../components/PortalSidebarLogo';
 import UnifiedProfileCard from '../../../components/UnifiedProfileCard';
@@ -27,6 +28,7 @@ const VESSELS = []; // Demo fleet removed (Ganesh, 5 Dec 2026). TODO(api): load 
 const MODULES = [
   { section: 'Operations Management', id: 'ops-portal',     name: 'Operations Manager Portal', icon: <Anchor size={14}/>,      access: 'FULL',
     tabs: ['Voyage Overview','Port Calls','Bunker Summary','Ops KPIs'] },
+  { section: 'Operations Management', id: 'inbox', name: 'Live Inbox', icon: <Inbox size={14} />, access: 'FULL', tabs: [] },
   { section: 'Operations Management', id: 'voyage-mgmt',    name: 'Voyage Management',          icon: <Ship size={14}/>,        access: 'FULL',
     tabs: ['Voyage Orders','Charter Party','Port Schedule','Stowage Plan'] },
   { section: 'Operations Management', id: 'bunker-mgmt',    name: 'Bunker Management',          icon: <Fuel size={14}/>,        access: 'FULL',
@@ -1778,6 +1780,8 @@ function OpsManagerPortalShell() {
                 onSecondaryAction={() => handleNavigate(0)}
               />
             </div>
+          ) : mod.id === 'inbox' ? (
+            <LiveInboxScreen />
           ) : (
             <>
               {/* Breadcrumb */}

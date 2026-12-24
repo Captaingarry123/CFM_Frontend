@@ -6,6 +6,7 @@ import { BASE_PATH, DEFAULT_PAGE_ID, SCREEN_IDS } from './portals/routes';
 import toast from 'react-hot-toast';
 import { Anchor, ChevronLeft, ChevronRight, Cog } from 'lucide-react';
 import { useAuth } from '../../../contexts/AuthContext';
+import LiveInboxScreen from '../../../features/inbox/LiveInboxScreen';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
 import PortalSidebarLogo from '../../../components/PortalSidebarLogo';
 import UnifiedProfileCard from '../../../components/UnifiedProfileCard';
@@ -426,6 +427,8 @@ function MarineSuperintendentPortalShell() {
                 onSecondaryAction={handleModuleHome}
               />
             </div>
+          ) : currentModule === 'inbox' ? (
+            <LiveInboxScreen />
           ) : (
             <ModuleContent
               activeModule={activeModule}

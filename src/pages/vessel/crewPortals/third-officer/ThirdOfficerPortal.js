@@ -13,6 +13,7 @@ import { enhanceToCustomSelects } from '../shared/seCustomSelects';
 
 const SCREEN_TITLES = {
   's-dash': 'Dashboard',
+  's-inbox': 'Live Inbox',
   's-pms': 'TechDex PMS',
   's-drills': 'Safety Drills',
   's-riskassess': 'Risk Assessment',
@@ -48,6 +49,12 @@ const SIDEBAR_SECTIONS = [
         "icon": "fa-solid fa-gauge-high",
         "label": "Dashboard",
         "defaultActive": true
+      },
+      {
+        "id": "s-inbox",
+        "icon": "fa-solid fa-inbox",
+        "label": "Live Inbox",
+        "defaultActive": false
       },
       {
         "id": "s-pms",

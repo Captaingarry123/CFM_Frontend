@@ -16,6 +16,10 @@ const SCREEN_TITLES = {
     'icon': 'fa-gauge-high',
     'label': 'Dashboard'
   },
+  's-inbox': {
+    'icon': 'fa-inbox',
+    'label': 'Live Inbox'
+  },
   's-pms': {
     'icon': 'fa-gears',
     'label': 'TechDex PMS'
@@ -143,6 +147,7 @@ const SIDEBAR_SECTIONS = [
     label: 'Overview',
     items: [
       { id: 's-dash', icon: 'fa-solid fa-gauge-high', label: 'Dashboard' },
+      { id: 's-inbox', icon: 'fa-solid fa-inbox', label: 'Live Inbox' },
       { id: 's-pms', icon: 'fa-solid fa-gears', label: 'TechDex PMS' }
     ]
   },

@@ -4,6 +4,7 @@ export const BASE_PATH = '/client/' + SLUG;
 export const DEFAULT_PAGE_ID = "eco-overview";
 export const SCREEN_IDS = [
   "eco-overview",
+  "inbox",
   "eco-marpol",
   "eco-ets",
   "eco-bwm",

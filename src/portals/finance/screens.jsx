@@ -13,6 +13,7 @@ import { CreateScreen, EscalationsScreen, InboxScreen, TasksScreen } from '../..
 import { GiftsInterestsScreen } from '../../components/risk/screens/Compliance';
 import { ReleasedToFinanceScreen, VendorsScreen, VesselBudgetsScreen } from '../../components/risk/screens/Departments';
 import { SettingsScreen, WorkflowsScreen } from '../../components/risk/screens/Reference';
+import LiveInboxScreen from '../../features/inbox/LiveInboxScreen';
 
 const ESCALATION_PATH = 'Finance team → Financial Controller → Finance Director → Managing Director';
 
@@ -59,6 +60,15 @@ export const SCREEN_NEEDS = {
   'vessel-budgets': 'departments',
   'released-to-finance': 'departments',
   vendors: 'vendors',
+};
+
+/**
+ * The new backend has no finance workspace yet, but it does have an inbox of
+ * tasks, escalations and forms for the finance roles it knows. Until the
+ * workspace can be loaded, the Live Inbox shows that.
+ */
+export const SCREEN_FALLBACKS = {
+  inbox: () => <LiveInboxScreen showSignOut={false} />,
 };
 
 export default screens;

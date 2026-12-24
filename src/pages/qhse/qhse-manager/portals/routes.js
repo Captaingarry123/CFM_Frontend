@@ -4,6 +4,7 @@ export const BASE_PATH = '/client/' + SLUG;
 export const DEFAULT_PAGE_ID = "qm-overview";
 export const SCREEN_IDS = [
   "qm-overview",
+  "inbox",
   "qm-audits",
   "qm-ncr",
   "my-profile"

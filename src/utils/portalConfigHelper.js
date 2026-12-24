@@ -185,6 +185,8 @@ const CORE_UTILITY_SECTIONS = new Set([
   'dashboard',
   's-dash',
   's-dashboard',
+  'inbox', // new in every portal, so saved portal configs do not list it yet
+  's-inbox',
   'fleet-vessels',
   's-fleet-vessels',
   'vessels',

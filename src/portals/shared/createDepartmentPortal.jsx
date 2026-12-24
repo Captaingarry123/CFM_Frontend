@@ -16,12 +16,12 @@ import WorkspaceTopbarActions from './WorkspaceTopbarActions';
 /**
  * `definition` is one position: { portalId, role, nav, extraScreens }. `extraScreens`
  * holds the screens it does not share, such as its dashboard.
- * `shared` is the same for the whole department: { department, api, screens, screenNeeds, useNavBadges }.
+ * `shared` is the same for the whole department: { department, api, screens, screenNeeds, screenFallbacks, useNavBadges }.
  * `account` is who is signed in to the new backend; the sample preview has none.
  */
 export function createDepartmentPortal(definition, shared, { basePath, account, api = shared.api, isSample = false }) {
   const { portalId, role, nav, extraScreens } = definition;
-  const { department, screens, screenNeeds = {}, useNavBadges } = shared;
+  const { department, screens, screenNeeds = {}, screenFallbacks = {}, useNavBadges } = shared;
   const all = { ...screens, ...extraScreens };
   const items = nav.flatMap((section) => section.items);
   const title = definition.title || `${roleLabel(role)} Portal`;
@@ -39,7 +39,7 @@ export function createDepartmentPortal(definition, shared, { basePath, account, 
     defaultScreen: 'dashboard',
     nav,
     screens: Object.fromEntries(
-      items.map(({ id, label }) => [id, withWorkspaceState(all[id], { title: label, needs: screenNeeds[id] })])
+      items.map(({ id, label }) => [id, withWorkspaceState(all[id], { title: label, needs: screenNeeds[id], Fallback: screenFallbacks[id] })])
     ),
     Provider: WorkspaceProvider,
     useNavBadges,

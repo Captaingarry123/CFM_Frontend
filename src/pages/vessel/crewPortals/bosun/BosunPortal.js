@@ -13,6 +13,7 @@ import { enhanceBosunCustomSelects } from '../shared/seCustomSelects';
 
 const SCREEN_TITLES = {
   's-dash': 'Dashboard',
+  's-inbox': 'Live Inbox',
   's-pms': 'TechDex PMS',
   's-workplan': 'Daily Work Plan',
   's-crewassign': 'AB/OS Work Assignment',
@@ -36,6 +37,12 @@ const SIDEBAR_SECTIONS = [
         "icon": "fa-solid fa-chart-line",
         "label": "Dashboard",
         "defaultActive": true
+      },
+      {
+        "id": "s-inbox",
+        "icon": "fa-solid fa-inbox",
+        "label": "Live Inbox",
+        "defaultActive": false
       },
       {
         "id": "s-pms",

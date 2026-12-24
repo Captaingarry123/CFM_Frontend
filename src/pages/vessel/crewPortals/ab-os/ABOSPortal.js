@@ -13,6 +13,7 @@ import { enhanceAbosCustomSelects } from '../shared/seCustomSelects';
 
 const SCREEN_TITLES = {
   's-dash': 'Dashboard',
+  's-inbox': 'Live Inbox',
   's-mytasks': 'My Tasks Today',
   's-taskreport': 'Task Completion Report',
   's-defreport': 'Deficiency Report',
@@ -32,6 +33,12 @@ const SIDEBAR_SECTIONS = [
         "icon": "fa-solid fa-chart-line",
         "label": "Dashboard",
         "defaultActive": true
+      },
+      {
+        "id": "s-inbox",
+        "icon": "fa-solid fa-inbox",
+        "label": "Live Inbox",
+        "defaultActive": false
       }
     ]
   },

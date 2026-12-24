@@ -4,10 +4,17 @@ import financeApi from '../../services/financeApi';
 import financeDepartment from '../../components/finance/department';
 import FinanceDashboard from '../../components/finance/screens/Dashboard';
 import { createDepartmentPortal } from '../shared/createDepartmentPortal';
-import screens, { SCREEN_NEEDS } from './screens';
+import screens, { SCREEN_FALLBACKS, SCREEN_NEEDS } from './screens';
 import { useNavBadges } from './useNavBadges';
 
-const shared = { department: financeDepartment, api: financeApi, screens, screenNeeds: SCREEN_NEEDS, useNavBadges };
+const shared = {
+  department: financeDepartment,
+  api: financeApi,
+  screens,
+  screenNeeds: SCREEN_NEEDS,
+  screenFallbacks: SCREEN_FALLBACKS,
+  useNavBadges,
+};
 
 export function createFinancePortal({ basePath, account, api, isSample, ...definition }) {
   const screenIds = definition.nav.flatMap(({ items }) => items.map(({ id }) => id));

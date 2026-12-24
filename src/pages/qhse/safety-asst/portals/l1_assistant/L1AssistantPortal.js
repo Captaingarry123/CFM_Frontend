@@ -3,7 +3,8 @@ import { RL, STEPFORM } from '../../shared/constants/data';
 import { DataService, useSafetyAssistantDataStore } from '../../shared/services/DataService';
 import { useUiStore } from '../../stores/uiStore';
 import { L1_FORMS } from './forms';
-import { LiveInboxScreen } from '../../components/LiveInboxScreen';
+import LiveInboxScreen from '../../../../../features/inbox/LiveInboxScreen';
+import { SampleInboxScreen } from '../../components/SampleInboxScreen';
 import { WorkflowsScreen } from '../../components/WorkflowsScreen';
 import { EscalationMatrixScreen } from '../../components/EscalationMatrixScreen';
 import { EscalationsScreen } from '../../components/EscalationsScreen';
@@ -481,8 +482,9 @@ export function L1AssistantPortal({ onOpenForm, onShowTrail, activeScreen: contr
           )}
 
           {/* SCREEN: LIVE INBOX */}
+          {activeScreen === 'inbox' && <LiveInboxScreen />}
           {activeScreen === 'inbox' && (
-            <LiveInboxScreen
+            <SampleInboxScreen
               currentRole="SA"
               onAct={(id) => {
                 const record = DataService.getRecord(id);

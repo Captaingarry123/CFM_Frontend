@@ -1,4 +1,5 @@
 import React from 'react';
+import PortalInboxScreen from '../../shared/PortalInboxScreen';
 import PortalRestHoursScreen from '../../shared/PortalRestHoursScreen';
 import { PortalScreen } from '../../shared';
 import ChiefOfficerPortalModals from './ChiefOfficerPortalModals';
@@ -139,6 +140,7 @@ const ChiefOfficerPortalMainArea = ({
           </PortalScreen>
         ))}
 
+        <PortalInboxScreen activeScreen={activeScreen} />
         <PortalRestHoursScreen portalHandlers={portalHandlers} />
       </div>
 

@@ -10,9 +10,10 @@ import {
   ChevronLeft, ChevronRight, Search, Bell,
   Anchor, Ship, FileText, ShoppingCart,
   DollarSign, BookOpen, ClipboardCheck, AlertOctagon, Wrench,
-  AlertTriangle, Layers, Activity, Package, HardHat, X, Cog,
+  AlertTriangle, Layers, Activity, Package, HardHat, X, Cog, Inbox,
 } from 'lucide-react';
 /* PortEngineerPortal.css loaded once via App.js (fixed order) */
+import LiveInboxScreen from '../../../features/inbox/LiveInboxScreen';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
 import PortalSidebarLogo from '../../../components/PortalSidebarLogo';
 import UnifiedProfileCard from '../../../components/UnifiedProfileCard';
@@ -23,6 +24,7 @@ import { VESSELS, CONTENT_MAP, AccessBanner, CreateJobOrderButton, CreatePurchas
 const MODULES = [
   { section: 'Technical Management', id: 'to-portal', name: 'Port Engineer Portal', icon: <Wrench size={14} />, access: 'FULL',
     tabs: ['My Tasks', 'Job Orders', 'PO Tracker', 'Document Submissions'] },
+  { section: 'Technical Management', id: 'inbox', name: 'Live Inbox', icon: <Inbox size={14} />, access: 'FULL', tabs: [] },
   { section: 'Planned Maintenance', id: 'pms', name: 'PMS Dashboard', icon: <Activity size={14} />, access: 'FULL',
     tabs: ['Due Jobs', 'Overdue', 'Completed', 'Class Items'] },
   { section: 'Planned Maintenance', id: 'jobs', name: 'Job Orders', icon: <Wrench size={14} />, access: 'FULL',
@@ -633,6 +635,8 @@ function PortEngineerPortalShell() {
                 onSecondaryAction={() => handleNavigate(0)}
               />
             </div>
+          ) : mod.id === 'inbox' ? (
+            <LiveInboxScreen />
           ) : (
             <>
               <div className="bc">

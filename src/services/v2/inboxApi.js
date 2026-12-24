@@ -1,0 +1,22 @@
+/**
+ * Live Inbox API (new backend, /api/v2). One function per route; errors go
+ * through to the screen, which shows v2ErrorMessage(err).
+ *
+ * The server decides what is waiting on whom and who may take each step. The
+ * screens only show what it returns.
+ */
+import { apiV2 } from './apiV2Client';
+
+const data = (p) => p.then((r) => r.data);
+
+/** { waitingForMe, waitingForms, raisedByMe, counts: { waiting, overdue } } for the person signed in. */
+export const getInbox = () => data(apiV2.get('/inbox'));
+
+/** One record with its history and the actions this person may take on it now. */
+export const getWorkflowRecord = (id) => data(apiV2.get(`/workflow-records/${id}`));
+
+/** body: { action, note?, values?, evidence?: [{ name }] } */
+export const actOnWorkflowRecord = (id, body) => data(apiV2.post(`/workflow-records/${id}/actions`, body));
+
+/** Office colleagues an escalation can be passed on to. */
+export const listPeople = () => data(apiV2.get('/people'));

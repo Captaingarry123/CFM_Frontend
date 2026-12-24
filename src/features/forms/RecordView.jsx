@@ -64,7 +64,7 @@ function ForwardBox({ recordId, onDone }) {
         <ul className="sm:col-span-2 !text-xs">
           {people.map((p) => (
             <li key={p.id}>
-              <button type="button" className="!py-1 text-left text-dx-brand hover:underline" onClick={() => setTo(p)}>
+              <button type="button" className="!py-1 text-left !text-dx-brand hover:underline" onClick={() => setTo(p)}>
                 {p.name}, {p.roleName}
               </button>
             </li>
@@ -112,20 +112,20 @@ export default function RecordView({ recordId, onClose, onChanged, onRaise }) {
     }
   };
 
-  if (!rec) return <p className="!p-4 !text-xs text-dx-muted">Loading…</p>;
+  if (!rec) return <p className="!p-4 !text-xs !text-dx-muted">Loading…</p>;
   const editing = rec.canEdit;
 
   return (
-    <section className="!space-y-3 !p-4 text-dx-text">
+    <section className="!space-y-3 !p-4 !text-dx-text">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="!text-xs text-dx-muted">{rec.template.category} · {rec.template.code} · version {rec.templateVersion.number}</p>
-          <h2 className="!text-base font-semibold">{rec.template.title}</h2>
-          <p className="!text-xs text-dx-muted">
+          <p className="!text-xs !text-dx-muted">{rec.template.category} · {rec.template.code} · version {rec.templateVersion.number}</p>
+          <h2 className="!text-base font-semibold !text-dx-text">{rec.template.title}</h2>
+          <p className="!text-xs !text-dx-muted">
             {rec.reference || 'Not yet submitted'} · {rec.vessel ? `${rec.vessel.name} · ` : ''}
             Raised by {rec.createdBy.name} on {fmt(rec.createdAt)}
           </p>
-          <p className="!mt-1 !text-xs font-semibold">{statusText(rec)}</p>
+          <p className="!mt-1 !text-xs font-semibold !text-dx-text">{statusText(rec)}</p>
         </div>
         <div className="flex flex-wrap gap-2 print:hidden">
           <Button kind="secondary" onClick={() => window.print()}>Print / PDF</Button>
@@ -143,7 +143,7 @@ export default function RecordView({ recordId, onClose, onChanged, onRaise }) {
 
       {sections.map(([title, fields]) => (
         <div key={title || 'main'} className="rounded-[var(--dx-radius)] border border-dx-border bg-dx-surface !p-4">
-          {title ? <h3 className="!mb-2 !text-sm font-semibold">{title}</h3> : null}
+          {title ? <h3 className="!mb-2 !text-sm font-semibold !text-dx-text">{title}</h3> : null}
           <div className="grid gap-3 sm:grid-cols-2">
             {fields.map((f) => (
               <FieldInput
@@ -201,21 +201,21 @@ export default function RecordView({ recordId, onClose, onChanged, onRaise }) {
       </div>
 
       <div className="rounded-[var(--dx-radius)] border border-dx-border bg-dx-surface !p-4">
-        <h3 className="!mb-2 !text-sm font-semibold">History</h3>
+        <h3 className="!mb-2 !text-sm font-semibold !text-dx-text">History</h3>
         <ol className="!space-y-2 !text-xs">
           {rec.history.map((h) => (
             <li key={h.id} className="border-l-2 border-dx-border !pl-3">
               <p>
-                <span className="font-semibold">{historyLabel(h)}</span>
+                <span className="font-semibold !text-dx-text">{historyLabel(h)}</span>
                 {' · '}{h.by.name}, {h.by.roleName || h.by.roleKey} · {fmt(h.at)}
               </p>
-              {h.comment ? <p className="whitespace-pre-wrap text-dx-muted">{h.comment}</p> : null}
+              {h.comment ? <p className="whitespace-pre-wrap !text-dx-muted">{h.comment}</p> : null}
             </li>
           ))}
         </ol>
         {rec.raisedRecords?.length ? (
           <>
-            <h4 className="!mt-3 !text-xs font-semibold">Raised from this form</h4>
+            <h4 className="!mt-3 !text-xs font-semibold !text-dx-text">Raised from this form</h4>
             <ul className="!text-xs">
               {rec.raisedRecords.map((r) => (
                 <li key={r.id}>{r.reference || 'Draft'} · {r.title} · {r.status.replace('_', ' ')}</li>
