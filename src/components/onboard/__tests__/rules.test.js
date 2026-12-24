@@ -28,10 +28,11 @@ test('a permit lasts 12 hours at most and says when it has expired', () => {
   expect(permitTimeProblem({ validFrom: at(0), validTo: at(12) })).toBe('');
   expect(permitTimeProblem({ validFrom: at(0), validTo: at(12.1) })).toMatch(/12 hours/);
   expect(permitTimeProblem({ validFrom: at(2), validTo: at(1) })).toMatch(/after the start/);
-  const issued = (from, to) => permitState({ status: 'In Progress', step: 2, data: { validFrom: at(from), validTo: at(to) } }).label;
+  const issued = (from, to) => permitState({ status: 'In Progress', step: 3, data: { validFrom: at(from), validTo: at(to) } }).label;
   expect(issued(-1, 1)).toBe('Issued');
   expect(issued(-3, -1)).toBe('Expired, stop work');
   expect(issued(1, 3)).toBe('Issued, not started yet');
+  expect(permitState({ status: 'In Progress', step: 2, data: {} }).label).toMatch(/no work allowed/);
 });
 
 test('a detector that failed is out of use, whatever its date says', () => {

@@ -7,6 +7,7 @@ import { createSampleApi } from '../../../services/onboard/sampleApi';
 import { ALL_CREW_RANKS } from '../../../constants/crewRanks';
 import OnboardPortal from '..';
 import { createOnboardPortal } from '../createOnboardPortal';
+import PermitsToSign from '../PermitsToSign';
 import definitions, { definitionForRank } from '../definitions';
 
 jest.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ user: null, logout: jest.fn() }) }));
@@ -113,7 +114,7 @@ test('the shared Live Inbox opens for a real login, and is left out of the sampl
   expect(screen.queryByText(/Sign in with your new DexCentral login/)).not.toBeInTheDocument();
 });
 
-test('a permit is not issued on bad air', async () => {
+test('a permit is not sent for signature on bad air', async () => {
   await open(definitionForRank('Safety Officer'), 'permits');
   fireEvent.click(within(main()).getAllByRole('button', { name: 'Act' })[0]);
   const dialog = screen.getByRole('dialog');
@@ -123,8 +124,36 @@ test('a permit is not issued on bad air', async () => {
   type(/^H2S/, '0');
   type(/^CO ppm/, '0');
   type(/^Gas detector used/, 'GD-01');
-  type(/^Authorised by/, 'Chief Engineer');
+  type(/^To be signed by/, 'CE');
   within(dialog).getAllByRole('checkbox').forEach((box) => fireEvent.click(box));
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Issue permit' }));
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Send for signature' }));
   expect(await within(dialog).findByText(/Oxygen 18% is outside/)).toBeInTheDocument();
+});
+
+test.each([['CE'], ['MASTER']])('%s signs a permit with a PIN', async (role) => {
+  render(<PermitsToSign session={{ demoLogin: true }} role={role} />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Act' }));
+  const dialog = screen.getByRole('dialog');
+  const press = (name) => fireEvent.click(within(dialog).getByRole('button', { name }));
+  within(dialog).getAllByRole('checkbox').forEach((box) => fireEvent.click(box));
+  press('Sign and issue');
+  expect(within(dialog).getByText('Please complete this field')).toBeInTheDocument(); // the PIN
+
+  const pin = within(dialog).getByLabelText(/^Sign-off PIN/);
+  expect(pin).toHaveAttribute('type', 'password');
+  fireEvent.change(pin, { target: { value: '1234' } });
+  press('Sign and issue');
+  expect(await screen.findByText('Waiting for my signature (0)')).toBeInTheDocument();
+  expect(printedErrors()).toEqual([]);
+});
+
+test('a real login of the Chief Engineer gets no sample permits', async () => {
+  render(<PermitsToSign session={{ crewMember: 'Asha Rao' }} role="CE" />);
+  expect(await screen.findByText(/not connected/i)).toBeInTheDocument();
+});
+
+test('on the computer of the Safety Officer the signer is asked to type the PIN in person', async () => {
+  await open(definitionForRank('Safety Officer'), 'permits');
+  fireEvent.click(within(main()).getByRole('button', { name: 'Chief Engineer signs here' }));
+  expect(within(screen.getByRole('dialog')).getByText(/Erik Haugen \(Chief Engineer\) types their own PIN here, in person/)).toBeInTheDocument();
 });

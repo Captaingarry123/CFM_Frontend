@@ -16,9 +16,9 @@ import workflowCatalogue from '../../components/risk/workflowCatalogue.json';
 import { roleLabel } from '../../components/risk/roles';
 import { dayFromToday, isOpen, isSamePerson, isWaitingOn } from '../../components/risk/rules';
 import { FORMS, isFormFor } from '../../components/onboard/forms';
-import { canStopPermit } from '../../components/onboard/forms/permitForms';
+import { canSignPermit, canStopPermit } from '../../components/onboard/forms/permitForms';
 import { FIT } from '../../components/onboard/forms/options';
-import { DPA_CONCERN, FITTER, MEDIC, SAFETY_OFFICER, WELDER } from '../../components/onboard/roles';
+import { DPA_CONCERN, FITTER, MEDIC, PERMIT_SIGNERS, SAFETY_OFFICER, WELDER } from '../../components/onboard/roles';
 import { isOvenInRange, isPermitActive, passesTestGas, PERMIT_STEP, restOf, stockOf, takeFromStock } from '../../components/onboard/rules';
 
 const workflows = Object.fromEntries(workflowCatalogue.map((workflow) => [workflow.id, workflow]));
@@ -42,10 +42,11 @@ const gasTest = ({ oxygen, flammable, h2s, co, co2 }) =>
 const HISTORY = {
   'permit-request': ({ permitType, location, correction }) =>
     correction ? `Requested again. Corrected: ${correction}` : `Requested: ${permitType} — ${location}`,
-  'permit-issue': (values) =>
-    `Permit issued. ${gasTest(values)}, tested with ${values.detectorId}. All safety checks done. Authorised by the ${values.authorisedBy}${
+  'permit-check': (values) =>
+    `Safety checks done. ${gasTest(values)}, tested with ${values.detectorId}. Sent to the ${roleLabel(values.signBy)} for signature${
       values.conditions ? `. Conditions: ${values.conditions}` : ''
     }`,
+  'permit-sign': ({ signedOn }) => `Signed with their own PIN ${signedOn}. Permit issued`,
   'permit-hand-back': ({ workDone }) => `Handed back, all checks done: ${workDone}`,
   'permit-close': ({ inspection }) => `Inspected and closed: ${inspection}`,
   'job-record': ({ instructedBy }) => `Recorded on instruction of the ${instructedBy}`,
@@ -64,7 +65,7 @@ const HISTORY = {
 
 function dueAtOf({ workflow, step, data }) {
   const endOfDay = (day) => (day ? new Date(`${day}T18:00:00`).toISOString() : null);
-  if (workflow === 'WF-PTW' && step === PERMIT_STEP.check) return new Date(data.validFrom).toISOString();
+  if (workflow === 'WF-PTW' && [PERMIT_STEP.check, PERMIT_STEP.sign].includes(step)) return new Date(data.validFrom).toISOString();
   if (workflow === 'WF-PTW' && step === PERMIT_STEP.work) return new Date(data.validTo).toISOString();
   if (workflow === 'WF-JOB') return endOfDay(data.dueOn);
   if (workflow === 'WF-HAZ') return endOfDay(data.targetOn);
@@ -75,6 +76,7 @@ function ownerOfStep(state, record) {
   const { role } = workflows[record.workflow].steps[record.step];
   if (role === 'RAISER') return record.raisedBy;
   if (role === 'ASSIGNEE') return record.assignedTo;
+  if (role === 'AUTHORISER') return PEOPLE[record.data.signBy];
   if (role === 'QHSE' && record.data.reportType === DPA_CONCERN) return PEOPLE.DPA;
   return PEOPLE[role];
 }
@@ -297,14 +299,33 @@ const LIST_FORMS = {
 
 /* ---------- steps with a rule of their own ---------- */
 
-const GAS_TEST = ['oxygen', 'flammable', 'h2s', 'co', 'co2', 'detectorId', 'authorisedBy', 'conditions'];
+const GAS_TEST = ['oxygen', 'flammable', 'h2s', 'co', 'co2', 'detectorId', 'testedAt', 'signBy', 'signature', 'conditions'];
+/** An old gas test and signature say nothing about the air after the work was stopped or the permit was returned. */
+const clearSafetyChecks = (record) => GAS_TEST.forEach((name) => delete record.data[name]);
+
+/** The real PIN is checked by the server, or offline against the salted hash on the ship's device. */
+const SAMPLE_PIN = '1234';
+
+function signPermit(state, me, record, { pin, ...values }, action) {
+  const signer = record.owner;
+  if (!canSignPermit(record) || (me.role !== SAFETY_OFFICER && !isSamePerson(me, signer))) {
+    throw new Error('This permit does not wait for your signature. Please reopen it');
+  }
+  if (pin !== SAMPLE_PIN) throw new Error('Wrong PIN. Nothing was signed');
+  const signedOn = me.role === SAFETY_OFFICER ? "on the Safety Officer's computer" : 'in their own portal';
+  const done = act(state, signer, record, 'permit-sign', action, { signedOn, reason: values.reason });
+  delete record.data.signedOn;
+  if (done === 'sent') record.data.signature = { name: signer.name, role: signer.role, at: now() };
+  if (done === 'returned') clearSafetyChecks(record);
+  return done === 'sent' ? `${record.id} signed by ${signer.name}. Work may start` : describeMove(record, done);
+}
 
 /** Forms on a record that does not wait on the person who fills them in. */
 const SIDE_FORMS = {
+  'permit-sign': signPermit,
   'permit-stop': (state, me, record, { stopReason }) => {
     if (!canStopPermit(record)) throw new Error('This permit is not issued any more');
-    // An old gas test says nothing about the air after the work was stopped.
-    GAS_TEST.forEach((name) => delete record.data[name]);
+    clearSafetyChecks(record);
     addHistory(record, me, `Work stopped: ${stopReason}`);
     Object.assign(record, {
       step: PERMIT_STEP.request, status: 'Returned', returnReason: `Work stopped: ${stopReason}`, owner: record.raisedBy, dueAt: null, updatedAt: now(),
@@ -338,6 +359,7 @@ function takeStep(state, me, record, formId, action, values) {
   if (!isWaitingOn(record, me)) throw new Error('This record was changed in another portal. Please reopen it');
   if (formId === 'medical-follow-up') return followUp(state, me, record, values);
   const done = act(state, me, record, formId, action, answersFor(formId, action, withoutTicks(values)));
+  if (formId === 'permit-check' && done === 'sent') record.data.testedAt = now();
   delete record.data.evidence; // kept in the list of documents
   if (record.workflow === 'WF-PTW') record.title = TITLES['WF-PTW'](record.data);
   return describeMove(record, done);
@@ -349,6 +371,7 @@ function mayRead(me, record) {
   const isMine = isSamePerson(record.raisedBy, me) || isSamePerson(record.assignedTo, me);
   if (record.workflow === 'WF-MED' || record.workflow === 'WF-RST') return me.role === MEDIC;
   if (record.workflow === 'WF-INJ') return [MEDIC, SAFETY_OFFICER].includes(me.role);
+  if (PERMIT_SIGNERS.includes(me.role)) return record.workflow === 'WF-PTW' && record.data.signBy === me.role;
   if (['WF-PTW', 'WF-HAZ'].includes(record.workflow)) return isMine || me.role === SAFETY_OFFICER;
   return isMine;
 }
@@ -365,7 +388,7 @@ function crewFor(state, me) {
   return state.crew.map(({ id, name, rank }) => ({ id, name, rank }));
 }
 
-/** One set of data shared by the four positions, so a step done by one arrives with the next. */
+/** One set of data for the four positions and the two who sign permits, so a step done by one arrives with the next. */
 export function createSampleApi() {
   const state = sampleOnboard();
   const copy = (value) => JSON.parse(JSON.stringify(value));
@@ -378,7 +401,7 @@ export function createSampleApi() {
       const values = fileNames(submitted);
       if (shown) {
         const record = find(state.records, shown.id);
-        return SIDE_FORMS[formId] ? SIDE_FORMS[formId](state, me, record, values) : takeStep(state, me, record, formId, action, values);
+        return SIDE_FORMS[formId] ? SIDE_FORMS[formId](state, me, record, values, action) : takeStep(state, me, record, formId, action, values);
       }
       if (LIST_FORMS[formId]) return LIST_FORMS[formId](state, me, itemId, values);
       const record = start(state, me, formId, STARTS[formId], values);
@@ -398,11 +421,12 @@ export function createSampleApi() {
           crew: crewFor(state, me),
           personal: state.personal[role],
           records: state.records.filter((record) => mayRead(me, record)),
-          ...Object.fromEntries(LISTS_OF[role].map((name) => [name, state[name]])),
+          ...Object.fromEntries((LISTS_OF[role] || []).map((name) => [name, state[name]])),
           equipmentChecks: state.equipmentChecks.filter((check) => check.role === role),
           activeHotWork: state.records
             .filter((record) => isPermitActive(record) && record.data.permitType === 'Hot work')
             .map(({ id, data }) => ({ id, location: data.location })),
+          samplePin: role === SAFETY_OFFICER || PERMIT_SIGNERS.includes(role) ? SAMPLE_PIN : undefined,
           loadedAt: now(),
           missing: [],
         }),

@@ -15,13 +15,16 @@ function ship() {
   };
 }
 
-const GAS = { oxygen: '20.9', flammable: '0', h2s: '0', co: '0', detectorId: 'GD-01', authorisedBy: 'Chief Engineer', issueChecks: ['x'] };
+const GAS = { oxygen: '20.9', flammable: '0', h2s: '0', co: '0', detectorId: 'GD-01', signBy: 'CE', issueChecks: ['x'] };
+const PIN = { pin: '1234' }; // of the sample data
 
 test('a permit goes to the Safety Officer and back, and is closed after inspection', async () => {
   const { ofWorkflow, find, act } = ship();
   const [permit] = await ofWorkflow('SO', 'WF-PTW');
-  await act('SO', 'permit-issue', permit, GAS);
-  expect(await find('FTR', permit.id)).toMatchObject({ step: 2, owner: { role: 'FTR' } });
+  await act('SO', 'permit-check', permit, GAS);
+  expect(await find('FTR', permit.id)).toMatchObject({ step: 2, owner: { role: 'CE' } });
+  await act('CE', 'permit-sign', permit, PIN);
+  expect(await find('FTR', permit.id)).toMatchObject({ step: 3, owner: { role: 'FTR' }, data: { signature: { role: 'CE', name: 'Erik Haugen' } } });
   await act('FTR', 'permit-hand-back', permit, { workDone: 'Bracket fitted' });
   await act('SO', 'permit-close', permit, { inspection: 'Clean' });
   const closed = await find('FTR', permit.id);
@@ -34,19 +37,56 @@ test('a permit goes to the Safety Officer and back, and is closed after inspecti
 test('stopping work takes the permit back and forgets the gas test', async () => {
   const { ofWorkflow, find, act } = ship();
   const [permit] = await ofWorkflow('SO', 'WF-PTW');
-  await act('SO', 'permit-issue', permit, GAS);
+  await act('SO', 'permit-check', permit, GAS);
+  await act('CE', 'permit-sign', permit, PIN);
   await act('SO', 'permit-stop', permit, { stopReason: 'Gas alarm' });
   const stopped = await find('FTR', permit.id);
   expect(stopped).toMatchObject({ step: 0, status: 'Returned', owner: { role: 'FTR' } });
   expect(stopped.data.oxygen).toBeUndefined();
+  expect(stopped.data.signature).toBeUndefined();
   await act('FTR', 'permit-request', stopped, { ...stopped.data, correction: 'Ventilated' });
   expect(await find('SO', permit.id)).toMatchObject({ step: 1, owner: { role: 'SO' } });
+});
+
+test('only the chosen signer signs, with their own PIN, also on the computer of the Safety Officer', async () => {
+  const { ofWorkflow, find, act } = ship();
+  const [permit] = await ofWorkflow('SO', 'WF-PTW');
+  await act('SO', 'permit-check', permit, GAS);
+  await expect(act('MASTER', 'permit-sign', permit, PIN)).rejects.toThrow(/does not wait for your signature/);
+  await expect(act('FTR', 'permit-sign', permit, PIN)).rejects.toThrow(/another position/);
+  await expect(act('SO', 'permit-sign', permit, { pin: '0000' })).rejects.toThrow(/Wrong PIN/);
+  expect((await find('SO', permit.id)).step).toBe(2);
+
+  await act('SO', 'permit-sign', permit, PIN);
+  const signed = await find('SO', permit.id);
+  expect(signed).toMatchObject({ step: 3, data: { signature: { name: 'Erik Haugen' } } });
+  expect(signed.history.at(-1)).toMatchObject({ name: 'Erik Haugen', text: expect.stringContaining("Safety Officer's computer") });
+  expect(JSON.stringify(signed)).not.toContain(PIN.pin);
+});
+
+test('a permit the signer returns needs a new gas test', async () => {
+  const { ofWorkflow, find, act } = ship();
+  const [permit] = await ofWorkflow('SO', 'WF-PTW');
+  await act('SO', 'permit-check', permit, GAS);
+  await act('CE', 'permit-sign', permit, { ...PIN, reason: 'Pump not drained' }, 'return');
+  const returned = await find('SO', permit.id);
+  expect(returned).toMatchObject({ step: 1, status: 'Returned', returnReason: 'Pump not drained', owner: { role: 'SO' } });
+  expect(returned.data.oxygen).toBeUndefined();
+});
+
+test('the Chief Engineer and the Master see their own permits only, and nothing medical', async () => {
+  const { read } = ship();
+  for (const role of ['CE', 'MASTER']) {
+    // eslint-disable-next-line no-await-in-loop
+    const { records } = await read(role);
+    expect(records.map(({ workflow, data }) => [workflow, data.signBy])).toEqual([['WF-PTW', role]]);
+  }
 });
 
 test('nobody can use the form of another position', async () => {
   const { ofWorkflow, act, fill } = ship();
   const [permit] = await ofWorkflow('FTR', 'WF-PTW');
-  await expect(act('FTR', 'permit-issue', permit, GAS)).rejects.toThrow(/another position/);
+  await expect(act('FTR', 'permit-check', permit, GAS)).rejects.toThrow(/another position/);
   await expect(fill('SO', 'permit-request', {})).rejects.toThrow(/another position/);
 });
 
@@ -55,7 +95,10 @@ test('gas is issued to active hot work only', async () => {
   const [permit] = await ofWorkflow('SO', 'WF-PTW');
   const full = (await read('WLD')).cylinders.find(({ state }) => state === 'Full');
   await expect(fill('WLD', 'cylinder-issue', { permitId: permit.id }, full.id)).rejects.toThrow(/no longer active/);
-  await act('SO', 'permit-issue', permit, GAS);
+  await act('SO', 'permit-check', permit, GAS);
+  // Checked, but not signed yet.
+  await expect(fill('WLD', 'cylinder-issue', { permitId: permit.id }, full.id)).rejects.toThrow(/no longer active/);
+  await act('CE', 'permit-sign', permit, PIN);
   expect((await read('WLD')).activeHotWork.map(({ id }) => id)).toContain(permit.id);
   await fill('WLD', 'cylinder-issue', { permitId: permit.id }, full.id);
   expect((await read('WLD')).cylinders.find(({ id }) => id === full.id).state).toBe('In use');

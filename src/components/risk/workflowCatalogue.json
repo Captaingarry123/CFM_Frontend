@@ -1270,7 +1270,7 @@
     "short": "Permit to work",
     "icon": "fa-file-signature",
     "trigger": "Fitter, Welder or another crew member needs hot work, enclosed space entry, work at height or work on isolated systems.",
-    "note": "No work before the permit is issued. The Safety Officer can stop the work at any time; the permit then goes back to the requester and needs a new gas test. A permit is valid for 12 hours at most.",
+    "note": "No work before the Chief Engineer or the Master has signed the permit with their own PIN. The Safety Officer can stop the work at any time; the permit then goes back to the requester and needs a new gas test. A permit is valid for 12 hours at most.",
     "steps": [
       {
         "role": "RAISER",
@@ -1279,7 +1279,12 @@
       },
       {
         "role": "SO",
-        "action": "Safety checks & issue",
+        "action": "Safety checks",
+        "sla": "before the start time"
+      },
+      {
+        "role": "AUTHORISER",
+        "action": "Sign & issue",
         "sla": "before the start time"
       },
       {

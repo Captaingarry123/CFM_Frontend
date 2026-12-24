@@ -623,6 +623,7 @@ const MasterPortal = ({ onSignOut, session }) => {
 
       <div className="mp-main-host">
         <MasterPortalMainArea
+          session={session}
           portalHandlers={portalHandlers}
           contentRef={contentRef}
           pageTitle={pageTitle}
