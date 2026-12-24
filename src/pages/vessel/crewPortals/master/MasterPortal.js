@@ -22,6 +22,7 @@ import './MasterPortal.css';
 
 const SCREEN_TITLES = {
   's-dashboard': 'Dashboard',
+  's-inbox': 'Live Inbox',
   's-crewonboard': 'Crew On Board',
   's-crewprofile': 'Crew Profile',
   's-watchschedule': 'Watch Schedule',
@@ -77,6 +78,12 @@ const SIDEBAR_SECTIONS = [
         "id": "s-dashboard",
         "icon": "fa-solid fa-gauge-high",
         "label": "Dashboard",
+        "itemClass": "ni"
+      },
+      {
+        "id": "s-inbox",
+        "icon": "fa-solid fa-inbox",
+        "label": "Live Inbox",
         "itemClass": "ni"
       },
       {

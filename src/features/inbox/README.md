@@ -1,0 +1,21 @@
+# Live Inbox (frontend)
+
+One inbox for every portal, ship and office, on the new backend (`GET /api/v2/inbox`).
+
+| File | What |
+|---|---|
+| `LiveInboxScreen.jsx` | The screen: Waiting on me, Raised by me, search, overdue filter, A4 / Excel export. Asks for the new login when nobody is signed in to the new backend |
+| `WorkflowRecordView.jsx` | One task, escalation, declaration or action: details, history thread, and the steps this person may take |
+| `useLiveInbox.js` | Loads the inbox and refreshes it every 30 seconds while the tab is visible |
+| `inboxRules.js` | Pure rules (one row shape, filters, which questions a step asks), tested in `__tests__` |
+
+Forms open in `features/forms/RecordView.jsx`, the same view as the Forms hub.
+
+Rules:
+- The server decides what is waiting on whom and who may act. The screen never filters for security.
+- To add it to a portal: a menu item "Live Inbox" with id `inbox` (or `s-inbox` where the portal's ids start with `s-`) that renders `<LiveInboxScreen />`.
+- Portals that keep hidden screens mounted must only render it while it is open, or it keeps polling. The rank portals use `crewPortals/shared/PortalInboxScreen.jsx`.
+- A portal's own sign-out must also end the new login (`services/v2/session.js` `signOut`), because computers are shared.
+- Steps with specialist risk questions are completed in the Risk & Compliance portal; `canAnswerHere` decides which.
+
+Not there yet: attaching files as evidence (names only), and the finance roles that have no login in the new backend.

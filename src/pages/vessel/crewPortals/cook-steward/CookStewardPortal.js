@@ -13,6 +13,7 @@ import CookStewardPortalMainArea from './components/CookStewardPortalMainArea';
 
 const SCREEN_TITLES = {
   's-dash': 'Dashboard',
+  's-inbox': 'Live Inbox',
   's-menu': 'Menu Planning',
   's-meallog': 'Meal Service Log',
   's-inventory': 'Provisions Inventory',
@@ -36,6 +37,12 @@ const SIDEBAR_SECTIONS = [
         "icon": "fa-solid fa-chart-line",
         "label": "Dashboard",
         "defaultActive": true
+      },
+      {
+        "id": "s-inbox",
+        "icon": "fa-solid fa-inbox",
+        "label": "Live Inbox",
+        "defaultActive": false
       }
     ]
   },

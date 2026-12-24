@@ -1,5 +1,6 @@
 import React from 'react';
 import { PortalTopbar } from '../../shared/PortalSidebar';
+import PortalInboxScreen from '../../shared/PortalInboxScreen';
 import PortalRestHoursScreen from '../../shared/PortalRestHoursScreen';
 import { PortalScreen } from '../../shared';
 import BosunPortalModals from './BosunPortalModals';
@@ -71,6 +72,7 @@ const BosunPortalMainArea = ({
           </PortalScreen>
         ))}
 
+        <PortalInboxScreen activeScreen={activeScreen} />
         <PortalRestHoursScreen portalHandlers={portalHandlers} />
       </div>
 

@@ -8,8 +8,9 @@
  *
  * Note on `!` classes (e.g. `!px-3`): older portal CSS resets padding and margin on
  * every element inside the portal (`.crewing-co-portal * { padding: 0 }`) and loads
- * after Tailwind, so shared UI components mark spacing as important. Remove the
- * `!` once that reset is gone.
+ * after Tailwind, so shared UI components mark spacing as important. The same goes for
+ * colours: portals with a dark theme paint every table cell on the page dark. Remove
+ * the `!` once those rules are gone.
  *
  * Props:
  *   columns   [{ key, label, render?(row), align?: 'left'|'right'|'center', width? }]
@@ -53,7 +54,7 @@ export default function DataTable({
         </div>
       ) : null}
       <div className="overflow-x-auto">
-        <table className="w-full border-collapse !text-[length:var(--dx-table-font-size)] text-dx-text">
+        <table className="w-full border-collapse !text-[length:var(--dx-table-font-size)] !text-dx-text">
           <thead className="bg-dx-surface-2">
             <tr>
               {columns.map((col) => (
@@ -61,7 +62,7 @@ export default function DataTable({
                   key={col.key}
                   scope="col"
                   style={col.width ? { width: col.width } : undefined}
-                  className={`whitespace-nowrap border-b border-dx-border !px-[var(--dx-table-cell-x)] !py-[var(--dx-table-cell-y)] font-semibold uppercase tracking-wide !text-[11px] text-dx-muted ${alignClass[col.align] || 'text-left'}`}
+                  className={`whitespace-nowrap border-b border-dx-border !bg-dx-surface-2 !px-[var(--dx-table-cell-x)] !py-[var(--dx-table-cell-y)] font-semibold uppercase tracking-wide !text-[11px] !text-dx-muted ${alignClass[col.align] || 'text-left'}`}
                 >
                   {col.label}
                 </th>
@@ -71,13 +72,13 @@ export default function DataTable({
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={columns.length} className="!px-3 !py-6 text-center text-dx-muted">
+                <td colSpan={columns.length} className="!bg-transparent !px-3 !py-6 text-center !text-dx-muted">
                   Loading…
                 </td>
               </tr>
             ) : visible.length === 0 ? (
               <tr>
-                <td colSpan={columns.length} className="!px-3 !py-6 text-center text-dx-muted">
+                <td colSpan={columns.length} className="!bg-transparent !px-3 !py-6 text-center !text-dx-muted">
                   {emptyMessage}
                 </td>
               </tr>
@@ -86,12 +87,12 @@ export default function DataTable({
                 <tr
                   key={keyOf(row, i)}
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
-                  className={`h-[var(--dx-table-row-height)] border-b border-dx-border last:border-b-0 hover:bg-dx-surface-2 ${onRowClick ? 'cursor-pointer' : ''}`}
+                  className={`h-[var(--dx-table-row-height)] border-b border-dx-border last:border-b-0 !bg-dx-surface hover:!bg-dx-surface-2 ${onRowClick ? 'cursor-pointer' : ''}`}
                 >
                   {columns.map((col) => (
                     <td
                       key={col.key}
-                      className={`!px-[var(--dx-table-cell-x)] !py-[var(--dx-table-cell-y)] ${alignClass[col.align] || 'text-left'}`}
+                      className={`!bg-transparent !px-[var(--dx-table-cell-x)] !py-[var(--dx-table-cell-y)] !text-dx-text ${alignClass[col.align] || 'text-left'}`}
                     >
                       {col.render ? col.render(row) : row?.[col.key] ?? '—'}
                     </td>

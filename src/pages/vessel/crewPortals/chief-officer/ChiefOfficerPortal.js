@@ -26,6 +26,7 @@ const FONT_AWESOME_HREF =
 
 const SCREEN_TITLES = {
   's-dash': { icon: 'fa-gauge-high', label: 'Dashboard' },
+  's-inbox': { icon: 'fa-inbox', label: 'Live Inbox' },
   's-pms': { icon: 'fa-wrench', label: 'TechDex PMS' },
   's-deckcrew': { icon: 'fa-users', label: 'Deck Crew Overview' },
   's-watchschedule': { icon: 'fa-clock', label: 'Watch Schedule' },
@@ -82,6 +83,13 @@ const SIDEBAR_SECTIONS = [
         "icon": "fa-solid fa-chart-pie",
         "label": "Dashboard",
         "defaultActive": true,
+        "itemClass": "sb-item"
+      },
+      {
+        "id": "s-inbox",
+        "icon": "fa-solid fa-inbox",
+        "label": "Live Inbox",
+        "defaultActive": false,
         "itemClass": "sb-item"
       },
       {
@@ -446,6 +454,7 @@ const PORTAL_PREFIX = 'co';
 // Sidebar screens navigable for Chief Officer.
 const ENABLED_NAV_TARGETS = new Set([
   's-dash',
+  's-inbox',
   's-pms',
   's-deckcrew',
   's-watchschedule',

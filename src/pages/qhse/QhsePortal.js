@@ -33,7 +33,8 @@ import {
   Moon,
   LogOut,
   ChevronDown,
-  User
+  User,
+  Inbox
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { isSectionPermitted } from '../../utils/portalConfigHelper';
@@ -41,11 +42,13 @@ import {
   QHSE_ROLES_LIST,
   QHSE_ROLE_SPECS
 } from './qhseConfig';
+import LiveInboxScreen from '../../features/inbox/LiveInboxScreen';
 import QhseRankProfilePage from './shared/components/QhseRankProfilePage';
 import './QhsePortal.css';
 import { VesselOptionList } from '../../hooks/useLiveOptions';
 
 const PROFILE_MODULE = { id: 'my-profile', name: 'My Profile', icon: 'User', tabs: [] };
+const INBOX_MODULE = { id: 'inbox', name: 'Live Inbox', icon: 'Inbox', tabs: [] };
 
 const PLACEHOLDER_PROFILE = {
   'qhse-manager': { portalName: 'QHSE Manager', loginRole: 'qhse-manager', accessLevel: 'L4 · QHSE Division', chips: ['QHSE', 'L4'] },
@@ -70,6 +73,7 @@ const renderIcon = (name, className = 'w-4 h-4') => {
     case 'Ship': return <Ship className={className} />;
     case 'Calendar': return <Calendar className={className} />;
     case 'Clock': return <Clock className={className} />;
+    case 'Inbox': return <Inbox className={className} />;
     case 'User': return <User className={className} />;
     default: return <FileText className={className} />;
   }
@@ -147,8 +151,8 @@ const QhsePortal = ({ defaultRole }) => {
   );
 
   const modulesWithProfile = useMemo(() => {
-    const modules = currentSpec?.modules || [];
-    return [...modules, PROFILE_MODULE];
+    const [first, ...others] = currentSpec?.modules || [];
+    return [...(first ? [first] : []), INBOX_MODULE, ...others, PROFILE_MODULE];
   }, [currentSpec]);
 
   const permittedModules = useMemo(() => {
@@ -516,7 +520,9 @@ const QhsePortal = ({ defaultRole }) => {
 
         {/* Module Workspace Content */}
         <section className="qhse-workspace">
-          {currentModule?.id === PROFILE_MODULE.id ? (
+          {currentModule?.id === INBOX_MODULE.id ? (
+            <LiveInboxScreen />
+          ) : currentModule?.id === PROFILE_MODULE.id ? (
             <div className="qhse-profile-host">
               <QhseRankProfilePage
                 portalName={profileMeta.portalName}

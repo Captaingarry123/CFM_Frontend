@@ -39,6 +39,10 @@ const SCREEN_TITLES = {
     'icon': "fa-chart-line",
     'label': "Dashboard"
   },
+  's-inbox': {
+    'icon': "fa-inbox",
+    'label': "Live Inbox"
+  },
   's-pms': {
     'icon': "fa-cogs",
     'label': "TechDex PMS"
@@ -185,6 +189,12 @@ const SIDEBAR_SECTIONS = [
         "id": "s-dash",
         "icon": "fa-solid fa-chart-line",
         "label": "Dashboard",
+        "itemClass": "sb-item"
+      },
+      {
+        "id": "s-inbox",
+        "icon": "fa-solid fa-inbox",
+        "label": "Live Inbox",
         "itemClass": "sb-item"
       }
     ]

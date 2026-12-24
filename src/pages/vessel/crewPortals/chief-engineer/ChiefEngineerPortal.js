@@ -33,6 +33,7 @@ const FONT_AWESOME_HREF =
 
 const SCREEN_TITLES = {
   's-dash': 'Dashboard',
+  's-inbox': 'Live Inbox',
   's-pms': 'TechDex PMS',
   's-engine': 'Engine Room Monitor',
   's-condition': 'Condition Monitoring',
@@ -68,6 +69,12 @@ const SIDEBAR_SECTIONS = [
         id: 's-dash',
         icon: 'fa-solid fa-gauge-high',
         label: 'Dashboard',
+        itemClass: 'sb-item'
+      },
+      {
+        id: 's-inbox',
+        icon: 'fa-solid fa-inbox',
+        label: 'Live Inbox',
         itemClass: 'sb-item'
       }
     ]

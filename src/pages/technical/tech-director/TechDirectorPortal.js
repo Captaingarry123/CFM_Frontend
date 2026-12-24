@@ -10,9 +10,10 @@ import {
   ChevronLeft, ChevronRight, Search, Bell, Settings,
   Anchor, Ship, Fuel, BarChart2, FileText, Eye, ShoppingCart,
   DollarSign, BookOpen, ClipboardCheck, AlertOctagon, Wrench,
-  AlertTriangle, Layers, Activity, Package, HardHat, X, Cog,
+  AlertTriangle, Layers, Activity, Package, HardHat, X, Cog, Inbox,
 } from 'lucide-react';
 import './TechDirectorPortal.css';
+import LiveInboxScreen from '../../../features/inbox/LiveInboxScreen';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
 import PortalSidebarLogo from '../../../components/PortalSidebarLogo';
 import UnifiedProfileCard from '../../../components/UnifiedProfileCard';
@@ -33,6 +34,7 @@ import { CreateJobOrderButton, ReportNewDefectButton } from '../tech-superintend
 const MODULES = [
   { section: 'Management Hierarchy', id: 'td-portal', name: 'Tech Director Portal', icon: <Anchor size={14} />, access: 'FULL',
     tabs: ['Fleet Technical Overview', 'CAPEX Dashboard', 'Class Calendar', 'KPI Reports'] },
+  { section: 'Management Hierarchy', id: 'inbox', name: 'Live Inbox', icon: <Inbox size={14} />, access: 'FULL', tabs: [] },
   { section: 'Management Hierarchy', id: 'ce-portal', name: 'Chief Engineer Portal', icon: <Eye size={14} />, access: 'VIEW',
     tabs: ['Engine Room PMS', 'Lube Oil Records', 'Bunker ROB', 'Machinery Defects'] },
 
@@ -635,6 +637,8 @@ function TechDirectorPortalShell() {
                 onSecondaryAction={() => handleNavigate(0)}
               />
             </div>
+          ) : mod.id === 'inbox' ? (
+            <LiveInboxScreen />
           ) : (
             <>
               <div className="bc">

@@ -9,6 +9,11 @@
           "label": "Dashboard"
         },
         {
+          "id": "s-inbox",
+          "icon": "fa-solid fa-inbox",
+          "label": "Live Inbox"
+        },
+        {
           "id": "s-approvals",
           "icon": "fa-solid fa-clipboard-check",
           "label": "Approval Queue"
@@ -298,6 +303,7 @@
   ],
   "titles": {
     "s-dash": "Dashboard",
+    "s-inbox": "Live Inbox",
     "s-approvals": "Approval Queue",
     "s-worldmap": "World Map",
     "s-crew-profiles": "Crew Profiles",

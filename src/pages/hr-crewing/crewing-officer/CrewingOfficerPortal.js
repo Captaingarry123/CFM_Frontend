@@ -47,6 +47,7 @@ import TechnicalDeptLinkScreen from '../../../components/technical/TechnicalDept
 import MedicalProvisionsScreen from '../../../components/medical/MedicalProvisionsScreen';
 /* CrewingOfficerPortal + PortalSidebar CSS loaded once via App.js (fixed order) */
 import '../../../components/shared/hrPortalSpacing.css';
+import LiveInboxScreen from '../../../features/inbox/LiveInboxScreen';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
 import PortalSidebarLogo from '../../../components/PortalSidebarLogo';
 import PortalGlobalSearch from '../../../components/shared/PortalGlobalSearch';
@@ -312,7 +313,8 @@ function CrewingOfficerPortalShell() {
     activeScreen === MANNING_POOL_SCREEN_ID ||
     activeScreen === ACCOMMODATION_SCREEN_ID ||
     activeScreen === BUDGET_SCREEN_ID ||
-    activeScreen === GRIEVANCE_SCREEN_ID
+    activeScreen === GRIEVANCE_SCREEN_ID ||
+    activeScreen === 's-inbox'
       ? null
       : portalScreensStructured[activeScreen] || portalScreensStructured['s-dash'];
 
@@ -862,6 +864,8 @@ function CrewingOfficerPortalShell() {
         >
           {showProfile ? (
             <RankProfileView portalName="Crewing Officer" loginRole="crewing-officer" chips={PROFILE_CHIPS} stats={PROFILE_STATS} />
+          ) : activeScreen === 's-inbox' ? (
+            <LiveInboxScreen />
           ) : activeScreen === 's-crewprofile-detail' ? (
             <CrewingOfficerProfileDetail
               crewId={selectedCrewId}

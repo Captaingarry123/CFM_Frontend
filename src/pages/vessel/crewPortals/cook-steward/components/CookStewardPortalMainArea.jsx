@@ -1,5 +1,6 @@
 import React from 'react';
 import { PortalTopbar } from '../../shared/PortalSidebar';
+import PortalInboxScreen from '../../shared/PortalInboxScreen';
 import PortalRestHoursScreen from '../../shared/PortalRestHoursScreen';
 import PortalMyProfileScreen from '../../shared/PortalMyProfileScreen';
 import { PortalScreen } from '../../shared';
@@ -74,6 +75,7 @@ const CookStewardPortalMainArea = ({
           </PortalScreen>
         ))}
 
+        <PortalInboxScreen activeScreen={activeScreen} />
         <PortalRestHoursScreen portalHandlers={portalHandlers} />
 
         <PortalMyProfileScreen

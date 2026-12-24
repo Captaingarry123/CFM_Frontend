@@ -4,6 +4,7 @@ export const BASE_PATH = '/client/' + SLUG;
 export const DEFAULT_PAGE_ID = "to-portal";
 export const SCREEN_IDS = [
   "to-portal",
+  "inbox",
   "pms",
   "jobs",
   "defects",

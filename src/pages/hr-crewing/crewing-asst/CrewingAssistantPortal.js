@@ -6,6 +6,7 @@ import { RankScreenRoutes, useRankScreenNav } from '../../shared/rankPortalRouti
 import { BASE_PATH, DEFAULT_PAGE_ID, SCREEN_ALIASES, SCREEN_IDS } from './portals/routes';
 import { api } from '../../../utils/api';
 import SCREEN_REGISTRY from './shared/screenRegistry';
+import LiveInboxScreen from '../../../features/inbox/LiveInboxScreen';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
 import PortalGlobalSearch from '../../../components/shared/PortalGlobalSearch';
 import RankProfileView from '../../../components/profile/RankProfileView';
@@ -67,6 +68,7 @@ const FLEET_VESSELS_SCREEN_ID = 's-fleet-vessels';
 
 const SCREEN_TITLES = {
   's-dashboard': 'Dashboard',
+  's-inbox': 'Live Inbox',
   's-mytasks': 'My Tasks',
   's-crewdb': 'Crew Database',
   's-crewprofile': 'Crew Profile',
@@ -104,6 +106,7 @@ const NAV_SECTIONS = [
     label: 'Core',
     items: [
       { id: 's-dashboard', icon: 'fa-gauge-high', label: 'Dashboard' },
+      { id: 's-inbox', icon: 'fa-inbox', label: 'Live Inbox' },
       { id: 's-mytasks', icon: 'fa-list-check', label: 'My Tasks', liveBadgeKey: 's-mytasks' },
     ],
   },
@@ -1111,6 +1114,8 @@ function CrewingAssistantPortalShell() {
     switch (active) {
       case 's-dashboard':
         return <DashboardScreen {...screenProps} />;
+      case 's-inbox':
+        return <LiveInboxScreen />;
       case 's-mytasks':
         return (
           <TasksDelegationScreen

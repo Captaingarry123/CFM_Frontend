@@ -9,10 +9,15 @@ import React from 'react';
 import { Button, Card, Note, Notice, Paragraph, Screen } from '../../components/risk/parts';
 import { useWorkspace } from '../../components/risk/workspaceContext';
 
-/** `needs` names the data a screen is useless without; see NOT_CONNECTED in riskApi.js. */
-export function withWorkspaceState(ScreenComponent, { title, needs } = {}) {
+/**
+ * `needs` names the data a screen is useless without; see NOT_CONNECTED in riskApi.js.
+ * `Fallback` replaces the error on a screen that can still show something without the workspace.
+ */
+export function withWorkspaceState(ScreenComponent, { title, needs, Fallback } = {}) {
   return function WorkspaceScreen(props) {
     const { model, loadError, isSample, reload } = useWorkspace();
+
+    if (!model && loadError && Fallback) return <Fallback />;
 
     if (!model) {
       return (

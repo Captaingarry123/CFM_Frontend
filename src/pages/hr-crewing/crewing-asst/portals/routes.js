@@ -4,6 +4,7 @@ export const BASE_PATH = '/client/' + SLUG;
 export const DEFAULT_PAGE_ID = "s-dashboard";
 export const SCREEN_IDS = [
   "s-dashboard",
+  "s-inbox",
   "s-mytasks",
   "s-crewdb",
   "s-crewprofile",

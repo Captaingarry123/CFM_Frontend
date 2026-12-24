@@ -4,6 +4,7 @@ export const BASE_PATH = '/client/' + SLUG;
 export const DEFAULT_PAGE_ID = "psc-overview";
 export const SCREEN_IDS = [
   "psc-overview",
+  "inbox",
   "psc-prearrival",
   "psc-analytics",
   "my-profile"
