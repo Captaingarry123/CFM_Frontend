@@ -19,9 +19,9 @@ import {
   dayFromToday,
   formatDate,
   formatMoney,
-  GIFT_APPROVAL_LIMIT_USD,
   isBreach,
   isWaitingOn,
+  positionOfStep,
 } from '../../components/risk/rules';
 
 const HOUR = 36e5;
@@ -59,14 +59,30 @@ const RETURN_TO = {
   'WF-ESC': { 1: 3, 3: 2 },
 };
 
-function skipReason({ workflow, data }, step) {
+/**
+ * Nobody decides on their own declaration. The reviewer's own goes straight to the
+ * approver, and the approver's own goes to the position the company named for it.
+ */
+function declaredBy(state, record, position) {
+  return record.raisedBy.name === personIn(state, position).name;
+}
+
+function giftSkipReason(state, record, step) {
+  const { limit, reviewer, approver } = state.approvalRules.gifts;
+  const byReviewer = declaredBy(state, record, reviewer);
+  if (step === 1) return byReviewer ? "Reviewer's own declaration — the approver decides" : '';
+  const needsApproval =
+    byReviewer ||
+    declaredBy(state, record, approver) ||
+    Number(record.data.value) > limit ||
+    /Conflict/.test(record.data.declarationType);
+  return needsApproval ? '' : `${formatMoney(limit)} or less — the review is enough`;
+}
+
+function skipReason(state, record, step) {
+  const { workflow, data } = record;
   if (workflow === 'WF-SCR' && step === 1 && data.result === 'Clear') return 'Screening clear — no decision needed';
-  if (
-    workflow === 'WF-GFT' && step === 2 &&
-    Number(data.value) <= GIFT_APPROVAL_LIMIT_USD && !/Conflict/.test(data.declarationType)
-  ) {
-    return '$250 or less — Compliance review is enough';
-  }
+  if (workflow === 'WF-GFT') return giftSkipReason(state, record, step);
   if (workflow === 'WF-DPR' && step === 1 && !isBreach(data.caseType)) return 'Not a breach — no Risk review needed';
   return '';
 }
@@ -107,7 +123,7 @@ const HISTORY = {
   'bank-letter-check': (v, d) => `Verified — vendor record updated (${d.documentType}, valid to ${formatDate(d.validUntil)})`,
   'gift-declaration': (v) => `Declared: ${v.declarationType} from ${v.party}, ${formatMoney(v.value)} — ${v.description}`,
   'gift-review': (v) => `${v.assessment} — ${v.comment}`,
-  'gift-approval': () => 'Approved by the Risk & Compliance Manager',
+  'gift-approval': () => 'Approved',
   'data-protection-case': (v) => `${v.caseType} recorded — ${v.subject}`,
   'breach-review': (v) => `${v.breachRisk} — ${v.containment}`,
   'data-protection-close': (v) => `Closed — ${v.outcome}`,
@@ -135,7 +151,10 @@ function personIn(state, role) {
 }
 
 function ownerOfStep(state, record) {
-  const position = workflows[record.workflow].steps[record.step].role;
+  const position = positionOfStep(workflows[record.workflow], record.step, state.approvalRules);
+  if (record.workflow === 'WF-GFT' && record.step === 2 && declaredBy(state, record, position)) {
+    return personIn(state, state.approvalRules.gifts.approverForOwn);
+  }
   if (record.workflow === 'WF-SDU') return personIn(state, record.step === 0 ? 'SUP' : 'CMP');
   if (position === 'OWNER') {
     // Owners without an inbox are recorded on their behalf by the Risk & Compliance Manager.
@@ -155,8 +174,8 @@ const addHistory = (record, person, text) =>
 function moveTo(state, record, target, status = 'In Progress') {
   const { steps } = workflows[record.workflow];
   let step = target;
-  while (step < steps.length && skipReason(record, step)) {
-    addHistory(record, { role: 'SYS', name: 'DexCentral' }, `Skipped: ${steps[step].action} — ${skipReason(record, step)}`);
+  while (step < steps.length && skipReason(state, record, step)) {
+    addHistory(record, { role: 'SYS', name: 'DexCentral' }, `Skipped: ${steps[step].action} — ${skipReason(state, record, step)}`);
     step += 1;
   }
   const finished = step >= steps.length;
@@ -451,8 +470,13 @@ const STARTS = {
   'vendor-request': 'WF-VEN',
 };
 
-/** One set of data shared by the three positions, so a step done by one arrives with the next. */
-export function createSampleApi(state = freshData()) {
+/**
+ * One set of data shared by the three positions, so a step done by one arrives with
+ * the next. `approvalRules` replaces the sample company's rules.
+ */
+export function createSampleApi(approvalRules) {
+  const state = freshData();
+  if (approvalRules) state.approvalRules = approvalRules;
   const copy = (value) => JSON.parse(JSON.stringify(value));
 
   return function apiFor(role) {

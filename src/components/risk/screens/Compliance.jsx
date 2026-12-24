@@ -5,6 +5,7 @@ import { dueColumn } from '../columns';
 import { badgeColumn, buttonsColumn, textColumn, useRecordColumns } from '../recordColumns';
 import { regulationStatus } from '../items/riskItems';
 import { beforeBracket, formatDate, formatMoney, isBreach, isOpen, isPast } from '../rules';
+import { roleLabel } from '../roles';
 import { useWorkspace } from '../RiskWorkspace';
 
 export function VendorScreeningScreen() {
@@ -97,10 +98,11 @@ export function BankChangesScreen() {
 export function GiftsInterestsScreen() {
   const { model, openForm } = useWorkspace();
   const { reference, step, status, buttons } = useRecordColumns();
+  const { limit, approver } = model.approvalRules.gifts;
   return (
     <Screen
       title="Gifts, Hospitality & Conflicts of Interest"
-      subtitle="Every declaration made by staff. Above $250, or any conflict, needs the Risk & Compliance Manager."
+      subtitle={`Every declaration made by staff. Above ${formatMoney(limit)}, or any conflict, needs the ${roleLabel(approver)}.`}
       actions={<Button primary icon="fa-gift" onClick={() => openForm('gift-declaration')}>Declare</Button>}
     >
       <Card title="Declarations">

@@ -5,7 +5,7 @@
     "short": "Requisition → PO",
     "icon": "fa-cart-shopping",
     "trigger": "Raised in the vessel PMS portal (job spares & services, stores & provisions) and approved by the Master — or raised by the office in the Technical portals (Tech Officer / Superintendent / Director: dry-dock, class, fleet stock, vessel request by email). Every step is signed with notes.",
-    "note": "Steps 1–2 and 14 happen in the vessel PMS portal. Provisions skip the Technical Superintendent. Technical approval and over-budget approval happen in the live Technical portals (Tech Superintendent below $50K, Tech Director from $50K). If the PO is over the vessel's OPEX budget line, Technical (budget owner) approves first. PO approval then follows the authority matrix (within the buyer's own limit with ≥ 3 quotes → no separate approval). Urgent single-quote orders always need the Procurement Manager. Steps 12–16 are done by Warehouse, Logistics, the vessel and Finance.",
+    "note": "Steps 1–2 and 14 happen in the vessel PMS portal. Provisions skip the Technical Superintendent. Technical approval and over-budget approval happen in the live Technical portals (Tech Superintendent below the company limit, Tech Director from it). If the PO is over the vessel's OPEX budget line, Technical (budget owner) approves first. PO approval then follows the authority matrix (within the buyer's own limit with ≥ 3 quotes → no separate approval). Urgent single-quote orders always need the Procurement Manager. Steps 12–16 are done by Warehouse, Logistics, the vessel and Finance.",
     "steps": [
       {
         "role": "VESSEL",
@@ -19,7 +19,7 @@
       },
       {
         "role": "TSUPT",
-        "action": "Technical approval (Technical portal: < $50K Supt · ≥ $50K Director)",
+        "action": "Technical approval (Technical portal: Supt below the company limit, Director from it)",
         "sla": "24h (Critical 4h)"
       },
       {
@@ -495,7 +495,7 @@
     "short": "Payment run",
     "icon": "fa-money-check-dollar",
     "trigger": "Matched invoices are coming due",
-    "note": "Only matched invoices can go into a run. Up to $50,000 the Procurement Manager approves; above that the Head of Procurement also approves. Finance releases the payment; the Invoice Controller confirms remittance and the requisitions close.",
+    "note": "Only matched invoices can go into a run. Up to the company limit the Procurement Manager approves; above that the Head of Procurement also approves. Finance releases the payment; the Invoice Controller confirms remittance and the requisitions close.",
     "steps": [
       {
         "role": "INV",
@@ -509,7 +509,7 @@
       },
       {
         "role": "HOP",
-        "action": "Approve payment run (above $50,000)",
+        "action": "Approve payment run (above the company limit)",
         "sla": "1d"
       },
       {
@@ -830,7 +830,7 @@
     "short": "Gift / interest",
     "icon": "fa-gift",
     "trigger": "An employee receives or is offered a gift or hospitality, or has a conflict of interest",
-    "note": "Every declaration is reviewed by Compliance. Above $250, or any conflict of interest, the Risk & Compliance Manager approves.",
+    "note": "Every declaration is reviewed. Above the company limit, or for any conflict of interest, a second person approves. Nobody decides on their own declaration: it goes one level higher.",
     "steps": [
       {
         "role": "RAISER",
@@ -844,7 +844,7 @@
       },
       {
         "role": "RISK",
-        "action": "Approve (above $250 or conflict)",
+        "action": "Approve (above the company limit or conflict)",
         "sla": "3d"
       }
     ]

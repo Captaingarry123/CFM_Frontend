@@ -14,12 +14,16 @@
  *        { me: { role, name }, people, vessels, risks, riskOwners, indicators,
  *          records, snapshots, lossEvents, dataChecks, regulatoryChanges,
  *          publishedReports, riskLog, notes, money, vendors,
- *          supplierPortalUsers, dataSources }
+ *          supplierPortalUsers, dataSources, approvalRules }
+ *        approvalRules are set per company, never in this code:
+ *          gifts    { limit, reviewer, approver, approverForOwn }  (position codes)
+ *          amounts  [{ id, what, limit, within, above }]
  *        A record is { id, workflow, step, status, title, raisedBy, owner, dueAt,
  *        updatedAt, data, history }. The server decides `owner` and `dueAt`.
  *   GET  /risk/departments/:name    purchaseOrders | budgets | stock | payables | qhse
  *   POST /risk/forms/:formId        { recordId, itemId, action, note, values }  ->  { message }
- *        The server must check that the signed-in user owns the step.
+ *        The server must check that the signed-in user owns the step, and must
+ *        refuse a decision on the user's own declaration whatever the rules say.
  */
 import { api } from '../utils/api';
 

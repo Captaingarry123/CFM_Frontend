@@ -1,5 +1,29 @@
 {
  "capturedAt": "2026-12-24T03:58:29.117Z",
+ "approvalRules": {
+  "gifts": {
+   "limit": 250,
+   "reviewer": "CMP",
+   "approver": "RISK",
+   "approverForOwn": "MD"
+  },
+  "amounts": [
+   {
+    "id": "technical",
+    "what": "Technical approval of requisitions",
+    "limit": 50000,
+    "within": "TSUPT",
+    "above": "TD"
+   },
+   {
+    "id": "payment-run",
+    "what": "Supplier payment run",
+    "limit": 50000,
+    "within": "PM",
+    "above": "HOP"
+   }
+  ]
+ },
  "vessels": [
   "MV Pacific Voyager",
   "MV Orient Harvest",

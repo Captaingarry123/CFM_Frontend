@@ -159,7 +159,7 @@ const complianceForms = {
     title: 'Declare Gift / Hospitality / Conflict of Interest',
     icon: 'fa-gift',
     workflow: 'WF-GFT',
-    route: 'Compliance reviews (Risk & Compliance Manager above $250 or for conflicts)',
+    route: 'Reviewed first · above the company limit, or for conflicts, a second person approves',
     lead: 'Declare anything of value received or offered from a vendor or partner, and any personal interest in a supplier. Compliance reviews every declaration.',
     initial: () => ({ date: dayFromToday(), openBusiness: 'None' }),
     sections: [

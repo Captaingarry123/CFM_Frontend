@@ -50,7 +50,7 @@ export const CONNECTIONS = [
   {
     id: 'technical',
     department: 'Technical portals (Tech Superintendent, Tech Director, Tech Officer)',
-    flow: 'Technical approval of requisitions (< $50K Supt · ≥ $50K Director); own the vessel OPEX budget and approve over-budget POs; see POs, delivery and invoices read-only',
+    flow: 'Technical approval of requisitions (Supt below the company limit, Director from it); own the vessel OPEX budget and approve over-budget POs; see POs, delivery and invoices read-only',
     direction: 'Technical ⇄ Procurement',
   },
   {

@@ -17,7 +17,6 @@ const DAY = 24 * HOUR;
 
 export const HIGH_RISK_SCORE = 15;
 export const MEDIUM_RISK_SCORE = 8;
-export const GIFT_APPROVAL_LIMIT_USD = 250;
 
 /* ---------- formatting ---------- */
 
@@ -256,3 +255,15 @@ export function orderPlace(order) {
 }
 export const isOrderLate = (order) =>
   isOpen(order) && orderPlace(order) !== 'on-board' && isPast(order.requiredBy);
+
+/* ---------- approvals ---------- */
+
+/**
+ * The position that does a workflow step. Who reviews and approves a declaration
+ * is set by each company (`approvalRules`); other steps follow the catalogue.
+ */
+export function positionOfStep(workflow, stepIndex, { gifts }) {
+  if (workflow.id === 'WF-GFT' && stepIndex === 1) return gifts.reviewer;
+  if (workflow.id === 'WF-GFT' && stepIndex === 2) return gifts.approver;
+  return workflow.steps[stepIndex].role;
+}

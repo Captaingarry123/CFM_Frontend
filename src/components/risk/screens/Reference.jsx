@@ -6,7 +6,7 @@ import { DATA_SOURCES } from '../forms/options';
 import { connectionStatus } from '../items/riskItems';
 import { CONNECTIONS, ORGANISATION } from '../companyStructure';
 import { DUTIES, roleLabel } from '../roles';
-import { beforeDash, formatTime } from '../rules';
+import { beforeDash, formatMoney, formatTime, positionOfStep } from '../rules';
 import workflowCatalogue from '../workflowCatalogue.json';
 import { useWorkspace } from '../RiskWorkspace';
 
@@ -172,14 +172,17 @@ export function WorkflowsScreen() {
           <div className="!space-y-3">
             <Note>Trigger: {workflow.trigger}</Note>
             <ol className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-              {workflow.steps.map((step, index) => (
-                <li key={step.action} className="rounded-[var(--dx-radius-sm)] border border-dx-border !p-2 !text-xs">
-                  <strong className="block">{index + 1}. {roleLabel(step.role)}</strong>
-                  <span className="block">{step.action}</span>
-                  <Note>{step.sla}</Note>
-                  {step.role === model.me.role ? <Badge tone="brand">Your step</Badge> : null}
-                </li>
-              ))}
+              {workflow.steps.map((step, index) => {
+                const position = positionOfStep(workflow, index, model.approvalRules);
+                return (
+                  <li key={step.action} className="rounded-[var(--dx-radius-sm)] border border-dx-border !p-2 !text-xs">
+                    <strong className="block">{index + 1}. {roleLabel(position)}</strong>
+                    <span className="block">{step.action}</span>
+                    <Note>{step.sla}</Note>
+                    {position === model.me.role ? <Badge tone="brand">Your step</Badge> : null}
+                  </li>
+                );
+              })}
             </ol>
             <Notice>{workflow.note}</Notice>
           </div>
@@ -211,6 +214,39 @@ export function SettingsScreen() {
           <BulletList items={DUTIES[model.me.role]} />
         </Card>
       </TwoColumns>
+      <ApprovalLimits />
     </Screen>
+  );
+}
+
+/** Read-only on purpose: people who approve must not be able to change their own limit. */
+function ApprovalLimits() {
+  const { gifts, amounts } = useWorkspace().model.approvalRules;
+  const rows = [
+    {
+      id: 'gifts',
+      what: 'Gifts, hospitality & conflicts of interest',
+      limit: gifts.limit,
+      within: roleLabel(gifts.reviewer),
+      above: `${roleLabel(gifts.approver)} (own declaration: ${roleLabel(gifts.approverForOwn)})`,
+    },
+    ...amounts.map((rule) => ({ ...rule, within: roleLabel(rule.within), above: roleLabel(rule.above) })),
+  ];
+  return (
+    <Card title="Approval limits of your company">
+      <div className="!space-y-3">
+        <Note>Set per company by its administrator, not by the people who approve.</Note>
+        <RecordTable
+          title="Approval limits"
+          rows={rows}
+          columns={[
+            { key: 'what', label: 'What' },
+            textColumn('limit', 'Limit', (rule) => formatMoney(rule.limit), { align: 'right' }),
+            { key: 'within', label: 'Within the limit' },
+            { key: 'above', label: 'Above the limit' },
+          ]}
+        />
+      </div>
+    </Card>
   );
 }
