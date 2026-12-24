@@ -8,6 +8,7 @@ const nav = [
       { id: 'cash-accounts', label: 'Cash & Bank Accounts', icon: 'fa-solid fa-building-columns' },
       { id: 'payments', label: 'Payments to Release', icon: 'fa-solid fa-money-check-dollar' },
       { id: 'crew-payroll', label: 'Crew Payroll', icon: 'fa-solid fa-users-line' },
+      { id: 'cash-to-master', label: 'Cash to Master', icon: 'fa-solid fa-ship' },
       { id: 'fund-transfers', label: 'Fund Transfers', icon: 'fa-solid fa-right-left' },
       { id: 'bank-account-changes', label: 'Bank Account Changes', icon: 'fa-solid fa-building-columns' },
       { id: 'cash-calls', label: 'Cash Calls', icon: 'fa-solid fa-hand-holding-dollar' },

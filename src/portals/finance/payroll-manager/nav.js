@@ -6,6 +6,7 @@ const nav = [
       { id: 'dashboard', label: 'Dashboard', icon: 'fa-solid fa-gauge-high' },
       { id: 'inbox', label: 'Live Inbox', icon: 'fa-solid fa-inbox' },
       { id: 'crew-payroll', label: 'Crew Payroll', icon: 'fa-solid fa-users-line' },
+      { id: 'master-accounts', label: "Master's Cash Accounts", icon: 'fa-solid fa-wallet' },
     ],
   },
   {

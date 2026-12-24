@@ -6,6 +6,8 @@ const nav = [
       { id: 'dashboard', label: 'Dashboard', icon: 'fa-solid fa-gauge-high' },
       { id: 'inbox', label: 'Live Inbox', icon: 'fa-solid fa-inbox' },
       { id: 'cash-calls', label: 'Cash Calls', icon: 'fa-solid fa-hand-holding-dollar' },
+      { id: 'cash-to-master', label: 'Cash to Master', icon: 'fa-solid fa-ship' },
+      { id: 'master-accounts', label: "Master's Cash Accounts", icon: 'fa-solid fa-wallet' },
       { id: 'owner-reports', label: "Owners' Monthly Reports", icon: 'fa-solid fa-file-invoice' },
       { id: 'journals', label: 'Journals & Accruals', icon: 'fa-solid fa-book' },
       { id: 'budget-packs', label: 'Budgets & Forecasts', icon: 'fa-solid fa-chart-pie' },

@@ -14,6 +14,8 @@ const nav = [
       { id: 'journals', label: 'Journals & Accruals', icon: 'fa-solid fa-book' },
       { id: 'expense-claims', label: 'Expense Claims', icon: 'fa-solid fa-receipt' },
       { id: 'petty-cash', label: 'Petty Cash', icon: 'fa-solid fa-coins' },
+      { id: 'cash-to-master', label: 'Cash to Master', icon: 'fa-solid fa-ship' },
+      { id: 'master-accounts', label: "Master's Cash Accounts", icon: 'fa-solid fa-wallet' },
       { id: 'owner-reports', label: "Owners' Monthly Reports", icon: 'fa-solid fa-file-invoice' },
     ],
   },

@@ -23,19 +23,20 @@ export const FINANCE_LEVELS = [
 /** Shown on Settings & Access. */
 export const DUTIES = {
   [FINANCE_DIRECTOR]: [
-    'Signs off payments and transfers above the company limit, and bank account changes (second signatory)',
+    'Signs off payments, transfers and cash to Master above the company limit, and bank account changes (second signatory)',
     "Sends owners' reports and budget packs",
     'Signs off the month',
     'Owner of risk R19 (liquidity)',
   ],
   [FINANCIAL_CONTROLLER]: [
-    'Approves payroll, cash calls, owner invoices, transfers, journals, claims',
+    "Approves payroll, cash calls, owner invoices, transfers, journals, claims, cash to Master and the Master's cash account",
     'Runs month-end close',
     'First signatory on bank account changes',
   ],
   [VESSEL_ACCOUNTANT]: [
     "Vessel accounts for owners: cash calls, owners' monthly reports, journals and accruals",
     'Checks budget packs against actuals',
+    "Cash to Master: registers the request, confirms the Master's receipt, enters the monthly cash account",
   ],
   [ACCOUNTS_PAYABLE]: [
     'Prepares bank files for approved payment runs and checks payees',
@@ -45,10 +46,11 @@ export const DUTIES = {
   [TREASURY]: [
     'Second signatory on supplier payments',
     'Funds and releases crew wages',
+    'Pays the port agent for cash to Master',
     'Confirms owner funds received',
     'Transfers, bank accounts, petty cash',
   ],
-  [CREW_PAYROLL]: ['Checks wage sheets from Crewing', 'Confirms crew paid and payslips sent'],
+  [CREW_PAYROLL]: ['Checks wage sheets from Crewing', 'Checks cash drawn on board against the wage sheet', 'Confirms crew paid and payslips sent'],
   [OWNERS_ACCOUNTS]: ['Issues and chases cash calls', 'Management fee and recharge invoices', 'Receivables ageing'],
   [BUDGET_ANALYST]: ['Budget and forecast packs to owners from the Technical budget', 'Budget vs actual'],
   [ACCOUNTS_ASSISTANT]: ['Registers expense claims', 'Petty cash'],
@@ -77,6 +79,8 @@ export const CREATE_TILES = {
     { form: 'cash-call', icon: 'fa-hand-holding-dollar', label: 'Cash call', detail: 'To the owner' },
     { form: 'owner-report', icon: 'fa-file-invoice', label: "Owners' report" },
     { form: 'journal', icon: 'fa-book', label: 'Journal / accrual' },
+    { form: 'cash-to-master', icon: 'fa-ship', label: 'Cash to Master', detail: 'For crew advances on board' },
+    { form: 'master-account', icon: 'fa-wallet', label: "Master's cash account", detail: 'Monthly, with crew advances' },
     GIFT,
     ESCALATE,
   ],

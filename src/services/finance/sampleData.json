@@ -16,6 +16,14 @@
       "currency": "USD",
       "within": "FC",
       "above": "FD"
+    },
+    {
+      "id": "cash-to-master",
+      "what": "Cash to Master",
+      "limit": 10000,
+      "currency": "USD",
+      "within": "FC",
+      "above": "FD"
     }
   ],
   "people": [
@@ -503,6 +511,93 @@
     "balance": 640,
     "float": 2000
   },
+  "vesselCash": [
+    {
+      "vessel": "MV Pacific Voyager",
+      "balance": 1450,
+      "countedOn": "2026-12-23"
+    },
+    {
+      "vessel": "MV Orient Harvest",
+      "balance": 6200,
+      "countedOn": "2026-11-30"
+    },
+    {
+      "vessel": "MV Java Spirit",
+      "balance": 3900,
+      "countedOn": "2026-11-30"
+    },
+    {
+      "vessel": "MV Bengal Trader",
+      "balance": 800,
+      "countedOn": "2026-11-30"
+    },
+    {
+      "vessel": "MT Gulf Pearl",
+      "balance": 5100,
+      "countedOn": "2026-11-30"
+    },
+    {
+      "vessel": "MT Arabian Star",
+      "balance": 7300,
+      "countedOn": "2026-11-30"
+    },
+    {
+      "vessel": "MT Hormuz Dawn",
+      "balance": 2600,
+      "countedOn": "2026-11-30"
+    },
+    {
+      "vessel": "MT Pacific Star",
+      "balance": 4400,
+      "countedOn": "2026-11-30"
+    },
+    {
+      "vessel": "MV Nordic Bridge",
+      "balance": 3100,
+      "countedOn": "2026-11-30"
+    },
+    {
+      "vessel": "MV Baltic Crown",
+      "balance": 5800,
+      "countedOn": "2026-11-30"
+    },
+    {
+      "vessel": "MV Rhine Express",
+      "balance": 2200,
+      "countedOn": "2026-11-30"
+    },
+    {
+      "vessel": "MV Crystal Bay",
+      "balance": 6900,
+      "countedOn": "2026-11-30"
+    },
+    {
+      "vessel": "MV Nordic Aurora",
+      "balance": 1700,
+      "countedOn": "2026-11-30"
+    },
+    {
+      "vessel": "LNG Aurora",
+      "balance": 8200,
+      "countedOn": "2026-11-30"
+    },
+    {
+      "vessel": "LNG Polar Spirit",
+      "balance": 7600,
+      "countedOn": "2026-11-30"
+    },
+    {
+      "vessel": "LPG Coral Sea",
+      "balance": 900,
+      "countedOn": "2026-11-30"
+    },
+    {
+      "vessel": "LPG Global Horizon",
+      "balance": 4800,
+      "countedOn": "2026-11-30"
+    }
+  ],
   "records": [
     {
       "id": "PAY-2026-003",
@@ -1044,6 +1139,314 @@
           "role": "VAC",
           "name": "Arjun Mehta",
           "text": "Cash call prepared",
+          "at": "2026-12-24T03:58:29.117Z"
+        }
+      ]
+    },
+    {
+      "id": "CTM-2026-003",
+      "workflow": "WF-CTM",
+      "step": 1,
+      "status": "In Progress",
+      "title": "Cash to Master $12,000 — MT Gulf Pearl",
+      "vessel": "MT Gulf Pearl",
+      "createdAt": "2026-12-24T03:58:29.117Z",
+      "updatedAt": "2026-12-24T03:58:29.117Z",
+      "raisedBy": {
+        "id": "arjun-mehta",
+        "role": "VAC",
+        "name": "Arjun Mehta"
+      },
+      "owner": {
+        "id": "anil-gupta",
+        "role": "FC",
+        "name": "Anil Gupta"
+      },
+      "dueAt": "2026-12-25T03:58:29.117Z",
+      "data": {
+        "vessel": "MT Gulf Pearl",
+        "requestedBy": "Capt. V. Petrov",
+        "crewAdvances": 11000,
+        "shipCash": 1000,
+        "denominations": "100 x $50, 350 x $20",
+        "port": "Fujairah",
+        "portAgent": "Gulf Port Agency (demo)",
+        "deliverOn": "2026-12-30",
+        "total": 12000,
+        "owner": "Northgate Tankers Inc (demo)"
+      },
+      "documents": [],
+      "history": [
+        {
+          "role": "VAC",
+          "name": "Arjun Mehta",
+          "text": "Capt. V. Petrov asked for $12,000, delivery 30 Dec 2026 at Fujairah",
+          "at": "2026-12-24T03:58:29.117Z"
+        }
+      ]
+    },
+    {
+      "id": "CTM-2026-002",
+      "workflow": "WF-CTM",
+      "step": 3,
+      "status": "In Progress",
+      "title": "Cash to Master $6,000 — MV Pacific Voyager",
+      "vessel": "MV Pacific Voyager",
+      "createdAt": "2026-12-24T03:58:29.117Z",
+      "updatedAt": "2026-12-24T03:58:29.117Z",
+      "raisedBy": {
+        "id": "arjun-mehta",
+        "role": "VAC",
+        "name": "Arjun Mehta"
+      },
+      "owner": {
+        "id": "claire-dubois",
+        "role": "TRS",
+        "name": "Claire Dubois"
+      },
+      "dueAt": "2026-12-25T03:58:29.117Z",
+      "data": {
+        "vessel": "MV Pacific Voyager",
+        "requestedBy": "Capt. H. Berg",
+        "crewAdvances": 5500,
+        "shipCash": 500,
+        "port": "Singapore",
+        "portAgent": "Straits Agency (demo)",
+        "deliverOn": "2026-12-28",
+        "total": 6000,
+        "owner": "Aurora Shipholding Ltd (demo)"
+      },
+      "documents": [],
+      "history": [
+        {
+          "role": "VAC",
+          "name": "Arjun Mehta",
+          "text": "Capt. H. Berg asked for $6,000, delivery 28 Dec 2026 at Singapore",
+          "at": "2026-12-24T03:58:29.117Z"
+        },
+        {
+          "role": "FC",
+          "name": "Anil Gupta",
+          "text": "Approved",
+          "at": "2026-12-24T03:58:29.117Z"
+        },
+        {
+          "role": "SYS",
+          "name": "DexCentral",
+          "text": "Skipped: Approve above the company limit — USD 10,000 or less — Financial Controller approval is enough",
+          "at": "2026-12-24T03:58:29.117Z"
+        }
+      ]
+    },
+    {
+      "id": "CTM-2026-001",
+      "workflow": "WF-CTM",
+      "step": 4,
+      "status": "In Progress",
+      "title": "Cash to Master $5,000 — MV Orient Harvest",
+      "vessel": "MV Orient Harvest",
+      "createdAt": "2026-12-24T03:58:29.117Z",
+      "updatedAt": "2026-12-24T03:58:29.117Z",
+      "raisedBy": {
+        "id": "arjun-mehta",
+        "role": "VAC",
+        "name": "Arjun Mehta"
+      },
+      "owner": {
+        "id": "arjun-mehta",
+        "role": "VAC",
+        "name": "Arjun Mehta"
+      },
+      "dueAt": "2026-12-26T18:00:00.000Z",
+      "data": {
+        "vessel": "MV Orient Harvest",
+        "requestedBy": "Capt. S. Ito",
+        "crewAdvances": 4500,
+        "shipCash": 500,
+        "port": "Busan",
+        "portAgent": "Hanil Agency (demo)",
+        "deliverOn": "2026-12-26",
+        "total": 5000,
+        "payFrom": "VA-ORH",
+        "agentFee": 75,
+        "agentReference": "TT-88120",
+        "paidOn": "2026-12-23",
+        "owner": "Aurora Shipholding Ltd (demo)"
+      },
+      "documents": [],
+      "history": [
+        {
+          "role": "VAC",
+          "name": "Arjun Mehta",
+          "text": "Capt. S. Ito asked for $5,000, delivery 26 Dec 2026 at Busan",
+          "at": "2026-12-24T03:58:29.117Z"
+        },
+        {
+          "role": "FC",
+          "name": "Anil Gupta",
+          "text": "Approved",
+          "at": "2026-12-24T03:58:29.117Z"
+        },
+        {
+          "role": "TRS",
+          "name": "Claire Dubois",
+          "text": "Hanil Agency (demo) paid 23 Dec 2026 — TT-88120",
+          "at": "2026-12-24T03:58:29.117Z"
+        }
+      ]
+    },
+    {
+      "id": "MCA-2026-002",
+      "workflow": "WF-MCA",
+      "step": 1,
+      "status": "In Progress",
+      "title": "Master's cash account — MV Java Spirit December 2026",
+      "vessel": "MV Java Spirit",
+      "createdAt": "2026-12-24T03:58:29.117Z",
+      "updatedAt": "2026-12-24T03:58:29.117Z",
+      "raisedBy": {
+        "id": "arjun-mehta",
+        "role": "VAC",
+        "name": "Arjun Mehta"
+      },
+      "owner": {
+        "id": "anil-gupta",
+        "role": "FC",
+        "name": "Anil Gupta"
+      },
+      "dueAt": "2026-12-26T03:58:29.117Z",
+      "data": {
+        "vessel": "MV Java Spirit",
+        "period": "2026-12",
+        "advances": [
+          {
+            "name": "T. Navarro",
+            "rank": "Chief Officer",
+            "amount": 500
+          },
+          {
+            "name": "K. Pillai",
+            "rank": "2nd Engineer",
+            "amount": 650
+          },
+          {
+            "name": "B. Garcia",
+            "rank": "AB",
+            "amount": 400
+          },
+          {
+            "name": "F. Lim",
+            "rank": "Cook",
+            "amount": 350
+          }
+        ],
+        "shipExpenses": 240,
+        "expenseNotes": "Taxi for ship's papers, fresh vegetables",
+        "openingBalance": 3900,
+        "advancesTotal": 1900,
+        "total": 2140,
+        "expectedCash": 1760,
+        "cashLeft": 1740,
+        "cashDifference": "Two $10 notes damaged, not accepted by the agent",
+        "owner": "Aurora Shipholding Ltd (demo)"
+      },
+      "documents": [],
+      "history": [
+        {
+          "role": "VAC",
+          "name": "Arjun Mehta",
+          "text": "Cash account entered — advances $1,900, counted $1,740",
+          "at": "2026-12-24T03:58:29.117Z"
+        }
+      ]
+    },
+    {
+      "id": "MCA-2026-001",
+      "workflow": "WF-MCA",
+      "step": 1,
+      "status": "Closed",
+      "title": "Master's cash account — MV Pacific Voyager December 2026",
+      "vessel": "MV Pacific Voyager",
+      "createdAt": "2026-12-24T03:58:29.117Z",
+      "updatedAt": "2026-12-24T03:58:29.117Z",
+      "raisedBy": {
+        "id": "arjun-mehta",
+        "role": "VAC",
+        "name": "Arjun Mehta"
+      },
+      "owner": null,
+      "dueAt": null,
+      "data": {
+        "vessel": "MV Pacific Voyager",
+        "period": "2026-12",
+        "advances": [
+          {
+            "name": "L. Santos",
+            "rank": "Chief Officer",
+            "amount": 600
+          },
+          {
+            "name": "R. Mendoza",
+            "rank": "2nd Officer",
+            "amount": 500
+          },
+          {
+            "name": "A. Kumar",
+            "rank": "Chief Engineer",
+            "amount": 900
+          },
+          {
+            "name": "J. Villanueva",
+            "rank": "2nd Engineer",
+            "amount": 700
+          },
+          {
+            "name": "P. Reyes",
+            "rank": "Bosun",
+            "amount": 800
+          },
+          {
+            "name": "D. Cruz",
+            "rank": "AB",
+            "amount": 1000
+          },
+          {
+            "name": "M. Aquino",
+            "rank": "AB",
+            "amount": 900
+          },
+          {
+            "name": "S. Nair",
+            "rank": "Oiler",
+            "amount": 1100
+          },
+          {
+            "name": "E. Torres",
+            "rank": "Cook",
+            "amount": 1500
+          }
+        ],
+        "shipExpenses": 350,
+        "expenseNotes": "Port passes",
+        "openingBalance": 9800,
+        "advancesTotal": 8000,
+        "total": 8350,
+        "expectedCash": 1450,
+        "cashLeft": 1450,
+        "owner": "Aurora Shipholding Ltd (demo)"
+      },
+      "documents": [],
+      "history": [
+        {
+          "role": "VAC",
+          "name": "Arjun Mehta",
+          "text": "Cash account entered — advances $8,000, counted $1,450",
+          "at": "2026-12-24T03:58:29.117Z"
+        },
+        {
+          "role": "FC",
+          "name": "Anil Gupta",
+          "text": "Cash account approved",
           "at": "2026-12-24T03:58:29.117Z"
         }
       ]

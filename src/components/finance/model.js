@@ -14,6 +14,7 @@ const byId = (list) => new Map(list.map((item) => [item.id, item]));
  *   records         only what this person may see
  *   fleet           [{ vessel, fleetGroup, owner, managementFee, openOrders }], openOrders in USD
  *   accounts, movements, pettyCash, indicators, vendors
+ *   vesselCash      [{ vessel, balance, countedOn }], the cash each Master holds, in USD
  *   missing         names of data that is not connected yet
  */
 export function buildFinanceModel(workspace) {
@@ -34,6 +35,7 @@ export function buildFinanceModel(workspace) {
     waitingOnMe: records
       .filter((record) => isWaitingOn(record, me))
       .sort((a, b) => new Date(a.dueAt || 0) - new Date(b.dueAt || 0)),
+    vesselCash: (workspace.vesselCash || []).filter(({ vessel }) => myFleet.some((item) => item.vessel === vessel)),
     canAssignTasks: workspace.assignees.length > 0,
 
     has,
@@ -44,6 +46,11 @@ export function buildFinanceModel(workspace) {
     accountName: (id) => accountsById.get(id)?.name || id,
     findVessel: (name) => fleet.find(({ vessel }) => vessel === name),
     vesselAccount: (name) => workspace.accounts.find((account) => account.vessel === name && isOpenAccount(account)),
+    cashOnBoard: (name) => (workspace.vesselCash || []).find(({ vessel }) => vessel === name)?.balance,
+    approvedCashAccount: (vessel, period) =>
+      records.find(
+        (record) => record.workflow === 'WF-MCA' && record.status === 'Closed' && record.vessel === vessel && record.data.period === period
+      ),
     findVendor: (id) => workspace.vendors.find((vendor) => vendor.id === id),
     isMine: (record) => isWaitingOn(record, me),
 

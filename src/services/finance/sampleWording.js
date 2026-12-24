@@ -12,6 +12,9 @@ export const TITLES = {
   'WF-FBP': (v) => `${v.packType} — ${v.vessel}`,
   'WF-EXP': (v) => `${v.claimType} — ${v.claimant}`,
   'WF-PCR': (v) => `Petty cash top-up ${formatMoney(v.amount)}`,
+  'WF-CPAY': (v) => `Crew payroll ${formatMonth(v.period)} — ${v.vessel} (${v.crewCount} crew)`,
+  'WF-CTM': (v) => `Cash to Master ${formatMoney(v.total)} — ${v.vessel}`,
+  'WF-MCA': (v) => withPeriod("Master's cash account", v),
   'WF-JNL': (v) => withPeriod(v.journalType, v),
   'WF-MEC': (v) => `Month-end close — ${formatMonth(v.period)}`,
   'WF-VEN': (v) => `New vendor: ${v.vendorName}`,
@@ -26,6 +29,7 @@ export const HISTORY = {
   'payment-release': (v) => `Released by Treasury — ref ${v.releaseReference}`,
   'payment-release-approval': () => 'Release approved by the Finance Director',
 
+  'wage-sheet': () => 'Wage sheet submitted from the Crewing portal',
   'wage-sheet-check': (v) => `Wage sheet checked${v.differences ? ` — ${v.differences}` : ''}`,
   'payroll-approval': () => 'Payroll approved',
   'wages-release': (v) => `Wages released — ref ${v.bankFileReference}`,
@@ -58,6 +62,15 @@ export const HISTORY = {
   'petty-cash': (v) => `Top-up requested ${formatMoney(v.amount)} (counted ${formatMoney(v.countedCash)})`,
   'petty-cash-approval': () => 'Approved',
   'petty-cash-release': (v) => `Cash released — ${v.reference}`,
+
+  'cash-to-master': (v, d) => `${v.requestedBy} asked for ${formatMoney(d.total)}, delivery ${formatDate(v.deliverOn)} at ${v.port}`,
+  'cash-to-master-approval': () => 'Approved',
+  'cash-to-master-second-approval': () => 'Approved by the Finance Director',
+  'cash-to-master-payment': (v, d) => `${d.portAgent} paid ${formatDate(v.paidOn)} — ${v.agentReference}`,
+  'cash-to-master-receipt': (v) =>
+    `Master signed for ${formatMoney(v.cashReceived)} on ${formatDate(v.signedOn)}${v.receiptDifference ? ` — ${v.receiptDifference}` : ''}`,
+  'master-account': (v, d) => `Cash account entered — advances ${formatMoney(d.advancesTotal)}, counted ${formatMoney(v.cashLeft)}`,
+  'master-account-approval': () => 'Cash account approved',
 
   journal: (v) => `Journal raised ${formatMoney(v.amount)}: Dr ${v.debit} / Cr ${v.credit}`,
   'journal-approval': () => 'Approved & posted',

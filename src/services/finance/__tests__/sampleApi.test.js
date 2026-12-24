@@ -157,3 +157,65 @@ test('a bank account change takes effect after both signatures and the bank', as
   await act('TRS', 'bank-account-confirmation', id, { confirmedOn: dayFromToday() });
   expect(account(await read('TRS'), 'VA-HMD').minimum).toBe(120000);
 });
+
+/* ---------- cash on board ---------- */
+
+const cashRequest = {
+  vessel: 'MV Bengal Trader', requestedBy: 'Capt. A. Roy', crewAdvances: '4000', shipCash: '', port: 'Chennai', portAgent: 'Agency', deliverOn: dayFromToday(5),
+};
+const onBoard = (workspace, vessel) => workspace.vesselCash.find((item) => item.vessel === vessel).balance;
+
+test('cash goes from the vessel account through the agent to the Master', async () => {
+  const { start, act, read, find } = company();
+  const before = await read('TRS');
+  const { id } = await start('VAC', 'cash-to-master', cashRequest, 'arjun-mehta');
+  await act('FC', 'cash-to-master-approval', id);
+  expect((await find('TRS', id)).owner.role).toBe('TRS'); // within the limit of the sample company
+  await act('TRS', 'cash-to-master-payment', id, { payFrom: 'VA-BGT', agentFee: '60', agentReference: 'TT-1', paidOn: dayFromToday() });
+
+  const paid = await read('TRS');
+  expect(account(paid, 'VA-BGT').balance).toBe(account(before, 'VA-BGT').balance - 4060);
+  expect(onBoard(paid, 'MV Bengal Trader')).toBe(onBoard(before, 'MV Bengal Trader')); // not before the Master signs
+  await act('VAC', 'cash-to-master-receipt', id, { cashReceived: '4000', signedOn: dayFromToday() });
+  expect(onBoard(await read('FC'), 'MV Bengal Trader')).toBe(onBoard(before, 'MV Bengal Trader') + 4000);
+});
+
+test('above the company limit cash to Master needs the Finance Director, and Treasury returns it to the controller', async () => {
+  const { start, act, find } = company({ ...limits(1000), amounts: [{ id: 'cash-to-master', limit: 1000, currency: 'USD' }] });
+  const { id } = await start('VAC', 'cash-to-master', cashRequest);
+  await act('FC', 'cash-to-master-approval', id);
+  expect((await find('FD', id)).owner.role).toBe('FD');
+  await act('FD', 'cash-to-master-second-approval', id);
+  await act('TRS', 'cash-to-master-payment', id, { reason: 'Wrong agent' }, 'return');
+  expect((await find('FC', id)).owner.role).toBe('FC');
+});
+
+test('an approved cash account corrects the book, also when cash arrived in the meantime', async () => {
+  const { start, act, read, find } = company();
+  const { id } = await start('VAC', 'master-account', {
+    vessel: 'MV Orient Harvest', period: '2026-12', advances: [{ name: 'I. Silva', rank: 'Bosun', amount: '300' }], shipExpenses: '100', cashLeft: '5790',
+  });
+  expect((await find('FC', id)).data).toMatchObject({ openingBalance: 6200, advancesTotal: 300, expectedCash: 5800 });
+  await act('VAC', 'cash-to-master-receipt', 'CTM-2026-001', { cashReceived: '5000', signedOn: dayFromToday() });
+  await act('FC', 'master-account-approval', id);
+  expect(onBoard(await read('FC'), 'MV Orient Harvest')).toBe(10790);
+});
+
+test('wages leave out the cash that was already drawn on board', async () => {
+  const { act, read } = company();
+  const before = account(await read('TRS'), 'BK-01').balance;
+  await act('TRS', 'wages-release', 'CPY-2026-002', { payFrom: 'BK-01', bankFileReference: 'W-1' });
+  expect(account(await read('TRS'), 'BK-01').balance).toBe(before - (104500 - 6000));
+});
+
+test('Crewing sends a wage sheet once, and again after Finance returned it', async () => {
+  const { apiFor, act, find, read } = company();
+  const sheet = { vessel: 'MV Orient Harvest', period: '2026-12', crewCount: 4, grossPay: 14330, deductions: 285, netPay: 14045, masterCash: 1600, payDate: dayFromToday(5), note: 'Checked' };
+  await apiFor.crewing.sendWageSheet(sheet);
+  const { id, owner } = (await read('PAYR')).records.find(({ workflow, vessel }) => workflow === 'WF-CPAY' && vessel === sheet.vessel);
+  expect(owner.role).toBe('PAYR');
+  await expect(apiFor.crewing.sendWageSheet(sheet)).rejects.toThrow('already at Finance');
+  await act('PAYR', 'wage-sheet-check', id, { reason: 'Overtime is missing' }, 'return');
+  await apiFor.crewing.sendWageSheet({ ...sheet, grossPay: 14500, netPay: 14215 });
+  expect(await find('PAYR', id)).toMatchObject({ owner: { role: 'PAYR' }, data: { netPay: 14215 } });
+});

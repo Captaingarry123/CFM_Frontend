@@ -1,8 +1,8 @@
 /** Screens shared by the nine finance portals. The nav list of a portal decides which of them it shows. */
 import React from 'react';
 import {
-  BankAccountChangesScreen, BudgetPacksScreen, CashCallsScreen, CrewPayrollScreen, ExpenseClaimsScreen, FundTransfersScreen,
-  JournalsScreen, MonthEndScreen, OwnerInvoicesScreen, OwnerReportsScreen, PettyCashScreen,
+  BankAccountChangesScreen, BudgetPacksScreen, CashCallsScreen, CashToMasterScreen, CrewPayrollScreen, ExpenseClaimsScreen,
+  FundTransfersScreen, JournalsScreen, MasterAccountsScreen, MonthEndScreen, OwnerInvoicesScreen, OwnerReportsScreen, PettyCashScreen,
 } from '../../components/finance/screens/Workflows';
 import PaymentsScreen from '../../components/finance/screens/Payments';
 import CashScreen from '../../components/finance/screens/Cash';
@@ -24,6 +24,8 @@ const screens = {
   'crew-payroll': CrewPayrollScreen,
   'expense-claims': ExpenseClaimsScreen,
   'petty-cash': PettyCashScreen,
+  'cash-to-master': CashToMasterScreen,
+  'master-accounts': MasterAccountsScreen,
 
   owners: OwnersScreen,
   'cash-calls': CashCallsScreen,

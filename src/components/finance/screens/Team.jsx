@@ -51,6 +51,12 @@ const CONNECTIONS = [
     direction: 'Crewing ⇄ Finance',
   },
   {
+    id: 'vessels',
+    department: 'Vessels (Master)',
+    flow: "Requests for cash, signed receipts and the monthly cash account with crew advances → Vessel Accountant; cash through the port agent",
+    direction: 'Vessel ⇄ Finance',
+  },
+  {
     id: 'technical-finance',
     department: 'Technical',
     flow: "Vessel OPEX budget (owned by Technical) → owners' reports and budget packs",

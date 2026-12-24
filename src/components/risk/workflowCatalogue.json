@@ -1150,6 +1150,61 @@
     ]
   },
   {
+    "id": "WF-CTM",
+    "name": "Cash to Master",
+    "short": "Cash to Master",
+    "icon": "fa-ship",
+    "trigger": "The Master asks for cash on board, for crew advances and small ship's expenses",
+    "note": "The Vessel Accountant registers the Master's request; the Financial Controller approves; above the company limit the Finance Director also approves. Treasury pays the port agent, the agent delivers the cash and the Master signs for it.",
+    "steps": [
+      {
+        "role": "VAC",
+        "action": "Register the Master's request",
+        "sla": "—"
+      },
+      {
+        "role": "FC",
+        "action": "Approve cash to Master",
+        "sla": "1d"
+      },
+      {
+        "role": "FD",
+        "action": "Approve above the company limit",
+        "sla": "1d"
+      },
+      {
+        "role": "TRS",
+        "action": "Pay the port agent",
+        "sla": "1d"
+      },
+      {
+        "role": "VAC",
+        "action": "Confirm the Master's receipt",
+        "sla": "per delivery date"
+      }
+    ]
+  },
+  {
+    "id": "WF-MCA",
+    "name": "Master's Cash Account",
+    "short": "Master's cash",
+    "icon": "fa-wallet",
+    "trigger": "Every month, and when the Master changes",
+    "note": "The Master sends the signed list of crew advances, the vouchers and the cash count. The Vessel Accountant enters them and the Financial Controller approves. Payroll checks the advances against the wage sheet, so cash drawn on board is not paid again.",
+    "steps": [
+      {
+        "role": "VAC",
+        "action": "Enter the Master's cash account",
+        "sla": "—"
+      },
+      {
+        "role": "FC",
+        "action": "Check & approve",
+        "sla": "2d"
+      }
+    ]
+  },
+  {
     "id": "WF-JNL",
     "name": "Journal / Accrual",
     "short": "Journal",

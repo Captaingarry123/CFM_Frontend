@@ -43,7 +43,7 @@ export default function CashScreen() {
         items={[
           { label: 'Total cash (USD)', value: formatMoney(sumOf(openAccounts, usdBalance)), detail: `${openAccounts.length} accounts` },
           { label: 'Below minimum', value: openAccounts.filter(isBelowMinimum).length, tone: 'danger' },
-          { label: 'Payments due out', value: formatMoney(totals.dueOut), detail: 'Supplier runs + crew payroll', tone: 'warning' },
+          { label: 'Payments due out', value: formatMoney(totals.dueOut), detail: 'Supplier runs, crew payroll, cash to Master', tone: 'warning' },
           { label: 'Expected in', value: formatMoney(totals.expectedIn), detail: 'Cash calls + owner invoices' },
         ]}
       />

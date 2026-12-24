@@ -12,6 +12,8 @@ const WORKFLOW_BEHIND = {
   'fund-transfers': 'WF-TRF',
   'expense-claims': 'WF-EXP',
   'petty-cash': 'WF-PCR',
+  'cash-to-master': 'WF-CTM',
+  'master-accounts': 'WF-MCA',
   journals: 'WF-JNL',
   'month-end': 'WF-MEC',
   tasks: 'WF-TSK',
