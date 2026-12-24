@@ -1,6 +1,7 @@
 /** On-board work: inbox, job cards, permits, unsafe conditions, injury notices and QHSE reports. */
 import React from 'react';
-import { Button, ButtonRow, Card, Figures, RecordTable, Screen } from '../../risk/parts';
+import { Button, ButtonRow, Card, Figures, Note, RecordTable, Screen } from '../../risk/parts';
+import LiveInboxScreen from '../../../features/inbox/LiveInboxScreen';
 import { badgeColumn, textColumn, useRecordColumns } from '../../risk/recordColumns';
 import { formatDate, isOpen } from '../../risk/rules';
 import { useWorkspace } from '../../risk/workspaceContext';
@@ -9,16 +10,19 @@ import { MEDIC, QHSE_REPORTS, SAFETY_OFFICER } from '../roles';
 import { JOB_COLUMNS, onboardButtons, PERMIT_COLUMNS } from './recordActions';
 
 /**
- * Work on board that waits on me. The office-wide Live Inbox (forms and approvals of
- * the server) does not know permits, jobs and notices yet, so they are listed here.
+ * Work on board that waits on me, and below it the Live Inbox that all portals share.
+ *
+ * WHY two lists: the shared inbox holds forms and what I raised, for ship and
+ * office. The server does not put permits, jobs and notices in it yet. With sample
+ * data it is left out, because it is always live and the page says that it is not.
  */
 export function OnboardInboxScreen() {
-  const { model } = useWorkspace();
+  const { model, isSample } = useWorkspace();
   const { reference, workflow, title, step, timeLeft } = useRecordColumns();
   const requested = model.ofWorkflow('WF-PTW').filter(({ raisedBy }) => raisedBy.id === model.me.id);
   const { type, location, valid, state } = PERMIT_COLUMNS;
   return (
-    <Screen title="Live Inbox" subtitle="Everything on board that waits on you, earliest due first. Updates from the other portals.">
+    <Screen title="On-board work" subtitle="Everything on board that waits on you, earliest due first. Updates from the other portals.">
       <Card title={`Waiting on me (${model.waitingOnMe.length})`}>
         <RecordTable
           title="Live inbox"
@@ -41,7 +45,18 @@ export function OnboardInboxScreen() {
           <RecordTable title="Permits I requested" rows={requested} columns={[reference, type, location, valid, state, onboardButtons]} />
         </Card>
       )}
+      {isSample ? null : <LiveInboxScreen />}
     </Screen>
+  );
+}
+
+/** The shared inbox works without the on-board data, so it stays open while that is not connected. */
+export function InboxWithoutWorkspace() {
+  return (
+    <>
+      <LiveInboxScreen />
+      <Note>Permits, jobs and injury notices are not connected to the server yet, so they are not in this list.</Note>
+    </>
   );
 }
 

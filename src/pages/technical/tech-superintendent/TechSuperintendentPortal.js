@@ -10,9 +10,10 @@ import {
   ChevronLeft, ChevronRight, Search, Bell,
   Anchor, Ship, Fuel, BarChart2, FileText, Eye, ShoppingCart,
   DollarSign, BookOpen, ClipboardCheck, AlertOctagon, Wrench,
-  AlertTriangle, Layers, Activity, Package, HardHat, X, Cog,
+  AlertTriangle, Layers, Activity, Package, HardHat, X, Cog, Inbox,
 } from 'lucide-react';
 import './TechSuperintendentPortal.css';
+import LiveInboxScreen from '../../../features/inbox/LiveInboxScreen';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
 import PortalSidebarLogo from '../../../components/PortalSidebarLogo';
 import UnifiedProfileCard from '../../../components/UnifiedProfileCard';
@@ -31,6 +32,7 @@ import {
 const MODULES = [
   { section: 'Management Hierarchy', id: 'ts-portal', name: 'Tech Superintendent Portal', icon: <Anchor size={14} />, access: 'FULL',
     tabs: ['Vessel Group', 'PMS Summary', 'Defect Tracker', 'Dry Dock Planner'] },
+  { section: 'Management Hierarchy', id: 'inbox', name: 'Live Inbox', icon: <Inbox size={14} />, access: 'FULL', tabs: [] },
   { section: 'Management Hierarchy', id: 'ce-portal', name: 'Chief Engineer Portal', icon: <Eye size={14} />, access: 'VIEW',
     tabs: ['Engine Room PMS', 'Lube Oil Records', 'Bunker ROB', 'Machinery Defects'] },
 
@@ -659,6 +661,8 @@ function TechSuperintendentPortalShell() {
                 onSecondaryAction={() => handleNavigate(0)}
               />
             </div>
+          ) : mod.id === 'inbox' ? (
+            <LiveInboxScreen />
           ) : (
             <>
               <div className="bc">

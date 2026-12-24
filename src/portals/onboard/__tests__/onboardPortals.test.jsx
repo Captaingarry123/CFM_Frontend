@@ -1,7 +1,7 @@
 /** The four on-board portals with sample data: every screen draws and every form on it opens. */
 import React from 'react';
 import '@testing-library/jest-dom';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { createSampleApi } from '../../../services/onboard/sampleApi';
 import { ALL_CREW_RANKS } from '../../../constants/crewRanks';
@@ -78,10 +78,10 @@ describe.each(definitions.map((definition) => [definition.portalId, definition])
   });
 });
 
-const signIn = (session) => {
+const signIn = (session, screenId = 'dashboard') => {
   const [definition] = definitions;
   render(
-    <MemoryRouter initialEntries={['/vessel/crew-portal/3/dashboard']}>
+    <MemoryRouter initialEntries={[`/vessel/crew-portal/3/${screenId}`]}>
       <Routes>
         <Route
           path="/vessel/crew-portal/3/*"
@@ -101,6 +101,16 @@ test('a real crew login never gets sample data', async () => {
   signIn({ crewMember: 'Asha Rao', rank: 'Safety Officer' });
   expect(await screen.findByText(/not connected/i)).toBeInTheDocument();
   expect(screen.queryByText(/Sample data/)).not.toBeInTheDocument();
+});
+
+test('the shared Live Inbox opens for a real login, and is left out of the sample data', async () => {
+  signIn({ crewMember: 'Asha Rao', rank: 'Safety Officer' }, 'inbox');
+  expect(await screen.findByText(/Sign in with your new DexCentral login/)).toBeInTheDocument();
+  expect(screen.getByText(/Permits, jobs and injury notices are not connected/)).toBeInTheDocument();
+  cleanup();
+  signIn({ demoLogin: true, crewMember: 'Asha Rao', rank: 'Safety Officer' }, 'inbox');
+  expect(await screen.findByText('On-board work')).toBeInTheDocument();
+  expect(screen.queryByText(/Sign in with your new DexCentral login/)).not.toBeInTheDocument();
 });
 
 test('a permit is not issued on bad air', async () => {

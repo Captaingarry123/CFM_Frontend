@@ -1,7 +1,7 @@
 /** Screens shared by the four on-board portals. The nav list of a portal decides which of them it shows. */
 import OnboardDashboard from '../../components/onboard/screens/Dashboard';
 import {
-  HazardsScreen, InjuriesScreen, JobsScreen, OnboardInboxScreen, PermitsScreen, QhseReportsScreen,
+  HazardsScreen, InboxWithoutWorkspace, InjuriesScreen, JobsScreen, OnboardInboxScreen, PermitsScreen, QhseReportsScreen,
 } from '../../components/onboard/screens/Work';
 import {
   ConsumablesScreen, CylindersScreen, DetectorsScreen, SafetyEquipmentScreen, WorkshopScreen,
@@ -40,5 +40,8 @@ const screens = {
   'emergency-duties': EmergencyDutiesScreen,
   settings: OnboardSettingsScreen,
 };
+
+/** What a screen shows while the on-board data cannot be loaded. */
+export const SCREEN_FALLBACKS = { inbox: InboxWithoutWorkspace };
 
 export default screens;

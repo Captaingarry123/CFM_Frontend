@@ -2,6 +2,7 @@ import toast from 'react-hot-toast';
 /* Auto-generated from MarineSuperintendent_Portal_UI_Reference.html */
 export const MODULES=[
 {section:"Marine Management",id:"ms-portal",name:"Marine Supt Portal",access:"FULL",tabs:["Vessel Overview","Safety Dashboard","Vetting Calendar","Crew Competency"]},
+{section:"Marine Management",id:"inbox",name:"Live Inbox",access:"FULL",tabs:[]},
 {section:"Safety & Compliance",id:"inspections",name:"Inspections",access:"FULL",tabs:["PSC","Flag State","Vetting","Internal","Condition Survey"]},
 {section:"Safety & Compliance",id:"audits",name:"Audit Management",access:"FULL",tabs:["ISM Audits","ISPS Audits","Findings","CAP","Close-Out"]},
 {section:"Safety & Compliance",id:"ncr",name:"Non-Conformities",access:"FULL",tabs:["Open NCRs","Closed NCRs","Root Cause","Corrective Actions"]},

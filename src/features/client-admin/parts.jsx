@@ -12,15 +12,15 @@ import React, { useEffect, useState } from 'react';
 import { getReferenceData } from '../../services/v2/clientAdminApi';
 
 const inputClass =
-  'h-8 w-full rounded-[var(--dx-radius-sm)] border border-dx-border-strong bg-dx-surface !px-2 !text-xs text-dx-text focus:border-dx-brand focus:outline-none';
+  'h-8 w-full rounded-[var(--dx-radius-sm)] border border-dx-border-strong bg-dx-surface !px-2 !text-xs !text-dx-text focus:border-dx-brand focus:outline-none';
 
 /** Labelled input. `hint` explains a rule under the field (e.g. "Required when changing access"). */
 export function Field({ label, hint, children }) {
   return (
     <label className="flex flex-col gap-1 !text-xs">
-      <span className="font-medium text-dx-muted">{label}</span>
+      <span className="font-medium !text-dx-muted">{label}</span>
       {children}
-      {hint ? <span className="text-dx-faint">{hint}</span> : null}
+      {hint ? <span className="!text-dx-faint">{hint}</span> : null}
     </label>
   );
 }
@@ -52,8 +52,8 @@ export function TextArea({ value, onChange, rows = 2, ...rest }) {
 export function Button({ kind = 'primary', children, ...rest }) {
   const styles = {
     primary: 'bg-dx-brand text-white border-dx-brand hover:bg-dx-brand-dark',
-    secondary: 'bg-dx-surface text-dx-text border-dx-border-strong hover:bg-dx-surface-2',
-    danger: 'bg-dx-surface text-dx-danger border-dx-danger hover:bg-dx-surface-2',
+    secondary: 'bg-dx-surface !text-dx-text border-dx-border-strong hover:bg-dx-surface-2',
+    danger: 'bg-dx-surface !text-dx-danger border-dx-danger hover:bg-dx-surface-2',
   };
   return (
     <button
@@ -71,9 +71,9 @@ export function Panel({ title, onClose, children, footer }) {
   return (
     <section className="rounded-[var(--dx-radius)] border border-dx-border bg-dx-surface !p-4 shadow-[var(--dx-shadow-card)]">
       <header className="!mb-3 flex items-center justify-between">
-        <h3 className="!text-sm font-semibold text-dx-text">{title}</h3>
+        <h3 className="!text-sm font-semibold !text-dx-text">{title}</h3>
         {onClose ? (
-          <button type="button" onClick={onClose} aria-label="Close" className="text-dx-muted hover:text-dx-text">
+          <button type="button" onClick={onClose} aria-label="Close" className="!text-dx-muted hover:!text-dx-text">
             <i className="fa-solid fa-xmark" aria-hidden="true" />
           </button>
         ) : null}
@@ -88,8 +88,8 @@ export function ScreenHeader({ title, subtitle, children }) {
   return (
     <header className="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h2 className="!text-base font-semibold text-dx-text">{title}</h2>
-        {subtitle ? <p className="!text-xs text-dx-muted">{subtitle}</p> : null}
+        <h2 className="!text-base font-semibold !text-dx-text">{title}</h2>
+        {subtitle ? <p className="!text-xs !text-dx-muted">{subtitle}</p> : null}
       </div>
       <div className="flex flex-wrap items-end gap-2">{children}</div>
     </header>

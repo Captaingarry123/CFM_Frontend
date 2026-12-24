@@ -41,7 +41,7 @@ function InboxSearch({ label, query, onChange }) {
   );
 }
 
-export function LiveInboxScreen({ currentRole, onAct, onShowTrail, onToast }) {
+export function SampleInboxScreen({ currentRole, onAct, onShowTrail, onToast }) {
   const [submittedQuery, setSubmittedQuery] = useState('');
   const [completedQuery, setCompletedQuery] = useState('');
   const records = DataService.listRecords();
@@ -104,8 +104,8 @@ export function LiveInboxScreen({ currentRole, onAct, onShowTrail, onToast }) {
   return (
     <div id="s-inbox" className="space-y-3.5">
       <header>
-        <h2 className="text-lg font-extrabold text-text-strong">Live Inbox</h2>
-        <p className="text-xs text-text2">Steps routed to you by the workflows. Click a reference for its audit trail.</p>
+        <h2 className="text-lg font-extrabold text-text-strong">Sample records</h2>
+        <p className="text-xs text-text2">For trying out the workflow. They are kept in this browser only and are not saved to the server.</p>
       </header>
 
       <div className="flex flex-wrap gap-3.5" aria-label="Inbox summary">

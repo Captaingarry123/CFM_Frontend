@@ -47,15 +47,15 @@ export default function Pagination({
   return (
     <nav
       aria-label="Pagination"
-      className={`flex flex-wrap items-center justify-between gap-3 border-t border-dx-border bg-dx-surface !px-3 !py-2 !text-xs text-dx-text ${className}`}
+      className={`flex flex-wrap items-center justify-between gap-3 border-t border-dx-border bg-dx-surface !px-3 !py-2 !text-xs !text-dx-text ${className}`}
     >
       <div className="flex items-center gap-4">
-        <span className="text-dx-muted">
-          Showing <strong className="text-dx-text">{start}</strong>–<strong className="text-dx-text">{end}</strong> of{' '}
-          <strong className="text-dx-text">{total}</strong>
+        <span className="!text-dx-muted">
+          Showing <strong className="!text-dx-text">{start}</strong>–<strong className="!text-dx-text">{end}</strong> of{' '}
+          <strong className="!text-dx-text">{total}</strong>
         </span>
         {onPageSizeChange ? (
-          <label className="flex items-center gap-2 text-dx-muted">
+          <label className="flex items-center gap-2 !text-dx-muted">
             Rows
             <select
               value={pageSize}
@@ -79,7 +79,7 @@ export default function Pagination({
         </button>
         {pageList(page, totalPages).map((p, i) =>
           p === '…' ? (
-            <span key={`gap-${i}`} className="!px-1 text-dx-faint">
+            <span key={`gap-${i}`} className="!px-1 !text-dx-faint">
               …
             </span>
           ) : (

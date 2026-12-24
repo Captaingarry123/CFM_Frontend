@@ -1,5 +1,6 @@
 import React from 'react';
 import { PortalTopbar } from '../../shared/PortalSidebar';
+import PortalInboxScreen from '../../shared/PortalInboxScreen';
 import PortalRestHoursScreen from '../../shared/PortalRestHoursScreen';
 import { PortalScreen, PortalSuccessModal } from '../../shared';
 import {
@@ -62,6 +63,7 @@ const OilerWiperPortalMainArea = ({
           </PortalScreen>
         ))}
 
+        <PortalInboxScreen activeScreen={activeScreen} />
         <PortalRestHoursScreen portalHandlers={portalHandlers} />
       </div>
 

@@ -36,6 +36,7 @@ import {
   Soup
 } from 'lucide-react';
 import { CREW_TIERS } from '../../../constants/crewRanks';
+import { signOut as signOutOfNewBackend } from '../../../services/v2/session';
 import MasterPortal from './master/MasterPortal';
 import ChiefEngineerPortal from './chief-engineer/ChiefEngineerPortal';
 import ChiefOfficerPortal from './chief-officer/ChiefOfficerPortal';
@@ -149,6 +150,7 @@ function CrewRankPortalShell() {
   };
 
   const handleSignOut = () => {
+    signOutOfNewBackend(); // computers on board are shared: end the Live Inbox login too
     try {
       sessionStorage.removeItem('crewPortalSession');
     } catch {
@@ -393,6 +395,7 @@ export default function CrewRankPortal() {
   const definition = definitionForRank(session?.rank);
   if (definition) {
     const signOut = () => {
+      signOutOfNewBackend(); // computers on board are shared: end the Live Inbox login too
       sessionStorage.removeItem('crewPortalSession');
       toast.success(`Signed out · ${session.rank}`);
       navigate('/vessel/dashboard/daily-crew-list', { replace: true });

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import LiveInboxScreen from "../../../../features/inbox/LiveInboxScreen";
 import ScreenHeader from "../../shared/components/ScreenHeader";
 import { sanitizeSearchQuery } from "../../shared/utils/search";
 import { useFormModal } from "../stores/FormModalContext";
@@ -89,9 +90,10 @@ export default function InboxPage() {
   const trailRecord = viewed && records.find((record) => record.id === viewed.id);
   return (
     <div className="screen active superintendent-inbox">
+      <LiveInboxScreen />
       <ScreenHeader
-        title="Live Inbox"
-        sub="Records routed to you from every Safety Division portal. Click a reference for its full audit trail."
+        title="Sample records"
+        sub="For trying out the workflow. They are kept in this browser only and are not saved to the server."
       />
       {feedback && <div role={feedback.error ? "alert" : "status"} className={`al ${feedback.error ? "al-d" : "al-s"}`}>{feedback.text}</div>}
       <div className="kpi-row">{[

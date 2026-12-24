@@ -13,6 +13,7 @@ import {
   Eye,
   Fuel,
   HardHat,
+  Inbox,
   Landmark,
   Search,
   Shield,
@@ -23,6 +24,7 @@ const ICON_SIZE = 14;
 
 export const MODULE_ICONS = {
   'ms-portal': Shield,
+  inbox: Inbox,
   inspections: Search,
   audits: ClipboardList,
   ncr: AlertOctagon,

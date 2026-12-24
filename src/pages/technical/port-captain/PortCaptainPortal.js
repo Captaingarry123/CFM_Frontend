@@ -7,9 +7,10 @@ import { RankScreenRoutes, useRankModuleNav } from '../../shared/rankPortalRouti
 import { BASE_PATH, DEFAULT_PAGE_ID } from './portals/routes';
 import {
   Anchor, Ship, Fuel, Search, Bell, ChevronLeft, ChevronRight,
-  X, Cog, FileText, Activity, Layers,
+  X, Cog, FileText, Activity, Layers, Inbox,
 } from 'lucide-react';
 import './PortCaptainPortal.css';
+import LiveInboxScreen from '../../../features/inbox/LiveInboxScreen';
 import PortalLogoutButton from '../../../components/PortalLogoutButton';
 import PortalSidebarLogo from '../../../components/PortalSidebarLogo';
 import PortalMyProfileScreen from '../../vessel/crewPortals/shared/PortalMyProfileScreen';
@@ -24,6 +25,7 @@ import {
 const MODULES = [
   { section: 'Port Management', id: 'pc-portal', name: 'Port Captain Portal', icon: <Anchor size={14} />, access: 'FULL',
     tabs: ['Port Operations', 'Pre-Arrival Checklist', 'Inspection Status', 'Agent Coordination'] },
+  { section: 'Port Management', id: 'inbox', name: 'Live Inbox', icon: <Inbox size={14} />, access: 'FULL', tabs: [] },
   { section: 'Fleet Operations', id: 'voyage', name: 'Voyage Management', icon: <Ship size={14} />, access: 'FULL',
     tabs: ['Voyage Orders', 'Charter Party', 'Port Schedule', 'Stowage Plan'] },
   { section: 'Fleet Operations', id: 'bunker', name: 'Bunker Management', icon: <Fuel size={14} />, access: 'FULL',
@@ -574,6 +576,8 @@ function PortCaptainPortalShell() {
                 certificates={PC_PROFILE_CERTIFICATES}
               />
             </div>
+          ) : mod.id === 'inbox' ? (
+            <LiveInboxScreen />
           ) : (
             <>
               <div className="bc">

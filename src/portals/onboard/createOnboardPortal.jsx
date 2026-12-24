@@ -5,7 +5,7 @@ import onboardDepartment from '../../components/onboard/department';
 import { useWorkspace } from '../../components/risk/workspaceContext';
 import { usePmsLaunch } from '../../pages/vessel/crewPortals/shared/usePmsLaunch';
 import { createDepartmentPortal } from '../shared/createDepartmentPortal';
-import screens from './screens';
+import screens, { SCREEN_FALLBACKS } from './screens';
 import { useNavBadges } from './useNavBadges';
 
 /** `session` is the crew login; TechDex PMS opens for the same person. */
@@ -34,6 +34,7 @@ export function createOnboardPortal({ basePath, account, api, isSample, session,
     department: onboardDepartment,
     api: onboardApi,
     screens,
+    screenFallbacks: SCREEN_FALLBACKS,
     useNavBadges,
     topbarActions: ({ goTo }) => <TopbarActions goTo={goTo} session={session} />,
   };

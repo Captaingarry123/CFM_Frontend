@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import LiveInboxScreen from '../../../../features/inbox/LiveInboxScreen'
 import PageHeader from '../components/PageHeader/PageHeader'
 import Card from '../components/Card/Card'
 import DataTable from '../components/DataTable/DataTable'
@@ -150,9 +151,10 @@ function InboxPage() {
 
   return (
     <>
+      <LiveInboxScreen />
       <PageHeader
-        title="Live Inbox"
-        subtitle="Records routed to you from every Safety Division portal. Click a reference for its audit trail."
+        title="Sample records"
+        subtitle="For trying out the workflow. They are kept in this browser only and are not saved to the server."
       />
 
       <div className="kpi-row">

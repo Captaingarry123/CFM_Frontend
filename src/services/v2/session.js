@@ -1,5 +1,5 @@
 /** Signing in to and out of the new backend. */
-import { apiV2, clearSession, setSession, v2ErrorMessage } from './apiV2Client';
+import { apiV2, clearSession, getSessionToken, setSession, v2ErrorMessage } from './apiV2Client';
 
 /** What a person can do about it, in place of the server's own wording. */
 const REFUSED = {
@@ -19,8 +19,12 @@ export async function signIn(email, password) {
   }
 }
 
-/** Always ends the session here, also when the server cannot be reached. */
+/**
+ * Ends the session here first, so nobody who sits down next can use it, also
+ * when the server is slow or cannot be reached.
+ */
 export async function signOut() {
-  await apiV2.post('/auth/logout').catch(() => {});
+  const token = getSessionToken();
   clearSession();
+  if (token) await apiV2.post('/auth/logout', undefined, { headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
 }

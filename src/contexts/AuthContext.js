@@ -12,6 +12,7 @@ import {
 } from '../utils/authStorage';
 import { withSanitizedProfileImage } from '../utils/profileImage';
 import { getSocket } from '../services/socket';
+import { signOut as signOutOfNewBackend } from '../services/v2/session';
 
 function mergePortalIdentity(userData) {
   const cached = readAuthSession()?.user;
@@ -233,6 +234,7 @@ export const useAuthStore = create((set, get) => ({
       }).catch(() => {});
     }
 
+    signOutOfNewBackend(); // the Live Inbox has its own login; the next person must not see it
     clearTabSession();
     delete api.defaults.headers.common.Authorization;
     set({ user: null, userType: null });

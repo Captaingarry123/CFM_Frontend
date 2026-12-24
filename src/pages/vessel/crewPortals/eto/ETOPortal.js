@@ -13,6 +13,7 @@ import { enhanceEtoCustomSelects } from '../shared/seCustomSelects';
 
 const SCREEN_TITLES = {
   's-dash': 'Dashboard',
+  's-inbox': 'Live Inbox',
   's-pms': 'TechDex PMS',
   's-elecoverview': 'Electrical Systems Overview',
   's-mainswitch': 'Main Switchboard',
@@ -57,6 +58,7 @@ const SIDEBAR_SECTIONS = [
     label: 'Overview',
     items: [
       { id: 's-dash', icon: 'fa-solid fa-gauge-high', label: 'Dashboard' },
+      { id: 's-inbox', icon: 'fa-solid fa-inbox', label: 'Live Inbox' },
       { id: 's-pms', icon: 'fa-solid fa-gears', label: 'TechDex PMS' }
     ]
   },
