@@ -1,4 +1,4 @@
-/** What the lists of certificates and stores say, in words. today: YYYY-MM-DD. */
+/** What the lists of certificates, stores and equipment say, in words. today: YYYY-MM-DD. */
 const MS_PER_DAY = 86400000;
 /** Time to plan a survey, or to eat and replace what is on board. */
 export const SOON_DAYS = 90;
@@ -23,14 +23,17 @@ export function surveyText({ surveyFrom, surveyUntil }, today) {
   return `${surveyFrom} to ${surveyUntil}`;
 }
 
-const near = (date, today) => Boolean(date) && daysTo(date, today) <= SOON_DAYS;
+export const withinSoon = (date, today) => Boolean(date) && daysTo(date, today) <= SOON_DAYS;
 
 /** all, expiry (expired or soon) or survey (open, overdue or opening soon). */
 export function certificateMatches(c, show, today) {
-  if (show === 'expiry') return near(c.expiresOn, today);
-  if (show === 'survey') return near(c.surveyFrom || c.surveyUntil, today);
+  if (show === 'expiry') return withinSoon(c.expiresOn, today);
+  if (show === 'survey') return withinSoon(c.surveyFrom || c.surveyUntil, today);
   return true;
 }
+
+/** Equipment with a defect, out of order, or with a state the company added itself. */
+export const needsAttention = (line) => line.state !== 'In order';
 
 export const isBelowMinimum = (line) => typeof line.minimum === 'number' && line.onBoard < line.minimum;
 
@@ -47,7 +50,7 @@ export function stockText(line, today) {
 
 export function stockMatches(line, show, today) {
   if (show === 'minimum') return isBelowMinimum(line);
-  if (show === 'date') return near(line.bestBefore, today);
+  if (show === 'date') return withinSoon(line.bestBefore, today);
   return true;
 }
 

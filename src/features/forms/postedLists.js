@@ -1,5 +1,6 @@
 /** Which muster list, watch schedule or stock count is in force, and what a new one starts from. */
 import { listFormRecords } from '../../services/v2/formsApi';
+import { FORM_EXTRAS } from './formDialogs';
 
 const PAGE = 100;
 export const localToday = () => {
@@ -31,6 +32,6 @@ export async function answersOfLast(starterKey, vesselId) {
   const last = inForce(await closed(starterKey), '9999-12-31').find((r) => r.vessel?.id === vesselId);
   if (!last) return null;
   const { validFrom, covered, ...answers } = last.values;
-  if (starterKey.startsWith('stock-')) delete answers.remarks; // the losses of the last count are not those of this one
+  (FORM_EXTRAS[starterKey]?.askAgain || []).forEach((key) => delete answers[key]); // the losses of the last count are not those of this one
   return { reference: last.reference, answers };
 }

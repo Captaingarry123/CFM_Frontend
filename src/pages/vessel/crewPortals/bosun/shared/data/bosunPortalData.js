@@ -97,27 +97,6 @@ export const TOOLBOX_ATTENDANCE = [
   { name: 'AB Gonzalez, Carlos (Medical Leave)', present: false },
 ];
 
-export const WEATHER_KPIS = [
-  { color: 'blue', title: 'Wind', value: 'NE 15 kt', subtitle: 'Beaufort Force 4' },
-  { color: 'teal', title: 'Sea State', value: 'Moderate', subtitle: 'Wave height 1.5m' },
-  { color: 'amber', title: 'Swell', value: '1.5m NE', subtitle: 'Period 8 sec' },
-  { color: 'green', title: 'Visibility', value: 'Good', subtitle: '> 10 nm' },
-];
-
-export const BEAUFORT_RESTRICTIONS = [
-  { bf: 'BF 0-3', bfStatus: 'good', wind: '0-10 kt', seaState: 'Calm / Slight', deckWork: 'good', deckWorkLabel: 'All Permitted', aloft: 'good', aloftLabel: 'Permitted', staging: 'good', stagingLabel: 'Permitted' },
-  { bf: 'BF 4', bfStatus: 'warning', wind: '11-16 kt', seaState: 'Moderate', deckWork: 'good', deckWorkLabel: 'All Permitted', aloft: 'warning', aloftLabel: 'With Caution', staging: 'warning', stagingLabel: 'C/O Approval', highlight: true },
-  { bf: 'BF 5', bfStatus: 'warning', wind: '17-21 kt', seaState: 'Rough', deckWork: 'warning', deckWorkLabel: 'Essential Only', aloft: 'danger', aloftLabel: 'Suspended', staging: 'danger', stagingLabel: 'Suspended' },
-  { bf: 'BF 6+', bfStatus: 'danger', wind: '22+ kt', seaState: 'Very Rough', deckWork: 'danger', deckWorkLabel: 'Suspended', aloft: 'danger', aloftLabel: 'Suspended', staging: 'danger', stagingLabel: 'Suspended' },
-];
-
-export const WEATHER_FORECAST = [
-  { dateTime: '19-Jun PM', wind: 'NE 15 kt (BF 4)', sea: 'Moderate', swell: '1.5m NE', visibility: 'Good', notes: 'Conditions stable' },
-  { dateTime: '20-Jun AM', wind: 'NE 12 kt (BF 4)', sea: 'Slight-Moderate', swell: '1.0m NE', visibility: 'Good', notes: 'Easing slightly' },
-  { dateTime: '20-Jun PM', wind: 'E 10 kt (BF 3)', sea: 'Slight', swell: '0.8m E', visibility: 'Good', notes: 'Favorable for deck work' },
-  { dateTime: '21-Jun AM', wind: 'E 8 kt (BF 3)', sea: 'Slight', swell: '0.5m E', visibility: 'Moderate — Fog', notes: 'Shanghai approach — fog possible' },
-];
-
 export const ACTIVE_PERMITS = [
   { ptwNo: 'PTW-D-2026-018', type: 'Working Aloft', workDescription: 'Lifeboat davit greasing — Boat Deck', location: 'Boat Deck', validUntil: '19-Jun 1700', status: 'good', statusLabel: 'Active' },
   { ptwNo: 'PTW-D-2026-019', type: 'Hot Work', workDescription: 'Railing welding repair — S/B sections 12-14', location: 'Main Deck S/B', validUntil: '19-Jun 1700', status: 'good', statusLabel: 'Active' },

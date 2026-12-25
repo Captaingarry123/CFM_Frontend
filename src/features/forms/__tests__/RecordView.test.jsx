@@ -1,6 +1,7 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import RecordView from '../RecordView';
+import { onOpenForm } from '../formDialogs';
 import { getFormRecord, signCircular } from '../../../services/v2/formsApi';
 
 jest.mock('../../../services/v2/formsApi');
@@ -46,4 +47,14 @@ test('an officer of the watch signs the orders, and everybody sees who did not',
   expect(screen.getByText('Cho Kim, Third Officer: not signed yet')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'I have read these orders' }));
   await waitFor(() => expect(signCircular).toHaveBeenCalledWith('n1'));
+});
+
+test('a certificate that ends can be renewed from its record', async () => {
+  const opened = jest.fn();
+  const stop = onOpenForm(opened);
+  getFormRecord.mockResolvedValue({ ...circular, id: 's1', template: { title: 'Ship certificate', code: 'SCT', starterKey: 'ship-certificate' }, receipts: [] });
+  render(<RecordView recordId="s1" onClose={jest.fn()} />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Renew or endorse' }));
+  expect(opened).toHaveBeenCalledWith('shipCertificate');
+  stop();
 });

@@ -1,5 +1,5 @@
 /**
- * The muster list, watch schedule or Master's orders in force: what would hang on the wall. The Master
+ * The muster list, watch schedule, Master's orders or chart corrections in force: what would hang on the wall. The Master
  * accepted it, so everyone on board may read it here without opening a record.
  */
 import React, { useEffect, useState } from 'react';
@@ -7,7 +7,7 @@ import { v2ErrorMessage } from '../../services/v2/apiV2Client';
 import { getFormRecord } from '../../services/v2/formsApi';
 import { Button } from '../client-admin/parts';
 import FieldInput from './FieldInput';
-import { onFormSent } from './formDialogs';
+import { FORM_EXTRAS, onFormSent } from './formDialogs';
 import { loadInForce } from './postedLists';
 
 /** onOpen: shows the whole record, with its history and Print. */
@@ -36,7 +36,7 @@ export default function PostedList({ starterKeys, onOpen }) {
     <article key={rec.id} aria-label={rec.template.title} className="!space-y-3 rounded-[var(--dx-radius)] border border-dx-border !p-4">
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h3 className="!text-sm font-semibold !text-dx-text">{rec.template.title}, in force from {rec.values.validFrom}</h3>
+          <h3 className="!text-sm font-semibold !text-dx-text">{rec.template.title}, {FORM_EXTRAS[rec.template.starterKey]?.since || 'in force from'} {rec.values.validFrom}</h3>
           <p className="!text-xs !text-dx-muted">{rec.vessel?.name} · {rec.reference} · {rec.reviewChain?.length === 0 ? 'issued' : 'accepted'} on {new Date(rec.closedAt).toLocaleDateString()}</p>
         </div>
         <Button kind="secondary" onClick={() => onOpen(rec.id)}>{rec.reviewChain?.length === 0 ? 'Open, sign or print' : 'Open and print'}</Button>

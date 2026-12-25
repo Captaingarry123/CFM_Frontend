@@ -9,14 +9,12 @@ import {
   PmsScreen,
   WorkPlanScreen,
   CrewAssignScreen,
-  WeatherScreen,
 } from '../pages';
 
 const SCREEN_MAP = {
   's-pms': PmsScreen,
   's-workplan': WorkPlanScreen,
   's-crewassign': CrewAssignScreen,
-  's-weather': WeatherScreen,
 };
 
 const SCREENS_WITH_HANDLERS = new Set([
