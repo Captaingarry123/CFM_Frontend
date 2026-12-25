@@ -2,7 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { logoutPmsSession } from '../../../../utils/pmsSessionService';
 
-export default function TechDexRailLogout() {
+export default function TechDexRailLogout({ onLogout }) {
   const navigate = useNavigate();
   const [loggingOut, setLoggingOut] = useState(false);
 
@@ -10,6 +10,7 @@ export default function TechDexRailLogout() {
     if (loggingOut) return;
     setLoggingOut(true);
 
+    onLogout?.();
     try {
       await logoutPmsSession();
     } catch (_) {
@@ -25,7 +26,7 @@ export default function TechDexRailLogout() {
     window.setTimeout(() => {
       navigate('/vessel/login', { replace: true });
     }, 120);
-  }, [loggingOut, navigate]);
+  }, [loggingOut, navigate, onLogout]);
 
   return (
     <div className="rail-footer">

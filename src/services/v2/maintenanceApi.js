@@ -1,0 +1,45 @@
+/**
+ * Planned maintenance API (new backend, /api/v2/maintenance). One function per route;
+ * errors go through to the screen, which shows v2ErrorMessage(err).
+ *
+ * The server works out what is overdue, who may close a job and who verifies it.
+ * Verifying a job and deciding on a postponement are steps in the Live Inbox (inboxApi.js).
+ */
+import { apiV2 } from './apiV2Client';
+
+const data = (p) => p.then((r) => r.data);
+const url = (path) => `/maintenance${path}`;
+
+/** Counts, on-time figures of 90 days, the ranks on board, and what this person may do (`rights`). */
+export const getMaintenanceSummary = (vesselId) => data(apiV2.get(url('/summary'), { params: { vesselId } }));
+
+/** params: { vesselId, state: 'open' | 'closed', due, department, mine, dryDock, statutory, code, equipmentId, from, to, search, page, pageSize } */
+export const listJobs = (params) => data(apiV2.get(url('/jobs'), { params }));
+export const getJob = (id) => data(apiV2.get(url(`/jobs/${id}`)));
+/** A corrective job. Planned jobs are opened by their plan. */
+export const raiseJob = (body) => data(apiV2.post(url('/jobs'), body));
+/** step: 'close-out' | 'progress' | 'postponement' | 'cancel'. Returns the job as it is after it. */
+export const takeJobStep = (id, step, body) => data(apiV2.post(url(`/jobs/${id}/${step}`), body));
+
+export const listPlans = (params) => data(apiV2.get(url('/plans'), { params }));
+export const addPlan = (body) => data(apiV2.post(url('/plans'), body));
+export const changePlan = (id, body) => data(apiV2.patch(url(`/plans/${id}`), body));
+
+export const addEquipment = (body) => data(apiV2.post(url('/equipment'), body));
+export const changeEquipment = (id, body) => data(apiV2.patch(url(`/equipment/${id}`), body));
+/** Everything the ship has, for the tree. */
+export async function listAllEquipment(vesselId) {
+  const items = [];
+  for (let page = 1; ; page += 1) {
+    const res = await data(apiV2.get(url('/equipment'), { params: { vesselId, page, pageSize: 200 } })); // one page after the other
+    items.push(...res.items);
+    if (!res.items.length || items.length >= res.total) return items;
+  }
+}
+
+export const listReadings = (equipmentId, params) => data(apiV2.get(url(`/equipment/${equipmentId}/readings`), { params }));
+export const addReading = (body) => data(apiV2.post(url('/readings'), body));
+export const voidReading = (equipmentId, readingId, reason) =>
+  data(apiV2.post(url(`/equipment/${equipmentId}/readings/${readingId}/void`), { reason }));
+
+export const getVessel = (id) => data(apiV2.get(`/vessels/${id}`));

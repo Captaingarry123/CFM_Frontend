@@ -13,10 +13,20 @@ import TechDexMainArea from './components/TechDexMainArea';
 import JobCloseoutModal from './components/JobCloseoutModal';
 import RaiseJobModal from './components/RaiseJobModal';
 import AddEquipmentModal from './components/AddEquipmentModal';
+import LiveTechDexPms from './live/LiveTechDexPms';
 import './TechDexPms.css';
 
 /** Enable clicks in sidebar (equipment tree/search + dry-dock panel). */
 const RAIL_BODY_INTERACTIONS_ENABLED = true;
+
+/** Only the demo login sees the example data below: made-up jobs are a danger on a real ship. */
+function isDemoLogin() {
+  try {
+    return Boolean(JSON.parse(sessionStorage.getItem('crewPortalSession') || 'null')?.demoLogin);
+  } catch {
+    return false;
+  }
+}
 
 export default function TechDexPms() {
   const { user } = useAuth();
@@ -57,6 +67,8 @@ export default function TechDexPms() {
       </div>
     );
   }
+
+  if (!isDemoLogin()) return <LiveTechDexPms />;
 
   return (
     <TechDexPmsProvider>

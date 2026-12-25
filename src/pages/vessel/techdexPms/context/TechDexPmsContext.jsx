@@ -52,7 +52,9 @@ export const useTechDexPmsStore = create((set, get) => ({
   defects: [...DEFECTS_SEED],
   dd: { ...DD_SEED },
   ddItems: [...DDITEMS_SEED],
-  sfiData: [...SFI_DATA],
+  sfiData: SFI_DATA,
+  /** Units by item code, from the ship's own equipment. null: the demo, which makes them up. */
+  unitsOf: null,
   treeSearch: '',
   expandedNodes: {},
   selectedTreeCode: null,
@@ -68,6 +70,8 @@ export const useTechDexPmsStore = create((set, get) => ({
   setDd: (dd) => set({ dd: typeof dd === 'function' ? dd(get().dd) : dd }),
   setDdItems: (ddItems) => set({ ddItems: typeof ddItems === 'function' ? ddItems(get().ddItems) : ddItems }),
   setSfiData: (sfiData) => set({ sfiData: typeof sfiData === 'function' ? sfiData(get().sfiData) : sfiData }),
+  /** The tree of a real ship: the catalogue with its own equipment in it. */
+  showEquipment: ({ rows, unitsOf }) => set({ sfiData: [...SFI_DATA, ...rows], unitsOf }),
   setTreeSearch: (treeSearch) => set({ treeSearch }),
   setEhTab: (ehTab) => set({ ehTab }),
   setNotificationsOpen: (notificationsOpen) => set({ notificationsOpen }),
@@ -143,7 +147,12 @@ export function TechDexPmsProvider({ children }) {
 
 export function useTechDexPms() {
   const store = useTechDexPmsStore();
-  const sfiIndexes = useMemo(() => buildSfiIndexes(store.sfiData), [store.sfiData]);
+  const sfiIndexes = useMemo(() => {
+    const indexes = buildSfiIndexes(store.sfiData);
+    if (!store.unitsOf) return indexes;
+    const units = Object.values(store.unitsOf).flat().map((e) => ({ code: e.code, uid: '', name: e.name, iso: '' }));
+    return { ...indexes, sfiIndex: [...units, ...indexes.sfiIndex], unitsOf: store.unitsOf };
+  }, [store.sfiData, store.unitsOf]);
   const filteredJobs = useMemo(
     () => sortJobs(store.jobs.filter((j) => jobPasses(j, store.filters))),
     [store.jobs, store.filters]
