@@ -45,4 +45,16 @@ export const addDailyReading = (body) => data(apiV2.post(url('/daily-readings'),
 export const voidReading = (equipmentId, readingId, reason) =>
   data(apiV2.post(url(`/equipment/${equipmentId}/readings/${readingId}/void`), { reason }));
 
-export const getVessel = (id) => data(apiV2.get(`/vessels/${id}`));
+/** Particulars, class, the next dry dock project and the currency of the amounts. */
+export const getShip = (vesselId) => data(apiV2.get(url('/ship'), { params: { vesselId } }));
+/** body: { particulars?, dock?: { project, startOn, days, currency } } */
+export const changeShip = (vesselId, body) => data(apiV2.patch(url('/ship'), body, { params: { vesselId } }));
+
+export const listDockItems = (vesselId) => data(apiV2.get(url('/dry-dock'), { params: { vesselId } }));
+/** body: { lane, start, days, cost, status } */
+export const scopeDockItem = (id, body) => data(apiV2.patch(url(`/dry-dock/${id}`), body));
+export const sequenceDockLanes = (vesselId) => data(apiV2.post(url('/dry-dock/sequence'), { vesselId }));
+
+/** The requisitions of the ship, each with its amount and purchase order. */
+export const listPurchases = (vesselId) => data(apiV2.get(url('/purchases'), { params: { vesselId } }));
+export const savePurchase = (id, body) => data(apiV2.put(url(`/purchases/${id}`), body));

@@ -1,4 +1,4 @@
-import { addDays, dueLines, equipmentOf, intervalText, jobType, nextCode, placeEquipment, planBody, today } from '../live/liveRules';
+import { addDays, certificateGroup, dueLines, equipmentOf, intervalText, jobType, nextCode, placeEquipment, planBody, today, withConflicts } from '../live/liveRules';
 
 const catalogue = [
   ['G', '6', '', 'Main engine'], ['S', '601', '', 'Diesel engines'],
@@ -56,4 +56,16 @@ test('jobs keep the type names of the existing screens', () => {
   expect(planned(1, 'years', null)).toBe('annual');
   expect(planned(null, null, 4000)).toBe('4000h');
   expect(jobType({ kind: 'corrective', interval: null })).toBe('corrective');
+});
+
+test('jobs in one dry dock lane conflict when their days overlap', () => {
+  const item = (id, lane, start, days) => ({ id, lane, start, days });
+  const flags = (...items) => withConflicts(items).map((i) => i.conflict);
+  expect(flags(item(1, 'Floor', 1, 5), item(2, 'Floor', 5, 2), item(3, 'Deck', 5, 2))).toEqual([true, true, false]);
+  expect(flags(item(1, 'Floor', 1, 5), item(2, 'Floor', 6, 2), item(3, null, null, null))).toEqual([false, false, false]);
+});
+
+test('each certificate goes to one of the four tables', () => {
+  const groups = { 'Class certificate, hull': 'Class', 'Maritime Labour Certificate': 'Statutory', 'Minimum Safe Manning Document': 'Statutory', 'Cargo Ship Safety Radio Certificate': 'Safety', 'P&I certificate of entry': 'Insurance' };
+  Object.entries(groups).forEach(([name, group]) => expect([name, certificateGroup(name)]).toEqual([name, group]));
 });

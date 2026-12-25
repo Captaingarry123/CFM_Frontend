@@ -5,6 +5,7 @@ import { useAuth } from '../../../contexts/AuthContext';
 import { isSectionPermitted, getLivePortalConfig } from '../../../utils/portalConfigHelper';
 import { TechDexPmsProvider } from './context/TechDexPmsContext';
 import { usePmsSessionTracker } from '../crewPortals/shared/usePmsSessionTracker';
+import isDemoLogin from '../crewPortals/shared/isDemoLogin';
 import TechDexTopbar from './components/TechDexTopbar';
 import TechDexRailNav from './components/TechDexRailNav';
 import TechDexRailLogout from './components/TechDexRailLogout';
@@ -18,15 +19,6 @@ import './TechDexPms.css';
 
 /** Enable clicks in sidebar (equipment tree/search + dry-dock panel). */
 const RAIL_BODY_INTERACTIONS_ENABLED = true;
-
-/** Only the demo login sees the example data below: made-up jobs are a danger on a real ship. */
-function isDemoLogin() {
-  try {
-    return Boolean(JSON.parse(sessionStorage.getItem('crewPortalSession') || 'null')?.demoLogin);
-  } catch {
-    return false;
-  }
-}
 
 export default function TechDexPms() {
   const { user } = useAuth();

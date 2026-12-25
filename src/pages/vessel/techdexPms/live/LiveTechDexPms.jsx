@@ -19,9 +19,11 @@ import JobWindow from './JobWindow';
 import { LivePmsProvider, useLoaded } from './livePms';
 import { equipmentOf, placeEquipment } from './liveRules';
 import { VIEWS } from './LiveViews';
+import { DockItemWindow, DockProjectWindow, ParticularsWindow, PurchaseWindow } from './ShipViews';
 import { Problem } from './parts';
 
-const WINDOWS = { job: JobWindow, raise: RaiseWindow, plan: PlanWindow, hours: HoursWindow, equipment: EquipmentWindow };
+const WINDOWS = { job: JobWindow, raise: RaiseWindow, plan: PlanWindow, hours: HoursWindow, equipment: EquipmentWindow,
+  dockProject: DockProjectWindow, dockItem: DockItemWindow, purchase: PurchaseWindow, particulars: ParticularsWindow };
 
 function Workspace({ user, vessels }) {
   const { filters, setView, showEquipment, addEquipModalOpen, closeAddEquip } = useTechDexPms();

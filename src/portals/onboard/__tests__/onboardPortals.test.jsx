@@ -103,7 +103,8 @@ test('a real crew login never gets sample data', async () => {
   signIn({ crewMember: 'Asha Rao', rank: 'Safety Officer' });
   expect(await screen.findByText(/not connected/i)).toBeInTheDocument();
   expect(screen.queryByText(/Sample data/)).not.toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: /TechDex PMS/ })).not.toBeInTheDocument();
+  // The PMS opens with the ship's real records, so real crew get the button too.
+  expect(screen.getByRole('button', { name: /TechDex PMS/ })).toBeInTheDocument();
 });
 
 test('the shared Live Inbox opens for a real login, and is left out of the sample data', async () => {

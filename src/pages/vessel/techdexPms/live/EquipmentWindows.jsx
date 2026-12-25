@@ -4,25 +4,37 @@ import { addDailyReading, addEquipment, addPlan, addReading, changeEquipment, ch
 import { useTechDexPms } from '../context/TechDexPmsContext';
 import { deptFromSFI } from '../utils/sfiUtils';
 import { useLivePms, useSend } from './livePms';
-import { addDays, DEPARTMENTS, filled, hoursText, nextCode, numberOrNull, planBody, READINGS, today } from './liveRules';
-import { Ask, EquipmentPicker, FormWindow, Info, useAnswers, WhoAndHow } from './parts';
+import { addDays, DEPARTMENTS, filled, hoursText, nextCode, numberOrNull, planBody, PRIORITY_OF, READINGS, SEVERITIES, today } from './liveRules';
+import { Ask, EquipmentPicker, FormWindow, Info, useAnswers, useRanks, WhoAndHow } from './parts';
 
 const guess = (selected) => (selected ? deptFromSFI(selected.label.split(' ')[0], selected.label) : 'engine');
 
+const TITLE_LENGTH = 300;
 export function RaiseWindow() {
-  const { vessel, selected } = useLivePms();
+  const { vessel, selected, user } = useLivePms();
   const { busy, error, send } = useSend();
+  const ranks = useRanks();
   const [equipment, setEquipment] = useState(selected);
-  const form = useAnswers({ title: '', instructions: '', department: guess(selected), roleKey: '', priority: 'B', dueOn: addDays(today(), 7), defectRef: '', parts: '', dryDock: false });
+  const form = useAnswers({
+    description: '', department: guess(selected), severity: 'medium', roleKey: ranks.some(([key]) => key === user.roleKey) ? user.roleKey : '', dueOn: today(), defectRef: '', parts: '', dryDock: false,
+  });
   const { v } = form;
+  const save = () => {
+    const { description, ...rest } = v;
+    const text = description.trim();
+    const title = text.split('\n')[0].slice(0, TITLE_LENGTH);
+    return raiseJob({ ...filled(rest), title, ...(title === text ? {} : { instructions: text }), priority: PRIORITY_OF[v.severity], vesselId: vessel.id, equipment: equipment.ref });
+  };
   return (
     <FormWindow icon="fa-triangle-exclamation" title="Create Non-Scheduled Job" action="Create job" busy={busy} error={error}
-      ready={Boolean(equipment && v.title.trim().length >= 5 && v.roleKey && v.dueOn)}
-      onSubmit={() => send(() => raiseJob({ ...filled(v), vesselId: vessel.id, equipment: equipment.ref }), 'Job created')}>
+      ready={Boolean(equipment && v.description.trim().split('\n')[0].length >= 5 && v.roleKey && v.dueOn)}
+      onSubmit={() => send(save, 'Defect logged and corrective job created')}>
+      <div className="fg full"><Info>Raises a corrective job and defect record in the PMS workspace (ISM failure reporting flow).</Info></div>
+      {form.area('description', 'Defect / work description', { need: true })}
       <EquipmentPicker value={equipment} onChange={setEquipment} />
-      {form.text('title', 'What must be done', { need: true, full: true })}
-      {form.area('instructions', 'Details')}
-      <WhoAndHow form={form} />
+      {form.choice('department', 'Department', DEPARTMENTS)}
+      {form.choice('severity', 'Severity', SEVERITIES)}
+      {form.choice('roleKey', 'Raised by', [['', 'Choose a rank'], ...ranks], { need: true, hint: 'The job is assigned to this rank' })}
       {form.date('dueOn', 'To be done by', { need: true })}
       {form.text('defectRef', 'Defect report number', { hint: 'If one was sent' })}
       {form.text('parts', 'Parts needed')}
@@ -79,8 +91,8 @@ export function PlanWindow({ plan }) {
       )}
       {plan ? form.area('reason', 'Why', { need: true, rows: 2 }) : null}
       {plan && !strict ? (
-        <label className="fg full" style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-          <input type="checkbox" checked={retire} onChange={(e) => setRetire(e.target.checked)} /> This plan is no longer needed
+        <label className="verify-check" style={{ gridColumn: '1 / -1' }}>
+          <input type="checkbox" style={{ width: 16, flex: 'none' }} checked={retire} onChange={(e) => setRetire(e.target.checked)} /> This plan is no longer needed
         </label>
       ) : null}
     </FormWindow>
@@ -119,24 +131,38 @@ export function HoursWindow() {
 export function EquipmentWindow({ own }) {
   const { vessel, equipment } = useLivePms();
   const { busy, error, send } = useSend();
-  const { sfiData, selectedTreeCode } = useTechDexPms();
+  const { sfiData, sfiIndexes, selectedTreeCode } = useTechDexPms();
   const codes = useMemo(() => [...new Set([...sfiData.filter((r) => r[0] === 'I').map((r) => r[1]), ...equipment.map((e) => e.code)])], [sfiData, equipment]);
-  const groups = useMemo(() => sfiData.filter((r) => r[0] === 'S').map((r) => [r[1], `${r[1]} ${r[3]}`]), [sfiData]);
   const chosen = String(selectedTreeCode || '').split('.');
-  const [group, setGroup] = useState(groups.some(([code]) => code === chosen[0]) ? chosen[0] : '');
-  const [item, setItem] = useState(chosen.length > 1 ? chosen.slice(0, 2).join('.') : '');
-  const items = useMemo(() => sfiData.filter((r) => r[0] === 'I' && r[1].split('.')[0] === group).map((r) => [r[1], `${r[1]} ${r[3]}`]), [sfiData, group]);
-  const form = useAnswers({ code: nextCode(item || group, codes), name: own?.name || '', maker: own?.maker || '', model: own?.model || '', serialNo: own?.serialNo || '', critical: Boolean(own?.critical), reason: '' });
+  // Digits of the catalogue code: 6 is the primary group, 60 the major group, 601 the sub-group.
+  const [sub, setSub] = useState(/^\d{3}$/.test(chosen[0]) ? chosen[0] : '');
+  const [major, setMajor] = useState(sub.slice(0, 2));
+  const [primary, setPrimary] = useState(sub.slice(0, 1));
+  const [item, setItem] = useState(sub && chosen.length > 1 ? chosen.slice(0, 2).join('.') : '');
+  const options = (rows) => (rows || []).map((r) => [r[1], `${r[1]} — ${r[3]}`]).sort(([a], [b]) => a.localeCompare(b));
+  const form = useAnswers({ code: nextCode(item || sub, codes), name: own?.name || '', maker: own?.maker || '', model: own?.model || '', serialNo: own?.serialNo || '', isoTag: own?.isoTag || '', uid: own?.uid || '', critical: Boolean(own?.critical), reason: '' });
   const [retire, setRetire] = useState(false);
   const { v, set } = form;
-  const place = (nextGroup, nextItem) => {
-    setGroup(nextGroup);
+  const place = (nextPrimary, nextMajor, nextSub, nextItem) => {
+    setPrimary(nextPrimary);
+    setMajor(nextMajor);
+    setSub(nextSub);
     setItem(nextItem);
-    set('code', nextCode(nextItem || nextGroup, codes));
+    set('code', nextCode(nextItem || nextSub, codes));
   };
+  const step = (label, value, rows, missing, onPick, first = 'Select…') => (
+    <Ask label={label} full>
+      {(id) => (
+        <select id={id} value={value} disabled={Boolean(missing)} onChange={(e) => onPick(e.target.value)}>
+          <option value="">{missing || first}</option>
+          {options(rows).map(([code, name]) => <option key={name} value={code}>{name}</option>)}
+        </select>
+      )}
+    </Ask>
+  );
   const save = () => {
     const { code, reason, ...about } = v;
-    if (own) return changeEquipment(own.id, { ...about, maker: about.maker || null, model: about.model || null, serialNo: about.serialNo || null, ...(retire ? { status: 'retired' } : {}), reason });
+    if (own) return changeEquipment(own.id, { ...about, maker: about.maker || null, model: about.model || null, serialNo: about.serialNo || null, uid: about.uid || null, isoTag: about.isoTag || null, ...(retire ? { status: 'retired' } : {}), reason });
     return addEquipment({ ...filled(about), code, vesselId: vessel.id });
   };
   return (
@@ -145,34 +171,24 @@ export function EquipmentWindow({ own }) {
       onSubmit={() => send(save, own ? 'Equipment changed' : `Added ${v.code} ${v.name}`)}>
       {own ? null : (
         <>
-          <Ask label="Group" need full>
-            {(id) => (
-              <select id={id} value={group} onChange={(e) => place(e.target.value, '')}>
-                <option value="">Choose</option>
-                {groups.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
-              </select>
-            )}
-          </Ask>
-          <Ask label="Under an item of that group" full hint="For one of several, such as pump 2">
-            {(id) => (
-              <select id={id} value={item} disabled={!group} onChange={(e) => place(group, e.target.value)}>
-                <option value="">No, a new item in the group</option>
-                {items.map(([code, name]) => <option key={name} value={code}>{name}</option>)}
-              </select>
-            )}
-          </Ask>
-          {form.text('code', 'Code', { need: true })}
+          {step('Step 1: Select Primary Group *', primary, sfiIndexes.groups.map((r) => [r[0], String(r[1])[0], r[2], r[3]]), '', (code) => place(code, '', '', ''))}
+          {step('Step 2: Select Major Group *', major, sfiIndexes.majByG[primary], primary ? '' : 'Select primary group first', (code) => place(primary, code, '', ''))}
+          {step('Step 3: Select Sub-Group (Parent) *', sub, sfiIndexes.subByM[major], major ? '' : 'Select major group first', (code) => place(primary, major, code, ''))}
+          {step('Step 4: Select Item (optional — to add below an existing item)', item, sfiIndexes.itByS[sub], sub ? '' : 'Select sub-group first', (code) => place(primary, major, sub, code), `— Add as new item under ${sub} —`)}
+          {form.text('code', 'New Component Code', { need: true })}
         </>
       )}
-      {form.text('name', 'Name', { need: true })}
+      {form.text('name', 'Equipment Name', { need: true })}
+      {form.text('isoTag', 'Equipment Category / ISO Tag', { placeholder: 'e.g. ROT – Rotating Equipment' })}
+      {form.text('uid', 'Equipment UID (optional)')}
       {form.text('maker', 'Maker')}
       {form.text('model', 'Type or model')}
       {form.text('serialNo', 'Serial number')}
       {form.tick('critical', 'Critical: a sudden failure could be dangerous (ISM 10.3)')}
       {own ? form.area('reason', 'Why', { need: true, rows: 2 }) : null}
       {own ? (
-        <label className="fg full" style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-          <input type="checkbox" checked={retire} onChange={(e) => setRetire(e.target.checked)} /> No longer in use on this ship
+        <label className="verify-check" style={{ gridColumn: '1 / -1' }}>
+          <input type="checkbox" style={{ width: 16, flex: 'none' }} checked={retire} onChange={(e) => setRetire(e.target.checked)} /> No longer in use on this ship
         </label>
       ) : null}
     </FormWindow>

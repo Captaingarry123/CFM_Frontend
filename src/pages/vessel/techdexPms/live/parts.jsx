@@ -42,8 +42,8 @@ export function useAnswers(start) {
       </Ask>
     ),
     tick: (key, label) => (
-      <label key={key} className="fg full" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, fontSize: 12.5 }}>
-        <input type="checkbox" checked={v[key]} onChange={(e) => set(key, e.target.checked)} />
+      <label key={key} className="verify-check" style={{ gridColumn: '1 / -1', cursor: 'pointer' }}>
+        <input type="checkbox" style={{ width: 16, flex: 'none' }} checked={v[key]} onChange={(e) => set(key, e.target.checked)} />
         {label}
       </label>
     ),
@@ -54,11 +54,12 @@ export const useRanks = () => useLivePms().summary.ranks.map((r) => [r.key, r.na
 /** The choices of a job or plan that are the same everywhere. */
 export function WhoAndHow({ form, departments = DEPARTMENTS }) {
   const ranks = useRanks();
+  const { policy } = useLivePms().summary;
   return (
     <>
       {form.choice('department', 'Department', departments, { need: true })}
       {form.choice('roleKey', 'Done by', [['', 'Choose a rank'], ...ranks], { need: true })}
-      {form.choice('priority', 'Priority', PRIORITIES, { need: true, hint: 'Priority A is verified by somebody else' })}
+      {form.choice('priority', 'Priority', PRIORITIES, { need: true, hint: policy?.secondPersonVerifies ? 'Priority A is verified by somebody else' : '' })}
     </>
   );
 }

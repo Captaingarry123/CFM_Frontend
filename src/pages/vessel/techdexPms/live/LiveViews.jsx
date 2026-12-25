@@ -1,8 +1,6 @@
-/** The pages of the PMS with real records. What is a form elsewhere (defects, stores, certificates) is the same screen here. */
+/** The pages of the PMS with real records: jobs, figures and history. The pages about the ship are in ShipViews.jsx. */
 import React, { useMemo, useState } from 'react';
-import FormRecordsScreen from '../../../../features/forms/FormRecordsScreen';
-import { getVessel, listJobs } from '../../../../services/v2/maintenanceApi';
-import { shipRecords } from '../../crewPortals/shared/shipRecords';
+import { listJobs } from '../../../../services/v2/maintenanceApi';
 import { useTechDexPms } from '../context/TechDexPmsContext';
 import { KpiCard, SectionTitle } from '../components/shared';
 import EquipmentPanel from './EquipmentPanel';
@@ -11,7 +9,9 @@ import { useLivePms, useLoaded } from './livePms';
 import { DEPTS, STATUSES, TYPES } from '../data';
 import { regFamily } from '../utils/jobUtils';
 import { addDays, dayText, departmentName, jobType, today } from './liveRules';
+import Medical from './Medical';
 import { Info, Problem } from './parts';
+import { Certificates, Defects, DryDock, Purchasing, Stores, Vessel } from './ShipViews';
 
 const open = (counts) => Object.values(counts).reduce((sum, n) => sum + n, 0);
 const percent = (part, whole) => (whole ? `${Math.round((part / whole) * 100)}%` : '—');
@@ -56,9 +56,9 @@ function Jobs() {
               <button key={label} type="button" aria-pressed={f.from === from && f.to === to} className={`preset${f.from === from && f.to === to ? ' on' : ''}`} onClick={() => setDateRange(from, to)}>{label}</button>
             ))}
           </div>
-          <input type="date" className="dt-in" style={{ width: 150 }} aria-label="From" value={f.from || ''} onChange={(e) => setDateRange(e.target.value, f.to)} />
+          <span style={{ width: 150 }}><input type="date" className="dt-in" aria-label="From" value={f.from || ''} onChange={(e) => setDateRange(e.target.value, f.to)} /></span>
           <span style={{ color: 'var(--text3)' }}>→</span>
-          <input type="date" className="dt-in" style={{ width: 150 }} aria-label="Until" value={f.to || ''} onChange={(e) => setDateRange(f.from, e.target.value)} />
+          <span style={{ width: 150 }}><input type="date" className="dt-in" aria-label="Until" value={f.to || ''} onChange={(e) => setDateRange(f.from, e.target.value)} /></span>
           <select className="sel" aria-label="Status" value={f.status} onChange={(e) => setStatus(e.target.value)}>
             {STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
             <option value="verify">To be verified</option>
@@ -109,17 +109,6 @@ function Dashboard() {
       <div className="card">
         <JobTable title="Overdue — immediate action" icon="fa-triangle-exclamation" filters={overdue} empty="Nothing is overdue" />
       </div>
-    </>
-  );
-}
-
-function DryDock() {
-  const filters = useMemo(() => ({ dryDock: 'true' }), []);
-  return (
-    <>
-      <SectionTitle icon="fa-anchor" title="Dry dock" />
-      <Info>Jobs postponed to the next dry dock, and corrective jobs marked for it.</Info>
-      <JobTable title="Work for dry dock" icon="fa-anchor" filters={filters} empty="Nothing is marked for dry dock" />
     </>
   );
 }
@@ -230,26 +219,7 @@ function History() {
   );
 }
 
-function Vessel() {
-  const { vessel, summary } = useLivePms();
-  const { data, error } = useLoaded(() => getVessel(vessel.id), [vessel.id]);
-  const rows = data ? [['IMO number', data.imo], ['Code in references', data.code], ['Flag', data.flag], ['Type', data.vesselType], ['Equipment', summary.equipment], ['Maintenance plans', summary.plans]] : [];
-  return (
-    <>
-      <SectionTitle icon="fa-ship" title={vessel.name} />
-      <Problem text={error} />
-      <div className="vessel-card"><div className="vessel-grid">
-        {rows.map(([label, value]) => <div key={label} className="vessel-item"><div className="vl">{label}</div><div className="vv">{value || 'Not filled in'}</div></div>)}
-      </div></div>
-    </>
-  );
-}
-
-const forms = (...screens) => function Forms() {
-  return <div className="space-y-4">{screens.map((id) => <FormRecordsScreen key={id} {...shipRecords('', id)} />)}</div>;
-};
-
 export const VIEWS = {
   'v-jobs': Jobs, 'v-dash': Dashboard, 'v-dd': DryDock, 'v-kpi': Kpis, 'v-hist': History, 'v-vessel': Vessel,
-  'v-stores': forms('s-spareparts', 's-engstores'), 'v-defects': forms('s-deficiency'), 'v-certs': forms('s-shipcerts'), 'v-purch': forms('s-requisitions'), 'v-medical': forms('s-medlocker'),
+  'v-stores': Stores, 'v-defects': Defects, 'v-certs': Certificates, 'v-purch': Purchasing, 'v-medical': Medical,
 };

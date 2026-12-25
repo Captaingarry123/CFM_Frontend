@@ -15,7 +15,7 @@ jest.mock('../../../../contexts/AuthContext', () => ({ useAuth: () => ({ user: n
 const none = { overdue: 0, due: 0, postponed: 0, scheduled: 0, awaiting_verification: 0 };
 const summary = {
   vesselId: 'v1', open: { ...none, overdue: 1 }, mine: none, statutory: none, departments: [], figures: {}, regulations: [], equipment: 1, plans: 1,
-  rights: { aboard: true, technicalAshore: false, planDepartments: ['deck'] }, ranks: [{ key: 'bosun', name: 'Bosun' }],
+  rights: { aboard: true, technicalAshore: false, planDepartments: ['deck'] }, ranks: [{ key: 'bosun', name: 'Bosun' }], policy: { secondPersonVerifies: false, deferralNeedsApproval: false, nameFromLogin: false },
 };
 const job = {
   id: 'j1', ref: 'JOB-1', kind: 'planned', title: 'Grease the windlass', equipment: { id: 'e1', code: '431.01', name: 'Windlass', totalHours: 900, counterHours: 900 },
@@ -39,19 +39,28 @@ beforeEach(() => {
 test('a real login sees the jobs of the ship, and closes one with the hours the server needs', async () => {
   draw();
   fireEvent.click(await screen.findByRole('button', { name: 'Open JOB-1' }));
-  fireEvent.click(await screen.findByRole('button', { name: 'Close out' }));
-  const save = screen.getByRole('button', { name: 'Close job' });
-  fireEvent.change(screen.getByLabelText(/What was done and found/), { target: { value: 'Greased all points' } });
+  const save = await screen.findByRole('button', { name: 'Close out job' });
+  const type = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  type(/Crew name/, 'J. Halvorsen');
+  type(/Crew UID/, 'SEA-4471');
+  type(/Work performed/, 'Greased all points');
+  type(/Result/, 'Completed');
+  fireEvent.click(screen.getByLabelText(/I confirm the work/));
   expect(save).toBeDisabled(); // no hours yet
-  fireEvent.change(screen.getByLabelText(/Counter showed/), { target: { value: '905' } });
+  type(/Counter showed/, '905');
+  type(/Disposition/, 'defer');
+  expect(save).toBeDisabled(); // completed and deferred do not go together
+  type(/Disposition/, 'close');
   fireEvent.click(save);
-  await waitFor(() => expect(api.takeJobStep).toHaveBeenCalledWith('j1', 'close-out', expect.objectContaining({ counterHours: 905, findings: 'Greased all points', result: 'good' })));
+  await waitFor(() => expect(api.takeJobStep).toHaveBeenCalledWith('j1', 'close-out', expect.objectContaining({
+    counterHours: 905, findings: 'Greased all points', crewName: 'J. Halvorsen', crewNo: 'SEA-4471', confirmed: true, disposition: 'close', result: 'good' })));
 });
 
 test('a refusal of the server is shown, and nothing typed is lost', async () => {
   api.takeJobStep.mockRejectedValue({ response: { data: { message: 'The counter cannot go back' } } });
   draw();
   fireEvent.click(await screen.findByRole('button', { name: 'Open JOB-1' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Details and other steps' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Not finished yet' }));
   fireEvent.change(screen.getByLabelText(/what it waits for/), { target: { value: 'Waiting for grease' } });
   fireEvent.click(screen.getByRole('button', { name: 'Save note' }));

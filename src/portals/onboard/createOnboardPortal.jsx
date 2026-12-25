@@ -8,7 +8,7 @@ import { createDepartmentPortal } from '../shared/createDepartmentPortal';
 import screens, { SCREEN_FALLBACKS } from './screens';
 import { useNavBadges } from './useNavBadges';
 
-/** `session` is the crew login. TechDex PMS holds sample jobs only, so just the demo login gets it. */
+/** `session` is the crew login; TechDex PMS opens for the same person. */
 function TopbarActions({ goTo, session }) {
   const { model } = useWorkspace();
   const { handleLaunchClick, pmsLaunchOverlay } = usePmsLaunch(session);
@@ -18,7 +18,7 @@ function TopbarActions({ goTo, session }) {
         <i className="fa-solid fa-inbox" aria-hidden="true" />
         <span className="tbtn-label">Waiting on me {model?.waitingOnMe.length ?? '—'}</span>
       </button>
-      {session?.demoLogin ? (
+      {session ? (
         <button type="button" className="tbtn" data-action="launchPms" onClick={handleLaunchClick} title="Open TechDex PMS">
           <i className="fa-solid fa-screwdriver-wrench" aria-hidden="true" />
           <span className="tbtn-label">TechDex PMS</span>

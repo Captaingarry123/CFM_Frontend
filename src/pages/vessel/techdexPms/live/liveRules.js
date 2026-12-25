@@ -33,6 +33,11 @@ export function jobType({ kind, interval }) {
 }
 export const CRITICALITY = { A: 'critical', B: 'high', C: 'medium' };
 
+export const SEVERITIES = [['critical', 'Critical'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low']];
+export const PRIORITY_OF = { critical: 'A', high: 'B', medium: 'C', low: 'C' };
+/** What happens to the job at close-out, in the words of the existing window. */
+export const DISPOSITIONS = [['close', 'Close job — completed'], ['partial', 'Partial close — incomplete, escalate'], ['defer', 'Defer to DMO — carry forward to Dry Dock']];
+
 /** What the Daily Reading window can record. Running hours drive the jobs; the others are kept as read. */
 export const READINGS = [
   ['runhours', 'Running hours', 'hrs'], ['temperature', 'Temperature', '°C'], ['pressure', 'Pressure', 'bar'], ['fuel', 'Fuel consumption', 'L/day'], ['oil', 'Oil consumption', 'L/day'],
@@ -120,3 +125,21 @@ export function planBody(v) {
     lastDoneHours: numberOrNull(v.everyHours) === null ? null : numberOrNull(v.lastDoneHours),
   };
 }
+
+/** The dry dock pool with `conflict` on every job that overlaps another in its lane. */
+export function withConflicts(items) {
+  const placed = (i) => i.lane && i.start && i.days;
+  const overlap = (a, b) => a.id !== b.id && a.lane === b.lane && a.start < b.start + b.days && b.start < a.start + a.days;
+  return items.map((i) => ({ ...i, conflict: Boolean(placed(i)) && items.some((o) => placed(o) && overlap(i, o)) }));
+}
+
+/** The four tables of the certificate register, from the names in the ship certificate form. */
+export function certificateGroup(name) {
+  if (/^class certificate|^cargo gear/i.test(name)) return 'Class';
+  if (/insurance|P&I|civil liability/i.test(name)) return 'Insurance';
+  if (/safety|security|life-raft|fire equipment/i.test(name) && !/manning/i.test(name)) return 'Safety';
+  return 'Statutory';
+}
+
+export const money = (amount, currency) => (amount === null || amount === undefined ? '—' : `${currency} ${amount.toLocaleString()}`);
+export const sum = (rows, key) => rows.reduce((total, r) => total + (r[key] || 0), 0);
