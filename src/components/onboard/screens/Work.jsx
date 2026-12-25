@@ -6,8 +6,8 @@ import { badgeColumn, textColumn, useRecordColumns } from '../../risk/recordColu
 import { formatDate, isOpen } from '../../risk/rules';
 import { useWorkspace } from '../../risk/workspaceContext';
 import { checkState, isPermitActive, nextDueOf, PERMIT_STEP } from '../rules';
-import { MEDIC, QHSE_REPORTS, SAFETY_OFFICER } from '../roles';
-import { JOB_COLUMNS, onboardButtons, PERMIT_COLUMNS } from './recordActions';
+import { MEDIC, QHSE_REPORTS, SAFETY_OFFICER, WELDER } from '../roles';
+import { isLong, JOB_COLUMNS, onboardButtons, PERMIT_COLUMNS } from './recordActions';
 
 /**
  * Work on board that waits on me, and below it the Live Inbox that all portals share.
@@ -40,7 +40,7 @@ export function OnboardInboxScreen() {
           ]}
         />
       </Card>
-      {[MEDIC, SAFETY_OFFICER].includes(model.me.role) ? null : (
+      {model.me.role === MEDIC ? null : (
         <Card title="Permits I requested">
           <RecordTable title="Permits I requested" rows={requested} columns={[reference, type, location, valid, state, onboardButtons]} />
         </Card>
@@ -89,7 +89,7 @@ export function PermitsScreen() {
   const isRegister = model.me.role === SAFETY_OFFICER;
   const at = (step) => permits.filter((record) => isOpen(record) && record.step === step).length;
   const { type, job, location, by, valid, gas, signed, state } = PERMIT_COLUMNS;
-  const title = isRegister ? 'Permit to Work Register' : 'Permits to Work';
+  const title = { [SAFETY_OFFICER]: 'Permit to Work Register', [WELDER]: 'Hot Work Permits' }[model.me.role] || 'Permits to Work';
   return (
     <Screen
       title={title}
@@ -168,6 +168,7 @@ export function InjuriesScreen() {
         <RecordTable
           title="Injury and illness notices"
           rows={model.ofWorkflow('WF-INJ')}
+          searchable={isLong(model.ofWorkflow('WF-INJ'))}
           columns={[
             reference,
             textColumn('crew', 'Crew member', ({ data }) => data.patientName),

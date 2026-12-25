@@ -53,6 +53,7 @@ const DETAILS = [
   // injury notices and consultations
   ['patientName', 'Crew member'],
   ['workRelated', 'Work-related'],
+  ['place', 'Where'],
   ['complaint', 'Complaint'],
   ['bloodPressure', 'BP'],
   ['pulse', 'Pulse'],

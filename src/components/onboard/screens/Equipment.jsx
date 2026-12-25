@@ -5,6 +5,7 @@ import { badgeColumn, buttonsColumn, textColumn } from '../../risk/recordColumns
 import { formatDate, formatTime } from '../../risk/rules';
 import { useWorkspace } from '../../risk/workspaceContext';
 import { checkState, isOvenInRange, nextDueOf } from '../rules';
+import { isLong } from './recordActions';
 
 const DUE_COLUMNS = [
   { key: 'frequency', label: 'Frequency' },
@@ -28,6 +29,7 @@ function CheckScreen({ title, subtitle, equipment }) {
         <RecordTable
           title={title}
           rows={equipment}
+          searchable={isLong(equipment)}
           columns={[
             { key: 'id', label: 'ID' },
             { key: 'name', label: 'Equipment' },
@@ -47,6 +49,7 @@ function CheckScreen({ title, subtitle, equipment }) {
         <RecordTable
           title={`${title}: history`}
           rows={model.equipmentChecks}
+          searchable={isLong(model.equipmentChecks)}
           emptyMessage="No checks yet"
           columns={[
             { key: 'id', label: 'Ref' },

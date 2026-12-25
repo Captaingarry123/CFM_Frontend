@@ -213,7 +213,10 @@ const records = () => [
   }),
   record(1, 'WF-INJ', 'Leo Bautista — Light duty', {
     step: 1, by: MEDIC, owner: SAFETY_OFFICER, ago: 18, told: 'Fitness for duty sent to the Safety Officer',
-    data: { patientName: 'Leo Bautista', happenedOn: dayFromToday(-1), workRelated: 'Yes', fitness: 'Light duty', days: '3' },
+    data: {
+      patientName: 'Leo Bautista', happenedOn: dayFromToday(-1), workRelated: 'Yes', place: 'Main deck, mooring station aft',
+      fitness: 'Light duty', days: '3', note: 'Work-related: report it as an incident under QHSE Reports',
+    },
   }),
   record(1, 'WF-MED', 'Leo Bautista — Laceration left palm (mooring rope)', {
     step: 1, by: MEDIC, owner: MEDIC, ago: 18, told: 'Consultation: Laceration left palm (mooring rope)',

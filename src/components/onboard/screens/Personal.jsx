@@ -6,6 +6,7 @@ import { roleLabel } from '../../risk/roles';
 import { formatDate, formatTime } from '../../risk/rules';
 import { useWorkspace } from '../../risk/workspaceContext';
 import { expiryState, WEEKLY_REST_HOURS, weeklyRest } from '../rules';
+import { isLong } from './recordActions';
 
 const period = (from, to) => (from ? `${from}–${to}` : '—');
 
@@ -29,6 +30,7 @@ export function RestHoursScreen() {
         <RecordTable
           title={`Hours of rest: ${model.me.name}`}
           rows={restHours}
+          searchable={isLong(restHours)}
           emptyMessage="No records yet"
           columns={[
             textColumn('date', 'Date', ({ date }) => formatDate(date)),
@@ -53,6 +55,7 @@ export function CertificatesScreen() {
         <RecordTable
           title={`Certificates: ${model.me.name}`}
           rows={model.personal.certificates}
+          searchable={isLong(model.personal.certificates)}
           columns={[
             { key: 'name', label: 'Certificate' },
             textColumn('expiry', 'Expires', ({ expiresOn }) => formatDate(expiresOn)),

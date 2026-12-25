@@ -118,7 +118,7 @@ test('the shared Live Inbox opens for a real login, and is left out of the sampl
 
 test('a permit is not sent for signature on bad air', async () => {
   await open(definitionForRank('Safety Officer'), 'permits');
-  fireEvent.click(within(main()).getAllByRole('button', { name: 'Act' })[0]);
+  fireEvent.click(within(main()).getAllByRole('button', { name: 'Safety checks' })[0]);
   const dialog = screen.getByRole('dialog');
   const type = (label, value) => fireEvent.change(within(dialog).getByLabelText(label), { target: { value } });
   type(/^O2 %/, '18');
@@ -130,6 +130,12 @@ test('a permit is not sent for signature on bad air', async () => {
   within(dialog).getAllByRole('checkbox').forEach((box) => fireEvent.click(box));
   fireEvent.click(within(dialog).getByRole('button', { name: 'Send for signature' }));
   expect(await within(dialog).findByText(/Oxygen 18% is outside/)).toBeInTheDocument();
+});
+
+test('the Safety Officer can ask for a permit, as in the prototype', async () => {
+  await open(definitionForRank('Safety Officer'), 'permits');
+  fireEvent.click(within(main()).getByRole('button', { name: 'Request permit' }));
+  expect(screen.getByRole('dialog', { name: /Request Permit to Work/ })).toBeInTheDocument();
 });
 
 test.each([['CE'], ['MASTER']])('%s signs a permit with a PIN', async (role) => {
