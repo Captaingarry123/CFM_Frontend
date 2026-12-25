@@ -23,7 +23,18 @@ const cargo = { title: 'Cargo plans and watch logs', forms: ['cargoPlan', 'cargo
 
 const orders = { title: 'Standing and night orders', forms: ['nightOrders', 'standingOrders'], posted: ['nightOrders', 'standingOrders'] };
 
+/** A store: its last count, and the requisition for what is missing. */
+const stores = (title, ...stock) => ({ title, stock, forms: [...stock, 'requisition'] });
+
 const SCREENS = {
+  's-shipcerts': { title: 'Ship certificates', forms: ['shipCertificate'], certificates: true },
+  's-stores': stores('Stores and provisions', 'stockDeck', 'stockProvisions', 'stockMedicines'),
+  's-engstores': stores('Engine stores', 'stockEngine'),
+  's-spareparts': stores('Spare parts', 'stockSpares', 'stockElectrical'),
+  's-inventory': { title: 'Provisions', stock: ['stockProvisions'], forms: ['stockProvisions', 'temperature', 'requisition'] },
+  's-medlocker': stores('Medical locker', 'stockMedicines'),
+  's-psc': { title: 'Port state control', forms: ['pscCheck', 'shipInspection'] },
+  's-sire': { title: 'Vetting: SIRE, CDI and others', forms: ['vettingCheck', 'shipInspection'] },
   's-orders': orders, 's-nightorders': orders,
   's-stability': { title: 'Stability and ballast', forms: ['stability', 'ballast'] },
   's-dg': { title: 'Dangerous goods', forms: ['dangerousGoods'] },
@@ -68,6 +79,7 @@ const SCREENS = {
 };
 
 const OF_PORTAL = {
+  eto: { 's-spareparts': stores('Electrical spare parts', 'stockElectrical') },
   'chief-engineer': { 's-marpol': engineMarpol },
   'second-engineer': { 's-marpol': engineMarpol },
 };

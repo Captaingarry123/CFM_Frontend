@@ -8,11 +8,11 @@
  * until a searchable variant is added here.
  *
  * Props: label?, value, onChange(value), options [{ value, label }] or strings,
- *        placeholder?, disabled?, id?
+ *        placeholder?, disabled?, id?, ariaLabel? (where the label is elsewhere, as in a table)
  */
 import React, { useId } from 'react';
 
-export default function Select({ label, value, onChange, options = [], placeholder, disabled, id, className = '' }) {
+export default function Select({ label, value, onChange, options = [], placeholder, disabled, id, ariaLabel, className = '' }) {
   const autoId = useId();
   const selectId = id || autoId;
   const normalized = options.map((o) => (typeof o === 'object' ? o : { value: o, label: String(o) }));
@@ -23,7 +23,7 @@ export default function Select({ label, value, onChange, options = [], placehold
           {label}
         </label>
       ) : null}
-      <select id={selectId} value={value ?? ''} onChange={(e) => onChange?.(e.target.value)} disabled={disabled}>
+      <select id={selectId} aria-label={ariaLabel} value={value ?? ''} onChange={(e) => onChange?.(e.target.value)} disabled={disabled}>
         {placeholder ? (
           <option value="" disabled>
             {placeholder}

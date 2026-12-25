@@ -5,7 +5,7 @@
  * login the forms its position fills in, so "incident" is the ship's report on board
  * and the office's report ashore. With more than one left, the person chooses.
  *
- * wide: the form has a table with many columns.
+ * wide: the form has a table with many columns. store: the name of what is counted.
  *
  * WHY an event: many older screens build their buttons from plain text, outside React
  * state. They call openForm('permit'); FormDialogHost in App.js shows the dialog.
@@ -45,6 +45,16 @@ export const FORM_DIALOGS = {
   bunkers: { title: 'Bunkers received', starterKeys: ['bunker-delivery'] },
   soundings: { title: 'Tank soundings', starterKeys: ['tank-soundings'], wide: true },
   condition: { title: 'Condition readings', starterKeys: ['condition-readings'], wide: true },
+  shipCertificate: { title: 'Add or renew a certificate', starterKeys: ['ship-certificate'] },
+  stockDeck: { title: 'Count deck stores', store: 'Deck stores', starterKeys: ['stock-deck'], wide: true },
+  stockEngine: { title: 'Count engine stores', store: 'Engine stores', starterKeys: ['stock-engine'], wide: true },
+  stockSpares: { title: 'Count spare parts', store: 'Engine spare parts', starterKeys: ['stock-spares'], wide: true },
+  stockElectrical: { title: 'Count electrical spare parts', store: 'Electrical spare parts', starterKeys: ['stock-electrical'], wide: true },
+  stockProvisions: { title: 'Count provisions', store: 'Provisions', starterKeys: ['stock-provisions'], wide: true },
+  stockMedicines: { title: 'Count medicines', store: 'Medicines and medical equipment', starterKeys: ['stock-medicines'], wide: true },
+  pscCheck: { title: 'Check before PSC', starterKeys: ['psc-readiness'], wide: true },
+  vettingCheck: { title: 'Check before vetting', starterKeys: ['vetting-readiness'], wide: true },
+  shipInspection: { title: 'Record an inspection', starterKeys: ['inspection-on-board'], wide: true },
   garbage: { title: 'Garbage record entry', starterKeys: ['garbage-record-entry'] },
   garbageReceipt: { title: 'Garbage handover receipt', starterKeys: ['garbage-handover-receipt'] },
   galleyHygiene: { title: 'Galley hygiene checklist', starterKeys: ['galley-hygiene'] },
@@ -102,6 +112,11 @@ export const FORM_EXTRAS = {
     note: 'This does not replace the Ballast Water Record Book. An electronic record can only be the official book after approval. Until then, write and sign every operation in the book on board.',
   },
   'bunker-delivery': { note: "The supplier's bunker delivery note stays the official document. Keep the original on board." },
+  'ship-certificate': { note: 'Send one for each certificate, and again after every endorsement or renewal. The list always shows the newest. The original stays the document.' },
+  ...Object.fromEntries(['deck', 'engine', 'spares', 'electrical', 'provisions', 'medicines'].map((s) => [`stock-${s}`, {
+    note: 'It starts from the last accepted count, so change only what is different.', startsFromLast: true,
+  }])),
+  'inspection-on-board': { note: 'The office reads it as soon as it is sent. Do not send it a second time: add a comment to the record.' },
   'log-entry': { note: 'This does not replace the official log book on board.' },
 };
 

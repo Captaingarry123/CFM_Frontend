@@ -7,7 +7,8 @@
  *
  * forms: keys of FORM_DIALOGS, one button each. starterKeys: only when the list shows
  * other forms than those the buttons start. posted: names of forms whose accepted list
- * shows in full above the records, such as the muster list.
+ * shows in full above the records, such as the muster list. stock: the stores whose last
+ * count shows above the records. certificates: shows the certificates on board.
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import { DataTable, Pagination, Select } from '../../ui';
@@ -16,14 +17,16 @@ import { listFormRecords, listFormTemplates } from '../../services/v2/formsApi';
 import { Button, Field, ScreenHeader, TextInput } from '../client-admin/parts';
 import useServerList from '../client-admin/useServerList';
 import NewLoginGate from '../shared/NewLoginGate';
+import CertificateList from './CertificateList';
 import PostedList from './PostedList';
 import RecordView from './RecordView';
+import StockList from './StockList';
 import { FORM_DIALOGS, onFormSent, openForm } from './formDialogs';
 import { dayAfter, dayStart, SENT_STATUSES, statusShort, summaryOf } from './formRules';
 
 const day = (iso) => (iso ? new Date(iso).toLocaleDateString() : '—');
 
-function Records({ title, forms, keys, posted }) {
+function Records({ title, forms, keys, posted, stock, certificates }) {
   const [templates, setTemplates] = useState(null); // null until loaded
   const [loadError, setLoadError] = useState('');
   const [starterKey, setStarterKey] = useState('');
@@ -78,6 +81,9 @@ function Records({ title, forms, keys, posted }) {
       ) : null}
       {loadError ? <p role="alert" className="!text-xs">{loadError}</p> : null}
       {posted ? <PostedList starterKeys={posted} onOpen={setOpenId} /> : null}
+      {stock ? <StockList stores={stock} onOpen={setOpenId} /> : null}
+      {certificates ? <CertificateList onOpen={setOpenId} /> : null}
+      {stock || certificates ? <h3 className="!text-sm font-semibold !text-dx-text">Everything that was sent</h3> : null}
       <div className="flex flex-wrap items-end gap-2">
         {kinds.length > 1 ? (
           <Select label="Form" value={starterKey} onChange={setStarterKey} options={[{ value: '', label: 'All' }, ...kinds.map((t) => ({ value: t.starterKey, label: t.title }))]} />
@@ -102,12 +108,12 @@ function Records({ title, forms, keys, posted }) {
   );
 }
 
-export default function FormRecordsScreen({ title, forms = [], starterKeys, posted }) {
+export default function FormRecordsScreen({ title, forms = [], starterKeys, posted, stock, certificates }) {
   const postedKeys = useMemo(() => posted?.flatMap((name) => FORM_DIALOGS[name].starterKeys), [posted]);
   const keys = useMemo(() => starterKeys || forms.flatMap((name) => FORM_DIALOGS[name].starterKeys), [forms, starterKeys]);
   return (
     <NewLoginGate title={title} intro="Sign in with your new DexCentral login to see and send records.">
-      {() => <Records title={title} forms={forms} keys={keys} posted={postedKeys} />}
+      {() => <Records title={title} forms={forms} keys={keys} posted={postedKeys} stock={stock} certificates={certificates} />}
     </NewLoginGate>
   );
 }

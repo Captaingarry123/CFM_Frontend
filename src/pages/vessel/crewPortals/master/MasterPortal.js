@@ -239,6 +239,12 @@ const SIDEBAR_SECTIONS = [
         "icon": "fa-solid fa-sun",
         "label": "Noon Reports",
         "itemClass": "ni"
+      },
+      {
+        "id": "s-stores",
+        "icon": "fa-solid fa-warehouse",
+        "label": "Stores & Provisions",
+        "itemClass": "ni"
       }
     ]
   },

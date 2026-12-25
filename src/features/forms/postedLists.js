@@ -1,8 +1,8 @@
-/** Which muster list or watch schedule is in force, and what a new one starts from. */
+/** Which muster list, watch schedule or stock count is in force, and what a new one starts from. */
 import { listFormRecords } from '../../services/v2/formsApi';
 
 const PAGE = 100;
-const localToday = () => {
+export const localToday = () => {
   const d = new Date();
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 };
@@ -31,5 +31,6 @@ export async function answersOfLast(starterKey, vesselId) {
   const last = inForce(await closed(starterKey), '9999-12-31').find((r) => r.vessel?.id === vesselId);
   if (!last) return null;
   const { validFrom, covered, ...answers } = last.values;
+  if (starterKey.startsWith('stock-')) delete answers.remarks; // the losses of the last count are not those of this one
   return { reference: last.reference, answers };
 }

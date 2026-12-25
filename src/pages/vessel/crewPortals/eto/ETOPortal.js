@@ -74,6 +74,14 @@ const SIDEBAR_SECTIONS = [
     ]
   },
   {
+    label: 'Maintenance',
+    items: [
+      { id: 's-workorders', icon: 'fa-solid fa-clipboard-list', label: 'Work Orders' },
+      { id: 's-spareparts', icon: 'fa-solid fa-puzzle-piece', label: 'Spare Parts (Electrical)' },
+      { id: 's-requisitions', icon: 'fa-solid fa-file-invoice', label: 'Requisitions' }
+    ]
+  },
+  {
     label: 'Safety & Compliance',
     items: [
       { id: 's-emergency', icon: 'fa-solid fa-bell', label: 'Emergency' },

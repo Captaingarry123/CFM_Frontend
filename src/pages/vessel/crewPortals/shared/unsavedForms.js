@@ -16,7 +16,7 @@ export const MODAL_FORMS = {
 };
 
 /** Screens that keep example data, where a real form still does part of the job: screen id to form name. */
-const SCREEN_FORMS = { 's-inventory': 'temperature', 's-stores': 'requisition', 's-spareparts': 'requisition', 's-engstores': 'requisition' };
+const SCREEN_FORMS = { 's-pms': 'workOrder' };
 
 /** Screens that save through a service of their own. */
 const SAVES_ITSELF = ['s-inbox', 's-myprofile', 's-circulars', 's-crewchange', 's-crewmove'];

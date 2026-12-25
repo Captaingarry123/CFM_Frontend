@@ -61,7 +61,7 @@ function TableInput({ field, value, onChange, readOnly }) {
                   {readOnly ? (
                     String(row[c.key] ?? '—')
                   ) : c.type === 'select' ? (
-                    <Select value={row[c.key] ?? ''} onChange={(v) => setCell(i, c.key, v)} options={[{ value: '', label: 'Choose' }, ...c.options]} />
+                    <Select ariaLabel={c.label} value={row[c.key] ?? ''} onChange={(v) => setCell(i, c.key, v)} options={[{ value: '', label: 'Choose' }, ...c.options]} />
                   ) : (
                     <TextInput
                       type={c.type === 'number' ? 'number' : c.type === 'date' ? 'date' : c.type === 'time' ? 'time' : 'text'}
@@ -109,7 +109,7 @@ function ChecklistInput({ field, value, onChange, readOnly }) {
               {readOnly ? (
                 CHECK.find((c) => c.value === answers[item])?.label || '—'
               ) : (
-                <Select value={answers[item] ?? ''} onChange={(v) => onChange({ ...answers, [item]: v })} options={[{ value: '', label: '—' }, ...CHECK]} />
+                <Select ariaLabel={item} value={answers[item] ?? ''} onChange={(v) => onChange({ ...answers, [item]: v })} options={[{ value: '', label: '—' }, ...CHECK]} />
               )}
             </td>
           </tr>
