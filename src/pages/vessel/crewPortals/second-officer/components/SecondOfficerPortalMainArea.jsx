@@ -1,10 +1,10 @@
 import React from 'react';
 import PortalInboxScreen from '../../shared/PortalInboxScreen';
-import PortalRestHoursScreen from '../../shared/PortalRestHoursScreen';
+import ShipRecordScreens from '../../shared/ShipRecordScreens';
+import { isExample } from '../../shared/shipRecords';
 import { PortalScreen } from '../../shared';
 import SecondOfficerPortalModals from './SecondOfficerPortalModals';
 import {
-  DashboardScreen,
   PmsScreen,
   ChartsScreen,
   VoyageScreen,
@@ -13,20 +13,10 @@ import {
   NautPubsScreen,
   WeatherScreen,
   WatchScheduleScreen,
-  BridgeLogScreen,
   NightOrdersScreen,
   MedLockerScreen,
   MedLogScreen,
   MedEquipScreen,
-  LsaScreen,
-  FfaScreen,
-  DrillsScreen,
-  MarpolScreen,
-  CertificatesScreen,
-  FamiliarizationScreen,
-  AppraisalScreen,
-  DeficiencyScreen,
-  IncidentsScreen,
   DailyReportScreen,
   ShoreCommScreen,
   AiAlertsScreen,
@@ -38,7 +28,6 @@ import {
 } from '../pages';
 
 const SCREEN_MAP = {
-  's-dash': DashboardScreen,
   's-pms': PmsScreen,
   's-charts': ChartsScreen,
   's-voyage': VoyageScreen,
@@ -47,20 +36,10 @@ const SCREEN_MAP = {
   's-nautpubs': NautPubsScreen,
   's-weather': WeatherScreen,
   's-watchsched': WatchScheduleScreen,
-  's-bridgelog': BridgeLogScreen,
   's-nightorders': NightOrdersScreen,
   's-medlocker': MedLockerScreen,
   's-medlog': MedLogScreen,
   's-medequip': MedEquipScreen,
-  's-lsa': LsaScreen,
-  's-ffa': FfaScreen,
-  's-drills': DrillsScreen,
-  's-marpol': MarpolScreen,
-  's-certs': CertificatesScreen,
-  's-familiarization': FamiliarizationScreen,
-  's-appraisal': AppraisalScreen,
-  's-deficiency': DeficiencyScreen,
-  's-incidents': IncidentsScreen,
   's-dailyreport': DailyReportScreen,
   's-shorecomm': ShoreCommScreen,
   's-aialerts': AiAlertsScreen,
@@ -71,9 +50,7 @@ const SCREEN_MAP = {
   's-myprofile': MyProfileScreen,
 };
 
-const SCREENS_WITH_HANDLERS = new Set(
-  Object.keys(SCREEN_MAP).filter((id) => id !== 's-dash')
-);
+const SCREENS_WITH_HANDLERS = new Set(Object.keys(SCREEN_MAP));
 
 const SecondOfficerPortalMainArea = ({
   portalHandlers,
@@ -107,7 +84,7 @@ const SecondOfficerPortalMainArea = ({
 
       <div className="content" ref={contentRef}>
         {Object.entries(SCREEN_MAP).map(([screenId, ScreenComponent]) => (
-          <PortalScreen key={screenId} id={screenId} screenId={screenId} activeScreen={activeScreen}>
+          <PortalScreen key={screenId} id={screenId} screenId={screenId} activeScreen={activeScreen} example={isExample('second-officer', screenId)}>
             {SCREENS_WITH_HANDLERS.has(screenId) ? (
               <ScreenComponent
                 portalHandlers={portalHandlers}
@@ -120,7 +97,7 @@ const SecondOfficerPortalMainArea = ({
         ))}
 
         <PortalInboxScreen activeScreen={activeScreen} />
-        <PortalRestHoursScreen portalHandlers={portalHandlers} />
+        <ShipRecordScreens portal="second-officer" activeScreen={activeScreen} />
       </div>
 
       <SecondOfficerPortalModals activeModal={activeModal} onCloseModal={onCloseModal} />

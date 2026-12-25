@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 import UnifiedProfileCard from '../../../../components/UnifiedProfileCard';
 import { useAuth } from '../../../../contexts/AuthContext';
 import { api } from '../../../../utils/api';
+import ExampleNote from './ExampleNote';
 import './PortalMyProfileScreen.css';
 
 export function buildProfileEmail(name) {
@@ -339,6 +340,7 @@ const PortalMyProfileScreen = ({
       className={`screen${portalHandlers?.activeScreen === screenId ? ' active' : ''}`}
       id={screenId}
     >
+      <ExampleNote>Document numbers, dates, duties and certificates on this page are not yours. Your name comes from your login.</ExampleNote>
       {card}
     </div>
   );

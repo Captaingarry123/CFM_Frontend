@@ -1,84 +1,55 @@
 import React from 'react';
 import PortalInboxScreen from '../../shared/PortalInboxScreen';
-import PortalRestHoursScreen from '../../shared/PortalRestHoursScreen';
+import ShipRecordScreens from '../../shared/ShipRecordScreens';
+import { isExample } from '../../shared/shipRecords';
 import PortalMyProfileScreen from '../../shared/PortalMyProfileScreen';
 import { PortalScreen } from '../../shared';
 import SecondEngineerAiAlertsScreen from './SecondEngineerAiAlertsScreen';
 import SecondEngineerPortalModals from './SecondEngineerPortalModals';
 import { SE_PROFILE_CERTIFICATES } from '../shared/data/secondEngineerPortalData';
 import {
-  DashboardScreen,
   PmsScreen,
-  WorkOrdersScreen,
   MaintScheduleScreen,
   WorkshopScreen,
   DryDockScreen,
-  DeficiencyScreen,
   ConditionScreen,
   SparePartsScreen,
   EngStoresScreen,
-  RequisitionsScreen,
   RobScreen,
   EngCrewScreen,
   WatchScheduleScreen,
-  FamiliarizationScreen,
-  AppraisalScreen,
-  IsmScreen,
-  PtwScreen,
-  RiskScreen,
-  IncidentsScreen,
   PscScreen,
   EmergencyScreen,
-  MarpolScreen,
   BunkerScreen,
-  NoonScreen,
-  OfficialLogScreen,
   MonthlyReportScreen,
   ShoreCommScreen,
   SuptLinkScreen,
   DpaChannelScreen,
-  CircularsScreen,
   SettingsScreen,
 } from '../pages';
 
 const SCREEN_MAP = {
-  's-dash': DashboardScreen,
   's-pms': PmsScreen,
-  's-workorders': WorkOrdersScreen,
   's-maintschedule': MaintScheduleScreen,
   's-workshop': WorkshopScreen,
   's-drydock': DryDockScreen,
-  's-deficiency': DeficiencyScreen,
   's-condition': ConditionScreen,
   's-spareparts': SparePartsScreen,
   's-engstores': EngStoresScreen,
-  's-requisitions': RequisitionsScreen,
   's-rob': RobScreen,
   's-engcrew': EngCrewScreen,
   's-watchschedule': WatchScheduleScreen,
-  's-familiarization': FamiliarizationScreen,
-  's-appraisal': AppraisalScreen,
-  's-ism': IsmScreen,
-  's-ptw': PtwScreen,
-  's-risk': RiskScreen,
-  's-incidents': IncidentsScreen,
   's-psc': PscScreen,
   's-emergency': EmergencyScreen,
-  's-marpol': MarpolScreen,
   's-bunker': BunkerScreen,
-  's-noon': NoonScreen,
-  's-officiallog': OfficialLogScreen,
   's-monthlyreport': MonthlyReportScreen,
   's-shorecomm': ShoreCommScreen,
   's-suptlink': SuptLinkScreen,
   's-dpachannel': DpaChannelScreen,
-  's-circulars': CircularsScreen,
   's-settings': SettingsScreen,
 };
 
-const SCREENS_WITH_HANDLERS = new Set(
-  Object.keys(SCREEN_MAP).filter((id) => id !== 's-dash')
-);
+const SCREENS_WITH_HANDLERS = new Set(Object.keys(SCREEN_MAP));
 
 const SecondEngineerPortalMainArea = ({
   portalHandlers,
@@ -118,7 +89,7 @@ const SecondEngineerPortalMainArea = ({
 
       <div className="content" ref={contentRef}>
         {Object.entries(SCREEN_MAP).map(([screenId, ScreenComponent]) => (
-          <PortalScreen key={screenId} id={screenId} screenId={screenId} activeScreen={activeScreen}>
+          <PortalScreen key={screenId} id={screenId} screenId={screenId} activeScreen={activeScreen} example={isExample('second-engineer', screenId)}>
             {SCREENS_WITH_HANDLERS.has(screenId) ? (
               <ScreenComponent portalHandlers={portalHandlers} />
             ) : (
@@ -128,7 +99,7 @@ const SecondEngineerPortalMainArea = ({
         ))}
 
         <PortalInboxScreen activeScreen={activeScreen} />
-        <PortalRestHoursScreen portalHandlers={portalHandlers} />
+        <ShipRecordScreens portal="second-engineer" activeScreen={activeScreen} />
 
         <SecondEngineerAiAlertsScreen
           portalHandlers={portalHandlers}

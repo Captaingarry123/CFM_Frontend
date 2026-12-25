@@ -137,3 +137,35 @@ export function hubTabs(templates, side) {
   const key = (t) => (side === 'vessel' ? t.category : t.departmentCode);
   return [...new Set(templates.filter((t) => t.side === side).map(key))].sort();
 }
+
+export const FORM_STATUSES = [
+  { value: '', label: 'All statuses' },
+  { value: 'draft', label: 'Draft' },
+  { value: 'submitted', label: 'Submitted' },
+  { value: 'under_review', label: 'Under review' },
+  { value: 'returned', label: 'Returned' },
+  { value: 'closed', label: 'Closed' },
+  { value: 'void', label: 'Cancelled' },
+];
+export const SENT_STATUSES = FORM_STATUSES.filter((s) => s.value !== 'draft');
+
+const MS_PER_DAY = 86400000;
+/** A date filter covers whole days in UTC. */
+export const dayStart = (d) => (d ? new Date(`${d}T00:00:00Z`).toISOString() : '');
+export const dayAfter = (d) => (d ? new Date(new Date(`${d}T00:00:00Z`).getTime() + MS_PER_DAY).toISOString() : '');
+
+/** The answers that say best what a record is about, most telling first. */
+const TELLING = [
+  'title', 'subject', 'activity', 'workDescription', 'work', 'task', 'topic', 'drillType', 'drill', 'certificate', 'crewMember', 'details',
+  'operation', 'group', 'entry', 'topics', 'description', 'type', 'location', 'weekStarting', 'date',
+];
+const LONGEST_SUMMARY = 90;
+
+/** One line about a record for a list. */
+export function summaryOf(values = {}) {
+  const text = TELLING.map((k) => values[k]).find((v) => typeof v === 'string' && v.trim()) || '';
+  return text.length > LONGEST_SUMMARY ? `${text.slice(0, LONGEST_SUMMARY)}…` : text || '—';
+}
+
+/** The record sent last, or undefined. */
+export const latestSent = (records) => records.reduce((last, r) => (!last || r.submittedAt > last.submittedAt ? r : last), undefined);

@@ -1,32 +1,23 @@
 import React from 'react';
 import { PortalTopbar } from '../../shared/PortalSidebar';
 import PortalInboxScreen from '../../shared/PortalInboxScreen';
-import PortalRestHoursScreen from '../../shared/PortalRestHoursScreen';
-import { PortalScreen, PortalSuccessModal } from '../../shared';
+import ShipRecordScreens from '../../shared/ShipRecordScreens';
+import { isExample } from '../../shared/shipRecords';
+import { PortalScreen } from '../../shared';
 import {
-  DashboardScreen,
   PmsScreen,
   MyTasksScreen,
-  TaskReportScreen,
-  DeficiencyReportScreen,
-  IncidentReportScreen,
-  CertificatesScreen,
   EmergencyScreen,
 } from '../pages';
 
 const SCREEN_MAP = {
-  's-dash': DashboardScreen,
   's-pms': PmsScreen,
   's-mytasks': MyTasksScreen,
-  's-taskreport': TaskReportScreen,
-  's-defreport': DeficiencyReportScreen,
-  's-incident': IncidentReportScreen,
-  's-certs': CertificatesScreen,
   's-emergency': EmergencyScreen,
 };
 
 const SCREENS_WITH_HANDLERS = new Set([
-  's-pms', 's-taskreport', 's-defreport', 's-incident',
+  's-pms',
 ]);
 
 const OilerWiperPortalMainArea = ({
@@ -36,7 +27,7 @@ const OilerWiperPortalMainArea = ({
   sessionInfo,
   handleRootClick,
 }) => {
-  const { activeScreen, activeModal, onCloseModal } = portalHandlers;
+  const { activeScreen } = portalHandlers;
 
   return (
     <div className="main" onClick={handleRootClick}>
@@ -54,6 +45,7 @@ const OilerWiperPortalMainArea = ({
             id={screenId}
             screenId={screenId}
             activeScreen={activeScreen}
+            example={isExample('oiler-wiper', screenId)}
           >
             {SCREENS_WITH_HANDLERS.has(screenId) ? (
               <ScreenComponent portalHandlers={portalHandlers} />
@@ -64,16 +56,8 @@ const OilerWiperPortalMainArea = ({
         ))}
 
         <PortalInboxScreen activeScreen={activeScreen} />
-        <PortalRestHoursScreen portalHandlers={portalHandlers} />
+        <ShipRecordScreens portal="oiler-wiper" activeScreen={activeScreen} />
       </div>
-
-      <PortalSuccessModal
-        activeModal={activeModal}
-        modalId="m-success"
-        onClose={onCloseModal}
-        title="Submitted Successfully"
-        message="Your report has been submitted. You will be notified when it is reviewed by the Engineer."
-      />
     </div>
   );
 };

@@ -1,41 +1,28 @@
 import React from 'react';
 import { PortalTopbar } from '../../shared/PortalSidebar';
 import PortalInboxScreen from '../../shared/PortalInboxScreen';
-import PortalRestHoursScreen from '../../shared/PortalRestHoursScreen';
+import ShipRecordScreens from '../../shared/ShipRecordScreens';
+import { isExample } from '../../shared/shipRecords';
 import { PortalScreen } from '../../shared';
 import BosunPortalModals from './BosunPortalModals';
 import {
-  DashboardScreen,
   PmsScreen,
   WorkPlanScreen,
   CrewAssignScreen,
-  ToolboxScreen,
   WeatherScreen,
-  PermitsScreen,
-  RiskAssessScreen,
-  DeficiencyScreen,
-  IncidentsScreen,
-  CertificatesScreen,
   EmergencyScreen,
 } from '../pages';
 
 const SCREEN_MAP = {
-  's-dash': DashboardScreen,
   's-pms': PmsScreen,
   's-workplan': WorkPlanScreen,
   's-crewassign': CrewAssignScreen,
-  's-toolbox': ToolboxScreen,
   's-weather': WeatherScreen,
-  's-permits': PermitsScreen,
-  's-riskassess': RiskAssessScreen,
-  's-deficiency': DeficiencyScreen,
-  's-incidents': IncidentsScreen,
-  's-certs': CertificatesScreen,
   's-emergency': EmergencyScreen,
 };
 
 const SCREENS_WITH_HANDLERS = new Set([
-  's-pms', 's-workplan', 's-crewassign', 's-toolbox', 's-permits', 's-riskassess', 's-deficiency', 's-incidents',
+  's-pms', 's-workplan', 's-crewassign',
 ]);
 
 const BosunPortalMainArea = ({
@@ -63,6 +50,7 @@ const BosunPortalMainArea = ({
             id={screenId}
             screenId={screenId}
             activeScreen={activeScreen}
+            example={isExample('bosun', screenId)}
           >
             {SCREENS_WITH_HANDLERS.has(screenId) ? (
               <ScreenComponent portalHandlers={portalHandlers} />
@@ -73,7 +61,7 @@ const BosunPortalMainArea = ({
         ))}
 
         <PortalInboxScreen activeScreen={activeScreen} />
-        <PortalRestHoursScreen portalHandlers={portalHandlers} />
+        <ShipRecordScreens portal="bosun" activeScreen={activeScreen} />
       </div>
 
       <BosunPortalModals activeModal={activeModal} onCloseModal={onCloseModal} />

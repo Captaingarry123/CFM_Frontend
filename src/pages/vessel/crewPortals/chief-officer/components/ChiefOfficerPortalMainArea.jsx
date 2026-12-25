@@ -1,16 +1,15 @@
 import React from 'react';
 import PortalInboxScreen from '../../shared/PortalInboxScreen';
-import PortalRestHoursScreen from '../../shared/PortalRestHoursScreen';
+import ShipRecordScreens from '../../shared/ShipRecordScreens';
+import { isExample } from '../../shared/shipRecords';
 import { PortalScreen } from '../../shared';
 import ChiefOfficerPortalModals from './ChiefOfficerPortalModals';
 import FamiliarizationScreen from '../../shared/VesselTrainingScreen';
 import {
-  DashboardScreen,
   PmsScreen,
   DeckCrewScreen,
   WatchScheduleScreen,
   CrewChangeScreen,
-  AppraisalScreen,
   MusterListScreen,
   CabinsScreen,
   CargoScreen,
@@ -20,22 +19,12 @@ import {
   DeckMaintScreen,
   MooringScreen,
   StoresScreen,
-  LsaFfaScreen,
-  IsmScreen,
-  DrillsScreen,
-  PtwScreen,
-  RiskScreen,
-  IncidentsScreen,
   PscScreen,
   SireScreen,
-  DeficiencyScreen,
   EmergencyScreen,
-  MarpolScreen,
   VoyageScreen,
   PortOpsScreen,
-  NoonScreen,
   ShipCertsScreen,
-  OfficialLogScreen,
   OrdersScreen,
   MedicalScreen,
   WelfareScreen,
@@ -43,7 +32,6 @@ import {
   ShoreCommScreen,
   SuptLinkScreen,
   DpaChannelScreen,
-  CircularsScreen,
   MonthlyReportScreen,
   VoyageReportScreen,
   SettingsScreen,
@@ -52,13 +40,11 @@ import {
 } from '../pages';
 
 const SCREEN_MAP = {
-  's-dash': DashboardScreen,
   's-pms': PmsScreen,
   's-deckcrew': DeckCrewScreen,
   's-watchschedule': WatchScheduleScreen,
   's-crewchange': CrewChangeScreen,
   's-familiarization': FamiliarizationScreen,
-  's-appraisal': AppraisalScreen,
   's-musterlist': MusterListScreen,
   's-cabins': CabinsScreen,
   's-cargo': CargoScreen,
@@ -68,22 +54,12 @@ const SCREEN_MAP = {
   's-deckmaint': DeckMaintScreen,
   's-mooring': MooringScreen,
   's-stores': StoresScreen,
-  's-lsaffa': LsaFfaScreen,
-  's-ism': IsmScreen,
-  's-drills': DrillsScreen,
-  's-ptw': PtwScreen,
-  's-risk': RiskScreen,
-  's-incidents': IncidentsScreen,
   's-psc': PscScreen,
   's-sire': SireScreen,
-  's-deficiency': DeficiencyScreen,
   's-emergency': EmergencyScreen,
-  's-marpol': MarpolScreen,
   's-voyage': VoyageScreen,
   's-portops': PortOpsScreen,
-  's-noon': NoonScreen,
   's-shipcerts': ShipCertsScreen,
-  's-officiallog': OfficialLogScreen,
   's-orders': OrdersScreen,
   's-medical': MedicalScreen,
   's-welfare': WelfareScreen,
@@ -91,7 +67,6 @@ const SCREEN_MAP = {
   's-shorecomm': ShoreCommScreen,
   's-suptlink': SuptLinkScreen,
   's-dpachannel': DpaChannelScreen,
-  's-circulars': CircularsScreen,
   's-monthlyreport': MonthlyReportScreen,
   's-voyagereport': VoyageReportScreen,
   's-settings': SettingsScreen,
@@ -131,7 +106,7 @@ const ChiefOfficerPortalMainArea = ({
 
       <div className="content" ref={contentRef}>
         {Object.entries(SCREEN_MAP).map(([screenId, ScreenComponent]) => (
-          <PortalScreen key={screenId} id={screenId} screenId={screenId} activeScreen={activeScreen}>
+          <PortalScreen key={screenId} id={screenId} screenId={screenId} activeScreen={activeScreen} example={isExample('chief-officer', screenId)}>
             {SCREENS_WITH_HANDLERS.has(screenId) ? (
               <ScreenComponent portalHandlers={portalHandlers} />
             ) : (
@@ -141,7 +116,7 @@ const ChiefOfficerPortalMainArea = ({
         ))}
 
         <PortalInboxScreen activeScreen={activeScreen} />
-        <PortalRestHoursScreen portalHandlers={portalHandlers} />
+        <ShipRecordScreens portal="chief-officer" activeScreen={activeScreen} />
       </div>
 
       <div className="modal-overlay" id="modal-overlay" />

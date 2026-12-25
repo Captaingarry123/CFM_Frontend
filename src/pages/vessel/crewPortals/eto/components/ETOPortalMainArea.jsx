@@ -1,12 +1,12 @@
 import React from 'react';
 import PortalInboxScreen from '../../shared/PortalInboxScreen';
-import PortalRestHoursScreen from '../../shared/PortalRestHoursScreen';
+import ShipRecordScreens from '../../shared/ShipRecordScreens';
+import { isExample } from '../../shared/shipRecords';
 import PortalMyProfileScreen from '../../shared/PortalMyProfileScreen';
 import { PortalScreen } from '../../shared';
 import ETOPortalModals from './ETOPortalModals';
-import { ETO_PROFILE_CERTIFICATES, ETO_REST_HOURS_JUN14 } from '../shared/data/etoPortalData';
+import { ETO_PROFILE_CERTIFICATES, } from '../shared/data/etoPortalData';
 import {
-  DashboardScreen,
   PmsScreen,
   ElecOverviewScreen,
   MainSwitchboardScreen,
@@ -23,19 +23,10 @@ import {
   ItNetworkScreen,
   CrewItScreen,
   CctvScreen,
-  WorkOrdersScreen,
   MaintScheduleScreen,
   WorkshopScreen,
   CalibrationScreen,
   SparePartsScreen,
-  RequisitionsScreen,
-  FamiliarizationScreen,
-  AppraisalScreen,
-  IsmScreen,
-  PtwScreen,
-  RiskScreen,
-  IncidentsScreen,
-  DeficiencyScreen,
   ShoreCommScreen,
   SuptLinkScreen,
   AiAlertsScreen,
@@ -45,7 +36,6 @@ import {
 } from '../pages';
 
 const SCREEN_MAP = {
-  's-dash': DashboardScreen,
   's-pms': PmsScreen,
   's-elecoverview': ElecOverviewScreen,
   's-mainswitch': MainSwitchboardScreen,
@@ -62,19 +52,10 @@ const SCREEN_MAP = {
   's-itnetwork': ItNetworkScreen,
   's-crewit': CrewItScreen,
   's-cctv': CctvScreen,
-  's-workorders': WorkOrdersScreen,
   's-maintschedule': MaintScheduleScreen,
   's-workshop': WorkshopScreen,
   's-calibration': CalibrationScreen,
   's-spareparts': SparePartsScreen,
-  's-requisitions': RequisitionsScreen,
-  's-familiarization': FamiliarizationScreen,
-  's-appraisal': AppraisalScreen,
-  's-ism': IsmScreen,
-  's-ptw': PtwScreen,
-  's-risk': RiskScreen,
-  's-incidents': IncidentsScreen,
-  's-deficiency': DeficiencyScreen,
   's-shorecomm': ShoreCommScreen,
   's-suptlink': SuptLinkScreen,
   's-aialerts': AiAlertsScreen,
@@ -83,7 +64,7 @@ const SCREEN_MAP = {
   's-escalation': EscalationScreen,
 };
 
-const SCREENS_WITH_HANDLERS = new Set(Object.keys(SCREEN_MAP).filter((id) => id !== 's-dash'));
+const SCREENS_WITH_HANDLERS = new Set(Object.keys(SCREEN_MAP));
 
 const ETOPortalMainArea = ({
   portalHandlers,
@@ -111,7 +92,7 @@ const ETOPortalMainArea = ({
 
       <div className="content" ref={contentRef}>
         {Object.entries(SCREEN_MAP).map(([screenId, ScreenComponent]) => (
-          <PortalScreen key={screenId} id={screenId} screenId={screenId} activeScreen={activeScreen}>
+          <PortalScreen key={screenId} id={screenId} screenId={screenId} activeScreen={activeScreen} example={isExample('eto', screenId)}>
             {SCREENS_WITH_HANDLERS.has(screenId) ? (
               <ScreenComponent
                 portalHandlers={portalHandlers}
@@ -124,11 +105,7 @@ const ETOPortalMainArea = ({
         ))}
 
         <PortalInboxScreen activeScreen={activeScreen} />
-        <PortalRestHoursScreen
-          portalHandlers={portalHandlers}
-          defaultDate="2026-06-14"
-          defaultPattern={ETO_REST_HOURS_JUN14}
-        />
+        <ShipRecordScreens portal="eto" activeScreen={activeScreen} />
 
         <PortalMyProfileScreen
           portalHandlers={portalHandlers}

@@ -6,6 +6,8 @@ Plan: https://claude.ai/artifact/41eCQj9rSwN8kXa7XRjPAv
 | File | What |
 |---|---|
 | `FormsHubScreen.jsx` | Department tabs, view (waiting on me, started by me, all), filters, records table with A4 / Excel export, New form |
+| `FormRecordsScreen.jsx` | The real records of some forms, with buttons to start them. The ship portals use it through `pages/vessel/crewPortals/shared/shipRecords.js`, which maps a screen to its forms |
+| `ShipDashboard.jsx` | The dashboard of every rank portal, from the same records |
 | `RecordView.jsx` | One record: the form, Save / Submit / Accept / Return / Comment / Forward / Cancel, history thread, print |
 | `FieldInput.jsx` | Every field type, editable or read-only |
 | `FormDialog.jsx` | A form in a dialog, opened by a button in any portal. Draws the company's own form |
@@ -19,6 +21,7 @@ Plan: https://claude.ai/artifact/41eCQj9rSwN8kXa7XRjPAv
 Rules:
 - The server decides what each role may start and see. The screen never filters for security.
 - A question whose label says UTC is typed and shown in UTC; other times are local.
+- A screen without a server source shows `ExampleNote`. To make one real, add it to `shipRecords.js`.
 - States are words, never colour alone.
 - To add the hub to a rebuilt portal: `forms: FormsHubScreen` in its `screens.js` and a `forms` item in `nav.js`.
   Until then every role can use it at `/forms`.
