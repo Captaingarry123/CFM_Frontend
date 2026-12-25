@@ -1,17 +1,8 @@
 import React from 'react';
-import EtoDailyReportForm from './forms/EtoDailyReportForm';
 
-const ETOPortalModals = ({ activeModal, onCloseModal, sessionInfo }) => {
+const ETOPortalModals = ({ activeModal, onCloseModal }) => {
   return (
   <>
-    <div className={`modal${activeModal === 'modal-eto-daily-report' ? ' active' : ''}`} id="modal-eto-daily-report" style={{ width: '760px', maxWidth: '96vw', maxHeight: '90vh', overflowY: 'auto' }}>
-      <button type="button" className="close-btn" onClick={onCloseModal} aria-label="Close">&times;</button>
-      <h3 style={{ marginBottom: '16px' }}>
-        <i className="fa-solid fa-file-lines" style={{ color: 'var(--brand)' }} /> ETO Daily Status Report
-      </h3>
-      <EtoDailyReportForm onSubmit={onCloseModal} onCancel={onCloseModal} sessionInfo={sessionInfo} />
-    </div>
-
     <div className={`modal${activeModal === 'modal-confirm' ? ' active' : ''}`} id="modal-confirm">
       <button type="button" className="close-btn" onClick={onCloseModal}>
         &times;

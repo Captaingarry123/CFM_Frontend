@@ -8,53 +8,21 @@ import ETOPortalModals from './ETOPortalModals';
 import { ETO_PROFILE_CERTIFICATES, } from '../shared/data/etoPortalData';
 import {
   PmsScreen,
-  ElecOverviewScreen,
-  MainSwitchboardScreen,
-  EmergSwitchboardScreen,
-  PowerMgmtScreen,
-  ShorePowerScreen,
-  UpsScreen,
-  LightingScreen,
-  MotorsScreen,
-  AutomationScreen,
-  AlarmsScreen,
-  ItNetworkScreen,
-  CrewItScreen,
-  CctvScreen,
   MaintScheduleScreen,
-  WorkshopScreen,
-  CalibrationScreen,
   ShoreCommScreen,
   SuptLinkScreen,
   AiAlertsScreen,
   SettingsScreen,
-  DailyReportScreen,
   EscalationScreen,
 } from '../pages';
 
 const SCREEN_MAP = {
   's-pms': PmsScreen,
-  's-elecoverview': ElecOverviewScreen,
-  's-mainswitch': MainSwitchboardScreen,
-  's-emergswitch': EmergSwitchboardScreen,
-  's-powermgmt': PowerMgmtScreen,
-  's-shorepower': ShorePowerScreen,
-  's-ups': UpsScreen,
-  's-lighting': LightingScreen,
-  's-motors': MotorsScreen,
-  's-automation': AutomationScreen,
-  's-alarms': AlarmsScreen,
-  's-itnetwork': ItNetworkScreen,
-  's-crewit': CrewItScreen,
-  's-cctv': CctvScreen,
   's-maintschedule': MaintScheduleScreen,
-  's-workshop': WorkshopScreen,
-  's-calibration': CalibrationScreen,
   's-shorecomm': ShoreCommScreen,
   's-suptlink': SuptLinkScreen,
   's-aialerts': AiAlertsScreen,
   's-settings': SettingsScreen,
-  's-dailyreport': DailyReportScreen,
   's-escalation': EscalationScreen,
 };
 
@@ -90,7 +58,6 @@ const ETOPortalMainArea = ({
             {SCREENS_WITH_HANDLERS.has(screenId) ? (
               <ScreenComponent
                 portalHandlers={portalHandlers}
-                sessionInfo={screenId === 's-dailyreport' ? sessionInfo : undefined}
               />
             ) : (
               <ScreenComponent />
@@ -116,7 +83,7 @@ const ETOPortalMainArea = ({
         />
       </div>
 
-      <ETOPortalModals activeModal={activeModal} onCloseModal={onCloseModal} sessionInfo={sessionInfo} />
+      <ETOPortalModals activeModal={activeModal} onCloseModal={onCloseModal} />
       <div
         className={`modal-overlay${activeModal ? ' active' : ''}`}
         id="modal-overlay"

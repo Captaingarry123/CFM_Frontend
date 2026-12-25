@@ -68,9 +68,10 @@ test('the certificates page says which are not checked, and never shows a failed
 });
 
 test('every store and every screen of this kind names real forms', () => {
-  ['s-stores', 's-engstores', 's-spareparts', 's-inventory', 's-medlocker', 's-psc', 's-sire', 's-shipcerts', 's-navequip', 's-bridgeequip', 's-charts', 's-nautpubs', 's-weather', 's-medequip', 's-comms'].forEach((id) => {
-    const { forms, stock = [], equipment = [] } = shipRecords('eto', id);
-    forms.forEach((name) => expect(FORM_DIALOGS).toHaveProperty(name));
+  ['s-stores', 's-engstores', 's-spareparts', 's-inventory', 's-medlocker', 's-psc', 's-sire', 's-shipcerts', 's-navequip', 's-bridgeequip', 's-charts', 's-nautpubs', 's-weather', 's-medequip', 's-comms', 's-auxsys', 's-workshop', 's-calibration',
+    's-readings', 's-maineng', 's-elecoverview', 's-mainswitch', 's-emergswitch', 's-powermgmt', 's-shorepower', 's-ups', 's-lighting', 's-motors', 's-automation', 's-itnetwork', 's-dailyreport'].forEach((id) => {
+    const { forms, posted = [], stock = [], equipment = [] } = shipRecords('eto', id);
+    [...forms, ...posted].forEach((name) => expect(FORM_DIALOGS).toHaveProperty(name));
     [...stock, ...equipment].forEach((name) => expect(FORM_DIALOGS[name].listed).toBeTruthy());
   });
 });
@@ -91,4 +92,11 @@ test('a new chart correction asks again if the charts are complete', async () =>
   const last = { ...count('chart-status', 'C1', '2026-12-01'), values: { validFrom: '2026-12-01', noticeWeek: '2026/48', everyEcdis: true, voyageCovered: true, permitUntil: '2027-06-01' } };
   listFormRecords.mockResolvedValue({ items: [last] });
   expect((await answersOfLast('chart-status', 'v1')).answers).toEqual({ permitUntil: '2027-06-01' });
+});
+
+test('new readings keep the limits of the last ones, but never their values', async () => {
+  const line = { equipment: 'Main engine', reading: 'Oil pressure', value: 3.1, unit: 'bar', lowest: 2.5, remarks: 'Filter changed over' };
+  const last = { ...count('engine-readings', 'R1', '2026-12-01'), values: { validFrom: '2026-12-01', time: '08:00', mode: 'Running', items: [line] } };
+  listFormRecords.mockResolvedValue({ items: [last] });
+  expect((await answersOfLast('engine-readings', 'v1')).answers).toEqual({ items: [{ equipment: 'Main engine', reading: 'Oil pressure', unit: 'bar', lowest: 2.5 }] });
 });

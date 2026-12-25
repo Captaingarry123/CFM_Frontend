@@ -1,6 +1,5 @@
 export { default as PmsScreen } from './PmsScreen';
 export { default as MaintScheduleScreen } from './MaintScheduleScreen';
-export { default as WorkshopScreen } from './WorkshopScreen';
 export { default as DryDockScreen } from './DryDockScreen';
 export { default as EngCrewScreen } from './EngCrewScreen';
 export { default as MonthlyReportScreen } from './MonthlyReportScreen';

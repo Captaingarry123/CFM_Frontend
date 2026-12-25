@@ -36,6 +36,14 @@ const SCREEN_TITLES = {
     'icon': 'fa-temperature-half',
     'label': 'Machinery Readings'
   },
+  's-maineng': {
+    'icon': 'fa-gear',
+    'label': 'Main Engine'
+  },
+  's-auxsys': {
+    'icon': 'fa-gears',
+    'label': 'Auxiliary Machinery'
+  },
   's-permits': {
     'icon': 'fa-file-shield',
     'label': 'Permit to Work'
@@ -113,6 +121,18 @@ const SIDEBAR_SECTIONS = [
         "id": "s-readings",
         "icon": "fa-solid fa-temperature-half",
         "label": "Machinery Readings",
+        "defaultActive": false
+      },
+      {
+        "id": "s-maineng",
+        "icon": "fa-solid fa-gear",
+        "label": "Main Engine",
+        "defaultActive": false
+      },
+      {
+        "id": "s-auxsys",
+        "icon": "fa-solid fa-gears",
+        "label": "Auxiliary Machinery",
         "defaultActive": false
       }
     ]

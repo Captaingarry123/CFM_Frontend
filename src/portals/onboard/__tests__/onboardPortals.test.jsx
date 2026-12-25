@@ -96,12 +96,14 @@ const signIn = (session, screenId = 'dashboard') => {
 test('the demo login shows sample data and says so', async () => {
   signIn({ demoLogin: true, crewMember: 'Asha Rao', rank: 'Safety Officer' });
   expect(await screen.findByText(/Sample data, not live/)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /TechDex PMS/ })).toBeInTheDocument();
 });
 
 test('a real crew login never gets sample data', async () => {
   signIn({ crewMember: 'Asha Rao', rank: 'Safety Officer' });
   expect(await screen.findByText(/not connected/i)).toBeInTheDocument();
   expect(screen.queryByText(/Sample data/)).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /TechDex PMS/ })).not.toBeInTheDocument();
 });
 
 test('the shared Live Inbox opens for a real login, and is left out of the sample data', async () => {

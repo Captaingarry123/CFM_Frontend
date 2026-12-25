@@ -1,8 +1,4 @@
 export { default as PmsScreen } from './PmsScreen';
-export { default as EngineRoomScreen } from './EngineRoomScreen';
-export { default as MainEngScreen } from './MainEngScreen';
-export { default as AuxSysScreen } from './AuxSysScreen';
-export { default as OpsReportScreen } from './OpsReportScreen';
 export { default as ShoreCommScreen } from './ShoreCommScreen';
 export { default as SuptLinkScreen } from './SuptLinkScreen';
 export { default as DpaChannelScreen } from './DpaChannelScreen';

@@ -29,7 +29,31 @@ const stores = (title, ...stock) => ({ title, stock, forms: [...stock, 'requisit
 /** Equipment: the last check, and the defect report for what must be repaired. */
 const checks = (title, equipment, more = []) => ({ title, equipment, forms: [...equipment, ...more, 'defect'] });
 
+/** The newest one in full, and the defect report for what must be repaired. */
+const newest = (title, posted, more = []) => ({ title, posted, forms: [...posted, ...more, 'defect'] });
+
+const automation = checks('Alarms and automation', ['equipmentAutomation']);
+const it = checks('IT, cameras and cyber security', ['equipmentIt']);
+
 const SCREENS = {
+  's-readings': newest('Engine room readings', ['engineReadings', 'waterTests'], ['soundings']),
+  's-engine': newest('Engine room readings', ['engineReadings'], ['log']),
+  's-maineng': newest('Main engine', ['performance', 'deflection']),
+  's-auxsys': checks('Auxiliary machinery', ['equipmentAuxiliary'], ['waterTests']),
+  's-opsreport': { title: 'Operations reports', forms: ['noon', 'soundings', 'voyageReport'] },
+  's-elecoverview': newest('Electrical readings', ['electricalReadings'], ['insulation']),
+  's-mainswitch': checks('Switchboards', ['equipmentSwitchboards'], ['condition']),
+  's-emergswitch': newest('Emergency generator', ['emergencyPower']),
+  's-powermgmt': { title: 'Power management', forms: ['blackout', 'electricalReadings'] },
+  's-shorepower': { title: 'Shore power', forms: ['shorePower'] },
+  's-ups': checks('Batteries and UPS', ['equipmentBatteries']),
+  's-lighting': checks('Lighting', ['equipmentLighting']),
+  's-motors': newest('Motors: insulation and vibration', ['insulation'], ['condition']),
+  's-automation': automation, 's-alarms': automation,
+  's-itnetwork': it, 's-crewit': it, 's-cctv': it,
+  's-workshop': checks('Workshops, tools and calibration', ['equipmentWorkshop', 'calibration']),
+  's-calibration': checks('Calibration of instruments', ['calibration']),
+  's-dailyreport': { title: 'Daily reports', forms: ['dailyReport'] },
   's-navequip': checks('Navigation equipment', ['equipmentNavigation'], ['compass']),
   's-navelectronics': checks('Navigation electronics', ['equipmentNavigation']),
   's-bridgeequip': checks('Bridge, signals and radio', ['equipmentBridge', 'equipmentRadio']),
