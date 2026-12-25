@@ -85,3 +85,32 @@ test('off-hire is reported for a vessel found by name', async () => {
   await waitFor(() => expect(api.raiseRecord).toHaveBeenCalledWith(expect.objectContaining({ workflow: 'OFH', vesselId: 'v1' })));
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Send' })).not.toBeInTheDocument());
 });
+
+test('a possible split purchase is questioned, and sent once the reason is given', async () => {
+  signIn('tech-superintendent');
+  api.listRecords.mockResolvedValue({ total: 0, items: [] });
+  const similar = [{ ref: 'TEC-MAR-26-000001', title: 'Turbocharger', amount: 6000, status: 'done', raisedAt: '2026-12-10T08:00:00Z', raisedBy: 'Tom Ray' }];
+  api.raiseRecord
+    .mockRejectedValueOnce({ response: { data: { error: 'possible_split', details: { days: 30, currency: 'USD', total: 11000, similar } } } })
+    .mockResolvedValueOnce({ ref: 'TEC-MAR-26-000002' });
+  render(<SpendingRequestsScreen />);
+  fireEvent.click(await screen.findByRole('button', { name: /new spending request/i }));
+  const type = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  type('What is it for', 'Crane wire');
+  ['Repair', 'No'].forEach((name) => fireEvent.click(screen.getByRole('button', { name })));
+  type('Amount', '5000');
+  type('Why it is needed', 'Worn out');
+  type('What happens without it', 'No cargo work');
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+
+  expect(await screen.findByText(/USD 11,000/)).toBeInTheDocument();
+  expect(screen.getByText('TEC-MAR-26-000001')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
+  type(/^Why it is a separate purchase/, 'Crane, not the engine');
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+  await waitFor(() => expect(api.raiseRecord).toHaveBeenCalledTimes(2));
+  const { data } = api.raiseRecord.mock.calls[1][0];
+  expect(data).toMatchObject({ amount: 5000, separateReason: 'Crane, not the engine' });
+  expect(data).not.toHaveProperty('similar');
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Send' })).not.toBeInTheDocument());
+});
