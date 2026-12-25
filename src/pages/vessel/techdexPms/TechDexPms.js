@@ -5,6 +5,7 @@ import { useAuth } from '../../../contexts/AuthContext';
 import { isSectionPermitted, getLivePortalConfig } from '../../../utils/portalConfigHelper';
 import { TechDexPmsProvider } from './context/TechDexPmsContext';
 import { usePmsSessionTracker } from '../crewPortals/shared/usePmsSessionTracker';
+import isDemoLogin from '../crewPortals/shared/isDemoLogin';
 import TechDexTopbar from './components/TechDexTopbar';
 import TechDexRailNav from './components/TechDexRailNav';
 import TechDexRailLogout from './components/TechDexRailLogout';
@@ -13,6 +14,7 @@ import TechDexMainArea from './components/TechDexMainArea';
 import JobCloseoutModal from './components/JobCloseoutModal';
 import RaiseJobModal from './components/RaiseJobModal';
 import AddEquipmentModal from './components/AddEquipmentModal';
+import LiveTechDexPms from './live/LiveTechDexPms';
 import './TechDexPms.css';
 
 /** Enable clicks in sidebar (equipment tree/search + dry-dock panel). */
@@ -57,6 +59,8 @@ export default function TechDexPms() {
       </div>
     );
   }
+
+  if (!isDemoLogin()) return <LiveTechDexPms />;
 
   return (
     <TechDexPmsProvider>

@@ -1,23 +1,30 @@
 import React from 'react';
 import { PortalCard, AlertBox, KpiGrid, DataTable, StatusBadge, PortalTabPanel } from '../../shared';
+import isDemoLogin from '../../shared/isDemoLogin';
+import BosunShipPms from './BosunShipPms';
 import { BOSUN_USER, PMS_KPIS, PMS_JOBS, SUBMIT_TO_OPTIONS } from '../shared/data/bosunPortalData';
 
 const jobColumns = ['Job #', 'Category', 'Task', 'Interval', 'Due', 'Status', 'Action'];
 
+const Launch = () => (
+  <div className="pms-launch">
+    <i className="fa-solid fa-gears" />
+    <h3>TechDex PMS — Deck Maintenance System</h3>
+    <p>Planned Maintenance for deck equipment, mooring, rigging, LSA, FFA, stores, and safety drills</p>
+    <button type="button" className="btn btn-primary pms-launch-btn" data-action="launchPms">
+      <i className="fa-solid fa-rocket" />
+      Launch TechDex PMS
+    </button>
+  </div>
+);
+
 const PmsScreen = ({ portalHandlers }) => {
   const { activeTabs, onTab } = portalHandlers;
+  if (!isDemoLogin()) return <BosunShipPms portalHandlers={portalHandlers} launch={<Launch />} />;
 
   const summaryTab = (
     <>
-      <div className="pms-launch">
-        <i className="fa-solid fa-gears" />
-        <h3>TechDex PMS — Deck Maintenance System</h3>
-        <p>Planned Maintenance for deck equipment, mooring, rigging, LSA, FFA, stores, and safety drills</p>
-        <button type="button" className="btn btn-primary pms-launch-btn" data-action="launchPms">
-          <i className="fa-solid fa-rocket" />
-          Launch TechDex PMS
-        </button>
-      </div>
+      <Launch />
       <div style={{ padding: '0 22px 20px' }}>
         <KpiGrid items={PMS_KPIS} />
         <h4 style={{ marginBottom: '10px', fontSize: '13px', fontWeight: '600' }}>PMS Jobs</h4>

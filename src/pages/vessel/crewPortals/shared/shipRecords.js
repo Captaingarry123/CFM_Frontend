@@ -5,6 +5,8 @@
  * "Permit to Work" is the same screen for the Master and the Bosun. A portal only
  * needs a line of its own where a screen means something else for that rank.
  */
+import isDemoLogin from './isDemoLogin';
+
 const permits = { title: 'Permits to work', forms: ['permit'] };
 const risk = { title: 'Risk assessments', forms: ['risk'] };
 const incidents = { title: 'Incidents and near misses', forms: ['incident'] };
@@ -133,9 +135,15 @@ export const isDashboard = (screen) => screen === 's-dash' || screen === 's-dash
 export const shipRecords = (portal, screen) =>
   (ownService(portal, screen) ? undefined : OF_PORTAL[portal]?.[screen] || SCREENS[screen]);
 
+/**
+ * TechDex PMS shows the ship's real jobs to a real login, and examples to the demo login.
+ * The page of the Master is still an example for everybody.
+ */
+const isConnectedPms = (portal, screen) => screen === 's-pms' && portal !== 'master' && !isDemoLogin();
+
 /** True when everything on the screen is made up, and must say so. */
 export const isExample = (portal, screen) =>
-  screen !== 's-inbox' && !isDashboard(screen) && !ownService(portal, screen) && !shipRecords(portal, screen);
+  !isConnectedPms(portal, screen) && screen !== 's-inbox' && !isDashboard(screen) && !ownService(portal, screen) && !shipRecords(portal, screen);
 
 /**
  * A real crew login gets working screens only (Ganesh, 25 Dec 2026): a made-up muster

@@ -103,6 +103,8 @@ function persistSnapshot() {
 }
 
 const PMS_HANDOFF_KEY = 'crewdex:pmsAuthHandoff';
+/** Where services/v2/apiV2Client.js keeps the login of the new backend. */
+const V2_KEYS = ['dx.v2.token', 'dx.v2.user'];
 
 /**
  * Copy this tab's vessel login into a one-time handoff so TechDex PMS,
@@ -117,6 +119,7 @@ export function createPmsAuthHandoff(portalSession) {
     expiresAt: Date.now() + 60 * 1000,
     snapshot,
     portalSession: portalSession || null,
+    v2: V2_KEYS.map((key) => sessionStore()?.getItem(key) || ''),
   };
   try {
     legacyStore()?.setItem(PMS_HANDOFF_KEY, JSON.stringify(payload));
@@ -163,6 +166,7 @@ export function consumePmsAuthHandoff() {
   session?.removeItem(LOGOUT_FLAG);
   applySnapshot(payload.snapshot);
   persistSnapshot();
+  if (payload.v2?.[0]) V2_KEYS.forEach((key, i) => session?.setItem(key, payload.v2[i]));
 
   if (payload.portalSession) {
     try {

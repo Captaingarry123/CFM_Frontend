@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../../../contexts/AuthContext';
 import { isSectionPermitted, getLivePortalConfig } from '../../../../utils/portalConfigHelper';
+import isDemoLogin from './isDemoLogin';
+import { dueOf, Pages, ShipPms, statusOf, useJobs } from './ShipPms';
 import './TechDexPmsScreen.css';
 
 const STATUS_CLASS = {
@@ -11,9 +13,58 @@ const STATUS_CLASS = {
   Upcoming: 'status-info',
 };
 
+function JobsTable({ jobs }) {
+  return (
+    <table>
+      <thead>
+        <tr>
+          <th>Job ID</th>
+          <th>Equipment</th>
+          <th>Task</th>
+          <th>Due Date</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {jobs.map((job) => (
+          <tr key={job.jobId}>
+            <td>{job.jobId}</td>
+            <td>{job.equipment}</td>
+            <td>{job.task}</td>
+            <td>{job.dueDate}</td>
+            <td>
+              <span className={`status ${job.tone ? `status-${job.tone}` : STATUS_CLASS[job.status] || 'status-info'}`}>
+                {job.status}
+              </span>
+            </td>
+            <td>
+              <button type="button" className="btn btn-sm btn-outline" onClick={job.onView}>
+                View
+              </button>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+const MINE = { mine: 'true' };
+/** The open jobs of the rank that is signed in. */
+function MyJobs({ ship }) {
+  const list = useJobs(ship, MINE);
+  const jobs = list.rows.map((j) => {
+    const { tone, label } = statusOf(j);
+    return { jobId: j.ref, equipment: j.equipment.name, task: j.title, dueDate: dueOf(j), status: label, tone, onView: () => ship.open({ id: j.id }) };
+  });
+  return <><JobsTable jobs={jobs} /><Pages list={list} /></>;
+}
+
 /**
  * Shared TechDex PMS UI — same layout as 3rd Officer Safety Module:
  * header card → launch hero → My PMS Jobs Summary table.
+ * jobs: the examples of the demo login. A real login sees the jobs of the ship.
  */
 const TechDexPmsScreen = ({
   title = 'TechDex PMS',
@@ -59,38 +110,7 @@ const TechDexPmsScreen = ({
           <h3>My PMS Jobs Summary</h3>
         </div>
         <div style={{ padding: 0 }}>
-          <table>
-            <thead>
-              <tr>
-                <th>Job ID</th>
-                <th>Equipment</th>
-                <th>Task</th>
-                <th>Due Date</th>
-                <th>Status</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {jobs.map((job) => (
-                <tr key={job.jobId}>
-                  <td>{job.jobId}</td>
-                  <td>{job.equipment}</td>
-                  <td>{job.task}</td>
-                  <td>{job.dueDate}</td>
-                  <td>
-                    <span className={`status ${STATUS_CLASS[job.status] || 'status-info'}`}>
-                      {job.status}
-                    </span>
-                  </td>
-                  <td>
-                    <button type="button" className="btn btn-sm btn-outline">
-                      View
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          {isDemoLogin() ? <JobsTable jobs={jobs} /> : <ShipPms>{(ship) => <MyJobs ship={ship} />}</ShipPms>}
         </div>
       </div>
     </div>

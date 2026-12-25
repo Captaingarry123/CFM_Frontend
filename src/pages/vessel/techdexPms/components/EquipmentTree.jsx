@@ -12,7 +12,7 @@ const LEVEL_ICON = {
 };
 
 function getChildNodes(level, code, uid, name, sfiIndexes) {
-  const { majByG, subByM, itByS } = sfiIndexes;
+  const { majByG, subByM, itByS, unitsOf } = sfiIndexes;
 
   if (level === 'G') {
     return (majByG[code[0]] || []).map((m) => ({
@@ -40,9 +40,13 @@ function getChildNodes(level, code, uid, name, sfiIndexes) {
       code: item[1],
       uid: item[2],
       name: item[3],
-      hasKids: true,
-      childKey: `I-${item[1]}`
+      hasKids: unitsOf ? Boolean(unitsOf[item[1]]) : true,
+      childKey: `I-${item[1]} ${item[3]}`
     }));
+  }
+  // A real ship shows only the units it has. The numbers below are for the demo.
+  if (level === 'I' && unitsOf) {
+    return (unitsOf[code] || []).map((e) => ({ level: 'U', code: e.code, uid: '', name: e.name, hasKids: false, childKey: `U-${e.id}` }));
   }
   if (level === 'I') {
     const n = instanceCount(name);
@@ -195,7 +199,7 @@ function SearchResultNode({ entry }) {
   );
 }
 
-export default function EquipmentTree() {
+export default function EquipmentTree({ canAdd = true }) {
   const { sfiIndexes, treeSearch, setTreeSearch, openAddEquip } = useTechDexPms();
   const { groups, sfiIndex } = sfiIndexes;
 
@@ -222,18 +226,18 @@ export default function EquipmentTree() {
         value={treeSearch}
         onChange={(e) => setTreeSearch(e.target.value)}
       />
-      <button
+      {canAdd ? <button
         type="button"
         className="add-equip-btn"
         style={{ background: 'var(--gn)', fontSize: 13, padding: '8px 14px' }}
         onClick={openAddEquip}
       >
         <i className="fa-solid fa-plus" aria-hidden /> Add Equipment
-      </button>
+      </button> : null}
       <div id="tree">
         {searchHits ? (
           searchHits.length > 0 ? (
-            searchHits.map((entry) => <SearchResultNode key={entry.uid} entry={entry} />)
+            searchHits.map((entry) => <SearchResultNode key={`${entry.code} ${entry.uid} ${entry.name}`} entry={entry} />)
           ) : (
             <div style={{ padding: 14, color: 'var(--text3)', fontSize: 12 }}>No register match.</div>
           )
