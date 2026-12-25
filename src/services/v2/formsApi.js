@@ -30,6 +30,8 @@ export const acceptFormRecord = (id, comment) => data(apiV2.post(`/forms/records
 export const returnFormRecord = (id, comment) => data(apiV2.post(`/forms/records/${id}/return`, { comment }));
 export const forwardFormRecord = (id, userId, note) => data(apiV2.post(`/forms/records/${id}/forward`, { userId, note }));
 export const commentOnFormRecord = (id, comment) => data(apiV2.post(`/forms/records/${id}/comments`, { comment }));
+/** The Master signs that a circular was read on board. */
+export const signCircular = (id) => data(apiV2.post(`/forms/records/${id}/acknowledge`, {}));
 export const voidFormRecord = (id, reason) => data(apiV2.post(`/forms/records/${id}/void`, { reason }));
 
 // --- People to forward to ------------------------------------------------------
