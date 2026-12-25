@@ -8,9 +8,7 @@ import FamiliarizationScreen from '../../shared/VesselTrainingScreen';
 import {
   PmsScreen,
   DeckCrewScreen,
-  WatchScheduleScreen,
   CrewChangeScreen,
-  MusterListScreen,
   CabinsScreen,
   CargoScreen,
   LoadDischScreen,
@@ -21,7 +19,6 @@ import {
   StoresScreen,
   PscScreen,
   SireScreen,
-  EmergencyScreen,
   VoyageScreen,
   PortOpsScreen,
   ShipCertsScreen,
@@ -42,10 +39,8 @@ import {
 const SCREEN_MAP = {
   's-pms': PmsScreen,
   's-deckcrew': DeckCrewScreen,
-  's-watchschedule': WatchScheduleScreen,
   's-crewchange': CrewChangeScreen,
   's-familiarization': FamiliarizationScreen,
-  's-musterlist': MusterListScreen,
   's-cabins': CabinsScreen,
   's-cargo': CargoScreen,
   's-loaddisch': LoadDischScreen,
@@ -56,7 +51,6 @@ const SCREEN_MAP = {
   's-stores': StoresScreen,
   's-psc': PscScreen,
   's-sire': SireScreen,
-  's-emergency': EmergencyScreen,
   's-voyage': VoyageScreen,
   's-portops': PortOpsScreen,
   's-shipcerts': ShipCertsScreen,
@@ -105,7 +99,7 @@ const ChiefOfficerPortalMainArea = ({
       </div>
 
       <div className="content" ref={contentRef}>
-        {Object.entries(SCREEN_MAP).map(([screenId, ScreenComponent]) => (
+        {Object.entries(SCREEN_MAP).filter(([screenId]) => portalHandlers.canOpen(screenId)).map(([screenId, ScreenComponent]) => (
           <PortalScreen key={screenId} id={screenId} screenId={screenId} activeScreen={activeScreen} example={isExample('chief-officer', screenId)}>
             {SCREENS_WITH_HANDLERS.has(screenId) ? (
               <ScreenComponent portalHandlers={portalHandlers} />

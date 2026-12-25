@@ -12,12 +12,9 @@ import MedicalProvisionsScreen from '../../../../../components/medical/MedicalPr
 import {
   CrewOnBoardScreen,
   CrewProfileScreen,
-  WatchScheduleScreen,
-  MusterListScreen,
   CabinsScreen,
   CrewChangeScreen,
   MasterShoreAccommodationScreen,
-  EmergencyScreen,
   PscScreen,
   SireScreen,
   VoyageScreen,
@@ -58,13 +55,10 @@ const MasterMedicalScreen = () => (
 const SCREEN_MAP = {
   's-crewonboard': CrewOnBoardScreen,
   's-crewprofile': CrewProfileScreen,
-  's-watchschedule': WatchScheduleScreen,
-  's-musterlist': MusterListScreen,
   's-cabins': CabinsScreen,
   's-crewchange': CrewChangeScreen,
   's-shoreaccommodation': MasterShoreAccommodationScreen,
   's-familiarization': FamiliarizationScreen,
-  's-emergency': EmergencyScreen,
   's-psc': PscScreen,
   's-sire': SireScreen,
   's-voyage': VoyageScreen,
@@ -130,7 +124,7 @@ const MasterPortalMainArea = ({
       </div>
 
       <div className="content" ref={contentRef}>
-        {Object.entries(SCREEN_MAP).map(([screenId, ScreenComponent]) => (
+        {Object.entries(SCREEN_MAP).filter(([screenId]) => portalHandlers.canOpen(screenId)).map(([screenId, ScreenComponent]) => (
           <PortalScreen key={screenId} id={screenId} screenId={screenId} activeScreen={activeScreen} example={isExample('master', screenId)}>
             {SCREENS_WITH_HANDLERS.has(screenId) ? (
               <ScreenComponent portalHandlers={portalHandlers} />

@@ -54,7 +54,7 @@ function TableInput({ field, value, onChange, readOnly }) {
             // eslint-disable-next-line react/no-array-index-key
             <tr key={i} className="border-t border-dx-border">
               {field.columns.map((c) => (
-                <td key={c.key} className="!px-2 !py-1">
+                <td key={c.key} className={`!px-2 !py-1 ${!readOnly && c.type === 'text' ? 'min-w-[110px]' : ''}`}>
                   {readOnly ? (
                     String(row[c.key] ?? '—')
                   ) : c.type === 'select' ? (

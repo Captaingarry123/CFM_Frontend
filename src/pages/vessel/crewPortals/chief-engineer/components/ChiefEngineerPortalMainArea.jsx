@@ -8,7 +8,6 @@ import { PortalScreen } from '../../shared';
 import ChiefEngineerPortalModals from './ChiefEngineerPortalModals';
 import {
   PmsScreen,
-  EmergencyScreen,
   EngineRoomScreen,
   ConditionScreen,
   MainEngScreen,
@@ -28,7 +27,6 @@ import {
 
 const SCREEN_MAP = {
   's-pms': PmsScreen,
-  's-emergency': EmergencyScreen,
   's-engine': EngineRoomScreen,
   's-condition': ConditionScreen,
   's-maineng': MainEngScreen,
@@ -64,7 +62,7 @@ const ChiefEngineerPortalMainArea = ({
       </div>
 
       <div className="content" ref={contentRef}>
-        {Object.entries(SCREEN_MAP).map(([screenId, ScreenComponent]) => (
+        {Object.entries(SCREEN_MAP).filter(([screenId]) => portalHandlers.canOpen(screenId)).map(([screenId, ScreenComponent]) => (
           <PortalScreen key={screenId} id={screenId} screenId={screenId} activeScreen={activeScreen} example={isExample('chief-engineer', screenId)}>
             {SCREENS_WITH_HANDLERS.has(screenId) ? (
               <ScreenComponent portalHandlers={portalHandlers} />

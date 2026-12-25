@@ -33,7 +33,7 @@ const SCREEN_TITLES = {
   's-deficiency': 'Deficiency Log',
   's-incidents': 'Incident Reporting',
   's-dailyreport': 'Daily Report (3/O)',
-  's-emergency': 'Emergency Situations',
+  's-emergency': 'Emergency',
   's-musterlist': 'Muster List',
   's-aialerts': 'AI Alerts',
   's-settings': 'Settings',
@@ -208,7 +208,7 @@ const SIDEBAR_SECTIONS = [
       {
         "id": "s-emergency",
         "icon": "fa-solid fa-exclamation-triangle",
-        "label": "Emergency Situations",
+        "label": "Emergency",
         "defaultActive": false
       },
       {
@@ -257,6 +257,7 @@ const ThirdOfficerPortal = ({ onSignOut, session }) => {
     handleRootClick,
     pmsLaunchOverlay
   } = useCrewPortalShell({
+    portal: 'third-officer',
     prefix: PREFIX,
     screenTitles: SCREEN_TITLES,
     defaultScreen: 's-dash',
@@ -285,10 +286,12 @@ const ThirdOfficerPortal = ({ onSignOut, session }) => {
       departmentLabel="Deck Department • 3rd Officer Portal"
       topbarUserId={`${PREFIX}-topbar-user`}
       onSignOut={handleSignOut}
-      onProfileClick={handleProfileClick}
+      onProfileClick={portalHandlers.canOpen('s-myprofile') ? handleProfileClick : undefined}
       overlay={pmsLaunchOverlay}
       sidebarNav={
         <PortalSidebarNav
+          portal="third-officer"
+          session={session}
           sections={SIDEBAR_SECTIONS}
           activeScreen={activeScreen}
           onNav={onNav}

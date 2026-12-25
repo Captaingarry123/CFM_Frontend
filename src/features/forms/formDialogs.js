@@ -5,6 +5,8 @@
  * login the forms its position fills in, so "incident" is the ship's report on board
  * and the office's report ashore. With more than one left, the person chooses.
  *
+ * wide: the form has a table with many columns.
+ *
  * WHY an event: many older screens build their buttons from plain text, outside React
  * state. They call openForm('permit'); FormDialogHost in App.js shows the dialog.
  */
@@ -24,6 +26,8 @@ export const FORM_DIALOGS = {
     refused: 'The officer in charge of the work fills in the permit. The Master approves it in the Live Inbox.',
   },
   restHours: { title: 'Hours of rest, one week', starterKeys: ['rest-hours'] },
+  muster: { title: 'New muster list', starterKeys: ['muster-list'], wide: true },
+  watchSchedule: { title: 'New watch schedule', starterKeys: ['watch-schedule-deck', 'watch-schedule-engine'], wide: true },
   garbage: { title: 'Garbage record entry', starterKeys: ['garbage-record-entry'] },
   garbageReceipt: { title: 'Garbage handover receipt', starterKeys: ['garbage-handover-receipt'] },
   galleyHygiene: { title: 'Galley hygiene checklist', starterKeys: ['galley-hygiene'] },
@@ -69,6 +73,9 @@ export const FORM_EXTRAS = {
     note: 'This does not replace the Garbage Record Book. An electronic record can only be the official book after the flag state approves it. Until then, write and sign every operation in the book on board.',
   },
   'rest-hours': { note: 'Fill it in when the week is over. The minimum is 10 hours of rest in any 24 hours, one part of it at least 6 hours, and 77 hours in any 7 days.' },
+  'muster-list': { note: 'Everyone on board can read it when the Master has accepted it.', startsFromLast: true },
+  'watch-schedule-deck': { note: 'Everyone on board can read it when the Master has accepted it.', startsFromLast: true },
+  'watch-schedule-engine': { note: 'Everyone on board can read it when the Master has accepted it.', startsFromLast: true },
   'log-entry': { note: 'This does not replace the official log book on board.' },
 };
 

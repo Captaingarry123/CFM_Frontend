@@ -62,7 +62,7 @@ const SCREEN_TITLES = {
   },
   's-emergency': {
     'icon': 'fa-bell',
-    'label': 'Emergency Situations'
+    'label': 'Emergency'
   },
   's-myprofile': {
     'icon': 'fa-user',
@@ -174,7 +174,7 @@ const SIDEBAR_SECTIONS = [
       {
         "id": "s-emergency",
         "icon": "fa-solid fa-bell",
-        "label": "Emergency Situations",
+        "label": "Emergency",
         "defaultActive": false
       }
     ]
@@ -216,6 +216,7 @@ const ThirdEngineerPortal = ({ onSignOut, session }) => {
     handleRootClick,
     pmsLaunchOverlay
   } = useCrewPortalShell({
+    portal: 'third-engineer',
     prefix: PREFIX,
     screenTitles: SCREEN_TITLES,
     defaultScreen: 's-dash',
@@ -242,6 +243,8 @@ const ThirdEngineerPortal = ({ onSignOut, session }) => {
       overlay={pmsLaunchOverlay}
       sidebarNav={
         <PortalSidebarNav
+          portal="third-engineer"
+          session={session}
           sections={SIDEBAR_SECTIONS}
           activeScreen={activeScreen}
           onNav={onNav}

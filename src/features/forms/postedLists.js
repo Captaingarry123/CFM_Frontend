@@ -1,0 +1,31 @@
+/** Which muster list or watch schedule is in force, and what a new one starts from. */
+import { listFormRecords } from '../../services/v2/formsApi';
+
+const PAGE = 100;
+const localToday = () => {
+  const d = new Date();
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+};
+
+/** The newest accepted list of each kind and ship that has started. A list for next week waits its turn. */
+export function inForce(records, today) {
+  const newest = {};
+  records.filter((r) => r.status === 'closed' && r.values.validFrom <= today).forEach((r) => {
+    const kind = `${r.vessel?.id}:${r.template.starterKey}`;
+    const rank = (x) => `${x.values.validFrom} ${x.closedAt}`;
+    if (!newest[kind] || rank(r) > rank(newest[kind])) newest[kind] = r;
+  });
+  return Object.values(newest);
+}
+
+const closed = async (starterKeys) => (await listFormRecords({ starterKeys, status: 'closed', pageSize: PAGE })).items || [];
+
+export const loadInForce = async (starterKeys) => inForce(await closed(starterKeys), localToday());
+
+/** Everything but the date, so a crew change means editing two rows and not typing twenty. */
+export async function answersOfLast(starterKey, vesselId) {
+  const last = inForce(await closed(starterKey), '9999-12-31').find((r) => r.vessel?.id === vesselId);
+  if (!last) return null;
+  const { validFrom, covered, ...answers } = last.values;
+  return { reference: last.reference, answers };
+}

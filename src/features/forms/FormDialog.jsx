@@ -18,6 +18,7 @@ import NewLoginGate from '../shared/NewLoginGate';
 import DuplicateQuestion from './DuplicateQuestion';
 import FieldInput from './FieldInput';
 import { FORM_DIALOGS, FORM_EXTRAS, formSent } from './formDialogs';
+import { answersOfLast } from './postedLists';
 import { cleanValues, duplicatesIn, groupBySection, missingFields } from './formRules';
 
 function Sent({ record, fleet, onClose }) {
@@ -44,6 +45,7 @@ function FormToSend({ form, template, choice, onClose }) {
   const [busy, setBusy] = useState(false);
   const [found, setFound] = useState(null);
   const [sent, setSent] = useState(null);
+  const [copied, setCopied] = useState('');
   const draft = useRef(null); // { id, vesselId } saved on the server and not sent yet
   const whyCancelled = useRef('Closed without sending');
   const extras = FORM_EXTRAS[template.starterKey] || {};
@@ -51,6 +53,22 @@ function FormToSend({ form, template, choice, onClose }) {
   useEffect(() => () => {
     if (draft.current) voidFormRecord(draft.current.id, whyCancelled.current).catch(() => {}); // it stays a private draft
   }, []);
+
+  const { startsFromLast } = extras;
+  useEffect(() => {
+    if (!startsFromLast || !vesselId) return undefined;
+    let left = false;
+    answersOfLast(template.starterKey, vesselId)
+      .then((last) => {
+        if (left || !last) return;
+        setValues((cur) => ({ ...last.answers, ...cur })); // what was typed meanwhile wins
+        setCopied(last.reference);
+      })
+      .catch(() => {}); // an empty form still works
+    return () => {
+      left = true;
+    };
+  }, [startsFromLast, template.starterKey, vesselId]);
 
   if (sent) return <Sent record={sent} fleet={extras.fleet} onClose={onClose} />;
   const fields = template.version.fields;
@@ -103,6 +121,7 @@ function FormToSend({ form, template, choice, onClose }) {
       {choice}
       {extras.note ? <p className="!text-xs !text-dx-muted sm:col-span-2">{extras.note}</p> : null}
       <div className="sm:col-span-2"><VesselPicker label={extras.vesselLabel || 'Vessel'} value={vesselId} onChange={setVesselId} /></div>
+      {copied ? <p className="!text-xs !text-dx-text sm:col-span-2">Filled in from {copied}. Change what is different now.</p> : null}
       {groupBySection(fields).map(([title, group]) => (
         <React.Fragment key={title || 'main'}>
           {title ? <h4 className="!mt-2 !text-xs font-semibold !text-dx-text sm:col-span-2">{title}</h4> : null}
@@ -156,7 +175,7 @@ function ChooseForm({ form, onClose }) {
 export default function FormDialog({ name, onClose }) {
   const form = FORM_DIALOGS[name];
   return (
-    <div role="dialog" aria-modal="true" aria-label={form.title} className="max-h-[90vh] w-full max-w-[720px] overflow-y-auto rounded-[var(--dx-radius)] bg-dx-surface">
+    <div role="dialog" aria-modal="true" aria-label={form.title} className={`max-h-[90vh] w-full overflow-y-auto rounded-[var(--dx-radius)] bg-dx-surface ${form.wide ? 'max-w-[1240px]' : 'max-w-[720px]'}`}>
       <NewLoginGate title={form.title} intro="Sign in with your new DexCentral login. It is sent in your name." onCancel={onClose}>
         {() => <ChooseForm form={form} onClose={onClose} />}
       </NewLoginGate>

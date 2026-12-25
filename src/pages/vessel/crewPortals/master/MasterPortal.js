@@ -33,7 +33,7 @@ const SCREEN_TITLES = {
   's-shoreaccommodation': 'Shore Accommodation',
   's-familiarization': 'Familiarization',
   's-appraisal': 'Crew Appraisal',
-  's-emergency': 'Emergency Plan',
+  's-emergency': 'Emergency',
   's-ism': 'ISM / SMS',
   's-drills': 'Drills & Exercises',
   's-ptw': 'Permit to Work',
@@ -159,7 +159,7 @@ const SIDEBAR_SECTIONS = [
       {
         "id": "s-emergency",
         "icon": "fa-solid fa-bell",
-        "label": "Emergency Plan",
+        "label": "Emergency",
         "itemClass": "ni"
       },
       {
@@ -372,6 +372,7 @@ const MasterPortal = ({ onSignOut, session }) => {
     handleRootClick,
     pmsLaunchOverlay
   } = useCrewPortalShell({
+    portal: 'master',
     prefix: PORTAL_PREFIX,
     screenTitles: SCREEN_TITLES,
     defaultScreen: 's-dashboard',
@@ -401,123 +402,10 @@ const MasterPortal = ({ onSignOut, session }) => {
     return enhanceMpCustomSelects(root);
   }, [activeScreen, portalHandlers.activeModal, portalHandlers.activeTabs]);
 
-  // Drive nav / tabs / modals via a single click delegate
+  // Closing a window by its backdrop, and signing out. The open screen and tabs are React's (useCrewPortalShell).
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return undefined;
-
-    const SCREEN_KEY = 'mp:activeScreen';
-    const TABS_KEY = 'mp:activeTabs';
-
-    const readTabsState = () => {
-      try {
-        const raw = window.localStorage.getItem(TABS_KEY);
-        return raw ? JSON.parse(raw) : {};
-      } catch (_) {
-        return {};
-      }
-    };
-
-    const writeTabsState = (state) => {
-      try {
-        window.localStorage.setItem(TABS_KEY, JSON.stringify(state));
-      } catch (_) {
-        /* ignore quota / privacy errors */
-      }
-    };
-
-    const setActiveScreen = (id, { persist = true } = {}) => {
-      root.querySelectorAll('.screen').forEach((el) => el.classList.remove('active'));
-      const target = root.querySelector('#' + CSS.escape(id));
-      if (target) target.classList.add('active');
-
-      root.querySelectorAll('.ni').forEach((el) => el.classList.remove('active'));
-      const navItem = root.querySelector('.ni[data-target="' + id + '"]');
-      if (navItem) navItem.classList.add('active');
-
-      const titleEl = root.querySelector('#page-title');
-      if (titleEl && SCREEN_TITLES[id]) {
-        titleEl.textContent = SCREEN_TITLES[id];
-      }
-      const main = root.querySelector('.main');
-      if (main) main.scrollTop = 0;
-
-      if (persist) {
-        try {
-          window.localStorage.setItem(SCREEN_KEY, id);
-        } catch (_) {
-          /* ignore */
-        }
-      }
-    };
-
-    const applyTab = (prefix, idx) => {
-      const panels = root.querySelectorAll('.tp[id^="' + prefix + '-"]');
-      if (!panels.length) return false;
-      let found = false;
-      let tabsContainer = null;
-      panels.forEach((p) => {
-        p.classList.remove('active');
-        const card = p.closest('.card');
-        if (card && !tabsContainer) tabsContainer = card.querySelector('.tabs');
-      });
-      const targetPanel = root.querySelector('#' + CSS.escape(prefix + '-' + idx));
-      if (targetPanel) {
-        targetPanel.classList.add('active');
-        found = true;
-      }
-      if (tabsContainer) {
-        const tabButtons = Array.from(tabsContainer.children).filter(
-          (c) => c.classList && c.classList.contains('tb')
-        );
-        tabButtons.forEach((t) => t.classList.remove('active'));
-        if (tabButtons[idx]) tabButtons[idx].classList.add('active');
-      }
-      return found;
-    };
-
-    const switchTab = (btn, prefix, { persist = true } = {}) => {
-      const tabs = btn.parentElement;
-      if (!tabs) return;
-      tabs.querySelectorAll('.tb').forEach((t) => t.classList.remove('active'));
-      btn.classList.add('active');
-      const idx = Array.from(tabs.children)
-        .filter((c) => c.classList && c.classList.contains('tb'))
-        .indexOf(btn);
-      const card = tabs.closest('.card') || tabs.parentElement;
-      if (!card) return;
-      card.querySelectorAll('.tp').forEach((p) => {
-        if (p.id && p.id.startsWith(prefix + '-')) p.classList.remove('active');
-      });
-      const panel = card.querySelector('#' + CSS.escape(prefix + '-' + idx));
-      if (panel) panel.classList.add('active');
-
-      if (persist) {
-        const state = readTabsState();
-        state[prefix] = idx;
-        writeTabsState(state);
-      }
-    };
-
-    // Restore screen + tabs from previous session
-    try {
-      const savedScreen = window.localStorage.getItem(SCREEN_KEY);
-      if (savedScreen && root.querySelector('#' + CSS.escape(savedScreen))) {
-        setActiveScreen(savedScreen, { persist: false });
-      }
-    } catch (_) {
-      /* ignore */
-    }
-    const savedTabs = readTabsState();
-    Object.keys(savedTabs).forEach((prefix) => {
-      const idx = savedTabs[prefix];
-      if (typeof idx === 'number') applyTab(prefix, idx);
-    });
-
-    const setModal = (id, open) => {
-      const overlay = root.querySelector('#' + CSS.escape(id));
-      if (overlay) overlay.classList.toggle('active', open);
-    };
 
     const handleClick = (e) => {
       // Close modal when clicking on backdrop
@@ -600,6 +488,8 @@ const MasterPortal = ({ onSignOut, session }) => {
 
         <div className="sb-content">
           <PortalSidebarNav
+            portal="master"
+            session={session}
             sections={SIDEBAR_SECTIONS}
             activeScreen={activeScreen}
             onNav={onNav}

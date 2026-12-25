@@ -16,7 +16,13 @@ const equipment = { title: 'Life-saving and fire equipment', forms: ['safetyEqui
 const security = { title: 'Security log', forms: ['security'] };
 const engineMarpol = { title: 'Oil and garbage records', forms: ['oilRecord', 'garbage'] };
 
+const muster = { title: 'Muster list', forms: ['muster'], posted: ['muster'] };
+const watch = { title: 'Watch schedule', forms: ['watchSchedule'], posted: ['watchSchedule'] };
+
 const SCREENS = {
+  's-musterlist': muster,
+  's-emergency': { title: 'Emergency: muster list and drills', forms: ['muster', 'drill'], posted: ['muster'] },
+  's-watchsched': watch, 's-watchschedule': watch,
   's-ptw': permits, 's-permits': permits,
   's-enclosedspace': { title: 'Enclosed space entry permits', forms: ['enclosedSpace'] },
   's-risk': risk, 's-riskassess': risk,
@@ -32,7 +38,8 @@ const SCREENS = {
   's-isps': security, 's-securitylog': security,
   's-marpol': garbage, 's-waste': garbage,
   's-haccp': { title: 'Galley hygiene', forms: ['galleyHygiene', 'temperature'] },
-  's-resthours': { title: 'Hours of rest', forms: ['restHours'] },
+  // The watch schedule must be posted for everyone, and not every rank has a page for it.
+  's-resthours': { title: 'Hours of rest and watch schedule', forms: ['restHours'], posted: ['watchSchedule'] },
   's-circulars': { title: 'Company circulars', forms: [], starterKeys: ['safety-circular'] },
   's-noon': { title: 'Noon reports', forms: ['noon'] },
   's-officiallog': log, 's-logbook': log, 's-bridgelog': log, 's-enginelog': log,
@@ -64,4 +71,11 @@ export const shipRecords = (portal, screen) =>
   (ownService(portal, screen) ? undefined : OF_PORTAL[portal]?.[screen] || SCREENS[screen]);
 
 /** True when everything on the screen is made up, and must say so. */
-export const isExample = (portal, screen) => !isDashboard(screen) && !ownService(portal, screen) && !shipRecords(portal, screen);
+export const isExample = (portal, screen) =>
+  screen !== 's-inbox' && !isDashboard(screen) && !ownService(portal, screen) && !shipRecords(portal, screen);
+
+/**
+ * A real crew login gets working screens only (Ganesh, 25 Dec 2026): a made-up muster
+ * list is a danger on a real ship, also with a note above it. The demo login gets all.
+ */
+export const isShown = (portal, screen, session) => Boolean(session?.demoLogin) || !isExample(portal, screen);

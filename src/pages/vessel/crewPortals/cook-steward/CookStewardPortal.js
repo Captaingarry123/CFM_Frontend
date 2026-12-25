@@ -24,7 +24,7 @@ const SCREEN_TITLES = {
   's-incident': 'Incident Report',
   's-resthours': 'Hours of Rest',
   's-certs': 'My Certificates',
-  's-emergency': 'Emergency Procedures',
+  's-emergency': 'Emergency',
   's-myprofile': 'My Profile'
 };
 
@@ -132,7 +132,7 @@ const SIDEBAR_SECTIONS = [
       {
         "id": "s-emergency",
         "icon": "fa-solid fa-bell",
-        "label": "Emergency Procedures",
+        "label": "Emergency",
         "defaultActive": false
       }
     ]
@@ -164,6 +164,7 @@ const CookStewardPortal = ({ onSignOut, session }) => {
     handleRootClick,
     pmsLaunchOverlay
   } = useCrewPortalShell({
+    portal: 'cook-steward',
     prefix: PREFIX,
     screenTitles: SCREEN_TITLES,
     defaultScreen: 's-dash',
@@ -192,10 +193,12 @@ const CookStewardPortal = ({ onSignOut, session }) => {
       departmentLabel="Catering • Cook/Steward Portal"
       topbarUserId={`${PREFIX}-topbar-user`}
       onSignOut={handleSignOut}
-      onProfileClick={handleProfileClick}
+      onProfileClick={portalHandlers.canOpen('s-myprofile') ? handleProfileClick : undefined}
       overlay={pmsLaunchOverlay}
       sidebarNav={
         <PortalSidebarNav
+          portal="cook-steward"
+          session={session}
           sections={SIDEBAR_SECTIONS}
           activeScreen={activeScreen}
           onNav={onNav}
@@ -208,7 +211,7 @@ const CookStewardPortal = ({ onSignOut, session }) => {
         pageTitle={pageTitle}
         sessionInfo={sessionInfo}
         handleRootClick={handleRootClick}
-        onProfileClick={handleProfileClick}
+        onProfileClick={portalHandlers.canOpen('s-myprofile') ? handleProfileClick : undefined}
       />
     </PortalShellLayout>
   );

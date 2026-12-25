@@ -12,7 +12,6 @@ import {
   MealLogScreen,
   InventoryScreen,
   StaffScreen,
-  EmergencyScreen,
 } from '../pages';
 
 const SCREEN_MAP = {
@@ -20,7 +19,6 @@ const SCREEN_MAP = {
   's-meallog': MealLogScreen,
   's-inventory': InventoryScreen,
   's-staff': StaffScreen,
-  's-emergency': EmergencyScreen,
 };
 
 const SCREENS_WITH_HANDLERS = new Set([
@@ -49,7 +47,7 @@ const CookStewardPortalMainArea = ({
       />
 
       <div className="content" ref={contentRef}>
-        {Object.entries(SCREEN_MAP).map(([screenId, ScreenComponent]) => (
+        {Object.entries(SCREEN_MAP).filter(([screenId]) => portalHandlers.canOpen(screenId)).map(([screenId, ScreenComponent]) => (
           <PortalScreen
             key={screenId}
             id={screenId}

@@ -10,7 +10,6 @@ import {
   WorkPlanScreen,
   CrewAssignScreen,
   WeatherScreen,
-  EmergencyScreen,
 } from '../pages';
 
 const SCREEN_MAP = {
@@ -18,7 +17,6 @@ const SCREEN_MAP = {
   's-workplan': WorkPlanScreen,
   's-crewassign': CrewAssignScreen,
   's-weather': WeatherScreen,
-  's-emergency': EmergencyScreen,
 };
 
 const SCREENS_WITH_HANDLERS = new Set([
@@ -44,7 +42,7 @@ const BosunPortalMainArea = ({
       />
 
       <div className="content" ref={contentRef}>
-        {Object.entries(SCREEN_MAP).map(([screenId, ScreenComponent]) => (
+        {Object.entries(SCREEN_MAP).filter(([screenId]) => portalHandlers.canOpen(screenId)).map(([screenId, ScreenComponent]) => (
           <PortalScreen
             key={screenId}
             id={screenId}

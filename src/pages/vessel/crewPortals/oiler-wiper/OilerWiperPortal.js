@@ -21,7 +21,7 @@ const SCREEN_TITLES = {
   's-incident': 'Incident / Near Miss',
   's-resthours': 'Hours of Rest',
   's-certs': 'My Certificates',
-  's-emergency': 'Emergency Procedures'
+  's-emergency': 'Emergency'
 };
 
 const SIDEBAR_SECTIONS = [
@@ -100,7 +100,7 @@ const SIDEBAR_SECTIONS = [
       {
         "id": "s-emergency",
         "icon": "fa-solid fa-bell",
-        "label": "Emergency Procedures",
+        "label": "Emergency",
         "defaultActive": false
       }
     ]
@@ -131,6 +131,7 @@ const OilerWiperPortal = ({ onSignOut, session }) => {
     handleRootClick,
     pmsLaunchOverlay
   } = useCrewPortalShell({
+    portal: 'oiler-wiper',
     prefix: PREFIX,
     screenTitles: SCREEN_TITLES,
     defaultScreen: 's-dash',
@@ -157,6 +158,8 @@ const OilerWiperPortal = ({ onSignOut, session }) => {
       overlay={pmsLaunchOverlay}
       sidebarNav={
         <PortalSidebarNav
+          portal="oiler-wiper"
+          session={session}
           sections={SIDEBAR_SECTIONS}
           activeScreen={activeScreen}
           onNav={onNav}

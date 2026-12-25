@@ -17,9 +17,7 @@ import {
   EngStoresScreen,
   RobScreen,
   EngCrewScreen,
-  WatchScheduleScreen,
   PscScreen,
-  EmergencyScreen,
   BunkerScreen,
   MonthlyReportScreen,
   ShoreCommScreen,
@@ -38,9 +36,7 @@ const SCREEN_MAP = {
   's-engstores': EngStoresScreen,
   's-rob': RobScreen,
   's-engcrew': EngCrewScreen,
-  's-watchschedule': WatchScheduleScreen,
   's-psc': PscScreen,
-  's-emergency': EmergencyScreen,
   's-bunker': BunkerScreen,
   's-monthlyreport': MonthlyReportScreen,
   's-shorecomm': ShoreCommScreen,
@@ -88,7 +84,7 @@ const SecondEngineerPortalMainArea = ({
       </div>
 
       <div className="content" ref={contentRef}>
-        {Object.entries(SCREEN_MAP).map(([screenId, ScreenComponent]) => (
+        {Object.entries(SCREEN_MAP).filter(([screenId]) => portalHandlers.canOpen(screenId)).map(([screenId, ScreenComponent]) => (
           <PortalScreen key={screenId} id={screenId} screenId={screenId} activeScreen={activeScreen} example={isExample('second-engineer', screenId)}>
             {SCREENS_WITH_HANDLERS.has(screenId) ? (
               <ScreenComponent portalHandlers={portalHandlers} />

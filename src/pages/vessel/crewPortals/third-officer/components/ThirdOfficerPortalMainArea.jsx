@@ -8,30 +8,21 @@ import ThirdOfficerPortalModals from './ThirdOfficerPortalModals';
 import { TO_PROFILE_CERTIFICATES } from '../shared/data/thirdOfficerPortalData';
 import {
   PmsScreen,
-  WatchScheduleScreen,
   NightOrdersScreen,
   DailyReportScreen,
-  EmergencyScreen,
-  MusterListScreen,
   AiAlertsScreen,
   SettingsScreen,
 } from '../pages';
 
 const SCREEN_MAP = {
   's-pms': PmsScreen,
-  's-watchsched': WatchScheduleScreen,
   's-nightorders': NightOrdersScreen,
   's-dailyreport': DailyReportScreen,
-  's-emergency': EmergencyScreen,
-  's-musterlist': MusterListScreen,
   's-aialerts': AiAlertsScreen,
   's-settings': SettingsScreen,
 };
 
-const SCREENS_WITH_HANDLERS = new Set([
-  's-watchsched',
-  's-dailyreport', 's-emergency',
-]);
+const SCREENS_WITH_HANDLERS = new Set(['s-dailyreport']);
 
 const ThirdOfficerPortalMainArea = ({
   portalHandlers,
@@ -68,7 +59,7 @@ const ThirdOfficerPortalMainArea = ({
       </div>
 
       <div className="content" ref={contentRef}>
-        {Object.entries(SCREEN_MAP).map(([screenId, ScreenComponent]) => (
+        {Object.entries(SCREEN_MAP).filter(([screenId]) => portalHandlers.canOpen(screenId)).map(([screenId, ScreenComponent]) => (
           <PortalScreen key={screenId} id={screenId} screenId={screenId} activeScreen={activeScreen} example={isExample('third-officer', screenId)}>
             {SCREENS_WITH_HANDLERS.has(screenId) ? (
               <ScreenComponent portalHandlers={portalHandlers} />

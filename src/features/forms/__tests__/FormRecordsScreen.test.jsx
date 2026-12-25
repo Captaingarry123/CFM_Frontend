@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import FormRecordsScreen from '../FormRecordsScreen';
 import { FORM_DIALOGS, formSent, onOpenForm } from '../formDialogs';
 import { summaryOf } from '../formRules';
-import { isExample, shipRecords } from '../../../pages/vessel/crewPortals/shared/shipRecords';
+import { isExample, isShown, shipRecords } from '../../../pages/vessel/crewPortals/shared/shipRecords';
 import { clearSession, setSession } from '../../../services/v2/apiV2Client';
 import { listFormRecords, listFormTemplates } from '../../../services/v2/formsApi';
 
@@ -63,7 +63,14 @@ test('ship screens name real forms, and every other screen is marked as an examp
   expect(shipRecords('master', 's-marpol')).toBeUndefined(); // it has a service of its own
   expect(isExample('master', 's-marpol')).toBe(false);
   expect(isExample('master', 's-dashboard')).toBe(false);
-  expect(isExample('master', 's-muster')).toBe(true);
+  expect(isExample('master', 's-voyage')).toBe(true);
+});
+
+test('a real crew login gets working screens only, the demo login gets all', () => {
+  expect(isShown('master', 's-voyage', { crewMember: 'Asha Rao' })).toBe(false);
+  expect(isShown('master', 's-voyage', null)).toBe(false);
+  expect(isShown('master', 's-voyage', { demoLogin: true })).toBe(true);
+  ['s-dashboard', 's-inbox', 's-ptw', 's-medical'].forEach((id) => expect(isShown('master', id, {})).toBe(true));
 });
 
 test('a summary takes the most telling answer', () => {

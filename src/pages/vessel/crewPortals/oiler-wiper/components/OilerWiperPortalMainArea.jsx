@@ -7,13 +7,11 @@ import { PortalScreen } from '../../shared';
 import {
   PmsScreen,
   MyTasksScreen,
-  EmergencyScreen,
 } from '../pages';
 
 const SCREEN_MAP = {
   's-pms': PmsScreen,
   's-mytasks': MyTasksScreen,
-  's-emergency': EmergencyScreen,
 };
 
 const SCREENS_WITH_HANDLERS = new Set([
@@ -39,7 +37,7 @@ const OilerWiperPortalMainArea = ({
       />
 
       <div className="content" ref={contentRef}>
-        {Object.entries(SCREEN_MAP).map(([screenId, ScreenComponent]) => (
+        {Object.entries(SCREEN_MAP).filter(([screenId]) => portalHandlers.canOpen(screenId)).map(([screenId, ScreenComponent]) => (
           <PortalScreen
             key={screenId}
             id={screenId}
