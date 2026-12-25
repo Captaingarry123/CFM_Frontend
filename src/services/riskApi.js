@@ -13,13 +13,14 @@
  * in loadWorkspace. src/services/risk/sampleData.json shows the expected shapes.
  */
 import { apiV2, v2ErrorMessage } from './v2/apiV2Client';
+import { isOpen } from '../components/risk/rules';
 import RECORD_TITLES from './risk/recordTitles';
 import { startData, STARTS, STEP_FORM_IDS, stepIndexOf, stepRequest, unavailableButtons, WORKFLOWS } from './risk/workflowMapping';
 
 const PAGE_SIZE = 200;
 
 const NOT_CONNECTED = [
-  'departments', 'vendors', 'supplierPortalUsers', 'money', 'lossEvents', 'snapshots',
+  'departments', 'supplierPortalUsers', 'money', 'lossEvents', 'snapshots',
   'dataChecks', 'dataSources', 'regulatoryChanges', 'riskLog', 'notes', 'vessels', 'files',
 ];
 
@@ -41,15 +42,18 @@ async function call(request, fallback) {
 }
 const read = (url, params) => call(apiV2.get(url, { params }), 'Could not load the risk and compliance data.');
 
-async function loadAllRecords() {
-  const records = [];
+async function loadAll(url) {
+  const all = [];
   for (let page = 1; ; page += 1) {
     // eslint-disable-next-line no-await-in-loop -- the next page is only known to exist after this one
-    const { items, total } = await read('/workflow-records', { page, pageSize: PAGE_SIZE });
-    records.push(...items);
-    if (items.length === 0 || records.length >= total) return records;
+    const { items, total } = await read(url, { page, pageSize: PAGE_SIZE });
+    all.push(...items);
+    if (items.length === 0 || all.length >= total) return all;
   }
 }
+const loadAllRecords = () => loadAll('/workflow-records');
+/** The list that Purchasing keeps. Merged double entries are not in it. */
+const loadSuppliers = () => loadAll('/suppliers');
 
 /* ---------- reading ---------- */
 
@@ -176,21 +180,62 @@ const toPublishedReport = (record) => ({
   draftedBy: record.raisedBy.name,
 });
 
-function withRecords(workspace, items) {
+const SCREENING = 'WF-SCR';
+
+/** A supplier with its running screening and its last finished one; `own` are all its screenings. */
+function toVendor(supplier, own) {
+  const last = own
+    .filter((record) => record.status === 'Closed')
+    .reduce((latest, record) => (latest && latest.updatedAt > record.updatedAt ? latest : record), null);
+  return {
+    id: supplier.id,
+    name: supplier.name,
+    categories: supplier.supplies ? [supplier.supplies] : [],
+    country: supplier.countryName,
+    registrationNo: supplier.registrationNo,
+    contactName: supplier.contactName,
+    status: supplier.statusText,
+    isBlocked: !supplier.usable,
+    openScreening: own.find(isOpen) || null,
+    screening: { date: last?.updatedAt, result: last?.data.result, decision: last?.data.decision, nextDue: supplier.nextScreening },
+  };
+}
+
+function vendorsOf(suppliers, records) {
+  const screenings = new Map();
+  records.filter((record) => record.workflow === SCREENING).forEach((record) => {
+    const { partyRef } = record.data;
+    screenings.set(partyRef, [...(screenings.get(partyRef) || []), record]);
+  });
+  return suppliers.map((supplier) => toVendor(supplier, screenings.get(supplier.id) || []));
+}
+
+/** Changes whenever a screening starts, moves or ends, which is also when a supplier is added or its status changes. */
+const screeningsKey = (records) =>
+  records.filter((record) => record.workflow === SCREENING).map((record) => `${record.id} ${record.updatedAt}`).sort().join();
+
+function withRecords(workspace, items, suppliers) {
   const personById = new Map([workspace.me, ...workspace.assignees].map((person) => [person.id, person]));
   const records = items.filter((item) => WORKFLOWS[item.workflow]).map((item) => toRecord(item, personById));
   const isPublished = (record) => record.workflow === 'WF-RRP' && record.status === 'Closed';
-  return { ...workspace, records, publishedReports: records.filter(isPublished).map(toPublishedReport) };
+  return {
+    ...workspace,
+    records,
+    suppliers,
+    vendors: vendorsOf(suppliers, records),
+    publishedReports: records.filter(isPublished).map(toPublishedReport),
+  };
 }
 
 export async function loadWorkspace() {
-  const [profile, people, risks, indicators, items, rules] = await Promise.all([
+  const [profile, people, risks, indicators, items, rules, suppliers] = await Promise.all([
     read('/me'),
     read('/people'),
     read('/risk/risks'),
     read('/risk/indicators'),
     loadAllRecords(),
     read('/admin/approval-rules'),
+    loadSuppliers(),
   ]);
   const mine = people.items.find((person) => person.id === profile.id);
   const colleagues = people.items.filter((person) => person.id !== profile.id);
@@ -209,16 +254,22 @@ export async function loadWorkspace() {
     indicators: indicators.items.filter(isInUse).map(toIndicator),
     approvalRules: { gifts: giftRules(rules), amounts: [] },
     vessels: [], snapshots: [], lossEvents: [], dataChecks: [], regulatoryChanges: [], riskLog: [], notes: {},
-    money: [], vendors: [], supplierPortalUsers: [], dataSources: [],
+    money: [], supplierPortalUsers: [], dataSources: [],
   };
-  return withRecords(workspace, items);
+  return withRecords(workspace, items, suppliers);
 }
 
 /**
  * The regular refresh asks only for the records. The rest hardly changes, and the
- * server limits how many requests one office may send per minute.
+ * server limits how many requests one office may send per minute. The suppliers
+ * are read again only when a screening has changed.
  */
-export const refreshWorkspace = async (workspace) => withRecords(workspace, await loadAllRecords());
+export async function refreshWorkspace(workspace) {
+  const refreshed = withRecords(workspace, await loadAllRecords(), workspace.suppliers);
+  if (screeningsKey(refreshed.records) === screeningsKey(workspace.records)) return refreshed;
+  const suppliers = await loadSuppliers();
+  return { ...refreshed, suppliers, vendors: vendorsOf(suppliers, refreshed.records) };
+}
 
 /** Adds what the list leaves out: the history, the last return reason and the buttons the server allows. */
 export async function loadRecord(record) {

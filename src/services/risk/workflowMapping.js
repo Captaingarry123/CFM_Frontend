@@ -211,6 +211,7 @@ export const STARTS = {
     data: (v) => ({
       partyType: PARTY_TYPES[v.partyType],
       partyName: v.partyName,
+      partyRef: v.partyRef, // the supplier on Purchasing's list, when it was started from there
       country: v.country,
       trigger: TRIGGER[v.trigger],
     }),
