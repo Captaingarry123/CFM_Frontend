@@ -7,7 +7,7 @@
  */
 import React, { useEffect, useState } from 'react';
 import { v2ErrorMessage } from '../../services/v2/apiV2Client';
-import { findSuppliers, getMyVessels } from '../../services/v2/managementApi';
+import { getMyVessels } from '../../services/v2/managementApi';
 import { Button, Field, Panel, TextInput } from '../client-admin/parts';
 
 export const YES_NO = [{ value: true, label: 'Yes' }, { value: false, label: 'No' }];
@@ -61,45 +61,6 @@ export function VesselPicker({ label, value, onChange }) {
           {v.name} ({v.code})
         </button>
       ))}
-    </div>
-  );
-}
-
-const TYPING_PAUSE = 300;
-/**
- * A typed supplier name, with the names the company already used, or "Not chosen yet"
- * (null). WHY it must be one of the two: the same supplier is the clearest sign of a
- * split purchase, so an empty field may not be sent by accident.
- */
-export function SupplierPicker({ value, onChange }) {
-  const [known, setKnown] = useState([]);
-  const typed = (value || '').trim();
-  useEffect(() => {
-    if (typed.length < 2) { setKnown([]); return undefined; }
-    let cancelled = false;
-    const timer = setTimeout(() => {
-      // The names are only a help: without them the supplier can still be typed.
-      findSuppliers(typed).then((r) => !cancelled && setKnown(r.items || [])).catch(() => !cancelled && setKnown([]));
-    }, TYPING_PAUSE);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [typed]);
-  return (
-    <div className="flex flex-col gap-1">
-      <Field label="Supplier"><TextInput value={value || ''} onChange={onChange} maxLength={200} /></Field>
-      {known.filter((name) => name !== typed).map((name) => (
-        <button key={name} type="button" className="!py-1 text-left !text-xs !text-dx-brand hover:underline" onClick={() => onChange(name)}>{name}</button>
-      ))}
-      <button
-        type="button"
-        aria-pressed={value === null}
-        onClick={() => onChange(value === null ? '' : null)}
-        className={`self-start rounded-[var(--dx-radius-sm)] border !px-3 !py-1 !text-xs ${value === null ? 'border-dx-brand font-semibold !text-dx-text' : 'border-dx-border-strong !text-dx-muted'}`}
-      >
-        Not chosen yet
-      </button>
     </div>
   );
 }
