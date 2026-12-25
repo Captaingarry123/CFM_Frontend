@@ -121,8 +121,8 @@ function DataCoverage({ goTo }) {
     return (
       <Card title="Data coverage">
         <Paragraph>
-          Live: risk register, indicator limits, and the workflows of this department. Not connected yet: indicator values, money, vendors
-          and the other departments.
+          Live: risk register, indicator limits, the vendor list, and the workflows of this department. Not connected yet: indicator values, money and
+          the other departments.
         </Paragraph>
       </Card>
     );

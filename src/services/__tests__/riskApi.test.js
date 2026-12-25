@@ -19,6 +19,16 @@ const record = (changes) => ({
   ...changes,
 });
 
+const supplier = (changes) => ({
+  id: 's1', name: 'Alfa Pumps', countryName: 'Norway', supplies: 'Pumps', registrationNo: null, contactName: null,
+  status: 'new', statusText: 'Not screened yet', usable: true, nextScreening: null, screening: 'RSK-SCR-26-000001', ...changes,
+});
+const screening = (changes) => record({
+  id: 'uuid-9', ref: 'RSK-SCR-26-000001', workflow: 'SCR', step: 'screen', title: 'Screen supplier: Alfa Pumps',
+  owner: { role: 'compliance-officer', roleName: 'Compliance Officer', userId: null, name: null },
+  data: { partyType: 'vendor', partyName: 'Alfa Pumps', partyRef: 's1', country: 'Norway', trigger: 'new-party' }, ...changes,
+});
+
 let answers;
 beforeEach(() => {
   answers = {
@@ -35,6 +45,7 @@ beforeEach(() => {
     },
     '/workflow-records': { items: [record()], total: 1 },
     '/admin/approval-rules': { items: [] },
+    '/suppliers': { items: [supplier()], total: 1 },
   };
   jest.spyOn(apiV2, 'get').mockImplementation(async (url) => ({ data: answers[url] }));
   jest.spyOn(apiV2, 'post').mockImplementation(async () => ({ data: record() }));
@@ -104,6 +115,43 @@ test('a screening whose result is refused is reported as partly saved, so that i
   apiV2.post.mockResolvedValueOnce({ data: record({ ref: 'RSK-SCR-26-000001' }) }).mockRejectedValueOnce({ response: { data: { message: 'No' } } });
   const values = { partyType: 'Vendor', partyName: 'Alpha', trigger: 'New vendor', result: 'Clear', checks: ['PEP'] };
   await expect(riskApi.submitForm('vendor-screening', { action: 'submit', values })).rejects.toMatchObject({ isPartlySaved: true });
+});
+
+test('a supplier of Purchasing shows its running screening and is due', async () => {
+  answers['/workflow-records'] = { items: [screening()], total: 1 };
+  const { vendors, vendorsDue } = await load();
+  expect(vendors[0]).toMatchObject({ name: 'Alfa Pumps', country: 'Norway', status: 'Not screened yet', openScreening: { id: 'RSK-SCR-26-000001' } });
+  expect(vendorsDue).toHaveLength(1);
+});
+
+test('the latest finished screening counts, and a blocked supplier is not due', async () => {
+  const done = (id, updatedAt, data) => screening({ id, ref: id, status: 'done', outcome: 'clear', owner: null, updatedAt, data: { ...screening().data, ...data } });
+  answers['/workflow-records'] = { items: [done('A', '2026-12-05T08:00:00.000Z', { matchDetails: 'Owner' }), done('B', '2026-11-01T08:00:00.000Z')], total: 2 };
+  answers['/suppliers'].items = [supplier({ statusText: 'Suspended', usable: false })];
+  const { vendors, vendorsDue } = await load();
+  expect(vendors[0]).toMatchObject({ isBlocked: true, openScreening: null, screening: { date: '2026-12-05T08:00:00.000Z', result: 'Possible or true match' } });
+  expect(vendorsDue).toHaveLength(0);
+});
+
+test('the refresh reads the suppliers again once a screening has changed', async () => {
+  const workspace = await riskApi.loadWorkspace();
+  answers['/workflow-records'] = { items: [screening()], total: 1 };
+  answers['/suppliers'] = { items: [supplier({ name: 'Beta Pumps' })], total: 1 };
+  expect((await riskApi.refreshWorkspace(workspace)).vendors[0]).toMatchObject({ name: 'Beta Pumps', openScreening: { id: 'RSK-SCR-26-000001' } });
+});
+
+test('a screening started from a vendor carries its entry, and a blocked vendor cannot be cleared', async () => {
+  await riskApi.submitForm('vendor-screening', {
+    action: 'submit',
+    values: { partyType: 'Vendor', partyName: 'Alfa Pumps', partyRef: 's1', trigger: 'Annual re-screening', result: 'Clear', checks: ['PEP'] },
+  });
+  expect(apiV2.post.mock.calls[0][1].data).toMatchObject({ partyRef: 's1', partyType: 'vendor', trigger: 'annual-rescreen' });
+  answers['/suppliers'].items = [supplier({ statusText: 'Blacklisted', usable: false })];
+  const model = await load();
+  const { validate } = FORMS['vendor-screening'];
+  const values = { checks: ['1', '2', '3', '4'], result: 'Clear', partyRef: 's1' };
+  expect(validate(values, { model })).toMatch(/blocked/);
+  expect(validate({ ...values, partyRef: undefined }, { model })).toBe('');
 });
 
 test('only the positions the server accepts are offered a form', () => {
