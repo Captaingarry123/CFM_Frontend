@@ -242,13 +242,15 @@ export function moneyPicture(lines, lossEvents) {
 
 /* ---------- vendors ---------- */
 
-/** Every vendor is screened at least once a year; blacklisted vendors no longer need it. */
+export const isBlockedVendor = (vendor) => /Suspend|Blacklist/.test(vendor.status);
+
+/** Every vendor is screened at least once a year. A blocked one is not used, so only when a screening is running. */
 export const isScreeningDue = (vendor) =>
-  !/Blacklist/.test(vendor.status) && (!vendor.screening?.nextDue || isWithinDays(vendor.screening.nextDue, 30));
+  Boolean(vendor.openScreening) || (!isBlockedVendor(vendor) && (!vendor.screening?.nextDue || isWithinDays(vendor.screening.nextDue, 30)));
 
 export function vendorTone(status) {
-  if (status.startsWith('Approved')) return 'success';
-  return status === 'On watch' ? 'warning' : 'danger';
+  if (status.startsWith('Approved') || status === 'Screened') return 'success';
+  return ['On watch', 'Not screened yet', 'Screening overdue'].includes(status) ? 'warning' : 'danger';
 }
 
 /* ---------- data protection ---------- */

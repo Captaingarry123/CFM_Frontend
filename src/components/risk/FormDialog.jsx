@@ -77,7 +77,7 @@ function fieldsToShow({ fields }, form, context, hiddenButtons) {
 export default function FormDialog({ form: formId, record = null, item, preset, onClose }) {
   const { department, model, submit, openForm } = useWorkspace();
   const form = department.forms[formId];
-  const context = { model, me: model.me, record, item };
+  const context = { model, me: model.me, record, item, preset };
   const isStep = Boolean(record);
   const hiddenButtons = record?.hiddenButtons || [];
   const sections = [...form.sections, ...(isStep && !form.ownNotes ? [{ title: 'Your notes', fields: [STEP_NOTE] }] : [])]

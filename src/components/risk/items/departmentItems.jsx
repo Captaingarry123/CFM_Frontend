@@ -7,9 +7,9 @@ import React from 'react';
 import ItemFrame from './ItemFrame';
 import { Button, Card, RecordTable, Timeline } from '../parts';
 import { badgeColumn, buttonsColumn, textColumn, useRecordColumns } from '../recordColumns';
-import { COMPLIANCE_OFFICER } from '../roles';
 import { formatDate, formatTime, isPast, vendorTone } from '../rules';
 import { QHSE_TYPES, qhseStatus, riskOfQhseRecord } from '../qhse';
+import { ScreenVendorButton } from '../vendorButtons';
 import { useWorkspace } from '../workspaceContext';
 
 /* ---------- vendor ---------- */
@@ -17,13 +17,13 @@ import { useWorkspace } from '../workspaceContext';
 const COMPLIANCE_WORKFLOWS = ['WF-SCR', 'WF-SDU', 'WF-GFT', 'WF-VPE', 'WF-NEG'];
 
 export function VendorItem({ id, onClose }) {
-  const { model, openForm } = useWorkspace();
+  const { model } = useWorkspace();
   const { reference, workflow, title, status, buttons } = useRecordColumns();
   const vendor = model.findVendor(id);
   const { screening } = vendor;
   const records = model.records.filter(
     ({ workflow: type, data }) =>
-      COMPLIANCE_WORKFLOWS.includes(type) && (data.vendorName === vendor.name || data.party === vendor.name)
+      COMPLIANCE_WORKFLOWS.includes(type) && (data.partyRef === id || data.vendorName === vendor.name || data.party === vendor.name)
   );
   return (
     <ItemFrame
@@ -35,11 +35,14 @@ export function VendorItem({ id, onClose }) {
       about={`Vendor ${vendor.name}`}
       riskId="R06"
       fields={[
-        ['ID', vendor.id],
-        ['Categories', vendor.categories.join(', ')],
+        ['ID', model.isLive ? null : vendor.id],
+        [model.isLive ? 'Supplies' : 'Categories', vendor.categories.join(', ')],
         ['Country', vendor.country],
-        ['Rating', vendor.rating ? `${vendor.rating.toFixed(1)} / 5` : '—'],
-        ['Framework', vendor.framework || '—'],
+        ['Registration number', vendor.registrationNo],
+        ['Contact person', vendor.contactName],
+        // Only known for sample vendors.
+        ['Rating', model.isLive ? null : vendor.rating ? `${vendor.rating.toFixed(1)} / 5` : '—'],
+        ['Framework', model.isLive ? null : vendor.framework || '—'],
         [
           'Last screened',
           screening?.date
@@ -49,18 +52,9 @@ export function VendorItem({ id, onClose }) {
         ['Next screening', `${formatDate(screening?.nextDue)}${isPast(screening?.nextDue) ? ' — OVERDUE' : ''}`],
         ['KYC / licence expiry', vendor.kycExpiry && formatDate(vendor.kycExpiry)],
         ['Insurance expiry', vendor.insuranceExpiry && formatDate(vendor.insuranceExpiry)],
-        ['POs', `${vendor.orders} (${vendor.openOrders} open)`],
+        ['POs', model.isLive ? null : `${vendor.orders} (${vendor.openOrders} open)`],
       ]}
-      buttons={
-        model.me.role === COMPLIANCE_OFFICER ? (
-          <Button
-            icon="fa-user-shield"
-            onClick={() => openForm('vendor-screening', { preset: { vendorId: id, trigger: 'Annual re-screening' } })}
-          >
-            Screen vendor
-          </Button>
-        ) : null
-      }
+      buttons={<ScreenVendorButton vendor={vendor} />}
     >
       <Card title="Compliance records">
         <RecordTable title={`Compliance records ${vendor.name}`} rows={records} columns={[reference, workflow, title, status, buttons]} />

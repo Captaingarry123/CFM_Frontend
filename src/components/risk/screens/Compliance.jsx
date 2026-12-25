@@ -4,47 +4,44 @@ import { Button, Card, Figures, RecordTable, Screen } from '../parts';
 import { dueColumn } from '../columns';
 import { badgeColumn, buttonsColumn, textColumn, useRecordColumns } from '../recordColumns';
 import { regulationStatus } from '../items/riskItems';
-import { beforeBracket, formatDate, formatLimit, formatMoney, isBreach, isOpen, isPast } from '../rules';
-import { roleLabel } from '../roles';
+import { beforeBracket, formatDate, formatLimit, formatMoney, isBlockedVendor, isBreach, isOpen, isPast, vendorTone } from '../rules';
+import { COMPLIANCE_OFFICER, roleLabel } from '../roles';
+import { VendorButtons } from '../vendorButtons';
 import { useWorkspace } from '../workspaceContext';
 
 export function VendorScreeningScreen() {
-  const { model, openForm, openItem } = useWorkspace();
+  const { model, openForm } = useWorkspace();
   const { reference, step, status, buttons } = useRecordColumns();
   const screenings = model.ofWorkflow('WF-SCR');
-  const screen = (vendor) =>
-    openForm('vendor-screening', { preset: vendor && { vendorId: vendor.id, trigger: 'Annual re-screening' } });
-
   return (
     <Screen
       title="Vendor Screening"
       subtitle="Sanctions, PEP, adverse-media and ownership checks. Every vendor at least once a year."
-      actions={<Button primary icon="fa-user-shield" onClick={() => screen()}>Screen a vendor</Button>}
+      actions={
+        model.me.role === COMPLIANCE_OFFICER ? (
+          <Button primary icon="fa-user-shield" onClick={() => openForm('vendor-screening')}>{model.isLive ? 'Screen another party' : 'Screen a vendor'}</Button>
+        ) : null
+      }
     >
       <Figures
         items={[
           { label: 'Due in 30 days / overdue', value: model.figure('vendors', model.vendorsDue.length), detail: 'Vendors', tone: 'warning' },
           { label: 'Matches under review', value: screenings.filter((record) => isOpen(record) && record.step === 1).length, tone: 'danger' },
-          { label: 'Suspended / blacklisted', value: model.figure('vendors', model.vendors.filter((vendor) => /Suspend|Blacklist/.test(vendor.status)).length) },
+          { label: 'Suspended / blacklisted', value: model.figure('vendors', model.vendors.filter(isBlockedVendor).length) },
         ]}
       />
       <Card title="Due for screening">
         <RecordTable
           title="Vendors due for screening"
           rows={model.vendorsDue}
-          emptyMessage={model.has('vendors') ? 'Nothing due' : 'Not connected yet: the vendor list comes from Purchasing'}
+          emptyMessage={'Nothing due'}
           columns={[
             { key: 'name', label: 'Vendor' },
-            { key: 'status', label: 'Status' },
+            badgeColumn('status', 'Status', (vendor) => ({ label: vendor.status, tone: vendorTone(vendor.status) })),
             textColumn('last', 'Last screened', (vendor) => formatDate(vendor.screening?.date)),
             textColumn('result', 'Result', (vendor) => vendor.screening?.result),
             dueColumn('next', 'Next due', (vendor) => vendor.screening?.nextDue),
-            buttonsColumn((vendor) => (
-              <>
-                <Button small icon="fa-eye" onClick={() => openItem('vendor', { id: vendor.id })}>View</Button>
-                <Button small primary onClick={() => screen(vendor)}>Screen</Button>
-              </>
-            )),
+            buttonsColumn((vendor) => <VendorButtons vendor={vendor} />),
           ]}
         />
       </Card>

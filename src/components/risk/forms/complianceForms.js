@@ -19,9 +19,14 @@ const DOCUMENT_CHECKS = [
   'Bank change confirmed by call-back to a known contact (bank letters only)',
 ];
 
-/** Without a vendor list the party is typed in; a started screening keeps the party it was started for. */
-const vendorsListed = ({ model }) => model.has('vendors');
-const partyTypedIn = ({ model, record }) => !model.has('vendors') && !record;
+/**
+ * With sample data a vendor is chosen from a list. The live list can hold thousands,
+ * and agents or charterers are not on it, so there a screening is started from the
+ * vendor's own row, or the party is typed in.
+ */
+const vendorsListed = ({ model }) => model.has('vendors') && !model.isLive;
+const isFixedParty = ({ record, preset }) => Boolean(record || preset?.partyRef);
+const partyTypedIn = (context) => !vendorsListed(context) && !isFixedParty(context);
 
 const from = readOnly('Declared by', ({ record }) => record.raisedBy?.name);
 const declarationText = readOnly(
@@ -48,8 +53,8 @@ const complianceForms = {
           { name: 'partyName', label: 'Company name', type: 'text', required: true, when: partyTypedIn },
           { name: 'country', label: 'Country', type: 'text', when: partyTypedIn },
           {
-            ...readOnly('Vendor', ({ record }) => record.data.vendorName),
-            when: ({ model, record }) => !model.has('vendors') && Boolean(record),
+            ...readOnly('Vendor', ({ record, preset }) => record?.data.vendorName || preset.partyName),
+            when: (context) => !vendorsListed(context) && isFixedParty(context),
           },
           {
             name: 'trigger',
@@ -72,8 +77,11 @@ const complianceForms = {
         ],
       },
     ],
-    validate: ({ checks, result, matchDetails }) => {
+    validate: ({ checks, result, matchDetails, partyRef }, { model }) => {
       if (checks.length < SCREENING_CHECKS.length) return 'All four checks are required';
+      if (result === 'Clear' && model.findVendor(partyRef)?.isBlocked) {
+        return 'This vendor is blocked. Only the Risk & Compliance Manager can lift that: choose “Possible match — review” and describe what changed';
+      }
       return result !== 'Clear' && !matchDetails ? 'Describe the match' : '';
     },
   },

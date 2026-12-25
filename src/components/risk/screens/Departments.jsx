@@ -7,6 +7,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Select } from '../../../ui';
 import { Badge, Button, ButtonRow, Card, Emphasis, FieldList, Figures, Meter, Note, Paragraph, RecordTable, Screen, Stack } from '../parts';
+import { dueColumn } from '../columns';
 import { badgeColumn, buttonsColumn, textColumn, useRecordColumns } from '../recordColumns';
 import { COMPLIANCE_OFFICER, RISK_MANAGER } from '../roles';
 import {
@@ -20,6 +21,7 @@ import {
 } from '../rules';
 import { isQhseOpen, QHSE_TYPES, qhseStatus, riskOfQhseRecord } from '../qhse';
 import { cellText } from '../../../ui/report/reportExport';
+import { VendorButtons } from '../vendorButtons';
 import { useWorkspace } from '../workspaceContext';
 
 const sumOf = (rows, read) => rows.reduce((total, row) => total + (Number(read(row)) || 0), 0);
@@ -509,66 +511,64 @@ export function HubStockScreen() {
 
 /* ---------- vendors ---------- */
 
+/** Known for sample vendors only; Purchasing's live list does not keep these. */
+const SAMPLE_ONLY = ['id', 'rating', 'framework', 'openOrders'];
+
 export function VendorsScreen() {
-  const { model, openForm, openItem, can } = useWorkspace();
+  const { model, openForm, can } = useWorkspace();
   const { reference, step, status, buttons } = useRecordColumns();
-  const canScreen = model.me.role === COMPLIANCE_OFFICER;
+  const columns = [
+    { key: 'id', label: 'ID' },
+    { key: 'name', label: 'Vendor' },
+    textColumn('categories', model.isLive ? 'Supplies' : 'Categories', (vendor) => vendor.categories.join(', ') || '—'),
+    { key: 'country', label: 'Country' },
+    textColumn('rating', 'Rating', (vendor) => (vendor.rating ? `${vendor.rating.toFixed(1)} / 5` : '—')),
+    badgeColumn('status', 'Status', (vendor) => ({ label: vendor.status, tone: vendorTone(vendor.status) })),
+    { key: 'framework', label: 'Framework' },
+    { key: 'openOrders', label: 'Open POs', align: 'right' },
+    ...(model.isLive ? [dueColumn('next', 'Next screening', (vendor) => vendor.screening.nextDue)] : []),
+    buttonsColumn((vendor) => <VendorButtons vendor={vendor} />),
+  ];
   return (
     <Screen
       title="Vendors"
-      subtitle='Approved vendor list. POs can only go to Approved vendors; "On watch" needs PM sign-off on each PO.'
+      subtitle={
+        model.isLive
+          ? 'The supplier list of Purchasing. A suspended or blacklisted vendor cannot be used in a spending request.'
+          : 'Approved vendor list. POs can only go to Approved vendors; "On watch" needs PM sign-off on each PO.'
+      }
       actions={
         can('vendor-request') ? (
           <Button primary icon="fa-handshake" onClick={() => openForm('vendor-request')}>Request new vendor</Button>
         ) : null
       }
     >
-      <Card title="Approved vendor list">
+      <Card title={model.isLive ? 'Vendor list' : 'Approved vendor list'}>
         <RecordTable
           title="Vendors"
           rows={model.vendors}
           searchable
-          columns={[
-            { key: 'id', label: 'ID' },
-            { key: 'name', label: 'Vendor' },
-            textColumn('categories', 'Categories', (vendor) => vendor.categories.join(', ')),
-            { key: 'country', label: 'Country' },
-            textColumn('rating', 'Rating', (vendor) => (vendor.rating ? `${vendor.rating.toFixed(1)} / 5` : '—')),
-            badgeColumn('status', 'Status', (vendor) => ({ label: vendor.status, tone: vendorTone(vendor.status) })),
-            { key: 'framework', label: 'Framework' },
-            { key: 'openOrders', label: 'Open POs', align: 'right' },
-            buttonsColumn((vendor) => (
-              <>
-                <Button small icon="fa-eye" onClick={() => openItem('vendor', { id: vendor.id })}>View</Button>
-                {canScreen ? (
-                  <Button
-                    small
-                    icon="fa-user-shield"
-                    onClick={() => openForm('vendor-screening', { preset: { vendorId: vendor.id, trigger: 'Annual re-screening' } })}
-                  >
-                    Screen
-                  </Button>
-                ) : null}
-              </>
-            )),
-          ]}
+          emptyMessage="No vendors yet"
+          columns={model.isLive ? columns.filter((column) => !SAMPLE_ONLY.includes(column.key)) : columns}
         />
       </Card>
-      <Card title="Vendor requests">
-        <RecordTable
-          title="Vendor requests"
-          rows={model.ofWorkflow('WF-VEN')}
-          columns={[
-            reference,
-            textColumn('vendor', 'Vendor', (record) => record.data.vendorName),
-            textColumn('categories', 'Categories', (record) => (record.data.categories || []).join(', ')),
-            textColumn('requestedBy', 'Requested by', (record) => record.raisedBy?.name),
-            step,
-            status,
-            buttons,
-          ]}
-        />
-      </Card>
+      {model.isLive ? null : (
+        <Card title="Vendor requests">
+          <RecordTable
+            title="Vendor requests"
+            rows={model.ofWorkflow('WF-VEN')}
+            columns={[
+              reference,
+              textColumn('vendor', 'Vendor', (record) => record.data.vendorName),
+              textColumn('categories', 'Categories', (record) => (record.data.categories || []).join(', ')),
+              textColumn('requestedBy', 'Requested by', (record) => record.raisedBy?.name),
+              step,
+              status,
+              buttons,
+            ]}
+          />
+        </Card>
+      )}
     </Screen>
   );
 }
