@@ -1,6 +1,8 @@
 import React from 'react';
+import ExampleNote from './ExampleNote';
 
-const PortalScreen = ({ id, activeScreen, screenId, children }) => {
+/** example: the screen was drawn before there was data for it, and says so. */
+const PortalScreen = ({ id, activeScreen, screenId, example = false, children }) => {
   const isActive = activeScreen === screenId;
 
   return (
@@ -10,6 +12,7 @@ const PortalScreen = ({ id, activeScreen, screenId, children }) => {
       hidden={!isActive}
       aria-hidden={!isActive}
     >
+      {example && isActive ? <ExampleNote /> : null}
       {children}
     </div>
   );

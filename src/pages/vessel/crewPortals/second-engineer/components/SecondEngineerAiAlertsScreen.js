@@ -1,10 +1,12 @@
 import React from 'react';
+import ExampleNote from '../../shared/ExampleNote';
 
 const SecondEngineerAiAlertsScreen = ({ portalHandlers, activeScreen }) => {
   const tab = portalHandlers.activeTabs['ai'] ?? 0;
 
   return (
     <div className={`screen${activeScreen === 's-aialerts' ? ' active' : ''}`} id="s-aialerts">
+      <ExampleNote />
       <div className="card">
         <div className="ch">
           <h3>

@@ -1,0 +1,67 @@
+/**
+ * Which screens of the rank portals show real records, and of what.
+ *
+ * WHY one list for all ranks: the server decides what each rank may read and send, so
+ * "Permit to Work" is the same screen for the Master and the Bosun. A portal only
+ * needs a line of its own where a screen means something else for that rank.
+ */
+const permits = { title: 'Permits to work', forms: ['permit'] };
+const risk = { title: 'Risk assessments', forms: ['risk'] };
+const incidents = { title: 'Incidents and near misses', forms: ['incident'] };
+const defects = { title: 'Defects', forms: ['defect'] };
+const log = { title: 'Log entries', forms: ['log'] };
+const requisitions = { title: 'Requisitions', forms: ['requisition'] };
+const garbage = { title: 'Garbage records', forms: ['garbage', 'garbageReceipt'] };
+const equipment = { title: 'Life-saving and fire equipment', forms: ['safetyEquipment'] };
+const security = { title: 'Security log', forms: ['security'] };
+const engineMarpol = { title: 'Oil and garbage records', forms: ['oilRecord', 'garbage'] };
+
+const SCREENS = {
+  's-ptw': permits, 's-permits': permits,
+  's-enclosedspace': { title: 'Enclosed space entry permits', forms: ['enclosedSpace'] },
+  's-risk': risk, 's-riskassess': risk,
+  's-incidents': incidents, 's-incident': incidents,
+  's-drills': { title: 'Drills', forms: ['drill'] },
+  's-deficiency': defects, 's-defreport': defects,
+  's-ism': { title: 'Non-conformities and safety meetings', forms: ['nonConformity', 'meeting'] },
+  's-safety': { title: 'Safety and compliance', forms: ['incident', 'nonConformity', 'risk', 'drill', 'safetyEquipment'] },
+  's-toolbox': { title: 'Toolbox talks', forms: ['toolbox'] },
+  's-meetings': { title: 'Toolbox talks and safety meetings', forms: ['toolbox', 'meeting'] },
+  's-lsa': equipment, 's-ffa': equipment, 's-lsaffa': equipment,
+  's-ppe': { title: 'Protective equipment', forms: ['protectiveEquipment'] },
+  's-isps': security, 's-securitylog': security,
+  's-marpol': garbage, 's-waste': garbage,
+  's-haccp': { title: 'Galley hygiene', forms: ['galleyHygiene', 'temperature'] },
+  's-resthours': { title: 'Hours of rest', forms: ['restHours'] },
+  's-circulars': { title: 'Company circulars', forms: [], starterKeys: ['safety-circular'] },
+  's-noon': { title: 'Noon reports', forms: ['noon'] },
+  's-officiallog': log, 's-logbook': log, 's-bridgelog': log, 's-enginelog': log,
+  's-workorders': { title: 'Work orders', forms: ['workOrder'] },
+  's-requisitions': requisitions, 's-procure': requisitions, 's-request': requisitions,
+  's-familiarization': { title: 'Familiarization and training', forms: ['training'] },
+  's-appraisal': { title: 'Crew appraisals', forms: ['appraisal'] },
+  's-certs': { title: 'Renewed certificates', forms: ['certificate'] },
+  's-taskreport': { title: 'Finished jobs', forms: ['taskReport'] },
+};
+
+const OF_PORTAL = {
+  'chief-engineer': { 's-marpol': engineMarpol },
+  'second-engineer': { 's-marpol': engineMarpol },
+};
+
+/** Screens that already save through a service of their own, by portal. */
+const OWN_SERVICE = {
+  master: ['s-crewchange', 's-shoreaccommodation', 's-familiarization', 's-marpol', 's-medical', 's-grievance', 's-circulars', 's-budget', 's-pmsloginhistory'],
+  'chief-officer': ['s-crewchange', 's-grievance', 's-familiarization'],
+  'second-officer': ['s-crewmove'],
+};
+const ownService = (portal, screen) => Boolean(OWN_SERVICE[portal]?.includes(screen));
+
+export const isDashboard = (screen) => screen === 's-dash' || screen === 's-dashboard';
+
+/** What to show, or undefined when the screen has no records of its own yet. */
+export const shipRecords = (portal, screen) =>
+  (ownService(portal, screen) ? undefined : OF_PORTAL[portal]?.[screen] || SCREENS[screen]);
+
+/** True when everything on the screen is made up, and must say so. */
+export const isExample = (portal, screen) => !isDashboard(screen) && !ownService(portal, screen) && !shipRecords(portal, screen);

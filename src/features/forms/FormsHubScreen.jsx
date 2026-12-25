@@ -21,7 +21,7 @@ import { getMyVessels, listFormRecords, listFormTemplates, startFormRecord } fro
 import { Button, Field, Panel, ScreenHeader, TextInput } from '../client-admin/parts';
 import useServerList from '../client-admin/useServerList';
 import RecordView from './RecordView';
-import { hubTabs, statusShort } from './formRules';
+import { dayAfter, dayStart, FORM_STATUSES, hubTabs, statusShort } from './formRules';
 
 const DEPARTMENT_NAMES = { QHS: 'QHSE', TEC: 'Technical', CRW: 'HR & Crewing', PUR: 'Purchasing', FIN: 'Finance', WHS: 'Warehouse', ADM: 'Administration' };
 
@@ -31,19 +31,7 @@ const VIEWS = [
   { value: 'all', label: 'All I can see' },
 ];
 
-const STATUSES = [
-  { value: '', label: 'All statuses' },
-  { value: 'draft', label: 'Draft' },
-  { value: 'submitted', label: 'Submitted' },
-  { value: 'under_review', label: 'Under review' },
-  { value: 'returned', label: 'Returned' },
-  { value: 'closed', label: 'Closed' },
-  { value: 'void', label: 'Cancelled' },
-];
-
 const day = (iso) => (iso ? new Date(iso).toLocaleDateString() : '—');
-const dayStart = (d) => (d ? new Date(`${d}T00:00:00Z`).toISOString() : '');
-const dayAfter = (d) => (d ? new Date(new Date(`${d}T00:00:00Z`).getTime() + 86400000).toISOString() : '');
 
 /** Picks a form the user's role may start, and the vessel for vessel forms. */
 function NewFormPanel({ templates, raiseFrom, onStarted, onClose }) {
@@ -212,7 +200,7 @@ export default function FormsHubScreen() {
       <div className="flex flex-wrap items-end gap-2">
         <Select label="View" value={view} onChange={setView} options={VIEWS} />
         <Select label="Form" value={templateId} onChange={setTemplateId} options={[{ value: '', label: 'All forms' }, ...formsInTab.map((t) => ({ value: t.id, label: t.title }))]} />
-        <Select label="Status" value={status} onChange={setStatus} options={STATUSES} />
+        <Select label="Status" value={status} onChange={setStatus} options={FORM_STATUSES} />
         <Field label="From"><TextInput type="date" value={from} onChange={setFrom} /></Field>
         <Field label="To"><TextInput type="date" value={to} onChange={setTo} /></Field>
         <Field label="Search"><TextInput value={search} onChange={setSearch} placeholder="Reference or form name" /></Field>

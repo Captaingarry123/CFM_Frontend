@@ -2,14 +2,14 @@ import React from 'react';
 import { MASTER } from '../../../../../components/onboard/roles';
 import PermitsToSign from '../../../../../portals/onboard/PermitsToSign';
 import PortalInboxScreen from '../../shared/PortalInboxScreen';
-import PortalRestHoursScreen from '../../shared/PortalRestHoursScreen';
+import ShipRecordScreens from '../../shared/ShipRecordScreens';
+import { isExample } from '../../shared/shipRecords';
 import PortalVesselChip from '../../shared/PortalVesselChip';
 import { PortalScreen } from '../../shared';
 import MasterPortalModals from './MasterPortalModals';
 import FamiliarizationScreen from '../../shared/VesselTrainingScreen';
 import MedicalProvisionsScreen from '../../../../../components/medical/MedicalProvisionsScreen';
 import {
-  DashboardScreen,
   CrewOnBoardScreen,
   CrewProfileScreen,
   WatchScheduleScreen,
@@ -17,25 +17,15 @@ import {
   CabinsScreen,
   CrewChangeScreen,
   MasterShoreAccommodationScreen,
-  AppraisalScreen,
   EmergencyScreen,
-  IsmScreen,
-  DrillsScreen,
-  PtwScreen,
-  RiskScreen,
-  IncidentsScreen,
   PscScreen,
   SireScreen,
-  DeficiencyScreen,
   VoyageScreen,
   PortOpsScreen,
-  NoonScreen,
   ShipCertsScreen,
   CrewDocsScreen,
-  OfficialLogScreen,
   OrdersScreen,
   MarpolScreen,
-  MedicalScreen,
   WelfareScreen,
   GrievanceScreen,
   ShoreCommScreen,
@@ -66,7 +56,6 @@ const MasterMedicalScreen = () => (
 );
 
 const SCREEN_MAP = {
-  's-dashboard': DashboardScreen,
   's-crewonboard': CrewOnBoardScreen,
   's-crewprofile': CrewProfileScreen,
   's-watchschedule': WatchScheduleScreen,
@@ -75,22 +64,13 @@ const SCREEN_MAP = {
   's-crewchange': CrewChangeScreen,
   's-shoreaccommodation': MasterShoreAccommodationScreen,
   's-familiarization': FamiliarizationScreen,
-  's-appraisal': AppraisalScreen,
   's-emergency': EmergencyScreen,
-  's-ism': IsmScreen,
-  's-drills': DrillsScreen,
-  's-ptw': PtwScreen,
-  's-risk': RiskScreen,
-  's-incidents': IncidentsScreen,
   's-psc': PscScreen,
   's-sire': SireScreen,
-  's-deficiency': DeficiencyScreen,
   's-voyage': VoyageScreen,
   's-portops': PortOpsScreen,
-  's-noon': NoonScreen,
   's-shipcerts': ShipCertsScreen,
   's-crewdocs': CrewDocsScreen,
-  's-officiallog': OfficialLogScreen,
   's-orders': OrdersScreen,
   's-marpol': MarpolScreen,
   's-medical': MasterMedicalScreen,
@@ -151,9 +131,7 @@ const MasterPortalMainArea = ({
 
       <div className="content" ref={contentRef}>
         {Object.entries(SCREEN_MAP).map(([screenId, ScreenComponent]) => (
-          <PortalScreen key={screenId} id={screenId} screenId={screenId} activeScreen={activeScreen}>
-            {/* Only while open: every screen stays mounted, and this one asks the server for news. */}
-            {screenId === 's-ptw' && activeScreen === 's-ptw' ? <PermitsToSign session={session} role={MASTER} /> : null}
+          <PortalScreen key={screenId} id={screenId} screenId={screenId} activeScreen={activeScreen} example={isExample('master', screenId)}>
             {SCREENS_WITH_HANDLERS.has(screenId) ? (
               <ScreenComponent portalHandlers={portalHandlers} />
             ) : (
@@ -163,7 +141,10 @@ const MasterPortalMainArea = ({
         ))}
 
         <PortalInboxScreen activeScreen={activeScreen} />
-        <PortalRestHoursScreen portalHandlers={portalHandlers} />
+        <ShipRecordScreens portal="master" activeScreen={activeScreen}>
+          {/* Signing with a PIN is on sample data only; real permits are accepted in the records below. */}
+          {activeScreen === 's-ptw' && session?.demoLogin ? <PermitsToSign session={session} role={MASTER} /> : null}
+        </ShipRecordScreens>
       </div>
 
       <MasterPortalModals activeModal={activeModal} onCloseModal={onCloseModal} />
