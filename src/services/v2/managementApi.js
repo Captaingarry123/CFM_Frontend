@@ -16,6 +16,9 @@ export const getDepartmentReports = () => data(apiV2.get('/department-reports'))
 /** { scope, items: [{ id, code, name }] } vessels the person signed in works on. */
 export const getMyVessels = () => data(apiV2.get('/me/vessels'));
 
+/** { items: [name] } supplier names already used in spending requests. search: at least 2 letters */
+export const findSuppliers = (search) => data(apiV2.get('/spending-suppliers', { params: { search } }));
+
 /** body: { workflow, title, vesselId?, data } */
 export const raiseRecord = (body) => data(apiV2.post('/workflow-records', body));
 
