@@ -11,6 +11,7 @@ import { DashboardPage, DashboardSection, DataTable } from '../../ui';
 import { v2ErrorMessage } from '../../services/v2/apiV2Client';
 import { listFormRecords } from '../../services/v2/formsApi';
 import NewLoginGate from '../shared/NewLoginGate';
+import PostedList from './PostedList';
 import RecordView from './RecordView';
 import { FORM_DIALOGS, onFormSent } from './formDialogs';
 import { latestSent, statusShort, summaryOf } from './formRules';
@@ -23,6 +24,8 @@ const LAST_DONE = [
   ['Noon report', ['noon']],
   ['Garbage record', ['garbage']],
 ];
+/** Posted for everyone, and not every rank has a page for it. */
+const POSTED_TODAY = ['workPlanDeck', 'workPlanEngine', 'workPlanGalley', 'menu'].flatMap((f) => FORM_DIALOGS[f].starterKeys);
 const SHOWN = 50;
 const day = (iso) => (iso ? new Date(iso).toLocaleDateString() : '—');
 
@@ -88,6 +91,7 @@ function Board() {
       <DashboardSection title="Last sent from this ship">
         <DataTable columns={COLUMNS} rows={data?.last || []} loading={!data} paginate={false} onRowClick={(r) => r.record && setOpenId(r.record.id)} />
       </DashboardSection>
+      <div className="!space-y-3"><PostedList starterKeys={POSTED_TODAY} onOpen={setOpenId} optional /></div>
     </DashboardPage>
   );
 }

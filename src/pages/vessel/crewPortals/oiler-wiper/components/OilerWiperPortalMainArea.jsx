@@ -6,12 +6,10 @@ import { isExample } from '../../shared/shipRecords';
 import { PortalScreen } from '../../shared';
 import {
   PmsScreen,
-  MyTasksScreen,
 } from '../pages';
 
 const SCREEN_MAP = {
   's-pms': PmsScreen,
-  's-mytasks': MyTasksScreen,
 };
 
 const SCREENS_WITH_HANDLERS = new Set([

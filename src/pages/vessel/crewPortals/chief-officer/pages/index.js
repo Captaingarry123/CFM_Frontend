@@ -1,16 +1,12 @@
 export { default as PmsScreen } from './PmsScreen';
-export { default as DeckCrewScreen } from './DeckCrewScreen';
 export { default as CrewChangeScreen } from './CrewChangeScreen';
 export { default as FamiliarizationScreen } from './FamiliarizationScreen';
-export { default as CabinsScreen } from './CabinsScreen';
 export { default as DeckMaintScreen } from './DeckMaintScreen';
 export { default as MedicalScreen } from './MedicalScreen';
-export { default as WelfareScreen } from './WelfareScreen';
 export { default as GrievanceScreen } from './GrievanceScreen';
 export { default as ShoreCommScreen } from './ShoreCommScreen';
 export { default as SuptLinkScreen } from './SuptLinkScreen';
 export { default as DpaChannelScreen } from './DpaChannelScreen';
-export { default as MonthlyReportScreen } from './MonthlyReportScreen';
 export { default as SettingsScreen } from './SettingsScreen';
 export { default as MyProfileScreen } from './MyProfileScreen';
 export { default as AuditLogScreen } from './AuditLogScreen';

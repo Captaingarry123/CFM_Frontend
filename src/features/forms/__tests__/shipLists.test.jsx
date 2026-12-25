@@ -100,3 +100,18 @@ test('new readings keep the limits of the last ones, but never their values', as
   listFormRecords.mockResolvedValue({ items: [last] });
   expect((await answersOfLast('engine-readings', 'v1')).answers).toEqual({ items: [{ equipment: 'Main engine', reading: 'Oil pressure', unit: 'bar', lowest: 2.5 }] });
 });
+
+test('cabins show which are free, and crew documents the first to expire on top', async () => {
+  const cabins = { ...count('cabin-list', 'C1', '2026-12-01'), values: { validFrom: '2026-12-01', cabins: [{ cabin: '301', name: 'Asha Rao', rank: 'Master', state: 'In order' }, { cabin: '302', state: 'In order' }, { cabin: '303', state: 'Out of use' }] } };
+  const documents = { ...count('crew-documents', 'D1', '2026-12-01'), values: { validFrom: '2026-12-01', documents: [{ name: 'Asha Rao', document: 'Passport', expiresOn: '9000-01-01' }, { name: 'Ben Roy', document: 'Visa', expiresOn: '2020-01-01', remarks: 'Agent asked' }] } };
+  listFormRecords.mockImplementation(async ({ starterKeys }) => ({ items: { 'cabin-list': [cabins], 'crew-documents': [documents] }[starterKeys] || [], total: 0 }));
+  const { unmount } = render(<FormRecordsScreen {...shipRecords('master', 's-cabins')} />);
+  expect(await screen.findByText('301')).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Show'), { target: { value: 'free' } });
+  expect(screen.getByText('302')).toBeInTheDocument();
+  ['301', '303'].forEach((cabin) => expect(screen.queryByText(cabin)).not.toBeInTheDocument());
+  unmount();
+  render(<FormRecordsScreen {...shipRecords('master', 's-crewdocs')} />);
+  const first = await screen.findByText('Visa');
+  expect(first.compareDocumentPosition(screen.getByText('Passport')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});

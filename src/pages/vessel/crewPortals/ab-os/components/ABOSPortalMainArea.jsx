@@ -2,20 +2,8 @@ import React from 'react';
 import { PortalTopbar } from '../../shared/PortalSidebar';
 import PortalInboxScreen from '../../shared/PortalInboxScreen';
 import ShipRecordScreens from '../../shared/ShipRecordScreens';
-import { isExample } from '../../shared/shipRecords';
 import PortalMyProfileScreen from '../../shared/PortalMyProfileScreen';
-import { PortalScreen } from '../../shared';
 import { ABOS_USER, ABOS_PROFILE_CERTIFICATES } from '../shared/data/abosPortalData';
-import ABOSPortalModals from './ABOSPortalModals';
-import {
-  MyTasksScreen,
-} from '../pages';
-
-const SCREEN_MAP = {
-  's-mytasks': MyTasksScreen,
-};
-
-const SCREENS_WITH_HANDLERS = new Set();
 
 const ABOSPortalMainArea = ({
   portalHandlers,
@@ -25,7 +13,7 @@ const ABOSPortalMainArea = ({
   handleRootClick,
   onProfileClick,
 }) => {
-  const { activeScreen, activeModal, onCloseModal } = portalHandlers;
+  const { activeScreen } = portalHandlers;
 
   return (
     <div className="main" onClick={handleRootClick}>
@@ -38,22 +26,6 @@ const ABOSPortalMainArea = ({
       />
 
       <div className="content" ref={contentRef}>
-        {Object.entries(SCREEN_MAP).filter(([screenId]) => portalHandlers.canOpen(screenId)).map(([screenId, ScreenComponent]) => (
-          <PortalScreen
-            key={screenId}
-            id={screenId}
-            screenId={screenId}
-            activeScreen={activeScreen}
-            example={isExample('ab-os', screenId)}
-          >
-            {SCREENS_WITH_HANDLERS.has(screenId) ? (
-              <ScreenComponent portalHandlers={portalHandlers} />
-            ) : (
-              <ScreenComponent />
-            )}
-          </PortalScreen>
-        ))}
-
         <PortalInboxScreen activeScreen={activeScreen} />
         <ShipRecordScreens portal="ab-os" activeScreen={activeScreen} />
 
@@ -84,8 +56,6 @@ const ABOSPortalMainArea = ({
           certificates={ABOS_PROFILE_CERTIFICATES}
         />
       </div>
-
-      <ABOSPortalModals activeModal={activeModal} onCloseModal={onCloseModal} />
     </div>
   );
 };

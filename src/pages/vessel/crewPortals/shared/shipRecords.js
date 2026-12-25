@@ -35,7 +35,23 @@ const newest = (title, posted, more = []) => ({ title, posted, forms: [...posted
 const automation = checks('Alarms and automation', ['equipmentAutomation']);
 const it = checks('IT, cameras and cyber security', ['equipmentIt']);
 
+/** The jobs of today, and the report when one is finished. */
+const today = (plan) => ({ title: 'Work plan of the day', posted: [plan], forms: [plan, 'taskReport'] });
+const cabins = { title: 'Cabins', cabins: ['cabins'], forms: ['cabins', 'accommodation', 'defect'] };
+
 const SCREENS = {
+  's-menu': { title: 'Weekly menu', posted: ['menu'], forms: ['menu'] },
+  's-meallog': { title: 'Meals served', forms: ['meals'] },
+  's-staff': { title: 'Work plan of the galley', posted: ['workPlanGalley'], forms: ['workPlanGalley'] },
+  's-workplan': today('workPlanDeck'), 's-crewassign': today('workPlanDeck'),
+  's-cabins': cabins,
+  's-crewonboard': { title: 'Crew on board', crew: 'all', forms: ['crewDocuments', 'cabins'] },
+  's-deckcrew': { title: 'Deck crew', crew: 'deck', forms: ['workPlanDeck', 'training', 'appraisal'] },
+  's-engcrew': { title: 'Engine crew', crew: 'engine', forms: ['workPlanEngine', 'training', 'appraisal'] },
+  's-crewprofile': { title: 'Training and appraisals', forms: ['training', 'appraisal'] },
+  's-crewdocs': { title: 'Crew documents', documents: ['crewDocuments'], forms: ['crewDocuments', 'certificate'] },
+  's-welfare': { title: 'Crew welfare', posted: ['welfareFund'], forms: ['welfare', 'welfareFund', 'welfareRequest', 'accommodation'] },
+  's-monthlyreport': { title: 'Monthly reports', forms: ['monthlyReport'] },
   's-readings': newest('Engine room readings', ['engineReadings', 'waterTests'], ['soundings']),
   's-engine': newest('Engine room readings', ['engineReadings'], ['log']),
   's-maineng': newest('Main engine', ['performance', 'deflection']),
@@ -114,6 +130,8 @@ const SCREENS = {
 };
 
 const OF_PORTAL = {
+  'ab-os': { 's-mytasks': today('workPlanDeck') },
+  'oiler-wiper': { 's-mytasks': today('workPlanEngine') },
   eto: { 's-spareparts': stores('Electrical spare parts', 'stockElectrical') },
   'chief-engineer': { 's-marpol': engineMarpol },
   'second-engineer': { 's-marpol': engineMarpol },

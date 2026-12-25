@@ -1,6 +1,6 @@
 /**
- * The muster list, watch schedule, Master's orders or chart corrections in force, or the newest
- * readings and tests: what would hang on the wall, without opening a record.
+ * The muster list, watch schedule, Master's orders or chart corrections in force, the menu, work
+ * plans, or the newest readings and tests: what would hang on the wall, without opening a record.
  */
 import React, { useEffect, useState } from 'react';
 import { v2ErrorMessage } from '../../services/v2/apiV2Client';
@@ -10,8 +10,8 @@ import FieldInput from './FieldInput';
 import { FORM_EXTRAS, onFormSent } from './formDialogs';
 import { loadInForce } from './postedLists';
 
-/** onOpen: shows the whole record, with its history and Print. */
-export default function PostedList({ starterKeys, onOpen }) {
+/** onOpen: shows the whole record, with its history and Print. optional: shows nothing while there is no list. */
+export default function PostedList({ starterKeys, onOpen, optional = false }) {
   const [lists, setLists] = useState(null);
   const [error, setError] = useState('');
   const [sent, setSent] = useState(0);
@@ -31,6 +31,7 @@ export default function PostedList({ starterKeys, onOpen }) {
 
   if (error) return <p role="alert" className="!text-xs">{error}</p>;
   if (!lists) return <p className="!text-xs !text-dx-muted">Loading…</p>;
+  if (!lists.length && optional) return null;
   if (!lists.length) return <p className="rounded-[var(--dx-radius)] border border-dx-border !p-4 !text-xs !text-dx-text">Nothing is here for this ship yet. The newest one shows when it was sent, and accepted where a review is needed.</p>;
   return lists.map((rec) => (
     <article key={rec.id} aria-label={rec.template.title} className="!space-y-3 rounded-[var(--dx-radius)] border border-dx-border !p-4">

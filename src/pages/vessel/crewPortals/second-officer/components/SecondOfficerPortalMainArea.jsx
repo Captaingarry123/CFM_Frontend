@@ -11,7 +11,6 @@ import {
   AiAlertsScreen,
   SettingsScreen,
   CrewMoveScreen,
-  CabinsScreen,
   MyProfileScreen,
 } from '../pages';
 
@@ -22,7 +21,6 @@ const SCREEN_MAP = {
   's-aialerts': AiAlertsScreen,
   's-settings': SettingsScreen,
   's-crewmove': CrewMoveScreen,
-  's-cabins': CabinsScreen,
   's-myprofile': MyProfileScreen,
 };
 

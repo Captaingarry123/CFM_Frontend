@@ -4,21 +4,16 @@ import PortalInboxScreen from '../../shared/PortalInboxScreen';
 import ShipRecordScreens from '../../shared/ShipRecordScreens';
 import { isExample } from '../../shared/shipRecords';
 import { PortalScreen } from '../../shared';
-import BosunPortalModals from './BosunPortalModals';
 import {
   PmsScreen,
-  WorkPlanScreen,
-  CrewAssignScreen,
 } from '../pages';
 
 const SCREEN_MAP = {
   's-pms': PmsScreen,
-  's-workplan': WorkPlanScreen,
-  's-crewassign': CrewAssignScreen,
 };
 
 const SCREENS_WITH_HANDLERS = new Set([
-  's-pms', 's-workplan', 's-crewassign',
+  's-pms',
 ]);
 
 const BosunPortalMainArea = ({
@@ -28,7 +23,7 @@ const BosunPortalMainArea = ({
   sessionInfo,
   handleRootClick,
 }) => {
-  const { activeScreen, activeModal, onCloseModal } = portalHandlers;
+  const { activeScreen } = portalHandlers;
 
   return (
     <div className="main" onClick={handleRootClick}>
@@ -59,8 +54,6 @@ const BosunPortalMainArea = ({
         <PortalInboxScreen activeScreen={activeScreen} />
         <ShipRecordScreens portal="bosun" activeScreen={activeScreen} />
       </div>
-
-      <BosunPortalModals activeModal={activeModal} onCloseModal={onCloseModal} />
     </div>
   );
 };

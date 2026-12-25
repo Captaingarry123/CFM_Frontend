@@ -1,5 +1,6 @@
 /**
- * Lists that are true since somebody looked: what is in the stores, and which equipment works.
+ * Lists that are true since somebody looked: what is in the stores, which equipment works,
+ * who has which cabin, and when the documents of the crew expire.
  * The lines of the last accepted count or check of each form, with filters.
  *
  * WHY the date and the name are always shown: the figures are true for that day. Nothing
@@ -16,7 +17,7 @@ import { expiryText, holds, needsAttention, SOON_DAYS, stockMatches, stockText, 
 const ALL = { value: '', label: 'All' };
 const text = (key, label, value, more) => ({ key, label, render: value, exportValue: value, ...more });
 
-/** What differs between a count of a store and a check of equipment. */
+/** What differs between these lists. table: the question that holds the lines, when it is not items. */
 const VIEWS = {
   stock: {
     title: 'On board at the last count', done: 'counted', none: 'no accepted count yet', group: 'Store',
@@ -49,11 +50,41 @@ const VIEWS = {
       text('finding', 'Finding and action', (l) => l.finding || '—'),
     ],
   },
+  cabins: {
+    title: 'Cabins', done: 'listed', none: 'no accepted list yet', group: 'List', table: 'cabins',
+    show: () => [ALL, { value: 'free', label: 'Free' }, { value: 'state', label: 'Needs repair or out of use' }],
+    dated: () => false,
+    matches: (l, show) => (show === 'free' ? !l.name && l.state !== 'Out of use' : show !== 'state' || Boolean(l.state && needsAttention(l))),
+    found: (l) => [l.cabin, l.deck, l.name, l.rank],
+    first: () => text('cabin', 'Cabin', (l) => l.cabin),
+    columns: () => [
+      text('deck', 'Deck', (l) => l.deck || '—'),
+      text('name', 'Name', (l) => l.name || 'Free'),
+      text('rank', 'Rank', (l) => l.rank || '—'),
+      text('state', 'State', (l) => l.state || '—'),
+      text('remarks', 'Remarks', (l) => l.remarks || '—'),
+    ],
+  },
+  documents: {
+    title: 'Certificates and documents of the crew', done: 'checked', none: 'no accepted check yet', group: 'List', table: 'documents',
+    show: () => [ALL, { value: 'date', label: `Expired or within ${SOON_DAYS} days` }],
+    dated: (l) => l.expiresOn,
+    matches: (l, show, today) => show !== 'date' || withinSoon(l.expiresOn, today),
+    sort: (a, b) => (a.expiresOn || '9999').localeCompare(b.expiresOn || '9999'),
+    found: (l) => [l.name, l.rank, l.document],
+    first: () => text('name', 'Name', (l) => l.name),
+    columns: (today) => [
+      text('rank', 'Rank', (l) => l.rank || '—'),
+      text('document', 'Document', (l) => l.document),
+      text('expiresOn', 'Expires', (l) => expiryText(l.expiresOn, today)),
+      text('remarks', 'Remarks and action', (l) => l.remarks || '—'),
+    ],
+  },
 };
 
 /** view: a key of VIEWS. names: of forms, such as stockDeck. onOpen: shows the whole record, with its history and Print. */
 export default function LastChecked({ view, names, onOpen }) {
-  const { title, done, none, group, ...of } = VIEWS[view];
+  const { title, done, none, group, table = 'items', ...of } = VIEWS[view];
   const [lists, setLists] = useState(null);
   const [error, setError] = useState('');
   const [sent, setSent] = useState(0);
@@ -79,12 +110,13 @@ export default function LastChecked({ view, names, onOpen }) {
   const today = localToday();
   const label = (name) => FORM_DIALOGS[name].listed;
   const ships = new Set(lists.map((c) => c.record.vessel?.id)).size;
-  const lines = lists.flatMap(({ name, record }) => (record.values.items || []).map((line, i) => ({ ...line, id: `${record.id}-${i}`, recordId: record.id, name, vessel: record.vessel?.name })));
-  const rows = lines.filter((l) => (!only || l.name === only) && of.matches(l, show, today) && holds(of.found(l), search));
+  const lines = lists.flatMap(({ name, record }) => (record.values[table] || []).map((line, i) => ({ ...line, id: `${record.id}-${i}`, recordId: record.id, list: name, vessel: record.vessel?.name })));
+  const rows = lines.filter((l) => (!only || l.list === only) && of.matches(l, show, today) && holds(of.found(l), search));
+  if (of.sort) rows.sort(of.sort);
   const dated = lines.some(of.dated);
   const columns = [
     of.first(),
-    ...(names.length > 1 ? [text('list', group, (l) => label(l.name))] : []),
+    ...(names.length > 1 ? [text('list', group, (l) => label(l.list))] : []),
     ...(ships > 1 ? [text('vessel', 'Vessel', (l) => l.vessel || '—')] : []),
     ...of.columns(today, dated, lines),
   ];

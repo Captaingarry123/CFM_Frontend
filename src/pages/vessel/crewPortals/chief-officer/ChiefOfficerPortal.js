@@ -520,81 +520,6 @@ const ENABLED_NAV_TARGETS = new Set([
   's-myprofile'
 ]);
 
-const DECK_CREW_PROFILES = {
-  'co-raghavan': {
-    name: 'S. Raghavan',
-    rank: 'Chief Officer',
-    nationality: 'Indian',
-    passport: 'P8847291',
-    seaman: 'SB-IN-2019-4521',
-    cdc: 'CDC-IN-8834'
-  },
-  '2o-tanaka': {
-    name: 'K. Tanaka',
-    rank: '2nd Officer',
-    nationality: 'Japanese',
-    passport: 'TR4521890',
-    seaman: 'SB-JP-2021-7832',
-    cdc: 'CDC-JP-2241'
-  },
-  '3o-fernandez': {
-    name: 'R. Fernandez',
-    rank: '3rd Officer',
-    nationality: 'Filipino',
-    passport: 'P5521890',
-    seaman: 'SB-PH-2022-1456',
-    cdc: 'CDC-PH-3312'
-  },
-  'bosun-osei': {
-    name: 'B. Osei',
-    rank: 'Bosun',
-    nationality: 'Ghanaian',
-    passport: 'G5521890',
-    seaman: 'SB-GH-2018-3367',
-    cdc: 'CDC-GH-1198'
-  },
-  'ab-volkov': {
-    name: 'M. Volkov',
-    rank: 'Able Seaman',
-    nationality: 'Ukrainian',
-    passport: 'UK8821901',
-    seaman: 'SB-UA-2020-8812',
-    cdc: 'CDC-UA-4455'
-  },
-  'ab-santos': {
-    name: 'J. Santos',
-    rank: 'Able Seaman',
-    nationality: 'Filipino',
-    passport: 'P6621891',
-    seaman: 'SB-PH-2019-5521',
-    cdc: 'CDC-PH-2287'
-  },
-  'ab-popov': {
-    name: 'A. Popov',
-    rank: 'Able Seaman',
-    nationality: 'Russian',
-    passport: 'RU7721892',
-    seaman: 'SB-RU-2021-6634',
-    cdc: 'CDC-RU-3378'
-  },
-  'os-mensah': {
-    name: 'D. Mensah',
-    rank: 'Ordinary Seaman',
-    nationality: 'Ghanaian',
-    passport: 'G8821893',
-    seaman: 'SB-GH-2022-4412',
-    cdc: 'CDC-GH-5521'
-  },
-  'os-nguyen': {
-    name: 'L. Nguyen',
-    rank: 'Ordinary Seaman',
-    nationality: 'Vietnamese',
-    passport: 'VN9921894',
-    seaman: 'SB-VN-2023-7789',
-    cdc: 'CDC-VN-6612'
-  }
-};
-
 /* ---------------------------------------------------------------------------
  * Master-Portal-style sidebar: split the embedded mockup into "sidebar nav"
  * (just the .sb-section blocks) and "main area" pieces so the sidebar can be
@@ -684,106 +609,7 @@ const ChiefOfficerPortal = ({ onSignOut, session }) => {
     const root = rootRef.current;
     if (!root) return undefined;
 
-    const SCREEN_KEY = 'co:activeScreen';
-    const TABS_KEY = 'co:activeTabs';
-
-    const readTabsState = () => {
-      try {
-        const raw = window.localStorage.getItem(TABS_KEY);
-        return raw ? JSON.parse(raw) : {};
-      } catch (_) {
-        return {};
-      }
-    };
-
-    const writeTabsState = (state) => {
-      try {
-        window.localStorage.setItem(TABS_KEY, JSON.stringify(state));
-      } catch (_) {
-        /* ignore */
-      }
-    };
-
-    const setActiveScreen = (id, { persist = true } = {}) => {
-      root.querySelectorAll('.screen').forEach((el) => el.classList.remove('active'));
-      const target = root.querySelector('#' + CSS.escape(id));
-      if (target) target.classList.add('active');
-
-      root.querySelectorAll('.sb-item').forEach((el) => el.classList.remove('active'));
-      const navItem = root.querySelector('.sb-item[data-target="' + id + '"]');
-      if (navItem) navItem.classList.add('active');
-
-      const titleEl = root.querySelector('#page-title');
-      const info = SCREEN_TITLES[id];
-      if (titleEl && info) {
-        titleEl.replaceChildren();
-        const icon = document.createElement('i');
-        icon.className = `fa-solid ${info.icon}`;
-        titleEl.appendChild(icon);
-        titleEl.appendChild(document.createTextNode(` ${info.label}`));
-      }
-
-      const content = root.querySelector('.content');
-      if (content) content.scrollTop = 0;
-
-      // Auto-close mobile sidebar after navigation
-      const sb = root.querySelector('.sidebar');
-      if (sb && window.innerWidth <= 768) sb.classList.remove('open');
-
-      if (persist) {
-        try {
-          window.localStorage.setItem(SCREEN_KEY, id);
-        } catch (_) {
-          /* ignore */
-        }
-      }
-    };
-
-    const switchTab = (btn, prefix, { persist = true } = {}) => {
-      const tabs = btn.parentElement;
-      if (!tabs) return;
-      tabs.querySelectorAll('.tb').forEach((t) => t.classList.remove('active'));
-      btn.classList.add('active');
-      const idx = Array.from(tabs.children)
-        .filter((c) => c.classList && c.classList.contains('tb'))
-        .indexOf(btn);
-      const card = tabs.closest('.card') || tabs.parentElement;
-      if (!card) return;
-      card.querySelectorAll('.tp').forEach((p) => {
-        if (p.id && p.id.startsWith(prefix + '-')) p.classList.remove('active');
-      });
-      const panel = card.querySelector('#' + CSS.escape(prefix + '-' + idx));
-      if (panel) panel.classList.add('active');
-
-      if (persist) {
-        const state = readTabsState();
-        state[prefix] = idx;
-        writeTabsState(state);
-      }
-    };
-
-    const applyTab = (prefix, idx) => {
-      const panels = root.querySelectorAll('.tp[id^="' + prefix + '-"]');
-      if (!panels.length) return;
-      let tabsContainer = null;
-      panels.forEach((p) => {
-        p.classList.remove('active');
-        const card = p.closest('.card');
-        if (card && !tabsContainer) tabsContainer = card.querySelector('.tabs');
-      });
-      const targetPanel = root.querySelector('#' + CSS.escape(prefix + '-' + idx));
-      if (targetPanel) targetPanel.classList.add('active');
-      if (tabsContainer) {
-        const tabButtons = Array.from(tabsContainer.children).filter(
-          (c) => c.classList && c.classList.contains('tb')
-        );
-        tabButtons.forEach((t) => t.classList.remove('active'));
-        if (tabButtons[idx]) tabButtons[idx].classList.add('active');
-      }
-    };
-
-    // Restore previously selected screen + tabs.
-        root.querySelectorAll('.sb-item[data-target]').forEach((item) => {
+    root.querySelectorAll('.sb-item[data-target]').forEach((item) => {
       const target = item.getAttribute('data-target');
       if (target && !ENABLED_NAV_TARGETS.has(target)) {
         item.classList.add('sb-disabled');
@@ -802,79 +628,7 @@ const ChiefOfficerPortal = ({ onSignOut, session }) => {
       btn.setAttribute('aria-disabled', 'true');
     });
 
-    const populateCrewProfile = (crewId) => {
-      const data = DECK_CREW_PROFILES[crewId];
-      const setVal = (id, value) => {
-        const el = root.querySelector('#' + id);
-        if (el) el.value = value || '';
-      };
-      const hint = root.querySelector('#dc-profile-hint');
-
-      if (!data) {
-        setVal('dc-profile-name', '');
-        setVal('dc-profile-rank', '');
-        setVal('dc-profile-nationality', '');
-        setVal('dc-profile-passport', '');
-        setVal('dc-profile-seaman', '');
-        setVal('dc-profile-cdc', '');
-        if (hint) {
-          hint.replaceChildren();
-          const icon = document.createElement('i');
-          icon.className = 'fa-solid fa-info-circle';
-          icon.style.color = 'var(--am)';
-          hint.appendChild(icon);
-          hint.appendChild(
-            document.createTextNode(
-              ' Select a crew member to view their full profile, sea service, certificates, and appraisal history.'
-            )
-          );
-          hint.hidden = false;
-        }
-        root.querySelectorAll('.dc-crew-row').forEach((row) => row.classList.remove('selected'));
-        return;
-      }
-
-      setVal('dc-profile-name', data.name);
-      setVal('dc-profile-rank', data.rank);
-      setVal('dc-profile-nationality', data.nationality);
-      setVal('dc-profile-passport', data.passport);
-      setVal('dc-profile-seaman', data.seaman);
-      setVal('dc-profile-cdc', data.cdc);
-      if (hint) hint.hidden = true;
-
-      root.querySelectorAll('.dc-crew-row').forEach((row) => {
-        row.classList.toggle('selected', row.getAttribute('data-crew-id') === crewId);
-      });
-    };
-
-    const openCrewProfile = (crewId) => {
-      const deckCard = root.querySelector('#s-deckcrew .card');
-      const tabButtons = deckCard
-        ? Array.from(deckCard.querySelectorAll('.tb[data-tabgroup="dc"]'))
-        : [];
-      if (tabButtons[3]) switchTab(tabButtons[3], 'dc');
-
-      const select = root.querySelector('#dc-crew-select');
-      if (select) select.value = crewId;
-      populateCrewProfile(crewId);
-    };
-
-    const onCrewSelectChange = (e) => {
-      if (e.target && e.target.id === 'dc-crew-select') {
-        populateCrewProfile(e.target.value);
-      }
-    };
-
     const handleClick = (e) => {
-      const crewRow = e.target.closest && e.target.closest('.dc-crew-row');
-      if (crewRow && root.contains(crewRow)) {
-        const crewId = crewRow.getAttribute('data-crew-id');
-        if (crewId) {
-          openCrewProfile(crewId);
-          return;
-        }
-      }
-
       const el = e.target.closest && e.target.closest('[data-action]');
       if (!el || !root.contains(el)) return;
       const action = el.getAttribute('data-action');
@@ -886,10 +640,8 @@ const ChiefOfficerPortal = ({ onSignOut, session }) => {
     };
 
     root.addEventListener('click', handleClick);
-    root.addEventListener('change', onCrewSelectChange);
     return () => {
       root.removeEventListener('click', handleClick);
-      root.removeEventListener('change', onCrewSelectChange);
     };
   }, [onSignOut, onNav]);
 

@@ -10,14 +10,9 @@ import MasterPortalModals from './MasterPortalModals';
 import FamiliarizationScreen from '../../shared/VesselTrainingScreen';
 import MedicalProvisionsScreen from '../../../../../components/medical/MedicalProvisionsScreen';
 import {
-  CrewOnBoardScreen,
-  CrewProfileScreen,
-  CabinsScreen,
   CrewChangeScreen,
   MasterShoreAccommodationScreen,
-  CrewDocsScreen,
   MarpolScreen,
-  WelfareScreen,
   GrievanceScreen,
   ShoreCommScreen,
   SuptLinkScreen,
@@ -26,7 +21,6 @@ import {
   CircularsScreen,
   PmsOverviewScreen,
   BudgetScreen,
-  MonthlyReportScreen,
   AiAlertsScreen,
   AiAssistScreen,
   SettingsScreen,
@@ -45,16 +39,11 @@ const MasterMedicalScreen = () => (
 );
 
 const SCREEN_MAP = {
-  's-crewonboard': CrewOnBoardScreen,
-  's-crewprofile': CrewProfileScreen,
-  's-cabins': CabinsScreen,
   's-crewchange': CrewChangeScreen,
   's-shoreaccommodation': MasterShoreAccommodationScreen,
   's-familiarization': FamiliarizationScreen,
-  's-crewdocs': CrewDocsScreen,
   's-marpol': MarpolScreen,
   's-medical': MasterMedicalScreen,
-  's-welfare': WelfareScreen,
   's-grievance': GrievanceScreen,
   's-shorecomm': ShoreCommScreen,
   's-suptlink': SuptLinkScreen,
@@ -63,7 +52,6 @@ const SCREEN_MAP = {
   's-circulars': CircularsScreen,
   's-pms': PmsOverviewScreen,
   's-budget': BudgetScreen,
-  's-monthlyreport': MonthlyReportScreen,
   's-aialerts': AiAlertsScreen,
   's-aiassist': AiAssistScreen,
   's-settings': SettingsScreen,

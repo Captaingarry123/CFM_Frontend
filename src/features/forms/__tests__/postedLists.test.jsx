@@ -34,6 +34,15 @@ test('the list in force is the newest accepted one that has started, for each sh
   expect(inForce([night('N1', '2026-12-23'), night('N2', '2026-12-24')], '2026-12-25').map((r) => r.id)).toEqual(['N2']);
 });
 
+test('a menu ends after a week and a work plan after its day, but the next menu still starts from it', async () => {
+  const of = (starterKey, validFrom, values = {}) => list(starterKey, validFrom, { template: { starterKey }, values: { validFrom, ...values } });
+  const both = [of('weekly-menu', '2026-12-19'), of('work-plan-deck', '2026-12-25')];
+  expect(inForce(both, '2026-12-25').map((r) => r.id)).toEqual(['weekly-menu', 'work-plan-deck']);
+  expect(inForce(both, '2026-12-26')).toEqual([]);
+  listFormRecords.mockResolvedValue({ items: [of('weekly-menu', '2020-01-01', { persons: 22, days: [{ date: '2020-01-01', lunch: 'Fish' }] })] });
+  expect((await answersOfLast('weekly-menu', 'v1')).answers).toEqual({ persons: 22, days: [{ lunch: 'Fish' }] });
+});
+
 test('a new list starts from the last one of the same ship, without its date and checks', async () => {
   listFormRecords.mockResolvedValue({ items: [list('OLD', '2026-11-01'), list('NOW', '2026-12-01')] });
   const last = await answersOfLast('muster-list', 'v1');
