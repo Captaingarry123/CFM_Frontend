@@ -3,6 +3,7 @@ import PortalSidebarLogo from '../../../../components/PortalSidebarLogo';
 import PortalLogoutButton from '../../../../components/PortalLogoutButton';
 import { useAuth } from '../../../../contexts/AuthContext';
 import { isSectionPermitted, getLivePortalConfig } from '../../../../utils/portalConfigHelper';
+import { isShown } from './shipRecords';
 import './PortalShellSidebar.css';
 
 export function PortalSidebarSection({ label, children }) {
@@ -54,6 +55,8 @@ export function MasterSidebarLabel({ label }) {
 }
 
 export function PortalSidebarNav({
+  portal,
+  session,
   sections = [],
   activeScreen,
   onNav,
@@ -75,11 +78,11 @@ export function PortalSidebarNav({
       .map((section) => ({
         ...section,
         items: (section.items || []).filter((item) =>
-          isSectionPermitted('vessel', item.id, user)
+          isSectionPermitted('vessel', item.id, user) && isShown(portal, item.id, session)
         ),
       }))
       .filter((section) => section.items && section.items.length > 0);
-  }, [sections, user]);
+  }, [sections, user, portal, session]);
 
   if (variant === 'master') {
     return (

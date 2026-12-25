@@ -137,6 +137,7 @@ const ABOSPortal = ({ onSignOut, session }) => {
     handleRootClick,
     pmsLaunchOverlay
   } = useCrewPortalShell({
+    portal: 'ab-os',
     prefix: PREFIX,
     screenTitles: SCREEN_TITLES,
     defaultScreen: 's-dash',
@@ -165,10 +166,12 @@ const ABOSPortal = ({ onSignOut, session }) => {
       departmentLabel="Deck Department • AB/OS Portal"
       topbarUserId={`${PREFIX}-topbar-user`}
       onSignOut={handleSignOut}
-      onProfileClick={handleProfileClick}
+      onProfileClick={portalHandlers.canOpen('s-myprofile') ? handleProfileClick : undefined}
       overlay={pmsLaunchOverlay}
       sidebarNav={
         <PortalSidebarNav
+          portal="ab-os"
+          session={session}
           sections={SIDEBAR_SECTIONS}
           activeScreen={activeScreen}
           onNav={onNav}
@@ -181,7 +184,7 @@ const ABOSPortal = ({ onSignOut, session }) => {
         pageTitle={pageTitle}
         sessionInfo={sessionInfo}
         handleRootClick={handleRootClick}
-        onProfileClick={handleProfileClick}
+        onProfileClick={portalHandlers.canOpen('s-myprofile') ? handleProfileClick : undefined}
       />
     </PortalShellLayout>
   );

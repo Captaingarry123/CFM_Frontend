@@ -522,6 +522,7 @@ const SecondEngineerPortal = ({ onSignOut, session }) => {
     handleRootClick,
     pmsLaunchOverlay
   } = useCrewPortalShell({
+    portal: 'second-engineer',
     prefix: PORTAL_PREFIX,
     screenTitles: SCREEN_TITLES,
     defaultScreen: 's-dash',
@@ -664,6 +665,8 @@ const SecondEngineerPortal = ({ onSignOut, session }) => {
 
         <div className="sb-content">
           <PortalSidebarNav
+            portal="second-engineer"
+            session={session}
             sections={SIDEBAR_SECTIONS}
             activeScreen={activeScreen}
             onNav={onNav}
@@ -675,6 +678,7 @@ const SecondEngineerPortal = ({ onSignOut, session }) => {
           <button
             type="button"
             className="user-profile-trigger"
+            disabled={!portalHandlers.canOpen('s-myprofile')}
             title="Profile"
             onClick={() => {
               onNav('s-myprofile');

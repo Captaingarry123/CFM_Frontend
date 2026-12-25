@@ -597,6 +597,7 @@ const ChiefOfficerPortal = ({ onSignOut, session }) => {
     handleRootClick,
     pmsLaunchOverlay
   } = useCrewPortalShell({
+    portal: 'chief-officer',
     prefix: PORTAL_PREFIX,
     screenTitles: SCREEN_TITLES,
     defaultScreen: 's-dash',
@@ -915,6 +916,8 @@ const ChiefOfficerPortal = ({ onSignOut, session }) => {
 
         <div className="sb-content">
           <PortalSidebarNav
+            portal="chief-officer"
+            session={session}
             sections={SIDEBAR_SECTIONS}
             activeScreen={activeScreen}
             onNav={onNav}
@@ -926,6 +929,7 @@ const ChiefOfficerPortal = ({ onSignOut, session }) => {
           <button
             type="button"
             className="user-profile-trigger"
+            disabled={!portalHandlers.canOpen('s-myprofile')}
             data-action="openMyProfile"
             title="View my profile"
           >

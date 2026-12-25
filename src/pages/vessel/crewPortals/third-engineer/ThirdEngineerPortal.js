@@ -216,6 +216,7 @@ const ThirdEngineerPortal = ({ onSignOut, session }) => {
     handleRootClick,
     pmsLaunchOverlay
   } = useCrewPortalShell({
+    portal: 'third-engineer',
     prefix: PREFIX,
     screenTitles: SCREEN_TITLES,
     defaultScreen: 's-dash',
@@ -242,6 +243,8 @@ const ThirdEngineerPortal = ({ onSignOut, session }) => {
       overlay={pmsLaunchOverlay}
       sidebarNav={
         <PortalSidebarNav
+          portal="third-engineer"
+          session={session}
           sections={SIDEBAR_SECTIONS}
           activeScreen={activeScreen}
           onNav={onNav}

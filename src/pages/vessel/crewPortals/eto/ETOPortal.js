@@ -161,6 +161,7 @@ const ETOPortal = ({ onSignOut, session }) => {
     handleRootClick,
     pmsLaunchOverlay
   } = useCrewPortalShell({
+    portal: 'eto',
     prefix: PREFIX,
     screenTitles: SCREEN_TITLES,
     defaultScreen: 's-dash',
@@ -197,10 +198,12 @@ const ETOPortal = ({ onSignOut, session }) => {
       departmentLabel="Engine Department • ETO Portal"
       topbarUserId={`${PREFIX}-topbar-user`}
       onSignOut={handleSignOut}
-      onProfileClick={handleProfileClick}
+      onProfileClick={portalHandlers.canOpen('s-myprofile') ? handleProfileClick : undefined}
       overlay={pmsLaunchOverlay}
       sidebarNav={
         <PortalSidebarNav
+          portal="eto"
+          session={session}
           sections={SIDEBAR_SECTIONS}
           activeScreen={activeScreen}
           onNav={onNav}

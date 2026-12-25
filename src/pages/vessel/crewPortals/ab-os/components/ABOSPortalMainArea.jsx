@@ -44,7 +44,7 @@ const ABOSPortalMainArea = ({
       />
 
       <div className="content" ref={contentRef}>
-        {Object.entries(SCREEN_MAP).map(([screenId, ScreenComponent]) => (
+        {Object.entries(SCREEN_MAP).filter(([screenId]) => portalHandlers.canOpen(screenId)).map(([screenId, ScreenComponent]) => (
           <PortalScreen
             key={screenId}
             id={screenId}

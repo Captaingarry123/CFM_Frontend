@@ -240,6 +240,7 @@ const SecondOfficerPortal = ({ onSignOut, session }) => {
     handleRootClick,
     pmsLaunchOverlay
   } = useCrewPortalShell({
+    portal: 'second-officer',
     prefix: PREFIX,
     screenTitles: SCREEN_TITLES,
     defaultScreen: 's-dash',
@@ -273,10 +274,12 @@ const SecondOfficerPortal = ({ onSignOut, session }) => {
       departmentLabel="Deck Department • 2nd Officer Portal"
       topbarUserId={`${PREFIX}-topbar-user`}
       onSignOut={handleSignOut}
-      onProfileClick={handleProfileClick}
+      onProfileClick={portalHandlers.canOpen('s-myprofile') ? handleProfileClick : undefined}
       overlay={pmsLaunchOverlay}
       sidebarNav={
         <PortalSidebarNav
+          portal="second-officer"
+          session={session}
           sections={SIDEBAR_SECTIONS}
           activeScreen={activeScreen}
           onNav={onNav}

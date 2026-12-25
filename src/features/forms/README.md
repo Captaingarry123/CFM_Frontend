@@ -22,6 +22,7 @@ Rules:
 - The server decides what each role may start and see. The screen never filters for security.
 - A question whose label says UTC is typed and shown in UTC; other times are local.
 - A screen without a server source shows `ExampleNote`. To make one real, add it to `shipRecords.js`.
+  Until then only the demo login has it in the menu; a real crew login cannot open it (`isShown`).
 - States are words, never colour alone.
 - To add the hub to a rebuilt portal: `forms: FormsHubScreen` in its `screens.js` and a `forms` item in `nav.js`.
   Until then every role can use it at `/forms`.

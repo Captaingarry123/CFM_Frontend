@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { usePmsLaunch } from './usePmsLaunch';
 import { openForm } from '../../../../features/forms/formDialogs';
+import { isShown } from './shipRecords';
 import { answerUnsavedClick, MODAL_FORMS, warnBeforeTyping } from './unsavedForms';
 
 export function normalizeScreenTitles(screenTitles) {
@@ -16,6 +17,7 @@ export function normalizeScreenTitles(screenTitles) {
  * Shared navigation / tab / modal state for crew rank vessel portals.
  */
 export function useCrewPortalShell({
+  portal,
   prefix,
   screenTitles,
   defaultScreen = 's-dash',
@@ -25,7 +27,12 @@ export function useCrewPortalShell({
   session = null
 }) {
   const contentRef = useRef(null);
-  const titles = useMemo(() => normalizeScreenTitles(screenTitles), [screenTitles]);
+  // Only screens this login may open: an old bookmark or a remembered screen falls back to the dashboard.
+  const titles = useMemo(
+    () => Object.fromEntries(Object.entries(normalizeScreenTitles(screenTitles)).filter(([id]) => isShown(portal, id, session))),
+    [screenTitles, portal, session]
+  );
+  const canOpen = useCallback((id) => Boolean(titles[id]), [titles]);
   const navigate = useNavigate();
   const { tierId, screenId } = useParams();
   const vesselBasePath = `/vessel/crew-portal/${tierId || '1'}`;
@@ -143,6 +150,7 @@ export function useCrewPortalShell({
   );
 
   const portalHandlers = {
+    canOpen,
     activeScreen,
     activeTabs,
     activeModal,

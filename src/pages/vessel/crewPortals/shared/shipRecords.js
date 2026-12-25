@@ -64,4 +64,11 @@ export const shipRecords = (portal, screen) =>
   (ownService(portal, screen) ? undefined : OF_PORTAL[portal]?.[screen] || SCREENS[screen]);
 
 /** True when everything on the screen is made up, and must say so. */
-export const isExample = (portal, screen) => !isDashboard(screen) && !ownService(portal, screen) && !shipRecords(portal, screen);
+export const isExample = (portal, screen) =>
+  screen !== 's-inbox' && !isDashboard(screen) && !ownService(portal, screen) && !shipRecords(portal, screen);
+
+/**
+ * A real crew login gets working screens only (Ganesh, 25 Dec 2026): a made-up muster
+ * list is a danger on a real ship, also with a note above it. The demo login gets all.
+ */
+export const isShown = (portal, screen, session) => Boolean(session?.demoLogin) || !isExample(portal, screen);
