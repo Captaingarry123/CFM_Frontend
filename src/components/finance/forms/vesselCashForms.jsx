@@ -150,7 +150,6 @@ const vesselCashForms = {
     workflow: 'WF-CTM',
     lead: "The Master's request for cash on board. The port agent delivers it and the Master signs for it.",
     route: 'Financial Controller → Treasury pays the port agent → Master signs',
-    keepsReference: true,
     sections: [
       {
         title: 'Request',
@@ -246,7 +245,6 @@ const vesselCashForms = {
     workflow: 'WF-MCA',
     lead: 'From the papers the Master sends every month: the list signed by the crew, the vouchers and the cash count.',
     route: 'Financial Controller → Payroll checks the advances',
-    keepsReference: true,
     initial: () => ({ period: periodAt(0) }),
     sections: [
       {

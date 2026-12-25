@@ -41,7 +41,6 @@ const storeForms = {
   'cylinder-receive': {
     title: 'Receive Gas Cylinder',
     icon: 'fa-truck-ramp-box',
-    keepsReference: true,
     sections: [
       {
         fields: [

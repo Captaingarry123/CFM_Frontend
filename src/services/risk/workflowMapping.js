@@ -11,6 +11,7 @@
  * STEPS       how to complete a step from a form: { action, values, note }
  */
 import { dayFromToday, isBreach } from '../../components/risk/rules';
+import { evidenceOf } from '../v2/filesApi';
 
 const DAY = 864e5;
 
@@ -385,12 +386,12 @@ export function stepRequest(formId, { action, note, values }, record) {
       note,
       ...request,
       values: request.values && given(request.values),
-      evidence: values.evidence && [{ name: values.evidence }],
+      evidence: evidenceOf(values.evidence),
     });
   }
   const request = other(values);
   if (action === 'return' && REOPEN[formId]) request.action = REOPEN[formId];
-  return { ...request, note: values.reason || note };
+  return given({ ...request, note: values.reason || note, evidence: evidenceOf(values.evidence) });
 }
 
 /** Buttons the server does not offer at this step, so the form can leave them out. */

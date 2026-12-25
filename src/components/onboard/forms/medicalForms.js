@@ -208,7 +208,6 @@ const medicalForms = {
   'medical-certificate': {
     title: 'New Medical Certificate',
     icon: 'fa-heart-pulse',
-    keepsReference: true,
     lead: 'Issued ashore by an approved doctor (MLC / STCW). The old date stays until Crewing has verified the original.',
     sections: [
       {

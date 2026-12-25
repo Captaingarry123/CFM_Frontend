@@ -49,8 +49,7 @@ async function call(request, fallback) {
 
 export async function loadWorkspace() {
   const workspace = await call(apiV2.get('/finance/workspace'), 'Could not load the finance data.');
-  // Uploading files is not connected anywhere yet; a form keeps the name of the document instead.
-  return { ...workspace, isLive: true, loadedAt: new Date().toISOString(), missing: [...(workspace.missing || []), 'files'] };
+  return { ...workspace, isLive: true, loadedAt: new Date().toISOString() };
 }
 
 export const loadDepartment = (name) => call(apiV2.get(`/finance/departments/${name}`), 'Could not load this list.');

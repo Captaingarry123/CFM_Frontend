@@ -6,10 +6,12 @@
  * record that waits on somebody else simply has no buttons here. An action opens
  * its questions first and is only sent with Confirm.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import toast from 'react-hot-toast';
 import { v2ErrorMessage } from '../../services/v2/apiV2Client';
 import { actOnWorkflowRecord, getWorkflowRecord, listPeople } from '../../services/v2/inboxApi';
+import FileField from '../files/FileField';
+import FileLinks from '../files/FileLinks';
 import { Button, Field, TextArea, TextInput } from '../client-admin/parts';
 import { ACTION_FIELDS, actionBody, answerRows, canAnswerHere, isReady, words } from './inboxRules';
 
@@ -92,9 +94,11 @@ function ActionField({ name, value, onChange }) {
 }
 
 function ActionForm({ action, busy, onCancel, onConfirm }) {
+  const filesId = useId();
   const [values, setValues] = useState({});
   const [note, setNote] = useState('');
-  const [evidence, setEvidence] = useState('');
+  const [evidence, setEvidence] = useState([]);
+  const [uploading, setUploading] = useState(false);
   const input = { values, note, evidence };
   return (
     <div className="grid gap-3">
@@ -102,17 +106,16 @@ function ActionForm({ action, busy, onCancel, onConfirm }) {
       {action.fields.map((f) => (
         <ActionField key={f} name={f} value={values[f] || ''} onChange={(v) => setValues((cur) => ({ ...cur, [f]: v }))} />
       ))}
-      {action.needsEvidence ? (
-        <Field label="Evidence" hint="One document name or reference per line. Attaching files is not connected yet.">
-          <TextArea value={evidence} onChange={setEvidence} rows={3} />
-        </Field>
-      ) : null}
+      <div className="flex flex-col gap-1 !text-xs">
+        <label htmlFor={filesId} className="font-medium !text-dx-muted">{action.needsEvidence ? 'Documents' : 'Documents (optional)'}</label>
+        <FileField id={filesId} value={evidence} onChange={setEvidence} onBusy={setUploading} />
+      </div>
       <Field label={action.needsNote ? 'Note' : 'Note (optional)'} hint={action.needsNote ? 'At least 5 characters' : undefined}>
         <TextArea value={note} onChange={setNote} />
       </Field>
       <div className="flex flex-wrap justify-end gap-2">
         <Button kind="secondary" disabled={busy} onClick={onCancel}>Cancel</Button>
-        <Button disabled={busy || !isReady(action, input)} onClick={() => onConfirm(actionBody(action, input))}>
+        <Button disabled={busy || uploading || !isReady(action, input)} onClick={() => onConfirm(actionBody(action, input))}>
           Confirm
         </Button>
       </div>
@@ -229,7 +232,7 @@ export default function WorkflowRecordView({ recordId, onClose, onChanged, backL
               {h.note ? <p className="whitespace-pre-wrap !text-dx-muted">{h.note}</p> : null}
               {/* The first step's answers are the Details above. */}
               {i > 0 && h.values ? <Answers rows={answerRows(h.values)} /> : null}
-              {h.evidence?.length ? <p className="!text-dx-muted">Evidence: {h.evidence.map((e) => e.name).join(', ')}</p> : null}
+              {h.evidence?.length ? <div className="!mt-1"><FileLinks files={h.evidence} /></div> : null}
             </li>
           ))}
         </ol>

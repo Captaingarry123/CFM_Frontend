@@ -41,7 +41,6 @@ const complianceForms = {
     title: 'Screen Vendor (Sanctions / KYC)',
     icon: 'fa-user-shield',
     workflow: 'WF-SCR',
-    keepsReference: true,
     route: 'Clear → update record · match → Risk & Compliance Manager decides',
     lead: 'Check the vendor, its owners and directors. A possible or true match goes to the Risk & Compliance Manager.',
     sections: [

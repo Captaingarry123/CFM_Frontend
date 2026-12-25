@@ -171,3 +171,16 @@ test('every step on the server has a form that exists and can be sent', () => {
     })
   );
 });
+
+test('an uploaded report goes with the screening step, or with the record when somebody else screens', async () => {
+  const evidence = [{ id: 'f1', name: 'report.pdf' }];
+  apiV2.post.mockResolvedValue({ data: record({}) });
+  await riskApi.submitForm('vendor-screening', { action: 'submit', values: { partyType: 'Vendor', partyName: 'Alpha', result: 'Clear', checks: ['PEP'], evidence } });
+  const [raised, screened] = apiV2.post.mock.calls.map(([, body]) => body);
+  expect(raised.evidence).toBeUndefined();
+  expect(screened.evidence).toEqual([{ fileId: 'f1' }]);
+
+  apiV2.post.mockClear();
+  await riskApi.submitForm('data-protection-case', { action: 'submit', values: { caseType: 'Access request', description: 'Wants a copy', receivedOn: '2026-12-01', evidence } });
+  expect(apiV2.post.mock.calls[0][1].evidence).toEqual([{ fileId: 'f1' }]);
+});

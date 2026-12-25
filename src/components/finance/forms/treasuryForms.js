@@ -57,7 +57,6 @@ const treasuryForms = {
     icon: 'fa-building-columns',
     workflow: 'WF-BKA',
     route: 'Financial Controller → Finance Director (two signatures) → bank',
-    keepsReference: true,
     sections: [
       {
         title: 'Change',
@@ -165,7 +164,6 @@ const treasuryForms = {
     icon: 'fa-receipt',
     workflow: 'WF-EXP',
     route: 'Financial Controller approves → Accounts Payable pays',
-    keepsReference: true,
     initial: () => ({ date: dayFromToday() }),
     sections: [
       {
@@ -243,7 +241,6 @@ const treasuryForms = {
     icon: 'fa-coins',
     workflow: 'WF-PCR',
     route: 'Financial Controller → Treasury',
-    keepsReference: true,
     initial: ({ model: { pettyCash } }) => ({
       countedCash: pettyCash.balance,
       amount: Math.max(0, pettyCash.float - pettyCash.balance),

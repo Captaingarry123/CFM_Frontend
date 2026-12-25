@@ -45,7 +45,6 @@ const personalForms = {
   'certificate-renewal': {
     title: 'Send Renewed Certificate',
     icon: 'fa-upload',
-    keepsReference: true,
     lead: 'The old date stays until Crewing has verified the original at the next port.',
     sections: [
       {

@@ -82,13 +82,13 @@ test('steps with specialist risk questions are not offered here', () => {
 
 test('an action is ready only with its required answers, note and evidence', () => {
   const action = { id: 'implemented', fields: ['result', 'workDone', 'newDueDate'], needsNote: false, needsEvidence: true };
-  const input = { values: { result: 'implemented', workDone: 'Done' }, note: '', evidence: ' photo.jpg \n\n' };
+  const input = { values: { result: 'implemented', workDone: 'Done' }, note: '', evidence: [{ id: 'f1', name: 'photo.jpg' }] };
   expect(isReady(action, input)).toBe(true);
-  expect(isReady(action, { ...input, evidence: ' ' })).toBe(false);
+  expect(isReady(action, { ...input, evidence: [] })).toBe(false);
   expect(isReady(action, { ...input, values: { workDone: 'Done' } })).toBe(false);
   expect(isReady({ id: 'return', fields: [], needsNote: true }, { note: 'no' })).toBe(false);
   expect(actionBody(action, input)).toEqual({
-    action: 'implemented', values: { result: 'implemented', workDone: 'Done' }, evidence: [{ name: 'photo.jpg' }],
+    action: 'implemented', values: { result: 'implemented', workDone: 'Done' }, evidence: [{ fileId: 'f1' }],
   });
 });
 

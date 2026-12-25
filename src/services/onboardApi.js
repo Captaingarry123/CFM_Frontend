@@ -51,8 +51,7 @@ async function call(request, fallback) {
 
 export async function loadWorkspace() {
   const workspace = await call(() => apiV2.get('/onboard/workspace'), 'Could not load your portal.');
-  // Uploading files is not connected anywhere yet; a form keeps the name of the document instead.
-  return { ...workspace, isLive: true, loadedAt: new Date().toISOString(), missing: [...(workspace.missing || []), 'files'] };
+  return { ...workspace, isLive: true, loadedAt: new Date().toISOString() };
 }
 
 /** `request` is { record, itemId, action, note, values }. */

@@ -13,6 +13,7 @@ import { printRiskReport } from './riskReport';
 import { stepLabel, workflowOf } from './rules';
 import { Button, Dialog, Note, Notice, Stack } from './parts';
 import { useWorkspace } from './workspaceContext';
+import FileField from '../../features/files/FileField';
 
 const ACTIONS_WITH_REASON = ['return', 'reject', 'escalate', 'withdraw', 'cancel'];
 const DEFAULT_ACTIONS = [{ id: 'submit', label: 'Submit', primary: true }];
@@ -47,30 +48,11 @@ function startingValues(sections, start) {
   return { ...start, ...values };
 }
 
-/**
- * Documents cannot be uploaded yet. A step keeps the name of the document instead;
- * a new record has no place for it, so there the field is left out.
- */
-function withoutUpload(field, keepsReference) {
-  if (field.type !== 'files') return field;
-  return (
-    keepsReference && {
-      ...field,
-      type: 'text',
-      hint: 'Uploading files is not connected yet. Give the name of the document and where it is kept.',
-    }
-  );
-}
-
 /** The fields that apply here: some depend on what is connected or on the buttons that are offered. */
-function fieldsToShow({ fields }, form, context, hiddenButtons) {
-  const { model, record } = context;
-  const keepsReference = Boolean(record) || Boolean(form.keepsReference);
+function fieldsToShow({ fields }, context, hiddenButtons) {
   return fields
     .filter((field) => !field.when || field.when(context))
-    .filter((field) => !field.requiredFor?.every((action) => hiddenButtons.includes(action)))
-    .map((field) => (model.has('files') ? field : withoutUpload(field, keepsReference)))
-    .filter(Boolean);
+    .filter((field) => !field.requiredFor?.every((action) => hiddenButtons.includes(action)));
 }
 
 /** `record` is given when the form completes a step, and missing when it starts something. */
@@ -81,7 +63,7 @@ export default function FormDialog({ form: formId, record = null, item, preset, 
   const isStep = Boolean(record);
   const hiddenButtons = record?.hiddenButtons || [];
   const sections = [...form.sections, ...(isStep && !form.ownNotes ? [{ title: 'Your notes', fields: [STEP_NOTE] }] : [])]
-    .map((section) => ({ ...section, fields: fieldsToShow(section, form, context, hiddenButtons) }))
+    .map((section) => ({ ...section, fields: fieldsToShow(section, context, hiddenButtons) }))
     .filter((section) => section.fields.length > 0);
 
   const [values, setValues] = useState(() =>
@@ -91,6 +73,7 @@ export default function FormDialog({ form: formId, record = null, item, preset, 
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState({}); // field name: true while its files are on their way
   const body = useRef(null);
 
   const setValue = (name, value) => {
@@ -152,6 +135,7 @@ export default function FormDialog({ form: formId, record = null, item, preset, 
     else onClose();
   };
 
+  const isUploading = Object.values(uploading).some(Boolean);
   const workflow = record ? workflowOf(record) : workflowOf({ workflow: form.workflow });
   const actions = (form.actions || DEFAULT_ACTIONS).filter((action) => !hiddenButtons.includes(action.id));
   const lead = typeof form.lead === 'function' ? form.lead(context) : form.lead;
@@ -166,7 +150,7 @@ export default function FormDialog({ form: formId, record = null, item, preset, 
           {form.route ? <Note>{form.route}</Note> : null}
           <Button onClick={onClose}>Cancel</Button>
           {actions.map((action) => (
-            <Button key={action.id} primary={action.primary} disabled={saving || Boolean(record?.blockedReason)} onClick={() => run(action)}>
+            <Button key={action.id} primary={action.primary} disabled={saving || isUploading || Boolean(record?.blockedReason)} onClick={() => run(action)}>
               {action.label}
             </Button>
           ))}
@@ -197,6 +181,7 @@ export default function FormDialog({ form: formId, record = null, item, preset, 
                     value={values[field.name]}
                     error={errors[field.name]}
                     onChange={(value) => setValue(field.name, value)}
+                    onBusy={(busy) => setUploading((current) => ({ ...current, [field.name]: busy }))}
                   />
                 ))}
               </div>
@@ -211,7 +196,7 @@ export default function FormDialog({ form: formId, record = null, item, preset, 
 
 const CONTROL = 'w-full rounded-[var(--dx-radius-sm)] border border-dx-border-strong bg-dx-surface !px-3 !py-1.5 !text-[13px]';
 
-function Field({ field, context, values, value, error, onChange }) {
+function Field({ field, context, values, value, error, onChange, onBusy }) {
   const id = useId();
   const wide = ['textarea', 'checks', 'lines'].includes(field.type);
   const isGroup = field.type === 'checks' || field.type === 'lines';
@@ -256,7 +241,16 @@ function Field({ field, context, values, value, error, onChange }) {
       {field.type === 'lines' ? (
         <Lines field={field} context={context} values={values} labelId={`${id}-label`} lines={value} onChange={onChange} />
       ) : (
-        <Control field={field} control={control} labelId={`${id}-label`} options={optionsOf(field, context)} value={value} onChange={onChange} />
+        <Control
+          field={field}
+          control={control}
+          labelId={`${id}-label`}
+          options={optionsOf(field, context)}
+          value={value}
+          onChange={onChange}
+          onBusy={onBusy}
+          isLive={context.model.isLive}
+        />
       )}
       {error || hint ? (
         <p id={`${id}-help`} className={`!mt-1 !text-[11px] ${error ? 'text-dx-danger' : 'text-dx-muted'}`}>
@@ -267,7 +261,7 @@ function Field({ field, context, values, value, error, onChange }) {
   );
 }
 
-function Control({ field, control, labelId, options, value, onChange }) {
+function Control({ field, control, labelId, options, value, onChange, onBusy, isLive }) {
   switch (field.type) {
     case 'select':
       return (
@@ -302,6 +296,7 @@ function Control({ field, control, labelId, options, value, onChange }) {
         </div>
       );
     case 'files':
+      if (isLive) return <FileField {...control} value={value} onChange={onChange} onBusy={onBusy} />;
       return <input {...control} type="file" multiple className={CONTROL} onChange={(event) => onChange([...event.target.files])} />;
     default:
       return (
