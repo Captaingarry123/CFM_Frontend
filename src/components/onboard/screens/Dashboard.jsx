@@ -24,7 +24,7 @@ const report = (reportType) => ({ form: 'qhse-report', label: reportType, preset
 const SHORTCUTS = {
   [FITTER]: [PERMIT, HAZARD, report('Near miss'), report('Equipment / safety defect')],
   [WELDER]: [PERMIT, HAZARD, report('Near miss')],
-  [SAFETY_OFFICER]: [HAZARD, report('Drill report'), report('Toolbox talk')],
+  [SAFETY_OFFICER]: [{ opens: 'permits', label: 'Permits to check' }, HAZARD, report('Drill report'), report('Toolbox talk')],
   [MEDIC]: [{ form: 'consultation', label: 'New consultation' }, HAZARD, report('Incident')],
 };
 
@@ -145,8 +145,8 @@ export default function OnboardDashboard({ goTo }) {
     >
       <DashboardSection title="Start">
         <ButtonRow>
-          {SHORTCUTS[me.role].map(({ form, label, preset }, index) => (
-            <Button key={label} primary={index === 0} icon="fa-plus" onClick={() => openForm(form, { preset })}>{label}</Button>
+          {SHORTCUTS[me.role].map(({ form, label, preset, opens }, index) => (
+            <Button key={label} primary={index === 0} icon={opens ? 'fa-arrow-right' : 'fa-plus'} onClick={() => (opens ? goTo(opens) : openForm(form, { preset }))}>{label}</Button>
           ))}
         </ButtonRow>
       </DashboardSection>

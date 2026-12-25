@@ -3,7 +3,7 @@ import React from 'react';
 import { Button } from '../../risk/parts';
 import { badgeColumn, buttonsColumn, RecordButtons, textColumn } from '../../risk/recordColumns';
 import { roleLabel } from '../../risk/roles';
-import { formatDate, formatTime, isOpen } from '../../risk/rules';
+import { formatDate, formatTime, isOpen, stepLabel } from '../../risk/rules';
 import { useWorkspace } from '../../risk/workspaceContext';
 import { canSignPermit, canStopPermit } from '../forms/permitForms';
 import { FITTER, SAFETY_OFFICER, WELDER } from '../roles';
@@ -35,7 +35,7 @@ export function OnboardButtons({ record }) {
   const report = record.data.qhseReference ? null : reportOn(record, me);
   return (
     <>
-      <RecordButtons record={record} />
+      <RecordButtons record={record} actLabel={stepLabel(record)} />
       {isMyJob ? <Button small icon="fa-pen" onClick={() => openForm('job-progress', { record })}>Progress</Button> : null}
       {needsPermit ? (
         <Button small icon="fa-file-signature" onClick={() => openForm('permit-request', { preset: permit })}>Request permit</Button>

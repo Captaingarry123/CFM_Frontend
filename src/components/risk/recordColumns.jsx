@@ -58,14 +58,15 @@ export function useRecordColumns() {
   };
 }
 
-export function RecordButtons({ record }) {
+/** `actLabel` names the step on the button, for departments where people do not read the Step column first. */
+export function RecordButtons({ record, actLabel = 'Act' }) {
   const { department, model, openForm, openRecord } = useWorkspace();
   const form = department.stepFormOf(record);
   return (
     <>
       {form && model.isMine(record) ? (
         <Button small primary icon="fa-bolt" onClick={() => openForm(form, { record })}>
-          Act
+          {actLabel}
         </Button>
       ) : null}
       <Button small icon="fa-eye" onClick={() => openRecord(record.id)} aria-label={`View ${record.id}`}>

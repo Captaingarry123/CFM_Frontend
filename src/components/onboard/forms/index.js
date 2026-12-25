@@ -28,16 +28,17 @@ const EVERYBODY = ['hazard-report', 'qhse-report', ...Object.keys(personalForms)
 const WORKSHOP = ['permit-request', 'permit-hand-back', ...Object.keys(jobForms)];
 
 /**
- * The Safety Officer cannot request a permit: they check it, and nobody checks
- * their own work. They may open the form for the signature, but the PIN is that of
- * the signer.
+ * The Safety Officer may request a permit too, for work of crew without a portal
+ * of this kind. They then check their own request, so what protects that work is
+ * the signature: it always comes from the Chief Engineer or the Master, with their
+ * own PIN, also when the Safety Officer opens the form for them.
  */
 const FORMS_OF = {
   [FITTER]: [...EVERYBODY, ...WORKSHOP, 'equipment-check'],
   [WELDER]: [...EVERYBODY, ...WORKSHOP, ...Object.keys(storeForms)],
   [SAFETY_OFFICER]: [
     ...EVERYBODY,
-    'permit-check', 'permit-sign', 'permit-close', 'permit-stop',
+    'permit-request', 'permit-hand-back', 'permit-check', 'permit-sign', 'permit-close', 'permit-stop',
     'hazard-action', 'hazard-close', 'injury-acknowledge', 'equipment-check', 'detector-calibration',
   ],
   [MEDIC]: [...EVERYBODY, ...Object.keys(medicalForms)],

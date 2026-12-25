@@ -158,6 +158,7 @@ function noteDrugMovement(state, me, medicine, { change, reason, witness }) {
 const notifyFitness = (state, me, { patientName, workRelated, fitness, days }) =>
   start(state, me, 'injury-notice', 'WF-INJ', {
     patientName, workRelated, fitness, days: fitness === FIT ? '' : days, happenedOn: dayFromToday(),
+    note: workRelated === 'Yes' ? 'Work-related: report it as an incident under QHSE Reports' : 'Not work-related',
   });
 
 function consult(state, me, values) {
@@ -245,7 +246,7 @@ const LIST_FORMS = {
 
   'radio-advice': (state, me, itemId, { patient, centre, advice, medevac }) => {
     const { id } = log(state.radioAdvice, 'TMAS', me, { patient: crewName(state, patient), centre, advice, medevac });
-    return `${id} logged${medevac === 'Yes' ? '. MEDEVAC: the Master informs the company' : ''}`;
+    return `${id} logged${medevac === 'Yes' ? '. MEDEVAC: the Master informs the company. If needed, send a safety concern to the DPA under QHSE Reports' : ''}`;
   },
   'medicine-receive': (state, me, itemId, { quantity, batch, expiresOn }) => {
     const medicine = medicineOf(state, itemId);
