@@ -7,7 +7,6 @@ import SecondOfficerPortalModals from './SecondOfficerPortalModals';
 import {
   PmsScreen,
   MedLogScreen,
-  DailyReportScreen,
   ShoreCommScreen,
   AiAlertsScreen,
   SettingsScreen,
@@ -19,7 +18,6 @@ import {
 const SCREEN_MAP = {
   's-pms': PmsScreen,
   's-medlog': MedLogScreen,
-  's-dailyreport': DailyReportScreen,
   's-shorecomm': ShoreCommScreen,
   's-aialerts': AiAlertsScreen,
   's-settings': SettingsScreen,

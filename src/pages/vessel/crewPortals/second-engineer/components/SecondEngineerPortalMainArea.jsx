@@ -10,7 +10,6 @@ import { SE_PROFILE_CERTIFICATES } from '../shared/data/secondEngineerPortalData
 import {
   PmsScreen,
   MaintScheduleScreen,
-  WorkshopScreen,
   DryDockScreen,
   EngCrewScreen,
   MonthlyReportScreen,
@@ -23,7 +22,6 @@ import {
 const SCREEN_MAP = {
   's-pms': PmsScreen,
   's-maintschedule': MaintScheduleScreen,
-  's-workshop': WorkshopScreen,
   's-drydock': DryDockScreen,
   's-engcrew': EngCrewScreen,
   's-monthlyreport': MonthlyReportScreen,

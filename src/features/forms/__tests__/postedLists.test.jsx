@@ -51,5 +51,5 @@ test('the muster list page shows the list in force in full, or says there is non
   unmount();
   listFormRecords.mockResolvedValue({ items: [], total: 0 });
   render(<FormRecordsScreen {...shipRecords('cook-steward', 's-emergency')} />);
-  expect(await screen.findByText(/Nothing is in force/)).toBeInTheDocument();
+  expect(await screen.findByText(/Nothing is here for this ship/)).toBeInTheDocument();
 });

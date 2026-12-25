@@ -9,19 +9,11 @@ import ThirdEngineerPortalModals from './ThirdEngineerPortalModals';
 import { TE_PROFILE_CERTIFICATES } from '../shared/data/thirdEngineerPortalData';
 import {
   PmsScreen,
-  ReadingsScreen,
-  DailyReportScreen,
 } from '../pages';
 
 const SCREEN_MAP = {
   's-pms': PmsScreen,
-  's-readings': ReadingsScreen,
-  's-dailyreport': DailyReportScreen,
 };
-
-const SCREENS_WITH_HANDLERS = new Set([
-  's-pms', 's-readings',
-]);
 
 const ThirdEngineerPortalMainArea = ({
   portalHandlers,
@@ -44,11 +36,7 @@ const ThirdEngineerPortalMainArea = ({
       <div className="content" ref={contentRef}>
         {Object.entries(SCREEN_MAP).filter(([screenId]) => portalHandlers.canOpen(screenId)).map(([screenId, ScreenComponent]) => (
           <PortalScreen key={screenId} id={screenId} screenId={screenId} activeScreen={activeScreen} example={isExample('third-engineer', screenId)}>
-            {SCREENS_WITH_HANDLERS.has(screenId) ? (
-              <ScreenComponent portalHandlers={portalHandlers} />
-            ) : (
-              <ScreenComponent />
-            )}
+            <ScreenComponent portalHandlers={portalHandlers} />
           </PortalScreen>
         ))}
 

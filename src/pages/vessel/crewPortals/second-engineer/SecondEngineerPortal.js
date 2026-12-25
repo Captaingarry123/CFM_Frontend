@@ -66,6 +66,18 @@ const SCREEN_TITLES = {
     'icon': "fa-triangle-exclamation",
     'label': "Deficiency Tracking"
   },
+  's-readings': {
+    'icon': "fa-temperature-half",
+    'label': "Engine Room Readings"
+  },
+  's-maineng': {
+    'icon': "fa-gear",
+    'label': "Main Engine"
+  },
+  's-auxsys': {
+    'icon': "fa-gears",
+    'label': "Auxiliary Machinery"
+  },
   's-condition': {
     'icon': "fa-wave-square",
     'label': "Condition Monitoring"
@@ -242,6 +254,24 @@ const SIDEBAR_SECTIONS = [
   {
     "label": "",
     "items": [
+      {
+        "id": "s-readings",
+        "icon": "fa-solid fa-temperature-half",
+        "label": "Engine Room Readings",
+        "itemClass": "sb-item"
+      },
+      {
+        "id": "s-maineng",
+        "icon": "fa-solid fa-gear",
+        "label": "Main Engine",
+        "itemClass": "sb-item"
+      },
+      {
+        "id": "s-auxsys",
+        "icon": "fa-solid fa-gears",
+        "label": "Auxiliary Machinery",
+        "itemClass": "sb-item"
+      },
       {
         "id": "s-condition",
         "icon": "fa-solid fa-wave-square",

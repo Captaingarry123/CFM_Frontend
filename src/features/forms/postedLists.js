@@ -1,4 +1,4 @@
-/** Which muster list, watch schedule or stock count is in force, and what a new one starts from. */
+/** Which muster list, watch schedule, stock count or set of readings is the newest, and what a new one starts from. */
 import { listFormRecords } from '../../services/v2/formsApi';
 import { FORM_EXTRAS } from './formDialogs';
 
@@ -32,6 +32,11 @@ export async function answersOfLast(starterKey, vesselId) {
   const last = inForce(await closed(starterKey), '9999-12-31').find((r) => r.vessel?.id === vesselId);
   if (!last) return null;
   const { validFrom, covered, ...answers } = last.values;
-  (FORM_EXTRAS[starterKey]?.askAgain || []).forEach((key) => delete answers[key]); // the losses of the last count are not those of this one
+  // The losses of the last count are not those of this one, and the pressure of the last watch is not that of now.
+  (FORM_EXTRAS[starterKey]?.askAgain || []).forEach((path) => {
+    const [key, column] = path.split('.');
+    if (!column) delete answers[key];
+    else if (Array.isArray(answers[key])) answers[key] = answers[key].map(({ [column]: old, ...row }) => row);
+  });
   return { reference: last.reference, answers };
 }

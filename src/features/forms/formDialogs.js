@@ -63,6 +63,24 @@ export const FORM_DIALOGS = {
   equipmentBridge: { title: 'Check bridge equipment', listed: 'Bridge and signals', starterKeys: ['equipment-bridge'], wide: true },
   equipmentRadio: { title: 'Check radio equipment', listed: 'Radio', starterKeys: ['equipment-radio'], wide: true },
   equipmentMedical: { title: 'Check medical equipment', listed: 'Medical', starterKeys: ['equipment-medical'], wide: true },
+  equipmentAuxiliary: { title: 'Check auxiliary machinery', listed: 'Auxiliary machinery', starterKeys: ['equipment-auxiliary'], wide: true },
+  equipmentWorkshop: { title: 'Check workshop and tools', listed: 'Workshops and tools', starterKeys: ['equipment-workshop'], wide: true },
+  equipmentSwitchboards: { title: 'Check switchboards', listed: 'Switchboards', starterKeys: ['equipment-switchboards'], wide: true },
+  equipmentBatteries: { title: 'Check batteries and UPS', listed: 'Batteries and UPS', starterKeys: ['equipment-batteries'], wide: true },
+  equipmentLighting: { title: 'Check lighting', listed: 'Lighting', starterKeys: ['equipment-lighting'], wide: true },
+  equipmentAutomation: { title: 'Check alarms and automation', listed: 'Alarms and automation', starterKeys: ['equipment-automation'], wide: true },
+  equipmentIt: { title: 'Check IT and cameras', listed: 'IT, cameras and cyber security', starterKeys: ['equipment-it'], wide: true },
+  calibration: { title: 'Update calibrations', listed: 'Calibration', starterKeys: ['calibration-register'], wide: true },
+  engineReadings: { title: 'Engine room readings', starterKeys: ['engine-readings'], wide: true },
+  electricalReadings: { title: 'Electrical readings', starterKeys: ['electrical-readings'], wide: true },
+  waterTests: { title: 'Water tests', starterKeys: ['water-tests'], wide: true },
+  insulation: { title: 'Insulation tests', starterKeys: ['insulation-tests'], wide: true },
+  performance: { title: 'Main engine performance', starterKeys: ['main-engine-performance'], wide: true },
+  deflection: { title: 'Crankshaft deflection', starterKeys: ['crankshaft-deflection'], wide: true },
+  emergencyPower: { title: 'Emergency generator test', starterKeys: ['emergency-power-test'] },
+  shorePower: { title: 'Shore power connection', starterKeys: ['shore-power-connection'] },
+  blackout: { title: 'Report a blackout', starterKeys: ['blackout-report'] },
+  dailyReport: { title: 'Daily report', starterKeys: ['daily-report-deck', 'daily-report-engine', 'daily-report-electrical'] },
   compass: { title: 'Compass error', starterKeys: ['compass-error'] },
   charts: { title: 'Chart corrections', starterKeys: ['chart-status'], wide: true },
   publications: { title: 'Publications on board', starterKeys: ['publications-list'], wide: true },
@@ -96,7 +114,8 @@ export const FORM_DIALOGS = {
 
 /**
  * What a form needs besides its own questions. vesselLabel: the vessel may stay empty.
- * startsFromLast: a new one is filled in from the last, except the answers in askAgain.
+ * startsFromLast: a new one is filled in from the last, except the answers in askAgain. There,
+ * 'items.value' is one column of a table: old values must never pass for new readings.
  * next: the form that follows on a sent record, such as the renewed certificate.
  * since: the word before the date of the one in force.
  */
@@ -134,9 +153,18 @@ export const FORM_EXTRAS = {
   ...Object.fromEntries(['deck', 'engine', 'spares', 'electrical', 'provisions', 'medicines'].map((s) => [`stock-${s}`, {
     note: 'It starts from the last accepted count, so change only what is different.', startsFromLast: true, askAgain: ['remarks'],
   }])),
-  ...Object.fromEntries(['navigation', 'bridge', 'radio', 'medical'].map((s) => [`equipment-${s}`, {
+  ...Object.fromEntries(['equipment-navigation', 'equipment-bridge', 'equipment-radio', 'equipment-medical', 'equipment-auxiliary', 'equipment-workshop', 'equipment-switchboards', 'equipment-batteries', 'equipment-lighting', 'equipment-automation', 'equipment-it', 'calibration-register'].map((key) => [key, {
     note: 'It starts from the last accepted check. Send a defect report as well when something needs a repair.', startsFromLast: true, askAgain: ['remarks'],
   }])),
+  ...Object.fromEntries(['engine-readings', 'electrical-readings', 'water-tests', 'insulation-tests'].map((key) => [key, {
+    note: 'The equipment and limits come from the last one. Fill in every value again. The limits are those of the maker, not of DexCentral.',
+    startsFromLast: true, askAgain: ['time', 'mode', 'dosed', 'remarks', 'items.value', 'items.remarks'], since: key.endsWith('tests') ? 'tested on' : 'taken on',
+  }])),
+  'main-engine-performance': { since: 'measured on' },
+  'crankshaft-deflection': { note: 'The deflection is the difference between two opposite positions. The server compares it with the limit you give.', since: 'measured on' },
+  'emergency-power-test': { since: 'tested on' },
+  'shore-power-connection': { note: 'Do the checks before the breaker is closed. Send the record when the ship is disconnected.' },
+  'blackout-report': { note: 'Send an incident report as well when somebody was hurt, or the ship or its steering was in danger.' },
   'chart-status': {
     note: 'This is the record of the corrections. The ship is navigated with the ECDIS or charts, not with this page.',
     startsFromLast: true, askAgain: ['noticeWeek', 'everyEcdis', 'voyageCovered', 'explanation', 'remarks'], since: 'corrected on',

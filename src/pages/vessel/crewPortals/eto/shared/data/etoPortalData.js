@@ -5,8 +5,3 @@ export const ETO_PROFILE_CERTIFICATES = [
   { name: 'Medical Certificate', number: 'MED-2026-156', issued: 'Mar 2026', expiry: 'Mar 2028' },
   { name: 'Flag Endorsement (Marshall Is.)', number: 'MI-FE-22890', issued: 'Feb 2026', expiry: 'Feb 2027' }
 ];
-export const ETO_REST_HOURS_JUN14 = [
-  'R', 'R', 'R', 'R', 'R', 'R', 'W', 'W', 'W', 'W', 'W', 'W',
-  'R', 'R', 'R', 'R', 'R', 'R', 'W', 'W', 'W', 'W', 'R', 'R'
-];
-export const ETO_REPORT_DATE_DEFAULT = new Date().toISOString().slice(0, 10);

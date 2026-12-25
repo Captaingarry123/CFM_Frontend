@@ -74,8 +74,23 @@ const SIDEBAR_SECTIONS = [
     ]
   },
   {
+    label: 'Electrical',
+    items: [
+      { id: 's-elecoverview', icon: 'fa-solid fa-bolt', label: 'Electrical Readings' },
+      { id: 's-mainswitch', icon: 'fa-solid fa-table-cells', label: 'Main Switchboard' },
+      { id: 's-emergswitch', icon: 'fa-solid fa-plug-circle-exclamation', label: 'Emergency Generator' },
+      { id: 's-powermgmt', icon: 'fa-solid fa-chart-pie', label: 'Power Management' },
+      { id: 's-shorepower', icon: 'fa-solid fa-plug', label: 'Shore Power' },
+      { id: 's-ups', icon: 'fa-solid fa-car-battery', label: 'UPS & Batteries' },
+      { id: 's-lighting', icon: 'fa-solid fa-lightbulb', label: 'Lighting' },
+      { id: 's-motors', icon: 'fa-solid fa-fan', label: 'Motors & Starters' },
+      { id: 's-automation', icon: 'fa-solid fa-microchip', label: 'Alarms & Automation' }
+    ]
+  },
+  {
     label: 'Maintenance',
     items: [
+      { id: 's-workshop', icon: 'fa-solid fa-screwdriver-wrench', label: 'Workshop & Calibration' },
       { id: 's-workorders', icon: 'fa-solid fa-clipboard-list', label: 'Work Orders' },
       { id: 's-spareparts', icon: 'fa-solid fa-puzzle-piece', label: 'Spare Parts (Electrical)' },
       { id: 's-requisitions', icon: 'fa-solid fa-file-invoice', label: 'Requisitions' }

@@ -39,12 +39,13 @@ const VIEWS = {
     show: (dated) => [ALL, { value: 'defect', label: 'Not in order' }, ...(dated ? [{ value: 'date', label: `Date passed or within ${SOON_DAYS} days` }] : [])],
     dated: (l) => l.validUntil,
     matches: (l, show, today) => (show === 'defect' ? needsAttention(l) : show !== 'date' || withinSoon(l.validUntil, today)),
-    found: (l) => [l.equipment, l.place, l.finding],
+    found: (l) => [l.equipment, l.certificate, l.place, l.finding],
     first: () => text('equipment', 'Equipment', (l) => l.equipment),
-    columns: (today, dated) => [
+    columns: (today, dated, lines) => [
+      ...(lines.some((l) => l.certificate) ? [text('certificate', 'Serial or certificate no.', (l) => l.certificate || '—')] : []),
       text('place', 'Place', (l) => l.place || '—'),
       text('state', 'State', (l) => l.state),
-      ...(dated ? [text('validUntil', 'Battery, service or expiry', (l) => (l.validUntil ? expiryText(l.validUntil, today) : '—'))] : []),
+      ...(dated ? [text('validUntil', 'Battery, service, calibration or expiry', (l) => (l.validUntil ? expiryText(l.validUntil, today) : '—'))] : []),
       text('finding', 'Finding and action', (l) => l.finding || '—'),
     ],
   },
@@ -85,7 +86,7 @@ export default function LastChecked({ view, names, onOpen }) {
     of.first(),
     ...(names.length > 1 ? [text('list', group, (l) => label(l.name))] : []),
     ...(ships > 1 ? [text('vessel', 'Vessel', (l) => l.vessel || '—')] : []),
-    ...of.columns(today, dated),
+    ...of.columns(today, dated, lines),
   ];
   return (
     <section aria-label={title} className="!space-y-2">
