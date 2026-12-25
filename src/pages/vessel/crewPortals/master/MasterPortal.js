@@ -44,6 +44,7 @@ const SCREEN_TITLES = {
   's-deficiency': 'Deficiency Tracker',
   's-voyage': 'Voyage Planning',
   's-portops': 'Port Operations',
+  's-cargo': 'Cargo Operations',
   's-noon': 'Noon Reports',
   's-shipcerts': 'Ship Certificates',
   's-crewdocs': 'Crew Documents',
@@ -225,6 +226,12 @@ const SIDEBAR_SECTIONS = [
         "id": "s-portops",
         "icon": "fa-solid fa-anchor",
         "label": "Port Operations",
+        "itemClass": "ni"
+      },
+      {
+        "id": "s-cargo",
+        "icon": "fa-solid fa-boxes-stacked",
+        "label": "Cargo Operations",
         "itemClass": "ni"
       },
       {

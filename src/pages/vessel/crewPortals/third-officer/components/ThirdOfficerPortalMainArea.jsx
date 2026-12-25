@@ -45,7 +45,6 @@ const ThirdOfficerPortalMainArea = ({
                 style={{ fontSize: '18px', color: 'var(--text2)', cursor: 'pointer' }}
                 aria-hidden
               />
-              <span className="badge">5</span>
             </div>
             <i
               className="fa-solid fa-circle-user"

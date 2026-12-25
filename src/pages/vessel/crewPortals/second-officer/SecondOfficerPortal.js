@@ -32,6 +32,14 @@ const SCREEN_TITLES = {
     'icon': 'fa-route',
     'label': 'Voyage Planning'
   },
+  's-portops': {
+    'icon': 'fa-anchor',
+    'label': 'Port Operations'
+  },
+  's-cargo': {
+    'icon': 'fa-boxes-stacked',
+    'label': 'Cargo Operations'
+  },
   's-navequip': {
     'icon': 'fa-satellite-dish',
     'label': 'Navigation Equipment'
@@ -156,6 +164,8 @@ const SIDEBAR_SECTIONS = [
     items: [
       { id: 's-charts', icon: 'fa-solid fa-map', label: 'Chart Management' },
       { id: 's-voyage', icon: 'fa-solid fa-route', label: 'Voyage Planning' },
+      { id: 's-portops', icon: 'fa-solid fa-anchor', label: 'Port Operations' },
+      { id: 's-cargo', icon: 'fa-solid fa-boxes-stacked', label: 'Cargo Operations' },
       { id: 's-navequip', icon: 'fa-solid fa-satellite-dish', label: 'Navigation Equipment' },
       { id: 's-bridgeequip', icon: 'fa-solid fa-desktop', label: 'Bridge Equipment' },
       { id: 's-nautpubs', icon: 'fa-solid fa-book-atlas', label: 'Nautical Publications' },

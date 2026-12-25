@@ -4,11 +4,14 @@
  * what reviewers, the history print and closed records show.
  *
  * Values keep the shape the server checks: numbers as numbers, yes/no as
- * true/false, checklists as { item: 'yes' | 'no' | 'na' }, tables as row objects.
+ * true/false, checklists as { item: 'yes' | 'no' | 'na' }, tables as row objects,
+ * files as [{ fileId, name }]. onBusy(true / false): a file is on its way, so hold Send.
  */
 import React from 'react';
 import { Select } from '../../ui';
 import { TextArea, TextInput } from '../client-admin/parts';
+import FileField from '../files/FileField';
+import FileLinks from '../files/FileLinks';
 import { asksUtc, fromInputTime, toInputTime, utcText } from './formRules';
 
 const CHECK = [
@@ -116,18 +119,28 @@ function ChecklistInput({ field, value, onChange, readOnly }) {
   );
 }
 
-export default function FieldInput({ field, value, onChange, readOnly }) {
+export default function FieldInput({ field, value, onChange, readOnly, onBusy }) {
   const label = (
     <span className="font-medium text-dx-muted">
       {field.label}
       {field.required && !readOnly ? <span className="text-dx-text"> *</span> : null}
     </span>
   );
-  const wide = ['textarea', 'table', 'checklist', 'multiselect'].includes(field.type);
+  const wide = ['textarea', 'table', 'checklist', 'multiselect', 'file'].includes(field.type);
   let control;
   if (field.type === 'table') control = <TableInput field={field} value={value} onChange={onChange} readOnly={readOnly} />;
   else if (field.type === 'checklist') control = <ChecklistInput field={field} value={value} onChange={onChange} readOnly={readOnly} />;
-  else if (readOnly) control = <span className="whitespace-pre-wrap text-dx-text">{valueText(field, value)}</span>;
+  else if (field.type === 'file' && value?.length && readOnly) control = <FileLinks files={value} />;
+  else if (field.type === 'file' && !readOnly) {
+    control = (
+      <FileField
+        aria-label={field.label}
+        value={(value || []).map((x) => ({ id: x.fileId, name: x.name }))}
+        onChange={(files) => onChange(files.map((x) => ({ fileId: x.id, name: x.name })))}
+        onBusy={onBusy}
+      />
+    );
+  } else if (readOnly) control = <span className="whitespace-pre-wrap text-dx-text">{valueText(field, value)}</span>;
   else if (field.type === 'textarea') control = <TextArea rows={3} value={value} onChange={onChange} aria-label={field.label} />;
   else if (field.type === 'select') {
     control = <Select value={value ?? ''} onChange={onChange} options={[{ value: '', label: 'Choose' }, ...field.options]} />;

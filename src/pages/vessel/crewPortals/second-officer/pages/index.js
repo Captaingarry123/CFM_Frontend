@@ -1,6 +1,5 @@
 export { default as PmsScreen } from './PmsScreen';
 export { default as ChartsScreen } from './ChartsScreen';
-export { default as VoyageScreen } from './VoyageScreen';
 export { default as NavEquipScreen } from './NavEquipScreen';
 export { default as BridgeEquipScreen } from './BridgeEquipScreen';
 export { default as NautPubsScreen } from './NautPubsScreen';

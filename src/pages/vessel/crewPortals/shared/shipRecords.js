@@ -19,7 +19,14 @@ const engineMarpol = { title: 'Oil and garbage records', forms: ['oilRecord', 'g
 const muster = { title: 'Muster list', forms: ['muster'], posted: ['muster'] };
 const watch = { title: 'Watch schedule', forms: ['watchSchedule'], posted: ['watchSchedule'] };
 
+const cargo = { title: 'Cargo plans and watch logs', forms: ['cargoPlan', 'cargoLog'] };
+
 const SCREENS = {
+  's-voyage': { title: 'Voyage plans', forms: ['voyagePlan'] },
+  's-voyagereport': { title: 'Arrival and departure reports', forms: ['voyageReport', 'facts'] },
+  's-portops': { title: 'Port operations', forms: ['portChecks', 'voyageReport', 'facts'] },
+  's-cargo': cargo,
+  's-loaddisch': { title: 'Loading and discharge', forms: ['cargoLog', 'facts'] },
   's-musterlist': muster,
   's-emergency': { title: 'Emergency: muster list and drills', forms: ['muster', 'drill'], posted: ['muster'] },
   's-watchsched': watch, 's-watchschedule': watch,

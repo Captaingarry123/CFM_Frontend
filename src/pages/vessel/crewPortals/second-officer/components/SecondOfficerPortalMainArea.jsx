@@ -7,7 +7,6 @@ import SecondOfficerPortalModals from './SecondOfficerPortalModals';
 import {
   PmsScreen,
   ChartsScreen,
-  VoyageScreen,
   NavEquipScreen,
   BridgeEquipScreen,
   NautPubsScreen,
@@ -28,7 +27,6 @@ import {
 const SCREEN_MAP = {
   's-pms': PmsScreen,
   's-charts': ChartsScreen,
-  's-voyage': VoyageScreen,
   's-navequip': NavEquipScreen,
   's-bridgeequip': BridgeEquipScreen,
   's-nautpubs': NautPubsScreen,
@@ -68,7 +66,6 @@ const SecondOfficerPortalMainArea = ({
               style={{ fontSize: '18px', color: 'var(--text2)', cursor: 'pointer' }}
               aria-hidden
             />
-            <span className="badge">3</span>
             <i
               className="fa-solid fa-circle-user"
               style={{ fontSize: '28px', color: 'var(--brand)', cursor: 'pointer' }}
