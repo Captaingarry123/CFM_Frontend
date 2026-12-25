@@ -7,7 +7,7 @@ import { formatDate, isOpen } from '../../risk/rules';
 import { useWorkspace } from '../../risk/workspaceContext';
 import { checkState, isPermitActive, nextDueOf, PERMIT_STEP } from '../rules';
 import { MEDIC, QHSE_REPORTS, SAFETY_OFFICER, WELDER } from '../roles';
-import { JOB_COLUMNS, onboardButtons, PERMIT_COLUMNS } from './recordActions';
+import { isLong, JOB_COLUMNS, onboardButtons, PERMIT_COLUMNS } from './recordActions';
 
 /**
  * Work on board that waits on me, and below it the Live Inbox that all portals share.
@@ -168,6 +168,7 @@ export function InjuriesScreen() {
         <RecordTable
           title="Injury and illness notices"
           rows={model.ofWorkflow('WF-INJ')}
+          searchable={isLong(model.ofWorkflow('WF-INJ'))}
           columns={[
             reference,
             textColumn('crew', 'Crew member', ({ data }) => data.patientName),

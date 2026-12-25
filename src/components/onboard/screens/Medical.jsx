@@ -5,7 +5,7 @@ import { badgeColumn, buttonsColumn, textColumn, useRecordColumns } from '../../
 import { formatDate, formatTime, isOpen } from '../../risk/rules';
 import { useWorkspace } from '../../risk/workspaceContext';
 import { expiryState, firstExpiry, medicineProblems, medicineState, stockOf, usableStock } from '../rules';
-import { onboardButtons } from './recordActions';
+import { isLong, onboardButtons } from './recordActions';
 
 const REFERENCE = { key: 'id', label: 'Ref' };
 const WHEN = textColumn('at', 'When', ({ at }) => formatTime(at));
@@ -53,6 +53,7 @@ export function RadioAdviceScreen() {
         <RecordTable
           title="Radio medical advice (confidential)"
           rows={model.radioAdvice}
+          searchable={isLong(model.radioAdvice)}
           emptyMessage="No calls logged"
           columns={[
             REFERENCE,
@@ -116,6 +117,7 @@ export function MedicineChestScreen() {
         <RecordTable
           title="Controlled drugs register"
           rows={model.drugMovements}
+          searchable={isLong(model.drugMovements)}
           emptyMessage="No movements"
           columns={[
             REFERENCE,
@@ -133,6 +135,7 @@ export function MedicineChestScreen() {
         <RecordTable
           title="Medicine restock requests"
           rows={model.ofWorkflow('WF-RST')}
+          searchable={isLong(model.ofWorkflow('WF-RST'))}
           columns={[
             reference,
             textColumn('items', 'Items', ({ data }) => data.items),
@@ -194,6 +197,7 @@ export function HygieneScreen() {
         <RecordTable
           title="Hygiene and sanitation inspections"
           rows={model.hygieneInspections}
+          searchable={isLong(model.hygieneInspections)}
           emptyMessage="No inspections yet"
           columns={[
             REFERENCE,

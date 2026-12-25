@@ -53,6 +53,9 @@ export function OnboardButtons({ record }) {
   );
 }
 
+/** A list gets a search box once it no longer fits at a glance. */
+export const isLong = (rows) => rows.length > 4;
+
 export const onboardButtons = buttonsColumn((record) => <OnboardButtons record={record} />);
 
 const validity = ({ data }) => `${formatTime(data.validFrom)} – ${formatTime(data.validTo)}`;
