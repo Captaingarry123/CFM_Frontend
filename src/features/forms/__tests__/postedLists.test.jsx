@@ -28,6 +28,10 @@ test('the list in force is the newest accepted one that has started, for each sh
   ];
   expect(inForce(records, '2026-12-25').map((r) => r.id)).toEqual(['NOW', 'OTHER']);
   expect(inForce([], '2026-12-25')).toEqual([]);
+  // Night orders of the night before last are not shown as orders any more.
+  const night = (id, validFrom) => list(id, validFrom, { template: { starterKey: 'night-orders' } });
+  expect(inForce([night('N1', '2026-12-23')], '2026-12-25')).toEqual([]);
+  expect(inForce([night('N1', '2026-12-23'), night('N2', '2026-12-24')], '2026-12-25').map((r) => r.id)).toEqual(['N2']);
 });
 
 test('a new list starts from the last one of the same ship, without its date and checks', async () => {
@@ -47,5 +51,5 @@ test('the muster list page shows the list in force in full, or says there is non
   unmount();
   listFormRecords.mockResolvedValue({ items: [], total: 0 });
   render(<FormRecordsScreen {...shipRecords('cook-steward', 's-emergency')} />);
-  expect(await screen.findByText(/No list is in force/)).toBeInTheDocument();
+  expect(await screen.findByText(/Nothing is in force/)).toBeInTheDocument();
 });

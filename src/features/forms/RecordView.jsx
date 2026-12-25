@@ -9,6 +9,7 @@
  * - The history thread is the record's paper trail: every step, who, as which
  *   role, when, and their comment. It prints on A4 with the form (Ctrl+P or Print),
  *   and Forward adds a colleague who can then read the whole thing.
+ * - The Master's orders list who signed them as read, and who did not yet.
  * - States are words (Draft, Waiting for Master, Returned, Closed), never colours.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -184,6 +185,19 @@ export default function RecordView({ recordId, onClose, onChanged, onRaise }) {
           </ul>
           {rec.canAcknowledge ? (
             <div className="!mt-3"><Button disabled={busy} onClick={() => run(() => signCircular(rec.id), 'Signed')}>Sign as read on board</Button></div>
+          ) : null}
+        </div>
+      ) : null}
+      {rec.signatures?.length ? (
+        <div className="rounded-[var(--dx-radius)] border border-dx-border bg-dx-surface !p-4 !text-xs">
+          <h3 className="!mb-2 !text-sm font-semibold !text-dx-text">Read by {rec.signatures.filter((s) => s.at).length} of {rec.signatures.length} officers of the watch</h3>
+          <ul className="!m-0 list-none !space-y-1 !p-0">
+            {rec.signatures.map((s) => (
+              <li key={s.userId}>{s.name}, {s.roleName}: {s.at ? `read and signed on ${fmt(s.at)}` : 'not signed yet'}</li>
+            ))}
+          </ul>
+          {rec.canAcknowledge ? (
+            <div className="!mt-3"><Button disabled={busy} onClick={() => run(() => signCircular(rec.id), 'Signed')}>I have read these orders</Button></div>
           ) : null}
         </div>
       ) : null}

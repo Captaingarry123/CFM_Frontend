@@ -156,7 +156,7 @@ export const dayAfter = (d) => (d ? new Date(new Date(`${d}T00:00:00Z`).getTime(
 
 /** The answers that say best what a record is about, most telling first. */
 const TELLING = [
-  'title', 'subject', 'activity', 'workDescription', 'work', 'task', 'topic', 'drillType', 'drill', 'certificate', 'crewMember', 'details', 'port', 'toPort',
+  'title', 'subject', 'activity', 'workDescription', 'work', 'task', 'topic', 'drillType', 'drill', 'certificate', 'crewMember', 'details', 'port', 'toPort', 'orders', 'callMaster',
   'operation', 'group', 'entry', 'topics', 'description', 'type', 'location', 'weekStarting', 'date',
 ];
 const LONGEST_SUMMARY = 90;

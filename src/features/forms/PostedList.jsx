@@ -1,5 +1,5 @@
 /**
- * The muster list or watch schedule in force: what would hang on the wall. The Master
+ * The muster list, watch schedule or Master's orders in force: what would hang on the wall. The Master
  * accepted it, so everyone on board may read it here without opening a record.
  */
 import React, { useEffect, useState } from 'react';
@@ -31,15 +31,15 @@ export default function PostedList({ starterKeys, onOpen }) {
 
   if (error) return <p role="alert" className="!text-xs">{error}</p>;
   if (!lists) return <p className="!text-xs !text-dx-muted">Loading…</p>;
-  if (!lists.length) return <p className="rounded-[var(--dx-radius)] border border-dx-border !p-4 !text-xs !text-dx-text">No list is in force on this ship. It shows here for everyone on board when the Master has accepted one.</p>;
+  if (!lists.length) return <p className="rounded-[var(--dx-radius)] border border-dx-border !p-4 !text-xs !text-dx-text">Nothing is in force on this ship yet. It shows here when the Master has accepted or issued it.</p>;
   return lists.map((rec) => (
     <article key={rec.id} aria-label={rec.template.title} className="!space-y-3 rounded-[var(--dx-radius)] border border-dx-border !p-4">
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="!text-sm font-semibold !text-dx-text">{rec.template.title}, in force from {rec.values.validFrom}</h3>
-          <p className="!text-xs !text-dx-muted">{rec.vessel?.name} · {rec.reference} · accepted on {new Date(rec.closedAt).toLocaleDateString()}</p>
+          <p className="!text-xs !text-dx-muted">{rec.vessel?.name} · {rec.reference} · {rec.reviewChain?.length === 0 ? 'issued' : 'accepted'} on {new Date(rec.closedAt).toLocaleDateString()}</p>
         </div>
-        <Button kind="secondary" onClick={() => onOpen(rec.id)}>Open and print</Button>
+        <Button kind="secondary" onClick={() => onOpen(rec.id)}>{rec.reviewChain?.length === 0 ? 'Open, sign or print' : 'Open and print'}</Button>
       </header>
       {rec.fields.filter((f) => f.key !== 'validFrom' && f.type !== 'checklist' && rec.values[f.key] !== undefined).map((f) => (
         <FieldInput key={f.key} field={f} value={rec.values[f.key]} readOnly />

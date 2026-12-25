@@ -9,10 +9,8 @@ import ChiefEngineerPortalModals from './ChiefEngineerPortalModals';
 import {
   PmsScreen,
   EngineRoomScreen,
-  ConditionScreen,
   MainEngScreen,
   AuxSysScreen,
-  BunkerScreen,
   OpsReportScreen,
   ShoreCommScreen,
   SuptLinkScreen,
@@ -28,10 +26,8 @@ import {
 const SCREEN_MAP = {
   's-pms': PmsScreen,
   's-engine': EngineRoomScreen,
-  's-condition': ConditionScreen,
   's-maineng': MainEngScreen,
   's-auxsys': AuxSysScreen,
-  's-bunker': BunkerScreen,
   's-opsreport': OpsReportScreen,
   's-shorecomm': ShoreCommScreen,
   's-suptlink': SuptLinkScreen,

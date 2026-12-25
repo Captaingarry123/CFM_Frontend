@@ -7,10 +7,14 @@ const localToday = () => {
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 };
 
+/** Night orders end with the night: after the next day they are history, not orders. */
+const dayBefore = (date) => new Date(Date.parse(date) - 86400000).toISOString().slice(0, 10);
+const isOver = (r, today) => r.template.starterKey === 'night-orders' && r.values.validFrom < dayBefore(today);
+
 /** The newest accepted list of each kind and ship that has started. A list for next week waits its turn. */
 export function inForce(records, today) {
   const newest = {};
-  records.filter((r) => r.status === 'closed' && r.values.validFrom <= today).forEach((r) => {
+  records.filter((r) => r.status === 'closed' && r.values.validFrom <= today && !isOver(r, today)).forEach((r) => {
     const kind = `${r.vessel?.id}:${r.template.starterKey}`;
     const rank = (x) => `${x.values.validFrom} ${x.closedAt}`;
     if (!newest[kind] || rank(r) > rank(newest[kind])) newest[kind] = r;

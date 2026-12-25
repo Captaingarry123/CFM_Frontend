@@ -8,7 +8,6 @@ export { default as PscScreen } from './PscScreen';
 export { default as SireScreen } from './SireScreen';
 export { default as ShipCertsScreen } from './ShipCertsScreen';
 export { default as CrewDocsScreen } from './CrewDocsScreen';
-export { default as OrdersScreen } from './OrdersScreen';
 export { default as MarpolScreen } from './MarpolScreen';
 export { default as MedicalScreen } from './MedicalScreen';
 export { default as WelfareScreen } from './WelfareScreen';

@@ -4,7 +4,6 @@ export { default as NavEquipScreen } from './NavEquipScreen';
 export { default as BridgeEquipScreen } from './BridgeEquipScreen';
 export { default as NautPubsScreen } from './NautPubsScreen';
 export { default as WeatherScreen } from './WeatherScreen';
-export { default as NightOrdersScreen } from './NightOrdersScreen';
 export { default as MedLockerScreen } from './MedLockerScreen';
 export { default as MedLogScreen } from './MedLogScreen';
 export { default as MedEquipScreen } from './MedEquipScreen';

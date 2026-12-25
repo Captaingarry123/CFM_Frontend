@@ -21,7 +21,16 @@ const watch = { title: 'Watch schedule', forms: ['watchSchedule'], posted: ['wat
 
 const cargo = { title: 'Cargo plans and watch logs', forms: ['cargoPlan', 'cargoLog'] };
 
+const orders = { title: 'Standing and night orders', forms: ['nightOrders', 'standingOrders'], posted: ['nightOrders', 'standingOrders'] };
+
 const SCREENS = {
+  's-orders': orders, 's-nightorders': orders,
+  's-stability': { title: 'Stability and ballast', forms: ['stability', 'ballast'] },
+  's-dg': { title: 'Dangerous goods', forms: ['dangerousGoods'] },
+  's-mooring': { title: 'Mooring and anchoring', forms: ['anchor', 'mooring'] },
+  's-bunker': { title: 'Bunkers', forms: ['bunkerChecks', 'bunkers', 'soundings'] },
+  's-rob': { title: 'Quantities on board', forms: ['soundings'] },
+  's-condition': { title: 'Condition of machinery', forms: ['condition'] },
   's-voyage': { title: 'Voyage plans', forms: ['voyagePlan'] },
   's-voyagereport': { title: 'Arrival and departure reports', forms: ['voyageReport', 'facts'] },
   's-portops': { title: 'Port operations', forms: ['portChecks', 'voyageReport', 'facts'] },

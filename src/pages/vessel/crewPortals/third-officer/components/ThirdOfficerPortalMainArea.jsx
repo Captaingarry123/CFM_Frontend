@@ -8,7 +8,6 @@ import ThirdOfficerPortalModals from './ThirdOfficerPortalModals';
 import { TO_PROFILE_CERTIFICATES } from '../shared/data/thirdOfficerPortalData';
 import {
   PmsScreen,
-  NightOrdersScreen,
   DailyReportScreen,
   AiAlertsScreen,
   SettingsScreen,
@@ -16,7 +15,6 @@ import {
 
 const SCREEN_MAP = {
   's-pms': PmsScreen,
-  's-nightorders': NightOrdersScreen,
   's-dailyreport': DailyReportScreen,
   's-aialerts': AiAlertsScreen,
   's-settings': SettingsScreen,
