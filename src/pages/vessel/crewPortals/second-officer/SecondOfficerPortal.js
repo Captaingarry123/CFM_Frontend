@@ -102,7 +102,7 @@ const SCREEN_TITLES = {
   },
   's-emergency': {
     'icon': 'fa-bell-concierge',
-    'label': 'Emergency Situations'
+    'label': 'Emergency'
   },
   's-certs': {
     'icon': 'fa-certificate',
@@ -185,7 +185,7 @@ const SIDEBAR_SECTIONS = [
       { id: 's-ffa', icon: 'fa-solid fa-fire-extinguisher', label: 'Fire Fighting (FFA)' },
       { id: 's-drills', icon: 'fa-solid fa-person-running', label: 'Safety Drills' },
       { id: 's-marpol', icon: 'fa-solid fa-leaf', label: 'MARPOL Compliance' },
-      { id: 's-emergency', icon: 'fa-solid fa-bell-concierge', label: 'Emergency Situations' }
+      { id: 's-emergency', icon: 'fa-solid fa-bell-concierge', label: 'Emergency' }
     ]
   },
   {

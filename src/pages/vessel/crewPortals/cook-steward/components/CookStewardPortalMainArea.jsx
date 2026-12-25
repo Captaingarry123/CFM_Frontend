@@ -12,7 +12,6 @@ import {
   MealLogScreen,
   InventoryScreen,
   StaffScreen,
-  EmergencyScreen,
 } from '../pages';
 
 const SCREEN_MAP = {
@@ -20,7 +19,6 @@ const SCREEN_MAP = {
   's-meallog': MealLogScreen,
   's-inventory': InventoryScreen,
   's-staff': StaffScreen,
-  's-emergency': EmergencyScreen,
 };
 
 const SCREENS_WITH_HANDLERS = new Set([

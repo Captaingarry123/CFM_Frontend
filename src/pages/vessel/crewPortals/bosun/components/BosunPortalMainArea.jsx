@@ -10,7 +10,6 @@ import {
   WorkPlanScreen,
   CrewAssignScreen,
   WeatherScreen,
-  EmergencyScreen,
 } from '../pages';
 
 const SCREEN_MAP = {
@@ -18,7 +17,6 @@ const SCREEN_MAP = {
   's-workplan': WorkPlanScreen,
   's-crewassign': CrewAssignScreen,
   's-weather': WeatherScreen,
-  's-emergency': EmergencyScreen,
 };
 
 const SCREENS_WITH_HANDLERS = new Set([

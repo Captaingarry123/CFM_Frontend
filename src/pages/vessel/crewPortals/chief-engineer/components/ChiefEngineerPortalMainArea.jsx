@@ -8,7 +8,6 @@ import { PortalScreen } from '../../shared';
 import ChiefEngineerPortalModals from './ChiefEngineerPortalModals';
 import {
   PmsScreen,
-  EmergencyScreen,
   EngineRoomScreen,
   ConditionScreen,
   MainEngScreen,
@@ -28,7 +27,6 @@ import {
 
 const SCREEN_MAP = {
   's-pms': PmsScreen,
-  's-emergency': EmergencyScreen,
   's-engine': EngineRoomScreen,
   's-condition': ConditionScreen,
   's-maineng': MainEngScreen,

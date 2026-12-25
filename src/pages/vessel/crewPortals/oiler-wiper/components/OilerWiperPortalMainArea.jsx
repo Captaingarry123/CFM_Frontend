@@ -7,13 +7,11 @@ import { PortalScreen } from '../../shared';
 import {
   PmsScreen,
   MyTasksScreen,
-  EmergencyScreen,
 } from '../pages';
 
 const SCREEN_MAP = {
   's-pms': PmsScreen,
   's-mytasks': MyTasksScreen,
-  's-emergency': EmergencyScreen,
 };
 
 const SCREENS_WITH_HANDLERS = new Set([

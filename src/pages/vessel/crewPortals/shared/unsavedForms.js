@@ -35,7 +35,7 @@ export function answerUnsavedClick(target, screen) {
   const label = (button.textContent || '').trim();
   if (ONLY_CLOSES.test(label) || !(button.matches(FINISHES) || /draft/i.test(label))) return;
   const windowId = button.closest('[id^="m-"], [id^="modal-"]')?.id || '';
-  if (EMERGENCY.test(windowId) || (screen === 's-emergency' && (modal || button.matches('.btn-danger, .tbtn-d')))) nobodyAlerted();
+  if (EMERGENCY.test(windowId)) nobodyAlerted();
   else notSaved(modal ? undefined : SCREEN_FORMS[screen]);
 }
 

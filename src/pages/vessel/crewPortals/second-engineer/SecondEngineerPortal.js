@@ -128,7 +128,7 @@ const SCREEN_TITLES = {
   },
   's-emergency': {
     'icon': "fa-bell",
-    'label': "Emergency Plan"
+    'label': "Emergency"
   },
   's-marpol': {
     'icon': "fa-leaf",
@@ -345,7 +345,7 @@ const SIDEBAR_SECTIONS = [
       {
         "id": "s-emergency",
         "icon": "fa-solid fa-bell",
-        "label": "Emergency Plan",
+        "label": "Emergency",
         "itemClass": "sb-item"
       },
       {

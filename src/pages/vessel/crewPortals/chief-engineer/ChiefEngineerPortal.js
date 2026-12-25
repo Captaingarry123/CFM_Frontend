@@ -44,7 +44,7 @@ const SCREEN_TITLES = {
   's-resthours': 'Hours of Rest',
   's-ptw': 'PTW / LOTO',
   's-safety': 'Safety & Compliance',
-  's-emergency': 'Emergency Plan',
+  's-emergency': 'Emergency',
   's-meetings': 'Meetings & TBT',
   's-logbook': 'Official Log Book',
   's-procure': 'Procurement',
@@ -150,7 +150,7 @@ const SIDEBAR_SECTIONS = [
       {
         id: 's-emergency',
         icon: 'fa-solid fa-bell',
-        label: 'Emergency Plan',
+        label: 'Emergency',
         itemClass: 'sb-item'
       },
       {

@@ -9,19 +9,13 @@ import { ABOS_USER, ABOS_PROFILE_CERTIFICATES } from '../shared/data/abosPortalD
 import ABOSPortalModals from './ABOSPortalModals';
 import {
   MyTasksScreen,
-  EmergencyScreen,
 } from '../pages';
 
 const SCREEN_MAP = {
   's-mytasks': MyTasksScreen,
-  's-emergency': EmergencyScreen,
 };
 
-const SCREENS_WITH_HANDLERS = new Set([
- 
- 
- 
-]);
+const SCREENS_WITH_HANDLERS = new Set();
 
 const ABOSPortalMainArea = ({
   portalHandlers,

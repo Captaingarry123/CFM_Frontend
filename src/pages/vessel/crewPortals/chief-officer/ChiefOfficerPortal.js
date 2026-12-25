@@ -52,7 +52,7 @@ const SCREEN_TITLES = {
   's-psc': { icon: 'fa-clipboard-check', label: 'PSC Readiness' },
   's-sire': { icon: 'fa-magnifying-glass', label: 'SIRE / CDI' },
   's-deficiency': { icon: 'fa-circle-exclamation', label: 'Deficiency Tracking' },
-  's-emergency': { icon: 'fa-bell', label: 'Emergency Plan' },
+  's-emergency': { icon: 'fa-bell', label: 'Emergency' },
   's-marpol': { icon: 'fa-leaf', label: 'MARPOL / Environmental' },
   's-voyage': { icon: 'fa-route', label: 'Voyage Planning' },
   's-portops': { icon: 'fa-anchor', label: 'Port Operations' },
@@ -285,7 +285,7 @@ const SIDEBAR_SECTIONS = [
       {
         "id": "s-emergency",
         "icon": "fa-solid fa-bell",
-        "label": "Emergency Plan",
+        "label": "Emergency",
         "defaultActive": false,
         "itemClass": "sb-item"
       },

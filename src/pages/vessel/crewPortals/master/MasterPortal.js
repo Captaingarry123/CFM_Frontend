@@ -33,7 +33,7 @@ const SCREEN_TITLES = {
   's-shoreaccommodation': 'Shore Accommodation',
   's-familiarization': 'Familiarization',
   's-appraisal': 'Crew Appraisal',
-  's-emergency': 'Emergency Plan',
+  's-emergency': 'Emergency',
   's-ism': 'ISM / SMS',
   's-drills': 'Drills & Exercises',
   's-ptw': 'Permit to Work',
@@ -159,7 +159,7 @@ const SIDEBAR_SECTIONS = [
       {
         "id": "s-emergency",
         "icon": "fa-solid fa-bell",
-        "label": "Emergency Plan",
+        "label": "Emergency",
         "itemClass": "ni"
       },
       {

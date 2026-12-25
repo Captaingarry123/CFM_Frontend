@@ -42,6 +42,7 @@ const SCREEN_TITLES = {
   's-ism': 'ISM / SMS',
   's-ptw': 'PTW / LOTO',
   's-risk': 'Risk Assessment',
+  's-emergency': 'Emergency',
   's-incidents': 'Incident Reporting',
   's-deficiency': 'Deficiency Tracking',
   's-shorecomm': 'Shore Communication',
@@ -75,6 +76,7 @@ const SIDEBAR_SECTIONS = [
   {
     label: 'Safety & Compliance',
     items: [
+      { id: 's-emergency', icon: 'fa-solid fa-bell', label: 'Emergency' },
       { id: 's-resthours', icon: 'fa-solid fa-bed', label: 'Hours of Rest' },
       { id: 's-familiarization', icon: 'fa-solid fa-chalkboard-user', label: 'Familiarization & Training' },
       { id: 's-appraisal', icon: 'fa-solid fa-star', label: 'Appraisal' },

@@ -24,7 +24,7 @@ const SCREEN_TITLES = {
   's-incident': 'Incident Report',
   's-resthours': 'Hours of Rest',
   's-certs': 'My Certificates',
-  's-emergency': 'Emergency Procedures',
+  's-emergency': 'Emergency',
   's-myprofile': 'My Profile'
 };
 
@@ -132,7 +132,7 @@ const SIDEBAR_SECTIONS = [
       {
         "id": "s-emergency",
         "icon": "fa-solid fa-bell",
-        "label": "Emergency Procedures",
+        "label": "Emergency",
         "defaultActive": false
       }
     ]

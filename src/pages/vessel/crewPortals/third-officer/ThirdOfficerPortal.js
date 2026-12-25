@@ -33,7 +33,7 @@ const SCREEN_TITLES = {
   's-deficiency': 'Deficiency Log',
   's-incidents': 'Incident Reporting',
   's-dailyreport': 'Daily Report (3/O)',
-  's-emergency': 'Emergency Situations',
+  's-emergency': 'Emergency',
   's-musterlist': 'Muster List',
   's-aialerts': 'AI Alerts',
   's-settings': 'Settings',
@@ -208,7 +208,7 @@ const SIDEBAR_SECTIONS = [
       {
         "id": "s-emergency",
         "icon": "fa-solid fa-exclamation-triangle",
-        "label": "Emergency Situations",
+        "label": "Emergency",
         "defaultActive": false
       },
       {

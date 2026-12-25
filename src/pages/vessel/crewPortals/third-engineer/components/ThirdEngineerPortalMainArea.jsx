@@ -9,22 +9,18 @@ import ThirdEngineerPortalModals from './ThirdEngineerPortalModals';
 import { TE_PROFILE_CERTIFICATES } from '../shared/data/thirdEngineerPortalData';
 import {
   PmsScreen,
-  WatchScheduleScreen,
   ReadingsScreen,
   DailyReportScreen,
-  EmergencyScreen,
 } from '../pages';
 
 const SCREEN_MAP = {
   's-pms': PmsScreen,
-  's-watchsched': WatchScheduleScreen,
   's-readings': ReadingsScreen,
   's-dailyreport': DailyReportScreen,
-  's-emergency': EmergencyScreen,
 };
 
 const SCREENS_WITH_HANDLERS = new Set([
-  's-pms', 's-watchsched', 's-readings',
+  's-pms', 's-readings',
 ]);
 
 const ThirdEngineerPortalMainArea = ({

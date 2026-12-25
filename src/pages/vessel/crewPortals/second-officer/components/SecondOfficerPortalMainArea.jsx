@@ -12,7 +12,6 @@ import {
   BridgeEquipScreen,
   NautPubsScreen,
   WeatherScreen,
-  WatchScheduleScreen,
   NightOrdersScreen,
   MedLockerScreen,
   MedLogScreen,
@@ -23,7 +22,6 @@ import {
   SettingsScreen,
   CrewMoveScreen,
   CabinsScreen,
-  EmergencyScreen,
   MyProfileScreen,
 } from '../pages';
 
@@ -35,7 +33,6 @@ const SCREEN_MAP = {
   's-bridgeequip': BridgeEquipScreen,
   's-nautpubs': NautPubsScreen,
   's-weather': WeatherScreen,
-  's-watchsched': WatchScheduleScreen,
   's-nightorders': NightOrdersScreen,
   's-medlocker': MedLockerScreen,
   's-medlog': MedLogScreen,
@@ -46,7 +43,6 @@ const SCREEN_MAP = {
   's-settings': SettingsScreen,
   's-crewmove': CrewMoveScreen,
   's-cabins': CabinsScreen,
-  's-emergency': EmergencyScreen,
   's-myprofile': MyProfileScreen,
 };
 
