@@ -18,6 +18,7 @@ const item = (over) => ({
 
 beforeEach(() => {
   jest.clearAllMocks();
+  api.findSuppliers.mockResolvedValue({ items: ['Nordic Service A/S'] });
   api.getMyVessels.mockResolvedValue({ items: [{ id: 'v1', code: 'AUR', name: 'MV Aurora' }] });
 });
 
@@ -99,6 +100,9 @@ test('a possible split purchase is questioned, and sent once the reason is given
   type('What is it for', 'Crane wire');
   ['Repair', 'No'].forEach((name) => fireEvent.click(screen.getByRole('button', { name })));
   type('Amount', '5000');
+  expect(screen.getByText(/Still needed: Supplier/)).toBeInTheDocument();
+  type('Supplier', 'nord');
+  fireEvent.click(await screen.findByRole('button', { name: 'Nordic Service A/S' }));
   type('Why it is needed', 'Worn out');
   type('What happens without it', 'No cargo work');
   fireEvent.click(screen.getByRole('button', { name: 'Send' }));
@@ -110,7 +114,7 @@ test('a possible split purchase is questioned, and sent once the reason is given
   fireEvent.click(screen.getByRole('button', { name: 'Send' }));
   await waitFor(() => expect(api.raiseRecord).toHaveBeenCalledTimes(2));
   const { data } = api.raiseRecord.mock.calls[1][0];
-  expect(data).toMatchObject({ amount: 5000, separateReason: 'Crane, not the engine' });
+  expect(data).toMatchObject({ supplier: 'Nordic Service A/S', amount: 5000, separateReason: 'Crane, not the engine' });
   expect(data).not.toHaveProperty('similar');
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Send' })).not.toBeInTheDocument());
 });

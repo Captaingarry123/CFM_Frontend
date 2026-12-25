@@ -93,6 +93,9 @@ export function durationText(hours) {
 export const amountText = (data = {}) =>
   data.amount === undefined ? '—' : `${data.currency} ${Number(data.amount).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
 
+/** null is an answer; a request from before the question has none. */
+export const supplierText = (data = {}) => (data.supplier === null ? 'Not chosen yet' : data.supplier);
+
 /** One sum for each currency: different currencies are never added up. */
 export function totalText(records) {
   const sums = {};
@@ -131,6 +134,7 @@ export function spendingProblems(v) {
   return [
     !filled(v.title, 3) && 'What is it for',
     !v.kind && 'Kind',
+    v.supplier !== null && !filled(v.supplier) && 'Supplier, or Not chosen yet',
     !(Number(v.amount) > 0) && 'Amount',
     !/^[A-Za-z]{3}$/.test(String(v.currency || '').trim()) && 'Currency',
     typeof v.inBudget !== 'boolean' && 'In the budget',
