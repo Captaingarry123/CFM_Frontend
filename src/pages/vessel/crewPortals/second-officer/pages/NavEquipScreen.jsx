@@ -811,7 +811,6 @@ const NavEquipScreen = ({ portalHandlers }) => {
       onClose={() => setOpenForm(null)}
       saveLabel="Save Test Record"
       saveIcon="fa-solid fa-save"
-      saveMessage="Equipment test record saved"
     >
       <div className="form-grid">
         <div className="form-group">
@@ -903,7 +902,6 @@ const NavEquipScreen = ({ portalHandlers }) => {
       onClose={() => setOpenForm(null)}
       saveLabel="Save Compass Error"
       saveIcon="fa-solid fa-save"
-      saveMessage="Compass error saved"
     >
       <div className="form-grid">
         <div className="form-group">

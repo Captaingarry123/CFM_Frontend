@@ -200,7 +200,6 @@ const ShoreCommScreen = ({ portalHandlers }) => {
       onClose={() => setOpenForm(null)}
       saveLabel="Send Message"
       saveIcon="fa-solid fa-paper-plane"
-      saveMessage="Message sent to shore"
     >
       <div className="form-grid">
         <div className="form-group">
@@ -299,7 +298,6 @@ const ShoreCommScreen = ({ portalHandlers }) => {
       onClose={() => setOpenForm(null)}
       saveLabel="Submit Escalation"
       saveIcon="fa-solid fa-arrow-up-right-from-square"
-      saveMessage="Escalation submitted to shore"
     >
       <div className="form-grid">
         <div className="form-group">

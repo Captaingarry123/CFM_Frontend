@@ -517,7 +517,6 @@ const WeatherScreen = ({ portalHandlers }) => {
       onClose={() => setOpenForm(null)}
       saveLabel="Save Observation"
       saveIcon="fa-solid fa-save"
-      saveMessage="Weather observation saved"
     >
       <div className="form-grid">
         <div className="form-group">
@@ -667,7 +666,6 @@ const WeatherScreen = ({ portalHandlers }) => {
       onClose={() => setOpenForm(null)}
       saveLabel="Save Heavy Weather Log"
       saveIcon="fa-solid fa-save"
-      saveMessage="Heavy weather log saved"
     >
       <div className="form-grid">
         <div className="form-group">

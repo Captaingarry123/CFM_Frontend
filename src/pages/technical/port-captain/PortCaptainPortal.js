@@ -9,6 +9,7 @@ import {
   Anchor, Ship, Fuel, Search, Bell, ChevronLeft, ChevronRight,
   X, Cog, FileText, Activity, Layers, Inbox, ClipboardList, Banknote, Timer,
 } from 'lucide-react';
+import { useTypingWarning } from '../shared/unsavedForms';
 import './PortCaptainPortal.css';
 import LiveInboxScreen from '../../../features/inbox/LiveInboxScreen';
 import { MANAGEMENT_SCREENS } from '../../../features/management';
@@ -93,6 +94,7 @@ const PC_NOTIFICATIONS_SEED = [
 // MAIN COMPONENT
 // ────────────────────────────────────────────────
 function PortCaptainPortalShell() {
+  useTypingWarning();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const initialView = useMemo(() => readStoredPcView(), []);

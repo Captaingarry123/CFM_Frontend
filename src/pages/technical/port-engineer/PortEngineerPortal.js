@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import { RankScreenRoutes, useRankModuleNav } from '../../shared/rankPortalRouting';
 import { BASE_PATH, DEFAULT_PAGE_ID } from './portals/routes';
 import toast from 'react-hot-toast';
+import { useTypingWarning } from '../shared/unsavedForms';
 import {
   ChevronLeft, ChevronRight, Search, Bell,
   Anchor, Ship, FileText, ShoppingCart,
@@ -104,6 +105,7 @@ const PE_NOTIFICATIONS_SEED = [
 ];
 
 function PortEngineerPortalShell() {
+  useTypingWarning();
   const { user, logout, setUser, checkAuthStatus } = useAuth();
   const navigate = useNavigate();
   const initialView = useMemo(() => readStoredPeView(), []);

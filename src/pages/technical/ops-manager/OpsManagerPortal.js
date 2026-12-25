@@ -6,6 +6,8 @@ import { useNavigate } from 'react-router-dom';
 import { RankScreenRoutes, useRankModuleNav } from '../../shared/rankPortalRouting';
 import { BASE_PATH, DEFAULT_PAGE_ID } from './portals/routes';
 import toast from 'react-hot-toast';
+import { sampleItem } from '../../../features/forms/notSaved';
+import { useTypingWarning, validateForm } from '../shared/unsavedForms';
 import {
   ChevronLeft, ChevronRight, Search, Bell, Sun,
   Anchor, Ship, Fuel, BarChart2, FileText, Eye, ShoppingCart,
@@ -190,10 +192,10 @@ const ReviewPanel = ({ ref_, title, reportedBy, level, canClose = true, escalate
               <option>DPA — Compliance matters</option>
             </select>
             <div className="rv-actions">
-              <button type="button" className="rv-btn rv-save" onClick={() => { toast('Note saved. Action recorded in audit trail.'); setOpen(false); }}>Save Note &amp; Execute Action</button>
-              {canClose && <button type="button" className="rv-btn rv-close" onClick={() => { toast('Item closed with OM note.'); setOpen(false); }}>Close with Note</button>}
-              <button type="button" className="rv-btn rv-esc" onClick={() => { toast(`Escalated to ${escalateTo} with your note.`); setOpen(false); }}>Escalate to {escalateTo}</button>
-              <button type="button" className="rv-btn rv-instruct" onClick={() => { toast('Instructions sent with your note.'); setOpen(false); }}>Send Instructions</button>
+              <button type="button" className="rv-btn rv-save" onClick={() => sampleItem()}>Save Note &amp; Execute Action</button>
+              {canClose && <button type="button" className="rv-btn rv-close" onClick={() => sampleItem()}>Close with Note</button>}
+              <button type="button" className="rv-btn rv-esc" onClick={() => sampleItem()}>Escalate to {escalateTo}</button>
+              <button type="button" className="rv-btn rv-instruct" onClick={() => sampleItem()}>Send Instructions</button>
               <button type="button" className="rv-btn rv-cancel" onClick={() => setOpen(false)}>Cancel</button>
             </div>
           </div>
@@ -222,27 +224,7 @@ const ToggleForm = ({ label, formId, onSubmit, children }) => {
     };
   }, [show]);
 
-  const handleSubmit = () => {
-    const form = document.getElementById(formId);
-    let valid = true;
-    if (form) {
-      form.querySelectorAll('[required]').forEach(el => {
-        const fg = el.closest('.fg');
-        if (!el.value || !el.value.trim()) {
-          valid = false;
-          if (fg) fg.classList.add('error');
-        } else {
-          if (fg) fg.classList.remove('error');
-        }
-      });
-    }
-    if (!valid) {
-      toast('Please fill in all required fields marked with *');
-      return;
-    }
-    toast('Form submitted successfully! Record saved to DexCentral.');
-    setShow(false);
-  };
+  const handleSubmit = () => validateForm(formId);
 
   const title = typeof label === 'string' ? label.replace(/^\+\s*/, '') : 'New Form';
 
@@ -1311,6 +1293,7 @@ const CONTENT_MAP = {
 // MAIN COMPONENT
 // ────────────────────────────────────────────────
 function OpsManagerPortalShell() {
+  useTypingWarning();
   const { user, logout, setUser, checkAuthStatus } = useAuth();
   const navigate = useNavigate();
   const [tabIdx, setTabIdx] = useState(0);

@@ -40,7 +40,7 @@ import { isSectionPermitted } from '../../utils/portalConfigHelper';
 import { QHSE_ROLES_LIST, QHSE_ROLE_SPECS } from './qhseConfig';
 import LiveInboxScreen from '../../features/inbox/LiveInboxScreen';
 import { DepartmentReportsScreen } from '../../features/management';
-import OfficeForm, { OFFICE_FORMS } from '../../features/forms/OfficeForm';
+import { openForm } from '../../features/forms/formDialogs';
 import QhseRankProfilePage from './shared/components/QhseRankProfilePage';
 import './QhsePortal.css';
 import { VesselOptionList } from '../../hooks/useLiveOptions';
@@ -157,7 +157,7 @@ const QhsePortal = ({ defaultRole }) => {
   const [selectedVessel, setSelectedVessel] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState('');
-  const [activeModal, setActiveModal] = useState(null); // a key of OFFICE_FORMS | 'view-row'
+  const [activeModal, setActiveModal] = useState(null); // 'view-row' while a row is open
   const [selectedRowData, setSelectedRowData] = useState(null);
   const [toastMessage, setToastMessage] = useState(null);
 
@@ -479,22 +479,22 @@ const QhsePortal = ({ defaultRole }) => {
 
                 {/* Action Buttons */}
                 <div className="qhse-hero-actions">
-                  <button type="button" className="qhse-action-btn-primary" onClick={() => setActiveModal('incident')}>
+                  <button type="button" className="qhse-action-btn-primary" onClick={() => openForm('incident')}>
                     <ShieldAlert className="w-4 h-4" />
                     <span>Report Incident / Near Miss</span>
                   </button>
 
-                  <button type="button" className="qhse-action-btn-secondary" onClick={() => setActiveModal('drill')}>
+                  <button type="button" className="qhse-action-btn-secondary" onClick={() => openForm('drill')}>
                     <Activity className="w-4 h-4" />
                     <span>Log Emergency Drill</span>
                   </button>
 
-                  <button type="button" className="qhse-action-btn-secondary" onClick={() => setActiveModal('inspection')}>
+                  <button type="button" className="qhse-action-btn-secondary" onClick={() => openForm('inspection')}>
                     <FileCheck className="w-4 h-4" />
                     <span>Record PSC / Audit</span>
                   </button>
 
-                  <button type="button" className="qhse-action-btn-secondary" onClick={() => setActiveModal('circular')}>
+                  <button type="button" className="qhse-action-btn-secondary" onClick={() => openForm('circular')}>
                     <FileText className="w-4 h-4" />
                     <span>Issue Circular</span>
                   </button>
@@ -705,13 +705,6 @@ const QhsePortal = ({ defaultRole }) => {
         </div>
       </div>
 
-      {/* Incident, drill, inspection and circular: saved in the new backend. */}
-      {OFFICE_FORMS[activeModal] && (
-        <div className="qhse-modal-overlay">
-          <OfficeForm name={activeModal} onClose={() => setActiveModal(null)} />
-        </div>
-      )}
-
       {/* ========================================================================= */}
       {/* MODAL 5: VIEW ROW DETAILS                                                */}
       {/* ========================================================================= */}
@@ -740,24 +733,13 @@ const QhsePortal = ({ defaultRole }) => {
                 })}
               </div>
 
-              <div className="mt-4 p-4 rounded bg-slate-800/50 border border-slate-700/60 text-xs text-slate-300">
-                <div className="font-semibold text-slate-200 mb-1">Audit Trail & Compliance Verification:</div>
-                <div>Status: Verified by QHSE Department Shore Management. Logged in DexCentral Electronic Record System.</div>
-              </div>
+              <p className="mt-4 text-xs">
+                This row is an example, not a real record, so no action can be taken on it. Real records that wait for you are in your Live Inbox.
+              </p>
             </div>
             <div className="qhse-modal-footer">
               <button type="button" className="qhse-btn-cancel" onClick={() => setActiveModal(null)}>
                 Close
-              </button>
-              <button
-                type="button"
-                className="qhse-btn-submit"
-                onClick={() => {
-                  setActiveModal(null);
-                  showToast(`Action "${selectedRowData.actionName}" executed successfully.`);
-                }}
-              >
-                Execute Action ({selectedRowData.actionName})
               </button>
             </div>
           </div>

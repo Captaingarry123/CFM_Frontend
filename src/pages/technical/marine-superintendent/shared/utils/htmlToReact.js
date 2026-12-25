@@ -1,6 +1,6 @@
 import React from 'react';
-import { validateForm } from './validateForm';
-import toast from 'react-hot-toast';
+import { sampleItem } from '../../../../../features/forms/notSaved';
+import { validateForm } from '../../../shared/unsavedForms';
 
 const VOID_ELEMENTS = new Set([
   'area',
@@ -33,16 +33,10 @@ const parseInlineStyle = (styleText) =>
 const parseOnClick = (handlerText) => (event) => {
   const formMatch = handlerText.match(/validateForm\('([^']+)'\)/);
   if (formMatch) {
-    const isValid = validateForm(formMatch[1]);
-    if (!isValid) {
-      event.preventDefault();
-      return;
-    }
-  }
-
-  const alertMatch = handlerText.match(/alert\('((?:\\'|[^'])*)'\)/);
-  if (alertMatch) {
-    toast(alertMatch[1].replace(/\\'/g, "'"));
+    event.preventDefault();
+    validateForm(formMatch[1]);
+  } else if (/toast\(|alert\(/.test(handlerText)) {
+    sampleItem();
   }
 };
 

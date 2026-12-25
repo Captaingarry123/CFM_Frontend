@@ -404,7 +404,6 @@ const NautPubsScreen = ({ portalHandlers }) => {
       onClose={() => setOpenForm(null)}
       saveLabel="Save Correction"
       saveIcon="fa-solid fa-save"
-      saveMessage="Publication correction saved"
     >
       <div className="form-grid">
         <div className="form-group">
@@ -468,7 +467,6 @@ const NautPubsScreen = ({ portalHandlers }) => {
       onClose={() => setOpenForm(null)}
       saveLabel="Submit Order Request"
       saveIcon="fa-solid fa-paper-plane"
-      saveMessage="Publication order request submitted"
     >
       <div className="form-grid">
         <div className="form-group">

@@ -1,5 +1,4 @@
 import React from 'react';
-import toast from 'react-hot-toast';
 import { PortalModal } from '../../shared';
 import {
   ACTIVE_PERMITS,
@@ -20,11 +19,6 @@ const PPE_OPTIONS = [
 ];
 
 const BosunPortalModals = ({ activeModal, onCloseModal }) => {
-  const handleSave = (message) => {
-    toast.success(message);
-    onCloseModal();
-  };
-
   return (
   <>
     <PortalModal
@@ -49,7 +43,7 @@ const BosunPortalModals = ({ activeModal, onCloseModal }) => {
       iconColor="var(--brand)"
       footer={
         <div className="form-actions" style={{ marginTop: '16px' }}>
-          <button type="button" className="btn btn-primary" onClick={() => handleSave('Task added to plan')}>
+          <button type="button" className="btn btn-primary" onClick={onCloseModal}>
             <i className="fa-solid fa-plus" />
             Add to Plan
           </button>
@@ -113,7 +107,7 @@ const BosunPortalModals = ({ activeModal, onCloseModal }) => {
       iconColor="var(--brand)"
       footer={
         <div className="form-actions" style={{ marginTop: '16px' }}>
-          <button type="button" className="btn btn-primary" onClick={() => handleSave('Task assigned')}>
+          <button type="button" className="btn btn-primary" onClick={onCloseModal}>
             <i className="fa-solid fa-user-plus" />
             Assign Task
           </button>
@@ -234,44 +228,6 @@ const BosunPortalModals = ({ activeModal, onCloseModal }) => {
       </div>
     </PortalModal>
 
-    <PortalModal
-      id="m-newptw"
-      activeModal={activeModal}
-      onClose={onCloseModal}
-      title="Request New Permit"
-      icon="fa-solid fa-file-shield"
-      iconColor="var(--brand)"
-    >
-      <p style={{ color: 'var(--text2)' }}>
-        Navigate to the <strong>Request Permit</strong> tab to prepare a new PTW request.
-      </p>
-    </PortalModal>
-
-    <PortalModal
-      id="m-newdef"
-      activeModal={activeModal}
-      onClose={onCloseModal}
-      title="Report Deficiency"
-      icon="fa-solid fa-triangle-exclamation"
-      iconColor="var(--am)"
-    >
-      <p style={{ color: 'var(--text2)' }}>
-        Navigate to the <strong>Report New</strong> tab to submit a deficiency report.
-      </p>
-    </PortalModal>
-
-    <PortalModal
-      id="m-newinc"
-      activeModal={activeModal}
-      onClose={onCloseModal}
-      title="Report Incident"
-      icon="fa-solid fa-burst"
-      iconColor="var(--rd)"
-    >
-      <p style={{ color: 'var(--text2)' }}>
-        Navigate to the <strong>Report New</strong> tab to submit an incident report.
-      </p>
-    </PortalModal>
   </>
   );
 };

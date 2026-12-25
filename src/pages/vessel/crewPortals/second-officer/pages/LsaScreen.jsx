@@ -497,7 +497,6 @@ const LsaScreen = ({ portalHandlers }) => {
       onClose={() => setOpenForm(null)}
       saveLabel="Save Lifeboat Check"
       saveIcon="fa-solid fa-save"
-      saveMessage="Lifeboat check saved"
     >
       <div className="form-grid">
         <div className="form-group">
@@ -549,7 +548,6 @@ const LsaScreen = ({ portalHandlers }) => {
       onClose={() => setOpenForm(null)}
       saveLabel="Save Raft Inspection"
       saveIcon="fa-solid fa-save"
-      saveMessage="Raft inspection saved"
     >
       <div className="form-grid">
         <div className="form-group">

@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useCrewPortalShell, useFontAwesomeCdn } from '../shared/useCrewPortalShell';
 import { PortalSidebarNav } from '../shared/PortalSidebar';
 import SecondEngineerPortalMainArea from './components/SecondEngineerPortalMainArea';
-import toast from 'react-hot-toast';
 import PortalSidebarLogo from '../../../../components/PortalSidebarLogo';
 import PortalLogoutButton from '../../../../components/PortalLogoutButton';
 import './SecondEngineerPortal.css';
@@ -579,21 +578,6 @@ const SecondEngineerPortal = ({ onSignOut, session }) => {
     const cleanupMaintCalendar = initSeMaintCalendar(root);
 
     const handleClick = (e) => {
-      const saveBtn = e.target.closest && e.target.closest('.form-actions .btn-primary');
-      if (saveBtn && root.contains(saveBtn) && !saveBtn.hasAttribute('data-action')) {
-        const panel = saveBtn.closest('.se-form-panel');
-        const label = (saveBtn.textContent || '').trim();
-        if (panel) panel.classList.add('se-form-panel--hidden');
-        toast.success(label ? label + ' — saved successfully' : 'Saved successfully');
-        return;
-      }
-
-      const settingsSave = e.target.closest && e.target.closest('#s-settings .btn-primary');
-      if (settingsSave && root.contains(settingsSave) && !settingsSave.hasAttribute('data-action')) {
-        toast.success('Settings saved successfully');
-        return;
-      }
-
       const tabBtn = e.target.closest && e.target.closest('.tabs .tb[data-tabindex]');
       if (tabBtn && root.contains(tabBtn)) {
         const card = tabBtn.closest('.card');

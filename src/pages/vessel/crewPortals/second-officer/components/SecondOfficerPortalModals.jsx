@@ -1,12 +1,6 @@
 import React from 'react';
-import toast from 'react-hot-toast';
 
 const SecondOfficerPortalModals = ({ activeModal, onCloseModal }) => {
-  const handleSave = (message) => {
-    toast.success(message);
-    onCloseModal();
-  };
-
   return (
   <>
         <div className={`modal${activeModal === 'm-confirm' ? ' active' : ''}`} id="m-confirm">
@@ -239,7 +233,7 @@ const SecondOfficerPortalModals = ({ activeModal, onCloseModal }) => {
               </div>
             </div>
             <div className="form-actions" style={{ marginTop: '16px' }}>
-              <button type="button" className="btn btn-primary" onClick={() => handleSave('ECDIS update recorded')}>
+              <button type="button" className="btn btn-primary" onClick={onCloseModal}>
                 <i className="fa-solid fa-upload"></i>
                 Record Update Applied
               </button>
@@ -284,7 +278,7 @@ const SecondOfficerPortalModals = ({ activeModal, onCloseModal }) => {
               </div>
             </div>
             <div className="form-actions" style={{ marginTop: '16px' }}>
-              <button type="button" className="btn btn-primary" onClick={() => handleSave('Chart correction saved')}>
+              <button type="button" className="btn btn-primary" onClick={onCloseModal}>
                 <i className="fa-solid fa-save"></i>
                 Save Correction
               </button>
@@ -329,7 +323,7 @@ const SecondOfficerPortalModals = ({ activeModal, onCloseModal }) => {
               </div>
             </div>
             <div className="form-actions" style={{ marginTop: '16px' }}>
-              <button type="button" className="btn btn-primary" onClick={() => handleSave('NTM receipt logged')}>
+              <button type="button" className="btn btn-primary" onClick={onCloseModal}>
                 <i className="fa-solid fa-save"></i>
                 Log NTM
               </button>

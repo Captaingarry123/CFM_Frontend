@@ -1,6 +1,6 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import OfficeForm from '../OfficeForm';
+import FormDialog from '../FormDialog';
 import { asksUtc, duplicatesIn, fromInputTime, missingFields, toInputTime, utcText } from '../formRules';
 import { clearSession, setSession } from '../../../services/v2/apiV2Client';
 import { listFormTemplates, saveFormRecord, startFormRecord, submitFormRecord, voidFormRecord } from '../../../services/v2/formsApi';
@@ -35,7 +35,7 @@ afterEach(clearSession);
 
 async function fill() {
   const onClose = jest.fn();
-  const view = render(<OfficeForm name="incident" onClose={onClose} />);
+  const view = render(<FormDialog name="incident" onClose={onClose} />);
   fireEvent.click(await screen.findByRole('button', { name: 'MV Test (TST)' }));
   fireEvent.change(screen.getByLabelText('Date and time (UTC)'), { target: { value: '2026-12-20T08:30' } });
   fireEvent.change(screen.getByLabelText('Short title'), { target: { value: 'Winch failure' } });
@@ -46,14 +46,14 @@ const send = () => fireEvent.click(screen.getByRole('button', { name: 'Send' }))
 test('asks for the new login first, and can be closed without it', () => {
   clearSession();
   const onClose = jest.fn();
-  render(<OfficeForm name="incident" onClose={onClose} />);
+  render(<FormDialog name="incident" onClose={onClose} />);
   expect(screen.getByLabelText('Email')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
   expect(onClose).toHaveBeenCalled();
 });
 
 test('starts empty, says what is needed, and shows the reference only after the server saved it', async () => {
-  render(<OfficeForm name="incident" onClose={jest.fn()} />);
+  render(<FormDialog name="incident" onClose={jest.fn()} />);
   expect(await screen.findByText('Still needed: Vessel, Date and time (UTC), Short title')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
 });
@@ -113,14 +113,14 @@ test('a failed send says so and keeps what was typed', async () => {
 
 test('says when the company has not added the form', async () => {
   listFormTemplates.mockResolvedValue({ items: [] });
-  render(<OfficeForm name="incident" onClose={jest.fn()} />);
-  expect(await screen.findByText(/still has to add the form/)).toBeInTheDocument();
+  render(<FormDialog name="incident" onClose={jest.fn()} />);
+  expect(await screen.findByText(/may still have to be added in the forms library/)).toBeInTheDocument();
 });
 
 test('a circular needs no vessel, and says that no ship has it before it is approved', async () => {
   listFormTemplates.mockResolvedValue({ items: [{ id: 't2', starterKey: 'safety-circular', version: { fields: [{ key: 'title', label: 'Subject', type: 'text', required: true }] } }] });
   submitFormRecord.mockResolvedValue({ ...record, reference: 'QHS-CIR-26-000001', reviewChain: ['qhse-manager', 'dpa'], waitingOn: { roleKey: 'qhse-manager', roleName: 'QHSE Manager' } });
-  render(<OfficeForm name="circular" onClose={jest.fn()} />);
+  render(<FormDialog name="circular" onClose={jest.fn()} />);
   expect(await screen.findByText('Still needed: Subject')).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('Subject'), { target: { value: 'Test gas meters' } });
   send();
