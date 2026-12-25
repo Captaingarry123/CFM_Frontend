@@ -57,6 +57,8 @@ const SCREEN_TITLES = {
   's-voyage': { icon: 'fa-route', label: 'Voyage Planning' },
   's-portops': { icon: 'fa-anchor', label: 'Port Operations' },
   's-noon': { icon: 'fa-clock', label: 'Noon Report' },
+  's-weather': { icon: 'fa-cloud-sun', label: 'Weather' },
+  's-navequip': { icon: 'fa-satellite-dish', label: 'Navigation Equipment' },
   's-shipcerts': { icon: 'fa-certificate', label: 'Ship Certificates' },
   's-officiallog': { icon: 'fa-book', label: 'Official Log Book' },
   's-orders': { icon: 'fa-clipboard-list', label: 'Standing Orders' },
@@ -316,6 +318,20 @@ const SIDEBAR_SECTIONS = [
         "itemClass": "sb-item"
       },
       {
+        "id": "s-weather",
+        "icon": "fa-solid fa-cloud-sun",
+        "label": "Weather",
+        "defaultActive": false,
+        "itemClass": "sb-item"
+      },
+      {
+        "id": "s-navequip",
+        "icon": "fa-solid fa-satellite-dish",
+        "label": "Navigation Equipment",
+        "defaultActive": false,
+        "itemClass": "sb-item"
+      },
+      {
         "id": "s-noon",
         "icon": "fa-solid fa-sun",
         "label": "Noon Report",
@@ -485,6 +501,8 @@ const ENABLED_NAV_TARGETS = new Set([
   's-voyage',
   's-portops',
   's-noon',
+  's-weather',
+  's-navequip',
   's-shipcerts',
   's-officiallog',
   's-orders',

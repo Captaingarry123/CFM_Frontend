@@ -22,6 +22,7 @@ import {
 import { Button, Field, TextArea, TextInput } from '../client-admin/parts';
 import FieldInput from './FieldInput';
 import DuplicateQuestion from './DuplicateQuestion';
+import { FORM_EXTRAS, openForm } from './formDialogs';
 import { cleanValues, duplicatesIn, groupBySection, historyLabel, readText, statusText } from './formRules';
 
 const fmt = (iso) => (iso ? new Date(iso).toLocaleString() : '—');
@@ -121,6 +122,7 @@ export default function RecordView({ recordId, onClose, onChanged, onRaise }) {
 
   if (!rec) return <p className="!p-4 !text-xs !text-dx-muted">Loading…</p>;
   const editing = rec.canEdit;
+  const { next } = FORM_EXTRAS[rec.template.starterKey] || {};
   const waiting = Object.values(uploading).some(Boolean);
   const submit = (differentFrom) => run(async () => {
     await saveFormRecord(rec.id, cleanValues(values));
@@ -142,6 +144,7 @@ export default function RecordView({ recordId, onClose, onChanged, onRaise }) {
         </div>
         <div className="flex flex-wrap gap-2 print:hidden">
           <Button kind="secondary" onClick={() => window.print()}>Print / PDF</Button>
+          {next && !['draft', 'void'].includes(rec.status) ? <Button onClick={() => openForm(next.form)}>{next.label}</Button> : null}
           {!rec.shipCopy && rec.status !== 'draft' && rec.status !== 'void' ? (
             <Button kind="secondary" onClick={() => setShowForward((s) => !s)}>Forward</Button>
           ) : null}

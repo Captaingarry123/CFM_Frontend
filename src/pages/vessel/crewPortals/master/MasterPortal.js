@@ -61,6 +61,7 @@ const SCREEN_TITLES = {
   's-circulars': 'Company Circulars',
   's-pms': 'PMS Overview',
   's-stores': 'Stores & Provisions',
+  's-weather': 'Weather',
   's-budget': 'Vessel Budget',
   's-monthlyreport': 'Monthly Report',
   's-voyagereport': 'Voyage Reports',
@@ -238,6 +239,12 @@ const SIDEBAR_SECTIONS = [
         "id": "s-noon",
         "icon": "fa-solid fa-sun",
         "label": "Noon Reports",
+        "itemClass": "ni"
+      },
+      {
+        "id": "s-weather",
+        "icon": "fa-solid fa-cloud-sun",
+        "label": "Weather",
         "itemClass": "ni"
       },
       {

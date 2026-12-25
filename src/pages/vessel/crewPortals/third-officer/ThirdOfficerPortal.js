@@ -24,6 +24,10 @@ const SCREEN_TITLES = {
   's-watchsched': 'Watch Schedule',
   's-bridgelog': 'Bridge Log',
   's-nightorders': 'Night Orders',
+  's-weather': 'Weather',
+  's-navequip': 'Navigation Equipment',
+  's-bridgeequip': 'Bridge & Radio Equipment',
+  's-charts': 'Chart Management',
   's-voyage': 'Voyage Planning',
   's-portops': 'Port Operations',
   's-cargo': 'Cargo Operations',
@@ -134,6 +138,15 @@ const SIDEBAR_SECTIONS = [
         "label": "Night Orders",
         "defaultActive": false
       }
+    ]
+  },
+  {
+    "label": "Bridge",
+    "items": [
+      { "id": "s-weather", "icon": "fa-solid fa-cloud-sun", "label": "Weather", "defaultActive": false },
+      { "id": "s-navequip", "icon": "fa-solid fa-satellite-dish", "label": "Navigation Equipment", "defaultActive": false },
+      { "id": "s-bridgeequip", "icon": "fa-solid fa-tower-cell", "label": "Bridge & Radio Equipment", "defaultActive": false },
+      { "id": "s-charts", "icon": "fa-solid fa-map", "label": "Chart Management", "defaultActive": false }
     ]
   },
   {

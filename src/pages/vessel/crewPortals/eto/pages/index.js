@@ -9,8 +9,6 @@ export { default as LightingScreen } from './LightingScreen';
 export { default as MotorsScreen } from './MotorsScreen';
 export { default as AutomationScreen } from './AutomationScreen';
 export { default as AlarmsScreen } from './AlarmsScreen';
-export { default as NavElectronicsScreen } from './NavElectronicsScreen';
-export { default as CommsScreen } from './CommsScreen';
 export { default as ItNetworkScreen } from './ItNetworkScreen';
 export { default as CrewItScreen } from './CrewItScreen';
 export { default as CctvScreen } from './CctvScreen';

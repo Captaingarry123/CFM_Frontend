@@ -26,7 +26,18 @@ const orders = { title: 'Standing and night orders', forms: ['nightOrders', 'sta
 /** A store: its last count, and the requisition for what is missing. */
 const stores = (title, ...stock) => ({ title, stock, forms: [...stock, 'requisition'] });
 
+/** Equipment: the last check, and the defect report for what must be repaired. */
+const checks = (title, equipment, more = []) => ({ title, equipment, forms: [...equipment, ...more, 'defect'] });
+
 const SCREENS = {
+  's-navequip': checks('Navigation equipment', ['equipmentNavigation'], ['compass']),
+  's-navelectronics': checks('Navigation electronics', ['equipmentNavigation']),
+  's-bridgeequip': checks('Bridge, signals and radio', ['equipmentBridge', 'equipmentRadio']),
+  's-comms': checks('Radio and communication', ['equipmentRadio']),
+  's-medequip': checks('Medical equipment', ['equipmentMedical']),
+  's-charts': { title: 'Charts', forms: ['charts'], posted: ['charts'] },
+  's-nautpubs': { title: 'Nautical publications', forms: ['publications'], posted: ['publications'] },
+  's-weather': { title: 'Weather', forms: ['weather', 'heavyWeather'] },
   's-shipcerts': { title: 'Ship certificates', forms: ['shipCertificate'], certificates: true },
   's-stores': stores('Stores and provisions', 'stockDeck', 'stockProvisions', 'stockMedicines'),
   's-engstores': stores('Engine stores', 'stockEngine'),

@@ -6,13 +6,7 @@ import { PortalScreen } from '../../shared';
 import SecondOfficerPortalModals from './SecondOfficerPortalModals';
 import {
   PmsScreen,
-  ChartsScreen,
-  NavEquipScreen,
-  BridgeEquipScreen,
-  NautPubsScreen,
-  WeatherScreen,
   MedLogScreen,
-  MedEquipScreen,
   DailyReportScreen,
   ShoreCommScreen,
   AiAlertsScreen,
@@ -24,13 +18,7 @@ import {
 
 const SCREEN_MAP = {
   's-pms': PmsScreen,
-  's-charts': ChartsScreen,
-  's-navequip': NavEquipScreen,
-  's-bridgeequip': BridgeEquipScreen,
-  's-nautpubs': NautPubsScreen,
-  's-weather': WeatherScreen,
   's-medlog': MedLogScreen,
-  's-medequip': MedEquipScreen,
   's-dailyreport': DailyReportScreen,
   's-shorecomm': ShoreCommScreen,
   's-aialerts': AiAlertsScreen,

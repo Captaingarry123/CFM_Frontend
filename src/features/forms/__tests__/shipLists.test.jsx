@@ -68,9 +68,27 @@ test('the certificates page says which are not checked, and never shows a failed
 });
 
 test('every store and every screen of this kind names real forms', () => {
-  ['s-stores', 's-engstores', 's-spareparts', 's-inventory', 's-medlocker', 's-psc', 's-sire', 's-shipcerts'].forEach((id) => {
-    const { forms, stock = [] } = shipRecords('eto', id);
+  ['s-stores', 's-engstores', 's-spareparts', 's-inventory', 's-medlocker', 's-psc', 's-sire', 's-shipcerts', 's-navequip', 's-bridgeequip', 's-charts', 's-nautpubs', 's-weather', 's-medequip', 's-comms'].forEach((id) => {
+    const { forms, stock = [], equipment = [] } = shipRecords('eto', id);
     forms.forEach((name) => expect(FORM_DIALOGS).toHaveProperty(name));
-    stock.forEach((name) => expect(FORM_DIALOGS[name].store).toBeTruthy());
+    [...stock, ...equipment].forEach((name) => expect(FORM_DIALOGS[name].listed).toBeTruthy());
   });
+});
+
+test('the radio page shows what is not in order and what expires, from the last check', async () => {
+  const items = [{ equipment: 'EPIRB', state: 'In order', validUntil: localToday() }, { equipment: 'VHF 2', state: 'Out of order', finding: 'No sound, spare ordered' }];
+  listFormRecords.mockImplementation(async ({ starterKeys }) => ({ items: starterKeys === 'equipment-radio' ? [count('equipment-radio', 'E1', '2026-12-01', items)] : [], total: 0 }));
+  render(<FormRecordsScreen {...shipRecords('eto', 's-comms')} />);
+  expect(await screen.findByText('EPIRB')).toBeInTheDocument();
+  expect(screen.getByText(/last day today/)).toBeInTheDocument();
+  expect(screen.getByText(/Radio: checked on 2026-12-01 by Ben Roy/)).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Show'), { target: { value: 'defect' } });
+  expect(screen.queryByText('EPIRB')).not.toBeInTheDocument();
+  expect(screen.getByText('No sound, spare ordered')).toBeInTheDocument();
+});
+
+test('a new chart correction asks again if the charts are complete', async () => {
+  const last = { ...count('chart-status', 'C1', '2026-12-01'), values: { validFrom: '2026-12-01', noticeWeek: '2026/48', everyEcdis: true, voyageCovered: true, permitUntil: '2027-06-01' } };
+  listFormRecords.mockResolvedValue({ items: [last] });
+  expect((await answersOfLast('chart-status', 'v1')).answers).toEqual({ permitUntil: '2027-06-01' });
 });
