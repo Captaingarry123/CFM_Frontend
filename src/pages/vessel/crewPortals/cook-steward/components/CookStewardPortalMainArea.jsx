@@ -10,19 +10,17 @@ import { COOK_USER, COOK_PROFILE_CERTIFICATES } from '../shared/data/cookSteward
 import {
   MenuScreen,
   MealLogScreen,
-  InventoryScreen,
   StaffScreen,
 } from '../pages';
 
 const SCREEN_MAP = {
   's-menu': MenuScreen,
   's-meallog': MealLogScreen,
-  's-inventory': InventoryScreen,
   's-staff': StaffScreen,
 };
 
 const SCREENS_WITH_HANDLERS = new Set([
-  's-menu', 's-meallog', 's-inventory',
+  's-menu', 's-meallog',
   's-staff',
 ]);
 

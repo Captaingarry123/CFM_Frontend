@@ -17,7 +17,6 @@ export { default as CctvScreen } from './CctvScreen';
 export { default as MaintScheduleScreen } from './MaintScheduleScreen';
 export { default as WorkshopScreen } from './WorkshopScreen';
 export { default as CalibrationScreen } from './CalibrationScreen';
-export { default as SparePartsScreen } from './SparePartsScreen';
 export { default as ShoreCommScreen } from './ShoreCommScreen';
 export { default as SuptLinkScreen } from './SuptLinkScreen';
 export { default as AiAlertsScreen } from './AiAlertsScreen';

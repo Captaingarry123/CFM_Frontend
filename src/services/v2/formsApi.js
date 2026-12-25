@@ -18,6 +18,8 @@ export const getFormTemplate = (id) => data(apiV2.get(`/forms/templates/${id}`))
 // --- Records -------------------------------------------------------------------
 /** params: { page, pageSize, side, departmentCode, category, templateId, status, vesselId, from, to, search, waitingOnMe, mine } */
 export const listFormRecords = (params) => data(apiV2.get('/forms/records', { params }));
+/** The certificates each ship holds now: the newest record of each. */
+export const listShipCertificates = (params) => data(apiV2.get('/forms/ship-certificates', { params }));
 export const getFormRecord = (id) => data(apiV2.get(`/forms/records/${id}`));
 
 /** Starts a draft. body: { templateId, vesselId?, values?, raisedFromRecordId? } */

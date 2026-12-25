@@ -1,0 +1,76 @@
+import React from 'react';
+import { fireEvent, render, screen } from '@testing-library/react';
+import FormRecordsScreen from '../FormRecordsScreen';
+import { FORM_DIALOGS } from '../formDialogs';
+import { answersOfLast, localToday } from '../postedLists';
+import { certificateMatches, expiryText, stockText, surveyText } from '../shipLists';
+import { shipRecords } from '../../../pages/vessel/crewPortals/shared/shipRecords';
+import { clearSession, setSession } from '../../../services/v2/apiV2Client';
+import { listFormRecords, listFormTemplates, listShipCertificates } from '../../../services/v2/formsApi';
+
+jest.mock('../../../services/v2/formsApi');
+
+const TODAY = '2026-12-25';
+const count = (key, id, validFrom, items) => ({
+  id, reference: `TST-${id}`, status: 'closed', closedAt: `${validFrom}T08:00:00Z`, createdBy: { name: 'Ben Roy' }, vessel: { id: 'v1', name: 'MV Test' },
+  template: { starterKey: key, title: key }, values: { validFrom, items, remarks: 'Two tins lost' },
+});
+
+beforeEach(() => {
+  jest.resetAllMocks();
+  listFormTemplates.mockResolvedValue({ items: [] });
+  setSession('token', { id: 'u1', fullName: 'Asha Rao' });
+});
+afterEach(clearSession);
+
+test('certificates and stores are described in words', () => {
+  expect(expiryText('2026-12-13', TODAY)).toBe('2026-12-13, expired 12 days ago');
+  expect(expiryText('2026-12-26', TODAY)).toBe('2026-12-26, 1 day left');
+  expect(expiryText('2028-01-01', TODAY)).toBe('2028-01-01');
+  expect(expiryText(null, TODAY)).toBe('No expiry date');
+  expect(surveyText({ surveyFrom: '2026-10-01', surveyUntil: '2027-01-10' }, TODAY)).toBe('Open until 2027-01-10');
+  expect(surveyText({ surveyFrom: '2026-06-01', surveyUntil: '2026-12-01' }, TODAY)).toBe('Overdue: closed 2026-12-01');
+  expect(certificateMatches({ expiresOn: '2027-03-01' }, 'expiry', TODAY)).toBe(true);
+  expect(certificateMatches({ expiresOn: null }, 'expiry', TODAY)).toBe(false);
+  expect(stockText({ onBoard: 1, minimum: 2, bestBefore: '2026-12-01' }, TODAY)).toBe('Below minimum. Date passed');
+  expect(stockText({ onBoard: 0 }, TODAY)).toBe('In order');
+});
+
+test('the stores page shows the newest count of each store, and filters what is short', async () => {
+  const counts = {
+    'stock-deck': [count('stock-deck', 'OLD', '2026-01-01', [{ item: 'Old rope', onBoard: 1, unit: 'pcs' }]), count('stock-deck', 'NEW', '2026-12-01', [{ item: 'Paint', onBoard: 5, unit: 'l', minimum: 20 }, { item: 'Brush', onBoard: 9, unit: 'pcs' }])],
+  };
+  listFormRecords.mockImplementation(async ({ starterKeys }) => ({ items: counts[starterKeys] || [], total: 0 }));
+  render(<FormRecordsScreen {...shipRecords('chief-officer', 's-stores')} />);
+  expect(await screen.findByText('Paint')).toBeInTheDocument();
+  expect(screen.queryByText('Old rope')).not.toBeInTheDocument();
+  expect(screen.getByText(/Deck stores: counted on 2026-12-01 by Ben Roy/)).toBeInTheDocument();
+  expect(screen.getByText('Provisions: no accepted count yet')).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Search items'), { target: { value: 'bru' } });
+  expect(screen.queryByText('Paint')).not.toBeInTheDocument();
+  expect(screen.getByText('Brush')).toBeInTheDocument();
+  expect((await answersOfLast('stock-deck', 'v1')).answers).toEqual({ items: counts['stock-deck'][1].values.items });
+});
+
+test('the certificates page says which are not checked, and never shows a failed list as empty', async () => {
+  listFormRecords.mockResolvedValue({ items: [], total: 0 });
+  const cert = { id: 'c1', vessel: { id: 'v1', name: 'MV Test' }, certificate: 'Cargo gear certificate', item: 'Crane 1', kind: 'Full term', number: 'CG-1', issuedBy: 'Class', expiresOn: localToday(), checked: false, waitingOn: 'Master' };
+  listShipCertificates.mockResolvedValue({ items: [cert] });
+  const { unmount } = render(<FormRecordsScreen {...shipRecords('master', 's-shipcerts')} />);
+  expect(await screen.findByText('Cargo gear certificate, Crane 1')).toBeInTheDocument();
+  expect(screen.getByText(/last day today/)).toBeInTheDocument();
+  expect(screen.getByText('Waiting: Master')).toBeInTheDocument();
+  unmount();
+  listShipCertificates.mockRejectedValue(new Error('offline'));
+  render(<FormRecordsScreen {...shipRecords('master', 's-shipcerts')} />);
+  expect(await screen.findByRole('alert')).toHaveTextContent('Cannot reach the server');
+  expect(screen.queryByText(/No certificates recorded/)).not.toBeInTheDocument();
+});
+
+test('every store and every screen of this kind names real forms', () => {
+  ['s-stores', 's-engstores', 's-spareparts', 's-inventory', 's-medlocker', 's-psc', 's-sire', 's-shipcerts'].forEach((id) => {
+    const { forms, stock = [] } = shipRecords('eto', id);
+    forms.forEach((name) => expect(FORM_DIALOGS).toHaveProperty(name));
+    stock.forEach((name) => expect(FORM_DIALOGS[name].store).toBeTruthy());
+  });
+});
