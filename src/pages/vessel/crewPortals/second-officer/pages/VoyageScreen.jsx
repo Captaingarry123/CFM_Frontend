@@ -524,7 +524,6 @@ const VoyageScreen = ({ portalHandlers }) => {
       onClose={() => setOpenForm(null)}
       saveLabel="Submit for Master Approval"
       saveIcon="fa-solid fa-paper-plane"
-      saveMessage="Passage plan submitted for Master approval"
     >
       <div className="form-grid">
         <div className="form-group">
@@ -568,7 +567,6 @@ const VoyageScreen = ({ portalHandlers }) => {
       onClose={() => setOpenForm(null)}
       saveLabel="Add Waypoint"
       saveIcon="fa-solid fa-plus"
-      saveMessage="Waypoint added"
     >
       <div className="form-grid">
         <div className="form-group">

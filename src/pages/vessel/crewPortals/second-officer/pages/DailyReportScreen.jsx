@@ -279,7 +279,6 @@ const DailyReportScreen = ({ portalHandlers }) => {
       onClose={() => setOpenForm(null)}
       saveLabel="Submit to Master"
       saveIcon="fa-solid fa-paper-plane"
-      saveMessage="Daily report submitted to Master"
     >
       <div className="form-grid">
         <div className="form-group">

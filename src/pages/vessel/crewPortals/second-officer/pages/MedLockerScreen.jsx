@@ -507,7 +507,6 @@ const MedLockerScreen = ({ portalHandlers }) => {
       onClose={() => setOpenForm(null)}
       saveLabel="Record Administration"
       saveIcon="fa-solid fa-syringe"
-      saveMessage="Administration recorded"
     >
       <div className="form-grid">
         <div className="form-group">
@@ -571,7 +570,6 @@ const MedLockerScreen = ({ portalHandlers }) => {
       onClose={() => setOpenForm(null)}
       saveLabel="Submit Requisition"
       saveIcon="fa-solid fa-paper-plane"
-      saveMessage="Requisition submitted"
     >
       <div className="form-grid">
         <div className="form-group">

@@ -176,7 +176,7 @@ export const initSeMaintCalendar = (root) => {
     const oldDate = job.date;
     job.date = newDateKey;
     renderCalendar();
-    toast.success(`"${job.title}" moved to ${formatDisplayDate(newDateKey)}`);
+    toast(`"${job.title}" is shown on ${formatDisplayDate(newDateKey)} here only. Change the date in the maintenance system.`);
     if (job.status === 'completed' && oldDate !== newDateKey) {
       toast('Completed job rescheduled — update PMS record if required', { icon: 'ℹ️' });
     }

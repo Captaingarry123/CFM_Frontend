@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import { RankScreenRoutes, useRankModuleNav } from '../../shared/rankPortalRouting';
 import { BASE_PATH, DEFAULT_PAGE_ID } from './portals/routes';
 import toast from 'react-hot-toast';
+import { useTypingWarning } from '../shared/unsavedForms';
 import {
   ChevronLeft, ChevronRight, Search, Bell,
   Anchor, Ship, Fuel, BarChart2, FileText, Eye, ShoppingCart,
@@ -136,6 +137,7 @@ const TS_NOTIFICATIONS_SEED = [
 // MAIN COMPONENT
 // ────────────────────────────────────────────────
 function TechSuperintendentPortalShell() {
+  useTypingWarning();
   const { user, logout, setUser, checkAuthStatus } = useAuth();
   const navigate = useNavigate();
   const initialView = useMemo(() => readStoredTsView(), []);

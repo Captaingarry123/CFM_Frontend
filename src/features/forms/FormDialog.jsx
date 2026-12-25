@@ -1,10 +1,9 @@
 /**
- * The office forms of the QHSE Manager, Vetting, PSC and Environment portals, opened
- * by the buttons there: incident, drill, inspection and safety circular.
+ * A form in a dialog, opened by a button in any portal (see formDialogs.js).
  *
  * WHY it draws the company's own form: the questions come from the forms hub, so a
  * change the DPA makes there shows here too, and office and ship records stay in one
- * register. The server decides who reviews it.
+ * register. The server decides who may fill it in and who reviews it.
  *
  * WHY closing cancels the draft: the server keeps a draft from the first try to send.
  * Without this, every "it is the same incident" would leave a half report behind.
@@ -14,30 +13,14 @@ import { v2ErrorMessage } from '../../services/v2/apiV2Client';
 import { listFormTemplates, saveFormRecord, startFormRecord, submitFormRecord, voidFormRecord } from '../../services/v2/formsApi';
 import { Button, Panel } from '../client-admin/parts';
 import { VesselPicker } from '../management/fields';
+import { Select } from '../../ui';
 import NewLoginGate from '../shared/NewLoginGate';
 import DuplicateQuestion from './DuplicateQuestion';
 import FieldInput from './FieldInput';
+import { FORM_DIALOGS, FORM_EXTRAS } from './formDialogs';
 import { cleanValues, duplicatesIn, groupBySection, missingFields } from './formRules';
 
-/** One entry for each button. starterKey is the form in the backend's starter library. */
-export const OFFICE_FORMS = {
-  incident: { starterKey: 'incident-report-office', title: 'Report an incident or near miss' },
-  drill: {
-    starterKey: 'drill-observed-office',
-    title: 'Record an emergency drill',
-    note: "This is the office's record. The ship still files its own drill report, which is the one an inspector asks for.",
-  },
-  inspection: { starterKey: 'inspection-record', title: 'Record a PSC, vetting or flag inspection' },
-  circular: {
-    starterKey: 'safety-circular',
-    title: 'Issue a safety circular',
-    note: 'It goes to the ships when it is approved, and each Master signs that it was read on board.',
-    vesselLabel: 'Only for this vessel (leave empty for all ships)',
-    fleet: true,
-  },
-};
-
-function Sent({ record, form, onClose }) {
+function Sent({ record, fleet, onClose }) {
   const next = record.waitingOn;
   return (
     <Panel title="Sent" onClose={onClose} footer={<Button onClick={onClose}>Close</Button>}>
@@ -46,7 +29,7 @@ function Sent({ record, form, onClose }) {
         <p>
           {next ? `It is now with the ${next.roleName || next.roleKey}. ` : ''}
           {next && next.roleKey !== 'dpa' && record.reviewChain?.includes('dpa') ? `The DPA can read it now and decides after the ${next.roleName || next.roleKey}. ` : ''}
-          {form.fleet && next ? 'No ship has it yet: it goes out when it is approved. ' : ''}
+          {fleet && next ? 'No ship has it yet: it goes out when it is approved. ' : ''}
           Follow it in your Live Inbox.
         </p>
       </div>
@@ -54,8 +37,7 @@ function Sent({ record, form, onClose }) {
   );
 }
 
-function FormToSend({ form, onClose }) {
-  const [template, setTemplate] = useState(undefined); // undefined = loading, null = not available
+function FormToSend({ form, template, choice, onClose }) {
   const [vesselId, setVesselId] = useState('');
   const [values, setValues] = useState({});
   const [error, setError] = useState('');
@@ -64,34 +46,15 @@ function FormToSend({ form, onClose }) {
   const [sent, setSent] = useState(null);
   const draft = useRef(null); // { id, vesselId } saved on the server and not sent yet
   const whyCancelled = useRef('Closed without sending');
+  const extras = FORM_EXTRAS[template.starterKey] || {};
 
-  useEffect(() => {
-    let cancelled = false;
-    listFormTemplates({ startable: 'true' })
-      .then((r) => !cancelled && setTemplate((r.items || []).find((t) => t.starterKey === form.starterKey) || null))
-      .catch((e) => !cancelled && setError(v2ErrorMessage(e, 'Could not load the form')));
-    return () => {
-      cancelled = true;
-    };
-  }, [form.starterKey]);
   useEffect(() => () => {
     if (draft.current) voidFormRecord(draft.current.id, whyCancelled.current).catch(() => {}); // it stays a private draft
   }, []);
 
-  if (sent) return <Sent record={sent} form={form} onClose={onClose} />;
-  if (!template) {
-    const message = error || (template === undefined
-      ? 'Loading…'
-      : 'Your login cannot use this form. Either your position does not fill it in, or the DPA or QHSE Manager still has to add the form in the forms library.');
-    return (
-      <Panel title={form.title} onClose={onClose}>
-        <p role={error ? 'alert' : undefined} className="!text-xs !text-dx-muted sm:col-span-2">{message}</p>
-      </Panel>
-    );
-  }
-
+  if (sent) return <Sent record={sent} fleet={extras.fleet} onClose={onClose} />;
   const fields = template.version.fields;
-  const missing = [...(vesselId || form.fleet ? [] : ['Vessel']), ...missingFields(fields, values)];
+  const missing = [...(vesselId || extras.vesselLabel ? [] : ['Vessel']), ...missingFields(fields, values)];
 
   const saveDraft = async () => {
     const answers = cleanValues(values);
@@ -136,8 +99,9 @@ function FormToSend({ form, onClose }) {
         </>
       }
     >
-      {form.note ? <p className="!text-xs !text-dx-muted sm:col-span-2">{form.note}</p> : null}
-      <div className="sm:col-span-2"><VesselPicker label={form.vesselLabel || 'Vessel'} value={vesselId} onChange={setVesselId} /></div>
+      {choice}
+      {extras.note ? <p className="!text-xs !text-dx-muted sm:col-span-2">{extras.note}</p> : null}
+      <div className="sm:col-span-2"><VesselPicker label={extras.vesselLabel || 'Vessel'} value={vesselId} onChange={setVesselId} /></div>
       {groupBySection(fields).map(([title, group]) => (
         <React.Fragment key={title || 'main'}>
           {title ? <h4 className="!mt-2 !text-xs font-semibold !text-dx-text sm:col-span-2">{title}</h4> : null}
@@ -151,13 +115,49 @@ function FormToSend({ form, onClose }) {
   );
 }
 
-/** name: a key of OFFICE_FORMS. */
-export default function OfficeForm({ name, onClose }) {
-  const form = OFFICE_FORMS[name];
+/** The forms of this name that this login may fill in: one, or a choice. */
+function ChooseForm({ form, onClose }) {
+  const [templates, setTemplates] = useState(null);
+  const [chosen, setChosen] = useState('');
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let cancelled = false;
+    listFormTemplates({ startable: 'true' })
+      .then((r) => !cancelled && setTemplates(form.starterKeys.map((key) => (r.items || []).find((t) => t.starterKey === key)).filter(Boolean)))
+      .catch((e) => !cancelled && setError(v2ErrorMessage(e, 'Could not load the form')));
+    return () => {
+      cancelled = true;
+    };
+  }, [form]);
+
+  if (!templates?.length) {
+    const message = error || (templates
+      ? `${form.refused || 'Your position does not fill in this form.'} If it should, ask the DPA or QHSE Manager: the form may still have to be added in the forms library.`
+      : 'Loading…');
+    return (
+      <Panel title={form.title} onClose={onClose}>
+        <p role={error ? 'alert' : undefined} className="!text-xs !text-dx-muted sm:col-span-2">{message}</p>
+      </Panel>
+    );
+  }
+  const template = templates.length === 1 ? templates[0] : templates.find((t) => t.id === chosen);
+  const choice = templates.length === 1 ? null : (
+    <div className="flex flex-col gap-1 !text-xs sm:col-span-2">
+      <span className="font-medium text-dx-muted">Which form</span>
+      <Select value={chosen} onChange={setChosen} options={[{ value: '', label: 'Choose' }, ...templates.map((t) => ({ value: t.id, label: t.title }))]} />
+    </div>
+  );
+  if (!template) return <Panel title={form.title} onClose={onClose}>{choice}</Panel>;
+  return <FormToSend key={template.id} form={form} template={template} choice={choice} onClose={onClose} />;
+}
+
+/** name: a key of FORM_DIALOGS. */
+export default function FormDialog({ name, onClose }) {
+  const form = FORM_DIALOGS[name];
   return (
     <div role="dialog" aria-modal="true" aria-label={form.title} className="max-h-[90vh] w-full max-w-[720px] overflow-y-auto rounded-[var(--dx-radius)] bg-dx-surface">
       <NewLoginGate title={form.title} intro="Sign in with your new DexCentral login. It is sent in your name." onCancel={onClose}>
-        {() => <FormToSend form={form} onClose={onClose} />}
+        {() => <ChooseForm form={form} onClose={onClose} />}
       </NewLoginGate>
     </div>
   );

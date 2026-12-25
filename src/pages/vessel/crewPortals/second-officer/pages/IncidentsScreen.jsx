@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import SoFormModal from '../components/SoFormModal';
+import { openForm as openRealForm } from '../../../../../features/forms/formDialogs';
 import SoTabActions from '../components/SoTabActions';
 
 const IncidentsScreen = ({ portalHandlers }) => {
@@ -17,8 +18,8 @@ const IncidentsScreen = ({ portalHandlers }) => {
                     <SoTabActions
                       tab={activeTabs['ir'] ?? 0}
                       actions={{
-                        1: { label: 'Submit Incident Report', icon: 'fa-solid fa-exclamation-triangle', onClick: () => setOpenForm('incident') },
-                        2: { label: 'Report Near Miss', icon: 'fa-solid fa-save', onClick: () => setOpenForm('nearMiss') },
+                        1: { label: 'Submit Incident Report', icon: 'fa-solid fa-exclamation-triangle', onClick: () => openRealForm('incident') },
+                        2: { label: 'Report Near Miss', icon: 'fa-solid fa-save', onClick: () => openRealForm('incident') },
                         3: { label: 'Save Investigation', icon: 'fa-solid fa-save', onClick: () => setOpenForm('investigation') },
                       }}
                     />
@@ -236,243 +237,12 @@ const IncidentsScreen = ({ portalHandlers }) => {
                   </div>
                 </div>
     <SoFormModal
-      open={openForm === 'incident'}
-      title="Report New Incident"
-      icon="fa-solid fa-triangle-exclamation"
-      onClose={() => setOpenForm(null)}
-      saveLabel="Submit Incident Report"
-      saveIcon="fa-solid fa-exclamation-triangle"
-      saveMessage="Incident report submitted"
-    >
-      <div className="form-grid">
-        <div className="form-group">
-          <label>
-            Date / Time
-          </label>
-          <input type="datetime-local" />
-        </div>
-        <div className="form-group">
-          <label>
-            Incident Type
-          </label>
-          <select>
-            <option>
-              Injury (crew)
-            </option>
-            <option>
-              Near Miss
-            </option>
-            <option>
-              Cargo Damage
-            </option>
-            <option>
-              Equipment Failure
-            </option>
-            <option>
-              Pollution
-            </option>
-            <option>
-              Collision / Grounding
-            </option>
-            <option>
-              Fire / Explosion
-            </option>
-            <option>
-              Security
-            </option>
-            <option>
-              Other
-            </option>
-          </select>
-        </div>
-        <div className="form-group">
-          <label>
-            Location
-          </label>
-          <input type="text" placeholder="e.g., Engine Room, Bridge, Main Deck" />
-        </div>
-        <div className="form-group">
-          <label>
-            Position (if at sea)
-          </label>
-          <input type="text" placeholder="e.g., 33°15'N 127°42'E" />
-        </div>
-        <div className="form-group">
-          <label>
-            Description
-          </label>
-          <textarea placeholder="Full description of what happened..."></textarea>
-        </div>
-        <div className="form-group">
-          <label>
-            Persons Involved
-          </label>
-          <input type="text" placeholder="Names and ranks" />
-        </div>
-        <div className="form-group">
-          <label>
-            Injuries (if any)
-          </label>
-          <textarea placeholder="Nature and severity of injuries..."></textarea>
-        </div>
-        <div className="form-group">
-          <label>
-            Immediate Actions Taken
-          </label>
-          <textarea placeholder="What was done immediately..."></textarea>
-        </div>
-        <div className="form-group">
-          <label>
-            Severity
-          </label>
-          <select>
-            <option>
-              High — Serious injury / major damage
-            </option>
-            <option>
-              Medium — Minor injury / moderate damage
-            </option>
-            <option>
-              Low — No injury / minor damage
-            </option>
-            <option>
-              Near Miss — No consequence
-            </option>
-          </select>
-        </div>
-        <div className="form-group">
-          <label>
-            Weather Conditions
-          </label>
-          <input type="text" placeholder="e.g., NE 30kn, rough sea" />
-        </div>
-        <div className="form-group">
-          <label>
-            Reported By
-          </label>
-          <input type="text" defaultValue="2/O" />
-        </div>
-      </div>
-      <div className="form-group"><label>Evidence</label></div>
-      <div className="form-grid">
-        <div className="form-group">
-          <label>Photo Evidence</label>
-          <button type="button" className="btn btn-outline">
-            <i className="fa-solid fa-camera" /> Upload Photos
-          </button>
-        </div>
-        <div className="form-group">
-          <label>Documents</label>
-          <button type="button" className="btn btn-outline">
-            <i className="fa-solid fa-paperclip" /> Attach Documents
-          </button>
-        </div>
-      </div>
-      <div className="form-group">
-        <label>Submit To</label>
-        <select defaultValue="C/O — Chief Officer">
-          <option>C/O — Chief Officer</option>
-          <option>Master — Capt. Anderson</option>
-        </select>
-      </div>
-    </SoFormModal>
-    <SoFormModal
-      open={openForm === 'nearMiss'}
-      title="Report Near Miss"
-      icon="fa-solid fa-triangle-exclamation"
-      onClose={() => setOpenForm(null)}
-      saveLabel="Submit Near Miss"
-      saveIcon="fa-solid fa-save"
-      saveMessage="Near miss report submitted"
-    >
-      <div className="form-grid">
-        <div className="form-group">
-          <label>
-            Date
-          </label>
-          <input type="date" />
-        </div>
-        <div className="form-group">
-          <label>
-            Category
-          </label>
-          <select>
-            <option>
-              Slip / Trip / Fall
-            </option>
-            <option>
-              Falling Object
-            </option>
-            <option>
-              Electrical
-            </option>
-            <option>
-              Chemical Exposure
-            </option>
-            <option>
-              Lifting / Manual Handling
-            </option>
-            <option>
-              Navigation
-            </option>
-            <option>
-              Mooring
-            </option>
-            <option>
-              Other
-            </option>
-          </select>
-        </div>
-        <div className="form-group">
-          <label>
-            Description
-          </label>
-          <textarea placeholder="What happened and what could have happened..."></textarea>
-        </div>
-        <div className="form-group">
-          <label>
-            Corrective Action
-          </label>
-          <textarea placeholder="What was done to prevent recurrence..."></textarea>
-        </div>
-        <div className="form-group">
-          <label>
-            Reported By
-          </label>
-          <input type="text" defaultValue="2/O" />
-        </div>
-      </div>
-      <div className="form-group"><label>Evidence</label></div>
-      <div className="form-grid">
-        <div className="form-group">
-          <label>Photo Evidence</label>
-          <button type="button" className="btn btn-outline">
-            <i className="fa-solid fa-camera" /> Upload Photos
-          </button>
-        </div>
-        <div className="form-group">
-          <label>Documents</label>
-          <button type="button" className="btn btn-outline">
-            <i className="fa-solid fa-paperclip" /> Attach Documents
-          </button>
-        </div>
-      </div>
-      <div className="form-group">
-        <label>Submit To</label>
-        <select defaultValue="C/O — Chief Officer">
-          <option>C/O — Chief Officer</option>
-          <option>Master — Capt. Anderson</option>
-        </select>
-      </div>
-    </SoFormModal>
-    <SoFormModal
       open={openForm === 'investigation'}
       title="Investigation Form"
       icon="fa-solid fa-triangle-exclamation"
       onClose={() => setOpenForm(null)}
       saveLabel="Save Investigation"
       saveIcon="fa-solid fa-save"
-      saveMessage="Investigation saved"
     >
       <div className="form-grid">
         <div className="form-group">

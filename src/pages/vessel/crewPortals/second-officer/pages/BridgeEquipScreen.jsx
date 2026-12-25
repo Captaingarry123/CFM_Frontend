@@ -1,10 +1,9 @@
-import React, { useState } from 'react';
-import SoFormModal from '../components/SoFormModal';
+import React from 'react';
+import { openForm as openRealForm } from '../../../../../features/forms/formDialogs';
 import SoTabActions from '../components/SoTabActions';
 
 const BridgeEquipScreen = ({ portalHandlers }) => {
   const { activeTabs, onTab } = portalHandlers;
-  const [openForm, setOpenForm] = useState(null);
 
   return (
     <>
@@ -17,7 +16,7 @@ const BridgeEquipScreen = ({ portalHandlers }) => {
                     <SoTabActions
                       tab={activeTabs['be'] ?? 0}
                       actions={{
-                        3: { label: 'Log Equipment Defect', icon: 'fa-solid fa-save', onClick: () => setOpenForm('defect') },
+                        3: { label: 'Log Equipment Defect', icon: 'fa-solid fa-save', onClick: () => openRealForm('defect') },
                       }}
                     />
                   </div>
@@ -644,67 +643,6 @@ const BridgeEquipScreen = ({ portalHandlers }) => {
                     </table>
                   </div>
                 </div>
-    <SoFormModal
-      open={openForm === 'defect'}
-      title="Log Equipment Defect"
-      icon="fa-solid fa-desktop"
-      onClose={() => setOpenForm(null)}
-      saveLabel="Save Defect"
-      saveIcon="fa-solid fa-save"
-      saveMessage="Equipment defect logged"
-    >
-      <div className="form-grid">
-        <div className="form-group">
-          <label>
-            Date
-          </label>
-          <input type="date" />
-        </div>
-        <div className="form-group">
-          <label>
-            Equipment
-          </label>
-          <input type="text" placeholder="e.g., EPIRB" />
-        </div>
-        <div className="form-group">
-          <label>
-            Defect Description
-          </label>
-          <textarea placeholder="Describe the defect observed..."></textarea>
-        </div>
-        <div className="form-group">
-          <label>
-            Impact on Operations
-          </label>
-          <select>
-            <option>
-              None — Workaround available
-            </option>
-            <option>
-              Reduced capability
-            </option>
-            <option>
-              Equipment out of service
-            </option>
-            <option>
-              Safety critical
-            </option>
-          </select>
-        </div>
-        <div className="form-group">
-          <label>
-            Action Taken / Planned
-          </label>
-          <textarea placeholder="Immediate actions and planned repairs..."></textarea>
-        </div>
-        <div className="form-group">
-          <label>
-            Reported By
-          </label>
-          <input type="text" defaultValue="2/O" />
-        </div>
-      </div>
-    </SoFormModal>
     </>
   );
 };

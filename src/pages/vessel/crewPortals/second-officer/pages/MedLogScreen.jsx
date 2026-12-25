@@ -243,7 +243,6 @@ const MedLogScreen = ({ portalHandlers }) => {
       onClose={() => setOpenForm(null)}
       saveLabel="Save Consultation"
       saveIcon="fa-solid fa-save"
-      saveMessage="Consultation saved"
     >
       <div className="form-grid">
         <div className="form-group">
@@ -396,7 +395,6 @@ const MedLogScreen = ({ portalHandlers }) => {
       onClose={() => setOpenForm(null)}
       saveLabel="Save TMAS Record"
       saveIcon="fa-solid fa-save"
-      saveMessage="TMAS record saved"
     >
       <div className="form-grid">
         <div className="form-group">

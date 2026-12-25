@@ -1,10 +1,9 @@
-import React, { useState } from 'react';
-import SoFormModal from '../components/SoFormModal';
+import React from 'react';
+import { openForm as openRealForm } from '../../../../../features/forms/formDialogs';
 import SoTabActions from '../components/SoTabActions';
 
 const BridgeLogScreen = ({ portalHandlers }) => {
   const { activeTabs, onTab } = portalHandlers;
-  const [openForm, setOpenForm] = useState(null);
 
   return (
     <>
@@ -17,7 +16,7 @@ const BridgeLogScreen = ({ portalHandlers }) => {
                     <SoTabActions
                       tab={activeTabs['bl'] ?? 0}
                       actions={{
-                        1: { label: 'Record Entry', icon: 'fa-solid fa-save', onClick: () => setOpenForm('entry') },
+                        1: { label: 'Record Entry', icon: 'fa-solid fa-save', onClick: () => openRealForm('log') },
                       }}
                     />
                   </div>
@@ -296,109 +295,6 @@ const BridgeLogScreen = ({ portalHandlers }) => {
                     </table>
                   </div>
                 </div>
-    <SoFormModal
-      open={openForm === 'entry'}
-      title="New Bridge Log Entry"
-      icon="fa-solid fa-book"
-      onClose={() => setOpenForm(null)}
-      saveLabel="Save Entry"
-      saveIcon="fa-solid fa-save"
-      saveMessage="Bridge log entry saved"
-    >
-      <div className="form-grid">
-        <div className="form-group">
-          <label>
-            Date / Time (UTC)
-          </label>
-          <input type="datetime-local" />
-        </div>
-        <div className="form-group">
-          <label>
-            Event Type
-          </label>
-          <select>
-            <option>
-              Weather observation
-            </option>
-            <option>
-              Course alteration
-            </option>
-            <option>
-              Speed change
-            </option>
-            <option>
-              Watch takeover
-            </option>
-            <option>
-              Compass error check
-            </option>
-            <option>
-              Noon position
-            </option>
-            <option>
-              Traffic encounter
-            </option>
-            <option>
-              Navigation warning received
-            </option>
-            <option>
-              Equipment test
-            </option>
-            <option>
-              Master called / informed
-            </option>
-            <option>
-              Drill / Exercise
-            </option>
-            <option>
-              Port approach
-            </option>
-            <option>
-              Pilot boarding / disembarking
-            </option>
-            <option>
-              Anchoring
-            </option>
-            <option>
-              Berthing / Unberthing
-            </option>
-            <option>
-              Other
-            </option>
-          </select>
-        </div>
-        <div className="form-group">
-          <label>
-            Position (Lat/Long)
-          </label>
-          <input type="text" placeholder="e.g., 33°15.2'N 127°42.1'E" />
-        </div>
-        <div className="form-group">
-          <label>
-            Course (°T)
-          </label>
-          <input type="number" step="0.1" placeholder="e.g., 068.5" />
-        </div>
-        <div className="form-group">
-          <label>
-            Speed (kn)
-          </label>
-          <input type="number" step="0.1" placeholder="e.g., 13.2" />
-        </div>
-        <div className="form-group">
-          <label>
-            Details
-          </label>
-          <textarea placeholder="Full description of the event..."></textarea>
-        </div>
-        <div className="form-group">
-          <label>
-            Entered By
-          </label>
-          <input type="text" defaultValue="2/O" />
-        </div>
-      </div>
-    </SoFormModal>
     </>
   );
 };

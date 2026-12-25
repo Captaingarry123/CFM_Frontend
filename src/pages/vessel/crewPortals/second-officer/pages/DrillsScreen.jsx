@@ -1,10 +1,9 @@
-import React, { useState } from 'react';
-import SoFormModal from '../components/SoFormModal';
+import React from 'react';
+import { openForm as openRealForm } from '../../../../../features/forms/formDialogs';
 import SoTabActions from '../components/SoTabActions';
 
 const DrillsScreen = ({ portalHandlers }) => {
   const { activeTabs, onTab } = portalHandlers;
-  const [openForm, setOpenForm] = useState(null);
 
   return (
     <>
@@ -17,7 +16,7 @@ const DrillsScreen = ({ portalHandlers }) => {
                     <SoTabActions
                       tab={activeTabs['dr'] ?? 0}
                       actions={{
-                        1: { label: 'Record Drill', icon: 'fa-solid fa-save', onClick: () => setOpenForm('drill') },
+                        1: { label: 'Record Drill', icon: 'fa-solid fa-save', onClick: () => openRealForm('drill') },
                       }}
                     />
                   </div>
@@ -324,109 +323,6 @@ const DrillsScreen = ({ portalHandlers }) => {
                     </table>
                   </div>
                 </div>
-    <SoFormModal
-      open={openForm === 'drill'}
-      title="Record Drill Conducted"
-      icon="fa-solid fa-person-running"
-      onClose={() => setOpenForm(null)}
-      saveLabel="Save Drill Record"
-      saveIcon="fa-solid fa-save"
-      saveMessage="Drill record saved"
-    >
-      <div className="form-grid">
-        <div className="form-group">
-          <label>
-            Drill Type
-          </label>
-          <select>
-            <option>
-              Abandon Ship
-            </option>
-            <option>
-              Fire Drill
-            </option>
-            <option>
-              Man Overboard
-            </option>
-            <option>
-              Enclosed Space Rescue
-            </option>
-            <option>
-              Oil Spill Response
-            </option>
-            <option>
-              Steering Gear Failure
-            </option>
-            <option>
-              Security (ISPS)
-            </option>
-            <option>
-              Cargo Emergency
-            </option>
-            <option>
-              Medical Emergency
-            </option>
-            <option>
-              Blackout Recovery
-            </option>
-          </select>
-        </div>
-        <div className="form-group">
-          <label>
-            Date
-          </label>
-          <input type="date" />
-        </div>
-        <div className="form-group">
-          <label>
-            Time Started
-          </label>
-          <input type="time" />
-        </div>
-        <div className="form-group">
-          <label>
-            Duration (min)
-          </label>
-          <input type="number" placeholder="e.g., 45" />
-        </div>
-        <div className="form-group">
-          <label>
-            Participants
-          </label>
-          <input type="number" placeholder="e.g., 22 of 24 crew" />
-        </div>
-        <div className="form-group">
-          <label>
-            Scenario
-          </label>
-          <textarea placeholder="Brief description of drill scenario..."></textarea>
-        </div>
-        <div className="form-group">
-          <label>
-            Observations
-          </label>
-          <textarea placeholder="Performance, timing, areas for improvement..."></textarea>
-        </div>
-        <div className="form-group">
-          <label>
-            Deficiencies Found
-          </label>
-          <textarea placeholder="Any equipment or procedural issues..."></textarea>
-        </div>
-        <div className="form-group">
-          <label>
-            Corrective Actions
-          </label>
-          <textarea placeholder="Actions to address deficiencies..."></textarea>
-        </div>
-        <div className="form-group">
-          <label>
-            Conducted By
-          </label>
-          <input type="text" value="Master" readOnly />
-        </div>
-      </div>
-    </SoFormModal>
     </>
   );
 };

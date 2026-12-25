@@ -73,16 +73,6 @@ entries.forEach(e=>{h+=`<tr><td>${e[0]}</td><td><span class="badge badge-pur">${
 h+='</tbody></table></div>';return h;
 }
 
-export function validateForm(formId){
-const form=document.getElementById(formId);
-if(!form)return false;
-const inputs=form.querySelectorAll('[required]');
-let valid=true;
-inputs.forEach(i=>{if(!i.value.trim()){i.style.borderColor='var(--red)';valid=false;}else{i.style.borderColor='var(--brd)';}});
-if(!valid)toast('Please fill in all required fields.');
-return valid;
-}
-
 export const CONTENT_MAP={
 // ===== MS-PORTAL =====
 'ms-portal-0':()=>`

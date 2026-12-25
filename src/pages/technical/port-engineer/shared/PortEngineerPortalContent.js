@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import toast from 'react-hot-toast';
+import { notSaved, sampleItem } from '../../../../features/forms/notSaved';
+import OpenRealForm from '../../shared/OpenRealForm';
+import { validateForm } from '../../shared/unsavedForms';
 import { buildContentMap } from './PortEngineerPortalData';
 
 export const VESSELS = []; // Demo fleet removed (Ganesh, 5 Dec 2026). TODO(api): load from the vessels API.
@@ -238,20 +240,14 @@ const PeReviewModal = ({ data, onClose }) => {
           <button
             type="button"
             className="rv-btn rv-save"
-            onClick={() => {
-              toast.success('Action submitted for review');
-              onClose();
-            }}
+            onClick={() => sampleItem()}
           >
             Submit Action
           </button>
           <button
             type="button"
             className="rv-btn rv-instruct"
-            onClick={() => {
-              toast.success('Draft saved');
-              onClose();
-            }}
+            onClick={() => sampleItem()}
           >
             Save Draft
           </button>
@@ -284,11 +280,7 @@ const HtmlPanel = ({ html }) => {
           const actionBtn = e.target.closest('[data-pe-action]');
           if (!actionBtn) return;
           e.preventDefault();
-          if (actionBtn.getAttribute('data-pe-action') === 'submit') {
-            toast.success('Action submitted for review');
-          } else {
-            toast.success('Draft saved');
-          }
+          sampleItem();
         }}
       />
       {openReview && (
@@ -328,176 +320,9 @@ export const AccessBanner = ({ mod }) => {
   return null;
 };
 
-const validateForm = (formId, successMessage = 'Form submitted successfully') => {
-  const form = document.getElementById(formId);
-  if (!form) {
-    toast.success(successMessage);
-    return true;
-  }
-  let valid = true;
-  let firstInvalid = null;
-  form.querySelectorAll('[required]').forEach((el) => {
-    const fg = el.closest('.fg');
-    if (!el.value || !String(el.value).trim()) {
-      valid = false;
-      if (fg) fg.classList.add('error');
-      if (!firstInvalid) firstInvalid = el;
-    } else if (fg) {
-      fg.classList.remove('error');
-    }
-  });
-  if (!valid) {
-    firstInvalid?.focus?.();
-    firstInvalid?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
-    return false;
-  }
-  toast.success(successMessage);
-  return true;
-};
 
-export const CreateJobOrderButton = () => {
-  const [show, setShow] = useState(false);
 
-  useEffect(() => {
-    if (!show) return undefined;
-    const onKey = (e) => { if (e.key === 'Escape') setShow(false); };
-    document.addEventListener('keydown', onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prev;
-    };
-  }, [show]);
-
-  const handleSubmit = () => {
-    if (validateForm('form-pe-job-order', 'Job order created and submitted')) setShow(false);
-  };
-
-  return (
-    <>
-      <button type="button" className="btn btn-p btn-sm tabs-action-btn" onClick={() => setShow(true)}>
-        + Create Job
-      </button>
-      {show && createPortal(
-        <div
-          className="rv-modal-overlay"
-          role="presentation"
-          onClick={() => setShow(false)}
-        >
-          <div
-            className="om-form-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Create New Job Order"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="rv-modal-head">
-              <h4>Create New Job Order</h4>
-              <button type="button" className="rv-modal-close" onClick={() => setShow(false)} aria-label="Close">×</button>
-            </div>
-            <form
-              id="form-pe-job-order"
-              className="om-form-modal-body"
-              onSubmit={(e) => { e.preventDefault(); handleSubmit(); }}
-            >
-              <div className="form-grid">
-                <div className="fg">
-                  <label>Vessel *</label>
-                  <select required defaultValue="">
-                    <option value="">— Select Vessel —</option>
-                    {VESSELS.map((v) => <option key={v.imo} value={v.name}>{v.name}</option>)}
-                  </select>
-                  <div className="err-msg">Please select a vessel</div>
-                </div>
-                <div className="fg">
-                  <label>Equipment / Component *</label>
-                  <select required defaultValue="">
-                    <option value="">— Select Equipment —</option>
-                    <option>Main Engine</option>
-                    <option>Aux Engine #1</option>
-                    <option>Aux Engine #2</option>
-                    <option>Aux Boiler</option>
-                    <option>Cargo Pump</option>
-                    <option>Steering Gear</option>
-                    <option>Emergency Generator</option>
-                    <option>Purifier</option>
-                    <option>Deck Crane</option>
-                  </select>
-                  <div className="err-msg">Please select equipment</div>
-                </div>
-                <div className="fg">
-                  <label>Job Type *</label>
-                  <select required defaultValue="Planned Maintenance">
-                    <option>Planned Maintenance</option>
-                    <option>Corrective Maintenance</option>
-                    <option>Emergency Repair</option>
-                    <option>Condition-Based</option>
-                    <option>Class Requirement</option>
-                  </select>
-                  <div className="err-msg">Job type is required</div>
-                </div>
-                <div className="fg">
-                  <label>Priority *</label>
-                  <select required defaultValue="High">
-                    <option>Low</option>
-                    <option>Medium</option>
-                    <option>High</option>
-                    <option>Critical</option>
-                  </select>
-                  <div className="err-msg">Priority is required</div>
-                </div>
-                <div className="fg">
-                  <label>Estimated Hours *</label>
-                  <input type="number" required placeholder="e.g. 24" />
-                  <div className="err-msg">Estimated hours required</div>
-                </div>
-                <div className="fg">
-                  <label>Target Completion Date *</label>
-                  <input type="date" required defaultValue="2026-08-15" />
-                  <div className="err-msg">Target date is required</div>
-                </div>
-              </div>
-              <div className="fg">
-                <label>Job Description *</label>
-                <textarea required placeholder="Detailed description of work to be carried out..." />
-                <div className="err-msg">Description is required</div>
-              </div>
-              <div className="fg">
-                <label>Parts Required</label>
-                <textarea placeholder="List required spare parts, materials, and consumables..." />
-              </div>
-              <div className="form-grid">
-                <div className="fg">
-                  <label>Special Tools Required</label>
-                  <input type="text" placeholder="e.g. Hydraulic torque wrench, alignment laser" />
-                </div>
-                <div className="fg">
-                  <label>Service Engineer Required</label>
-                  <select defaultValue="No">
-                    <option>No</option>
-                    <option>Yes — OEM</option>
-                    <option>Yes — Third Party</option>
-                  </select>
-                </div>
-              </div>
-              <div className="fg">
-                <label>Safety Precautions</label>
-                <textarea placeholder="Risk assessment, permits required, isolation procedures..." />
-              </div>
-              <div className="om-form-modal-actions">
-                <button type="button" className="btn btn-ops" onClick={handleSubmit}>Create Job Order</button>
-                <button type="button" className="btn btn-o" onClick={() => { toast.success('Draft saved'); setShow(false); }}>Save as Draft</button>
-                <button type="button" className="btn btn-o" onClick={() => setShow(false)}>Cancel</button>
-              </div>
-            </form>
-          </div>
-        </div>,
-        document.body
-      )}
-    </>
-  );
-};
+export const CreateJobOrderButton = () => <OpenRealForm name="jobOrder" label="+ Create Job" className="btn btn-p btn-sm tabs-action-btn" />;
 
 export const CreatePurchaseRequisitionButton = () => {
   const [show, setShow] = useState(false);
@@ -515,7 +340,7 @@ export const CreatePurchaseRequisitionButton = () => {
   }, [show]);
 
   const handleSubmit = () => {
-    if (validateForm('form-pe-purchase-req', 'PR submitted to Tech Superintendent')) setShow(false);
+    if (validateForm('form-pe-purchase-req')) setShow(false);
   };
 
   return (
@@ -604,7 +429,7 @@ export const CreatePurchaseRequisitionButton = () => {
               </div>
               <div className="om-form-modal-actions">
                 <button type="button" className="btn btn-ops" onClick={handleSubmit}>Submit PR</button>
-                <button type="button" className="btn btn-o" onClick={() => { toast.success('Draft saved'); setShow(false); }}>Save Draft</button>
+                <button type="button" className="btn btn-o" onClick={() => notSaved()}>Save Draft</button>
                 <button type="button" className="btn btn-o" onClick={() => setShow(false)}>Cancel</button>
               </div>
             </form>
@@ -616,115 +441,4 @@ export const CreatePurchaseRequisitionButton = () => {
   );
 };
 
-export const CreateNcrButton = () => {
-  const [show, setShow] = useState(false);
-
-  useEffect(() => {
-    if (!show) return undefined;
-    const onKey = (e) => { if (e.key === 'Escape') setShow(false); };
-    document.addEventListener('keydown', onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prev;
-    };
-  }, [show]);
-
-  const handleSubmit = () => {
-    if (validateForm('form-pe-ncr', 'NCR submitted to Tech Superintendent')) setShow(false);
-  };
-
-  return (
-    <>
-      <button type="button" className="btn btn-p btn-sm tabs-action-btn" onClick={() => setShow(true)}>
-        + Raise NCR
-      </button>
-      {show && createPortal(
-        <div
-          className="rv-modal-overlay"
-          role="presentation"
-          onClick={() => setShow(false)}
-        >
-          <div
-            className="om-form-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Raise New Non-Conformity Report"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="rv-modal-head">
-              <h4>Raise New Non-Conformity Report</h4>
-              <button type="button" className="rv-modal-close" onClick={() => setShow(false)} aria-label="Close">×</button>
-            </div>
-            <form
-              id="form-pe-ncr"
-              className="om-form-modal-body"
-              onSubmit={(e) => { e.preventDefault(); handleSubmit(); }}
-            >
-              <div className="fg">
-                <label>Vessel *</label>
-                <select required defaultValue="">
-                  <option value="">— Select Vessel —</option>
-                  {VESSELS.map((v) => <option key={v.imo} value={v.name}>{v.name}</option>)}
-                </select>
-                <div className="err-msg">Please select a vessel</div>
-              </div>
-              <div className="fg">
-                <label>NCR Category *</label>
-                <select required defaultValue="ISM Non-Conformity">
-                  <option>ISM Non-Conformity</option>
-                  <option>Major Non-Conformity</option>
-                  <option>Observation</option>
-                  <option>Corrective Action Request</option>
-                </select>
-                <div className="err-msg">NCR category is required</div>
-              </div>
-              <div className="fg">
-                <label>ISM Element *</label>
-                <select required defaultValue="1 — General">
-                  <option>1 — General</option>
-                  <option>5 — Master&apos;s Responsibility</option>
-                  <option>6 — Resources &amp; Personnel</option>
-                  <option>7 — Shipboard Operations</option>
-                  <option>8 — Emergency Preparedness</option>
-                  <option>9 — Reports &amp; Analysis</option>
-                  <option>10 — Maintenance</option>
-                  <option>11 — Documentation</option>
-                  <option>12 — Verification &amp; Audit</option>
-                </select>
-                <div className="err-msg">ISM element is required</div>
-              </div>
-              <div className="fg">
-                <label>Source *</label>
-                <select required defaultValue="Internal Audit">
-                  <option>Internal Audit</option>
-                  <option>External Audit</option>
-                  <option>PSC Inspection</option>
-                  <option>Vetting Observation</option>
-                  <option>Incident Investigation</option>
-                  <option>Self-Report</option>
-                </select>
-                <div className="err-msg">Source is required</div>
-              </div>
-              <div className="fg">
-                <label>Non-Conformity Description *</label>
-                <textarea required placeholder="Describe the non-conformity in detail..." />
-                <div className="err-msg">Description is required</div>
-              </div>
-              <div className="fg">
-                <label>Objective Evidence</label>
-                <textarea placeholder="Evidence supporting the finding..." />
-              </div>
-              <div className="om-form-modal-actions">
-                <button type="button" className="btn btn-ops" onClick={handleSubmit}>Submit NCR</button>
-                <button type="button" className="btn btn-o" onClick={() => { toast.success('Draft saved'); setShow(false); }}>Save Draft</button>
-              </div>
-            </form>
-          </div>
-        </div>,
-        document.body
-      )}
-    </>
-  );
-};
+export const CreateNcrButton = () => <OpenRealForm name="nonConformity" label="+ Raise NCR" className="btn btn-p btn-sm tabs-action-btn" />;

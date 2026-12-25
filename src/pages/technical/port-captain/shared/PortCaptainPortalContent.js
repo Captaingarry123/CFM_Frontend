@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import toast from 'react-hot-toast';
+import { sampleItem } from '../../../../features/forms/notSaved';
+import { validateForm } from '../../shared/unsavedForms';
 
 // ────────────────────────────────────────────────
 // STATIC DATA
@@ -122,33 +123,7 @@ const VesselOptions = () => (
   </>
 );
 
-export const validateForm = (formId) => {
-  const form = document.getElementById(formId);
-  if (!form) {
-    toast.success('Form submitted successfully! Record saved to DexCentral.');
-    return true;
-  }
-  let valid = true;
-  let firstInvalid = null;
-  form.querySelectorAll('[required]').forEach((el) => {
-    const fg = el.closest('.fg');
-    if (!el.value || !String(el.value).trim()) {
-      valid = false;
-      if (fg) fg.classList.add('error');
-      if (!firstInvalid) firstInvalid = el;
-    } else if (fg) {
-      fg.classList.remove('error');
-    }
-  });
-  if (!valid) {
-    firstInvalid?.focus?.();
-    firstInvalid?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
-    toast.error('Please fill in all required fields marked with *');
-    return false;
-  }
-  toast.success('Form submitted successfully! Record saved to DexCentral.');
-  return true;
-};
+
 
 // ────────────────────────────────────────────────
 // REVIEW PANEL (Port Captain)
@@ -286,19 +261,14 @@ export const ReviewPanel = ({
               <button
                 type="button"
                 className="rv-btn rv-save"
-                onClick={() => {
-                  if (validateForm(formId)) setOpen(false);
-                }}
+                onClick={() => sampleItem()}
               >
                 Submit Decision
               </button>
               <button
                 type="button"
                 className="rv-btn rv-instruct"
-                onClick={() => {
-                  toast.success('Draft saved.');
-                  setOpen(false);
-                }}
+                onClick={() => sampleItem()}
               >
                 Save as Draft
               </button>

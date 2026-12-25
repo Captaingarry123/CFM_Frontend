@@ -1,5 +1,4 @@
 import React from 'react';
-import toast from 'react-hot-toast';
 
 const DashboardScreen = ({ portalHandlers }) => {
   const { activeTabs, activeScreen, activeModal, onTab, onOpenModal, onCloseModal, onNav } = portalHandlers;
@@ -858,7 +857,7 @@ const DashboardScreen = ({ portalHandlers }) => {
                           type="button"
                           className="tbtn tbtn-p"
                           style={{ padding: '16px', flexDirection: 'column', display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}
-                          onClick={() => document.getElementById('mp-quick-noon-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                          onClick={() => onOpenModal('modal-noon-report')}
                         >
                           <i className="fa-solid fa-sun" style={{ fontSize: '20px' }}></i>
                           Submit Noon Report
@@ -948,82 +947,6 @@ const DashboardScreen = ({ portalHandlers }) => {
                           Deficiency
                         </button>
                       </div>
-                      <h4 id="mp-quick-noon-form" style={{ marginTop: '16px' }}>
-                        Quick Noon Report Entry
-                      </h4>
-                      <div className="form-row">
-                        <div className="fi">
-                          <label>
-                            Date
-                          </label>
-                          <input type="date" defaultValue="2026-06-03" />
-                        </div>
-                        <div className="fi">
-                          <label>
-                            Position (Lat)
-                          </label>
-                          <input type="text" defaultValue="25°12.3'N" />
-                        </div>
-                        <div className="fi">
-                          <label>
-                            Position (Lon)
-                          </label>
-                          <input type="text" defaultValue="55°16.8'E" />
-                        </div>
-                        <div className="fi">
-                          <label>
-                            Course
-                          </label>
-                          <input type="text" defaultValue="145°T" />
-                        </div>
-                      </div>
-                      <div className="form-row">
-                        <div className="fi">
-                          <label>
-                            Speed (kts)
-                          </label>
-                          <input type="number" defaultValue="12.4" step="0.1" />
-                        </div>
-                        <div className="fi">
-                          <label>
-                            Distance Run (NM)
-                          </label>
-                          <input type="number" defaultValue="298" />
-                        </div>
-                        <div className="fi">
-                          <label>
-                            HFO ROB (MT)
-                          </label>
-                          <input type="number" defaultValue="1245" />
-                        </div>
-                        <div className="fi">
-                          <label>
-                            Weather
-                          </label>
-                          <select>
-                            <option>
-                              Fair
-                            </option>
-                            <option>
-                              Moderate
-                            </option>
-                            <option>
-                              Rough
-                            </option>
-                            <option>
-                              Storm
-                            </option>
-                          </select>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        className="tbtn tbtn-p"
-                        onClick={() => toast.success('Noon report submitted successfully')}
-                      >
-                        <i className="fa-solid fa-paper-plane"></i>
-                        Submit Noon Report
-                      </button>
                     </div>
                   </div>
     </>
