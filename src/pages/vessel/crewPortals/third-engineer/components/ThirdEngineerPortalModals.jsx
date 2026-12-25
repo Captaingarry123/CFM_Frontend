@@ -1,16 +1,9 @@
 import React from 'react';
-import toast from 'react-hot-toast';
 import { PortalModal } from '../../shared';
 import {
   VIEW_PTW, VIEW_RA, VIEW_DEF, VIEW_INC,
   VIEW_SPARE, VIEW_CONS, VIEW_MSG,
 } from '../shared/data/thirdEngineerPortalData';
-
-const navigateModal = (title, icon, iconColor, tabLabel) => (
-  <p style={{ color: 'var(--text2)' }}>
-    Navigate to the <strong>{tabLabel}</strong> tab to prepare {title.toLowerCase()}.
-  </p>
-);
 
 const ThirdEngineerPortalModals = ({ activeModal, onCloseModal }) => (
   <>
@@ -25,22 +18,6 @@ const ThirdEngineerPortalModals = ({ activeModal, onCloseModal }) => (
       <p style={{ textAlign: 'center', color: 'var(--text2)' }}>
         Your submission has been saved and forwarded to the responsible officer for review.
       </p>
-    </PortalModal>
-
-    <PortalModal id="m-newptw" activeModal={activeModal} onClose={onCloseModal} title="Request New Permit" icon="fa-solid fa-file-shield" iconColor="var(--brand)">
-      {navigateModal('a new PTW request', 'fa-solid fa-file-shield', 'var(--brand)', 'Request Permit')}
-    </PortalModal>
-
-    <PortalModal id="m-newra" activeModal={activeModal} onClose={onCloseModal} title="New Risk Assessment" icon="fa-solid fa-clipboard-check" iconColor="var(--brand)">
-      {navigateModal('a risk assessment', 'fa-solid fa-clipboard-check', 'var(--brand)', 'New Assessment')}
-    </PortalModal>
-
-    <PortalModal id="m-newdef" activeModal={activeModal} onClose={onCloseModal} title="Report Deficiency" icon="fa-solid fa-triangle-exclamation" iconColor="var(--am)">
-      {navigateModal('a deficiency report', 'fa-solid fa-triangle-exclamation', 'var(--am)', 'Report New')}
-    </PortalModal>
-
-    <PortalModal id="m-newinc" activeModal={activeModal} onClose={onCloseModal} title="Report Incident" icon="fa-solid fa-burst" iconColor="var(--rd)">
-      {navigateModal('an incident report', 'fa-solid fa-burst', 'var(--rd)', 'Report New')}
     </PortalModal>
 
     <PortalModal id="m-viewptw" activeModal={activeModal} onClose={onCloseModal} title="Permit Details" icon="fa-solid fa-file-shield" iconColor="var(--brand)">
@@ -112,67 +89,6 @@ const ThirdEngineerPortalModals = ({ activeModal, onCloseModal }) => (
       </div>
       <div className="form-group"><label>Subject</label><input type="text" defaultValue={VIEW_MSG.subject} readOnly /></div>
       <div className="form-group"><label>Message</label><textarea readOnly style={{ minHeight: '120px' }} defaultValue={VIEW_MSG.message} /></div>
-    </PortalModal>
-    <PortalModal
-      id="m-upload-renewal"
-      activeModal={activeModal}
-      onClose={onCloseModal}
-      title="Upload Renewal"
-      icon="fa-solid fa-upload"
-      iconColor="var(--brand)"
-      footer={
-        <div className="form-actions" style={{ marginTop: '16px' }}>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => {
-              toast.success('Certificate renewal submitted');
-              onCloseModal();
-            }}
-          >
-            <i className="fa-solid fa-paper-plane" />
-            Submit Renewal
-          </button>
-          <button type="button" className="btn btn-outline" onClick={onCloseModal}>
-            Cancel
-          </button>
-        </div>
-      }
-    >
-      <div className="form-grid">
-        <div className="form-group">
-          <label>Certificate</label>
-          <select defaultValue="Select certificate...">
-            <option>Select certificate...</option>
-            <option>Panama Endorsement — Expired</option>
-          </select>
-        </div>
-        <div className="form-group">
-          <label>New Certificate No.</label>
-          <input type="text" placeholder="New certificate number" />
-        </div>
-        <div className="form-group">
-          <label>Issue Date</label>
-          <input type="date" />
-        </div>
-        <div className="form-group">
-          <label>Expiry Date</label>
-          <input type="date" />
-        </div>
-        <div className="form-group">
-          <label>Certificate Scan</label>
-          <button type="button" className="btn btn-outline">
-            <i className="fa-solid fa-upload" /> Upload Scan
-          </button>
-        </div>
-        <div className="form-group">
-          <label>Submit To</label>
-          <select defaultValue="Master — Capt. Anderson">
-            <option>Master — Capt. Anderson</option>
-            <option>DPA Office</option>
-          </select>
-        </div>
-      </div>
     </PortalModal>
   </>
 );

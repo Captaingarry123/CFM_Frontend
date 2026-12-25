@@ -301,7 +301,6 @@ const WatchScheduleScreen = ({ portalHandlers }) => {
       onClose={() => setOpenForm(null)}
       saveLabel="Complete Handover"
       saveIcon="fa-solid fa-check-circle"
-      saveMessage="Watch handover completed"
     >
       <div className="form-grid">
         <div className="form-group">
@@ -331,7 +330,6 @@ const WatchScheduleScreen = ({ portalHandlers }) => {
       onClose={() => setOpenForm(null)}
       saveLabel="Update Schedule"
       saveIcon="fa-solid fa-save"
-      saveMessage="Watch schedule updated"
     >
       <div className="form-grid">
         <div className="form-group">

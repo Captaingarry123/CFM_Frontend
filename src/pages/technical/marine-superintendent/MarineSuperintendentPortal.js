@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { RankScreenRoutes, useRankScreenNav } from '../../shared/rankPortalRouting';
 import { BASE_PATH, DEFAULT_PAGE_ID, SCREEN_IDS } from './portals/routes';
 import toast from 'react-hot-toast';
+import { useTypingWarning } from '../shared/unsavedForms';
 import { Anchor, ChevronLeft, ChevronRight, Cog } from 'lucide-react';
 import { useAuth } from '../../../contexts/AuthContext';
 import LiveInboxScreen from '../../../features/inbox/LiveInboxScreen';
@@ -38,6 +39,7 @@ const formatDate = (value) => {
 };
 
 function MarineSuperintendentPortalShell() {
+  useTypingWarning();
   const { user, logout, setUser, checkAuthStatus } = useAuth();
   const navigate = useNavigate();
   const { activeScreen, nav } = useRankScreenNav({

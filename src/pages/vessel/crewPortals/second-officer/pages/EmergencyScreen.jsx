@@ -40,7 +40,7 @@ const EmergencyScreen = ({ portalHandlers }) => {
                       <strong>
                         EMERGENCY:
                       </strong>
-                      Use this form to raise an emergency situation. This will immediately notify the Master, Bridge Team, and Shore Office. Use only for genuine emergencies.
+                      Use this form to raise an emergency situation. This screen does not alert anyone yet: raise the ship's alarm and tell the Master. Use only for genuine emergencies.
                     </div>
                     <div className="alert-box alert-info" style={{ marginTop: '12px' }}>
                       <i className="fa-solid fa-info-circle"></i>
@@ -477,7 +477,6 @@ const EmergencyScreen = ({ portalHandlers }) => {
       onClose={() => setOpenForm(null)}
       saveLabel="RAISE EMERGENCY"
       saveIcon="fa-solid fa-exclamation-triangle"
-      saveMessage="Emergency raised — Master and Bridge Team notified"
     >
       <div className="form-grid">
         <div className="form-group">

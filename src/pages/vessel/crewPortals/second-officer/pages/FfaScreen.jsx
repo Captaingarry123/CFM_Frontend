@@ -537,7 +537,6 @@ const FfaScreen = ({ portalHandlers }) => {
       onClose={() => setOpenForm(null)}
       saveLabel="Save Check"
       saveIcon="fa-solid fa-save"
-      saveMessage="Extinguisher check saved"
     >
       <div className="form-grid">
         <div className="form-group">
@@ -614,7 +613,6 @@ const FfaScreen = ({ portalHandlers }) => {
       onClose={() => setOpenForm(null)}
       saveLabel="Save Inspection"
       saveIcon="fa-solid fa-save"
-      saveMessage="FFA inspection saved"
     >
       <div className="form-grid">
         <div className="form-group">

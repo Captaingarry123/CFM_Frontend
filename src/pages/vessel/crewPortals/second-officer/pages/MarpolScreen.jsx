@@ -390,7 +390,6 @@ const MarpolScreen = ({ portalHandlers }) => {
       onClose={() => setOpenForm(null)}
       saveLabel="Save Garbage Record"
       saveIcon="fa-solid fa-save"
-      saveMessage="Garbage record saved"
     >
       <div className="form-grid">
         <div className="form-group">
@@ -482,7 +481,6 @@ const MarpolScreen = ({ portalHandlers }) => {
       onClose={() => setOpenForm(null)}
       saveLabel="Save ORB Entry"
       saveIcon="fa-solid fa-save"
-      saveMessage="ORB entry saved"
     >
       <div className="form-grid">
         <div className="form-group">
@@ -546,7 +544,6 @@ const MarpolScreen = ({ portalHandlers }) => {
       onClose={() => setOpenForm(null)}
       saveLabel="Save Ballast Record"
       saveIcon="fa-solid fa-save"
-      saveMessage="Ballast record saved"
     >
       <div className="form-grid">
         <div className="form-group">

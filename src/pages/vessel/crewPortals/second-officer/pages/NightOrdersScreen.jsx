@@ -172,7 +172,6 @@ const NightOrdersScreen = ({ portalHandlers }) => {
       onClose={() => setOpenForm(null)}
       saveLabel="Acknowledge Night Orders"
       saveIcon="fa-solid fa-check"
-      saveMessage="Night orders acknowledged"
     >
       <div className="form-grid">
         <div className="form-group">
@@ -196,7 +195,6 @@ const NightOrdersScreen = ({ portalHandlers }) => {
       onClose={() => setOpenForm(null)}
       saveLabel="Issue Night Orders"
       saveIcon="fa-solid fa-paper-plane"
-      saveMessage="Night orders issued"
     >
       <div className="form-grid">
         <div className="form-group">

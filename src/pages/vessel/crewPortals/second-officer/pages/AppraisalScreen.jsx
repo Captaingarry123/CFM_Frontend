@@ -1,10 +1,9 @@
-import React, { useState } from 'react';
-import SoFormModal from '../components/SoFormModal';
+import React from 'react';
+import { openForm as openRealForm } from '../../../../../features/forms/formDialogs';
 import SoTabActions from '../components/SoTabActions';
 
 const AppraisalScreen = ({ portalHandlers }) => {
   const { activeTabs, onTab } = portalHandlers;
-  const [openForm, setOpenForm] = useState(null);
 
   return (
     <>
@@ -17,7 +16,7 @@ const AppraisalScreen = ({ portalHandlers }) => {
                     <SoTabActions
                       tab={activeTabs['ap'] ?? 0}
                       actions={{
-                        2: { label: 'Submit Appraisal', icon: 'fa-solid fa-paper-plane', onClick: () => setOpenForm('appraisal') },
+                        2: { label: 'Submit Appraisal', icon: 'fa-solid fa-paper-plane', onClick: () => openRealForm('appraisal') },
                       }}
                     />
                   </div>
@@ -259,162 +258,6 @@ const AppraisalScreen = ({ portalHandlers }) => {
                     </div>
                   </div>
                 </div>
-    <SoFormModal
-      open={openForm === 'appraisal'}
-      title="Submit Crew Appraisal"
-      icon="fa-solid fa-star"
-      onClose={() => setOpenForm(null)}
-      saveLabel="Submit Appraisal"
-      saveIcon="fa-solid fa-paper-plane"
-      saveMessage="Appraisal submitted"
-    >
-      <div className="form-grid">
-        <div className="form-group">
-          <label>
-            Crew Member
-          </label>
-          <select>
-            <option>
-              AB Singh
-            </option>
-            <option>
-              AB Ramos
-            </option>
-            <option>
-              AB Kim
-            </option>
-            <option>
-              OS Chen
-            </option>
-          </select>
-        </div>
-        <div className="form-group">
-          <label>
-            Appraisal Period
-          </label>
-          <input type="text" placeholder="e.g., May-Jul 2024" />
-        </div>
-        <div className="form-group">
-          <label>
-            Seamanship
-          </label>
-          <select>
-            <option>
-              5 — Excellent
-            </option>
-            <option>
-              4 — Very Good
-            </option>
-            <option>
-              3 — Good
-            </option>
-            <option>
-              2 — Needs Improvement
-            </option>
-            <option>
-              1 — Unsatisfactory
-            </option>
-          </select>
-        </div>
-        <div className="form-group">
-          <label>
-            Safety Awareness
-          </label>
-          <select>
-            <option>
-              5 — Excellent
-            </option>
-            <option>
-              4 — Very Good
-            </option>
-            <option>
-              3 — Good
-            </option>
-            <option>
-              2 — Needs Improvement
-            </option>
-            <option>
-              1 — Unsatisfactory
-            </option>
-          </select>
-        </div>
-        <div className="form-group">
-          <label>
-            Discipline
-          </label>
-          <select>
-            <option>
-              5 — Excellent
-            </option>
-            <option>
-              4 — Very Good
-            </option>
-            <option>
-              3 — Good
-            </option>
-            <option>
-              2 — Needs Improvement
-            </option>
-            <option>
-              1 — Unsatisfactory
-            </option>
-          </select>
-        </div>
-        <div className="form-group">
-          <label>
-            Teamwork
-          </label>
-          <select>
-            <option>
-              5 — Excellent
-            </option>
-            <option>
-              4 — Very Good
-            </option>
-            <option>
-              3 — Good
-            </option>
-            <option>
-              2 — Needs Improvement
-            </option>
-            <option>
-              1 — Unsatisfactory
-            </option>
-          </select>
-        </div>
-        <div className="form-group">
-          <label>
-            Strengths
-          </label>
-          <textarea placeholder="Key strengths observed..."></textarea>
-        </div>
-        <div className="form-group">
-          <label>
-            Areas for Improvement
-          </label>
-          <textarea placeholder="Areas to develop..."></textarea>
-        </div>
-        <div className="form-group">
-          <label>
-            Recommendation
-          </label>
-          <select>
-            <option>
-              Recommend for promotion
-            </option>
-            <option>
-              Recommend for re-employment
-            </option>
-            <option>
-              Additional training recommended
-            </option>
-            <option>
-              Not recommended for re-employment
-            </option>
-          </select>
-        </div>
-      </div>
-    </SoFormModal>
     </>
   );
 };

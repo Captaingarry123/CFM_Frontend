@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import toast from 'react-hot-toast';
 import { usePmsLaunch } from './usePmsLaunch';
+import { openForm } from '../../../../features/forms/formDialogs';
+import { answerUnsavedClick, MODAL_FORMS, warnBeforeTyping } from './unsavedForms';
 
 export function normalizeScreenTitles(screenTitles) {
   const normalized = {};
@@ -118,8 +119,11 @@ export function useCrewPortalShell({
   );
 
   const onOpenModal = useCallback((id) => {
-    if (id) setActiveModal(id);
+    if (MODAL_FORMS[id]) openForm(MODAL_FORMS[id]);
+    else if (id) setActiveModal(id);
   }, []);
+
+  useEffect(() => warnBeforeTyping(activeScreen), [activeScreen]);
 
   const onCloseModal = useCallback(() => {
     setActiveModal(null);
@@ -133,19 +137,9 @@ export function useCrewPortalShell({
     (e) => {
       if (handleLaunchClick(e)) return;
 
-      const saveBtn =
-        e.target.closest &&
-        e.target.closest('.form-actions .btn-primary, .form-actions .btn-danger');
-      if (
-        saveBtn &&
-        !saveBtn.hasAttribute('data-action') &&
-        !saveBtn.closest('.modal')
-      ) {
-        const label = (saveBtn.textContent || '').trim();
-        toast.success(label ? `${label} — saved successfully` : 'Saved successfully');
-      }
+      answerUnsavedClick(e.target, activeScreen);
     },
-    [handleLaunchClick]
+    [handleLaunchClick, activeScreen]
   );
 
   const portalHandlers = {

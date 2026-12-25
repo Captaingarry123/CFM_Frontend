@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
+import FormDialogHost from './features/forms/FormDialogHost';
 /* Fixed order avoids mini-css-extract-plugin "Conflicting order" warnings in production build */
 import './components/common/clientTableTheme.css';
 import './components/hierarchy/portalHierarchyTheme.css';
@@ -900,6 +901,7 @@ function App() {
         <ScrollToTop />
         <DateInputEnhancer />
         <div className="min-h-screen bg-gray-50">
+          <FormDialogHost />
           <Toaster
             position="top-right"
             containerStyle={{

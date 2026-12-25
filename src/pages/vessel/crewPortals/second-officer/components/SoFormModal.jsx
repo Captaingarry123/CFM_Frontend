@@ -1,6 +1,9 @@
+/**
+ * The Second Officer's form window. Its buttons only close it: the portal shell tells
+ * the person that nothing was saved (shared/unsavedForms.js).
+ */
 import React from 'react';
 import { createPortal } from 'react-dom';
-import toast from 'react-hot-toast';
 
 const SoFormModal = ({
   open,
@@ -9,21 +12,11 @@ const SoFormModal = ({
   onClose,
   saveLabel,
   saveIcon = 'fa-solid fa-save',
-  saveMessage,
   showSaveDraft = true,
   children,
 }) => {
   if (!open) return null;
   const host = document.querySelector('.so-shell') || document.body;
-
-  const handleSave = () => {
-    toast.success(saveMessage || `${saveLabel} — saved successfully`);
-    onClose();
-  };
-
-  const handleDraft = () => {
-    toast.success('Draft saved');
-  };
 
   return createPortal(
     <div className="modal active">
@@ -35,12 +28,12 @@ const SoFormModal = ({
         </h3>
         {children}
         <div className="form-actions" style={{ marginTop: '16px' }}>
-          <button type="button" className="btn btn-primary" onClick={handleSave}>
+          <button type="button" className="btn btn-primary" onClick={onClose}>
             <i className={saveIcon} />
             {saveLabel}
           </button>
           {showSaveDraft && (
-            <button type="button" className="btn btn-outline" onClick={handleDraft}>
+            <button type="button" className="btn btn-outline" onClick={onClose}>
               <i className="fa-solid fa-save" />
               Save Draft
             </button>

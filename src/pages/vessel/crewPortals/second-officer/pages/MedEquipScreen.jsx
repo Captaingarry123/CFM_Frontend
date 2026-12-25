@@ -363,7 +363,6 @@ const MedEquipScreen = ({ portalHandlers }) => {
       onClose={() => setOpenForm(null)}
       saveLabel="Save Calibration"
       saveIcon="fa-solid fa-save"
-      saveMessage="Calibration saved"
     >
       <div className="form-grid">
         <div className="form-group">
@@ -422,7 +421,6 @@ const MedEquipScreen = ({ portalHandlers }) => {
       onClose={() => setOpenForm(null)}
       saveLabel="Save Maintenance"
       saveIcon="fa-solid fa-save"
-      saveMessage="Maintenance record saved"
     >
       <div className="form-grid">
         <div className="form-group">

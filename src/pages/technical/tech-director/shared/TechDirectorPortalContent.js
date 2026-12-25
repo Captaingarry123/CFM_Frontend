@@ -1,6 +1,8 @@
 ﻿import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import toast from 'react-hot-toast';
+import { notSaved, sampleItem } from '../../../../features/forms/notSaved';
+import OpenRealForm from '../../shared/OpenRealForm';
+import { validateForm } from '../../shared/unsavedForms';
 import { CONTENT_MAP as TS_CONTENT_MAP } from '../../tech-superintendent/shared/TechSuperintendentPortalContent';
 
 // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -40,36 +42,7 @@ export const ComingSoon = ({ tab }) => (
   </div>
 );
 
-export const validateForm = (formId) => {
-  const form = document.getElementById(formId);
-  if (!form) {
-    toast.success('Form submitted successfully! Record saved to DexCentral.');
-    return true;
-  }
-  let valid = true;
-  let firstInvalid = null;
-  form.querySelectorAll('[required]').forEach((el) => {
-    const fg = el.closest('.fg');
-    const isFile = el.type === 'file';
-    const empty = isFile
-      ? !(el.files && el.files.length > 0)
-      : !el.value || !String(el.value).trim();
-    if (empty) {
-      valid = false;
-      if (fg) fg.classList.add('error');
-      if (!firstInvalid) firstInvalid = el;
-    } else if (fg) {
-      fg.classList.remove('error');
-    }
-  });
-  if (!valid) {
-    firstInvalid?.focus?.();
-    firstInvalid?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
-    return false;
-  }
-  toast.success('Form submitted successfully! Record saved to DexCentral.');
-  return true;
-};
+
 
 // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // REVIEW PANEL (Tech Director authority)
@@ -178,17 +151,7 @@ export const ReviewPanel = ({
               <button
                 type="button"
                 className="rv-btn rv-save rv-btn-primary"
-                onClick={() => {
-                  const note = document.getElementById(`rv-note-${ref_}`);
-                  const action = document.getElementById(`rv-action-${ref_}`);
-                  if (!note?.value?.trim() || !action?.value) {
-                    toast.error('Review note and action decision are required.');
-                    (note?.value?.trim() ? action : note)?.focus?.();
-                    return;
-                  }
-                  toast.success('Note saved. Action recorded in audit trail.');
-                  setOpen(false);
-                }}
+                onClick={() => sampleItem()}
               >
                 Save Note &amp; Execute Action
               </button>
@@ -197,16 +160,7 @@ export const ReviewPanel = ({
                   <button
                     type="button"
                     className="rv-btn rv-close"
-                    onClick={() => {
-                      const note = document.getElementById(`rv-note-${ref_}`);
-                      if (!note?.value?.trim()) {
-                        toast.error('Review note is required to close.');
-                        note?.focus?.();
-                        return;
-                      }
-                      toast.success('Item closed with TD note. Notification sent to submitter.');
-                      setOpen(false);
-                    }}
+                    onClick={() => sampleItem()}
                   >
                     Close with Note
                   </button>
@@ -215,16 +169,7 @@ export const ReviewPanel = ({
                   <button
                     type="button"
                     className="rv-btn rv-instruct"
-                    onClick={() => {
-                      const note = document.getElementById(`rv-note-${ref_}`);
-                      const assign = document.getElementById(`rv-assign-${ref_}`);
-                      if (!note?.value?.trim() || !assign?.value) {
-                        toast.error('Note and follow-up assignee are required.');
-                        return;
-                      }
-                      toast.success('Instructions sent to assigned person with your note.');
-                      setOpen(false);
-                    }}
+                    onClick={() => sampleItem()}
                   >
                     Send Instructions
                   </button>
@@ -232,16 +177,7 @@ export const ReviewPanel = ({
                 <button
                   type="button"
                   className="rv-btn rv-esc"
-                  onClick={() => {
-                    const note = document.getElementById(`rv-note-${ref_}`);
-                    if (!note?.value?.trim()) {
-                      toast.error('Review note is required to escalate.');
-                      note?.focus?.();
-                      return;
-                    }
-                    toast.success(`Escalated to ${escalateTo} with your note attached.`);
-                    setOpen(false);
-                  }}
+                  onClick={() => sampleItem()}
                 >
                   Escalate to MD
                 </button>
@@ -756,7 +692,7 @@ export const CONTENT_MAP = {
             </div>
             <div className="form-actions">
               <button type="button" className="btn btn-p" onClick={() => validateForm('form-td-pr-create')}>Submit Requisition</button>
-              <button type="button" className="btn btn-o" onClick={() => toast.success('Draft saved.')}>Save as Draft</button>
+              <button type="button" className="btn btn-o" onClick={() => notSaved()}>Save as Draft</button>
             </div>
           </form>
         </div>
@@ -966,85 +902,7 @@ export const CONTENT_MAP = {
       <>
         <div className="card">
           <div className="card-h"><h3>Issue New Circular</h3></div>
-          <form id="form-td-circular">
-            <div className="form-grid">
-              <div className="fg">
-                <label>Subject *</label>
-                <input type="text" placeholder="Circular subject" required />
-                <div className="err-msg">Required</div>
-              </div>
-              <div className="fg">
-                <label>Circular Ref *</label>
-                <input type="text" placeholder="e.g. CIR-2026-046" required />
-                <div className="err-msg">Required</div>
-              </div>
-              <div className="fg">
-                <label>Category *</label>
-                <select required defaultValue="">
-                  <option value="">Select...</option>
-                  <option>Technical</option>
-                  <option>Safety</option>
-                  <option>Environmental</option>
-                  <option>Operations</option>
-                </select>
-                <div className="err-msg">Required</div>
-              </div>
-              <div className="fg">
-                <label>Priority *</label>
-                <select required defaultValue="">
-                  <option value="">Select...</option>
-                  <option>Normal</option>
-                  <option>Urgent</option>
-                  <option>Critical</option>
-                </select>
-                <div className="err-msg">Required</div>
-              </div>
-              <div className="fg">
-                <label>Effective Date *</label>
-                <input type="date" required />
-                <div className="err-msg">Required</div>
-              </div>
-              <div className="fg">
-                <label>Applicable Vessels *</label>
-                <select required defaultValue="">
-                  <option value="">Select...</option>
-                  <option>All Vessels</option>
-                  {VESSELS.map((v) => <option key={v.name}>{v.name}</option>)}
-                </select>
-                <div className="err-msg">Required</div>
-              </div>
-              <div className="fg">
-                <label>Acknowledge By *</label>
-                <select required defaultValue="">
-                  <option value="">Select...</option>
-                  <option>All Shore Technical Staff</option>
-                  <option>Tech Superintendents + Vessel C/E</option>
-                  <option>Fleet-wide (Shore + Vessel)</option>
-                  <option>MD + Ops Manager</option>
-                </select>
-                <div className="err-msg">Required</div>
-              </div>
-              <div className="fg">
-                <label>Acknowledgement Due *</label>
-                <input type="date" required />
-                <div className="err-msg">Required</div>
-              </div>
-            </div>
-            <div className="fg">
-              <label>Content *</label>
-              <textarea rows={5} placeholder="Circular content, instructions, and compliance requirements..." required />
-              <div className="err-msg">Required</div>
-            </div>
-            <div className="fg">
-              <label>Attachment *</label>
-              <input type="file" required accept=".pdf,.doc,.docx,.xls,.xlsx,image/*" />
-              <div className="err-msg">Required</div>
-            </div>
-            <div className="form-actions">
-              <button type="button" className="btn btn-p" onClick={() => validateForm('form-td-circular')}>Issue Circular</button>
-              <button type="button" className="btn btn-o" onClick={() => toast.success('Circular draft saved.')}>Save as Draft</button>
-            </div>
-          </form>
+          <OpenRealForm name="circular" />
         </div>
         <div className="card" style={{ marginTop: 16 }}>
           <div className="card-h"><h3>Recent Circulars</h3></div>
@@ -1069,128 +927,7 @@ export const CONTENT_MAP = {
     'Root Cause': () => (
       <div className="card">
         <div className="card-h"><h3>Root Cause Analysis (5-Why)</h3></div>
-        <form id="form-td-5why">
-          <div className="form-grid">
-            <div className="fg">
-              <label>NCR Reference *</label>
-              <select required defaultValue="">
-                <option value="">Select...</option>
-                <option>NCR-024 — Steering gear maintenance</option>
-                <option>NCR-023 — ORB entries</option>
-                <option>NCR-022 — PMS overdue critical item</option>
-              </select>
-              <div className="err-msg">Required</div>
-            </div>
-            <div className="fg">
-              <label>Vessel *</label>
-              <select required defaultValue="">
-                <option value="">Select...</option>
-                {VESSELS.map((v) => <option key={v.name}>{v.name}</option>)}
-              </select>
-              <div className="err-msg">Required</div>
-            </div>
-            <div className="fg">
-              <label>Analyzed By *</label>
-              <input type="text" required defaultValue="Tech Director" placeholder="Analyst name" />
-              <div className="err-msg">Required</div>
-            </div>
-            <div className="fg">
-              <label>Analysis Date *</label>
-              <input type="date" required />
-              <div className="err-msg">Required</div>
-            </div>
-          </div>
-          <div className="fg">
-            <label>Problem Statement *</label>
-            <textarea rows={2} required placeholder="What went wrong? Summarize the non-conformity..." />
-            <div className="err-msg">Required</div>
-          </div>
-          <div className="fg">
-            <label>Why 1 *</label>
-            <input type="text" required placeholder="Why did this happen?" />
-            <div className="err-msg">Required</div>
-          </div>
-          <div className="fg">
-            <label>Why 2 *</label>
-            <input type="text" required placeholder="Why did that happen?" />
-            <div className="err-msg">Required</div>
-          </div>
-          <div className="fg">
-            <label>Why 3 *</label>
-            <input type="text" required placeholder="Why?" />
-            <div className="err-msg">Required</div>
-          </div>
-          <div className="fg">
-            <label>Why 4 *</label>
-            <input type="text" required placeholder="Why?" />
-            <div className="err-msg">Required</div>
-          </div>
-          <div className="fg">
-            <label>Why 5 (Root Cause) *</label>
-            <input type="text" required placeholder="Fundamental root cause" />
-            <div className="err-msg">Required</div>
-          </div>
-          <div className="fg">
-            <label>Contributing Factors *</label>
-            <textarea rows={2} required placeholder="List contributing factors..." />
-            <div className="err-msg">Required</div>
-          </div>
-          <div className="fg">
-            <label>Corrective Action *</label>
-            <textarea rows={2} required placeholder="Immediate actions to correct the non-conformity..." />
-            <div className="err-msg">Required</div>
-          </div>
-          <div className="fg">
-            <label>Preventive Action *</label>
-            <textarea rows={2} required placeholder="Actions to prevent recurrence..." />
-            <div className="err-msg">Required</div>
-          </div>
-          <div className="form-grid">
-            <div className="fg">
-              <label>Assign CAP Owner *</label>
-              <select required defaultValue="">
-                <option value="">Select...</option>
-                <option>Tech Supt. Ramirez (L3)</option>
-                <option>Tech Supt. Lee (L3)</option>
-                <option>Tech Supt. Chen (L3)</option>
-                <option>Tech Officer Park (L4)</option>
-                <option>C/E Santos — Vessel</option>
-                <option>DPA</option>
-              </select>
-              <div className="err-msg">Required</div>
-            </div>
-            <div className="fg">
-              <label>Target Close-Out Date *</label>
-              <input type="date" required />
-              <div className="err-msg">Required</div>
-            </div>
-            <div className="fg">
-              <label>Submit To *</label>
-              <select required defaultValue="">
-                <option value="">Select...</option>
-                <option>Tech Superintendent (L3)</option>
-                <option>DPA</option>
-                <option>MD (Managing Director)</option>
-              </select>
-              <div className="err-msg">Required</div>
-            </div>
-          </div>
-          <div className="fg">
-            <label>Evidence</label>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <label className="btn btn-o btn-sm" style={{ cursor: 'pointer' }}>
-                Upload Photos<input type="file" accept="image/*" multiple hidden />
-              </label>
-              <label className="btn btn-o btn-sm" style={{ cursor: 'pointer' }}>
-                Upload Documents<input type="file" accept=".pdf,.doc,.docx,.xls,.xlsx" multiple hidden />
-              </label>
-            </div>
-          </div>
-          <div className="form-actions">
-            <button type="button" className="btn btn-p" onClick={() => validateForm('form-td-5why')}>Save Analysis</button>
-            <button type="button" className="btn btn-o" onClick={() => toast.success('RCA draft saved.')}>Save as Draft</button>
-          </div>
-        </form>
+        <OpenRealForm name="rootCause" />
       </div>
     ),
   },
@@ -1286,7 +1023,7 @@ export const CONTENT_MAP = {
           </div>
           <div className="form-actions">
             <button type="button" className="btn btn-p" onClick={() => validateForm('form-td-internal-insp')}>Schedule Inspection</button>
-            <button type="button" className="btn btn-o" onClick={() => toast.success('Inspection draft saved.')}>Save as Draft</button>
+            <button type="button" className="btn btn-o" onClick={() => notSaved()}>Save as Draft</button>
           </div>
         </form>
       </div>
@@ -1420,7 +1157,7 @@ export const CONTENT_MAP = {
           </div>
           <div className="form-actions">
             <button type="button" className="btn btn-p" onClick={() => validateForm('form-td-sys-config')}>Save Configuration</button>
-            <button type="button" className="btn btn-o" onClick={() => toast.success('Config draft saved.')}>Save as Draft</button>
+            <button type="button" className="btn btn-o" onClick={() => notSaved()}>Save as Draft</button>
           </div>
         </form>
       </div>
@@ -1443,8 +1180,8 @@ export const CONTENT_MAP = {
             </tbody>
           </table>
         </div>
-        <button type="button" className="btn btn-p" style={{ marginTop: 12 }} onClick={() => toast.success('Notification preferences saved.')}>Save Preferences</button>
-        <button type="button" className="btn btn-o" style={{ marginTop: 12, marginLeft: 8 }} onClick={() => toast.success('Preferences draft saved.')}>Save as Draft</button>
+        <button type="button" className="btn btn-p" style={{ marginTop: 12 }} onClick={() => notSaved()}>Save Preferences</button>
+        <button type="button" className="btn btn-o" style={{ marginTop: 12, marginLeft: 8 }} onClick={() => notSaved()}>Save as Draft</button>
       </div>
     ),
     'Integrations': () => (
@@ -1490,7 +1227,7 @@ export const CONTENT_MAP = {
           </div>
           <div className="form-actions">
             <button type="button" className="btn btn-p" onClick={() => validateForm('form-td-appearance')}>Apply Changes</button>
-            <button type="button" className="btn btn-o" onClick={() => toast.success('Appearance draft saved.')}>Save as Draft</button>
+            <button type="button" className="btn btn-o" onClick={() => notSaved()}>Save as Draft</button>
           </div>
         </form>
       </div>

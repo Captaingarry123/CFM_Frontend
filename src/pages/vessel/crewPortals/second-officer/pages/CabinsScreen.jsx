@@ -680,7 +680,6 @@ const CabinsScreen = ({ portalHandlers }) => {
       onClose={() => setOpenForm(null)}
       saveLabel="Assign Cabin"
       saveIcon="fa-solid fa-user-plus"
-      saveMessage="Cabin assigned successfully"
     >
       <div className="form-grid">
         <div className="form-group">
@@ -750,7 +749,6 @@ const CabinsScreen = ({ portalHandlers }) => {
       onClose={() => setOpenForm(null)}
       saveLabel="Submit Cabin Issue"
       saveIcon="fa-solid fa-save"
-      saveMessage="Cabin issue submitted"
     >
       <div className="form-grid">
         <div className="form-group">

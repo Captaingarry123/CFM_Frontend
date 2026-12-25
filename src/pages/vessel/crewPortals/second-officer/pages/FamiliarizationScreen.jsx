@@ -1,10 +1,9 @@
-import React, { useState } from 'react';
-import SoFormModal from '../components/SoFormModal';
+import React from 'react';
+import { openForm as openRealForm } from '../../../../../features/forms/formDialogs';
 import SoTabActions from '../components/SoTabActions';
 
 const FamiliarizationScreen = ({ portalHandlers }) => {
   const { activeTabs, onTab } = portalHandlers;
-  const [openForm, setOpenForm] = useState(null);
 
   return (
     <>
@@ -17,7 +16,7 @@ const FamiliarizationScreen = ({ portalHandlers }) => {
                     <SoTabActions
                       tab={activeTabs['fm'] ?? 0}
                       actions={{
-                        2: { label: 'Record Session', icon: 'fa-solid fa-save', onClick: () => setOpenForm('session') },
+                        2: { label: 'Record Session', icon: 'fa-solid fa-save', onClick: () => openRealForm('training') },
                       }}
                     />
                   </div>
@@ -212,58 +211,6 @@ const FamiliarizationScreen = ({ portalHandlers }) => {
                     </div>
                   </div>
                 </div>
-    <SoFormModal
-      open={openForm === 'session'}
-      title="Record Familiarization Session"
-      icon="fa-solid fa-chalkboard-user"
-      onClose={() => setOpenForm(null)}
-      saveLabel="Save Record"
-      saveIcon="fa-solid fa-save"
-      saveMessage="Familiarization session recorded"
-    >
-      <div className="form-grid">
-        <div className="form-group">
-          <label>
-            Crew Member
-          </label>
-          <input type="text" placeholder="Name" />
-        </div>
-        <div className="form-group">
-          <label>
-            Rank
-          </label>
-          <select>
-            <option>
-              AB
-            </option>
-            <option>
-              OS
-            </option>
-            <option>
-              Cadet
-            </option>
-          </select>
-        </div>
-        <div className="form-group">
-          <label>
-            Date
-          </label>
-          <input type="date" />
-        </div>
-        <div className="form-group">
-          <label>
-            Topics Covered
-          </label>
-          <textarea placeholder="List familiarization topics covered..."></textarea>
-        </div>
-        <div className="form-group">
-          <label>
-            Conducted By
-          </label>
-          <input type="text" defaultValue="2/O" />
-        </div>
-      </div>
-    </SoFormModal>
     </>
   );
 };

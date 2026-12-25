@@ -6,8 +6,7 @@ import HtmlContent from './HtmlContent';
 import HistoryTable from './HistoryTable';
 import ModuleTabs from './ModuleTabs';
 import MsReviewModal from './MsReviewModal';
-import RaiseNcrButton from './RaiseNcrButton';
-import LogPscInspectionButton from './LogPscInspectionButton';
+import OpenRealForm from '../../shared/OpenRealForm';
 
 const accessLabel = (access) => {
   if (access === 'FULL') return 'Full Access — Create, Edit, Review, Escalate';
@@ -63,10 +62,10 @@ const ModuleContent = ({
         {/* No "Log ORB Entry" here: oil record book entries are made on board by the Chief
             Engineer, never by the office. The superintendent reviews the ship's records. */}
         {currentModule === 'ncr' && currentTab === 0 && activeModule.access === 'FULL' && (
-          <RaiseNcrButton />
+          <OpenRealForm name="nonConformity" label="+ Raise NCR" className="btn btn-ops btn-sm tabs-action-btn" />
         )}
         {currentModule === 'inspections' && currentTab === 0 && activeModule.access === 'FULL' && (
-          <LogPscInspectionButton />
+          <OpenRealForm name="inspection" label="+ Log PSC Inspection" className="btn btn-ops btn-sm tabs-action-btn" />
         )}
       </div>
 

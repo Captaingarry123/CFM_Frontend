@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Anchor } from 'lucide-react';
-import toast from 'react-hot-toast';
+import { sampleItem } from '../../../../features/forms/notSaved';
 
 const MsReviewModal = ({ data, onClose }) => {
   useEffect(() => {
@@ -16,15 +16,6 @@ const MsReviewModal = ({ data, onClose }) => {
       document.body.style.overflow = prev;
     };
   }, [onClose]);
-
-  const handleSubmit = () => {
-    toast.success(`Review submitted for: ${data.item}`);
-    onClose();
-  };
-
-  const handleSaveDraft = () => {
-    toast.success('Draft saved');
-  };
 
   return createPortal(
     <div className="rv-modal-overlay" role="presentation" onClick={onClose}>
@@ -134,10 +125,10 @@ const MsReviewModal = ({ data, onClose }) => {
         </div>
 
         <div className="rv-actions">
-          <button type="button" className="rv-btn rv-save" onClick={handleSubmit}>
+          <button type="button" className="rv-btn rv-save" onClick={sampleItem}>
             Submit Review
           </button>
-          <button type="button" className="rv-btn rv-instruct" onClick={handleSaveDraft}>
+          <button type="button" className="rv-btn rv-instruct" onClick={sampleItem}>
             Save Draft
           </button>
           <button type="button" className="rv-btn rv-cancel" onClick={onClose}>
