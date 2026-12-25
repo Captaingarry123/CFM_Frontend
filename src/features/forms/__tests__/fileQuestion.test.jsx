@@ -1,5 +1,6 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import FieldInput from '../FieldInput';
 import FormDialog from '../FormDialog';
 import FormsLibraryScreen from '../FormsLibraryScreen';
 import RecordView from '../RecordView';
@@ -73,4 +74,9 @@ test('voyage and cargo screens show records for every rank that has them', () =>
     expect(shipRecords(portal, 's-cargo').forms).toEqual(['cargoPlan', 'cargoLog']);
   });
   expect(summaryOf({ voyageNumber: '26-114', toPort: 'Mumbai' })).toBe('Mumbai');
+});
+
+test('a number question shows its unit while it is typed', () => {
+  render(<FieldInput field={{ key: 'sulphur', label: 'Sulphur', type: 'number', unit: '% m/m', required: true }} onChange={jest.fn()} />);
+  expect(screen.getByText(/Sulphur \(% m\/m\)/)).toBeInTheDocument();
 });

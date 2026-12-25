@@ -122,7 +122,7 @@ function ChecklistInput({ field, value, onChange, readOnly }) {
 export default function FieldInput({ field, value, onChange, readOnly, onBusy }) {
   const label = (
     <span className="font-medium text-dx-muted">
-      {field.label}
+      {field.label}{field.unit && !readOnly ? ` (${field.unit})` : ''}
       {field.required && !readOnly ? <span className="text-dx-text"> *</span> : null}
     </span>
   );

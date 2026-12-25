@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import RecordView from '../RecordView';
 import { getFormRecord, signCircular } from '../../../services/v2/formsApi';
 
@@ -32,4 +32,18 @@ test('the office sees on how many ships it was read', async () => {
   render(<RecordView recordId="c1" onClose={jest.fn()} />);
   expect(await screen.findByText('Read on 1 of 2 ships')).toBeInTheDocument();
   expect(screen.getByText('History')).toBeInTheDocument();
+});
+
+test('an officer of the watch signs the orders, and everybody sees who did not', async () => {
+  getFormRecord.mockResolvedValue({
+    id: 'n1', reference: 'TST-MA-NOR-26-0001', status: 'closed', createdBy: { name: 'Asha Rao' }, createdAt: '2026-12-25T18:00:00Z', closedAt: '2026-12-25T18:00:00Z',
+    template: { title: 'Night orders', category: 'Voyage', code: 'NOR' }, templateVersion: { number: 1 }, fields: [], values: {}, history: [], receipts: [], canAcknowledge: true,
+    signatures: [{ userId: 'a', name: 'Ben Lee', roleName: 'Second Officer', at: '2026-12-25T19:00:00Z' }, { userId: 'b', name: 'Cho Kim', roleName: 'Third Officer', at: null }],
+  });
+  signCircular.mockResolvedValue({});
+  render(<RecordView recordId="n1" onClose={jest.fn()} />);
+  expect(await screen.findByText('Read by 1 of 2 officers of the watch')).toBeInTheDocument();
+  expect(screen.getByText('Cho Kim, Third Officer: not signed yet')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'I have read these orders' }));
+  await waitFor(() => expect(signCircular).toHaveBeenCalledWith('n1'));
 });
