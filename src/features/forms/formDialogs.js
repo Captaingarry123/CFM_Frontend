@@ -28,6 +28,12 @@ export const FORM_DIALOGS = {
   restHours: { title: 'Hours of rest, one week', starterKeys: ['rest-hours'] },
   muster: { title: 'New muster list', starterKeys: ['muster-list'], wide: true },
   watchSchedule: { title: 'New watch schedule', starterKeys: ['watch-schedule-deck', 'watch-schedule-engine'], wide: true },
+  voyagePlan: { title: 'New voyage plan', starterKeys: ['voyage-plan'], wide: true },
+  portChecks: { title: 'Checks before arrival or departure', starterKeys: ['arrival-checks', 'departure-checks'] },
+  voyageReport: { title: 'Arrival or departure report', starterKeys: ['arrival-report', 'departure-report'] },
+  facts: { title: 'Statement of facts', starterKeys: ['statement-of-facts'], wide: true },
+  cargoPlan: { title: 'New cargo plan', starterKeys: ['cargo-plan'], wide: true },
+  cargoLog: { title: 'Cargo watch log', starterKeys: ['cargo-log'], wide: true },
   garbage: { title: 'Garbage record entry', starterKeys: ['garbage-record-entry'] },
   garbageReceipt: { title: 'Garbage handover receipt', starterKeys: ['garbage-handover-receipt'] },
   galleyHygiene: { title: 'Galley hygiene checklist', starterKeys: ['galley-hygiene'] },
@@ -76,6 +82,8 @@ export const FORM_EXTRAS = {
   'muster-list': { note: 'Everyone on board can read it when the Master has accepted it.', startsFromLast: true },
   'watch-schedule-deck': { note: 'Everyone on board can read it when the Master has accepted it.', startsFromLast: true },
   'watch-schedule-engine': { note: 'Everyone on board can read it when the Master has accepted it.', startsFromLast: true },
+  'voyage-plan': { note: 'This is the record of the plan. The ship is navigated with the ECDIS or charts, not with this page.' },
+  'cargo-plan': { note: 'Take the limits from the loading instrument on board. This page compares the numbers, it does not calculate them.' },
   'log-entry': { note: 'This does not replace the official log book on board.' },
 };
 

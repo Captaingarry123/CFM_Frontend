@@ -24,6 +24,9 @@ const SCREEN_TITLES = {
   's-watchsched': 'Watch Schedule',
   's-bridgelog': 'Bridge Log',
   's-nightorders': 'Night Orders',
+  's-voyage': 'Voyage Planning',
+  's-portops': 'Port Operations',
+  's-cargo': 'Cargo Operations',
   's-marpol': 'MARPOL Compliance',
   's-resthours': 'Hours of Rest',
   's-enclosedspace': 'Enclosed Space Entry',
@@ -131,6 +134,14 @@ const SIDEBAR_SECTIONS = [
         "label": "Night Orders",
         "defaultActive": false
       }
+    ]
+  },
+  {
+    "label": "Voyage & Cargo",
+    "items": [
+      { "id": "s-voyage", "icon": "fa-solid fa-route", "label": "Voyage Planning", "defaultActive": false },
+      { "id": "s-portops", "icon": "fa-solid fa-anchor", "label": "Port Operations", "defaultActive": false },
+      { "id": "s-cargo", "icon": "fa-solid fa-boxes-stacked", "label": "Cargo Operations", "defaultActive": false }
     ]
   },
   {

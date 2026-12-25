@@ -85,6 +85,7 @@ export default function RecordView({ recordId, onClose, onChanged, onRaise }) {
   const [comment, setComment] = useState('');
   const [busy, setBusy] = useState(false);
   const [showForward, setShowForward] = useState(false);
+  const [uploading, setUploading] = useState({}); // question key: true while a file is on its way
   const [found, setFound] = useState(null); // reports that may be the same incident
 
   const load = useCallback(() => {
@@ -119,6 +120,7 @@ export default function RecordView({ recordId, onClose, onChanged, onRaise }) {
 
   if (!rec) return <p className="!p-4 !text-xs !text-dx-muted">Loading…</p>;
   const editing = rec.canEdit;
+  const waiting = Object.values(uploading).some(Boolean);
   const submit = (differentFrom) => run(async () => {
     await saveFormRecord(rec.id, cleanValues(values));
     await submitFormRecord(rec.id, comment.trim() || undefined, differentFrom);
@@ -162,6 +164,7 @@ export default function RecordView({ recordId, onClose, onChanged, onRaise }) {
                 value={values[f.key]}
                 readOnly={!editing}
                 onChange={(v) => setValues((cur) => ({ ...cur, [f.key]: v }))}
+                onBusy={(on) => setUploading((cur) => ({ ...cur, [f.key]: on }))}
               />
             ))}
           </div>
@@ -194,9 +197,9 @@ export default function RecordView({ recordId, onClose, onChanged, onRaise }) {
         ) : null}
         {editing ? (
           <>
-            <Button kind="secondary" disabled={busy} onClick={() => run(() => saveFormRecord(rec.id, cleanValues(values)), 'Saved')}>Save</Button>
+            <Button kind="secondary" disabled={busy || waiting} onClick={() => run(() => saveFormRecord(rec.id, cleanValues(values)), 'Saved')}>Save</Button>
             <Button
-              disabled={busy}
+              disabled={busy || waiting}
               onClick={() => submit()}
             >
               Submit

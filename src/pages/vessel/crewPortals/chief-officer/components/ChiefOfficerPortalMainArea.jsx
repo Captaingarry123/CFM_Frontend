@@ -10,8 +10,6 @@ import {
   DeckCrewScreen,
   CrewChangeScreen,
   CabinsScreen,
-  CargoScreen,
-  LoadDischScreen,
   StabilityScreen,
   DangerousGoodsScreen,
   DeckMaintScreen,
@@ -19,8 +17,6 @@ import {
   StoresScreen,
   PscScreen,
   SireScreen,
-  VoyageScreen,
-  PortOpsScreen,
   ShipCertsScreen,
   OrdersScreen,
   MedicalScreen,
@@ -30,7 +26,6 @@ import {
   SuptLinkScreen,
   DpaChannelScreen,
   MonthlyReportScreen,
-  VoyageReportScreen,
   SettingsScreen,
   MyProfileScreen,
   AuditLogScreen,
@@ -42,8 +37,6 @@ const SCREEN_MAP = {
   's-crewchange': CrewChangeScreen,
   's-familiarization': FamiliarizationScreen,
   's-cabins': CabinsScreen,
-  's-cargo': CargoScreen,
-  's-loaddisch': LoadDischScreen,
   's-stability': StabilityScreen,
   's-dg': DangerousGoodsScreen,
   's-deckmaint': DeckMaintScreen,
@@ -51,8 +44,6 @@ const SCREEN_MAP = {
   's-stores': StoresScreen,
   's-psc': PscScreen,
   's-sire': SireScreen,
-  's-voyage': VoyageScreen,
-  's-portops': PortOpsScreen,
   's-shipcerts': ShipCertsScreen,
   's-orders': OrdersScreen,
   's-medical': MedicalScreen,
@@ -62,7 +53,6 @@ const SCREEN_MAP = {
   's-suptlink': SuptLinkScreen,
   's-dpachannel': DpaChannelScreen,
   's-monthlyreport': MonthlyReportScreen,
-  's-voyagereport': VoyageReportScreen,
   's-settings': SettingsScreen,
   's-myprofile': MyProfileScreen,
   's-auditlog': AuditLogScreen,
@@ -87,7 +77,6 @@ const ChiefOfficerPortalMainArea = ({
           <span>
             <i className="fa-solid fa-bell" style={{ color: 'var(--text2)', cursor: 'pointer' }} aria-hidden />
           </span>
-          <span className="tbadge">9</span>
           <span>
             <i className="fa-solid fa-circle-user" style={{ fontSize: '22px', color: 'var(--brand)', cursor: 'pointer' }} aria-hidden />
           </span>

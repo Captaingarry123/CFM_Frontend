@@ -63,13 +63,13 @@ test('ship screens name real forms, and every other screen is marked as an examp
   expect(shipRecords('master', 's-marpol')).toBeUndefined(); // it has a service of its own
   expect(isExample('master', 's-marpol')).toBe(false);
   expect(isExample('master', 's-dashboard')).toBe(false);
-  expect(isExample('master', 's-voyage')).toBe(true);
+  expect(isExample('master', 's-orders')).toBe(true);
 });
 
 test('a real crew login gets working screens only, the demo login gets all', () => {
-  expect(isShown('master', 's-voyage', { crewMember: 'Asha Rao' })).toBe(false);
-  expect(isShown('master', 's-voyage', null)).toBe(false);
-  expect(isShown('master', 's-voyage', { demoLogin: true })).toBe(true);
+  expect(isShown('master', 's-orders', { crewMember: 'Asha Rao' })).toBe(false);
+  expect(isShown('master', 's-orders', null)).toBe(false);
+  expect(isShown('master', 's-orders', { demoLogin: true })).toBe(true);
   ['s-dashboard', 's-inbox', 's-ptw', 's-medical'].forEach((id) => expect(isShown('master', id, {})).toBe(true));
 });
 

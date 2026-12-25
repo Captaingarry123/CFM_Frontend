@@ -27,3 +27,6 @@ Rules:
 - States are words, never colour alone.
 - To add the hub to a rebuilt portal: `forms: FormsHubScreen` in its `screens.js` and a `forms` item in `nav.js`.
   Until then every role can use it at `/forms`.
+
+A `file` question (`FieldInput.jsx`) uses `src/features/files`: Send waits while a file is on its way, and the
+record shows the files as links. The library screen offers an update for a starter form that was improved.

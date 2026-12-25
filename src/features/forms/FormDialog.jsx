@@ -46,6 +46,7 @@ function FormToSend({ form, template, choice, onClose }) {
   const [found, setFound] = useState(null);
   const [sent, setSent] = useState(null);
   const [copied, setCopied] = useState('');
+  const [uploading, setUploading] = useState({}); // question key: true while a file is on its way
   const draft = useRef(null); // { id, vesselId } saved on the server and not sent yet
   const whyCancelled = useRef('Closed without sending');
   const extras = FORM_EXTRAS[template.starterKey] || {};
@@ -74,6 +75,7 @@ function FormToSend({ form, template, choice, onClose }) {
   const fields = template.version.fields;
   const missing = [...(vesselId || extras.vesselLabel ? [] : ['Vessel']), ...missingFields(fields, values)];
 
+  const waiting = Object.values(uploading).some(Boolean);
   const saveDraft = async () => {
     const answers = cleanValues(values);
     if (draft.current && draft.current.vesselId !== vesselId) {
@@ -114,7 +116,7 @@ function FormToSend({ form, template, choice, onClose }) {
         <>
           {missing.length ? <span className="self-center !text-xs !text-dx-muted">Still needed: {missing.join(', ')}</span> : null}
           <Button kind="secondary" disabled={busy} onClick={onClose}>Cancel</Button>
-          <Button disabled={busy || missing.length > 0} onClick={() => send()}>{busy ? 'Sending…' : 'Send'}</Button>
+          <Button disabled={busy || waiting || missing.length > 0} onClick={() => send()}>{busy ? 'Sending…' : waiting ? 'Uploading…' : 'Send'}</Button>
         </>
       }
     >
@@ -126,7 +128,13 @@ function FormToSend({ form, template, choice, onClose }) {
         <React.Fragment key={title || 'main'}>
           {title ? <h4 className="!mt-2 !text-xs font-semibold !text-dx-text sm:col-span-2">{title}</h4> : null}
           {group.map((f) => (
-            <FieldInput key={f.key} field={f} value={values[f.key]} onChange={(v) => setValues((cur) => ({ ...cur, [f.key]: v }))} />
+            <FieldInput
+              key={f.key}
+              field={f}
+              value={values[f.key]}
+              onChange={(v) => setValues((cur) => ({ ...cur, [f.key]: v }))}
+              onBusy={(on) => setUploading((cur) => ({ ...cur, [f.key]: on }))}
+            />
           ))}
         </React.Fragment>
       ))}

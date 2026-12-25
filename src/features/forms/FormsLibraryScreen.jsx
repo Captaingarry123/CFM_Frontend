@@ -38,7 +38,8 @@ export default function FormsLibraryScreen() {
     setBusy(true);
     try {
       const data = await installStarterForms(keys);
-      toast.success(data.installed.length ? `Added ${data.installed.length} form(s)` : 'Already added');
+      const done = [['Added', data.installed], ['Updated', data.updated || []]].filter(([, list]) => list.length).map(([what, list]) => `${what} ${list.length} form(s)`);
+      toast.success(done.join('. ') || 'Already added');
       load();
     } catch (e) {
       toast.error(v2ErrorMessage(e, 'Could not add the forms'));
@@ -48,6 +49,7 @@ export default function FormsLibraryScreen() {
   };
 
   const notInstalled = starter.filter((s) => !s.installed);
+  const improved = starter.filter((s) => s.update);
 
   return (
     <section className="!space-y-4 !p-4 text-dx-text">
@@ -75,9 +77,12 @@ export default function FormsLibraryScreen() {
 
       <div className="!space-y-2">
         <div className="flex items-end justify-between">
-          <h3 className="!text-sm font-semibold">DexCentral starter forms ({notInstalled.length} not added)</h3>
-          <Button onClick={() => install(null)} disabled={busy || !notInstalled.length}>Add all</Button>
+          <h3 className="!text-sm font-semibold">DexCentral starter forms ({notInstalled.length} not added{improved.length ? `, ${improved.length} with an update` : ''})</h3>
+          <Button onClick={() => install(null)} disabled={busy || !(notInstalled.length + improved.length)}>{improved.length ? 'Add and update all' : 'Add all'}</Button>
         </div>
+        {improved.length ? (
+          <p className="!text-xs !text-dx-muted">An update makes a new version of the form. Records already filled in keep theirs, and a form your company changed is never updated.</p>
+        ) : null}
         <DataTable
           loading={loading}
           rows={starter}
@@ -89,8 +94,8 @@ export default function FormsLibraryScreen() {
             { key: 'basis', label: 'Basis', render: (r) => r.legalReference || BASIS[r.basis], exportValue: (r) => r.legalReference || BASIS[r.basis] },
             {
               key: 'installed', label: '', width: '90px',
-              render: (r) => (r.installed ? 'Added' : <Button kind="secondary" disabled={busy} onClick={() => install([r.key])}>Add</Button>),
-              exportValue: (r) => (r.installed ? 'Added' : ''),
+              render: (r) => (r.installed && !r.update ? 'Added' : <Button kind="secondary" disabled={busy} onClick={() => install([r.key])}>{r.update ? 'Update' : 'Add'}</Button>),
+              exportValue: (r) => (r.update ? 'Update ready' : r.installed ? 'Added' : ''),
             },
           ]}
         />
