@@ -13,7 +13,7 @@ const url = (path) => `/maintenance${path}`;
 /** Counts, on-time figures of 90 days, the ranks on board, and what this person may do (`rights`). */
 export const getMaintenanceSummary = (vesselId) => data(apiV2.get(url('/summary'), { params: { vesselId } }));
 
-/** params: { vesselId, state: 'open' | 'closed', due, department, mine, dryDock, statutory, code, equipmentId, from, to, search, page, pageSize } */
+/** params: { vesselId, state: 'open' | 'closed' | 'all', due, department, mine, dryDock, statutory, code, equipmentId, from, to, search, page, pageSize } */
 export const listJobs = (params) => data(apiV2.get(url('/jobs'), { params }));
 export const getJob = (id) => data(apiV2.get(url(`/jobs/${id}`)));
 /** A corrective job. Planned jobs are opened by their plan. */
@@ -39,6 +39,9 @@ export async function listAllEquipment(vesselId) {
 
 export const listReadings = (equipmentId, params) => data(apiV2.get(url(`/equipment/${equipmentId}/readings`), { params }));
 export const addReading = (body) => data(apiV2.post(url('/readings'), body));
+/** Temperature, pressure, fuel and oil. */
+export const listDailyReadings = (equipmentId, params) => data(apiV2.get(url(`/equipment/${equipmentId}/daily-readings`), { params }));
+export const addDailyReading = (body) => data(apiV2.post(url('/daily-readings'), body));
 export const voidReading = (equipmentId, readingId, reason) =>
   data(apiV2.post(url(`/equipment/${equipmentId}/readings/${readingId}/void`), { reason }));
 

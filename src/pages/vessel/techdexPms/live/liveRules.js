@@ -1,3 +1,5 @@
+import { getJobType } from '../utils/planUtils';
+
 /** Small pure rules of the PMS with real records, kept apart so they can be tested without rendering. */
 
 export const DEPARTMENTS = [
@@ -20,6 +22,20 @@ export const RESULTS = [
   ['good', 'Done, in good order'],
   ['remarks', 'Done, with remarks'],
   ['defect', 'Done, but a defect was found'],
+];
+
+/** The type names of the existing screens (data/types.js), from the interval of the plan. */
+export function jobType({ kind, interval }) {
+  if (kind === 'corrective') return 'corrective';
+  const { count, unit, hours } = interval;
+  if (!count) return getJobType({ intType: 'hours', intVal: hours });
+  return getJobType({ intType: 'calendar', intVal: unit === 'years' ? count * 12 : count, calUnit: unit === 'years' ? 'months' : unit });
+}
+export const CRITICALITY = { A: 'critical', B: 'high', C: 'medium' };
+
+/** What the Daily Reading window can record. Running hours drive the jobs; the others are kept as read. */
+export const READINGS = [
+  ['runhours', 'Running hours', 'hrs'], ['temperature', 'Temperature', '°C'], ['pressure', 'Pressure', 'bar'], ['fuel', 'Fuel consumption', 'L/day'], ['oil', 'Oil consumption', 'L/day'],
 ];
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -97,7 +113,7 @@ export const filled = (body) => Object.fromEntries(Object.entries(body).filter((
 
 export function planBody(v) {
   return {
-    task: v.task.trim(), procedure: v.procedure.trim() || null,
+    taskCode: v.taskCode.trim() || null, task: v.task.trim(), procedure: v.procedure.trim() || null,
     everyCount: numberOrNull(v.everyCount), everyUnit: numberOrNull(v.everyCount) === null ? null : v.everyUnit, everyHours: numberOrNull(v.everyHours),
     department: v.department, roleKey: v.roleKey, priority: v.priority, statutory: v.statutory, regulation: v.regulation.trim() || null,
     estHours: numberOrNull(v.estHours), parts: v.parts.trim() || null, lastDoneOn: v.lastDoneOn,

@@ -1,10 +1,10 @@
 /** Windows for a corrective job, a maintenance plan, running hours and equipment. */
 import React, { useMemo, useState } from 'react';
-import { addEquipment, addPlan, addReading, changeEquipment, changePlan, raiseJob } from '../../../../services/v2/maintenanceApi';
+import { addDailyReading, addEquipment, addPlan, addReading, changeEquipment, changePlan, raiseJob } from '../../../../services/v2/maintenanceApi';
 import { useTechDexPms } from '../context/TechDexPmsContext';
 import { deptFromSFI } from '../utils/sfiUtils';
 import { useLivePms, useSend } from './livePms';
-import { addDays, DEPARTMENTS, filled, hoursText, nextCode, numberOrNull, planBody, today } from './liveRules';
+import { addDays, DEPARTMENTS, filled, hoursText, nextCode, numberOrNull, planBody, READINGS, today } from './liveRules';
 import { Ask, EquipmentPicker, FormWindow, Info, useAnswers, WhoAndHow } from './parts';
 
 const guess = (selected) => (selected ? deptFromSFI(selected.label.split(' ')[0], selected.label) : 'engine');
@@ -16,7 +16,7 @@ export function RaiseWindow() {
   const form = useAnswers({ title: '', instructions: '', department: guess(selected), roleKey: '', priority: 'B', dueOn: addDays(today(), 7), defectRef: '', parts: '', dryDock: false });
   const { v } = form;
   return (
-    <FormWindow icon="fa-triangle-exclamation" title="Create non-scheduled job" action="Create job" busy={busy} error={error}
+    <FormWindow icon="fa-triangle-exclamation" title="Create Non-Scheduled Job" action="Create job" busy={busy} error={error}
       ready={Boolean(equipment && v.title.trim().length >= 5 && v.roleKey && v.dueOn)}
       onSubmit={() => send(() => raiseJob({ ...filled(v), vesselId: vessel.id, equipment: equipment.ref }), 'Job created')}>
       <EquipmentPicker value={equipment} onChange={setEquipment} />
@@ -32,7 +32,7 @@ export function RaiseWindow() {
 }
 
 const EMPTY_PLAN = {
-  task: '', procedure: '', everyCount: '', everyUnit: 'months', everyHours: '', roleKey: '', priority: 'C', statutory: false, regulation: '', estHours: '', parts: '', lastDoneOn: '', lastDoneHours: '',
+  taskCode: '',  task: '', procedure: '', everyCount: '', everyUnit: 'months', everyHours: '', roleKey: '', priority: 'C', statutory: false, regulation: '', estHours: '', parts: '', lastDoneOn: '', lastDoneHours: '',
 };
 const asText = (plan) => Object.fromEntries(Object.keys(EMPTY_PLAN).map((k) => [k, typeof EMPTY_PLAN[k] === 'boolean' ? plan[k] : String(plan[k] ?? EMPTY_PLAN[k])]));
 
@@ -56,13 +56,14 @@ export function PlanWindow({ plan }) {
     return plan ? changePlan(plan.id, { ...planBody(v), reason: v.reason }) : addPlan({ ...filled(planBody(v)), statutory: v.statutory, vesselId: vessel.id, equipment: equipment.ref });
   };
   return (
-    <FormWindow icon="fa-calendar-check" title={plan ? 'Change maintenance plan' : 'Add maintenance plan'} action={retire ? 'Retire the plan' : plan ? 'Save changes' : 'Add plan'} busy={busy} error={error} ready={Boolean(ready)}
+    <FormWindow icon="fa-calendar-check" title={plan ? 'Change Maintenance Plan' : 'Add Maintenance Plan'} action={retire ? 'Retire the plan' : plan ? 'Save changes' : 'Add plan'} busy={busy} error={error} ready={Boolean(ready)}
       onSubmit={() => send(save, retire ? 'Plan retired' : plan ? 'Plan changed' : 'Plan added, and its first job is open')}>
       {plan ? <div className="fg full"><b>{plan.equipment.code} {plan.equipment.name}</b></div> : <EquipmentPicker value={equipment} onChange={setEquipment} />}
       {strict ? <div className="fg full"><Info>This plan is statutory or priority A. Only Technical ashore can make it easier or retire it.</Info></div> : null}
       {retire ? null : (
         <>
-          {form.text('task', 'What must be done', { need: true, full: true })}
+          {form.text('taskCode', 'Task code', { hint: 'Such as ME-LO-RENEW' })}
+          {form.text('task', 'Maintenance task', { need: true })}
           {form.area('procedure', 'How to do it')}
           {form.number('everyCount', 'Every', { hint: 'By calendar', min: 1, step: 1 })}
           {form.choice('everyUnit', 'Unit', [['days', 'Days'], ['months', 'Months'], ['years', 'Years']])}
@@ -90,17 +91,26 @@ export function HoursWindow() {
   const { vessel, selected } = useLivePms();
   const { busy, error, send } = useSend();
   const [equipment, setEquipment] = useState(selected);
-  const form = useAnswers({ readOn: today(), counterHours: '', counterReplaced: false, remarks: '' });
+  const form = useAnswers({ kind: 'runhours', unit: '', readOn: today(), counterHours: '', counterReplaced: false, remarks: '' });
   const { v } = form;
-  const last = equipment?.own?.hours;
+  const byHours = v.kind === 'runhours';
+  const [, , usualUnit] = READINGS.find(([key]) => key === v.kind);
+  const last = byHours ? equipment?.own?.hours : null;
+  const save = () => {
+    const about = { vesselId: vessel.id, equipment: equipment.ref, ...filled({ readOn: v.readOn, remarks: v.remarks }) };
+    if (byHours) return addReading({ ...about, counterHours: numberOrNull(v.counterHours), counterReplaced: v.counterReplaced });
+    return addDailyReading({ ...about, kind: v.kind, value: numberOrNull(v.counterHours), unit: v.unit.trim() || usualUnit });
+  };
   return (
-    <FormWindow icon="fa-gauge-high" title="Running hours" action="Save reading" busy={busy} error={error} ready={Boolean(equipment && v.readOn && v.counterHours !== '' && (!v.counterReplaced || v.remarks.trim()))}
-      onSubmit={() => send(() => addReading({ ...filled({ ...v, counterHours: numberOrNull(v.counterHours) }), vesselId: vessel.id, equipment: equipment.ref }), 'Running hours saved')}>
+    <FormWindow icon="fa-gauge-high" title="Daily Reading" action="Save reading" busy={busy} error={error} ready={Boolean(equipment && v.readOn && v.counterHours !== '' && (!byHours || !v.counterReplaced || v.remarks.trim()))}
+      onSubmit={() => send(save, 'Reading saved')}>
       <EquipmentPicker value={equipment} onChange={setEquipment} />
+      {form.choice('kind', 'Type', READINGS.map(([key, name]) => [key, name]), { need: true })}
       {form.date('readOn', 'Read on', { need: true, max: addDays(today(), 1) })}
-      {form.number('counterHours', 'Counter shows (hours)', { need: true, hint: last ? `Last: ${hoursText(last.counter)}` : 'First reading' })}
+      {form.number('counterHours', byHours ? 'Counter shows (hours)' : 'Value', { need: true, min: byHours ? 0 : undefined, hint: !byHours ? '' : last ? `Last: ${hoursText(last.counter)}` : 'First reading' })}
+      {byHours ? null : form.text('unit', 'Unit', { placeholder: usualUnit })}
       {last ? form.tick('counterReplaced', 'The counter was replaced since the last reading') : null}
-      {form.text('remarks', 'Remarks', { full: true, need: v.counterReplaced, hint: v.counterReplaced ? 'Why, and what the old counter showed' : '' })}
+      {form.text('remarks', 'Remarks', { full: true, need: byHours && v.counterReplaced, hint: byHours && v.counterReplaced ? 'Why, and what the old counter showed' : '' })}
     </FormWindow>
   );
 }
@@ -130,7 +140,7 @@ export function EquipmentWindow({ own }) {
     return addEquipment({ ...filled(about), code, vesselId: vessel.id });
   };
   return (
-    <FormWindow icon="fa-cube" title={own ? `Change ${own.code}` : 'Add equipment'} action={own ? 'Save changes' : 'Add equipment'} busy={busy} error={error}
+    <FormWindow icon="fa-cube" title={own ? `Change ${own.code}` : 'Add New Equipment'} action={own ? 'Save changes' : 'Add equipment'} busy={busy} error={error}
       ready={Boolean(v.name.trim().length > 1 && (own ? v.reason.trim().length >= 5 : v.code))}
       onSubmit={() => send(save, own ? 'Equipment changed' : `Added ${v.code} ${v.name}`)}>
       {own ? null : (

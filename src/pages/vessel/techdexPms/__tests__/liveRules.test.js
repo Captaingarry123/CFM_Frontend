@@ -1,4 +1,4 @@
-import { addDays, dueLines, equipmentOf, intervalText, nextCode, placeEquipment, planBody, today } from '../live/liveRules';
+import { addDays, dueLines, equipmentOf, intervalText, jobType, nextCode, placeEquipment, planBody, today } from '../live/liveRules';
 
 const catalogue = [
   ['G', '6', '', 'Main engine'], ['S', '601', '', 'Diesel engines'],
@@ -45,6 +45,15 @@ test('a job by hours says how many are left, or over, or that nobody read the co
 });
 
 test('a plan without an interval by hours does not send hours', () => {
-  const body = planBody({ task: ' Clean ', procedure: '', everyCount: '3', everyUnit: 'months', everyHours: '', department: 'engine', roleKey: 'oiler', priority: 'C', statutory: false, regulation: '', estHours: '', parts: '', lastDoneOn: '2026-12-01', lastDoneHours: '77' });
+  const body = planBody({ task: ' Clean ', procedure: '', everyCount: '3', everyUnit: 'months', everyHours: '', department: 'engine', roleKey: 'oiler', priority: 'C', statutory: false, regulation: '', estHours: '', parts: '', lastDoneOn: '2026-12-01', lastDoneHours: '77', taskCode: '' });
   expect(body).toMatchObject({ task: 'Clean', everyCount: 3, everyHours: null, lastDoneHours: null, estHours: null });
+});
+
+test('jobs keep the type names of the existing screens', () => {
+  const planned = (count, unit, hours) => jobType({ kind: 'planned', interval: { count, unit, hours } });
+  expect(planned(1, 'days', null)).toBe('daily');
+  expect(planned(3, 'months', null)).toBe('quarterly');
+  expect(planned(1, 'years', null)).toBe('annual');
+  expect(planned(null, null, 4000)).toBe('4000h');
+  expect(jobType({ kind: 'corrective', interval: null })).toBe('corrective');
 });

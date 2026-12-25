@@ -14,7 +14,7 @@ jest.mock('../../../../contexts/AuthContext', () => ({ useAuth: () => ({ user: n
 
 const none = { overdue: 0, due: 0, postponed: 0, scheduled: 0, awaiting_verification: 0 };
 const summary = {
-  vesselId: 'v1', open: { ...none, overdue: 1 }, mine: none, statutory: none, departments: [], equipment: 1, plans: 1,
+  vesselId: 'v1', open: { ...none, overdue: 1 }, mine: none, statutory: none, departments: [], figures: {}, regulations: [], equipment: 1, plans: 1,
   rights: { aboard: true, technicalAshore: false, planDepartments: ['deck'] }, ranks: [{ key: 'bosun', name: 'Bosun' }],
 };
 const job = {
@@ -31,7 +31,7 @@ beforeEach(() => {
   getMyVessels.mockResolvedValue({ items: [{ id: 'v1', name: 'MV Real' }] });
   api.getMaintenanceSummary.mockResolvedValue(summary);
   api.listAllEquipment.mockResolvedValue([]);
-  api.listJobs.mockResolvedValue({ items: [job], total: 1, page: 1, pageSize: 25 });
+  api.listJobs.mockResolvedValue({ items: [job], total: 1, page: 1, pageSize: 25, counts: {} });
   api.getJob.mockResolvedValue(job);
   api.takeJobStep.mockResolvedValue({});
 });

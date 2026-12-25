@@ -5,7 +5,6 @@
  * The same pages, tree and look; the server decides what a person sees and may do.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Toaster } from 'react-hot-toast';
 import { clearSession, resumeSession, SIGNED_OUT_EVENT } from '../../../../services/v2/apiV2Client';
 import { getMyVessels } from '../../../../services/v2/formsApi';
 import { getMaintenanceSummary, listAllEquipment } from '../../../../services/v2/maintenanceApi';
@@ -25,10 +24,11 @@ import { Problem } from './parts';
 const WINDOWS = { job: JobWindow, raise: RaiseWindow, plan: PlanWindow, hours: HoursWindow, equipment: EquipmentWindow };
 
 function Workspace({ user, vessels }) {
-  const { filters, showEquipment, addEquipModalOpen, closeAddEquip } = useTechDexPms();
+  const { filters, setView, showEquipment, addEquipModalOpen, closeAddEquip } = useTechDexPms();
   const [vesselId, setVesselId] = useState(vessels[0].id);
   const [version, setVersion] = useState(0);
   const [win, open] = useState(null);
+  const [mine, setMine] = useState(false);
   const vessel = vessels.find((v) => v.id === vesselId);
   const { data, error } = useLoaded(
     () => Promise.all([getMaintenanceSummary(vesselId), listAllEquipment(vesselId)]).then(([summary, equipment]) => ({ vesselId, summary, equipment })), [vesselId, version]);
@@ -39,20 +39,32 @@ function Workspace({ user, vessels }) {
 
   const changed = useCallback(() => setVersion((n) => n + 1), []);
   const selected = useMemo(() => equipmentOf(filters.equipFilter, equipment), [filters.equipFilter, equipment]);
-  const shared = useMemo(() => ({ user, vessel, version, changed, open, equipment, selected, summary: data?.summary }), [user, vessel, version, changed, equipment, selected, data]);
+  const shared = useMemo(() => ({ user, vessel, version, changed, open, equipment, selected, mine, setMine, summary: data?.summary }), [user, vessel, version, changed, equipment, selected, mine, data]);
 
   const Window = win ? WINDOWS[win.kind] : null;
   const View = VIEWS[filters.view];
   const rights = data?.summary.rights;
+  const attention = ready ? data.summary.mine.overdue + data.summary.mine.due : 0;
+  const showMine = () => {
+    setView('v-jobs');
+    setMine(true);
+  };
   return (
     <LivePmsProvider value={shared}>
       <div className="tdp-shell">
         <div className="topbar">
           <div className="tb-left">
             <i className="fa-solid fa-anchor logo" aria-hidden />
-            <div className="name">TechDex PMS<small>Signed in as {user.fullName}</small></div>
+            <div className="name">DexCentral PMS<small>Maintenance Workspace · {user.fullName}</small></div>
           </div>
           <div className="tb-right">
+            {[['Equipment register', 'SFI / CDX UID'], ['Scheduling engine', 'Every plan keeps one open job'], ['Failure reporting', 'ISM']].map(([label, title]) => (
+              <span key={label} className="bg-chip" title={title}><i className="fa-solid fa-circle" aria-hidden /> {label}</span>
+            ))}
+            <button type="button" className="notif-bell" aria-label={`Notifications: ${attention} jobs of my rank are overdue or due`} onClick={showMine}>
+              <i className="fa-solid fa-bell" aria-hidden />
+              {attention ? <span className="notif-badge">{attention}</span> : null}
+            </button>
             {vessels.length > 1 ? (
               <select className="vessel-sel" aria-label="Vessel" value={vesselId} onChange={(e) => { open(null); setVesselId(e.target.value); }}>
                 {vessels.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
@@ -60,7 +72,7 @@ function Workspace({ user, vessels }) {
             ) : <b>{vessel.name}</b>}
             {rights?.aboard || rights?.technicalAshore ? (
               <button type="button" className="nsj-btn" onClick={() => open({ kind: 'raise' })}>
-                <i className="fa-solid fa-triangle-exclamation" aria-hidden /> Create non-scheduled job
+                <i className="fa-solid fa-triangle-exclamation" aria-hidden /> Create Non-Scheduled Job
               </button>
             ) : null}
           </div>
@@ -81,7 +93,6 @@ function Workspace({ user, vessels }) {
         {ready && addEquipModalOpen ? (
           <LivePmsProvider value={{ ...shared, open: closeAddEquip }}><EquipmentWindow /></LivePmsProvider>
         ) : null}
-        <Toaster position="bottom-center" toastOptions={{ duration: 2800 }} />
       </div>
     </LivePmsProvider>
   );

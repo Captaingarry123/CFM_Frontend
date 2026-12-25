@@ -2,11 +2,11 @@
 import React, { useState } from 'react';
 import toast from 'react-hot-toast';
 import { v2ErrorMessage } from '../../../../services/v2/apiV2Client';
-import { listPlans, listReadings, voidReading } from '../../../../services/v2/maintenanceApi';
+import { listDailyReadings, listJobs, listPlans, listReadings, voidReading } from '../../../../services/v2/maintenanceApi';
 import { useTechDexPms } from '../context/TechDexPmsContext';
 import JobTable from './JobTable';
 import { useLivePms, useLoaded } from './livePms';
-import { dayText, hoursText, intervalText } from './liveRules';
+import { dayText, dueLines, hoursText, intervalText, CRITICALITY, READINGS, STATES } from './liveRules';
 import { Problem } from './parts';
 
 const SHOWN = 100;
@@ -15,22 +15,29 @@ const Empty = ({ children }) => <div className="eh-empty">{children}</div>;
 
 function Plans({ code, equipmentId }) {
   const { vessel, version, summary, open } = useLivePms();
-  const { data, error } = useLoaded(() => listPlans({ vesselId: vessel.id, ...(equipmentId ? { equipmentId } : { code }), pageSize: SHOWN }), [vessel.id, code, equipmentId, version]);
+  const { data, error } = useLoaded(() => {
+    const which = { vesselId: vessel.id, ...(equipmentId ? { equipmentId } : { code }) };
+    return Promise.all([listPlans({ ...which, pageSize: SHOWN }), listJobs({ ...which, pageSize: 200 })]).then(([plans, jobs]) => ({ ...plans, jobs: jobs.items }));
+  }, [vessel.id, code, equipmentId, version]);
   if (error) return <Problem text={error} />;
   if (!data) return <Empty>Loading…</Empty>;
-  if (!data.total) return <Empty>No maintenance plans here yet</Empty>;
+  if (!data.total) return <Empty>No maintenance plans defined for this equipment</Empty>;
+  const jobOf = (plan) => data.jobs.find((j) => j.planId === plan.id); // the next due date is that of its open job
   return (
     <>
       <table className="mini-tbl">
-        <thead><tr><th>Work</th><th>Every</th><th>Last done</th><th>Done by</th><th>Priority</th><th><span className="sr-only">Change</span></th></tr></thead>
+        <thead><tr><th>Task Code</th><th>Maintenance Task</th><th>Interval</th><th>Last Done</th><th>Next Due</th><th>Status</th><th>Assigned</th><th>Priority</th><th><span className="sr-only">Change</span></th></tr></thead>
         <tbody>
           {data.items.map((p) => (
             <tr key={p.id}>
+              <td><span className="sfi">{p.taskCode || '—'}</span></td>
               <td>{p.task}<div className="rhline">{p.equipment.code} {p.equipment.name}{p.statutory ? `, ${p.regulation}` : ''}</div></td>
               <td>{intervalText(p)}</td>
               <td>{dayText(p.lastDoneOn)}{p.lastDoneHours !== null ? `, ${hoursText(p.lastDoneHours)}` : ''}</td>
+              <td>{jobOf(p) ? dueLines(jobOf(p)).join(', ') : '—'}</td>
+              <td>{jobOf(p) ? STATES[jobOf(p).state][0] : '—'}</td>
               <td>{p.roleName}</td>
-              <td>{p.priority}</td>
+              <td>{{ A: 'A-Critical', B: 'B-Essential', C: 'C-Routine' }[p.priority]}</td>
               <td>{summary.rights.planDepartments.includes(p.department) ? <button type="button" className="act-btn" aria-label={`Change ${p.task}`} onClick={() => open({ kind: 'plan', plan: p })}>Change</button> : null}</td>
             </tr>
           ))}
@@ -87,12 +94,52 @@ function Readings({ own }) {
   );
 }
 
-const TABS = [['plans', 'Maintenance plans'], ['hours', 'Running hours'], ['done', 'Work done'], ['about', 'About']];
+/** Temperature, pressure, fuel and oil, newest first. */
+function OtherReadings({ own }) {
+  const { version } = useLivePms();
+  const { data, error } = useLoaded(() => listDailyReadings(own.id, { pageSize: SHOWN }), [own.id, version]);
+  if (error) return <Problem text={error} />;
+  if (!data?.total) return null;
+  return (
+    <table className="mini-tbl">
+      <thead><tr><th>Date</th><th>Type</th><th>Value</th><th>Unit</th><th>By</th><th>Remarks</th></tr></thead>
+      <tbody>
+        {data.items.map((r) => (
+          <tr key={r.id}><td>{dayText(r.readOn)}</td><td>{READINGS.find(([key]) => key === r.kind)[1]}</td><td><b>{r.value}</b></td><td>{r.unit}</td><td>{r.by}</td><td>{r.remarks}</td></tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** Defect reports name their equipment in words, so what is shown here is the jobs that came from a defect. */
+function Defects({ code, equipmentId }) {
+  const { vessel, version, open } = useLivePms();
+  const { data, error } = useLoaded(() => listJobs({ vesselId: vessel.id, state: 'all', ...(equipmentId ? { equipmentId } : { code }), pageSize: 200 }), [vessel.id, code, equipmentId, version]);
+  if (error) return <Problem text={error} />;
+  if (!data) return <Empty>Loading…</Empty>;
+  const defects = data.items.filter((j) => j.kind === 'corrective' || j.defectRef);
+  if (!defects.length) return <Empty>No defects raised against this equipment</Empty>;
+  return (
+    <table className="mini-tbl">
+      <thead><tr><th>Defect</th><th>Severity</th><th>Status</th><th>Raised</th></tr></thead>
+      <tbody>
+        {defects.map((j) => (
+          <tr key={j.id}>
+            <td><button type="button" className="act-btn" onClick={() => open({ kind: 'job', id: j.id })}>{j.title}</button> {j.defectRef}</td>
+            <td>{CRITICALITY[j.priority]}</td><td>{STATES[j.state][0]}</td><td>{dayText(j.createdAt.slice(0, 10))}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+const TABS = [['plans', 'Maint Plans', 'fa-calendar-check'], ['jobs', 'Jobs', 'fa-clipboard-list'], ['daily', 'Daily Readings', 'fa-gauge-high'], ['defects', 'Defects', 'fa-triangle-exclamation'], ['about', 'About', 'fa-circle-info']];
 
 export default function EquipmentPanel() {
-  const { filters } = useTechDexPms();
+  const { filters, ehTab: tab, setEhTab: setTab } = useTechDexPms();
   const { selected, summary, open } = useLivePms();
-  const [tab, setTab] = useState('plans');
   const chosen = filters.equipFilter;
   if (!chosen) return null;
   const own = selected?.own;
@@ -101,19 +148,21 @@ export default function EquipmentPanel() {
     <div style={{ padding: '0 16px 16px' }}>
       <div className="equip-hist">
         <div className="equip-hist-header">
-          <h4>{chosen.code} {chosen.name}</h4>
-          {selected && summary.rights.aboard ? <button type="button" className="daily-log-btn" onClick={() => open({ kind: 'hours' })}><i className="fa-solid fa-gauge-high" aria-hidden /> Running hours</button> : null}
-          {selected && plans ? <button type="button" className="daily-log-btn" onClick={() => open({ kind: 'plan' })}><i className="fa-solid fa-plus" aria-hidden /> Add maintenance plan</button> : null}
+          <i className="fa-solid fa-clock-rotate-left" style={{ color: 'var(--brand)' }} aria-hidden />
+          <h4>Equipment History — {chosen.name}</h4>
+          {selected && summary.rights.aboard ? <button type="button" className="daily-log-btn" onClick={() => open({ kind: 'hours' })}><i className="fa-solid fa-gauge-high" aria-hidden /> Daily Reading</button> : null}
+          {selected && plans ? <button type="button" className="daily-log-btn" onClick={() => open({ kind: 'plan' })}><i className="fa-solid fa-plus" aria-hidden /> Add Maintenance Plan</button> : null}
         </div>
         <div className="eh-tabs" role="tablist">
-          {TABS.map(([id, label]) => (
-            <button key={id} type="button" role="tab" aria-selected={tab === id} className={`eh-tab${tab === id ? ' on' : ''}`} style={{ borderWidth: '0 0 2px', background: 'transparent', fontFamily: 'inherit' }} onClick={() => setTab(id)}>{label}</button>
+          {TABS.map(([id, label, icon]) => (
+            <button key={id} type="button" role="tab" aria-selected={tab === id} className={`eh-tab${tab === id ? ' on' : ''}`} style={{ borderWidth: '0 0 2px', background: 'transparent', fontFamily: 'inherit' }} onClick={() => setTab(id)}><i className={`fa-solid ${icon}`} aria-hidden /> {label}</button>
           ))}
         </div>
         <div className="eh-content">
           {tab === 'plans' ? <Plans code={chosen.code} equipmentId={own?.id} /> : null}
-          {tab === 'done' ? <Done code={chosen.code} equipmentId={own?.id} /> : null}
-          {tab === 'hours' ? (own ? <Readings own={own} /> : <Empty>{selected ? 'No running hours reported yet' : 'Choose one item in the tree'}</Empty>) : null}
+          {tab === 'jobs' ? <Jobs code={chosen.code} equipmentId={own?.id} /> : null}
+          {tab === 'daily' ? (own ? <><Readings own={own} /><OtherReadings own={own} /></> : <Empty>{selected ? 'No daily records logged yet' : 'Choose one item in the tree'}</Empty>) : null}
+          {tab === 'defects' ? <Defects code={chosen.code} equipmentId={own?.id} /> : null}
           {tab === 'about' ? <About own={own} onChange={plans ? () => open({ kind: 'equipment', own }) : null} /> : null}
         </div>
       </div>
@@ -121,9 +170,9 @@ export default function EquipmentPanel() {
   );
 }
 
-function Done({ code, equipmentId }) {
+function Jobs({ code, equipmentId }) {
   const filters = React.useMemo(() => (equipmentId ? { equipmentId } : { code }), [code, equipmentId]);
-  return <JobTable closed title="Work done" icon="fa-clock-rotate-left" empty="No closed jobs here yet" filters={filters} />;
+  return <JobTable state="all" title="Jobs" empty="No jobs for this equipment" filters={filters} />;
 }
 
 function About({ own, onChange }) {
