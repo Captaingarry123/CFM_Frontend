@@ -6,8 +6,9 @@
  */
 import React from 'react';
 import { Field, TextArea, TextInput } from '../client-admin/parts';
+import { SupplierPicker } from '../suppliers/fields';
 import RecordsScreen from './RecordsScreen';
-import { cell, Choice, openCell, SupplierPicker, VesselPicker, YES_NO } from './fields';
+import { cell, Choice, openCell, VesselPicker, YES_NO } from './fields';
 import { amountText, labelOf, SPENDING_KINDS, spendingBody, spendingProblems, splitQuestion, supplierText, totalText } from './managementRules';
 
 /** Offers the button only to these; the server has the same list (management/workflows.ts). */

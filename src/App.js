@@ -54,6 +54,7 @@ import { useMaintenanceStatus, isSuperAdminUser, usePortalSectionPermission } fr
 const TemplatePortal = lazy(() => import('./portals/_template'));
 const RiskCompliancePortal = lazy(() => import('./portals/risk'));
 const FinancePortal = lazy(() => import('./portals/finance'));
+const PurchasingPortal = lazy(() => import('./portals/purchasing'));
 // Written as constants so that the sample data is left out of the production build.
 const RiskPreview = process.env.NODE_ENV === 'development' ? lazy(() => import('./portals/risk/preview')) : null;
 const FinancePreview = process.env.NODE_ENV === 'development' ? lazy(() => import('./portals/finance/preview')) : null;
@@ -952,6 +953,7 @@ function App() {
               <Route path="/risk-compliance/*" element={<RiskCompliancePortal />} />
               {RiskPreview && <Route path="/dev/risk/*" element={<RiskPreview />} />}
               <Route path="/finance/*" element={<FinancePortal />} />
+              <Route path="/purchasing/*" element={<PurchasingPortal />} />
               {FinancePreview && <Route path="/dev/finance/*" element={<FinancePreview />} />}
               {OnboardPreview && <Route path="/dev/onboard/*" element={<OnboardPreview />} />}
               <Route path="/client-admin/*" element={<ClientAdminPortal />} />

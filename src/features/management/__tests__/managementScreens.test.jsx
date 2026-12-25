@@ -1,10 +1,12 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as api from '../../../services/v2/managementApi';
+import { listSuppliers } from '../../../services/v2/suppliersApi';
 import { resumeSession } from '../../../services/v2/apiV2Client';
 import { DepartmentReportsScreen, OffHireScreen, SpendingRequestsScreen } from '..';
 
 jest.mock('../../../services/v2/managementApi');
+jest.mock('../../../services/v2/suppliersApi');
 jest.mock('../../../services/v2/apiV2Client', () => ({
   ...jest.requireActual('../../../services/v2/apiV2Client'),
   resumeSession: jest.fn(),
@@ -18,7 +20,7 @@ const item = (over) => ({
 
 beforeEach(() => {
   jest.clearAllMocks();
-  api.findSuppliers.mockResolvedValue({ items: ['Nordic Service A/S'] });
+  listSuppliers.mockResolvedValue({ items: [{ id: 's1', name: 'Nordic Service A/S', countryName: 'Denmark', statusText: 'Screened', usable: true }], may: { add: true } });
   api.getMyVessels.mockResolvedValue({ items: [{ id: 'v1', code: 'AUR', name: 'MV Aurora' }] });
 });
 
@@ -101,8 +103,8 @@ test('a possible split purchase is questioned, and sent once the reason is given
   ['Repair', 'No'].forEach((name) => fireEvent.click(screen.getByRole('button', { name })));
   type('Amount', '5000');
   expect(screen.getByText(/Still needed: Supplier/)).toBeInTheDocument();
-  type('Supplier', 'nord');
-  fireEvent.click(await screen.findByRole('button', { name: 'Nordic Service A/S' }));
+  type(/^Supplier/, 'nord');
+  fireEvent.click(await screen.findByRole('button', { name: /^Nordic Service A\/S/ }));
   type('Why it is needed', 'Worn out');
   type('What happens without it', 'No cargo work');
   fireEvent.click(screen.getByRole('button', { name: 'Send' }));
@@ -114,7 +116,7 @@ test('a possible split purchase is questioned, and sent once the reason is given
   fireEvent.click(screen.getByRole('button', { name: 'Send' }));
   await waitFor(() => expect(api.raiseRecord).toHaveBeenCalledTimes(2));
   const { data } = api.raiseRecord.mock.calls[1][0];
-  expect(data).toMatchObject({ supplier: 'Nordic Service A/S', amount: 5000, separateReason: 'Crane, not the engine' });
+  expect(data).toMatchObject({ supplierId: 's1', amount: 5000, separateReason: 'Crane, not the engine' });
   expect(data).not.toHaveProperty('similar');
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Send' })).not.toBeInTheDocument());
 });

@@ -134,7 +134,7 @@ export function spendingProblems(v) {
   return [
     !filled(v.title, 3) && 'What is it for',
     !v.kind && 'Kind',
-    v.supplier !== null && !filled(v.supplier) && 'Supplier, or Not chosen yet',
+    v.supplier === undefined && 'Supplier, or Not chosen yet',
     !(Number(v.amount) > 0) && 'Amount',
     !/^[A-Za-z]{3}$/.test(String(v.currency || '').trim()) && 'Currency',
     typeof v.inBudget !== 'boolean' && 'In the budget',
@@ -150,8 +150,14 @@ export function splitQuestion(error) {
   return body?.error === 'possible_split' ? { similar: body.details } : null;
 }
 
-export function spendingBody({ title, vesselId, similar: _shown, ...v }) {
-  return { workflow: 'MAR', title: title.trim(), ...(vesselId ? { vesselId } : {}), data: { ...clean(v), amount: Number(v.amount) } };
+/** `supplier` is an entry of the supplier list, or null for not chosen yet. */
+export function spendingBody({ title, vesselId, supplier, similar: _shown, ...v }) {
+  return {
+    workflow: 'MAR',
+    title: title.trim(),
+    ...(vesselId ? { vesselId } : {}),
+    data: { ...clean(v), supplierId: supplier ? supplier.id : null, amount: Number(v.amount) },
+  };
 }
 
 export function offHireProblems(v, now = Date.now()) {

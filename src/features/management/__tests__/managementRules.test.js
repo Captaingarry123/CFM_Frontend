@@ -32,9 +32,11 @@ test('a report that is not on track must name its problems', () => {
 test('a spending request needs a clear answer on the budget and the supplier', () => {
   const v = { title: 'Crankshaft', kind: 'repair', amount: '1500.5', currency: 'usd', reason: 'Cracked', ifNotApproved: 'Vessel stops' };
   expect(spendingProblems(v)).toEqual(['Supplier, or Not chosen yet', 'In the budget']);
-  expect(spendingProblems({ ...v, inBudget: false, supplier: 'Alfa' })).toEqual([]);
+  expect(spendingProblems({ ...v, inBudget: false, supplier: { id: 's1' } })).toEqual([]);
   expect(spendingProblems({ ...v, inBudget: false, supplier: null })).toEqual([]);
-  expect(spendingBody({ ...v, inBudget: false, supplier: null, vesselId: '' })).toMatchObject({ workflow: 'MAR', title: 'Crankshaft', data: { amount: 1500.5, inBudget: false, supplier: null } });
+  expect(spendingBody({ ...v, inBudget: false, supplier: null, vesselId: '' })).toMatchObject({ workflow: 'MAR', title: 'Crankshaft', data: { amount: 1500.5, inBudget: false, supplierId: null } });
+  expect(spendingBody({ ...v, inBudget: false, supplier: { id: 's1', name: 'Alfa' } }).data).not.toHaveProperty('supplier');
+  expect(spendingBody({ ...v, inBudget: false, supplier: { id: 's1', name: 'Alfa' } }).data.supplierId).toBe('s1');
 });
 
 test('different currencies are not added up', () => {
