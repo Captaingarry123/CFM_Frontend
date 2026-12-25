@@ -12,6 +12,7 @@ The Managing Director and Fleet Director portals show Department Reports under t
 
 - The server decides who sends, receives and reads what (`src/modules/management` in the backend). Do not repeat those rules here.
 - A request that looks like part of a larger one is answered with 409 `possible_split`. The form then shows the similar requests and asks why it is separate.
+- The supplier is typed, or `null` for not chosen yet. There is no supplier register yet; names already used are offered.
 - A figure nobody typed stays empty. Never fill it with 0 or a sample.
 - `managementRules.js` holds the words and pure rules and has the tests. `RecordsScreen` is the list, form and record of a workflow.
 - A menu item is not enough: add the id to the portal's `routes.js`, and to `CORE_UTILITY_SECTIONS` in `utils/portalConfigHelper.js`, or saved portal settings hide it.

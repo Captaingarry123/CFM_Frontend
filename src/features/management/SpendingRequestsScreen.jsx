@@ -7,8 +7,8 @@
 import React from 'react';
 import { Field, TextArea, TextInput } from '../client-admin/parts';
 import RecordsScreen from './RecordsScreen';
-import { cell, Choice, openCell, VesselPicker, YES_NO } from './fields';
-import { amountText, labelOf, SPENDING_KINDS, spendingBody, spendingProblems, splitQuestion, totalText } from './managementRules';
+import { cell, Choice, openCell, SupplierPicker, VesselPicker, YES_NO } from './fields';
+import { amountText, labelOf, SPENDING_KINDS, spendingBody, spendingProblems, splitQuestion, supplierText, totalText } from './managementRules';
 
 /** Offers the button only to these; the server has the same list (management/workflows.ts). */
 const RAISERS = ['tech-director', 'ops-manager', 'fleet-director', 'assist-technical-manager', 'tech-superintendent', 'marine-superintendent',
@@ -21,6 +21,7 @@ const COLUMNS = [
   { key: 'title', label: 'For', ...cell((r) => r.title) },
   { key: 'kind', label: 'Kind', ...cell((r) => labelOf(SPENDING_KINDS, r.data.kind)) },
   { key: 'vessel', label: 'Vessel', ...cell((r) => r.vesselName) },
+  { key: 'supplier', label: 'Supplier', ...cell((r) => supplierText(r.data)) },
   { key: 'amount', label: 'Amount', align: 'right', ...cell((r) => amountText(r.data)) },
   { key: 'inBudget', label: 'In budget', ...cell((r) => (r.data.inBudget ? 'Yes' : 'No')) },
   { key: 'split', label: 'Possible split', ...cell((r) => (r.data.split ? 'Yes' : '')) },
@@ -40,7 +41,7 @@ function SplitQuestion({ found, reason, onReason }) {
       <ul className="!m-0 list-none !space-y-1 !p-0">
         {found.similar.map((s) => (
           <li key={s.ref} className="!text-dx-text">
-            <strong className="font-semibold">{s.ref}</strong> · {s.title} · {amountText({ currency: found.currency, amount: s.amount })} · {s.raisedBy} · {new Date(s.raisedAt).toLocaleDateString()}
+            <strong className="font-semibold">{s.ref}</strong> · {[s.title, s.supplier, s.vesselName, amountText({ currency: found.currency, amount: s.amount }), s.raisedBy, new Date(s.raisedAt).toLocaleDateString()].filter(Boolean).join(' · ')}
           </li>
         ))}
       </ul>
@@ -58,6 +59,7 @@ function Form({ values: v, set: setValue }) {
       <VesselPicker label="Vessel (optional)" value={v.vesselId} onChange={set('vesselId')} />
       <Choice label="Kind" options={SPENDING_KINDS} value={v.kind} onChange={set('kind')} />
       <Choice label="In the budget" options={YES_NO} value={v.inBudget} onChange={set('inBudget')} />
+      <SupplierPicker value={v.supplier} onChange={set('supplier')} />
       <Field label="Amount"><TextInput type="number" min="0" step="0.01" value={v.amount} onChange={set('amount')} /></Field>
       <Field label="Currency" hint="3 letters, e.g. USD"><TextInput value={v.currency} onChange={set('currency')} maxLength={3} /></Field>
       <Field label="Why it is needed"><TextArea rows={3} value={v.reason} onChange={set('reason')} /></Field>

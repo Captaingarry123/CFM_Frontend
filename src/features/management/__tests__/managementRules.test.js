@@ -29,11 +29,12 @@ test('a report that is not on track must name its problems', () => {
   expect(reportProblems({ ...v, rating: 'on-track' })).toEqual([]);
 });
 
-test('a spending request needs a clear yes or no on the budget', () => {
+test('a spending request needs a clear answer on the budget and the supplier', () => {
   const v = { title: 'Crankshaft', kind: 'repair', amount: '1500.5', currency: 'usd', reason: 'Cracked', ifNotApproved: 'Vessel stops' };
-  expect(spendingProblems(v)).toEqual(['In the budget']);
-  expect(spendingProblems({ ...v, inBudget: false })).toEqual([]);
-  expect(spendingBody({ ...v, inBudget: false, vesselId: '' })).toMatchObject({ workflow: 'MAR', title: 'Crankshaft', data: { amount: 1500.5, inBudget: false } });
+  expect(spendingProblems(v)).toEqual(['Supplier, or Not chosen yet', 'In the budget']);
+  expect(spendingProblems({ ...v, inBudget: false, supplier: 'Alfa' })).toEqual([]);
+  expect(spendingProblems({ ...v, inBudget: false, supplier: null })).toEqual([]);
+  expect(spendingBody({ ...v, inBudget: false, supplier: null, vesselId: '' })).toMatchObject({ workflow: 'MAR', title: 'Crankshaft', data: { amount: 1500.5, inBudget: false, supplier: null } });
 });
 
 test('different currencies are not added up', () => {
