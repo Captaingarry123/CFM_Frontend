@@ -15,7 +15,6 @@ const ledgerForms = {
     icon: 'fa-book',
     workflow: 'WF-JNL',
     route: 'Financial Controller approves & posts',
-    keepsReference: true,
     sections: [
       {
         title: 'Journal',

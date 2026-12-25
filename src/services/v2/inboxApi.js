@@ -29,7 +29,7 @@ export const listInvolvedForms = (open, pageSize = 200) =>
 /** One record with its history and the actions this person may take on it now. */
 export const getWorkflowRecord = (id) => data(apiV2.get(`/workflow-records/${id}`));
 
-/** body: { action, note?, values?, evidence?: [{ name }] } */
+/** body: { action, note?, values?, evidence?: [{ fileId }], uploaded first (filesApi.js) } */
 export const actOnWorkflowRecord = (id, body) => data(apiV2.post(`/workflow-records/${id}/actions`, body));
 
 /** Office colleagues an escalation can be passed on to. */

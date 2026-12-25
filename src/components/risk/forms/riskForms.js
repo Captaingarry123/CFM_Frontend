@@ -12,7 +12,6 @@
  *   validate   (values, context) => message, or '' when fine
  *   actions    the buttons; 'submit' is assumed when missing
  *   next       (values, context) => another form to open after saving
- *   keepsReference   the document reference is saved when the record starts
  * A field may have `when`: (context) => false leaves it out.
  * `context` is { model, me, record, item }.
  */

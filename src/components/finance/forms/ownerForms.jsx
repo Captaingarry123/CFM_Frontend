@@ -34,7 +34,6 @@ const ownerForms = {
     workflow: 'WF-CASH',
     route: "Financial Controller approves → Owners' Accounts issues → Treasury confirms receipt",
     lead: 'What the vessel needs next month, so the owner can fund the vessel account in time.',
-    keepsReference: true,
     initial: ({ model }) => ({
       neededBy: dayFromToday(20),
       period: periodAt(1),
@@ -133,7 +132,6 @@ const ownerForms = {
     icon: 'fa-file-invoice',
     workflow: 'WF-OWR',
     route: 'Financial Controller reviews → Finance Director sends',
-    keepsReference: true,
     initial: () => ({ period: periodAt(-1) }),
     sections: [
       {
@@ -188,7 +186,6 @@ const ownerForms = {
     icon: 'fa-file-invoice-dollar',
     workflow: 'WF-OINV',
     route: 'Financial Controller approves → sent → Treasury confirms payment',
-    keepsReference: true,
     initial: ({ model }) => ({
       dueDate: dayFromToday(30),
       invoiceType: 'Management fee',
@@ -264,7 +261,6 @@ const ownerForms = {
     workflow: 'WF-FBP',
     route: 'Vessel Accountant checks → Finance Director sends to owner',
     lead: "The vessel OPEX budget belongs to Technical — quote the Technical Director's approval. Finance adds crew, insurance and fees and consolidates.",
-    keepsReference: true,
     sections: [
       {
         title: 'Pack',

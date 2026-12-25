@@ -13,6 +13,7 @@
  * in loadWorkspace. src/services/risk/sampleData.json shows the expected shapes.
  */
 import { apiV2, v2ErrorMessage } from './v2/apiV2Client';
+import { evidenceOf } from './v2/filesApi';
 import { isOpen } from '../components/risk/rules';
 import RECORD_TITLES from './risk/recordTitles';
 import { startData, STARTS, STEP_FORM_IDS, stepIndexOf, stepRequest, unavailableButtons, WORKFLOWS } from './risk/workflowMapping';
@@ -21,7 +22,7 @@ const PAGE_SIZE = 200;
 
 const NOT_CONNECTED = [
   'departments', 'supplierPortalUsers', 'money', 'lossEvents', 'snapshots',
-  'dataChecks', 'dataSources', 'regulatoryChanges', 'riskLog', 'notes', 'vessels', 'files',
+  'dataChecks', 'dataSources', 'regulatoryChanges', 'riskLog', 'notes', 'vessels',
 ];
 
 /** Server role keys of the three positions that have screens here. Other roles are shown by name. */
@@ -292,6 +293,7 @@ export async function loadRecord(record) {
     stepsTaken: [0, ...detail.history.map((event) => stepIndexOf(detail.workflow, event.fromStep))],
     documents: detail.history.filter((event) => event.evidence?.length).map((event) => ({
       files: event.evidence.map((file) => file.name),
+      links: event.evidence,
       step: labels[event.action] || spaced(event.action),
       by: event.by.name,
       role: roleCode(event.by.role),
@@ -341,7 +343,12 @@ async function start(formId, request) {
   const { values } = request;
   const title = RECORD_TITLES[WORKFLOWS[workflow].id]({ ...values, vendorName: values.vendorName || values.partyName });
   const created = await call(
-    apiV2.post('/workflow-records', { workflow, title, data: startData(formId, values) }),
+    apiV2.post('/workflow-records', {
+      workflow,
+      title,
+      data: startData(formId, values),
+      evidence: completesFirstStep ? undefined : evidenceOf(values.evidence), // otherwise it belongs to the step below
+    }),
     'Could not save.'
   );
   if (!completesFirstStep) return created;

@@ -8,6 +8,7 @@ import { badgeColumn, textColumn } from './recordColumns';
 import { roleLabel } from './roles';
 import { formatDate, formatMoney, formatTime, isOpen, statusOf, stepLabel, timeLeft, workflowOf } from './rules';
 import { useWorkspace } from './workspaceContext';
+import FileLinks from '../../features/files/FileLinks';
 
 const ITEM_COLUMNS = [
   { key: 'code', label: 'Code' },
@@ -39,7 +40,7 @@ function quoteColumns(selectedVendor, lowestReference) {
 }
 
 const DOCUMENT_COLUMNS = [
-  { key: 'files', label: 'Files', render: (d) => <FileNames names={d.files} />, exportValue: (d) => d.files.join(', ') },
+  { key: 'files', label: 'Files', render: (d) => (d.links ? <FileLinks files={d.links} /> : <FileNames names={d.files} />), exportValue: (d) => d.files.join(', ') },
   { key: 'step', label: 'Step' },
   textColumn('by', 'By', (d) => `${d.by} · ${roleLabel(d.role)}`),
   textColumn('at', 'When', (d) => formatTime(d.at)),
@@ -98,7 +99,7 @@ export default function RecordDialog({ record, onClose }) {
           </Card>
         ) : null}
         {record.documents?.length ? (
-          <Card title={model.has('files') ? 'Uploaded documents' : 'Documents (by name)'}>
+          <Card title="Documents">
             <RecordTable title={`Documents ${record.id}`} columns={DOCUMENT_COLUMNS} rows={record.documents} />
           </Card>
         ) : null}

@@ -7,6 +7,8 @@
  * both become the same kind of row here.
  */
 
+import { evidenceOf } from '../../services/v2/filesApi';
+
 const day = (iso) => (iso ? new Date(iso).toLocaleDateString() : '');
 
 const OUTCOMES = { done: 'Closed', rejected: 'Rejected', cancelled: 'Cancelled' };
@@ -167,19 +169,15 @@ export const ACTION_FIELDS = {
 export const canAnswerHere = (action) => (action.fields || []).every((f) => ACTION_FIELDS[f]);
 
 /** True once every required answer is there. The server checks again. */
-export function isReady(action, { values = {}, note = '', evidence = '' }) {
+export function isReady(action, { values = {}, note = '', evidence = [] }) {
   if (action.needsNote && note.trim().length < 5) return false;
-  if (action.needsEvidence && !evidenceList(evidence).length) return false;
+  if (action.needsEvidence && !evidence.length) return false;
   return (action.fields || []).every((f) => {
     const answer = String(values[f] ?? '').trim();
     if (!answer) return Boolean(ACTION_FIELDS[f]?.optional);
     return !['text', 'line'].includes(ACTION_FIELDS[f]?.type) || ACTION_FIELDS[f].optional || answer.length >= 2;
   });
 }
-
-/** One document name per line. */
-export const evidenceList = (text) =>
-  text.split('\n').map((s) => s.trim()).filter(Boolean).slice(0, 20).map((name) => ({ name: name.slice(0, 200) }));
 
 /** A date and time is typed in local time and sent with its time zone, because ship and office differ. */
 const answerToSend = (field, value) => {
@@ -188,15 +186,14 @@ const answerToSend = (field, value) => {
 };
 
 /** The request body for an action: only what was filled in and what the step takes. */
-export function actionBody(action, { values = {}, note = '', evidence = '' }) {
+export function actionBody(action, { values = {}, note = '', evidence = [] }) {
   const answers = Object.fromEntries(
     (action.fields || []).map((f) => [f, answerToSend(f, values[f])]).filter(([, v]) => v)
   );
-  const files = action.needsEvidence ? evidenceList(evidence) : [];
   return {
     action: action.id,
     ...(note.trim() ? { note: note.trim() } : {}),
     ...(Object.keys(answers).length ? { values: answers } : {}),
-    ...(files.length ? { evidence: files } : {}),
+    ...(evidence.length ? { evidence: evidenceOf(evidence) } : {}),
   };
 }

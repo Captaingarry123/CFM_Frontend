@@ -121,7 +121,6 @@ const safetyForms = {
   'equipment-check': {
     title: 'Equipment Check',
     icon: 'fa-clipboard-check',
-    keepsReference: true,
     sections: [
       {
         fields: [
