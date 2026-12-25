@@ -11,8 +11,11 @@ import WorkflowRecordView from '../inbox/WorkflowRecordView';
 import NewLoginGate from '../shared/NewLoginGate';
 import { SendPanel, Tabs } from './fields';
 
-/** `Form` draws the fields: ({ values, set }). `figures(rows)` are the tiles on top. */
-function Records({ title, subtitle, workflow, tabs, columns, newLabel, start, Form, problems, body, figures, mayRaise, empty }) {
+/**
+ * `Form` draws the fields: ({ values, set }). `figures(rows)` are the tiles on top.
+ * `questionIn(error)` turns a refusal that only needs one more answer into form values.
+ */
+function Records({ title, subtitle, workflow, tabs, columns, newLabel, start, Form, problems, body, figures, mayRaise, empty, questionIn }) {
   const [tab, setTab] = useState(tabs[0].id);
   const [list, setList] = useState(null);
   const [error, setError] = useState('');
@@ -37,7 +40,15 @@ function Records({ title, subtitle, workflow, tabs, columns, newLabel, start, Fo
 
   const rows = list?.tab === tab ? list.items : null;
   const send = async () => {
-    const record = await raiseRecord(body(values));
+    let record;
+    try {
+      record = await raiseRecord(body(values));
+    } catch (e) {
+      const question = questionIn?.(e);
+      if (!question) throw e;
+      setValues((cur) => ({ ...cur, ...question }));
+      return;
+    }
     toast.success(`${record.ref} sent`);
     setValues(null);
     setTab(tabs[0].id);
