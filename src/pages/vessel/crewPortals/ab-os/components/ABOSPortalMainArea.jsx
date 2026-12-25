@@ -1,35 +1,28 @@
 import React from 'react';
 import { PortalTopbar } from '../../shared/PortalSidebar';
 import PortalInboxScreen from '../../shared/PortalInboxScreen';
-import PortalRestHoursScreen from '../../shared/PortalRestHoursScreen';
+import ShipRecordScreens from '../../shared/ShipRecordScreens';
+import { isExample } from '../../shared/shipRecords';
 import PortalMyProfileScreen from '../../shared/PortalMyProfileScreen';
-import { PortalScreen, PortalSuccessModal } from '../../shared';
+import { PortalScreen } from '../../shared';
 import { ABOS_USER, ABOS_PROFILE_CERTIFICATES } from '../shared/data/abosPortalData';
 import ABOSPortalModals from './ABOSPortalModals';
 import {
   DashboardScreen,
   MyTasksScreen,
-  TaskReportScreen,
-  DeficiencyReportScreen,
-  IncidentReportScreen,
-  CertificatesScreen,
   EmergencyScreen,
 } from '../pages';
 
 const SCREEN_MAP = {
   's-dash': DashboardScreen,
   's-mytasks': MyTasksScreen,
-  's-taskreport': TaskReportScreen,
-  's-defreport': DeficiencyReportScreen,
-  's-incident': IncidentReportScreen,
-  's-certs': CertificatesScreen,
   's-emergency': EmergencyScreen,
 };
 
 const SCREENS_WITH_HANDLERS = new Set([
-  's-taskreport',
-  's-defreport',
-  's-incident',
+ 
+ 
+ 
 ]);
 
 const ABOSPortalMainArea = ({
@@ -59,6 +52,7 @@ const ABOSPortalMainArea = ({
             id={screenId}
             screenId={screenId}
             activeScreen={activeScreen}
+            example={isExample('ab-os', screenId)}
           >
             {SCREENS_WITH_HANDLERS.has(screenId) ? (
               <ScreenComponent portalHandlers={portalHandlers} />
@@ -69,7 +63,7 @@ const ABOSPortalMainArea = ({
         ))}
 
         <PortalInboxScreen activeScreen={activeScreen} />
-        <PortalRestHoursScreen portalHandlers={portalHandlers} />
+        <ShipRecordScreens portal="ab-os" activeScreen={activeScreen} />
 
         <PortalMyProfileScreen
           portalHandlers={portalHandlers}
@@ -100,14 +94,6 @@ const ABOSPortalMainArea = ({
       </div>
 
       <ABOSPortalModals activeModal={activeModal} onCloseModal={onCloseModal} />
-
-      <PortalSuccessModal
-        activeModal={activeModal}
-        modalId="m-success"
-        onClose={onCloseModal}
-        title="Report Submitted"
-        message="Your report has been submitted to the Bosun. You will be notified when it is acknowledged."
-      />
     </div>
   );
 };

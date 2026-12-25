@@ -18,6 +18,20 @@ export const FORM_DIALOGS = {
     starterKeys: ['permit-hot-work', 'permit-enclosed-space', 'permit-general'],
     refused: 'The officer in charge of the work fills in the permit. The Master approves it in the Live Inbox.',
   },
+  enclosedSpace: {
+    title: 'Permit for enclosed space entry',
+    starterKeys: ['permit-enclosed-space'],
+    refused: 'The officer in charge of the work fills in the permit. The Master approves it in the Live Inbox.',
+  },
+  restHours: { title: 'Hours of rest, one week', starterKeys: ['rest-hours'] },
+  garbage: { title: 'Garbage record entry', starterKeys: ['garbage-record-entry'] },
+  garbageReceipt: { title: 'Garbage handover receipt', starterKeys: ['garbage-handover-receipt'] },
+  galleyHygiene: { title: 'Galley hygiene checklist', starterKeys: ['galley-hygiene'] },
+  security: { title: 'Security log entry', starterKeys: ['security-log'] },
+  safetyEquipment: { title: 'Equipment inspection', starterKeys: ['safety-equipment-inspection'] },
+  protectiveEquipment: { title: 'Protective equipment issued', starterKeys: ['protective-equipment'] },
+  meeting: { title: 'Safety committee meeting', starterKeys: ['safety-meeting'] },
+  taskReport: { title: 'Report a finished job', starterKeys: ['task-report-deck', 'task-report-engine'] },
   noon: { title: 'Noon report', starterKeys: ['noon-report', 'engine-noon-report'] },
   oilRecord: { title: 'Oil record entry', starterKeys: ['oil-record-entry'] },
   log: { title: 'Log entry', starterKeys: ['log-entry'] },
@@ -51,6 +65,10 @@ export const FORM_EXTRAS = {
   'oil-record-entry': {
     note: 'This does not replace the Oil Record Book. An electronic record can only be the official book after the flag state approves it. Until then, write and sign every operation in the book on board.',
   },
+  'garbage-record-entry': {
+    note: 'This does not replace the Garbage Record Book. An electronic record can only be the official book after the flag state approves it. Until then, write and sign every operation in the book on board.',
+  },
+  'rest-hours': { note: 'Fill it in when the week is over. The minimum is 10 hours of rest in any 24 hours, one part of it at least 6 hours, and 77 hours in any 7 days.' },
   'log-entry': { note: 'This does not replace the official log book on board.' },
 };
 
@@ -63,4 +81,13 @@ export function onOpenForm(callback) {
   const listen = (e) => FORM_DIALOGS[e.detail] && callback(e.detail);
   window.addEventListener(OPEN_FORM, listen);
   return () => window.removeEventListener(OPEN_FORM, listen);
+}
+
+const FORM_SENT = 'dexcentral:form-sent';
+export const formSent = () => window.dispatchEvent(new Event(FORM_SENT));
+
+/** Calls back when a form was sent, so lists on the page can load again. Returns the way to stop. */
+export function onFormSent(callback) {
+  window.addEventListener(FORM_SENT, callback);
+  return () => window.removeEventListener(FORM_SENT, callback);
 }

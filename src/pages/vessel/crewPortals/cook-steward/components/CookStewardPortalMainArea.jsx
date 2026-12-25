@@ -1,7 +1,8 @@
 import React from 'react';
 import { PortalTopbar } from '../../shared/PortalSidebar';
 import PortalInboxScreen from '../../shared/PortalInboxScreen';
-import PortalRestHoursScreen from '../../shared/PortalRestHoursScreen';
+import ShipRecordScreens from '../../shared/ShipRecordScreens';
+import { isExample } from '../../shared/shipRecords';
 import PortalMyProfileScreen from '../../shared/PortalMyProfileScreen';
 import { PortalScreen } from '../../shared';
 import CookStewardPortalModals from './CookStewardPortalModals';
@@ -11,12 +12,7 @@ import {
   MenuScreen,
   MealLogScreen,
   InventoryScreen,
-  ProvisionRequestScreen,
-  HaccpScreen,
-  WasteScreen,
   StaffScreen,
-  IncidentScreen,
-  CertificatesScreen,
   EmergencyScreen,
 } from '../pages';
 
@@ -25,18 +21,13 @@ const SCREEN_MAP = {
   's-menu': MenuScreen,
   's-meallog': MealLogScreen,
   's-inventory': InventoryScreen,
-  's-request': ProvisionRequestScreen,
-  's-haccp': HaccpScreen,
-  's-waste': WasteScreen,
   's-staff': StaffScreen,
-  's-incident': IncidentScreen,
-  's-certs': CertificatesScreen,
   's-emergency': EmergencyScreen,
 };
 
 const SCREENS_WITH_HANDLERS = new Set([
-  's-menu', 's-meallog', 's-inventory', 's-request', 's-haccp', 's-waste',
-  's-staff', 's-incident',
+  's-menu', 's-meallog', 's-inventory',
+  's-staff',
 ]);
 
 const CookStewardPortalMainArea = ({
@@ -66,6 +57,7 @@ const CookStewardPortalMainArea = ({
             id={screenId}
             screenId={screenId}
             activeScreen={activeScreen}
+            example={isExample('cook-steward', screenId)}
           >
             {SCREENS_WITH_HANDLERS.has(screenId) ? (
               <ScreenComponent portalHandlers={portalHandlers} />
@@ -76,7 +68,7 @@ const CookStewardPortalMainArea = ({
         ))}
 
         <PortalInboxScreen activeScreen={activeScreen} />
-        <PortalRestHoursScreen portalHandlers={portalHandlers} />
+        <ShipRecordScreens portal="cook-steward" activeScreen={activeScreen} />
 
         <PortalMyProfileScreen
           portalHandlers={portalHandlers}

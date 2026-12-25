@@ -66,12 +66,12 @@ describe('a button with nothing behind it', () => {
   const button = (label, extra = 'btn-primary') => <div className="form-actions"><button type="button" className={`btn ${extra}`}>{label}</button></div>;
 
   test('says so, and opens the form that saves', async () => {
-    listFormTemplates.mockResolvedValue({ items: [template('oil-record-entry', 'Oil record')] });
-    draw(button('Save ORB Entry'), 's-marpol');
-    fireEvent.click(screen.getByText('Save ORB Entry'));
+    listFormTemplates.mockResolvedValue({ items: [template('stores-requisition', 'Stores')] });
+    draw(button('Send order'), 's-stores');
+    fireEvent.click(screen.getByText('Send order'));
     expect(await screen.findByText(/^Not saved\./)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Open the form that saves/ }));
-    expect(await screen.findByLabelText('Question of Oil record')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Question of Stores')).toBeInTheDocument();
   });
 
   test('an emergency button never lets somebody think help is coming', async () => {
@@ -81,14 +81,14 @@ describe('a button with nothing behind it', () => {
   });
 
   test('stays quiet on Close, and on screens that save themselves', async () => {
-    draw(<>{button('Close')}{button('Upload', 'btn-outline')}<div data-saves>{button('Save it')}</div></>, 's-ptw');
+    draw(<>{button('Close')}{button('Upload', 'btn-outline')}<div data-saves>{button('Save it')}</div></>, 's-stores');
     ['Close', 'Upload', 'Save it'].forEach((label) => fireEvent.click(screen.getByText(label)));
     await waitFor(() => expect(screen.queryAllByRole('alert').filter((x) => /Save it/.test(x.textContent))).toHaveLength(0));
   });
 
   test('warns once when somebody starts to type', async () => {
-    const stop = warnBeforeTyping('s-ptw');
-    draw(<div className="form-group"><input aria-label="Location" /></div>, 's-ptw');
+    const stop = warnBeforeTyping('s-stores');
+    draw(<div className="form-group"><input aria-label="Location" /></div>, 's-stores');
     fireEvent.input(screen.getByLabelText('Location'), { target: { value: 'E' } });
     expect(await screen.findByText(/does not save what you type/)).toBeInTheDocument();
     stop();

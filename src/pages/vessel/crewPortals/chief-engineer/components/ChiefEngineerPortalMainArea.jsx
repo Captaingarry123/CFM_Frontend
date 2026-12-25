@@ -2,7 +2,8 @@ import React from 'react';
 import { CHIEF_ENGINEER } from '../../../../../components/onboard/roles';
 import PermitsToSign from '../../../../../portals/onboard/PermitsToSign';
 import PortalInboxScreen from '../../shared/PortalInboxScreen';
-import PortalRestHoursScreen from '../../shared/PortalRestHoursScreen';
+import ShipRecordScreens from '../../shared/ShipRecordScreens';
+import { isExample } from '../../shared/shipRecords';
 import { PortalScreen } from '../../shared';
 import ChiefEngineerPortalModals from './ChiefEngineerPortalModals';
 import {
@@ -13,18 +14,11 @@ import {
   ConditionScreen,
   MainEngScreen,
   AuxSysScreen,
-  MarpolScreen,
   BunkerScreen,
-  PtwScreen,
-  SafetyScreen,
-  MeetingsScreen,
-  LogbookScreen,
-  ProcureScreen,
   OpsReportScreen,
   ShoreCommScreen,
   SuptLinkScreen,
   DpaChannelScreen,
-  CircularsScreen,
   CompetencyScreen,
   KpiScreen,
   AiAssistScreen,
@@ -41,18 +35,11 @@ const SCREEN_MAP = {
   's-condition': ConditionScreen,
   's-maineng': MainEngScreen,
   's-auxsys': AuxSysScreen,
-  's-marpol': MarpolScreen,
   's-bunker': BunkerScreen,
-  's-ptw': PtwScreen,
-  's-safety': SafetyScreen,
-  's-meetings': MeetingsScreen,
-  's-logbook': LogbookScreen,
-  's-procure': ProcureScreen,
   's-opsreport': OpsReportScreen,
   's-shorecomm': ShoreCommScreen,
   's-suptlink': SuptLinkScreen,
   's-dpachannel': DpaChannelScreen,
-  's-circulars': CircularsScreen,
   's-competency': CompetencyScreen,
   's-kpi': KpiScreen,
   's-aiassist': AiAssistScreen,
@@ -80,9 +67,7 @@ const ChiefEngineerPortalMainArea = ({
 
       <div className="content" ref={contentRef}>
         {Object.entries(SCREEN_MAP).map(([screenId, ScreenComponent]) => (
-          <PortalScreen key={screenId} id={screenId} screenId={screenId} activeScreen={activeScreen}>
-            {/* Only while open: every screen stays mounted, and this one asks the server for news. */}
-            {screenId === 's-ptw' && activeScreen === 's-ptw' ? <PermitsToSign session={session} role={CHIEF_ENGINEER} /> : null}
+          <PortalScreen key={screenId} id={screenId} screenId={screenId} activeScreen={activeScreen} example={isExample('chief-engineer', screenId)}>
             {SCREENS_WITH_HANDLERS.has(screenId) ? (
               <ScreenComponent portalHandlers={portalHandlers} />
             ) : (
@@ -92,7 +77,10 @@ const ChiefEngineerPortalMainArea = ({
         ))}
 
         <PortalInboxScreen activeScreen={activeScreen} />
-        <PortalRestHoursScreen portalHandlers={portalHandlers} />
+        <ShipRecordScreens portal="chief-engineer" activeScreen={activeScreen}>
+          {/* Signing with a PIN is on sample data only; real permits are accepted in the records below. */}
+          {activeScreen === 's-ptw' && session?.demoLogin ? <PermitsToSign session={session} role={CHIEF_ENGINEER} /> : null}
+        </ShipRecordScreens>
       </div>
 
       <ChiefEngineerPortalModals activeModal={activeModal} onCloseModal={onCloseModal} />

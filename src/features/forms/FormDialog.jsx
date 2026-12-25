@@ -17,7 +17,7 @@ import { Select } from '../../ui';
 import NewLoginGate from '../shared/NewLoginGate';
 import DuplicateQuestion from './DuplicateQuestion';
 import FieldInput from './FieldInput';
-import { FORM_DIALOGS, FORM_EXTRAS } from './formDialogs';
+import { FORM_DIALOGS, FORM_EXTRAS, formSent } from './formDialogs';
 import { cleanValues, duplicatesIn, groupBySection, missingFields } from './formRules';
 
 function Sent({ record, fleet, onClose }) {
@@ -73,6 +73,7 @@ function FormToSend({ form, template, choice, onClose }) {
       const record = await submitFormRecord(await saveDraft(), undefined, differentFrom);
       draft.current = null;
       setSent(record);
+      formSent();
     } catch (e) {
       const duplicates = duplicatesIn(e);
       setFound(duplicates);

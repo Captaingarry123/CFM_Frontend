@@ -1,6 +1,7 @@
 import React from 'react';
 import PortalInboxScreen from '../../shared/PortalInboxScreen';
-import PortalRestHoursScreen from '../../shared/PortalRestHoursScreen';
+import ShipRecordScreens from '../../shared/ShipRecordScreens';
+import { isExample } from '../../shared/shipRecords';
 import PortalMyProfileScreen from '../../shared/PortalMyProfileScreen';
 import { PortalScreen } from '../../shared';
 import ThirdOfficerPortalModals from './ThirdOfficerPortalModals';
@@ -8,22 +9,8 @@ import { TO_PROFILE_CERTIFICATES } from '../shared/data/thirdOfficerPortalData';
 import {
   DashboardScreen,
   PmsScreen,
-  DrillsScreen,
-  RiskAssessScreen,
-  PpeScreen,
-  PermitsScreen,
-  IspsScreen,
-  SecurityLogScreen,
   WatchScheduleScreen,
-  BridgeLogScreen,
   NightOrdersScreen,
-  MarpolScreen,
-  EnclosedSpaceScreen,
-  CertificatesScreen,
-  FamiliarizationScreen,
-  AppraisalScreen,
-  DeficiencyScreen,
-  IncidentsScreen,
   DailyReportScreen,
   EmergencyScreen,
   MusterListScreen,
@@ -34,22 +21,8 @@ import {
 const SCREEN_MAP = {
   's-dash': DashboardScreen,
   's-pms': PmsScreen,
-  's-drills': DrillsScreen,
-  's-riskassess': RiskAssessScreen,
-  's-ppe': PpeScreen,
-  's-permits': PermitsScreen,
-  's-isps': IspsScreen,
-  's-securitylog': SecurityLogScreen,
   's-watchsched': WatchScheduleScreen,
-  's-bridgelog': BridgeLogScreen,
   's-nightorders': NightOrdersScreen,
-  's-marpol': MarpolScreen,
-  's-enclosedspace': EnclosedSpaceScreen,
-  's-certs': CertificatesScreen,
-  's-familiarization': FamiliarizationScreen,
-  's-appraisal': AppraisalScreen,
-  's-deficiency': DeficiencyScreen,
-  's-incidents': IncidentsScreen,
   's-dailyreport': DailyReportScreen,
   's-emergency': EmergencyScreen,
   's-musterlist': MusterListScreen,
@@ -58,9 +31,9 @@ const SCREEN_MAP = {
 };
 
 const SCREENS_WITH_HANDLERS = new Set([
-  's-dash', 's-drills', 's-riskassess', 's-ppe', 's-permits', 's-isps', 's-securitylog',
-  's-watchsched', 's-bridgelog', 's-marpol', 's-enclosedspace', 's-familiarization',
-  's-deficiency', 's-incidents', 's-dailyreport', 's-emergency',
+  's-dash',
+  's-watchsched',
+  's-dailyreport', 's-emergency',
 ]);
 
 const ThirdOfficerPortalMainArea = ({
@@ -99,7 +72,7 @@ const ThirdOfficerPortalMainArea = ({
 
       <div className="content" ref={contentRef}>
         {Object.entries(SCREEN_MAP).map(([screenId, ScreenComponent]) => (
-          <PortalScreen key={screenId} id={screenId} screenId={screenId} activeScreen={activeScreen}>
+          <PortalScreen key={screenId} id={screenId} screenId={screenId} activeScreen={activeScreen} example={isExample('third-officer', screenId)}>
             {SCREENS_WITH_HANDLERS.has(screenId) ? (
               <ScreenComponent portalHandlers={portalHandlers} />
             ) : (
@@ -109,7 +82,7 @@ const ThirdOfficerPortalMainArea = ({
         ))}
 
         <PortalInboxScreen activeScreen={activeScreen} />
-        <PortalRestHoursScreen portalHandlers={portalHandlers} />
+        <ShipRecordScreens portal="third-officer" activeScreen={activeScreen} />
 
         <PortalMyProfileScreen
           portalHandlers={portalHandlers}

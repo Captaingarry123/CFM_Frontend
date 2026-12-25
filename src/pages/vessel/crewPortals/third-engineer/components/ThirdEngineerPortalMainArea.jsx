@@ -1,7 +1,8 @@
 import React from 'react';
 import { PortalTopbar } from '../../shared/PortalSidebar';
 import PortalInboxScreen from '../../shared/PortalInboxScreen';
-import PortalRestHoursScreen from '../../shared/PortalRestHoursScreen';
+import ShipRecordScreens from '../../shared/ShipRecordScreens';
+import { isExample } from '../../shared/shipRecords';
 import PortalMyProfileScreen from '../../shared/PortalMyProfileScreen';
 import { PortalScreen } from '../../shared';
 import ThirdEngineerPortalModals from './ThirdEngineerPortalModals';
@@ -10,12 +11,7 @@ import {
   DashboardScreen,
   PmsScreen,
   WatchScheduleScreen,
-  EngineLogScreen,
   ReadingsScreen,
-  PermitsScreen,
-  RiskAssessScreen,
-  CertificatesScreen,
-  IncidentsScreen,
   DailyReportScreen,
   EmergencyScreen,
 } from '../pages';
@@ -24,18 +20,13 @@ const SCREEN_MAP = {
   's-dash': DashboardScreen,
   's-pms': PmsScreen,
   's-watchsched': WatchScheduleScreen,
-  's-enginelog': EngineLogScreen,
   's-readings': ReadingsScreen,
-  's-permits': PermitsScreen,
-  's-riskassess': RiskAssessScreen,
-  's-certs': CertificatesScreen,
-  's-incidents': IncidentsScreen,
   's-dailyreport': DailyReportScreen,
   's-emergency': EmergencyScreen,
 };
 
 const SCREENS_WITH_HANDLERS = new Set([
-  's-pms', 's-watchsched', 's-enginelog', 's-readings', 's-permits', 's-riskassess', 's-certs', 's-incidents',
+  's-pms', 's-watchsched', 's-readings',
 ]);
 
 const ThirdEngineerPortalMainArea = ({
@@ -58,7 +49,7 @@ const ThirdEngineerPortalMainArea = ({
 
       <div className="content" ref={contentRef}>
         {Object.entries(SCREEN_MAP).map(([screenId, ScreenComponent]) => (
-          <PortalScreen key={screenId} id={screenId} screenId={screenId} activeScreen={activeScreen}>
+          <PortalScreen key={screenId} id={screenId} screenId={screenId} activeScreen={activeScreen} example={isExample('third-engineer', screenId)}>
             {SCREENS_WITH_HANDLERS.has(screenId) ? (
               <ScreenComponent portalHandlers={portalHandlers} />
             ) : (
@@ -68,7 +59,7 @@ const ThirdEngineerPortalMainArea = ({
         ))}
 
         <PortalInboxScreen activeScreen={activeScreen} />
-        <PortalRestHoursScreen portalHandlers={portalHandlers} />
+        <ShipRecordScreens portal="third-engineer" activeScreen={activeScreen} />
 
         <PortalMyProfileScreen
           portalHandlers={portalHandlers}
