@@ -166,3 +166,6 @@ export function summaryOf(values = {}) {
   const text = TELLING.map((k) => values[k]).find((v) => typeof v === 'string' && v.trim()) || '';
   return text.length > LONGEST_SUMMARY ? `${text.slice(0, LONGEST_SUMMARY)}…` : text || '—';
 }
+
+/** The record sent last, or undefined. */
+export const latestSent = (records) => records.reduce((last, r) => (!last || r.submittedAt > last.submittedAt ? r : last), undefined);

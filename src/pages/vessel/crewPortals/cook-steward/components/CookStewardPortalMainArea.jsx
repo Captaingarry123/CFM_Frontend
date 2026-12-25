@@ -8,7 +8,6 @@ import { PortalScreen } from '../../shared';
 import CookStewardPortalModals from './CookStewardPortalModals';
 import { COOK_USER, COOK_PROFILE_CERTIFICATES } from '../shared/data/cookStewardPortalData';
 import {
-  DashboardScreen,
   MenuScreen,
   MealLogScreen,
   InventoryScreen,
@@ -17,7 +16,6 @@ import {
 } from '../pages';
 
 const SCREEN_MAP = {
-  's-dash': DashboardScreen,
   's-menu': MenuScreen,
   's-meallog': MealLogScreen,
   's-inventory': InventoryScreen,

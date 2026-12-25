@@ -1,4 +1,3 @@
-export { default as DashboardScreen } from './DashboardScreen';
 export { default as CrewOnBoardScreen } from './CrewOnBoardScreen';
 export { default as CrewProfileScreen } from './CrewProfileScreen';
 export { default as WatchScheduleScreen } from './WatchScheduleScreen';

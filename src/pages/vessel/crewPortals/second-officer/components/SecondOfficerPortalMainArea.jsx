@@ -5,7 +5,6 @@ import { isExample } from '../../shared/shipRecords';
 import { PortalScreen } from '../../shared';
 import SecondOfficerPortalModals from './SecondOfficerPortalModals';
 import {
-  DashboardScreen,
   PmsScreen,
   ChartsScreen,
   VoyageScreen,
@@ -29,7 +28,6 @@ import {
 } from '../pages';
 
 const SCREEN_MAP = {
-  's-dash': DashboardScreen,
   's-pms': PmsScreen,
   's-charts': ChartsScreen,
   's-voyage': VoyageScreen,
@@ -52,9 +50,7 @@ const SCREEN_MAP = {
   's-myprofile': MyProfileScreen,
 };
 
-const SCREENS_WITH_HANDLERS = new Set(
-  Object.keys(SCREEN_MAP).filter((id) => id !== 's-dash')
-);
+const SCREENS_WITH_HANDLERS = new Set(Object.keys(SCREEN_MAP));
 
 const SecondOfficerPortalMainArea = ({
   portalHandlers,

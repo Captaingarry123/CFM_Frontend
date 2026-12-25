@@ -6,7 +6,6 @@ import { PortalScreen } from '../../shared';
 import ChiefOfficerPortalModals from './ChiefOfficerPortalModals';
 import FamiliarizationScreen from '../../shared/VesselTrainingScreen';
 import {
-  DashboardScreen,
   PmsScreen,
   DeckCrewScreen,
   WatchScheduleScreen,
@@ -41,7 +40,6 @@ import {
 } from '../pages';
 
 const SCREEN_MAP = {
-  's-dash': DashboardScreen,
   's-pms': PmsScreen,
   's-deckcrew': DeckCrewScreen,
   's-watchschedule': WatchScheduleScreen,

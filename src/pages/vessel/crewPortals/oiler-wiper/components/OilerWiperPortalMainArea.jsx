@@ -5,14 +5,12 @@ import ShipRecordScreens from '../../shared/ShipRecordScreens';
 import { isExample } from '../../shared/shipRecords';
 import { PortalScreen } from '../../shared';
 import {
-  DashboardScreen,
   PmsScreen,
   MyTasksScreen,
   EmergencyScreen,
 } from '../pages';
 
 const SCREEN_MAP = {
-  's-dash': DashboardScreen,
   's-pms': PmsScreen,
   's-mytasks': MyTasksScreen,
   's-emergency': EmergencyScreen,

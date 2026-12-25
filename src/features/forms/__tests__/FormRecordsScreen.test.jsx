@@ -62,7 +62,8 @@ test('ship screens name real forms, and every other screen is marked as an examp
   expect(shipRecords('bosun', 's-marpol').forms).not.toContain('oilRecord');
   expect(shipRecords('master', 's-marpol')).toBeUndefined(); // it has a service of its own
   expect(isExample('master', 's-marpol')).toBe(false);
-  expect(isExample('master', 's-dashboard')).toBe(true);
+  expect(isExample('master', 's-dashboard')).toBe(false);
+  expect(isExample('master', 's-muster')).toBe(true);
 });
 
 test('a summary takes the most telling answer', () => {

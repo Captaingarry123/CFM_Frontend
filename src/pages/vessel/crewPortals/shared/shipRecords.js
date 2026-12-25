@@ -57,9 +57,11 @@ const OWN_SERVICE = {
 };
 const ownService = (portal, screen) => Boolean(OWN_SERVICE[portal]?.includes(screen));
 
+export const isDashboard = (screen) => screen === 's-dash' || screen === 's-dashboard';
+
 /** What to show, or undefined when the screen has no records of its own yet. */
 export const shipRecords = (portal, screen) =>
   (ownService(portal, screen) ? undefined : OF_PORTAL[portal]?.[screen] || SCREENS[screen]);
 
 /** True when everything on the screen is made up, and must say so. */
-export const isExample = (portal, screen) => !ownService(portal, screen) && !shipRecords(portal, screen);
+export const isExample = (portal, screen) => !isDashboard(screen) && !ownService(portal, screen) && !shipRecords(portal, screen);

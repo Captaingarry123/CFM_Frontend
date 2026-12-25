@@ -6,7 +6,6 @@ import { isExample } from '../../shared/shipRecords';
 import { PortalScreen } from '../../shared';
 import BosunPortalModals from './BosunPortalModals';
 import {
-  DashboardScreen,
   PmsScreen,
   WorkPlanScreen,
   CrewAssignScreen,
@@ -15,7 +14,6 @@ import {
 } from '../pages';
 
 const SCREEN_MAP = {
-  's-dash': DashboardScreen,
   's-pms': PmsScreen,
   's-workplan': WorkPlanScreen,
   's-crewassign': CrewAssignScreen,

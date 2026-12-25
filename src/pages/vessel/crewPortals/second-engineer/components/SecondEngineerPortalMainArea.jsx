@@ -8,7 +8,6 @@ import SecondEngineerAiAlertsScreen from './SecondEngineerAiAlertsScreen';
 import SecondEngineerPortalModals from './SecondEngineerPortalModals';
 import { SE_PROFILE_CERTIFICATES } from '../shared/data/secondEngineerPortalData';
 import {
-  DashboardScreen,
   PmsScreen,
   MaintScheduleScreen,
   WorkshopScreen,
@@ -30,7 +29,6 @@ import {
 } from '../pages';
 
 const SCREEN_MAP = {
-  's-dash': DashboardScreen,
   's-pms': PmsScreen,
   's-maintschedule': MaintScheduleScreen,
   's-workshop': WorkshopScreen,
@@ -51,9 +49,7 @@ const SCREEN_MAP = {
   's-settings': SettingsScreen,
 };
 
-const SCREENS_WITH_HANDLERS = new Set(
-  Object.keys(SCREEN_MAP).filter((id) => id !== 's-dash')
-);
+const SCREENS_WITH_HANDLERS = new Set(Object.keys(SCREEN_MAP));
 
 const SecondEngineerPortalMainArea = ({
   portalHandlers,

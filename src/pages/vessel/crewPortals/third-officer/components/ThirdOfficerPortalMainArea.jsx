@@ -7,7 +7,6 @@ import { PortalScreen } from '../../shared';
 import ThirdOfficerPortalModals from './ThirdOfficerPortalModals';
 import { TO_PROFILE_CERTIFICATES } from '../shared/data/thirdOfficerPortalData';
 import {
-  DashboardScreen,
   PmsScreen,
   WatchScheduleScreen,
   NightOrdersScreen,
@@ -19,7 +18,6 @@ import {
 } from '../pages';
 
 const SCREEN_MAP = {
-  's-dash': DashboardScreen,
   's-pms': PmsScreen,
   's-watchsched': WatchScheduleScreen,
   's-nightorders': NightOrdersScreen,
@@ -31,7 +29,6 @@ const SCREEN_MAP = {
 };
 
 const SCREENS_WITH_HANDLERS = new Set([
-  's-dash',
   's-watchsched',
   's-dailyreport', 's-emergency',
 ]);

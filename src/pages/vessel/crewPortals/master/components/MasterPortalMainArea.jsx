@@ -10,7 +10,6 @@ import MasterPortalModals from './MasterPortalModals';
 import FamiliarizationScreen from '../../shared/VesselTrainingScreen';
 import MedicalProvisionsScreen from '../../../../../components/medical/MedicalProvisionsScreen';
 import {
-  DashboardScreen,
   CrewOnBoardScreen,
   CrewProfileScreen,
   WatchScheduleScreen,
@@ -57,7 +56,6 @@ const MasterMedicalScreen = () => (
 );
 
 const SCREEN_MAP = {
-  's-dashboard': DashboardScreen,
   's-crewonboard': CrewOnBoardScreen,
   's-crewprofile': CrewProfileScreen,
   's-watchschedule': WatchScheduleScreen,

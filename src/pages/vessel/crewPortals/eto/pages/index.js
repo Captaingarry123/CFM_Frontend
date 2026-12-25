@@ -1,4 +1,3 @@
-export { default as DashboardScreen } from './DashboardScreen';
 export { default as PmsScreen } from './PmsScreen';
 export { default as ElecOverviewScreen } from './ElecOverviewScreen';
 export { default as MainSwitchboardScreen } from './MainSwitchboardScreen';

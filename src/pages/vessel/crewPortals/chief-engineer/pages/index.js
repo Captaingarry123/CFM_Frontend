@@ -1,4 +1,3 @@
-export { default as DashboardScreen } from './DashboardScreen';
 export { default as PmsScreen } from './PmsScreen';
 export { default as EmergencyScreen } from './EmergencyScreen';
 export { default as EngineRoomScreen } from './EngineRoomScreen';

@@ -7,7 +7,6 @@ import { PortalScreen } from '../../shared';
 import ETOPortalModals from './ETOPortalModals';
 import { ETO_PROFILE_CERTIFICATES, } from '../shared/data/etoPortalData';
 import {
-  DashboardScreen,
   PmsScreen,
   ElecOverviewScreen,
   MainSwitchboardScreen,
@@ -37,7 +36,6 @@ import {
 } from '../pages';
 
 const SCREEN_MAP = {
-  's-dash': DashboardScreen,
   's-pms': PmsScreen,
   's-elecoverview': ElecOverviewScreen,
   's-mainswitch': MainSwitchboardScreen,
@@ -66,7 +64,7 @@ const SCREEN_MAP = {
   's-escalation': EscalationScreen,
 };
 
-const SCREENS_WITH_HANDLERS = new Set(Object.keys(SCREEN_MAP).filter((id) => id !== 's-dash'));
+const SCREENS_WITH_HANDLERS = new Set(Object.keys(SCREEN_MAP));
 
 const ETOPortalMainArea = ({
   portalHandlers,

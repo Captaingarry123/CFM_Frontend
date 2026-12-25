@@ -8,13 +8,11 @@ import { PortalScreen } from '../../shared';
 import { ABOS_USER, ABOS_PROFILE_CERTIFICATES } from '../shared/data/abosPortalData';
 import ABOSPortalModals from './ABOSPortalModals';
 import {
-  DashboardScreen,
   MyTasksScreen,
   EmergencyScreen,
 } from '../pages';
 
 const SCREEN_MAP = {
-  's-dash': DashboardScreen,
   's-mytasks': MyTasksScreen,
   's-emergency': EmergencyScreen,
 };

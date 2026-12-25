@@ -7,7 +7,6 @@ import { isExample } from '../../shared/shipRecords';
 import { PortalScreen } from '../../shared';
 import ChiefEngineerPortalModals from './ChiefEngineerPortalModals';
 import {
-  DashboardScreen,
   PmsScreen,
   EmergencyScreen,
   EngineRoomScreen,
@@ -28,7 +27,6 @@ import {
 } from '../pages';
 
 const SCREEN_MAP = {
-  's-dash': DashboardScreen,
   's-pms': PmsScreen,
   's-emergency': EmergencyScreen,
   's-engine': EngineRoomScreen,

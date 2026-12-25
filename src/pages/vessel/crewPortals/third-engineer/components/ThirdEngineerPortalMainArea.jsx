@@ -8,7 +8,6 @@ import { PortalScreen } from '../../shared';
 import ThirdEngineerPortalModals from './ThirdEngineerPortalModals';
 import { TE_PROFILE_CERTIFICATES } from '../shared/data/thirdEngineerPortalData';
 import {
-  DashboardScreen,
   PmsScreen,
   WatchScheduleScreen,
   ReadingsScreen,
@@ -17,7 +16,6 @@ import {
 } from '../pages';
 
 const SCREEN_MAP = {
-  's-dash': DashboardScreen,
   's-pms': PmsScreen,
   's-watchsched': WatchScheduleScreen,
   's-readings': ReadingsScreen,

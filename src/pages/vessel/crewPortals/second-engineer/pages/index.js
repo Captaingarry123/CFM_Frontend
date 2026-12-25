@@ -1,4 +1,3 @@
-export { default as DashboardScreen } from './DashboardScreen';
 export { default as PmsScreen } from './PmsScreen';
 export { default as MaintScheduleScreen } from './MaintScheduleScreen';
 export { default as WorkshopScreen } from './WorkshopScreen';
